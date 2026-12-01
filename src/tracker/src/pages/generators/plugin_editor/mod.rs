@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::{fill, spec, words};
+use llamatron_names::{fill, generator_names, spec};
 use llamatron_strings::{labels, marks, messages, named};
 
 use self::made::shows_in;
@@ -59,14 +59,14 @@ pub fn caption_word(kind: &str) -> &'static str {
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
-        words::ARP => arp::MSG_CAPTION_WORD,
-        words::CHORDS => chords::MSG_CAPTION_WORD,
+        generator_names::ARP => arp::MSG_CAPTION_WORD,
+        generator_names::CHORDS => chords::MSG_CAPTION_WORD,
         spec::DRIFT => drift::MSG_CAPTION_WORD,
-        words::GUITARIFY => guitarify::MSG_CAPTION_WORD,
-        words::HOCKET => hocket::MSG_CAPTION_WORD,
-        words::MUSICIAN => musician::MSG_CAPTION_WORD,
-        words::PHRASING => phrasing::MSG_CAPTION_WORD,
-        words::SHAPES => shapes::MSG_CAPTION_WORD,
+        generator_names::GUITARIFY => guitarify::MSG_CAPTION_WORD,
+        generator_names::HOCKET => hocket::MSG_CAPTION_WORD,
+        generator_names::MUSICIAN => musician::MSG_CAPTION_WORD,
+        generator_names::PHRASING => phrasing::MSG_CAPTION_WORD,
+        generator_names::SHAPES => shapes::MSG_CAPTION_WORD,
         _ => timing::MSG_CAPTION_WORD,
     }
 }

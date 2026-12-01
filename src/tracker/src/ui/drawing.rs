@@ -5,7 +5,7 @@
 //! that fit text to a width.
 
 use llamatron_names::units::HALVES;
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, style_names};
 
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::{cell_width, Text};
@@ -57,11 +57,11 @@ pub struct Style;
 
 impl Style {
     /// Bold, for a label under the cursor and a heading.
-    pub const BOLD: &'static str = words::BOLD;
+    pub const BOLD: &'static str = style_names::BOLD;
     /// Dim, for what only reports, such as the status line and a remark.
-    pub const DIM: &'static str = words::DIM;
+    pub const DIM: &'static str = style_names::DIM;
     /// Reverse video, only for things that act.
-    pub const REVERSE: &'static str = words::REVERSE;
+    pub const REVERSE: &'static str = style_names::REVERSE;
     pub const PLAIN: &'static str = "";
     pub const SELECTED_EDGE: &'static str = "";
     /// The cursor's mark and a list's chosen value, azure: an exact color of middling brightness, which reads alike on
@@ -72,12 +72,12 @@ impl Style {
     pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
     /// The pattern grid's ghost line.
-    pub const CHORD_NOTE: &'static str = words::GREEN;
+    pub const CHORD_NOTE: &'static str = style_names::GREEN;
     /// A chord's keys and a scale's on a dialog's keyboard, green and cyan by the terminal's palette numbers.
     pub const CHORD_KEY: &'static str = "bold color(2)";
     pub const SCALE_KEY: &'static str = "color(6)";
     /// The playing step's mark on the pattern grid.
-    pub const READ_HEAD: &'static str = words::KHAKI1;
+    pub const READ_HEAD: &'static str = style_names::KHAKI1;
     pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
     pub const DRAW_LIGHT: &'static str = "bold #be5aff";
     pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
@@ -85,13 +85,13 @@ impl Style {
     /// Red, by the terminal's palette number, which is its red.
     pub const DELETE_TITLE: &'static str = "bold color(1)";
     /// The rules between Arrange's rows.
-    pub const DETAILS_DIVIDER: &'static str = words::BLUE;
+    pub const DETAILS_DIVIDER: &'static str = style_names::BLUE;
     /// Arrange's frame of its headings and the line between its main and drum tracks.
-    pub const GRID_FRAME: &'static str = words::GREEN;
+    pub const GRID_FRAME: &'static str = style_names::GREEN;
     /// The frame of Arrange's chosen cell while a clip is picked or cut.
-    pub const DETAILS_LOCKED: &'static str = words::GREEN;
+    pub const DETAILS_LOCKED: &'static str = style_names::GREEN;
     /// An Arrange cell's stock value.
-    pub const DETAILS_STOCK: &'static str = words::RED;
+    pub const DETAILS_STOCK: &'static str = style_names::RED;
     pub const KEY: &'static str = "bold reverse";
 }
 

@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
+use llamatron_names::command_names;
+
 use super::{
-    characters, file_format, words, Data, CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS,
+    characters, file_format, Data, CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS,
     PROGRAM_EVERY, RENDER_SEED, SYNTH_EVERY,
 };
 
@@ -28,7 +30,7 @@ pub(super) fn made_up_routes(
                 program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
                 pan: None,
                 keyswitches: true,
-                sound: (place % SYNTH_EVERY == 0).then(|| words::SYNTH.to_string()),
+                sound: (place % SYNTH_EVERY == 0).then(|| command_names::SYNTH.to_string()),
                 early: if place % LATENCY_EVERY == 0 {
                     MADE_UP_LATENCY
                 } else {
@@ -268,7 +270,7 @@ pub(super) fn live_edit_lines(
 
 pub(super) const LIVE_EDIT_TEMPO: i128 = 150;
 /// The scene the live edit step plays and edits.
-pub(super) const LIVE_EDIT_SCENE: &str = words::LIVE_EDIT;
+pub(super) const LIVE_EDIT_SCENE: &str = command_names::LIVE_EDIT;
 pub(super) const LIVE_EDIT_FIRST_SECONDS: f64 = 2.0;
 pub(super) const LIVE_EDIT_GAP_SECONDS: f64 = 1.0;
 pub(super) const LIVE_EDIT_LAST_SECONDS: f64 = 2.0;

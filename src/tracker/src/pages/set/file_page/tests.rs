@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::VISUALIZER_NAMES;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_names::test_names;
 
 use super::*;
 use crate::document::Document;
@@ -144,7 +145,7 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
         .join("tests/data/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
-        setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)));
+        setlist.set_written(SetlistSetting::TITLE, Some(Data::text(test_names::CHANGED)));
     });
     let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));

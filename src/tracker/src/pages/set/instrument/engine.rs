@@ -4,7 +4,7 @@
 //! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
 
 use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::words;
+use llamatron_names::page_names;
 
 use super::{
     chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
@@ -44,8 +44,10 @@ impl InstrumentEditor {
                 synths::MSG_KEYSWITCH_LEAD_LABEL,
                 synths::MSG_LATENCY_LABEL,
             ],
-            words::FLUIDSYNTH if percussion => &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL],
-            words::FLUIDSYNTH => &[
+            page_names::FLUIDSYNTH if percussion => {
+                &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL]
+            }
+            page_names::FLUIDSYNTH => &[
                 synths::MSG_GM_SOUND_LABEL,
                 synths::MSG_PAN_LABEL,
                 synths::MSG_CHANNEL_LABEL,
@@ -61,7 +63,7 @@ impl InstrumentEditor {
                     .cloned(),
             );
         }
-        if engine == words::LLAMASYNTH {
+        if engine == page_names::LLAMASYNTH {
             fields = Self::voice_fields(sound, wiring);
         }
         let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);

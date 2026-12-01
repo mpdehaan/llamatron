@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_importers::import::MidiImport;
 use llamatron_model::file::corrections::Correction;
-use llamatron_names::{environment, fill, words};
+use llamatron_names::{environment, fill, page_names};
 use llamatron_strings::{errors, labels, marks, messages, named};
 
 use crate::dialogs::import::ImportDialog;
@@ -52,8 +52,8 @@ impl OpenPage {
     pub fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
-            _ if Path::new(words::EXAMPLES).is_dir() => PathBuf::from(words::EXAMPLES),
-            _ => PathBuf::from(words::THIS_FOLDER),
+            _ if Path::new(page_names::EXAMPLES).is_dir() => PathBuf::from(page_names::EXAMPLES),
+            _ => PathBuf::from(page_names::THIS_FOLDER),
         };
         ListPage::new(OpenPage {
             folder,
@@ -67,7 +67,7 @@ impl OpenPage {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
-                .map_or_else(|| PathBuf::from(words::THIS_FOLDER), PathBuf::from),
+                .map_or_else(|| PathBuf::from(page_names::THIS_FOLDER), PathBuf::from),
         };
         ListPage::new(OpenPage { folder, midi: true })
     }

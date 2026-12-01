@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The visualizer modes by their names in a file, each with its name on screen.
 
-use llamatron_names::words;
+use llamatron_names::visualizer_names;
 
 /// Each visualizer mode by its name in a file, with its name on screen.
 pub static VISUALIZER_MODE_NAMES: &[(&str, &str)] = &[
-    (words::LAVA_LAMP, "Lava lamp"),
-    (words::PIANO_ROLL, "Piano roll"),
-    (words::SPECTRUM, "Spectrum"),
-    (words::LLAMAS, "Llamas"),
-    (words::HYPERCUBE, "Hypercube"),
-    (words::PIPES, "Pipes"),
-    (words::PLASMA, "Plasma"),
-    (words::MAZE, "Maze"),
-    (words::MYSTIFY, "Mystify"),
-    (words::LASER_LLAMA, "Laser Llama"),
-    (words::MANDELBROT, "Mandelbrot"),
-    (words::DIGITAL_RAIN, "Digital rain"),
-    (words::CYCLE, "Cycle"),
+    (visualizer_names::LAVA_LAMP, "Lava lamp"),
+    (visualizer_names::PIANO_ROLL, "Piano roll"),
+    (visualizer_names::SPECTRUM, "Spectrum"),
+    (visualizer_names::LLAMAS, "Llamas"),
+    (visualizer_names::HYPERCUBE, "Hypercube"),
+    (visualizer_names::PIPES, "Pipes"),
+    (visualizer_names::PLASMA, "Plasma"),
+    (visualizer_names::MAZE, "Maze"),
+    (visualizer_names::MYSTIFY, "Mystify"),
+    (visualizer_names::LASER_LLAMA, "Laser Llama"),
+    (visualizer_names::MANDELBROT, "Mandelbrot"),
+    (visualizer_names::DIGITAL_RAIN, "Digital rain"),
+    (visualizer_names::CYCLE, "Cycle"),
 ];

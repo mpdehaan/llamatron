@@ -16,7 +16,7 @@ use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_e
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::midi::{DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL};
-use llamatron_names::{characters, file_format, fill, midi, name_templates, words};
+use llamatron_names::{characters, export_kinds, file_format, fill, midi, name_templates};
 use llamatron_strings::named;
 
 const TICKS_PER_BEAT: i128 = 480;
@@ -455,7 +455,7 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
                     (fill::NAME, (name).to_string().into()),
                     (
                         fill::SCENE,
-                        (file_name_part(words::S, row_number, &row.name)).into(),
+                        (file_name_part(export_kinds::S, row_number, &row.name)).into(),
                     ),
                     (
                         fill::TRACK,

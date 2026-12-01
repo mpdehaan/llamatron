@@ -9,7 +9,7 @@
 mod sound;
 pub mod texts;
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 
 pub use self::sound::*;
 use crate::parts::{
@@ -146,7 +146,7 @@ pub static GATE_MODE_IN_AMP: Setting = Setting::new(
 
 /// The gate in the Amp's place, the Amp's own circuit clean beside it.
 pub static IN_AMP: Part = Part {
-    name: words::LOW_PASS_GATE_AMP,
+    name: part_values::LOW_PASS_GATE_AMP,
     shown_name: texts::MSG_LOW_PASS_GATE_NAME,
     settings: &[
         &TRIGGER_IN_AMP,

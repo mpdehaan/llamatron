@@ -6,7 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::SongSetting;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::keys;
+use llamatron_names::{generator_names, keys, label_keys};
 
 use super::*;
 use crate::document::Document;
@@ -80,7 +80,10 @@ fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
     let song = tracker.app.document.song();
     let track = song.get_track(file_format::Row::BASS)?;
     let built_ins = track.get_written(TrackSetting::BUILT_IN)?;
-    built_ins.get(words::ARP)?.get(words::OFFSETS).cloned()
+    built_ins
+        .get(generator_names::ARP)?
+        .get(generator_names::OFFSETS)
+        .cloned()
 }
 
 /// On the track page's Arp tab, ENTER on Offsets opens the offsets editor over the track's own arpeggiator, titled
@@ -107,7 +110,10 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
                 file_format::FileLayout::TRACK.to_uppercase().into(),
             ),
             (fill::NAME, owner.as_str().into()),
-            (fill::WHAT, words::ARPEGGIATOR.to_uppercase().into()),
+            (
+                fill::WHAT,
+                generator_names::ARPEGGIATOR.to_uppercase().into(),
+            ),
         ],
     );
     assert!(Screen::of(&tracker).shows(&title), "{title}");
@@ -187,10 +193,10 @@ fn track_names(tracker: &Tracker) -> Vec<String> {
 fn the_track_editor_renames_its_track() {
     let mut tracker = on_the_bass_track();
     tracker.press(keys::F2);
-    type_name(&mut tracker, file_format::Row::BASS, words::LEAD);
+    type_name(&mut tracker, file_format::Row::BASS, label_keys::LEAD);
     assert_eq!(
         track_names(&tracker),
-        vec![file_format::Row::BASS, words::LEAD],
+        vec![file_format::Row::BASS, label_keys::LEAD],
         "a taken name is refused"
     );
     assert!(
@@ -206,7 +212,7 @@ fn the_track_editor_renames_its_track() {
     type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
     assert_eq!(
         track_names(&tracker),
-        vec![SongSetting::GROOVE, words::LEAD]
+        vec![SongSetting::GROOVE, label_keys::LEAD]
     );
     assert!(
         tracker

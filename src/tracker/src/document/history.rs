@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{messages, named};
 
 use crate::settings::named_in;
@@ -34,15 +34,15 @@ pub struct History {
 const SETLIST_SECTIONS: [&str; 15] = [
     file_format::Section::SCALES,
     file_format::Section::PATTERNS,
-    words::ARPS,
-    words::CHORDS,
-    words::DRIFTS,
-    words::GUITARIFIES,
-    words::HOCKETS,
-    words::MUSICIANS,
-    words::PHRASINGS,
-    words::SHAPES,
-    words::TIMINGS,
+    generator_names::ARPS,
+    generator_names::CHORDS,
+    generator_names::DRIFTS,
+    generator_names::GUITARIFIES,
+    generator_names::HOCKETS,
+    generator_names::MUSICIANS,
+    generator_names::PHRASINGS,
+    generator_names::SHAPES,
+    generator_names::TIMINGS,
     file_format::Section::CHAINS,
     file_format::Section::GROOVES,
     file_format::Section::INSTRUMENTS,
@@ -131,15 +131,15 @@ fn changed_word(section: &str) -> String {
         .find(|plugin| plugin.section == section)
         .map(|plugin| plugin.name);
     let word = match plugin {
-        Some(words::ARP) => arp::MSG_CHANGED_WORD,
-        Some(words::CHORDS) => chords::MSG_CHANGED_WORD,
+        Some(generator_names::ARP) => arp::MSG_CHANGED_WORD,
+        Some(generator_names::CHORDS) => chords::MSG_CHANGED_WORD,
         Some(spec::DRIFT) => drift::MSG_CHANGED_WORD,
-        Some(words::GUITARIFY) => guitarify::MSG_CHANGED_WORD,
-        Some(words::HOCKET) => hocket::MSG_CHANGED_WORD,
-        Some(words::MUSICIAN) => musician::MSG_CHANGED_WORD,
-        Some(words::PHRASING) => phrasing::MSG_CHANGED_WORD,
-        Some(words::SHAPES) => shapes::MSG_CHANGED_WORD,
-        Some(words::TIMING) => timing::MSG_CHANGED_WORD,
+        Some(generator_names::GUITARIFY) => guitarify::MSG_CHANGED_WORD,
+        Some(generator_names::HOCKET) => hocket::MSG_CHANGED_WORD,
+        Some(generator_names::MUSICIAN) => musician::MSG_CHANGED_WORD,
+        Some(generator_names::PHRASING) => phrasing::MSG_CHANGED_WORD,
+        Some(generator_names::SHAPES) => shapes::MSG_CHANGED_WORD,
+        Some(generator_names::TIMING) => timing::MSG_CHANGED_WORD,
         _ => return named_in(messages::MSG_CHANGED_WORDS, section),
     };
     word.to_string()

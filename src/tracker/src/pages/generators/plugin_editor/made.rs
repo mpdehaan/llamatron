@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::plugin_table;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use llamatron_model::schema::tables::settings::{Described, Setting};
-use llamatron_names::words;
+use llamatron_names::generator_names;
 
 use super::views::acting;
 use super::writing::{data_text, plain_text};
@@ -185,10 +185,10 @@ impl<'a> Made<'a> {
 
     /// Whether a condition a field shows only when holds: the musician plays pitches, or names a tune.
     pub(super) fn holds(&self, condition: &str) -> bool {
-        if condition == words::PLAYS_PITCHES {
+        if condition == generator_names::PLAYS_PITCHES {
             return self.musician_kind().plays_pitches;
         }
-        self.written(words::TUNE_FROM).is_some()
+        self.written(generator_names::TUNE_FROM).is_some()
     }
 
     /// The fields a view shows, the one the view itself shows answering its events through the generator's home,

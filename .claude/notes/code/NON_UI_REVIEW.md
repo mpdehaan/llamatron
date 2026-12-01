@@ -262,8 +262,8 @@ when playing stops, not while it plays.
   pass loop; chords and scales at a step (933 to 1084 and 1330 on); ties and sequences.
 - `src/names/src/file_format/`: a file an object of the set file (the set, the song, the scene, the track, the
   pattern and its rows, the instrument and its sound, the generators), which is the order the file already has.
-  `src/names/src/words.rs` should shrink as each word moves to the group it means; the Rust macro names the checks
-  use belong to the checks.
+  The names crate's file of words of no group should shrink as each word moves to the group it means; the Rust
+  macro names the checks use belong to the checks.
 - `src/backend/src/instrument/patch/`: the voice; the modular voice's parts; the drum; the patch and its voice
   loop; and the step that compiles a patch from a sound.
 - `src/backend/src/parts/synth/filters/mod.rs`: what remains after each circuit takes its own settings and memory

@@ -4,11 +4,11 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-use llamatron_names::words;
+use llamatron_names::generator_names;
 
 pub const MSG_LABEL: &str = "Guitarify";
-pub const MSG_KIND_WORD: &str = words::GUITAR;
-pub const MSG_CAPTION_WORD: &str = words::GUITARIFY;
+pub const MSG_KIND_WORD: &str = generator_names::GUITAR;
+pub const MSG_CAPTION_WORD: &str = generator_names::GUITARIFY;
 pub const MSG_CHANGED_WORD: &str = "Guitarify";
 pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR_MODE: &str = "Guitar";

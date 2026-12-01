@@ -13,7 +13,7 @@
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
-use llamatron_names::words;
+use llamatron_names::visualizer_names;
 
 /// How long the title shows at the opening and the close of a recording.
 pub const SPLASH_SECONDS: f64 = 6.0;
@@ -236,7 +236,7 @@ mod tests {
             ..Launch::default()
         };
         let visual = Launch {
-            visualizer: Some(words::LAVA_LAMP.to_string()),
+            visualizer: Some(visualizer_names::LAVA_LAMP.to_string()),
             ..Launch::default()
         };
         let details = Launch {

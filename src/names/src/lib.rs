@@ -7,19 +7,36 @@
 
 #[rustfmt::skip]
 pub mod characters;
+pub mod command_names;
+pub mod edit_names;
 pub mod environment;
+pub mod export_kinds;
 pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;
+pub mod generator_names;
+pub mod genre_names;
 pub mod keys;
+pub mod label_keys;
 pub mod live_xml;
 pub mod midi;
+pub mod morph_styles;
 pub mod name_templates;
+pub mod page_names;
+pub mod part_values;
+pub mod playback_names;
+pub mod problem_keys;
+pub mod rust_names;
 pub mod scenario;
+pub mod screen_names;
 pub mod spec;
+pub mod style_names;
 pub mod svg;
+pub mod test_names;
 pub mod units;
+pub mod visualizer_names;
 pub mod wav;
 pub mod wire;
-pub mod words;
 pub mod workspace;
+pub mod xml_entities;
+pub mod yaml_words;

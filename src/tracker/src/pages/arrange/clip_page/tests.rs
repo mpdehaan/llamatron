@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
-use llamatron_names::{scenario, spec, words};
+use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
 use llamatron_strings::marks;
 use llamatron_strings::plugin_texts::{arp, chords};
 
@@ -28,7 +28,7 @@ const ONE_CLIP_SET: &str =
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
-    let clip = song.scenes()[0].get_clip_slot(words::LEAD)?;
+    let clip = song.scenes()[0].get_clip_slot(label_keys::LEAD)?;
     clip.get_written(ClipSlotSetting::NAME)
         .and_then(Data::as_str)
         .map(str::to_string)
@@ -41,7 +41,7 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
         0,
-        words::LEAD.to_string(),
+        label_keys::LEAD.to_string(),
     ))));
     tracker.settle();
     assert!(
@@ -61,11 +61,11 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     for _ in shown.chars() {
         tracker.press(first_key(&PromptKeys::ERASE));
     }
-    for character in words::HOOK.chars() {
+    for character in test_names::HOOK.chars() {
         tracker.press(&character.to_string());
     }
     tracker.press(first_key(&PromptKeys::DONE));
-    assert_eq!(clip_name(&tracker), Some(words::HOOK.to_string()));
+    assert_eq!(clip_name(&tracker), Some(test_names::HOOK.to_string()));
     tracker.press(first_key(&FieldKeys::CLEAR));
     assert_eq!(clip_name(&tracker), None);
 }
@@ -74,7 +74,7 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
@@ -88,7 +88,7 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
@@ -115,7 +115,7 @@ fn grab_into_a_circle() -> Tracker {
 #[test]
 fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     let mut tracker = grab_into_a_circle();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
@@ -134,7 +134,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     );
     let song = tracker.app.document.song();
     let lead = song.scenes()[0]
-        .get_clip_slot(words::LEAD)
+        .get_clip_slot(label_keys::LEAD)
         .expect("the lead's clip");
     assert_eq!(lead.get_written(ClipSlotSetting::GRAB_TRACK), None);
 }
@@ -148,7 +148,7 @@ fn clip_of_two_patterns() -> Tracker {
     let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
         0,
-        words::LEAD.to_string(),
+        label_keys::LEAD.to_string(),
     ))));
     tracker.settle();
     tracker
@@ -157,7 +157,7 @@ fn clip_of_two_patterns() -> Tracker {
 /// The patterns the clip's list holds, in order.
 fn clip_patterns(tracker: &Tracker) -> Vec<String> {
     tracker.app.document.song().scenes()[0]
-        .get_clip_slot(words::LEAD)
+        .get_clip_slot(label_keys::LEAD)
         .expect("the clip")
         .get_pattern_names()
 }
@@ -166,7 +166,7 @@ fn clip_patterns(tracker: &Tracker) -> Vec<String> {
 #[test]
 fn bksp_takes_a_pattern_out_and_keeps_the_last() {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(&mut tracker, &[words::HOOK]));
+    assert!(move_cursor_to(&mut tracker, &[test_names::HOOK]));
     tracker.press(first_key(&FieldKeys::CLEAR));
     assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
     let first_pattern = [labels::MSG_PATTERNS_LABEL, spec::TUNE];
@@ -191,7 +191,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
     tracker.press(first_key(&Keys::MOVE_PATTERN));
     tracker.press(llamatron_names::keys::DOWN);
     tracker.press(first_key(&Keys::DROP));
-    assert_eq!(clip_patterns(&tracker), [words::HOOK, spec::TUNE]);
+    assert_eq!(clip_patterns(&tracker), [test_names::HOOK, spec::TUNE]);
     let cursor = Screen::of(&tracker)
         .cursor_row()
         .unwrap_or_default()
@@ -201,7 +201,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
         "the cursor goes with the pattern"
     );
     tracker.press(first_key(&Page::UNDO));
-    assert_eq!(clip_patterns(&tracker), [spec::TUNE, words::HOOK]);
+    assert_eq!(clip_patterns(&tracker), [spec::TUNE, test_names::HOOK]);
 }
 
 /// A asks whether to add an existing pattern or a new one: the existing ones offered are of the clip's kind, and a
@@ -213,7 +213,7 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     tracker.press(first_key(&ChoiceDialog::CHOOSE));
     let screen = Screen::of(&tracker);
     assert!(
-        screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(words::BEAT),
+        screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(test_names::BEAT),
         "{:#?}",
         screen.lines()
     );
@@ -223,14 +223,18 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     tracker.press(first_key(&ChoiceDialog::CHOOSE));
     assert_eq!(
         clip_patterns(&tracker),
-        [spec::TUNE, words::HOOK, file_format::SectionKind::BRIDGE]
+        [
+            spec::TUNE,
+            test_names::HOOK,
+            file_format::SectionKind::BRIDGE
+        ]
     );
     tracker.press(first_key(&Keys::ADD_PATTERN));
     tracker.press(llamatron_names::keys::DOWN);
     tracker.press(first_key(&ChoiceDialog::CHOOSE));
     tracker.press(first_key(&PromptKeys::DONE));
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
-    assert!(added.starts_with(words::LEAD), "{added}");
+    assert!(added.starts_with(label_keys::LEAD), "{added}");
     assert!(tracker
         .app
         .document
@@ -253,7 +257,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     ));
     tracker.press(first_key(&FieldKeys::MORE));
     let order = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
         clip.get_pattern_order()
     };
     assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
@@ -266,11 +270,11 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
 fn direction_steps_round_its_short_cycle() {
     use llamatron_model::schema::tables::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     let direction = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
         clip.get_direction()
     };
     let last = DIRECTIONS.last().map(|last| last.to_string());
@@ -286,7 +290,7 @@ fn direction_steps_round_its_short_cycle() {
 #[test]
 fn grab_track_with_no_other_track_says_to_add_one() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     // Grab track stands in the column beside Direction's.
@@ -307,7 +311,7 @@ const REPEATING_CLIP_SET: &str =
 fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     let setlist = Setlist::read_text(REPEATING_CLIP_SET).expect("the scenario's set is valid");
     let mut tracker = Tracker::new(Document::new(setlist, None));
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     let (morph_to, direction, other) = (
@@ -343,7 +347,7 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     let label = labels::MSG_OFFSETS_LABEL;
@@ -362,7 +366,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     ));
     assert!(move_down_to(&mut tracker, label));
     tracker.press(first_key(&FieldKeys::ENTER));
-    let what = words::ARPEGGIATOR.to_uppercase();
+    let what = generator_names::ARPEGGIATOR.to_uppercase();
     let shown = Screen::of(&tracker);
     let title = shown.lines().iter().find(|line| line.contains(&what));
     let title = title.expect("the editor's title shows");
@@ -371,9 +375,11 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         "{title}"
     );
     let first = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
         let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN)?;
-        let offsets = built_ins.get(words::ARP)?.get(words::OFFSETS)?;
+        let offsets = built_ins
+            .get(generator_names::ARP)?
+            .get(generator_names::OFFSETS)?;
         offsets.as_list()?.first().cloned()
     };
     assert_eq!(first(&tracker), Some(Data::whole(0)));
@@ -385,7 +391,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
 /// tab.
 fn on_the_clips_lowest_octave() -> Tracker {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     assert!(move_cursor_to(
@@ -447,7 +453,7 @@ fn enter_on_a_built_in_octave_asks_for_it() {
 #[test]
 fn pgdn_turns_past_an_empty_tab() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, words::LEAD.to_string());
+    let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
     let page_down = llamatron_names::keys::PAGEDOWN;

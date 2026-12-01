@@ -7,7 +7,7 @@
 //! config file is.
 
 use llamatron_model::schema::tables::file_format::SetlistSetting;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::document::Document;
@@ -63,7 +63,7 @@ fn exports_note(document: &Document) -> String {
         .parent()
         .map(|parent| shown_path(&parent.to_string_lossy()))
         .filter(|parent| !parent.is_empty())
-        .unwrap_or_else(|| words::THIS_FOLDER.to_string());
+        .unwrap_or_else(|| page_names::THIS_FOLDER.to_string());
     let stem = path
         .file_stem()
         .map(|stem| stem.to_string_lossy().to_string())

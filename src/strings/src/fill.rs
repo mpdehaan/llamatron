@@ -10,7 +10,7 @@ use std::fmt::Write;
 
 use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::units::HALVES;
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, label_keys};
 
 /// The brace that opens a template's field, doubled where it stands for itself.
 const FIELD_OPENING: char = '{';
@@ -229,10 +229,12 @@ fn filled_field(
         return format!("{{{field}}}");
     };
     let spec = fill(spec, named, positional);
-    if conversion == words::R {
-        return formatted(&Value::Text(value.repr()), &spec, true);
+    if conversion == label_keys::R {
+        let as_text = true;
+        return formatted(&Value::Text(value.repr()), &spec, as_text);
     }
-    formatted(&value, &spec, false)
+    let as_text = false;
+    formatted(&value, &spec, as_text)
 }
 
 /// A value by a format specification: [[fill]align][sign][0][width][.precision][type].

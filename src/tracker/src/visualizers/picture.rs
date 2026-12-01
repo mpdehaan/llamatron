@@ -8,7 +8,7 @@
 //!
 //! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
-use llamatron_names::words;
+use llamatron_names::style_names;
 
 use super::{FrameClock, Hearing, Mode};
 use crate::ui::drawing::SPACE;
@@ -107,7 +107,7 @@ pub fn color_style(color: Color) -> String {
 pub fn filled_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
     Style::words_of(&[
-        words::ON,
+        style_names::ON,
         &Style::rgb_parts(red.into(), green.into(), blue.into()),
     ])
 }

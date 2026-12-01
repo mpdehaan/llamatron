@@ -4,6 +4,7 @@
 //! Tests of `patterns_page`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::page_names;
 
 use super::*;
 use crate::document::Document;
@@ -41,7 +42,7 @@ fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
     assert_eq!(screen.chosen_tab().as_deref(), Some(bass));
     assert!(screen.cursor_row().is_some_and(|row| row.contains(low)));
     tracker.press(llamatron_names::keys::UP);
-    assert_eq!(tracker.screen_drawn().map.place(), words::TABS);
+    assert_eq!(tracker.screen_drawn().map.place(), page_names::TABS);
     tracker.press(llamatron_names::keys::RIGHT);
     assert_eq!(Screen::of(&tracker).chosen_tab().as_deref(), Some(leads));
     tracker.press(llamatron_names::keys::DOWN);

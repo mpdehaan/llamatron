@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::written::dump;
 use llamatron_model::file::data::Data;
-use llamatron_names::{environment, file_format, words};
+use llamatron_names::{environment, file_format, page_names};
 
 /// The config file's folder in the home folder, the backend's logs beside it, and the file's name.
 const CONFIG_FOLDER: &str = ".llamatron";
@@ -36,9 +36,9 @@ impl TrackInstrumentDefault {
     /// The word the config file stores.
     pub fn word(self) -> &'static str {
         match self {
-            TrackInstrumentDefault::FluidSynth => words::FLUIDSYNTH,
+            TrackInstrumentDefault::FluidSynth => page_names::FLUIDSYNTH,
             TrackInstrumentDefault::BuiltIn => file_format::TrackSetting::BUILT_IN,
-            TrackInstrumentDefault::ExternalMidi => words::EXTERNAL_MIDI,
+            TrackInstrumentDefault::ExternalMidi => page_names::EXTERNAL_MIDI,
         }
     }
 
@@ -71,7 +71,7 @@ impl Preferences {
             .and_then(|written| load(&written).ok());
         let track_instrument_default = held
             .as_ref()
-            .and_then(|data| data.get(words::TRACK_INSTRUMENT_DEFAULT))
+            .and_then(|data| data.get(page_names::TRACK_INSTRUMENT_DEFAULT))
             .and_then(Data::as_str)
             .and_then(TrackInstrumentDefault::of_word);
         Preferences {
@@ -105,7 +105,7 @@ impl Preferences {
         let mut pairs = Vec::new();
         if let Some(chosen) = self.track_instrument_default {
             pairs.push((
-                Data::text(words::TRACK_INSTRUMENT_DEFAULT),
+                Data::text(page_names::TRACK_INSTRUMENT_DEFAULT),
                 Data::text(chosen.word()),
             ));
         }

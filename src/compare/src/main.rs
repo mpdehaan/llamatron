@@ -28,7 +28,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::written::json_text;
 use llamatron_model::file::data::Data;
 use llamatron_names::units::HALVES;
-use llamatron_names::{characters, file_format, fill, keys, spec, words};
+use llamatron_names::{characters, command_names, export_kinds, file_format, fill, keys, spec};
 use llamatron_strings::{errors, named};
 
 use self::edits::{
@@ -121,39 +121,42 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if arguments.first().map(String::as_str) == Some(words::KEYMAP) {
+    if arguments.first().map(String::as_str) == Some(command_names::KEYMAP) {
         return keymap(
             arguments.get(1).map(String::as_str),
             arguments.get(OUT_PLACE).map(String::as_str),
         );
     }
-    if arguments.first().map(String::as_str) == Some(words::EXPLORE) {
+    if arguments.first().map(String::as_str) == Some(command_names::EXPLORE) {
         return explore(arguments.get(1).map(String::as_str));
     }
-    if arguments.first().map(String::as_str) == Some(words::SHOT_CHANGES) {
+    if arguments.first().map(String::as_str) == Some(command_names::SHOT_CHANGES) {
         return shot_changes(
             arguments.get(1).map(String::as_str),
             arguments.get(OUT_PLACE).map(String::as_str),
         );
     }
-    if arguments.first().map(String::as_str) == Some(words::HEADROOM) {
+    if arguments.first().map(String::as_str) == Some(command_names::HEADROOM) {
         headroom::report(&arguments[1..]);
         return ExitCode::SUCCESS;
     }
-    if arguments.first().map(String::as_str) == Some(words::SCREENSHOTS) {
+    if arguments.first().map(String::as_str) == Some(command_names::SCREENSHOTS) {
         return screenshots(arguments.get(1).map(String::as_str));
     }
-    if arguments.first().map(String::as_str) == Some(words::SERVE) {
+    if arguments.first().map(String::as_str) == Some(command_names::SERVE) {
         return serve();
     }
     let (Some(command), Some(path)) = (arguments.first(), arguments.get(1)) else {
         eprintln!("usage: llamatron-compare load SET");
         return ExitCode::from(MISUSED);
     };
-    if command == words::SERVE {
+    if command == command_names::SERVE {
         return serve();
     }
-    if !matches!(command.as_str(), words::PLAY | words::WAV | words::SCREENS) {
+    if !matches!(
+        command.as_str(),
+        command_names::PLAY | export_kinds::WAV | command_names::SCREENS
+    ) {
         let (mut out, mut err) = (String::new(), String::new());
         let code = run_step(command, path, &mut out, &mut err);
         print!("{out}");
@@ -161,9 +164,9 @@ fn main() -> ExitCode {
         return ExitCode::from(code);
     }
     match command.as_str() {
-        words::PLAY => play_set(path, &arguments),
-        words::WAV => wav_of_set(path, &arguments),
-        words::SCREENS => screens_of_set(path, &arguments),
+        command_names::PLAY => play_set(path, &arguments),
+        export_kinds::WAV => wav_of_set(path, &arguments),
+        command_names::SCREENS => screens_of_set(path, &arguments),
         other => {
             eprintln!("llamatron-compare: a command it does not know: {other}");
             ExitCode::from(MISUSED)

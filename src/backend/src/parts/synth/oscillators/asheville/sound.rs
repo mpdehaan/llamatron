@@ -19,7 +19,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
@@ -256,17 +256,18 @@ fn oscillator(spec: &Value, keys: &OscillatorKeys) -> Oscillator {
     // A sub is written as the octaves it falls, or Off for none.
     let sub = word(spec, keys.sub, "").parse::<f64>().unwrap_or(0.0);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
-    let speed = word(spec, keys.speed, words::AUDIO);
-    let hertz =
-        (speed != words::AUDIO).then(|| lfo_speed::hertz(speed, number(spec, keys.rate, 0.0)));
+    let speed = word(spec, keys.speed, part_values::AUDIO);
+    let hertz = (speed != part_values::AUDIO)
+        .then(|| lfo_speed::hertz(speed, number(spec, keys.rate, 0.0)));
     let cents = number(spec, keys.tune, 0.0) + number(spec, keys.fine, 0.0) / TENTHS_A_CENT;
+    let sounds_by_default = true;
     Oscillator {
         range,
         wave: wave_named(word(spec, keys.wave, spec::SAW)),
         shape: number(spec, keys.shape, DEFAULT_SHAPE).clamp(0.0, 1.0),
         cents,
         mix: number(spec, keys.mix, DEFAULT_MIX).clamp(0.0, 1.0),
-        on: truth(spec, keys.on, true),
+        on: truth(spec, keys.on, sounds_by_default),
         sub: sub.clamp(0.0, LOWEST_SUB) as u32,
         hertz,
     }

@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The import step: the choices a MIDI file is imported with, and what it becomes.
 
+use llamatron_names::problem_keys;
+
 use super::{
-    file_format, json_written, rational_text, spec, words, Data, LONGEST_LONGEST_PATTERN, NEW_SET,
+    file_format, json_written, rational_text, spec, Data, LONGEST_LONGEST_PATTERN, NEW_SET,
     QUARTER, RENDER_SEED, SHORTEST_LONGEST_PATTERN, SIXTEENTH,
 };
 
@@ -105,8 +107,8 @@ pub(super) fn import_choices(
         Data::List(names.iter().map(|name| Data::text(name)).collect()),
     ]));
     Ok(Data::Map(vec![
-        (Data::text(words::FOUND), shown),
-        (Data::text(words::TRIED), Data::List(tried)),
+        (Data::text(problem_keys::FOUND), shown),
+        (Data::text(problem_keys::TRIED), Data::List(tried)),
     ]))
 }
 
@@ -134,7 +136,8 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
                     .render()
                     .map_err(|problem| format!("{problem:?}"))?;
             let base = format!("{stem}_{name}");
-            let (_, bytes) = llamatron_exporters::midi::song_file(&grid, &base, false)
+            let general_midi = false;
+            let (_, bytes) = llamatron_exporters::midi::song_file(&grid, &base, general_midi)
                 .map_err(|problem| format!("{problem:?}"))?;
             inputs.push((base, bytes));
         }
@@ -145,7 +148,7 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
     let first_input = inputs.first().cloned();
     for (name, bytes) in inputs {
         let entry = match llamatron_importers::import::imported(&bytes, &new_set, &name) {
-            Err(_) => Data::Map(vec![(Data::text(words::REFUSED), Data::text(&name))]),
+            Err(_) => Data::Map(vec![(Data::text(problem_keys::REFUSED), Data::text(&name))]),
             Ok(song) => Data::Map(vec![
                 (
                     Data::text(file_format::FileLayout::NAME),

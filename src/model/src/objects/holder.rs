@@ -5,7 +5,7 @@
 //! class's description table with the value the file writes for it, or nothing where the file leaves it out, checked as they
 //! are read and written back in the table's order.
 
-use llamatron_names::words;
+use llamatron_names::problem_keys;
 
 use crate::file::data::Data;
 use crate::schema::checking::{check, Context, InvalidValue};
@@ -24,8 +24,8 @@ impl SongFileError {
             Some(within) => llamatron_strings::named(
                 llamatron_strings::errors::ERR_WHERE_IN_ROW,
                 &[
-                    (words::WHERE, place.into()),
-                    (words::ROW, within.as_str().into()),
+                    (problem_keys::WHERE, place.into()),
+                    (problem_keys::ROW, within.as_str().into()),
                 ],
             ),
             None => place.to_string(),
@@ -34,8 +34,8 @@ impl SongFileError {
             message: llamatron_strings::named(
                 llamatron_strings::errors::ERR_AT,
                 &[
-                    (words::WHERE, place.into()),
-                    (words::PROBLEM, problem.message.into()),
+                    (problem_keys::WHERE, place.into()),
+                    (problem_keys::PROBLEM, problem.message.into()),
                 ],
             ),
         }

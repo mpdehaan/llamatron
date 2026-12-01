@@ -9,7 +9,7 @@ use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, F
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::{fill, spec, words};
+use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{errors, messages, named};
 
 use super::{
@@ -51,7 +51,7 @@ fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc>
         (
             Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
             Edit::Choice(chosen),
-        ) if chosen == words::MIDI_CC => {
+        ) if chosen == page_names::MIDI_CC => {
             let read = text(&sound.matrix_setting(number, name));
             (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
         }
@@ -285,11 +285,11 @@ impl InstrumentEditor {
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
-            words::LLAMASYNTH => Some(Data::text(TrackSetting::BUILT_IN)),
+            page_names::LLAMASYNTH => Some(Data::text(TrackSetting::BUILT_IN)),
             _ => None,
         };
         let device = match engine {
-            words::FLUIDSYNTH => Some(Data::text(FLUIDSYNTH_DEVICE)),
+            page_names::FLUIDSYNTH => Some(Data::text(FLUIDSYNTH_DEVICE)),
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device.map(|device| Data::text(&device)),
         };

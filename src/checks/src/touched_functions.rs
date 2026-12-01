@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 use std::process::ExitCode;
 
 use llamatron_checks::{added_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
-use llamatron_names::words;
+use llamatron_names::{generator_names, rust_names};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
@@ -27,7 +27,12 @@ const MOST_PARAMETERS: usize = 4;
 const MOST_DEPTH: usize = 3;
 /// The methods that store the value they are given rather than choose what they do by it, and the types that hold a
 /// value they are made with, by the start of their names.
-const STORING_METHODS: [&str; 4] = [words::STORE, words::SWAP, words::SET, words::PUSH];
+const STORING_METHODS: [&str; 4] = [
+    rust_names::STORE,
+    rust_names::SWAP,
+    rust_names::SET,
+    generator_names::PUSH,
+];
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.
 const TOO_MANY_PARAMETERS: &str =
@@ -147,14 +152,14 @@ fn is_constructor(function: &Expr) -> bool {
     let owner = names.iter().rev().nth(1);
     let holder =
         owner.is_some_and(|owner| VALUE_HOLDERS.iter().any(|start| owner.starts_with(start)));
-    last.starts_with(char::is_uppercase) || (last == words::NEW && holder)
+    last.starts_with(char::is_uppercase) || (last == rust_names::NEW && holder)
 }
 
 /// Whether a function's attributes expect a lint, exempting it from the rule the lint stands for.
 fn expects(attributes: &[Attribute], lint: &str) -> bool {
     attributes
         .iter()
-        .filter(|attribute| attribute.path().is_ident(words::EXPECT))
+        .filter(|attribute| attribute.path().is_ident(rust_names::EXPECT))
         .any(|attribute| names_lint(attribute, lint))
 }
 
@@ -182,9 +187,9 @@ fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> B
     reader.visit_block(body);
     Breakages {
         parameters: signature.inputs.len() > MOST_PARAMETERS
-            && !expects(attributes, words::TOO_MANY_ARGUMENTS),
-        bare: reader.bare && !expects(attributes, words::FN_PARAMS_EXCESSIVE_BOOLS),
-        depth: reader.deepest > MOST_DEPTH && !expects(attributes, words::EXCESSIVE_NESTING),
+            && !expects(attributes, rust_names::TOO_MANY_ARGUMENTS),
+        bare: reader.bare && !expects(attributes, rust_names::FN_PARAMS_EXCESSIVE_BOOLS),
+        depth: reader.deepest > MOST_DEPTH && !expects(attributes, rust_names::EXCESSIVE_NESTING),
     }
 }
 

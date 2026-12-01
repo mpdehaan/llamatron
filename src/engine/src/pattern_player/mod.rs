@@ -26,11 +26,12 @@ use llamatron_model::schema::tables::file_format::{Direction, ACCIDENTALS, SCALE
 use llamatron_model::schema::tables::limits::{
     MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
 };
+use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, name_templates, words};
+use llamatron_names::{fill, name_templates, problem_keys};
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;
@@ -185,7 +186,11 @@ fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, O
         .map(Data::as_written)
         .unwrap_or_default();
     let name = format!("{letter}{}", values.accidental.as_deref().unwrap_or(""));
-    let note = Sound::named_note(&name, octave, Some(length), Some(velocity), glide)?;
+    let spelling = Spelling {
+        name: &name,
+        octave,
+    };
+    let note = Sound::named_note(spelling, Some(length), Some(velocity), glide)?;
     if shift == 0 {
         return Ok(Sound::Note(note));
     }
@@ -637,7 +642,10 @@ impl<'a> PatternPlayer<'a> {
                 let Some(scale) = self.clip_scale.as_ref() else {
                     return Err(refused(
                         errors::ERR_NO_SCALE,
-                        &[(words::WHERE, &where_), (words::SCENE, &self.scene_number)],
+                        &[
+                            (problem_keys::WHERE, &where_),
+                            (problem_keys::SCENE, &self.scene_number),
+                        ],
                     ));
                 };
                 let above = SCALE_CHORDS
@@ -698,7 +706,10 @@ impl<'a> PatternPlayer<'a> {
         }
         Err(refused(
             errors::ERR_CANT_PLAY,
-            &[(words::WHERE, &where_), (words::PROBLEM, &problem.0)],
+            &[
+                (problem_keys::WHERE, &where_),
+                (problem_keys::PROBLEM, &problem.0),
+            ],
         ))
     }
 
@@ -721,7 +732,10 @@ impl<'a> PatternPlayer<'a> {
         let Some(scale_name) = &self.scale_name else {
             return Err(refused(
                 errors::ERR_NO_SCALE,
-                &[(words::WHERE, &where_), (words::SCENE, &self.scene_number)],
+                &[
+                    (problem_keys::WHERE, &where_),
+                    (problem_keys::SCENE, &self.scene_number),
+                ],
             ));
         };
         let scale: Scale = match self.scale_at(scale_name, octave, values.chord_scale.as_deref())? {

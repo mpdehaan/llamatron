@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The walk of every key on every page, which the crash sweep and the key map are built from.
 
-use super::{characters, words, ExitCode, Write, MISUSED};
+use llamatron_names::command_names;
+
+use super::{characters, ExitCode, Write, MISUSED};
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";
@@ -209,7 +211,7 @@ the place. The keys that work everywhere are listed once:
 /// A kind of place and the keys offered there, each the name its legend shows and what it does.
 pub(super) type PlaceKeys = (String, Vec<(String, String)>);
 /// What a place is called where its page names no kind of place.
-pub(super) const ANY_PLACE: &str = words::ANYWHERE;
+pub(super) const ANY_PLACE: &str = command_names::ANYWHERE;
 
 /// Write KEYMAP.md from a walk of the program on the sets named, separated by commas: each page's keys at each kind of place.
 pub(super) fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {

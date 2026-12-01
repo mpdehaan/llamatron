@@ -11,7 +11,7 @@
 
 use llamatron_math::Rational;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{characters, fill, spec, words};
+use llamatron_names::{characters, fill, generator_names, genre_names, problem_keys, spec};
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
@@ -159,14 +159,22 @@ fn whole_number(
     })
 }
 
-/// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
-fn choice(
-    name: &str,
-    value: &Data,
-    choices: &[Plain],
+/// What a setting offers: its choices, the one a wrong value is nearest to, where it has one, and what is said of a
+/// value that is none of them.
+#[derive(Clone, Copy)]
+struct Offered<'c> {
+    choices: &'c [Plain],
     default: Option<Plain>,
-    error: &str,
-) -> Result<(), InvalidValue> {
+    error: &'c str,
+}
+
+/// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
+fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), InvalidValue> {
+    let Offered {
+        choices,
+        default,
+        error,
+    } = *offered;
     if choices.iter().any(|choice| is_choice(value, choice)) {
         return Ok(());
     }
@@ -178,7 +186,7 @@ fn choice(
         &[
             (file_format::FileLayout::NAME, name.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
-            (words::CHOICES, listed(&plain_texts(choices)).into()),
+            (problem_keys::CHOICES, listed(&plain_texts(choices)).into()),
         ],
     );
     result.map_err(|refusal| InvalidValue { nearest, ..refusal })
@@ -218,7 +226,14 @@ pub fn check(
             choices,
             default,
             error,
-        } => choice(name, value, choices, default, error),
+        } => {
+            let offered = Offered {
+                choices,
+                default,
+                error,
+            };
+            choice(name, value, &offered)
+        }
         Described::TimeLength {
             most,
             blank_allowed,
@@ -512,7 +527,7 @@ fn checked(
         Check::ArpOffsets => refused_unless(
             matches!(value, Data::List(_)),
             errors::ERR_GENERATOR_BAD_OFFSETS,
-            named_as(words::PROBLEM),
+            named_as(problem_keys::PROBLEM),
         ),
         Check::Sound | Check::BuiltIns | Check::MusicianBySection | Check::InstrumentPreview => {
             refused_unless(
@@ -719,7 +734,7 @@ fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|numbers| numbers.len() == lanes && numbers.iter().all(is_cc_number));
     refused_unless(fits, errors::ERR_BAD_CC_NUMBERS, || {
         vec![
-            (words::LANES, lanes.into()),
+            (generator_names::LANES, lanes.into()),
             (spec::LOWEST, MIN_CC_NUMBER.into()),
             (spec::HIGHEST, MAX_CC_NUMBER.into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
@@ -736,7 +751,7 @@ fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
     });
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
         vec![
-            (words::NAMES, listed(file_format::DRAW_NAMES).into()),
+            (problem_keys::NAMES, listed(file_format::DRAW_NAMES).into()),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -854,7 +869,10 @@ fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
     refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
         vec![
-            (words::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
+            (
+                problem_keys::COUNT,
+                file_format::KEYSWITCH_SLOT_COUNT.into(),
+            ),
             (file_format::StatementPart::VALUE, Value::from(value)),
         ]
     })
@@ -867,7 +885,7 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
         .is_some_and(|cells| cells.iter().all(|amount| amounts.contains(amount)));
     refused_unless(fits, errors::ERR_BAD_GROOVE_CELLS, || {
         vec![
-            (words::FEWEST, limits::MIN_GROOVE_CELLS.into()),
+            (generator_names::FEWEST, limits::MIN_GROOVE_CELLS.into()),
             (spec::MOST, limits::MAX_GROOVE_CELLS.into()),
             (spec::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
             (spec::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
@@ -888,7 +906,7 @@ fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
         vec![
             (file_format::FileLayout::KIND, Value::from(value)),
             (
-                words::NAMES,
+                problem_keys::NAMES,
                 crate::values::scale::ScaleType::file_names()
                     .join(messages::MSG_LIST_JOIN)
                     .into(),
@@ -919,7 +937,7 @@ fn drift_root(value: &Data) -> Result<(), InvalidValue> {
         errors::ERR_DRIFT_BAD_ROOT,
         || {
             vec![
-                (words::ROOTS, listed(ROOT_NAMES).into()),
+                (genre_names::ROOTS, listed(ROOT_NAMES).into()),
                 (file_format::StatementPart::VALUE, Value::from(value)),
             ]
         },

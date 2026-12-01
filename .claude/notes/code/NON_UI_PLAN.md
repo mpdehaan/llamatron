@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .37.
+- Clearer, nothing moves: OTH-105.4, .15.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -155,9 +155,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.36 **The timing allowances measured.** `play_pass` and `sound_voice` are written the plain way in a
   scratch copy and measured; each keeps its allowance with what the plain way costs in its comment (`S3`), or
   becomes the plain way where that costs nothing. Output: cannot change. Risk: low. Size: small.
-
-- OTH-105.37 **The words of no group.** `src/names/src/words.rs` is emptied into the groups its words belong to, in
-  one pass. Output: cannot change; each constant keeps its value. Speed: neutral. Risk: low, large as a diff.
 
 - OTH-105.38 **The Chord Scale row's choices checked.** Whether the doubled and tripled names in the row's list of
   choices leave a scale out or only repeat a text: read and run, nothing changed, and what is found brought to

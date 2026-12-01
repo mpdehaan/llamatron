@@ -9,7 +9,7 @@
 //! except on an on or off row.
 
 use llamatron_math::Rational;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -186,8 +186,8 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
         Some(problem) => Err(InvalidValue::new(named(
             errors::ERR_BAD_STEP_VALUE,
             &[
-                (words::ROW, row.into()),
-                (words::PROBLEM, problem.into()),
+                (problem_keys::ROW, row.into()),
+                (problem_keys::PROBLEM, problem.into()),
                 (file_format::StatementPart::VALUE, value.into()),
             ],
         ))),
@@ -331,7 +331,7 @@ fn statement_value_problem(value: &Data) -> Option<String> {
     let bounds = [
         (spec::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
         (spec::HIGHEST, MAX_STATEMENT_NUMBER.into()),
-        (words::CHOICES, choices.into()),
+        (problem_keys::CHOICES, choices.into()),
     ];
     unless(
         named_draw || number,
@@ -403,6 +403,8 @@ fn unless(holds: bool, problem: String) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::test_names;
+
     use super::*;
 
     /// Each kind of row takes what it may hold and refuses the rest, a drum pattern refusing what needs a chord or scale.
@@ -430,7 +432,7 @@ mod tests {
             assert!(check_step(row, value, *drum).is_ok(), "{row} {value:?}");
         }
         let refused = [
-            (Row::DEGREE, Data::text(words::BANANA), false),
+            (Row::DEGREE, Data::text(test_names::BANANA), false),
             (Row::DEGREE, Data::Whole(third), true),
             (Row::VELOCITY, Data::Whole(too_loud), false),
             (Row::CHORD, Data::text("M"), true),
@@ -441,7 +443,7 @@ mod tests {
             ),
             (Row::TIE, Data::Null, false),
             (Row::AD_NOTE, Data::Whole(1), true),
-            (Row::STOP_C2, Data::text(words::ABOUT), false),
+            (Row::STOP_C2, Data::text(test_names::ABOUT), false),
         ];
         for (row, value, drum) in &refused {
             assert!(check_step(row, value, *drum).is_err(), "{row} {value:?}");

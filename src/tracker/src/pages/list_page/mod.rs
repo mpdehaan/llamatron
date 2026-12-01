@@ -10,7 +10,7 @@ mod named_things;
 mod tabs;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, page_names, problem_keys};
 use llamatron_strings::{messages, named};
 
 pub use self::tabs::{choose_tab, chosen_tab};
@@ -69,9 +69,9 @@ pub trait Listing: Identity + 'static {
     /// other.
     fn row_place(&self, app: &App, row: &str) -> String {
         if self.is_current(app, row) {
-            words::CURRENT_ROW
+            page_names::CURRENT_ROW
         } else {
-            words::ROW
+            problem_keys::ROW
         }
         .to_string()
     }
@@ -226,13 +226,13 @@ impl<L: Listing> ListPage<L> {
     fn cursor_place(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
         if self.list.is_searching() {
-            return words::SEARCHING.to_string();
+            return page_names::SEARCHING.to_string();
         }
         if self.on_tabs {
-            return words::TABS.to_string();
+            return page_names::TABS.to_string();
         }
         let Some(row) = self.current(app) else {
-            return words::NEW_ROW_PLACE.to_string();
+            return page_names::NEW_ROW_PLACE.to_string();
         };
         self.listing.row_place(app, &row)
     }

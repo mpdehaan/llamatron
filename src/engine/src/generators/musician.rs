@@ -9,7 +9,7 @@
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::{file_format, generator_names, spec};
 
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
@@ -31,51 +31,76 @@ const BEATS_A_BACKBEAT: i128 = 2;
 /// settings leave that out; and a player's range that none names.
 const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
     (
-        words::BACKING_PIANO,
+        generator_names::BACKING_PIANO,
         (36, 96),
-        words::SOME,
-        words::AS_WRITTEN,
+        generator_names::SOME,
+        generator_names::AS_WRITTEN,
     ),
-    (words::BACKING_ORGAN, (36, 84), words::SOME, words::HELD),
-    (words::BACKING_SYNTH, (36, 96), words::SOME, words::HELD),
     (
-        words::LEAD_GUITARIST,
+        generator_names::BACKING_ORGAN,
+        (36, 84),
+        generator_names::SOME,
+        generator_names::HELD,
+    ),
+    (
+        generator_names::BACKING_SYNTH,
+        (36, 96),
+        generator_names::SOME,
+        generator_names::HELD,
+    ),
+    (
+        generator_names::LEAD_GUITARIST,
         (52, 88),
-        words::PLAYS_IN_THE_GAPS,
-        words::AS_WRITTEN,
+        generator_names::PLAYS_IN_THE_GAPS,
+        generator_names::AS_WRITTEN,
     ),
     (
-        words::LEAD_ORGAN,
+        generator_names::LEAD_ORGAN,
         (48, 91),
-        words::PLAYS_IN_THE_GAPS,
-        words::HELD,
+        generator_names::PLAYS_IN_THE_GAPS,
+        generator_names::HELD,
     ),
     (
-        words::LEAD_PIANO,
+        generator_names::LEAD_PIANO,
         (48, 100),
-        words::PLAYS_IN_THE_GAPS,
-        words::AS_WRITTEN,
+        generator_names::PLAYS_IN_THE_GAPS,
+        generator_names::AS_WRITTEN,
     ),
     (
-        words::LEAD_SYNTH,
+        generator_names::LEAD_SYNTH,
         (48, 100),
-        words::PLAYS_IN_THE_GAPS,
-        words::AS_WRITTEN,
+        generator_names::PLAYS_IN_THE_GAPS,
+        generator_names::AS_WRITTEN,
     ),
     (
-        words::ANSWERING_PLAYER,
+        generator_names::ANSWERING_PLAYER,
         (48, 88),
-        words::PLAYS_IN_THE_GAPS,
-        words::AS_WRITTEN,
+        generator_names::PLAYS_IN_THE_GAPS,
+        generator_names::AS_WRITTEN,
     ),
-    (words::BACKUP_SINGERS, (48, 79), words::SOME, words::HELD),
-    (words::HORN_SECTION, (46, 82), words::SOME, words::SHORT),
-    (words::STRING_SECTION, (36, 96), words::SOME, words::HELD),
     (
-        words::RHYTHM_GUITARIST,
+        generator_names::BACKUP_SINGERS,
+        (48, 79),
+        generator_names::SOME,
+        generator_names::HELD,
+    ),
+    (
+        generator_names::HORN_SECTION,
+        (46, 82),
+        generator_names::SOME,
+        generator_names::SHORT,
+    ),
+    (
+        generator_names::STRING_SECTION,
+        (36, 96),
+        generator_names::SOME,
+        generator_names::HELD,
+    ),
+    (
+        generator_names::RHYTHM_GUITARIST,
         (40, 76),
-        words::SOME,
-        words::AS_WRITTEN,
+        generator_names::SOME,
+        generator_names::AS_WRITTEN,
     ),
 ];
 const DEFAULT_RANGE: (i64, i64) = (40, 76);
@@ -110,11 +135,21 @@ struct Instrument {
 
 fn instrument(name: &str) -> Instrument {
     let (range, gives_way, notes) = match name {
-        words::BASSIST => (Some(BASS_RANGE), words::NONE, words::AS_WRITTEN),
-        words::DRUMMER | words::PERCUSSIONIST => (None, words::NONE, words::AS_WRITTEN),
+        generator_names::BASSIST => (
+            Some(BASS_RANGE),
+            generator_names::NONE,
+            generator_names::AS_WRITTEN,
+        ),
+        generator_names::DRUMMER | generator_names::PERCUSSIONIST => {
+            (None, generator_names::NONE, generator_names::AS_WRITTEN)
+        }
         _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
             Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
-            None => (Some(DEFAULT_RANGE), words::SOME, words::AS_WRITTEN),
+            None => (
+                Some(DEFAULT_RANGE),
+                generator_names::SOME,
+                generator_names::AS_WRITTEN,
+            ),
         },
     };
     Instrument {
@@ -176,35 +211,38 @@ impl Musician {
         let whole = |name: &str| written(name).and_then(Data::as_i64).unwrap_or(0);
         let player = instrument(&text(
             file_format::TrackSetting::INSTRUMENT,
-            words::RHYTHM_GUITARIST,
+            generator_names::RHYTHM_GUITARIST,
         ));
         let own = surroundings
             .section
             .as_ref()
             .and_then(|section| {
-                written(words::BY_SECTION)
+                written(generator_names::BY_SECTION)
                     .and_then(|by_section| by_section.get(section))
                     .cloned()
             })
             .unwrap_or(Data::Map(Vec::new()));
-        let plays = own.get(words::PLAYS) != Some(&Data::Bool(false));
+        let plays = own.get(generator_names::PLAYS) != Some(&Data::Bool(false));
         let form = own
-            .get(words::PLAYED)
+            .get(generator_names::PLAYED)
             .filter(|form| !form.is_null())
             .map(Data::as_written)
-            .unwrap_or(words::WHOLE.to_string());
+            .unwrap_or(generator_names::WHOLE.to_string());
         Musician {
-            gives_way: text(words::GIVES_WAY, player.gives_way),
+            gives_way: text(generator_names::GIVES_WAY, player.gives_way),
             notes: text(file_format::SetlistSetting::NOTES, player.notes),
             instrument: player,
             bar,
             beat,
             surroundings,
-            activity: text(words::ACTIVITY, words::AS_WRITTEN),
-            loudness: whole(words::LOUDNESS),
-            looseness: whole(words::LOOSENESS),
-            accents: text(file_format::GuitarifySetting::ACCENTS, words::NONE),
-            range: text(spec::RANGE, words::AS_WRITTEN),
+            activity: text(generator_names::ACTIVITY, generator_names::AS_WRITTEN),
+            loudness: whole(generator_names::LOUDNESS),
+            looseness: whole(generator_names::LOOSENESS),
+            accents: text(
+                file_format::GuitarifySetting::ACCENTS,
+                generator_names::NONE,
+            ),
+            range: text(spec::RANGE, generator_names::AS_WRITTEN),
             plays,
             form,
             seed,
@@ -290,16 +328,18 @@ impl Musician {
         for place in notes {
             let part = &mut parts[*place];
             match self.form.as_str() {
-                words::SOFTER => part.louder_by(-SOFTER_BY),
-                words::THINNED if !self.on_grid(part, self.beat) => part.silence(),
-                words::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
+                generator_names::SOFTER => part.louder_by(-SOFTER_BY),
+                generator_names::THINNED if !self.on_grid(part, self.beat) => part.silence(),
+                generator_names::HEAD_ONLY
+                    if (part.start / self.bar).floor() % EVERY_OTHER != 0 =>
+                {
                     part.silence();
                 }
-                words::MUTED => {
+                generator_names::MUTED => {
                     part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));
                     part.louder_by(-MUTED_SOFTER);
                 }
-                words::HITS => {
+                generator_names::HITS => {
                     if self.on_grid(part, self.bar) {
                         part.heard = part.heard.min(Rational::new(1, HIT_DIVISOR));
                     } else {
@@ -316,20 +356,21 @@ impl Musician {
         for place in notes {
             let part = &mut parts[*place];
             match self.activity.as_str() {
-                words::SPARSE | words::LIGHT => {
+                generator_names::SPARSE | generator_names::LIGHT => {
                     let half_bar = self.bar / Rational::whole(HALVES);
-                    let grid =
-                        if self.activity == words::SPARSE && (half_bar / self.beat).is_whole() {
-                            half_bar
-                        } else {
-                            self.beat
-                        };
+                    let grid = if self.activity == generator_names::SPARSE
+                        && (half_bar / self.beat).is_whole()
+                    {
+                        half_bar
+                    } else {
+                        self.beat
+                    };
                     if part.heard < self.beat && !self.on_grid(part, grid) {
                         part.silence();
                     }
                 }
-                words::BUSY | words::VERY_BUSY => {
-                    let longest = if self.activity == words::BUSY {
+                generator_names::BUSY | generator_names::VERY_BUSY => {
+                    let longest = if self.activity == generator_names::BUSY {
                         Rational::new(1, BUSY_DIVISOR)
                     } else {
                         Rational::new(1, LIGHT_DIVISOR)
@@ -348,7 +389,7 @@ impl Musician {
         let Some(tune) = &self.surroundings.tune else {
             return;
         };
-        if self.gives_way == words::NONE {
+        if self.gives_way == generator_names::NONE {
             return;
         }
         for place in notes {
@@ -356,16 +397,16 @@ impl Musician {
             if !tune.sounds_at(part.start) {
                 continue;
             }
-            if self.gives_way == words::PLAYS_IN_THE_GAPS {
+            if self.gives_way == generator_names::PLAYS_IN_THE_GAPS {
                 part.silence();
                 continue;
             }
-            part.louder_by(if self.gives_way == words::SOME {
+            part.louder_by(if self.gives_way == generator_names::SOME {
                 -GIVES_WAY_SOME_SOFTER
             } else {
                 -GIVES_WAY_OFTEN_SOFTER
             });
-            if self.gives_way == words::OFTEN
+            if self.gives_way == generator_names::OFTEN
                 && part.heard < self.beat
                 && !self.on_grid(part, self.beat)
             {
@@ -376,7 +417,7 @@ impl Musician {
 
     /// Each note held until the next starts, or cut short.
     fn hold_notes(&self, parts: &mut [Part], notes: &[usize]) {
-        if self.notes == words::HELD {
+        if self.notes == generator_names::HELD {
             for pair in notes.windows(PAIR) {
                 let after = parts[pair[1]].start;
                 let part = &mut parts[pair[0]];
@@ -384,7 +425,7 @@ impl Musician {
                     part.heard = part.heard.max(after - part.start);
                 }
             }
-        } else if self.notes == words::SHORT {
+        } else if self.notes == generator_names::SHORT {
             for place in notes {
                 let part = &mut parts[*place];
                 part.heard = part
@@ -396,14 +437,14 @@ impl Musician {
 
     /// The notes the musician leans on played louder.
     fn lean_on(&self, parts: &mut [Part], notes: &[usize]) {
-        if self.accents == words::NONE {
+        if self.accents == generator_names::NONE {
             return;
         }
         for place in notes {
             let in_bar = self.in_bar(&parts[*place]);
             let on_beat = (in_bar / self.beat).is_whole();
             let leaned = match self.accents.as_str() {
-                words::DOWNBEAT => in_bar == Rational::ZERO,
+                generator_names::DOWNBEAT => in_bar == Rational::ZERO,
                 file_format::ReadyBar::BACKBEAT => {
                     on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1
                 }
@@ -421,8 +462,8 @@ impl Musician {
             return;
         };
         let shift = match self.range.as_str() {
-            words::LOW => -HALF_STEPS_PER_OCTAVE,
-            words::HIGH => HALF_STEPS_PER_OCTAVE,
+            generator_names::LOW => -HALF_STEPS_PER_OCTAVE,
+            generator_names::HIGH => HALF_STEPS_PER_OCTAVE,
             _ => return,
         };
         for place in notes {

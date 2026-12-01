@@ -22,7 +22,7 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting, SoundSetting,
 };
 use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_names::{scenario, spec, words};
+use llamatron_names::{generator_names, scenario, spec};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
@@ -379,7 +379,10 @@ enum Breadth {
 /// Print the report at each rate asked for, or both: the costliest of each kind found from one instrument of every
 /// component, then the worst combination's count; with everything asked for, every component's count too.
 pub(crate) fn report(arguments: &[String]) {
-    let breadth = if arguments.iter().any(|argument| argument == words::ALL) {
+    let breadth = if arguments
+        .iter()
+        .any(|argument| argument == generator_names::ALL)
+    {
         Breadth::EveryComponent
     } else {
         Breadth::CostliestOnly

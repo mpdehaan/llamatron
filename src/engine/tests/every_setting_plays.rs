@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::{file_format, label_keys, problem_keys, spec, test_names};
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";
@@ -146,14 +146,17 @@ fn the_pattern(written: &Written<'_>) -> Data {
 
 /// The set's one instrument.
 fn the_instrument(written: &Written<'_>) -> Data {
-    let pairs = vec![(file_format::FileLayout::NAME, Data::text(words::KEYS))];
+    let pairs = vec![(file_format::FileLayout::NAME, Data::text(test_names::KEYS))];
     written.in_part(pairs, Place::Instrument)
 }
 
 /// A generator of a kind, by its name.
 fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![
-        (file_format::FileLayout::NAME, Data::text(words::TRIED)),
+        (
+            file_format::FileLayout::NAME,
+            Data::text(problem_keys::TRIED),
+        ),
         (file_format::FileLayout::KIND, Data::text(kind)),
     ]
 }
@@ -178,10 +181,10 @@ fn the_song(written: &Written<'_>) -> Data {
 /// The song's one track, playing the instrument.
 fn the_track(written: &Written<'_>) -> Data {
     let pairs = vec![
-        (file_format::FileLayout::NAME, Data::text(words::LEAD)),
+        (file_format::FileLayout::NAME, Data::text(label_keys::LEAD)),
         (
             file_format::TrackSetting::INSTRUMENT,
-            Data::text(words::KEYS),
+            Data::text(test_names::KEYS),
         ),
     ];
     written.in_part(pairs, Place::Track)
@@ -190,7 +193,7 @@ fn the_track(written: &Written<'_>) -> Data {
 /// The song's one scene, holding the track's clip.
 fn the_scene(written: &Written<'_>) -> Data {
     let pairs = vec![
-        (file_format::FileLayout::NAME, Data::text(words::ONE)),
+        (file_format::FileLayout::NAME, Data::text(test_names::ONE)),
         (
             file_format::FileLayout::CLIPS,
             Data::List(vec![the_clip(written)]),
@@ -202,7 +205,7 @@ fn the_scene(written: &Written<'_>) -> Data {
 /// The scene's clip, playing the pattern on the track, and running the generator where the setting is a generator's.
 fn the_clip(written: &Written<'_>) -> Data {
     let mut pairs = vec![
-        (file_format::FileLayout::TRACK, Data::text(words::LEAD)),
+        (file_format::FileLayout::TRACK, Data::text(label_keys::LEAD)),
         (
             file_format::ClipSlotSetting::PATTERN,
             Data::text(spec::TUNE),
@@ -211,7 +214,7 @@ fn the_clip(written: &Written<'_>) -> Data {
     if let Place::Generator(_) = written.place {
         let named = Data::map_of(vec![(
             file_format::FileLayout::NAME,
-            Data::text(words::TRIED),
+            Data::text(problem_keys::TRIED),
         )]);
         pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
     }

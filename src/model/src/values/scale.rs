@@ -4,13 +4,12 @@
 //! Scales and the scale types llamatron names: a scale runs upward from its root, and
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
-use llamatron_math::Number;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, spec};
 use llamatron_strings::{errors, named};
 
 use crate::fundamentals::tables::enums::SCALE_TYPES;
-use crate::values::note::Note;
+use crate::values::note::{Expression, Note, Spelling};
 use crate::values::tables::note::FIRST_DEGREE;
 use crate::ValueError;
 
@@ -56,6 +55,14 @@ pub struct Scale {
     kind: ScaleType,
 }
 
+/// A degree of a scale, moved some of the scale's notes along it and then some half steps.
+#[derive(Clone, Copy, Debug)]
+pub struct DegreeMoved {
+    pub degree: i64,
+    pub scale_notes: i64,
+    pub half_steps: i64,
+}
+
 impl Scale {
     pub fn new(root: Note, kind: ScaleType) -> Scale {
         Scale { root, kind }
@@ -69,16 +76,13 @@ impl Scale {
         self.kind
     }
 
-    /// The note a degree of the scale plays, moved scale_notes along the scale and then by half steps.
-    pub fn note_at(
-        &self,
-        degree: i64,
-        scale_notes: i64,
-        half_steps: i64,
-        length: Option<Number>,
-        velocity: Option<i64>,
-        glide: bool,
-    ) -> Result<Note, ValueError> {
+    /// The note a degree of the scale plays, moved along the scale and then by half steps.
+    pub fn note_at(&self, moved: DegreeMoved, expression: Expression) -> Result<Note, ValueError> {
+        let DegreeMoved {
+            degree,
+            scale_notes,
+            half_steps,
+        } = moved;
         if degree < FIRST_DEGREE {
             return Err(ValueError(named(
                 errors::ERR_BAD_DEGREE,
@@ -95,6 +99,6 @@ impl Scale {
         let (name, octave) = self
             .root
             .spelled_half_step(octaves * HALF_STEPS_PER_OCTAVE + shape[index] + half_steps);
-        Note::new(name, octave, length, velocity, glide)
+        Note::new(Spelling { name, octave }, expression)
     }
 }

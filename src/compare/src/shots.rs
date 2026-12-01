@@ -4,9 +4,10 @@
 //! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
 
 use llamatron_names::svg::SCREENSHOT_TITLE;
+use llamatron_names::{command_names, export_kinds, generator_names, problem_keys, screen_names};
 
 use super::{
-    characters, file_format, keys, spec, words, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
+    characters, file_format, keys, spec, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
     HOME_VARIABLE, MISUSED, NO_BREAK_SPACE, SHOT_COLUMNS, SHOT_ROWS, SIX_TIMES,
     VERSION_PLACEHOLDER,
 };
@@ -174,38 +175,46 @@ const WOBBLE_LEAD: &str = "wobble lead";
 
 /// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
 const SHOTS: &[ShotEntry] = &[
-    shot(words::MAIN, SHOT_SET, &[]),
-    shot(words::FILE, SHOT_SET, &[Leg::Keys(&[words::F])]),
+    shot(screen_names::MAIN, SHOT_SET, &[]),
+    shot(
+        screen_names::FILE,
+        SHOT_SET,
+        &[Leg::Keys(&[screen_names::F])],
+    ),
     shot(
         file_format::Section::SONGS,
         SHOT_SET,
-        &[Leg::Keys(&[words::S])],
+        &[Leg::Keys(&[export_kinds::S])],
     ),
-    shot(spec::SONG, SHOT_SET, &[Leg::Keys(&[words::S, keys::ENTER])]),
+    shot(
+        spec::SONG,
+        SHOT_SET,
+        &[Leg::Keys(&[export_kinds::S, keys::ENTER])],
+    ),
     shot(
         file_format::Section::SCALES,
         SHOT_SET,
-        &[Leg::Keys(&[words::Z])],
+        &[Leg::Keys(&[screen_names::Z])],
     ),
     shot(
         file_format::SongSetting::SCALE,
         SHOT_SET,
-        &[Leg::Keys(&[words::Z, keys::ENTER])],
+        &[Leg::Keys(&[screen_names::Z, keys::ENTER])],
     ),
     shot(
         file_format::Section::PATTERNS,
         SHOT_SET,
-        &[Leg::Keys(&[words::P])],
+        &[Leg::Keys(&[screen_names::P])],
     ),
-    shot(words::PATTERN_EDITOR, SHOT_SET, &[Leg::BassLine]),
+    shot(screen_names::PATTERN_EDITOR, SHOT_SET, &[Leg::BassLine]),
     shot(
-        words::PATTERN_EDITOR_ROWS,
+        screen_names::PATTERN_EDITOR_ROWS,
         SHOT_SET,
         &[Leg::BassLine, Leg::Keys(&[keys::TAB])],
     ),
     // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
     shot(
-        words::PATTERN_EDITOR_ADVANCED,
+        screen_names::PATTERN_EDITOR_ADVANCED,
         SHOT_SET,
         &[
             Leg::BassLine,
@@ -217,7 +226,7 @@ const SHOTS: &[ShotEntry] = &[
     // The Chord section's Chord row opens the Chord Selector, where Right four times reaches the scales and Down and
     // ENTER open the flyout of Common.
     shot(
-        words::CHORD_SELECTOR,
+        screen_names::CHORD_SELECTOR,
         SHOT_SET,
         &[
             Leg::BassLine,
@@ -234,7 +243,7 @@ const SHOTS: &[ShotEntry] = &[
         ],
     ),
     shot(
-        words::PATTERN_EDITOR_CC,
+        screen_names::PATTERN_EDITOR_CC,
         SHOT_SET,
         &[
             Leg::BassLine,
@@ -245,53 +254,58 @@ const SHOTS: &[ShotEntry] = &[
     ),
     // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
     shot(
-        words::TRACK_EDITOR,
+        screen_names::TRACK_EDITOR,
         SHOT_SET,
         &[Leg::Keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER])],
     ),
     shot(
         file_format::FileLayout::GENERATORS,
         ARP_SET,
-        &[Leg::Keys(&[words::G])],
+        &[Leg::Keys(&[screen_names::G])],
     ),
     shot(
-        words::ARP_EDITOR,
+        screen_names::ARP_EDITOR,
         ARP_SET,
-        &[Leg::Generator(words::TRILL_IN_THIRDS, 0)],
+        &[Leg::Generator(screen_names::TRILL_IN_THIRDS, 0)],
     ),
     // Offsets is the sixth setting of an arpeggiator after its Name.
     shot(
-        words::OFFSETS_EDITOR,
+        screen_names::OFFSETS_EDITOR,
         ARP_SET,
         &[
-            Leg::Generator(words::TRILL_IN_THIRDS, 0),
+            Leg::Generator(screen_names::TRILL_IN_THIRDS, 0),
             Leg::Repeat(keys::DOWN, SIX_TIMES),
             Leg::Keys(&[keys::ENTER]),
         ],
     ),
     shot(
-        words::CHAIN_EDITOR,
+        screen_names::CHAIN_EDITOR,
         ARP_SET,
-        &[Leg::Generator(words::SHRED, 1)],
+        &[Leg::Generator(screen_names::SHRED, 1)],
     ),
     shot(
         file_format::Section::GROOVES,
         SHOT_SET,
-        &[Leg::Keys(&[words::V])],
+        &[Leg::Keys(&[screen_names::V])],
     ),
     shot(
-        words::GROOVE_EDITOR,
+        screen_names::GROOVE_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER])],
+        &[Leg::Keys(&[
+            screen_names::V,
+            keys::DOWN,
+            keys::DOWN,
+            keys::ENTER,
+        ])],
     ),
-    shot(words::ARRANGE, SHOT_SET, &[Leg::Keys(&[keys::A])]),
+    shot(screen_names::ARRANGE, SHOT_SET, &[Leg::Keys(&[keys::A])]),
     shot(
-        words::ARRANGE_DETAILS,
+        screen_names::ARRANGE_DETAILS,
         DRIFT_SET,
         &[Leg::Keys(&[keys::A, keys::D])],
     ),
     shot(
-        words::ARRANGE_DETAILS_LOCKED,
+        screen_names::ARRANGE_DETAILS_LOCKED,
         DRIFT_SET,
         &[Leg::Keys(&[
             keys::A,
@@ -302,28 +316,28 @@ const SHOTS: &[ShotEntry] = &[
         ])],
     ),
     shot(
-        words::SCENE_VIEW,
+        command_names::SCENE_VIEW,
         DENSITY_SET,
-        &[Leg::Keys(&[keys::A, words::P])],
+        &[Leg::Keys(&[keys::A, screen_names::P])],
     ),
     shot(
-        words::SCENE_VIEW_PLAYED,
+        screen_names::SCENE_VIEW_PLAYED,
         DENSITY_SET,
-        &[Leg::Keys(&[keys::A, words::P, words::V])],
+        &[Leg::Keys(&[keys::A, screen_names::P, screen_names::V])],
     ),
     shot(
-        words::SCENE,
+        problem_keys::SCENE,
         SHOT_SET,
         &[Leg::Keys(&[keys::A, keys::ENTER])],
     ),
     shot(
-        words::CLIP,
+        problem_keys::CLIP,
         SHOT_SET,
         &[Leg::Keys(&[keys::A, keys::RIGHT, keys::ENTER])],
     ),
     // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
     shot(
-        words::SCENE_SWELL,
+        screen_names::SCENE_SWELL,
         SWELL_SET,
         &[Leg::Keys(&[
             keys::A,
@@ -334,7 +348,7 @@ const SHOTS: &[ShotEntry] = &[
         ])],
     ),
     shot(
-        words::SCENE_DENSITY,
+        screen_names::SCENE_DENSITY,
         DENSITY_SET,
         &[Leg::Keys(&[
             keys::A,
@@ -349,80 +363,108 @@ const SHOTS: &[ShotEntry] = &[
     shot(
         file_format::Section::INSTRUMENTS,
         SHOT_SET,
-        &[Leg::Keys(&[words::I])],
+        &[Leg::Keys(&[screen_names::I])],
     ),
     shot(
-        words::INSTRUMENT_EDITOR,
+        screen_names::INSTRUMENT_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[words::I, keys::ENTER])],
+        &[Leg::Keys(&[screen_names::I, keys::ENTER])],
     ),
     // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
     synth(
-        words::SYNTH_ENGINE_FIELD,
+        screen_names::SYNTH_ENGINE_FIELD,
         file_format::OscillatorType::BASIC,
         ENGINE_FIELD,
     ),
     synth(
-        words::SYNTH_BASIC,
+        screen_names::SYNTH_BASIC,
         file_format::OscillatorType::BASIC,
         OSCILLATORS_FIELD,
     ),
     synth(
-        words::SYNTH_SID,
+        screen_names::SYNTH_SID,
         file_format::OscillatorType::SID,
         OSCILLATORS_FIELD,
     ),
     synth(
-        words::SYNTH_POCKET,
+        screen_names::SYNTH_POCKET,
         file_format::OscillatorType::POCKET,
         OSCILLATORS_FIELD,
     ),
     synth(
-        words::SYNTH_OH3,
+        screen_names::SYNTH_OH3,
         file_format::SoundEngine::OH3,
         OSCILLATORS_FIELD,
     ),
     synth(
-        words::SYNTH_ASHEVILLE,
+        screen_names::SYNTH_ASHEVILLE,
         file_format::OscillatorType::ASHEVILLE,
         OSCILLATORS_FIELD,
     ),
-    synth(words::SYNTH_MECHADRUM, words::MECHADRUM, OSCILLATORS_FIELD),
-    synth(words::SYNTH_OSCILLATORS, WOBBLE_LEAD, OSCILLATORS_FIELD),
-    synth(words::SYNTH_ENVELOPES, WOBBLE_LEAD, ENVELOPES_FIELD),
-    synth(words::ENVELOPE_ADSR, "env adsr", ENVELOPES_FIELD),
-    synth(words::ENVELOPE_AR, "env ar", ENVELOPES_FIELD),
-    synth(words::ENVELOPE_ASR, "env asr", ENVELOPES_FIELD),
-    synth(words::ENVELOPE_SID_ADSR, "env sid adsr", ENVELOPES_FIELD),
-    synth(words::ENVELOPE_VACTROL, "env vactrol", ENVELOPES_FIELD),
-    synth(words::ENVELOPE_ACID_GATE, "env acid gate", ENVELOPES_FIELD),
     synth(
-        words::ENVELOPE_CHIP_STEPS,
+        screen_names::SYNTH_MECHADRUM,
+        screen_names::MECHADRUM,
+        OSCILLATORS_FIELD,
+    ),
+    synth(
+        screen_names::SYNTH_OSCILLATORS,
+        WOBBLE_LEAD,
+        OSCILLATORS_FIELD,
+    ),
+    synth(screen_names::SYNTH_ENVELOPES, WOBBLE_LEAD, ENVELOPES_FIELD),
+    synth(screen_names::ENVELOPE_ADSR, "env adsr", ENVELOPES_FIELD),
+    synth(screen_names::ENVELOPE_AR, "env ar", ENVELOPES_FIELD),
+    synth(screen_names::ENVELOPE_ASR, "env asr", ENVELOPES_FIELD),
+    synth(
+        screen_names::ENVELOPE_SID_ADSR,
+        "env sid adsr",
+        ENVELOPES_FIELD,
+    ),
+    synth(
+        screen_names::ENVELOPE_VACTROL,
+        "env vactrol",
+        ENVELOPES_FIELD,
+    ),
+    synth(
+        screen_names::ENVELOPE_ACID_GATE,
+        "env acid gate",
+        ENVELOPES_FIELD,
+    ),
+    synth(
+        screen_names::ENVELOPE_CHIP_STEPS,
         "env chip steps",
         ENVELOPES_FIELD,
     ),
-    synth(words::FILTER_LADDER, "filter ladder", FILTER_FIELD),
-    synth(words::FILTER_MULTIMODE, "filter multimode", FILTER_FIELD),
-    synth(words::FILTER_SALLEN_KEY, "filter sallen key", FILTER_FIELD),
-    synth(words::FILTER_DIODE, "filter diode", FILTER_FIELD),
-    synth(words::FILTER_OTA, "filter ota", FILTER_FIELD),
+    synth(screen_names::FILTER_LADDER, "filter ladder", FILTER_FIELD),
     synth(
-        words::FILTER_LOW_PASS_GATE,
+        screen_names::FILTER_MULTIMODE,
+        "filter multimode",
+        FILTER_FIELD,
+    ),
+    synth(
+        screen_names::FILTER_SALLEN_KEY,
+        "filter sallen key",
+        FILTER_FIELD,
+    ),
+    synth(screen_names::FILTER_DIODE, "filter diode", FILTER_FIELD),
+    synth(screen_names::FILTER_OTA, "filter ota", FILTER_FIELD),
+    synth(
+        screen_names::FILTER_LOW_PASS_GATE,
         "filter low pass gate",
         FILTER_FIELD,
     ),
-    synth(words::SYNTH_LFOS, WOBBLE_LEAD, LFOS_FIELD),
-    synth(words::SYNTH_FILTER, WOBBLE_LEAD, FILTER_FIELD),
-    synth(words::SYNTH_EFFECTS, WOBBLE_LEAD, EFFECTS_FIELD),
-    synth(words::SYNTH_MATRIX, WOBBLE_LEAD, MATRIX_FIELD),
+    synth(screen_names::SYNTH_LFOS, WOBBLE_LEAD, LFOS_FIELD),
+    synth(screen_names::SYNTH_FILTER, WOBBLE_LEAD, FILTER_FIELD),
+    synth(screen_names::SYNTH_EFFECTS, WOBBLE_LEAD, EFFECTS_FIELD),
+    synth(screen_names::SYNTH_MATRIX, WOBBLE_LEAD, MATRIX_FIELD),
     shot(
-        words::CHORDS_GENERATOR,
+        screen_names::CHORDS_GENERATOR,
         PROGRESSION_SET,
         &[Leg::Generator(file_format::NamedProgression::POP, 1)],
     ),
     // The fourth setting after the Name opens the chords editor.
     shot(
-        words::CHORDS_EDITOR,
+        screen_names::CHORDS_EDITOR,
         PROGRESSION_SET,
         &[
             Leg::Generator(file_format::NamedProgression::POP, 1),
@@ -431,23 +473,23 @@ const SHOTS: &[ShotEntry] = &[
         ],
     ),
     shot(
-        words::DRIFT_EDITOR,
+        screen_names::DRIFT_EDITOR,
         DRIFT_SET,
-        &[Leg::Generator(words::CLIMB, 0)],
+        &[Leg::Generator(generator_names::CLIMB, 0)],
     ),
     shot(
-        words::HOCKET_EDITOR,
+        screen_names::HOCKET_EDITOR,
         HOCKET_SET,
-        &[Leg::Generator(words::TRADE, 1)],
+        &[Leg::Generator(screen_names::TRADE, 1)],
     ),
     shot(
-        words::SHAPES_EDITOR,
+        screen_names::SHAPES_EDITOR,
         SWELL_SET,
-        &[Leg::Generator(words::HITS, 1)],
+        &[Leg::Generator(generator_names::HITS, 1)],
     ),
     // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
     shot(
-        words::TIMING_EDITOR,
+        screen_names::TIMING_EDITOR,
         GLIDE_SET,
         &[
             Leg::Keys(&[keys::A, keys::DOWN]),
@@ -457,7 +499,7 @@ const SHOTS: &[ShotEntry] = &[
         ],
     ),
     shot(
-        words::CHAIN_LIST,
+        screen_names::CHAIN_LIST,
         PROGRESSION_SET,
         &[
             Leg::Keys(&[keys::A]),
@@ -487,7 +529,7 @@ pub(super) fn shots() -> Vec<Shot> {
 fn route_keys(route: &Route) -> Vec<String> {
     match route {
         Route::Legs(legs) => legs.iter().flat_map(leg_keys).collect(),
-        Route::Instrument(instrument) => searched(words::I, instrument, 0),
+        Route::Instrument(instrument) => searched(screen_names::I, instrument, 0),
     }
 }
 
@@ -496,8 +538,8 @@ fn leg_keys(leg: &Leg) -> Vec<String> {
     match leg {
         Leg::Keys(keys) => keys.iter().map(|key| key.to_string()).collect(),
         Leg::Repeat(key, times) => vec![key.to_string(); *times],
-        Leg::BassLine => searched(words::P, words::TUMBLE, 0),
-        Leg::Generator(name, before) => searched(words::G, name, *before),
+        Leg::BassLine => searched(screen_names::P, screen_names::TUMBLE, 0),
+        Leg::Generator(name, before) => searched(screen_names::G, name, *before),
     }
 }
 
@@ -525,9 +567,9 @@ fn typed_key(character: char) -> String {
 /// The SVG suffix of a screenshot, the element that holds a line's text, and the attribute that places it down the screen.
 pub(super) const SHOT_SUFFIX: &str = ".svg";
 /// The element that holds a line's text.
-pub(super) const TEXT_ELEMENT: &str = words::TEXT;
+pub(super) const TEXT_ELEMENT: &str = screen_names::TEXT;
 /// The attribute that places a line down the screen.
-pub(super) const LINE_PLACE: &str = words::Y;
+pub(super) const LINE_PLACE: &str = screen_names::Y;
 
 /// A screenshot's lines as a person reads them, top to bottom: the texts drawn at each height, joined, their trailing
 /// spaces cut; or none where the file is not a screenshot that reads.

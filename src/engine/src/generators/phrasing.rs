@@ -8,7 +8,7 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_names::units::PAIR;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -50,19 +50,20 @@ impl Phrasing {
                 .unwrap_or(default.to_string())
         };
         let line_bars = settings
-            .get(words::LINE_BARS)
+            .get(generator_names::LINE_BARS)
             .and_then(Data::as_whole)
             .unwrap_or(DEFAULT_LINE_BARS);
-        let breath = match written(words::BREATH, words::QUICK).as_str() {
-            words::NONE => Rational::ZERO,
-            words::DEEP => Rational::new(1, DEEP_BREATH_DIVISOR),
+        let breath = match written(generator_names::BREATH, generator_names::QUICK).as_str() {
+            generator_names::NONE => Rational::ZERO,
+            generator_names::DEEP => Rational::new(1, DEEP_BREATH_DIVISOR),
             _ => Rational::new(1, QUICK_BREATH_DIVISOR),
         };
-        let depth = match written(words::RISE_AND_FALL, words::A_LITTLE).as_str() {
-            words::NONE => 0,
-            words::A_LOT => DEEP_RISE,
-            _ => GENTLE_RISE,
-        };
+        let depth =
+            match written(generator_names::RISE_AND_FALL, generator_names::A_LITTLE).as_str() {
+                generator_names::NONE => 0,
+                generator_names::A_LOT => DEEP_RISE,
+                _ => GENTLE_RISE,
+            };
         if line_bars <= 0 {
             return Err(RenderError::Refused(
                 errors::ERR_PHRASING_LINES_TOO_SHORT.to_string(),
@@ -73,7 +74,10 @@ impl Phrasing {
             bar,
             breath,
             depth,
-            join: written(file_format::SetlistSetting::NOTES, words::AS_WRITTEN),
+            join: written(
+                file_format::SetlistSetting::NOTES,
+                generator_names::AS_WRITTEN,
+            ),
         })
     }
 
@@ -107,7 +111,7 @@ impl Phrasing {
 
     /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
     fn join_notes(&self, parts: &mut [Part], line: &[usize]) {
-        if self.join == words::CHOPPY {
+        if self.join == generator_names::CHOPPY {
             for place in line {
                 let heard = parts[*place].heard;
                 parts[*place].heard = if heard <= Rational::new(1, SHORT_NOTE_DIVISOR) {
@@ -116,7 +120,7 @@ impl Phrasing {
                     heard - Rational::new(1, CHOPPED_DIVISOR)
                 };
             }
-        } else if self.join == words::FLOWING {
+        } else if self.join == generator_names::FLOWING {
             for pair in line.windows(PAIR) {
                 let (part, after) = (&parts[pair[0]], &parts[pair[1]]);
                 let reach = after.start - part.start;

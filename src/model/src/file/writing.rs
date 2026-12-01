@@ -6,7 +6,7 @@
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, yaml_words};
 
 use crate::file::data::loading::load;
 use crate::file::data::written::{json_text, yaml_float};
@@ -108,7 +108,12 @@ fn reads_back_as_itself(text: &str) -> bool {
 pub fn text(value: &Data) -> String {
     match value {
         Data::Null => NULL.into(),
-        Data::Bool(flag) => if *flag { words::TRUE } else { words::FALSE }.into(),
+        Data::Bool(flag) => if *flag {
+            yaml_words::TRUE
+        } else {
+            yaml_words::FALSE
+        }
+        .into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) => yaml_float(*float),
         Data::Text(written) if reads_back_as_itself(written) => written.clone(),

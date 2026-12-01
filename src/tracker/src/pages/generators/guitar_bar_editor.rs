@@ -7,7 +7,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::STROKES;
 use llamatron_names::file_format::Stroke;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
@@ -182,7 +182,10 @@ impl Identity for GuitarBarEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        Some(self.home.caption(app, caption_word(words::GUITARIFY)))
+        Some(
+            self.home
+                .caption(app, caption_word(generator_names::GUITARIFY)),
+        )
     }
 
     fn theme(&self) -> Option<Color> {

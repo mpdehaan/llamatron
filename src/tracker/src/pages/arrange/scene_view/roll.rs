@@ -6,7 +6,7 @@
 
 use llamatron_names::characters::{DECIMAL_RADIX, SPACE};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, style_names};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
@@ -35,7 +35,7 @@ use crate::widgets::Widget;
 pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
     let mut written = Style::rgb(color);
     if let Some(background) = background {
-        written = Style::words_of(&[&written, words::ON, &Style::rgb(background)]);
+        written = Style::words_of(&[&written, style_names::ON, &Style::rgb(background)]);
     }
     Style::parse(&written)
 }
@@ -457,7 +457,7 @@ impl SceneView {
         tracks.dedup();
         if tracks.len() > 1 {
             let background = self.track_color(app, tracks[0]);
-            let bold = Style::parse(words::BOLD);
+            let bold = Style::parse(style_names::BOLD);
             if tracks.len() == PAIR {
                 let style =
                     color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);

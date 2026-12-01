@@ -221,7 +221,7 @@ pub const MSG_HIDDEN_LEFT: &str = "◀ {count} more";
 pub const MSG_HIDDEN_RIGHT: &str = "{count} more ▶";
 pub const MSG_VELOCITY_AT_SHOWN: &str = "velocity {number}";
 /// A tuning in tenths of a cent, shown as cents to a tenth.
-use llamatron_names::{words, file_format};
+use llamatron_names::{file_format, label_keys};
 pub const MSG_SEMITONES_SHOWN: &str = "{number:+d} st";
 pub const MSG_SIGNED_NUMBER_SHOWN: &str = "{number:+d}";
 pub const MSG_SWEEP_SHOWN: &str = "{number:+d}%/s";
@@ -242,7 +242,7 @@ pub const MSG_FLAT_SPELLED: &str = "b";
 pub const MSG_NUMERALS_SEPARATOR: &str = " ";
 pub const MSG_PRESET_NUMERALS_SEPARATOR: &str = "–";
 pub const MSG_GUITAR_BAR_SHOWN: &str = "{name}, {count} cells of {cell}";
-pub static MSG_STROKE_MARKS: &[(&str, &str)] = &[(file_format::Stroke::NOTHING, "—"), (file_format::ChipDirection::DOWN, "↓"), (file_format::ChipDirection::UP, "↑"), (file_format::TrackSetting::MUTE, words::X), (file_format::Stroke::STAB, "!"), (file_format::Row::BASS, "B"), (file_format::Stroke::MUTED_BASS, file_format::Accidental::FLAT), (file_format::Stroke::ALT_BASS, "A"), (file_format::Stroke::SQUEAL, "^"), (file_format::Stroke::STRING_1, "1"), (file_format::Stroke::STRING_2, "2"), (file_format::Stroke::STRING_3, "3"), (file_format::Stroke::STRING_4, "4")];
+pub static MSG_STROKE_MARKS: &[(&str, &str)] = &[(file_format::Stroke::NOTHING, "—"), (file_format::ChipDirection::DOWN, "↓"), (file_format::ChipDirection::UP, "↑"), (file_format::TrackSetting::MUTE, label_keys::X), (file_format::Stroke::STAB, "!"), (file_format::Row::BASS, "B"), (file_format::Stroke::MUTED_BASS, file_format::Accidental::FLAT), (file_format::Stroke::ALT_BASS, "A"), (file_format::Stroke::SQUEAL, "^"), (file_format::Stroke::STRING_1, "1"), (file_format::Stroke::STRING_2, "2"), (file_format::Stroke::STRING_3, "3"), (file_format::Stroke::STRING_4, "4")];
 pub const MSG_NOTE_NAME_SHOWN: &str = "{name}{octave}";
 pub const MSG_SOUND_NOTE_ROW: &str = "Note   {note}";
 pub const MSG_SOUND_NOTE_TYPED: &str = "Note   {text}_";

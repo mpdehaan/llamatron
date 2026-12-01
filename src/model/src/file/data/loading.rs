@@ -5,7 +5,7 @@
 //! 1.1's rules.
 
 use llamatron_names::characters::{DECIMAL_RADIX, HEX_RADIX};
-use llamatron_names::{characters, fill, words};
+use llamatron_names::{characters, fill, yaml_words};
 use llamatron_strings::{errors, named};
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
@@ -88,7 +88,9 @@ impl Builder {
                 self.add(done, anchor);
             }
             Event::Scalar(value, style, anchor, tag) => {
-                let tagged_text = tag.as_ref().is_some_and(|tag| tag.suffix == words::STR);
+                let tagged_text = tag
+                    .as_ref()
+                    .is_some_and(|tag| tag.suffix == yaml_words::STR);
                 let data = if style == TScalarStyle::Plain && !tagged_text {
                     resolved(&value)
                 } else {
@@ -138,7 +140,7 @@ impl Builder {
 
 /// A plain scalar's value by PyYAML's implicit resolvers, YAML 1.1's: null, a flag, a whole number, a float, or text.
 pub fn resolved(text: &str) -> Data {
-    if matches!(text, "" | "~" | words::NULL | "Null" | "NULL") {
+    if matches!(text, "" | "~" | yaml_words::NULL | "Null" | "NULL") {
         return Data::Null;
     }
     if let Some(flag) = flag_of(text) {
@@ -155,22 +157,22 @@ pub fn resolved(text: &str) -> Data {
 
 fn flag_of(text: &str) -> Option<bool> {
     match text {
-        words::YES
+        yaml_words::YES
         | "Yes"
         | "YES"
-        | words::TRUE
+        | yaml_words::TRUE
         | "True"
         | "TRUE"
-        | words::YAML_ON
+        | yaml_words::YAML_ON
         | "On"
         | "ON" => Some(true),
-        words::NO
+        yaml_words::NO
         | "No"
         | "NO"
-        | words::FALSE
+        | yaml_words::FALSE
         | "False"
         | "FALSE"
-        | words::YAML_OFF
+        | yaml_words::YAML_OFF
         | "Off"
         | "OFF" => Some(false),
         _ => None,

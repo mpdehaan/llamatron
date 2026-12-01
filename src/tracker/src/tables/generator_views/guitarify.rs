@@ -4,7 +4,7 @@
 //! The page of a guitar: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, RestartView, SettingView,
@@ -68,10 +68,10 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     label: "Upstroke strings",
                     default: Some(Plain::Whole(4)),
                     shown: None,
-                    zero_shown: Some(words::ALL),
+                    zero_shown: Some(generator_names::ALL),
                 }),
             ],
-            modes: &[Plain::Text(words::STRUM)],
+            modes: &[Plain::Text(generator_names::STRUM)],
             under: false,
         },
         ColumnView {
@@ -188,7 +188,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     ]),
                 }),
             ],
-            modes: &[Plain::Text(words::GUITAR)],
+            modes: &[Plain::Text(generator_names::GUITAR)],
             under: false,
         },
         ColumnView {
@@ -233,7 +233,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     label: "Upstroke strings",
                     default: Some(Plain::Whole(4)),
                     shown: None,
-                    zero_shown: Some(words::ALL),
+                    zero_shown: Some(generator_names::ALL),
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: file_format::GuitarifySetting::APPROACH,
@@ -254,7 +254,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     ]),
                 }),
             ],
-            modes: &[Plain::Text(words::GUITAR)],
+            modes: &[Plain::Text(generator_names::GUITAR)],
             under: false,
         },
         ColumnView {
@@ -267,11 +267,14 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
     mode: Some(&SettingView::Choice(ChoiceView {
         setting: file_format::PartSetting::MODE,
         label: "Mode",
-        choices: &[Plain::Text(words::GUITAR), Plain::Text(words::STRUM)],
-        default: Plain::Text(words::GUITAR),
+        choices: &[
+            Plain::Text(generator_names::GUITAR),
+            Plain::Text(generator_names::STRUM),
+        ],
+        default: Plain::Text(generator_names::GUITAR),
         names: Some(&[
-            (Plain::Text(words::GUITAR), "Guitar"),
-            (Plain::Text(words::STRUM), "Strum"),
+            (Plain::Text(generator_names::GUITAR), "Guitar"),
+            (Plain::Text(generator_names::STRUM), "Strum"),
         ]),
     })),
 };

@@ -12,10 +12,10 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Row};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
-use llamatron_model::values::note::Note;
+use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES, PAIR};
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, page_names};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, messages, named, names};
 
@@ -632,12 +632,17 @@ impl PatternEditor {
             _ => 0,
         };
         let moved = half_steps[place as usize] + octaves_up * HALF_STEPS_PER_OCTAVE + shift;
-        let glide = false;
         let root = scale_root(setlist, scale);
-        let note = Note::new(&root, REFERENCE_OCTAVE, None, None, glide)
-            .ok()?
-            .half_step(moved)
-            .ok()?;
+        let note = Note::new(
+            Spelling {
+                name: &root,
+                octave: REFERENCE_OCTAVE,
+            },
+            Expression::default(),
+        )
+        .ok()?
+        .half_step(moved)
+        .ok()?;
         Some(format!(
             "{}{}",
             note.get_name(),
@@ -733,7 +738,7 @@ impl PatternEditor {
         let shown = rows.shown_from(height, self.rows.first_row);
         let section = rows.section_of(&cursor);
         let hint = match section {
-            Some(section) if section == words::KEYSWITCH_SECTION => {
+            Some(section) if section == page_names::KEYSWITCH_SECTION => {
                 Some(rows.keyswitch_hint.clone())
             }
             _ => section

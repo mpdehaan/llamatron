@@ -12,7 +12,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, generator_names};
 use llamatron_strings::errors;
 
 use crate::error::{refused, RenderError, Rendered};
@@ -20,7 +20,7 @@ use crate::units::PERCENT;
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
 pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
-    (words::NONE, [0; 16], (1, 16)),
+    (generator_names::NONE, [0; 16], (1, 16)),
     (
         "swing 54",
         [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8],
@@ -52,7 +52,7 @@ pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
         (1, 8),
     ),
     (
-        words::PUSH,
+        generator_names::PUSH,
         [
             0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16,
         ],

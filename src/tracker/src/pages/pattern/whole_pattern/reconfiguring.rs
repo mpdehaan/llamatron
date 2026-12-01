@@ -10,7 +10,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::file_format::{Section, DIRECTIONS};
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, page_names};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
@@ -132,7 +132,7 @@ fn load_over(app: &mut App, place: &Place) {
                     if let Err(problem) = app.document.load_over(&name, &other) {
                         app.refuse(&problem);
                     }
-                    app.cursor_to(words::TOP);
+                    app.cursor_to(page_names::TOP);
                 }
             };
             if has_notes(app, &name) {
@@ -271,7 +271,7 @@ fn toggle_drum(app: &mut App, place: &Place) {
             pattern.set_drum(drum);
             Ok(())
         });
-        app.cursor_to(words::TOP);
+        app.cursor_to(page_names::TOP);
     });
 }
 

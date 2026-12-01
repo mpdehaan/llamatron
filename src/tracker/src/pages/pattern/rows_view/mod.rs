@@ -24,7 +24,7 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::file_format::{LfoSetting, StepStatement};
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names, page_names};
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
@@ -36,18 +36,18 @@ use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The sections open when the tracker starts.
-pub const OPEN_AT_START: [&str; 2] = [words::BASICS, words::TIMING];
+pub const OPEN_AT_START: [&str; 2] = [page_names::BASICS, generator_names::TIMING];
 const SECTIONS: [&str; 10] = [
-    words::BASICS,
-    words::CHORD_SECTION,
-    words::TIMING,
-    words::KEYSWITCH_SECTION,
-    words::ADVANCED,
+    page_names::BASICS,
+    page_names::CHORD_SECTION,
+    generator_names::TIMING,
+    page_names::KEYSWITCH_SECTION,
+    page_names::ADVANCED,
     TrackSetting::CC,
-    words::DRAW_APPLY,
-    words::STOP_WHEN,
-    words::RESTART_WHEN,
-    words::MUTE_WHEN,
+    page_names::DRAW_APPLY,
+    page_names::STOP_WHEN,
+    page_names::RESTART_WHEN,
+    page_names::MUTE_WHEN,
 ];
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
@@ -147,8 +147,8 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             .map_or(Vec::new(), |(_, rows)| rows.to_vec())
     };
     match section {
-        words::BASICS => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
-        words::CHORD_SECTION => vec![
+        page_names::BASICS => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
+        page_names::CHORD_SECTION => vec![
             Row::CHORD,
             Row::TENSION,
             Row::CHORD_SCALE,
@@ -158,9 +158,9 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             Row::BASS,
             Row::BASS_OCTAVE,
         ],
-        words::TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
-        words::KEYSWITCH_SECTION => vec![Row::KEYSWITCH],
-        words::ADVANCED => vec![
+        generator_names::TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
+        page_names::KEYSWITCH_SECTION => vec![Row::KEYSWITCH],
+        page_names::ADVANCED => vec![
             Row::PROBABILITY,
             Row::RATCHET,
             Row::RATCHET_OFFSET,
@@ -171,9 +171,9 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             rows.push(Row::SLIDE);
             rows
         }
-        words::DRAW_APPLY => draw_rows(),
-        words::STOP_WHEN => statements(StepStatement::STOP),
-        words::RESTART_WHEN => statements(LfoSetting::RESTART),
+        page_names::DRAW_APPLY => draw_rows(),
+        page_names::STOP_WHEN => statements(StepStatement::STOP),
+        page_names::RESTART_WHEN => statements(LfoSetting::RESTART),
         _ => statements(TrackSetting::MUTE),
     }
 }
@@ -191,7 +191,7 @@ impl<'a> Rows<'a> {
 
     /// A section's rows, leaving out those a drum pattern has no use for.
     pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
-        if section == words::KEYSWITCH_SECTION {
+        if section == page_names::KEYSWITCH_SECTION {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
             }
@@ -202,7 +202,7 @@ impl<'a> Rows<'a> {
                 .collect();
         }
         let mut names = section_rows_of(section);
-        if section == words::DRAW_APPLY {
+        if section == page_names::DRAW_APPLY {
             let filled: Vec<&str> = DRAW_NAMES
                 .iter()
                 .filter(|draw| {

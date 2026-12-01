@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_names::{file_format, name_templates, words};
+use llamatron_names::{file_format, generator_names, name_templates};
 
 const NUMBERS: &[&str] = &[
     file_format::DriftValue::VELOCITY,
@@ -81,7 +81,7 @@ impl DriftPlay {
     /// How long one of a drift's triggers lasts.
     pub fn every(&self, name: &str) -> Rational {
         match self
-            .written(name, words::EVERY)
+            .written(name, generator_names::EVERY)
             .and_then(|every| time_length(every).ok())
         {
             Some(TimeLength::Bars(count)) => self.bar * Rational::whole(count as i128),
@@ -142,7 +142,7 @@ impl DriftPlay {
     /// How far a drift is from A toward B at a trigger, by its direction.
     fn position(&mut self, name: &str, trigger: i128) -> Rational {
         let steps = self
-            .written(name, words::STEPS_TO_B)
+            .written(name, generator_names::STEPS_TO_B)
             .and_then(Data::as_whole)
             .filter(|steps| *steps != 0)
             .unwrap_or(DEFAULT_STEPS_TO_B);

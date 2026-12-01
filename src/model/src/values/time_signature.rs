@@ -5,7 +5,7 @@
 //! counts as a beat.
 
 use llamatron_math::Rational;
-use llamatron_names::{characters, file_format, spec, words};
+use llamatron_names::{characters, file_format, problem_keys, spec};
 use llamatron_strings::{errors, named};
 
 use crate::values::tables::time_signature::{
@@ -57,7 +57,7 @@ impl TimeSignature {
                 &[
                     (spec::LOWEST, MIN_BEATS.into()),
                     (spec::HIGHEST, MAX_BEATS.into()),
-                    (words::UNITS, UNITS_LISTED.into()),
+                    (problem_keys::UNITS, UNITS_LISTED.into()),
                     (file_format::StatementPart::VALUE, text.into()),
                 ],
             )));

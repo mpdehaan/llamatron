@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor.
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 
 use crate::parts::synth::envelopes::{
     number, word, EnvelopePart, EnvelopeState, NoteTime, Setting, Value, ACCENT_ATTACK,
@@ -22,7 +22,7 @@ const DEFAULT_SOFT_ATTACK: f64 = 0.003;
 /// The acid gate from its spec; resonance is the filter's, which its capacitor is fed through.
 pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
     // On Stock the classic modifications play the circuit's own values, their defaults, whatever is written.
-    let modded = word(spec, words::CIRCUIT, spec::STOCK) == words::MODDED;
+    let modded = word(spec, part_values::CIRCUIT, spec::STOCK) == part_values::MODDED;
     let modification = |setting: &Setting, otherwise: f64| {
         if modded {
             number(spec, setting.key, otherwise)

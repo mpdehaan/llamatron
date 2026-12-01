@@ -6,7 +6,7 @@
 //! kind, and a chain, a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
 //! named things by name, each kind of generator apart, and the chains apart.
 
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names, yaml_words};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
@@ -358,7 +358,10 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 errors::ERR_NO_SUCH_KIND,
                 &[
                     (FileLayout::NAME, name.into()),
-                    (words::KINDS, choices.join(messages::MSG_LIST_JOIN).into()),
+                    (
+                        yaml_words::KINDS,
+                        choices.join(messages::MSG_LIST_JOIN).into(),
+                    ),
                     (file_format::StatementPart::VALUE, (&kind).into()),
                 ],
             ));
@@ -422,7 +425,7 @@ fn chain_of_file(
                 errors::ERR_CHAIN_IN_CHAIN,
                 &[
                     (FileLayout::NAME, name.into()),
-                    (words::STEP, (&step).into()),
+                    (generator_names::STEP, (&step).into()),
                 ],
             ));
         }

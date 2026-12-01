@@ -16,7 +16,7 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_names::{characters, file_format, fill, keys, name_templates, words};
+use llamatron_names::{characters, file_format, fill, keys, name_templates, style_names};
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
@@ -217,11 +217,11 @@ fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Resu
 fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
     queue!(out, SetAttribute(Attribute::Reset))?;
     let attributes = [
-        (words::BOLD, Attribute::Bold),
+        (style_names::BOLD, Attribute::Bold),
         (file_format::ChordSymbol::DIMINISHED, Attribute::Dim),
-        (words::ITALIC, Attribute::Italic),
-        (words::UNDERLINE, Attribute::Underlined),
-        (words::REVERSE, Attribute::Reverse),
+        (style_names::ITALIC, Attribute::Italic),
+        (style_names::UNDERLINE, Attribute::Underlined),
+        (style_names::REVERSE, Attribute::Reverse),
         (file_format::VactrolLight::STRIKE, Attribute::CrossedOut),
     ];
     for (name, attribute) in attributes {
@@ -270,23 +270,23 @@ fn color_of(name: &str) -> Option<Color> {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }
     let named = match name {
-        words::DEFAULT => Color::Reset,
-        words::BLACK => Color::Black,
-        words::RED => Color::DarkRed,
-        words::GREEN => Color::DarkGreen,
-        words::YELLOW => Color::DarkYellow,
-        words::BLUE => Color::DarkBlue,
-        words::MAGENTA => Color::DarkMagenta,
-        words::CYAN => Color::DarkCyan,
-        words::WHITE => Color::Grey,
-        words::BRIGHT_BLACK | words::GREY50 => Color::DarkGrey,
-        words::BRIGHT_RED => Color::Red,
-        words::BRIGHT_GREEN => Color::Green,
-        words::BRIGHT_YELLOW => Color::Yellow,
-        words::BRIGHT_BLUE => Color::Blue,
-        words::BRIGHT_MAGENTA => Color::Magenta,
-        words::BRIGHT_CYAN => Color::Cyan,
-        words::BRIGHT_WHITE => Color::White,
+        style_names::DEFAULT => Color::Reset,
+        style_names::BLACK => Color::Black,
+        style_names::RED => Color::DarkRed,
+        style_names::GREEN => Color::DarkGreen,
+        style_names::YELLOW => Color::DarkYellow,
+        style_names::BLUE => Color::DarkBlue,
+        style_names::MAGENTA => Color::DarkMagenta,
+        style_names::CYAN => Color::DarkCyan,
+        style_names::WHITE => Color::Grey,
+        style_names::BRIGHT_BLACK | style_names::GREY50 => Color::DarkGrey,
+        style_names::BRIGHT_RED => Color::Red,
+        style_names::BRIGHT_GREEN => Color::Green,
+        style_names::BRIGHT_YELLOW => Color::Yellow,
+        style_names::BRIGHT_BLUE => Color::Blue,
+        style_names::BRIGHT_MAGENTA => Color::Magenta,
+        style_names::BRIGHT_CYAN => Color::Cyan,
+        style_names::BRIGHT_WHITE => Color::White,
         _ => return None,
     };
     Some(named)

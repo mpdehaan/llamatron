@@ -23,7 +23,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, page_names, problem_keys};
 use llamatron_strings::{labels, marks, messages, named, names};
 pub use playing::play_through;
 
@@ -182,7 +182,7 @@ impl ArrangePage {
     /// clip or an empty cell.
     fn cursor_place(&self, app: &App) -> String {
         let kind = if self.on_corner() {
-            words::CORNER
+            page_names::CORNER
         } else if self.plus_here(app) == Some(false) {
             "track plus"
         } else if self.plus_here(app) == Some(true) {
@@ -190,7 +190,7 @@ impl ArrangePage {
         } else if self.on_header() {
             file_format::FileLayout::TRACK
         } else if self.on_scene_name() {
-            words::SCENE
+            problem_keys::SCENE
         } else {
             let has_clip = self
                 .cursor_track(app)
@@ -204,9 +204,9 @@ impl ArrangePage {
                 })
                 .is_some();
             if has_clip {
-                words::CLIP
+                problem_keys::CLIP
             } else {
-                words::EMPTY
+                page_names::EMPTY
             }
         };
         kind.to_string()

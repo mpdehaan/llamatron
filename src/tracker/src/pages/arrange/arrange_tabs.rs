@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::fields::field::{Field, NumberField};
@@ -363,10 +363,10 @@ pub fn with_built_in(
 pub fn tab_label_of(kind: &str) -> String {
     use llamatron_strings::plugin_texts::{arp, chords, guitarify, phrasing, timing};
     match kind {
-        words::CHORDS => chords::MSG_TAB_LABEL,
-        words::ARP => arp::MSG_TAB_LABEL,
-        words::GUITARIFY => guitarify::MSG_TAB_LABEL,
-        words::TIMING => timing::MSG_TAB_LABEL,
+        generator_names::CHORDS => chords::MSG_TAB_LABEL,
+        generator_names::ARP => arp::MSG_TAB_LABEL,
+        generator_names::GUITARIFY => guitarify::MSG_TAB_LABEL,
+        generator_names::TIMING => timing::MSG_TAB_LABEL,
         _ => phrasing::MSG_TAB_LABEL,
     }
     .to_string()

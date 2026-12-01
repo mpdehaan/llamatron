@@ -5,9 +5,10 @@
 
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::{command_names, edit_names, problem_keys, style_names};
 
 use super::{
-    file_format, fill, json, keys, words, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
+    file_format, fill, json, keys, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
     EDITED_SECTIONS, EDITED_VELOCITY, EVERY_OTHER, HALVES, INVERTED_OCTAVE, INVERTED_SCALE,
     RENAMED, TONES_OCTAVE,
 };
@@ -102,7 +103,7 @@ pub(super) fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec
     };
     let new = copy_name(first, taken);
     results.push(edit_of(
-        words::RENAME,
+        edit_names::RENAME,
         section,
         first,
         renamed_in_set(data, section, first, &format!("{first}{RENAMED}")),
@@ -122,14 +123,14 @@ pub(super) fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec
     let items = data.get(section).cloned().unwrap_or(Data::Null);
     if held.len() > 1 {
         results.push(edit_of(
-            words::MOVE,
+            edit_names::MOVE,
             section,
             first,
             with_at(data, &[section], moved_in_section(&items, 0, 1)),
         ));
     }
     results.push(edit_of(
-        words::SORT,
+        edit_names::SORT,
         section,
         first,
         with_at(data, &[section], Some(sorted_section(&items))),
@@ -152,26 +153,26 @@ pub(super) fn scene_edits(
         return results;
     };
     results.push(edit_of(
-        words::ADD_SCENE,
+        edit_names::ADD_SCENE,
         song,
-        words::ADDED,
-        added_scene(data, song, 0, words::ADDED),
+        edit_names::ADDED,
+        added_scene(data, song, 0, edit_names::ADDED),
     ));
     results.push(edit_of(
-        words::COPY_SCENE,
+        edit_names::COPY_SCENE,
         song,
-        words::ADDED,
-        copied_scene(data, song, 0, words::ADDED),
+        edit_names::ADDED,
+        copied_scene(data, song, 0, edit_names::ADDED),
     ));
     results.push(edit_of(
-        words::REMOVE_SCENE,
+        edit_names::REMOVE_SCENE,
         song,
         "",
         removed_scene(data, song, 0),
     ));
     if let Some((track, _)) = scene.clip_slots().first() {
         results.push(edit_of(
-            words::REMOVE_CLIP,
+            edit_names::REMOVE_CLIP,
             song,
             track,
             removed_clip(data, song, 0, track),
@@ -211,7 +212,7 @@ pub(super) fn song_edits(
     };
     let new = copy_name(first, &names);
     results.push(edit_of(
-        words::RENAME,
+        edit_names::RENAME,
         song,
         first,
         renamed_track(data, song, first, &format!("{first}{RENAMED}")),
@@ -230,7 +231,7 @@ pub(super) fn song_edits(
     ));
     if names.len() > 1 {
         results.push(edit_of(
-            words::MOVE,
+            edit_names::MOVE,
             song,
             first,
             with_at(
@@ -245,7 +246,7 @@ pub(super) fn song_edits(
         ));
     }
     results.push(edit_of(
-        words::SORT,
+        edit_names::SORT,
         song,
         first,
         with_at(
@@ -259,7 +260,12 @@ pub(super) fn song_edits(
         ),
     ));
     results.extend(track_additions(data, song));
-    results.push(edit_of(words::FRACTURE, song, "", fractured(data, song).0));
+    results.push(edit_of(
+        edit_names::FRACTURE,
+        song,
+        "",
+        fractured(data, song).0,
+    ));
     results.extend(scene_edits(setlist, data, song));
     results
 }
@@ -268,7 +274,7 @@ pub(super) fn song_edits(
 fn track_additions(data: &Data, song: &str) -> Vec<Data> {
     use llamatron_model::objects::edits::{added_track, NewTrack};
     let at_the_end = NewTrack {
-        name: words::ADDED,
+        name: edit_names::ADDED,
         place: None,
         drum: false,
     };
@@ -278,9 +284,9 @@ fn track_additions(data: &Data, song: &str) -> Vec<Data> {
     };
     let added = |track: NewTrack<'_>| {
         edit_of(
-            words::ADD_TRACK,
+            edit_names::ADD_TRACK,
             song,
-            words::ADDED,
+            edit_names::ADDED,
             added_track(data, song, &track, None),
         )
     };
@@ -292,7 +298,7 @@ pub(super) const EDITED_PATTERNS: usize = 3;
 /// The direction the step gives each edited pattern.
 pub(super) const EDITED_DIRECTION: &str = file_format::Direction::PENDULUM;
 /// The group the step gives each edited pattern.
-pub(super) const EDITED_GROUP: &str = words::EDITED;
+pub(super) const EDITED_GROUP: &str = edit_names::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
 
 /// Each of a set's first patterns after each of the pattern_edits step's edits on a fresh copy, as JSON.
@@ -317,7 +323,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
         let values = effective_data(&effective);
         let written = true;
         let shown = match scene_notes(setlist, &song_name, index, written, Some(SCENE_VIEW_SEED)) {
-            Err(_) => Data::List(vec![Data::text(words::REFUSED), values]),
+            Err(_) => Data::List(vec![Data::text(problem_keys::REFUSED), values]),
             Ok(notes) => Data::List(vec![
                 Data::List(note_rows_data(&notes)),
                 Data::text(&rational_text(notes.length)),
@@ -326,7 +332,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             ]),
         };
         results.push(Data::List(vec![
-            Data::text(words::SCENE_VIEW),
+            Data::text(command_names::SCENE_VIEW),
             Data::text(&index.to_string()),
             shown,
         ]));
@@ -551,7 +557,7 @@ pub(super) fn chord_text_results(
         .collect();
     for scale in first_scale.into_iter().map(Some).chain([None]) {
         results.push(Data::List(vec![
-            Data::text(words::CHORD_TEXTS),
+            Data::text(edit_names::CHORD_TEXTS),
             Data::text(""),
             Data::List(chord_texts_in(scale.as_ref(), &symbols)),
         ]));
@@ -562,73 +568,81 @@ pub(super) fn chord_text_results(
 /// The edits the comparison makes to every pattern, each named for the edit, a step and the middle of the pattern among
 /// them.
 const PATTERN_EDITS: &[(&str, PatternEdit)] = &[
-    (words::SET_VALUE, set_first_degree),
-    (words::SET_VALUE, set_last_velocity),
-    (words::CLEAR_SOUND, |pattern, _| pattern.clear_sound(0)),
-    (words::SET_STEPS, |pattern, from| {
+    (edit_names::SET_VALUE, set_first_degree),
+    (edit_names::SET_VALUE, set_last_velocity),
+    (edit_names::CLEAR_SOUND, |pattern, _| pattern.clear_sound(0)),
+    (edit_names::SET_STEPS, |pattern, from| {
         pattern.set_steps(from.steps as i128 + ADDED_STEPS)
     }),
-    (words::INSERT_STEP, |pattern, _| pattern.insert_step(0)),
-    (words::INSERT_STEP, |pattern, from| {
+    (edit_names::INSERT_STEP, |pattern, _| pattern.insert_step(0)),
+    (edit_names::INSERT_STEP, |pattern, from| {
         pattern.insert_step(from.steps)
     }),
-    (words::SET_GROUP, set_edited_group),
-    (words::SET_DIRECTION, set_edited_direction),
-    (words::REVERSE, |pattern, _| pattern.reverse()),
-    (words::ROLL, |pattern, _| pattern.roll(1)),
-    (words::ROLL, |pattern, _| pattern.roll(-1)),
-    (words::ROLL_THROUGH, |pattern, from| {
+    (edit_names::SET_GROUP, set_edited_group),
+    (edit_names::SET_DIRECTION, set_edited_direction),
+    (style_names::REVERSE, |pattern, _| pattern.reverse()),
+    (edit_names::ROLL, |pattern, _| pattern.roll(1)),
+    (edit_names::ROLL, |pattern, _| pattern.roll(-1)),
+    (edit_names::ROLL_THROUGH, |pattern, from| {
         pattern.roll_through(from.middle)
     }),
-    (words::ROLL_FROM, |pattern, from| {
+    (edit_names::ROLL_FROM, |pattern, from| {
         pattern.roll_from(from.middle)
     }),
-    (words::REVERSE_AFTER, |pattern, _| pattern.reverse_after(0)),
-    (words::REVERSE_BEFORE, |pattern, from| {
+    (edit_names::REVERSE_AFTER, |pattern, _| {
+        pattern.reverse_after(0)
+    }),
+    (edit_names::REVERSE_BEFORE, |pattern, from| {
         pattern.reverse_before(from.steps - 1)
     }),
-    (words::PIVOT_AROUND, |pattern, from| {
+    (edit_names::PIVOT_AROUND, |pattern, from| {
         pattern.pivot_around(from.middle).map(|_| ())
     }),
-    (words::REPEAT_AT_END, |pattern, from| {
+    (edit_names::REPEAT_AT_END, |pattern, from| {
         pattern.repeat_at_end(0, from.steps - 1)
     }),
-    (words::REPEAT_AT_START, |pattern, _| {
+    (edit_names::REPEAT_AT_START, |pattern, _| {
         pattern.repeat_at_start(0, 0)
     }),
-    (words::CLEAR_ALL_BUT_PITCH, unchecked_clear_all_but_pitch),
-    (words::CLEAR_CHORDS, unchecked_clear_chords),
-    (words::CLEAR_STATEMENTS, unchecked_clear_statements),
-    (words::SMOOTH_CCS, unchecked_smooth_ccs),
-    (words::SMOOTH_VELOCITY, unchecked_smooth_velocity),
-    (words::MIRROR, |pattern, _| pattern.mirror()),
-    (words::INTERLEAVE, |pattern, from| {
+    (
+        edit_names::CLEAR_ALL_BUT_PITCH,
+        unchecked_clear_all_but_pitch,
+    ),
+    (edit_names::CLEAR_CHORDS, unchecked_clear_chords),
+    (edit_names::CLEAR_STATEMENTS, unchecked_clear_statements),
+    (edit_names::SMOOTH_CCS, unchecked_smooth_ccs),
+    (edit_names::SMOOTH_VELOCITY, unchecked_smooth_velocity),
+    (edit_names::MIRROR, |pattern, _| pattern.mirror()),
+    (edit_names::INTERLEAVE, |pattern, from| {
         pattern.interleave(from.original)
     }),
-    (words::SPLICE, |pattern, from| {
+    (edit_names::SPLICE, |pattern, from| {
         pattern.splice(from.original, Some(0))
     }),
-    (words::SPLICE, |pattern, from| {
+    (edit_names::SPLICE, |pattern, from| {
         pattern.splice(from.original, None)
     }),
-    (words::SET_DRUM, set_other_kind),
-    (words::JOIN_REPEATED_NOTES, unchecked_join_repeated_notes),
-    (words::DIVIDE_LONG_NOTES, divide_long_notes),
-    (words::REVERSE_PITCHES, unchecked_reverse_pitches),
-    (words::CLEAR_EVERY, |pattern, _| {
+    (edit_names::SET_DRUM, set_other_kind),
+    (
+        edit_names::JOIN_REPEATED_NOTES,
+        unchecked_join_repeated_notes,
+    ),
+    (edit_names::DIVIDE_LONG_NOTES, divide_long_notes),
+    (edit_names::REVERSE_PITCHES, unchecked_reverse_pitches),
+    (edit_names::CLEAR_EVERY, |pattern, _| {
         pattern.clear_every(EVERY_OTHER)
     }),
-    (words::INVERT_MELODY, |pattern, _| {
+    (edit_names::INVERT_MELODY, |pattern, _| {
         pattern.invert_melody(0, INVERTED_SCALE, INVERTED_OCTAVE)
     }),
 ];
 
 /// The edits the comparison makes to a pattern of more than one step, which take one away.
 const SHORTENING_EDITS: &[(&str, PatternEdit)] = &[
-    (words::SET_STEPS, |pattern, from| {
+    (edit_names::SET_STEPS, |pattern, from| {
         pattern.set_steps(from.steps as i128 - 1)
     }),
-    (words::REMOVE_STEP, |pattern, _| pattern.remove_step(0)),
+    (edit_names::REMOVE_STEP, |pattern, _| pattern.remove_step(0)),
 ];
 
 /// The edits the comparison makes to a pattern of a number of steps, in order: every pattern's, then, for a pattern of
@@ -746,7 +760,7 @@ pub(super) fn chord_tone_results(
             .map(|step| step_tones(original, step, scale.as_ref()))
             .collect();
         results.push(Data::List(vec![
-            Data::text(words::CHORD_TONES),
+            Data::text(edit_names::CHORD_TONES),
             Data::text(name),
             Data::List(tones),
         ]));
@@ -796,7 +810,7 @@ fn voice_led(
             Err(problem) => Data::text(&format!("refused: {}", problem.message)),
         };
         results.push(Data::List(vec![
-            Data::text(words::APPLY_VOICE_LEADING),
+            Data::text(edit_names::APPLY_VOICE_LEADING),
             Data::text(name),
             outcome,
         ]));

@@ -23,7 +23,7 @@ use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::file_format::PartSetting;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill, words};
+use llamatron_names::{characters, file_format, fill, generator_names};
 use llamatron_strings::errors;
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -82,7 +82,7 @@ impl<'a> ChordsSettings<'a> {
     pub fn get_mode(&self) -> String {
         self.written(PartSetting::MODE)
             .map(Data::as_written)
-            .unwrap_or(words::VOICING.to_string())
+            .unwrap_or(generator_names::VOICING.to_string())
     }
 
     pub fn get_restart(&self) -> Option<String> {
@@ -92,15 +92,16 @@ impl<'a> ChordsSettings<'a> {
     }
 
     pub fn get_chords_from(&self) -> Option<String> {
-        self.written(words::CHORDS_FROM).map(Data::as_written)
+        self.written(generator_names::CHORDS_FROM)
+            .map(Data::as_written)
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
     fn voices(&self) -> bool {
-        match self.written(words::VOICE_LEADING) {
+        match self.written(generator_names::VOICE_LEADING) {
             Some(Data::Bool(on)) => *on,
             Some(_) => true,
-            None => self.get_mode() == words::VOICING,
+            None => self.get_mode() == generator_names::VOICING,
         }
     }
 
@@ -110,7 +111,7 @@ impl<'a> ChordsSettings<'a> {
 
     fn chords(&self) -> Vec<i64> {
         let chords: Vec<i64> = self
-            .written(words::CHORDS)
+            .written(generator_names::CHORDS)
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
@@ -125,7 +126,7 @@ impl<'a> ChordsSettings<'a> {
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Rendered<Progression> {
         let written = self
-            .written(words::EVERY)
+            .written(generator_names::EVERY)
             .filter(|every| every.as_str() != Some(""))
             .cloned()
             .unwrap_or(Data::text(ONE_BAR_WRITTEN));
@@ -136,7 +137,7 @@ impl<'a> ChordsSettings<'a> {
             };
         let chords = self.chords();
         let count = chords.len();
-        let accidentals = row(self.data, words::ACCIDENTALS, count)
+        let accidentals = row(self.data, generator_names::ACCIDENTALS, count)
             .into_iter()
             .map(|value| {
                 value
@@ -148,7 +149,7 @@ impl<'a> ChordsSettings<'a> {
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = row(self.data, words::INVERSIONS, count)
+        let inversions = row(self.data, generator_names::INVERSIONS, count)
             .into_iter()
             .map(|value| value.and_then(Data::as_i64))
             .collect();
@@ -166,14 +167,14 @@ impl<'a> ChordsSettings<'a> {
                 })
             })
             .collect();
-        let tensions: Vec<Option<Vec<i64>>> = row(self.data, words::TENSIONS, count)
+        let tensions: Vec<Option<Vec<i64>>> = row(self.data, generator_names::TENSIONS, count)
             .into_iter()
             .map(|value| value.map(tensions_in_order))
             .collect();
-        let qualities = row(self.data, words::QUALITIES, count);
+        let qualities = row(self.data, generator_names::QUALITIES, count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
-            .zip(row(self.data, words::TENSIONS, count))
+            .zip(row(self.data, generator_names::TENSIONS, count))
             .map(|(quality, added)| {
                 replaced_places(quality.map(Data::as_written).as_deref(), added)
             })
@@ -204,7 +205,7 @@ impl<'a> ChordsSettings<'a> {
                 DEFAULT_VOICING_HIGHEST_OCTAVE,
             ),
             root_in_bass: self
-                .written(words::ROOT_IN_BASS)
+                .written(generator_names::ROOT_IN_BASS)
                 .is_some_and(|value| value.is_true()),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
@@ -219,8 +220,11 @@ impl<'a> ChordsSettings<'a> {
             .data
             .get(file_format::Row::CHORD)
             .filter(|value| !value.is_null())
-            .map_or(words::FROM_SCALE.to_string(), Data::as_written);
-        let on_top = self.data.get(words::NOTE_ON_TOP).is_some_and(Data::is_true);
+            .map_or(generator_names::FROM_SCALE.to_string(), Data::as_written);
+        let on_top = self
+            .data
+            .get(generator_names::NOTE_ON_TOP)
+            .is_some_and(Data::is_true);
         AutoChord { chord, on_top }
     }
 
@@ -232,10 +236,12 @@ impl<'a> ChordsSettings<'a> {
         followed: Option<ChordSource>,
     ) -> Rendered<ChordsGenerator> {
         let moving = match self.get_mode().as_str() {
-            words::PROGRESSION => Some(Moving::Progression(self.progression(bar, continuation)?)),
-            words::FOLLOW_PROGRESSION => Some(Moving::Follow(followed)),
-            words::AUTO_CHORD => Some(Moving::Auto(self.auto_chord())),
-            words::VOICING => None,
+            generator_names::PROGRESSION => {
+                Some(Moving::Progression(self.progression(bar, continuation)?))
+            }
+            generator_names::FOLLOW_PROGRESSION => Some(Moving::Follow(followed)),
+            generator_names::AUTO_CHORD => Some(Moving::Auto(self.auto_chord())),
+            generator_names::VOICING => None,
             other => {
                 let problem = llamatron_strings::named(
                     errors::ERR_NO_SUCH_CHORDS_MODE,

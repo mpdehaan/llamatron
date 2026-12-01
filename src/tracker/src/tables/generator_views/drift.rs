@@ -4,7 +4,7 @@
 //! The page of a drift: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, DriftValuesView, GeneratorView, NumberView, RestartView, SettingView,
@@ -16,12 +16,12 @@ pub static DRIFT: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Time(TimeView {
-                setting: words::EVERY,
+                setting: generator_names::EVERY,
                 label: "Every",
                 first: Some("1 bar"),
             }),
             SettingView::Number(NumberView {
-                setting: words::STEPS_TO_B,
+                setting: generator_names::STEPS_TO_B,
                 label: "Steps to B",
                 default: Some(Plain::Whole(16)),
                 shown: None,

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scale's notes, spelled from its root, and a kind of scale's name as it is shown.
 
-use llamatron_model::values::note::Note;
+use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks};
@@ -18,8 +18,13 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
     let Some(kind) = ScaleType::named(kind) else {
         return String::new();
     };
-    let glide = false;
-    let Ok(start) = Note::new(root, SPELLING_OCTAVE, None, None, glide) else {
+    let Ok(start) = Note::new(
+        Spelling {
+            name: root,
+            octave: SPELLING_OCTAVE,
+        },
+        Expression::default(),
+    ) else {
         return String::new();
     };
     let mut names = Vec::new();

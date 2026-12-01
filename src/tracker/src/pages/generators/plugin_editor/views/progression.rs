@@ -8,8 +8,8 @@ use llamatron_engine::units::{
 };
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::Quality;
+use llamatron_names::generator_names;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::words;
 use llamatron_strings::{legends, marks};
 
 use crate::fields::field::Field;
@@ -114,8 +114,12 @@ fn written_degrees(chords: Option<&[Data]>) -> Vec<i64> {
 impl View for ProgressionView {
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
         let shape = degrees_shape(made.app);
-        let chords = made.written(words::CHORDS).and_then(Data::as_list);
-        let written = made.written(words::ACCIDENTALS).and_then(Data::as_list);
+        let chords = made
+            .written(generator_names::CHORDS)
+            .and_then(Data::as_list);
+        let written = made
+            .written(generator_names::ACCIDENTALS)
+            .and_then(Data::as_list);
         let accidentals = written.unwrap_or(&[]);
         let mut numerals = Vec::new();
         for (place, degree) in written_degrees(chords).into_iter().enumerate() {

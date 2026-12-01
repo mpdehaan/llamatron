@@ -8,7 +8,7 @@
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
 use llamatron_math::number::shortest_float_text;
-use llamatron_names::{characters, file_format, fill, svg, words};
+use llamatron_names::{characters, file_format, fill, style_names, svg};
 use llamatron_strings::named;
 
 use crate::ui::style::{hex_channel, HEX_PLACES};
@@ -56,14 +56,14 @@ const NUMBERED: [Rgb; 16] = [
 ];
 /// The named colors a style may say, by their number among the numbered ones.
 const NAMED: [(&str, usize); 8] = [
-    (words::BLACK, 0),
-    (words::RED, 1),
-    (words::GREEN, 2),
-    (words::YELLOW, 3),
-    (words::BLUE, 4),
-    (words::MAGENTA, 5),
-    (words::CYAN, 6),
-    (words::WHITE, 7),
+    (style_names::BLACK, 0),
+    (style_names::RED, 1),
+    (style_names::GREEN, 2),
+    (style_names::YELLOW, 3),
+    (style_names::BLUE, 4),
+    (style_names::MAGENTA, 5),
+    (style_names::CYAN, 6),
+    (style_names::WHITE, 7),
 ];
 /// How far dim text is blended toward the background.
 const DIM_BLEND: f64 = 0.4;
@@ -115,12 +115,12 @@ impl PieceStyle {
         for word in text.split_whitespace() {
             match word {
                 file_format::LfoSetting::ON => after_on = true,
-                words::BOLD => style.bold = true,
+                style_names::BOLD => style.bold = true,
                 file_format::ChordSymbol::DIMINISHED => style.dim = true,
-                words::ITALIC => style.italic = true,
-                words::UNDERLINE => style.underline = true,
+                style_names::ITALIC => style.italic = true,
+                style_names::UNDERLINE => style.underline = true,
                 file_format::VactrolLight::STRIKE => style.strike = true,
-                words::REVERSE => style.reverse = true,
+                style_names::REVERSE => style.reverse = true,
                 color if after_on => style.background = color_named(color),
                 color => style.color = color_named(color),
             }
@@ -331,7 +331,7 @@ pub fn screen_svg(
 
 /// A color a style's word names.
 fn color_named(word: &str) -> Color {
-    if word == words::DEFAULT {
+    if word == style_names::DEFAULT {
         return Color::Default;
     }
     if let Some(hex) = word.strip_prefix(characters::HEX_COLOR_MARK) {

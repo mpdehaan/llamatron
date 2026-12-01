@@ -6,7 +6,7 @@
 use llamatron_backend::parts::effects::drive::names::NAME;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part};
 pub use llamatron_backend::parts::{Control, Preset, Unit};
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::{file_format, part_values, spec};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -456,6 +456,6 @@ pub fn modded_only(kind: &str, name: &str) -> bool {
     };
     items.iter().any(|item| {
         matches!(item, LayoutItem::When(Condition::Is(key, value), setting)
-            if *key == words::CIRCUIT && *value == words::MODDED && setting.key == name)
+            if *key == part_values::CIRCUIT && *value == part_values::MODDED && setting.key == name)
     })
 }

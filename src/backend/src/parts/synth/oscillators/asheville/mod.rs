@@ -6,7 +6,7 @@
 
 mod sound;
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 
 pub use self::sound::*;
 use super::{names, texts};
@@ -38,10 +38,10 @@ pub static OSC1_SPEED: Setting = Setting {
         spec::OSC1_SPEED,
         texts::MSG_OSC1_SPEED,
         Control::choice(
-            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             &texts::MSG_ASHEVILLE_OSC1_SPEED_NAMES,
         ),
-        Preset::Text(words::AUDIO),
+        Preset::Text(part_values::AUDIO),
     )
 };
 pub static OSC1_RATE: Setting = Setting {
@@ -140,10 +140,10 @@ pub static OSC2_SPEED: Setting = Setting {
         spec::OSC2_SPEED,
         texts::MSG_OSC2_SPEED,
         Control::choice(
-            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             &texts::MSG_ASHEVILLE_OSC2_SPEED_NAMES,
         ),
-        Preset::Text(words::AUDIO),
+        Preset::Text(part_values::AUDIO),
     )
 };
 pub static OSC2_RATE: Setting = Setting {
@@ -242,10 +242,10 @@ pub static OSC3_SPEED: Setting = Setting {
         spec::OSC3_SPEED,
         texts::MSG_OSC3_SPEED,
         Control::choice(
-            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             &texts::MSG_ASHEVILLE_OSC3_SPEED_NAMES,
         ),
-        Preset::Text(words::AUDIO),
+        Preset::Text(part_values::AUDIO),
     )
 };
 pub static OSC3_RATE: Setting = Setting {
@@ -395,8 +395,14 @@ pub static ASHEVILLE: Part = Part {
             items: &[
                 LayoutItem::Setting(&OSC1_SPEED),
                 // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(Condition::IsNot(spec::OSC1_SPEED, words::AUDIO), &OSC1_RATE),
-                LayoutItem::When(Condition::Is(spec::OSC1_SPEED, words::AUDIO), &OSC1_RANGE),
+                LayoutItem::When(
+                    Condition::IsNot(spec::OSC1_SPEED, part_values::AUDIO),
+                    &OSC1_RATE,
+                ),
+                LayoutItem::When(
+                    Condition::Is(spec::OSC1_SPEED, part_values::AUDIO),
+                    &OSC1_RANGE,
+                ),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC1_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC1_SHAPE),
@@ -412,8 +418,14 @@ pub static ASHEVILLE: Part = Part {
             items: &[
                 LayoutItem::Setting(&OSC2_SPEED),
                 // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(Condition::IsNot(spec::OSC2_SPEED, words::AUDIO), &OSC2_RATE),
-                LayoutItem::When(Condition::Is(spec::OSC2_SPEED, words::AUDIO), &OSC2_RANGE),
+                LayoutItem::When(
+                    Condition::IsNot(spec::OSC2_SPEED, part_values::AUDIO),
+                    &OSC2_RATE,
+                ),
+                LayoutItem::When(
+                    Condition::Is(spec::OSC2_SPEED, part_values::AUDIO),
+                    &OSC2_RANGE,
+                ),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC2_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC2_SHAPE),
@@ -429,8 +441,14 @@ pub static ASHEVILLE: Part = Part {
             items: &[
                 LayoutItem::Setting(&OSC3_SPEED),
                 // At the Audio speed the oscillator plays the note at its Range; at an LFO's it runs at its Rate.
-                LayoutItem::When(Condition::IsNot(spec::OSC3_SPEED, words::AUDIO), &OSC3_RATE),
-                LayoutItem::When(Condition::Is(spec::OSC3_SPEED, words::AUDIO), &OSC3_RANGE),
+                LayoutItem::When(
+                    Condition::IsNot(spec::OSC3_SPEED, part_values::AUDIO),
+                    &OSC3_RATE,
+                ),
+                LayoutItem::When(
+                    Condition::Is(spec::OSC3_SPEED, part_values::AUDIO),
+                    &OSC3_RANGE,
+                ),
                 // The Classic model's oscillators have a Wave, the Continuous model's a Shape in its place.
                 LayoutItem::When(Condition::IsNot(spec::MODEL, spec::CONTINUOUS), &OSC3_WAVE),
                 LayoutItem::When(Condition::Is(spec::MODEL, spec::CONTINUOUS), &OSC3_SHAPE),

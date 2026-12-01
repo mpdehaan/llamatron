@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::schema::tables::file_format::{BASS_NOTES, OMITTED_ROLES, TENSIONS};
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
-use llamatron_model::values::note::Note;
+use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
@@ -138,9 +138,8 @@ impl<'a> PatternPlayer<'a> {
         let scale_name = effects.scale.as_deref().unwrap_or(scale_name);
         let named = self.named_scale(scale_name)?;
         if let Some(root) = &effects.root {
-            let (length, velocity) = (None, None);
-            let glide = false;
-            let root = match Note::new(root, octave, length, velocity, glide) {
+            let spelling = Spelling { name: root, octave };
+            let root = match Note::new(spelling, Expression::default()) {
                 Ok(root) => root,
                 Err(problem) => return Ok(Err(problem)),
             };

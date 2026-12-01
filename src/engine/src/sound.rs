@@ -8,7 +8,7 @@
 
 use llamatron_math::{Number, Rational};
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::values::note::{semitones_above_c, Note};
+use llamatron_model::values::note::{semitones_above_c, Expression, Note, Spelling};
 use llamatron_model::values::tables::note::{
     NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
 };
@@ -72,12 +72,12 @@ pub enum Sound {
 impl Sound {
     /// The note a name and an octave spell, or what a Note says is wrong with one outside the octaves or the MIDI range.
     pub fn named_note(
-        name: &str,
-        octave: i64,
+        spelling: Spelling<'_>,
         length: Option<Rational>,
         velocity: Option<i64>,
         glide: bool,
     ) -> Result<NoteSound, OutOfRange> {
+        let Spelling { name, octave } = spelling;
         let semitones = semitones_above_c(name).ok_or_else(|| {
             llamatron_strings::out_of_line(|| {
                 OutOfRange(named(
@@ -98,7 +98,12 @@ impl Sound {
                 name: spelled(name),
             });
         }
-        let refusal = Note::new(name, octave, None, velocity, glide)
+        let expression = Expression {
+            velocity,
+            glide,
+            ..Expression::default()
+        };
+        let refusal = Note::new(spelling, expression)
             .err()
             .map(|problem| problem.0)
             .unwrap_or_default();

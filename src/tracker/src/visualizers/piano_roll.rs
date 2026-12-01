@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::characters::SPACE;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, style_names, visualizer_names};
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
@@ -25,7 +25,7 @@ use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = words::PIANO_ROLL;
+pub const OPTION: &str = visualizer_names::PIANO_ROLL;
 
 /// How fast the notes roll, in columns a beat, so a sixteenth is one column.
 const COLUMNS_PER_BEAT: f64 = 4.0;
@@ -335,7 +335,7 @@ impl PianoRoll {
             } else {
                 Style::rgb_parts(0, 0, 0)
             };
-            let cell_style = Style::words_of(&[&color, words::ON, &background]);
+            let cell_style = Style::words_of(&[&color, style_names::ON, &background]);
             if cell_style != style && !run.is_empty() {
                 text.append(&run, &style);
                 run.clear();

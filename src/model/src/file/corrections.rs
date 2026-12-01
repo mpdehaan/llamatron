@@ -13,7 +13,7 @@
 //! in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command line to show
 //! before anything opens. Nothing here changes a file.
 
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, problem_keys, yaml_words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
@@ -48,9 +48,9 @@ impl Correction {
             return named(
                 messages::MSG_CORRECTED_SEVERAL,
                 &[
-                    (words::WHERE, place.into()),
+                    (problem_keys::WHERE, place.into()),
                     (FileLayout::NAME, name.into()),
-                    (words::COUNT, (count as i64).into()),
+                    (problem_keys::COUNT, (count as i64).into()),
                 ],
             );
         }
@@ -58,18 +58,18 @@ impl Correction {
             None => named(
                 messages::MSG_CORRECTED_TO_DEFAULT,
                 &[
-                    (words::WHERE, place.into()),
+                    (problem_keys::WHERE, place.into()),
                     (FileLayout::NAME, name.into()),
-                    (words::FOUND, (&self.found).into()),
+                    (problem_keys::FOUND, (&self.found).into()),
                 ],
             ),
             Some(used) => named(
                 messages::MSG_CORRECTED,
                 &[
-                    (words::WHERE, place.into()),
+                    (problem_keys::WHERE, place.into()),
                     (FileLayout::NAME, name.into()),
-                    (words::FOUND, (&self.found).into()),
-                    (words::USED, used.into()),
+                    (problem_keys::FOUND, (&self.found).into()),
+                    (yaml_words::USED, used.into()),
                 ],
             ),
         }

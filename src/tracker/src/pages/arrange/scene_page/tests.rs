@@ -4,6 +4,7 @@
 //! Tests of `scene_page`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::{label_keys, test_names};
 
 use super::*;
 use crate::document::Document;
@@ -57,20 +58,28 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
         "the cursor on Name"
     );
     tracker.press(first_key(&FieldKeys::ENTER));
-    type_name(&mut tracker, file_format::SectionKind::INTRO, words::DAWN);
+    type_name(
+        &mut tracker,
+        file_format::SectionKind::INTRO,
+        test_names::DAWN,
+    );
     assert_eq!(
         scene_names(&tracker),
         vec![
-            Some(words::DAWN.to_string()),
+            Some(test_names::DAWN.to_string()),
             Some(file_format::SectionKind::VERSE.to_string())
         ]
     );
     tracker.press(llamatron_names::keys::F2);
-    type_name(&mut tracker, words::DAWN, file_format::SectionKind::VERSE);
+    type_name(
+        &mut tracker,
+        test_names::DAWN,
+        file_format::SectionKind::VERSE,
+    );
     assert_eq!(
         scene_names(&tracker),
         vec![
-            Some(words::DAWN.to_string()),
+            Some(test_names::DAWN.to_string()),
             Some(file_format::SectionKind::VERSE.to_string())
         ]
     );
@@ -83,7 +92,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
     let mut tracker = Tracker::new(Document::new(setlist, None));
     let holder = Holder::Scene(SceneRef { index: 0 });
-    let listed = Data::List(vec![Data::text(words::FILLS)]);
+    let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
     holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
     tracker
         .app

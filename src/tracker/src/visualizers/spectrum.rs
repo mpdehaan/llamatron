@@ -11,7 +11,7 @@
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
 use llamatron_names::units::PAIR;
-use llamatron_names::words;
+use llamatron_names::visualizer_names;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
@@ -20,7 +20,7 @@ use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = words::SPECTRUM;
+pub const OPTION: &str = visualizer_names::SPECTRUM;
 
 /// The bars: each this many columns wide with a gap after it, and the pitches they span, low to high.
 const BAR_COLUMNS: usize = 2;

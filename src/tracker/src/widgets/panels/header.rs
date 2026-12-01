@@ -5,7 +5,7 @@
 //! then a heavy rule, or the page's theme stripe with its caption and a blank line under it where the screen has room.
 
 use llamatron_names::units::HALVES;
-use llamatron_names::{characters, file_format, words};
+use llamatron_names::{characters, file_format, style_names};
 
 use crate::ui::drawing::{fit, Style};
 use crate::ui::style::Style as RichStyle;
@@ -141,9 +141,9 @@ fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
         .collect();
     let (red, green, blue) = themes::caption_color(stripe.theme);
     let style = RichStyle::parse(&RichStyle::words_of(&[
-        words::BOLD,
+        style_names::BOLD,
         &RichStyle::rgb((red, green, blue)),
-        words::ON,
+        style_names::ON,
         &RichStyle::rgb(stripe.theme),
     ]));
     Text::with_style(&shown, style)

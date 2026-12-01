@@ -6,7 +6,7 @@
 
 mod sound;
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 
 pub use self::sound::*;
 use super::texts;
@@ -15,10 +15,10 @@ use crate::parts::{
 };
 
 pub static CIRCUIT: Setting = Setting::new(
-    words::CIRCUIT,
+    part_values::CIRCUIT,
     texts::MSG_CIRCUIT,
     Control::choice(
-        &[spec::STOCK, words::MODDED],
+        &[spec::STOCK, part_values::MODDED],
         &texts::MSG_ACID_GATE_CIRCUIT_NAMES,
     ),
     Preset::Text(spec::STOCK),
@@ -77,10 +77,22 @@ pub static ACID_GATE: Part = Part {
         LayoutItem::Setting(&ACCENT),
         LayoutItem::Setting(&ACCENT_THRESHOLD),
         // The classic modifications show only on the Modded circuit; on Stock the circuit's own values play.
-        LayoutItem::When(Condition::Is(words::CIRCUIT, words::MODDED), &ACCENT_SWEEP),
-        LayoutItem::When(Condition::Is(words::CIRCUIT, words::MODDED), &ACCENT_DECAY),
-        LayoutItem::When(Condition::Is(words::CIRCUIT, words::MODDED), &AMP_DECAY),
-        LayoutItem::When(Condition::Is(words::CIRCUIT, words::MODDED), &SOFT_ATTACK),
+        LayoutItem::When(
+            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
+            &ACCENT_SWEEP,
+        ),
+        LayoutItem::When(
+            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
+            &ACCENT_DECAY,
+        ),
+        LayoutItem::When(
+            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
+            &AMP_DECAY,
+        ),
+        LayoutItem::When(
+            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
+            &SOFT_ATTACK,
+        ),
     ]),
     starts_on: &[],
     changes: &[],

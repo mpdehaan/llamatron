@@ -8,7 +8,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Scene;
 use llamatron_model::schema::tables::file_format::ClipSlotSetting;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named};
 
@@ -145,7 +145,10 @@ impl<'a> SongRealizer<'a> {
                     );
                     return Err(refused(
                         errors::ERR_NO_SCALE,
-                        &[(words::WHERE, &place), (words::SCENE, &scene.number)],
+                        &[
+                            (problem_keys::WHERE, &place),
+                            (problem_keys::SCENE, &scene.number),
+                        ],
                     ));
                 }
             }
@@ -155,7 +158,7 @@ impl<'a> SongRealizer<'a> {
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[
-                    (words::SCENE, &scene.describe()),
+                    (problem_keys::SCENE, &scene.describe()),
                     (ClipSlotSetting::LOOP, &looped),
                 ],
             ));
@@ -246,7 +249,7 @@ impl<'a> SongRealizer<'a> {
             if !self.looping_scenes_go_round {
                 return Err(refused(
                     errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
-                    &[(words::SCENE, &scene.describe())],
+                    &[(problem_keys::SCENE, &scene.describe())],
                 ));
             }
             let mut length = Rational::ZERO;

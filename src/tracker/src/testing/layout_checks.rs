@@ -4,7 +4,7 @@
 //! The layout checks every screen passes (.claude/rules/TESTING.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, style_names};
 use llamatron_strings::{marks, named};
 
 use crate::ui::drawing::{SELECTED_MARK, SPACE};
@@ -49,7 +49,7 @@ pub fn undrawn_cursor(screen: &[Vec<(String, String)>], cursor: Option<Area>) ->
 fn cursor_cells(pieces: &[(String, String)]) -> Vec<bool> {
     let mut cells = Vec::new();
     for (text, style) in pieces {
-        let reversed = Style::parse(style).is_on(words::REVERSE);
+        let reversed = Style::parse(style).is_on(style_names::REVERSE);
         for character in text.chars() {
             let block = marks::MSG_CURSOR_BLOCK.starts_with(character);
             let width = cell_width(&character.to_string());
@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn a_reported_cursor_shows_where_it_is_drawn_reversed_or_as_its_block() {
         let cell = "ab";
-        let (plain, reversed) = (String::new(), words::REVERSE.to_string());
+        let (plain, reversed) = (String::new(), style_names::REVERSE.to_string());
         let block = marks::MSG_CURSOR_BLOCK.to_string();
         let area = Area {
             left: 1,

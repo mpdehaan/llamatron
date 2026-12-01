@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page of the shapes: its columns and what each of its settings shows.
 
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ColumnView, GeneratorView, NumberView, RestartView, SettingView, ShapeView,
@@ -20,7 +20,7 @@ pub static SHAPES: GeneratorView = GeneratorView {
                 shape: file_format::Shape::SWELL,
             }),
             SettingView::Number(NumberView {
-                setting: words::SWELL_ACCENT,
+                setting: generator_names::SWELL_ACCENT,
                 label: "Swell accent",
                 default: None,
                 shown: None,

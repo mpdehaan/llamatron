@@ -4,14 +4,20 @@
 //! JSON as Python's json.dumps writes it, for the answers the comparisons hold.
 
 use llamatron_names::characters::FIRST_PRINTABLE;
+use llamatron_names::yaml_words;
 
-use super::{characters, json_text, words, Data};
+use super::{characters, json_text, Data};
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub(super) fn json(data: &Data) -> String {
     match data {
-        Data::Null => words::NULL.into(),
-        Data::Bool(flag) => if *flag { words::TRUE } else { words::FALSE }.into(),
+        Data::Null => yaml_words::NULL.into(),
+        Data::Bool(flag) => if *flag {
+            yaml_words::TRUE
+        } else {
+            yaml_words::FALSE
+        }
+        .into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) if float.is_nan() => "NaN".into(),
         Data::Float(float) if float.is_infinite() => if *float > 0.0 {
@@ -42,7 +48,14 @@ pub(super) fn json_key(key: &Data) -> String {
     match key {
         Data::Text(text) => json_text(text),
         Data::Null => "\"null\"".into(),
-        Data::Bool(flag) => format!("\"{}\"", if *flag { words::TRUE } else { words::FALSE }),
+        Data::Bool(flag) => format!(
+            "\"{}\"",
+            if *flag {
+                yaml_words::TRUE
+            } else {
+                yaml_words::FALSE
+            }
+        ),
         Data::Whole(whole) => format!("\"{whole}\""),
         Data::Float(float) => format!(
             "\"{}\"",
@@ -55,8 +68,12 @@ pub(super) fn json_key(key: &Data) -> String {
 /// Data as JSON, which the harness reads back as YAML.
 pub(super) fn json_written(data: &Data, out: &mut String) {
     match data {
-        Data::Null => out.push_str(words::NULL),
-        Data::Bool(value) => out.push_str(if *value { words::TRUE } else { words::FALSE }),
+        Data::Null => out.push_str(yaml_words::NULL),
+        Data::Bool(value) => out.push_str(if *value {
+            yaml_words::TRUE
+        } else {
+            yaml_words::FALSE
+        }),
         Data::Whole(value) => out.push_str(&value.to_string()),
         Data::Float(value) => out.push_str(&llamatron_math::number::shortest_float_text(*value)),
         Data::Text(text) => {

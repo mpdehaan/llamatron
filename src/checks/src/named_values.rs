@@ -30,7 +30,7 @@ use llamatron_checks::{
     added_lines, every_file, BUILT, FAILED, REPORTED, RUST_FOLDER, RUST_SUFFIX, UNPARSED,
     UNREADABLE,
 };
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, rust_names};
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
@@ -43,27 +43,27 @@ const WORD_JOINER: char = '_';
 /// The macros whose first argument is a format, shown text the check passes over, and those whose format follows a
 /// first argument of their own, such as the condition of `assert!` or the writer of `write!`.
 const FORMAT_FIRST: [&str; 9] = [
-    words::FORMAT,
-    words::PRINT,
-    words::PRINTLN,
-    words::EPRINT,
-    words::EPRINTLN,
-    words::PANIC,
-    words::UNREACHABLE,
-    words::TODO,
-    words::UNIMPLEMENTED,
+    rust_names::FORMAT,
+    rust_names::PRINT,
+    rust_names::PRINTLN,
+    rust_names::EPRINT,
+    rust_names::EPRINTLN,
+    rust_names::PANIC,
+    rust_names::UNREACHABLE,
+    rust_names::TODO,
+    rust_names::UNIMPLEMENTED,
 ];
 const FORMAT_SECOND: [&str; 4] = [
-    words::ASSERT,
-    words::DEBUG_ASSERT,
-    words::WRITE,
-    words::WRITELN,
+    rust_names::ASSERT,
+    rust_names::DEBUG_ASSERT,
+    rust_names::WRITE,
+    rust_names::WRITELN,
 ];
 const FORMAT_THIRD: [&str; 4] = [
-    words::ASSERT_EQ,
-    words::ASSERT_NE,
-    words::DEBUG_ASSERT_EQ,
-    words::DEBUG_ASSERT_NE,
+    rust_names::ASSERT_EQ,
+    rust_names::ASSERT_NE,
+    rust_names::DEBUG_ASSERT_EQ,
+    rust_names::DEBUG_ASSERT_NE,
 ];
 /// Where a format stands among a macro's arguments: first, second or third.
 const FIRST_PLACE: usize = 0;
@@ -93,22 +93,22 @@ const DEFINING_PLACES: [&str; 8] = [
 /// The macros whose format is a text a person may see or a name the program makes, which holds no word typed in place;
 /// the failure messages of `panic!` and the asserts are a test's or a bug's report, and are passed over.
 const TEXT_MACROS: [&str; 7] = [
-    words::FORMAT,
-    words::PRINT,
-    words::PRINTLN,
-    words::EPRINT,
-    words::EPRINTLN,
-    words::WRITE,
-    words::WRITELN,
+    rust_names::FORMAT,
+    rust_names::PRINT,
+    rust_names::PRINTLN,
+    rust_names::EPRINT,
+    rust_names::EPRINTLN,
+    rust_names::WRITE,
+    rust_names::WRITELN,
 ];
 /// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
 const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "src/compare/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
-const BUG_REPORTS: [&str; 2] = [words::EXPECT, words::EXPECT_ERR];
+const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
 const FEWEST_LETTERS: usize = 2;
 /// What the check prints for a format holding words.
-const FORMAT_SHOWN: &str = words::FORMAT;
+const FORMAT_SHOWN: &str = rust_names::FORMAT;
 
 /// Whether a format holds a word outside its fields, such as the "no pattern called" of "no pattern called ({name})".
 fn has_words(format: &str) -> bool {
@@ -283,7 +283,7 @@ impl Finder {
             None
         };
         // A `matches!` holds a value, a pattern and perhaps a guard, each read.
-        if name == words::MATCHES {
+        if name == rust_names::MATCHES {
             if let Ok((value, pattern, guard)) = called.parse_body_with(parse_matches) {
                 self.visit_expr(&value);
                 self.visit_pat(&pattern);
@@ -294,7 +294,7 @@ impl Finder {
             return;
         }
         // A list made by `vec!` is read as the array or the repeated value it holds, such as `vec![0.0; 128]`.
-        if name == words::VEC {
+        if name == rust_names::VEC {
             let tokens = &called.tokens;
             if let Ok(list) = syn::parse2::<Expr>(quote_list(tokens)) {
                 self.visit_expr(&list);
@@ -364,10 +364,10 @@ impl<'tree> Visit<'tree> for Finder {
     /// A module of tests holds no text a person sees.
     fn visit_item_mod(&mut self, module: &'tree syn::ItemMod) {
         let is_test = module.attrs.iter().any(|attribute| {
-            attribute.path().is_ident(words::CFG)
+            attribute.path().is_ident(rust_names::CFG)
                 && attribute
                     .parse_args::<syn::Ident>()
-                    .is_ok_and(|argument| argument == words::TEST)
+                    .is_ok_and(|argument| argument == rust_names::TEST)
         });
         let was_reading = self.reads_formats;
         self.reads_formats = was_reading && !is_test;
@@ -421,7 +421,7 @@ impl Finder {
         let renames = matches!(value, Expr::Path(_));
         let explained = attributes
             .iter()
-            .any(|attribute| attribute.path().is_ident(words::DOC));
+            .any(|attribute| attribute.path().is_ident(rust_names::DOC));
         if renames && !explained {
             self.found.push((span.start().line, RENAMES.to_string()));
         }
