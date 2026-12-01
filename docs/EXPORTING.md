@@ -40,8 +40,7 @@ tracks are left out of the MIDI and WAV exports, and in the Live set they are
 switched off. The MIDI files lay the scenes end to end as Live's Arrangement
 View does, so a track that plays nothing in the first scenes starts with
 silence and every file lines up. A scene with no clips lasts a bar of four
-beats in the MIDI file, the General MIDI file, the MIDI stems and the Live
-set. Every MIDI file carries the song's time
+beats in every export. Every MIDI file carries the song's time
 signature, and so does the Live set, so a DAW draws its bar lines on the
 song's beats. The MIDI file, the MIDI stems, the MIDI clips and the Live set
 carry the keyswitch notes described in [Instruments](INSTRUMENTS.md); the

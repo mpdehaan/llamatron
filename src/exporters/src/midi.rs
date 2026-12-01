@@ -406,7 +406,8 @@ pub fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, f64)> {
     tempos
 }
 
-/// Where each row starts, the rows laid end to end, each as long as its longest clip.
+/// Where each row starts as the tracker plays the song, the rows laid end to end, each as long as its longest clip,
+/// and a row with no clips no time at all, since playing stops there.
 pub fn row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
@@ -418,14 +419,14 @@ pub fn row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     Ok(starts)
 }
 
-/// How long a scene with no clips lasts in a file a DAW opens, in whole notes: a bar of four beats, since a scene of
-/// no length would start where the scene after it does.
+/// How long a scene with no clips lasts in an export, in whole notes: a bar of four beats, since a scene of no length
+/// would start where the scene after it does.
 pub fn empty_scene_length() -> Rational {
     Rational::new(EMPTY_SCENE_BEATS, BEATS_PER_WHOLE_NOTE)
 }
 
-/// Where each row starts in a file a DAW opens, and where the last ends: the rows laid end to end, each as long as its
-/// longest clip, and a row with no clips a bar.
+/// Where each row starts in an export, and where the last ends: the rows laid end to end, each as long as its longest
+/// clip, and a row with no clips a bar.
 pub fn file_row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
@@ -557,55 +558,29 @@ fn sounding(grid: &Grid) -> Vec<&GridColumn> {
 /// general_midi, each track on a channel of its own, drums on channel 10, and a program change giving it its sound.
 /// A scene with no clips lasts a bar.
 pub fn song_file(grid: &Grid, name: &str, general_midi: bool) -> Rendered<MidiExport> {
-    let starts = file_row_starts(grid)?;
-    let file = SongFile {
-        general_midi,
-        kept: &|_| true,
-        starts: &starts,
-    };
-    song_tracks(grid, name, &file)
+    song_file_of(grid, name, general_midi, &|_| true)
 }
 
 /// The whole song as song_file writes it, with only the unmuted tracks kept, as the WAV export keeps those that play
-/// through FluidSynth, the channels given among them alone, and its scenes where the tracker plays them.
+/// through FluidSynth, the channels given among them alone.
 pub fn song_file_of(
     grid: &Grid,
     name: &str,
     general_midi: bool,
     kept: &dyn Fn(&GridColumn) -> bool,
 ) -> Rendered<MidiExport> {
-    let starts = row_starts(grid)?;
-    let file = SongFile {
-        general_midi,
-        kept,
-        starts: &starts,
-    };
-    song_tracks(grid, name, &file)
-}
-
-/// What a song's file holds: whether it is a General MIDI file, which of the unmuted tracks it keeps, and where each
-/// scene starts, with where the last ends.
-struct SongFile<'f> {
-    general_midi: bool,
-    kept: &'f dyn Fn(&GridColumn) -> bool,
-    starts: &'f [Rational],
-}
-
-/// The song as one file of type 1: the tempo track, then a track for each unmuted track the file keeps.
-fn song_tracks(grid: &Grid, name: &str, file: &SongFile<'_>) -> Rendered<MidiExport> {
-    let general_midi = file.general_midi;
-    let starts = file.starts;
+    let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks = vec![Track::of(
         name,
-        conductor_events(grid, starts),
+        conductor_events(grid, &starts),
         end,
         0,
         Opening::default(),
     )];
     let mut melodic = 0;
     for column in sounding(grid) {
-        if !(file.kept)(column) {
+        if !kept(column) {
             continue;
         }
         // A General MIDI file places each track where its instrument's Pan says, drums included.
@@ -626,7 +601,7 @@ fn song_tracks(grid: &Grid, name: &str, file: &SongFile<'_>) -> Rendered<MidiExp
         let opening = Opening { program, pan };
         tracks.push(Track::of(
             &column.name,
-            track_events(grid, column, starts, !general_midi)?,
+            track_events(grid, column, &starts, !general_midi)?,
             end,
             channel,
             opening,
@@ -702,12 +677,13 @@ pub struct TimedTrack {
 const ENDING_CONTROLS: [i64; 2] = [120, 123];
 const CLIP_START_CONTROL: i64 = 102;
 
-/// A track's notes, clip starts and endings in seconds, or None where the song has no track of the name.
+/// A track's notes, clip starts and endings in seconds as an export lays the song out, or None where the song has no
+/// track of the name.
 pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
     let Some(column) = grid.columns.iter().find(|column| column.name == track) else {
         return Ok(None);
     };
-    let starts = row_starts(grid)?;
+    let starts = file_row_starts(grid)?;
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
     // What a track sounds leaves out its keyswitches, which sound nothing.
     let keyswitches = false;
@@ -740,9 +716,9 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
     Ok(Some(timed))
 }
 
-/// How long the song lasts in seconds, through its tempo map.
+/// How long the song lasts in seconds as an export lays it out, through its tempo map.
 pub fn song_seconds(grid: &Grid) -> Rendered<f64> {
-    let starts = row_starts(grid)?;
+    let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     Ok(TempoMap::of(&conductor_events(grid, &starts)).seconds(end))
 }
