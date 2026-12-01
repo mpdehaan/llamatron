@@ -7,10 +7,10 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
-- The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
+- The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
 - Last, since each ends in a report to the user: OTH-105.38, .39.
@@ -146,14 +146,15 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   path. Size: large; a commit a circuit.
 
 - OTH-105.29 **Parts seed themselves.** The patch asks the filter and the oscillator to seed their own parts. Files:
-  `src/backend/src/instrument/patch.rs` and the two kinds' `mod.rs`. Output: unchanged provided the seeds are
+  `src/backend/src/instrument/patch/` and the two kinds' `mod.rs`. Output: unchanged provided the seeds are
   drawn in the same order. Speed: neutral. Risk: low. Size: small.
 
 - OTH-105.30 **The oscillators' memory by type.** As OTH-105.28, for `OscillatorState`. Same proof, same measure. Risk: medium.
 
-- OTH-105.31 **The patch file by subject, and tests beside their code.** `patch.rs` into the voice, the modular parts, the
-  drum, the patch and the compile step; the tests of the matrix, the modulators and the envelopes into files of
-  their own. Moves only. Risk: low.
+- OTH-105.31 **The voice loop's functions within the rules.** `sound_voice`, `envelope_levels` and `filter_stage`, in
+  `src/backend/src/instrument/patch/mod.rs`, take named values in place of five parameters and of tuples standing
+  for parameters, and `sound_voice`'s allowance says what was measured. Output: the WAV exports byte for byte.
+  Speed: neutral, measured by the headroom tool; taken back if slower. Risk: medium, the per-sample loop. Size: small.
 
 ## Exporters
 

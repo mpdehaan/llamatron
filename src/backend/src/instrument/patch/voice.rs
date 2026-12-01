@@ -1,0 +1,132 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A sounding note: the note struck that a voice is made for, and the voice's own memory of its oscillator, its
+//! envelopes, its filter and its low-pass gates.
+
+use crate::drums::Hit;
+use crate::parts::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
+use crate::parts::synth::filters::FilterState;
+use crate::parts::synth::low_pass_gate::{GateNote, GateState};
+use crate::parts::synth::modulators::LFO_COUNT;
+use crate::parts::synth::oscillators::OscillatorState;
+
+/// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
+pub(super) const FILTER_GATE: usize = 0;
+
+pub(super) const AMP_GATE: usize = 1;
+
+pub(super) const GATE_COUNT: usize = 2;
+
+/// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
+/// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
+pub struct Struck {
+    pub id: u64,
+    pub instrument: usize,
+    pub pitch: f64,
+    pub start: i64,
+    pub level: f64,
+    pub hit: Option<Hit>,
+}
+
+/// A sounding note.
+pub struct Voice {
+    pub id: u64,
+    pub instrument: usize,
+    pub pitch: f64,
+    pub start: i64,
+    pub age: usize,
+    pub release_at: Option<i64>,
+    pub cut_at: Option<i64>,
+    pub level: f64,
+    pub silent: bool,
+    pub hit: Option<Hit>,
+    pub(super) oscillator: OscillatorState,
+    /// Where each Key LFO is in its cycles on this voice, since each follows the voice's own note.
+    pub(super) lfo_cycles: [f64; LFO_COUNT],
+    /// The oscillator's last sample, which the Mod Matrix's Osc source reads a sample later.
+    pub(super) last_wave: f64,
+    /// The most the modulation bent the pitch up over the last chunk, in half steps, from which the next chooses its table.
+    pub(super) reach: f64,
+    pub(super) envelopes: [EnvelopeState; ENVELOPE_COUNT],
+    pub(super) filter: FilterState,
+    /// The voice's low-pass gates, in the Filter's place and the Amp's.
+    pub(super) gates: [GateState; GATE_COUNT],
+    pub(super) glide_from: f64,
+    pub(super) glide_at: i64,
+    pub(super) random: f64,
+    pub(super) accent_depth: f64,
+    pub(super) short_decay: Option<f64>,
+    /// Whether the voice's release has been told to its instrument's envelope memories.
+    pub(super) release_told: bool,
+}
+
+impl Voice {
+    /// Where each of its three envelopes started from: 0 for a fresh note, or where a restruck voice's had reached.
+    pub fn envelope_starts(&self) -> [f64; ENVELOPE_COUNT] {
+        std::array::from_fn(|place| self.envelopes[place].start_level)
+    }
+
+    /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
+    /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
+    /// restruck one-voice instrument neither clicks nor restarts its waves.
+    pub fn restrike_from(&mut self, old: &Voice) {
+        self.oscillator = old.oscillator;
+        self.filter = old.filter;
+        self.gates = old.gates;
+        self.lfo_cycles = old.lfo_cycles;
+        self.last_wave = old.last_wave;
+        self.reach = old.reach;
+        for (envelope, earlier) in self.envelopes.iter_mut().zip(old.envelopes.iter()) {
+            envelope.start_level = earlier.last;
+        }
+    }
+
+    /// What a gate reads of this voice's note at a sample: how far into the note, its pitch and level, and the cutoff
+    /// moved in octaves.
+    #[inline]
+    pub(super) fn gate_note(&self, sample: i64, octaves: f64) -> GateNote {
+        GateNote {
+            place: (sample - self.start) as f64,
+            pitch: self.pitch,
+            level: self.level,
+            octaves,
+        }
+    }
+
+    pub fn new(struck: Struck) -> Voice {
+        let Struck {
+            id,
+            instrument,
+            pitch,
+            start,
+            level,
+            hit,
+        } = struck;
+        Voice {
+            id,
+            instrument,
+            pitch,
+            start,
+            age: 0,
+            release_at: None,
+            cut_at: None,
+            level,
+            silent: false,
+            hit,
+            oscillator: OscillatorState::default(),
+            lfo_cycles: [0.0; LFO_COUNT],
+            reach: 0.0,
+            last_wave: 0.0,
+            envelopes: [EnvelopeState::default(); ENVELOPE_COUNT],
+            filter: FilterState::default(),
+            gates: [GateState::default(); GATE_COUNT],
+            glide_from: pitch,
+            glide_at: start,
+            random: 0.0,
+            accent_depth: 0.0,
+            short_decay: None,
+            release_told: false,
+        }
+    }
+}

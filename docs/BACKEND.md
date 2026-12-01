@@ -126,7 +126,7 @@ those the Instrument page shows.
 | Matrix | `parts/synth/matrix/`, a slot's description in `slot.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
 | FX1 to FX4 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |
 
-`instrument/patch.rs` puts the parts together into an instrument and plays its
+`instrument/patch/` puts the parts together into an instrument and plays its
 notes one sample at a time. The filters are zero-delay-feedback models: each
 sample, the filter's loop is solved exactly, so the cutoff can sweep as fast
 as an envelope moves it without stepping or blowing up, and full resonance

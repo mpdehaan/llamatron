@@ -6,6 +6,8 @@
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
 pub mod slot;
+#[cfg(test)]
+mod tests;
 pub mod texts;
 
 use llamatron_names::spec;
@@ -776,37 +778,5 @@ impl ModMatrix {
             }
         }
         moved
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
-    /// lowest moves a Unipolar route's pitch not at all.
-    #[test]
-    fn a_unipolar_route_moves_from_nothing_to_its_amount() {
-        let half_amount = 50.0;
-        let route = |polarity: &str| {
-            ModMatrix::compiled(&[Value::Map(vec![
-                (spec::SOURCE.into(), spec::LFO1.into()),
-                (spec::DESTINATION.into(), spec::PITCH.into()),
-                (spec::AMOUNT.into(), half_amount.into()),
-                (spec::POLARITY.into(), polarity.into()),
-            ])])
-        };
-        let mut sources = Sources::default();
-        sources.lfos[0] = -1.0;
-        let tolerance = 1e-12;
-        assert!(route(spec::UNIPOLAR).moved(&sources).pitch.abs() < tolerance);
-        assert!(route(spec::BIPOLAR).moved(&sources).pitch < 0.0);
-        sources.lfos[0] = 1.0;
-        assert!(
-            (route(spec::UNIPOLAR).moved(&sources).pitch
-                - route(spec::BIPOLAR).moved(&sources).pitch)
-                .abs()
-                < tolerance
-        );
     }
 }
