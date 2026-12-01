@@ -9,7 +9,7 @@
 //! scenes laid end to end; the stems are a file per unmuted track, each the song's length; the General MIDI file is the song
 //! with each track on a channel of its own and a program change giving it its instrument's sound.
 
-use llamatron_engine::clip::Clip;
+use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
@@ -271,10 +271,10 @@ pub type ControlPoint = (Rational, i64, bool);
 
 /// A clip's CC values by number, each lane's in time order, a later value at a time replacing an earlier, the groove moving
 /// each with its step, those at or after the clip's length left out.
-pub fn control_points(clip: &Clip, length: Rational) -> Vec<(i64, Vec<ControlPoint>)> {
+pub fn control_points(clip: &FinishedClip, length: Rational) -> Vec<(i64, Vec<ControlPoint>)> {
     let mut lanes: Vec<(i64, Vec<ControlPoint>)> = Vec::new();
     for control in &clip.controls {
-        let time = match &clip.groove {
+        let time = match &clip.timing.groove {
             Some(groove) => groove.moved(control.time),
             None => control.time,
         };
@@ -302,37 +302,49 @@ pub fn control_points(clip: &Clip, length: Rational) -> Vec<(i64, Vec<ControlPoi
 
 /// A clip's CC values as they are sent, each lane's values in time order, a later one at a time replacing an earlier, the
 /// groove moving each with its step, and a slide sending a value every 64th on its way to the next.
-pub fn control_events(clip: &Clip, length: Rational) -> Vec<(Rational, i64, i64)> {
+pub fn control_events(clip: &FinishedClip, length: Rational) -> Vec<(Rational, i64, i64)> {
     let lanes = control_points(clip, length);
-    let step = Rational::new(SLIDE_STEP.0, SLIDE_STEP.1);
     let mut events = Vec::new();
     for (number, lane) in &lanes {
-        for (place, (time, value, slide)) in lane.iter().enumerate() {
-            events.push((*time, *number, *value));
-            let Some((end, target, _)) = lane.get(place + 1).filter(|_| *slide) else {
+        for (place, point) in lane.iter().enumerate() {
+            let (time, value, slide) = *point;
+            events.push((time, *number, value));
+            let Some(next) = lane.get(place + 1).filter(|_| slide) else {
                 continue;
             };
-            let mut sent = *value;
-            let mut now = *time + step;
-            while now < *end {
-                let ramped = (Rational::whole(*value as i128)
-                    + Rational::whole((*target - *value) as i128) * (now - *time) / (*end - *time))
-                    .round() as i64;
-                if ramped != sent {
-                    events.push((now, *number, ramped));
-                    sent = ramped;
-                }
-                now = now + step;
-            }
+            let slid = slid_values(point, next).into_iter();
+            events.extend(slid.map(|(time, value)| (time, *number, value)));
         }
     }
     events.sort();
     events
 }
 
+/// The values a slide sends on its way from one CC value to the next, each with its time: one every 64th where the
+/// value changes.
+fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
+    let step = Rational::new(SLIDE_STEP.0, SLIDE_STEP.1);
+    let (start, value, _) = *from;
+    let (end, target, _) = *to;
+    let rise = Rational::whole((target - value) as i128);
+    let mut values = Vec::new();
+    let mut sent = value;
+    let mut now = start + step;
+    while now < end {
+        let risen = rise * (now - start) / (end - start);
+        let ramped = (Rational::whole(value as i128) + risen).round() as i64;
+        if ramped != sent {
+            values.push((now, ramped));
+            sent = ramped;
+        }
+        now = now + step;
+    }
+    values
+}
+
 /// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
 /// player plays leaves the keyswitch notes out, since it would sound each as a note.
-fn clip_events(clip: &Clip, start: i128, keyswitches: bool) -> Rendered<Vec<MidiEvent>> {
+fn clip_events(clip: &FinishedClip, start: i128, keyswitches: bool) -> Rendered<Vec<MidiEvent>> {
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     let mut events = Vec::new();
     let switches = if keyswitches {
@@ -419,7 +431,12 @@ fn file_name_part(kind: &str, number: usize, named: &str) -> String {
 
 /// One clip as a file of its own: its time signature, its row's tempos while it lasts, then its notes, keyswitch
 /// notes and CC values.
-fn clip_file(grid: &Grid, row: &GridRow, clip: &Clip, filename: String) -> Rendered<MidiExport> {
+fn clip_file(
+    grid: &Grid,
+    row: &GridRow,
+    clip: &FinishedClip,
+    filename: String,
+) -> Rendered<MidiExport> {
     let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     let signature = clip.time_signature.unwrap_or(grid.time_signature);
     let mut events = vec![time_signature_event(0, &signature)];

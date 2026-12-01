@@ -45,7 +45,7 @@ pub(super) fn timelines(
 /// A rendered clip's lines: its length, then each note's start, end, pitch and velocity, then each CC message.
 pub(super) fn clip_lines(
     track: &str,
-    clip: &llamatron_engine::clip::Clip,
+    clip: &llamatron_engine::clip::FinishedClip,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
     let (notes, length) = llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
     let mut lines = vec![format!("  {track} length {length}")];

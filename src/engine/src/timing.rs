@@ -13,7 +13,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::errors;
 
-use crate::clip::Clip;
+use crate::clip::FinishedClip;
 use crate::error::{refused, RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
@@ -141,7 +141,10 @@ pub struct NoteEvent {
 }
 
 /// A clip's notes as NoteEvents, and the clip's total length.
-pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEvent>, Rational)> {
+pub fn timed_events(
+    clip: &FinishedClip,
+    scale: Option<&Scale>,
+) -> Rendered<(Vec<NoteEvent>, Rational)> {
     let positions = clip.resolved_sounds()?;
     let clip_length = match clip.length {
         Some(length) => length,
@@ -151,7 +154,7 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
     };
     let slots = slots_of(&positions, scale)?;
     let mut timed = timed_slots(clip, &slots, clip_length);
-    if !clip.handed.is_empty() {
+    if !clip.timing.handed.is_empty() {
         timed.extend(timed_handed(clip, clip_length));
         timed.sort_by_key(|event| event.start);
     }
@@ -173,7 +176,7 @@ fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
 
 /// A clip's own notes as NoteEvents, each moved by the clip's onset, strummed where the clip strums, and held within
 /// the clip, a glided note overlapping a different note that follows.
-fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEvent> {
+fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEvent> {
     let mut timed = Vec::new();
     let mut strummed = 0;
     for (place, (slot_start, notes)) in slots.iter().enumerate() {
@@ -184,7 +187,7 @@ fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEv
             .get(place + 1)
             .map(|(_, notes)| notes.as_slice())
             .unwrap_or(&[]);
-        let onset = clip.onset_at(*slot_start);
+        let onset = clip.timing.onset_at(*slot_start);
         let ending = |note: &NoteSound| {
             let mut end = onset + note.length.unwrap_or(Rational::ZERO);
             if note.glide
@@ -195,7 +198,7 @@ fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEv
             }
             end.min(clip_length)
         };
-        if let Some(strum) = clip.strum.as_ref().filter(|_| notes.len() > 1) {
+        if let Some(strum) = clip.timing.strum.as_ref().filter(|_| notes.len() > 1) {
             let chord = StrummedChord {
                 notes,
                 time: *slot_start,
@@ -231,10 +234,10 @@ fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEv
 
 /// The notes a Hocket hands the clip, moved by the clip's onset as its own are, keeping their length, held within the
 /// clip.
-fn timed_handed(clip: &Clip, clip_length: Rational) -> Vec<NoteEvent> {
+fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     let mut timed = Vec::new();
-    for note in &clip.handed {
-        let onset = clip.onset_at(note.start);
+    for note in &clip.timing.handed {
+        let onset = clip.timing.onset_at(note.start);
         let start = onset.min(clip_length);
         let end = (onset + (note.end - note.start)).min(clip_length);
         if end > start {
@@ -343,18 +346,12 @@ fn sounding_notes(position: &Sound) -> Vec<(i64, NoteSound)> {
 /// by the clip's keyswitch lead where the instrument has one, never before the clip, and is cut at the clip's end, or where
 /// the same keyswitch starts again. Its velocity is always the same. They are kept apart from timed_events, so that nothing
 /// that reads a clip's music, a grab, a Hocket, Scene View or a visualizer, ever meets one.
-pub fn keyswitch_events(clip: &Clip, clip_length: Rational) -> Vec<NoteEvent> {
+pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     let mut events = Vec::new();
     for note in &clip.keyswitches {
-        let mut onset = match &clip.groove {
-            Some(groove) => groove.moved(note.start),
-            None => note.start,
-        };
-        if let Some(nudge) = &clip.nudge {
-            onset = (onset + nudge.moved(note.start)).max(Rational::ZERO);
-        }
+        let onset = clip.timing.onset_at(note.start);
         let end = (onset + (note.end - note.start)).min(clip_length);
-        let sent = match clip.keyswitch_lead {
+        let sent = match clip.timing.keyswitch_lead {
             Some(lead) => (onset - lead).max(Rational::ZERO),
             None => onset,
         };

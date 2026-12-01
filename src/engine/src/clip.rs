@@ -2,7 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One cell of the grid a song renders into: the sounds it plays in order, the scale its
-//! degrees take, and whether it loops. A clip of no length of its own ends after its last position.
+//! degrees take, and whether it loops. A clip of no length of its own ends after its last position. A finished clip
+//! is the clip its chains left together with how the Realizer times it.
+
+use std::ops::Deref;
+use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
@@ -46,24 +50,30 @@ pub struct Clip {
     pub note_length: Option<Rational>,
     pub looping: bool,
     pub time_signature: Option<TimeSignature>,
-    /// The groove the clip plays with, which the Realizer gives it once it is finished, so that no generator sees it.
-    pub groove: Option<Groove>,
     /// The CC values the clip sends, in time order.
     pub controls: Vec<Control>,
-    /// How the clip's notes are rushed and dragged, which the Realizer gives it once it is finished, or None.
+    /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches a plugin reads.
+    pub keyswitches: Vec<SwitchNote>,
+}
+
+/// How a finished clip's notes are timed, which the Realizer works out once the clip's chains are done, so that no
+/// generator, grab or length ever sees it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClipTiming {
+    /// The groove the clip plays with.
+    pub groove: Option<Groove>,
+    /// How the clip's notes are rushed and dragged, or None.
     pub nudge: Option<NudgePlan>,
-    /// How the clip strums its chords at the very end, which the Realizer gives it once it is finished, or None.
+    /// How the clip strums its chords at the very end, or None.
     pub strum: Option<StrumPlan>,
     /// The notes a Hocket hands the clip from another track, which the timing plays with its own.
     pub handed: Vec<NoteEvent>,
-    /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches a plugin reads.
-    pub keyswitches: Vec<SwitchNote>,
-    /// How much earlier than its note each keyswitch is sent, in whole notes, which the Realizer works out from the
-    /// instrument's milliseconds at the clip's tempo, or None for at the same moment.
+    /// How much earlier than its note each keyswitch is sent, in whole notes, worked out from the instrument's
+    /// milliseconds at the clip's tempo, or None for at the same moment.
     pub keyswitch_lead: Option<Rational>,
 }
 
-impl Clip {
+impl ClipTiming {
     /// Where a note written at a start sounds: moved by the clip's groove, keeping its gate so that a delayed note ends
     /// later too, then by its rushes and drags on top, never before the clip's start.
     pub fn onset_at(&self, start: Rational) -> Rational {
@@ -76,7 +86,37 @@ impl Clip {
             None => grooved,
         }
     }
+}
 
+/// A clip as the grid holds it: the clip its chains left, shared with every clip that reads it, and how its notes
+/// are timed. Everything a clip answers, a finished clip answers too.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FinishedClip {
+    clip: Rc<Clip>,
+    pub timing: ClipTiming,
+}
+
+impl FinishedClip {
+    /// A clip with its timing on it.
+    pub fn timed(clip: Rc<Clip>, timing: ClipTiming) -> FinishedClip {
+        FinishedClip { clip, timing }
+    }
+
+    /// A clip as its chains left it, its notes where they are written.
+    pub fn untimed(clip: Rc<Clip>) -> FinishedClip {
+        FinishedClip::timed(clip, ClipTiming::default())
+    }
+}
+
+impl Deref for FinishedClip {
+    type Target = Clip;
+
+    fn deref(&self) -> &Clip {
+        &self.clip
+    }
+}
+
+impl Clip {
     /// A clip of sounds in a scale, of no length of its own.
     pub fn of(sounds: Vec<Sound>, scale: Option<Scale>) -> Clip {
         Clip {
@@ -87,13 +127,8 @@ impl Clip {
             note_length: None,
             looping: true,
             time_signature: None,
-            groove: None,
             controls: Vec::new(),
-            nudge: None,
-            strum: None,
-            handed: Vec::new(),
             keyswitches: Vec::new(),
-            keyswitch_lead: None,
         }
     }
 
@@ -254,12 +289,7 @@ impl Clip {
             note_length: self.note_length,
             looping: true,
             time_signature: None,
-            groove: None,
-            nudge: None,
-            strum: None,
-            handed: Vec::new(),
             keyswitches: Vec::new(),
-            keyswitch_lead: None,
             controls: self
                 .controls
                 .iter()

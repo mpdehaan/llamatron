@@ -127,7 +127,6 @@ impl Arp {
             sounds: positions,
             time_signature: None,
             looping: true,
-            groove: None,
             ..clip.clone()
         })
     }

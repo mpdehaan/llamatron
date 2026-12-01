@@ -149,13 +149,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             note_length: None,
             looping,
             time_signature: signature,
-            groove: None,
             controls,
-            nudge: None,
-            strum: None,
-            handed: Vec::new(),
             keyswitches,
-            keyswitch_lead: None,
         })
     }
 
