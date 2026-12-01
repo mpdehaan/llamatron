@@ -5,7 +5,8 @@
 //! Space or ENTER opens or closes its section.
 
 use crate::fields::controls::{clear_key, Control, FieldPlace, Looks};
-use crate::fields::field::{Field, KeysAt};
+use crate::fields::field::{Field, KeysAt, SlotKeys};
+use crate::fields::question::Made;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
@@ -38,6 +39,15 @@ impl Control for SectionHeading {
         let mut keys = vec![KeyItem::of(&TreeKeys::CLASS, opens)];
         keys.extend(clear_key(row, at));
         keys
+    }
+
+    /// The key that opens or closes its section does so, and so does any key of a value.
+    fn made_of(&self, row: &Field, item: &KeyItem, slot_keys: Option<SlotKeys>) -> Option<Made> {
+        if item.is(&TreeKeys::OPEN) || item.is(&TreeKeys::CLOSE) {
+            return Some(Made::Section);
+        }
+        let made = row.value_made_of(item, slot_keys);
+        made.map(|_| Made::Section)
     }
 
     fn is_heading(&self) -> bool {
