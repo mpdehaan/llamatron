@@ -563,24 +563,13 @@ impl SceneView {
         );
         lines.push(Text::styled(&cut_text(&values, width), Styles::DIM));
         lines.push(self.legend(app, &notes, &effective, width));
-        let body_height = height
-            .saturating_sub(LINES_ABOVE + LINES_BELOW)
-            .max(CHORD_LINES + 1);
-        let body_width = width
-            .saturating_sub(SIDEBAR_COLUMNS + 1)
-            .max(LABEL_COLUMNS + 1);
-        let sixteenths = ((body_width - LABEL_COLUMNS) / self.zoom).max(1) as i64;
-        let roll_height = body_height.saturating_sub(CHORD_LINES).max(1);
-        self.scroll(app, sixteenths, roll_height);
+        let body_width = body_width(width);
+        let room = self.roll_room(Size { width, height });
         let scale = effective
             .scale
             .as_deref()
             .and_then(|name| chord_scale(app.document.get_setlist(), name));
-        let mut body = self.chord_lines(&notes, scale.as_ref(), sixteenths);
-        let room = RollRoom {
-            columns: sixteenths,
-            rows: roll_height,
-        };
+        let mut body = self.chord_lines(&notes, scale.as_ref(), room.columns);
         body.extend(self.roll_lines(app, &notes, room));
         let sidebar = self.sidebar(app, body.len());
         let pad = true;
@@ -596,6 +585,26 @@ impl SceneView {
             width,
         )));
         lines
+    }
+
+    /// The room the roll has inside a window's view: the sixteenths across at the zoom, and the rows under the chords.
+    fn roll_room(&self, view: Size) -> RollRoom {
+        let body_height = view
+            .height
+            .saturating_sub(LINES_ABOVE + LINES_BELOW)
+            .max(CHORD_LINES + 1);
+        RollRoom {
+            columns: ((body_width(view.width) - LABEL_COLUMNS) / self.zoom).max(1) as i64,
+            rows: body_height.saturating_sub(CHORD_LINES).max(1),
+        }
+    }
+
+    /// Scroll the roll to keep the cursor in sight in the window a screen of a size gives the view.
+    pub fn lay_out(&self, app: &App, screen: Size) {
+        if let Some(view) = InsetWindow::view_of(screen) {
+            let room = self.roll_room(view);
+            self.scroll(app, room.columns, room.rows);
+        }
     }
 
     /// Keep the cursor's column and row in the window of the roll that shows, the drum lanes always at its foot.
@@ -1031,6 +1040,13 @@ impl SceneView {
         let held = self.lines(app, view.width, view.height);
         window.drawn_over(screen, held)
     }
+}
+
+/// The width the roll and the chords take beside the sidebar.
+fn body_width(width: usize) -> usize {
+    width
+        .saturating_sub(SIDEBAR_COLUMNS + 1)
+        .max(LABEL_COLUMNS + 1)
 }
 
 /// Text cut to a width of characters, as a Python slice cuts.
