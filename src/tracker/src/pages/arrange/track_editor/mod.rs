@@ -18,9 +18,10 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 
 use crate::dialogs::rename::ask_rename;
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Field, NumberField};
 use crate::fields::handlers::Change;
 use crate::fields::owner::{Holder, Owner, TrackRef};
+use crate::fields::question::Question;
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::field_page::{Form, Node};
@@ -469,7 +470,7 @@ fn transpose_field(track: &Track, drum: bool) -> Field {
 }
 
 /// The picker of the instrument a track plays, among the instruments of its role, opening on the current one.
-fn instrument_asked(app: &App, role: &str, current: Option<&str>) -> Edit {
+fn instrument_asked(app: &App, role: &str, current: Option<&str>) -> Question {
     let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
     arrange_tabs::name_asked(labels::MSG_INSTRUMENT_LABEL, instruments, current)
 }
@@ -529,7 +530,7 @@ fn switch_mute(app: &mut App, track: &str, muted: bool) {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
-fn track_groove_asked(app: &App, track: &str) -> Edit {
+fn track_groove_asked(app: &App, track: &str) -> Question {
     let current = track_written(app, track, TrackSetting::GROOVE);
     arrange_tabs::groove_asked(
         app,

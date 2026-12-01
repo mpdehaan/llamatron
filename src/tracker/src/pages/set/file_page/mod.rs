@@ -19,8 +19,9 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::handlers::Change;
+use crate::fields::question::Question;
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::notes_page::NotesPage;
@@ -137,12 +138,12 @@ fn save_as_with_config(app: &mut App) {
 }
 
 /// The picker of the modes the visualizer key leaves out, in a list where each can be on or off.
-fn hidden_visualizers_asked(app: &App) -> Edit {
+fn hidden_visualizers_asked(app: &App) -> Question {
     let names: Vec<String> = VISUALIZER_NAMES
         .iter()
         .map(|name| mode_name(name))
         .collect();
-    Edit::AskMany {
+    Question::Many {
         title: labels::MSG_HIDE_VISUALIZERS_LABEL.to_string(),
         options: strings(VISUALIZER_NAMES),
         names,

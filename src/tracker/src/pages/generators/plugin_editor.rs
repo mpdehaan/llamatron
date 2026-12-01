@@ -26,6 +26,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::dialogs::rename::ask_rename;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::handlers::with_edit_handlers;
+use crate::fields::question::Question;
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{map_fields, Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -1417,7 +1418,7 @@ impl PluginEditor {
 
     /// What ENTER on a cell of the table asks for, titled by its label: a picker of its scales or roots, or none, or a
     /// prompt for its number within its setting's bounds.
-    fn cell_asked(&self, app: &App, label: &str, setting: &str) -> Edit {
+    fn cell_asked(&self, app: &App, label: &str, setting: &str) -> Question {
         let written = self.cell_written(app, setting);
         if Self::chooses_a_name(setting) {
             let current = written.as_ref().and_then(Data::as_str).unwrap_or("");
@@ -1430,7 +1431,7 @@ impl PluginEditor {
             (fill::LOW, lowest.into()),
             (fill::HIGH, highest.into()),
         ];
-        Edit::AskNumber {
+        Question::Number {
             title: named(messages::MSG_NUMBER_PROMPT, &words),
             value: number,
             lowest: Some(lowest),
@@ -1526,11 +1527,11 @@ impl PluginEditor {
 
 /// The picker of the scale or root a cell of the table takes, or none, titled by the cell's label and opening on the
 /// current one.
-fn name_asked(app: &App, label: &str, setting: &str, current: &str) -> Edit {
+fn name_asked(app: &App, label: &str, setting: &str, current: &str) -> Question {
     let choices = drift_choices(app, setting);
     let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
     options.extend(choices.iter().cloned());
     let mut answers = vec![String::new()];
     answers.extend(choices);
-    Edit::choice_on(label, options, answers, current)
+    Question::choice_on(label, options, answers, current)
 }

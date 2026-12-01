@@ -16,9 +16,10 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field::{Field, NumberField};
 use crate::fields::owner::Holder;
 pub use crate::fields::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
+use crate::fields::question::Question;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
@@ -409,13 +410,13 @@ const GROOVE_OFF: &str = "\0off";
 
 /// The picker of a name among some, with nothing from above to take: a track's instrument, which is changed but never
 /// taken away.
-pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Edit {
+pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
     let first = names.first().cloned().unwrap_or_default();
-    Edit::choice_on(title, names.clone(), names, current.unwrap_or(&first))
+    Question::choice_on(title, names.clone(), names, current.unwrap_or(&first))
 }
 
 /// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
-pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Edit {
+pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
     let names = crate::settings::sorted_names(&groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
     options.extend(names.iter().cloned());
@@ -426,7 +427,7 @@ pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>)
         Some(Data::Text(name)) => name.as_str(),
         _ => FROM_ABOVE,
     };
-    Edit::choice_on(title, options, choices, current)
+    Question::choice_on(title, options, choices, current)
 }
 
 /// The groove choice a groove picker's answer stores: None from above, false off, or the groove's name.

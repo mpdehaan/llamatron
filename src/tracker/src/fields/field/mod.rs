@@ -13,6 +13,7 @@ use llamatron_strings::{labels, legends, marks};
 
 use crate::dialogs::MessageDialog;
 use crate::fields::handlers::{Change, Handlers};
+use crate::fields::question::{Made, Question};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -88,59 +89,8 @@ pub enum Edit {
     Adjust(i64),
     /// A custom field's or a button's ENTER, or a name's rename.
     Enter,
-    /// A number to type, a choice to pick or text to type, which a dialog asks.
-    AskNumber {
-        title: String,
-        value: i64,
-        lowest: Option<i64>,
-        highest: Option<i64>,
-    },
-    AskChoice {
-        title: String,
-        options: Vec<String>,
-        current: usize,
-        choices: Vec<String>,
-    },
-    AskText {
-        title: String,
-        value: String,
-    },
-    /// A choice to pick from a grid, on pages each named or not, with what each choice is said under it where details
-    /// are given.
-    AskGrid {
-        title: String,
-        options: Vec<String>,
-        current: usize,
-        choices: Vec<String>,
-        pages: Vec<(Option<String>, Vec<Vec<GridCell>>)>,
-        details: Option<Vec<String>>,
-    },
-    /// A sound to pick from groups, each opening a flyout of its sounds, after rows of their own at the top; each sound a
-    /// label and the value it answers with, current the value the dialog opens on.
-    AskSound {
-        title: String,
-        top: Vec<(String, usize)>,
-        groups: Vec<(String, Vec<(String, usize)>)>,
-        current: usize,
-    },
-    /// Several choices to pick together, each on or off: the values, the names they are shown by, and the values
-    /// picked when it opens.
-    AskMany {
-        title: String,
-        options: Vec<String>,
-        names: Vec<String>,
-        picked: Vec<String>,
-    },
-    /// The values picked together, in the options' order.
+    /// The values picked together in a picker of several, in its options' order.
     Picked(Vec<String>),
-    /// A choice to pick from groups under headings: the headings' places among the options are never chosen.
-    AskGrouped {
-        title: String,
-        options: Vec<String>,
-        current: usize,
-        choices: Vec<String>,
-        headings: Vec<usize>,
-    },
 }
 
 /// Why ENTER on a control asks nothing, told in a dialog: its title, and the line under it saying what to do.
@@ -155,28 +105,6 @@ impl Explained {
     pub(crate) fn show(&self, app: &mut App) {
         let lines = vec![self.line.to_string()];
         app.show_dialog(Box::new(MessageDialog::new(self.title, lines)));
-    }
-}
-
-impl Edit {
-    /// The picker of a choice: its title, the options shown, the values they write, and the current value, which the
-    /// picker opens on, or the first where the value is none of them.
-    pub(crate) fn choice_on(
-        title: &str,
-        options: Vec<String>,
-        choices: Vec<String>,
-        current: &str,
-    ) -> Edit {
-        let place = choices
-            .iter()
-            .position(|choice| choice == current)
-            .unwrap_or(0);
-        Edit::AskChoice {
-            title: title.to_string(),
-            options,
-            current: place,
-            choices,
-        }
     }
 }
 
@@ -265,16 +193,16 @@ impl Steps {
 
     /// The choices a picker of choices offers, from the one it opens on, stopping at both ends; none for an edit that is
     /// no picker of choices.
-    pub(crate) fn of_picker(asked: Edit) -> Option<Steps> {
-        let Edit::AskChoice {
-            current, choices, ..
+    pub(crate) fn of_picker(asked: Question) -> Option<Steps> {
+        let Question::Choice {
+            picks, opens_on, ..
         } = asked
         else {
             return None;
         };
         Some(Steps {
-            choices,
-            current,
+            choices: picks.into_iter().map(|pick| pick.value).collect(),
+            current: opens_on,
             ends: AtTheEnds::Stop,
         })
     }
@@ -351,16 +279,16 @@ impl Field {
         self
     }
 
-    /// The control with what ENTER asks for, a picker or a prompt, as the edit that asks it: the page asks it, and the
-    /// answer comes back to the control's change handler.
-    pub(crate) fn asks(mut self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
+    /// The control with what ENTER asks for, a picker or a prompt: the page asks it, and the answer comes back to the
+    /// control's change handler.
+    pub(crate) fn asks(mut self, asked: impl Fn(&App) -> Question + 'static) -> Field {
         self.handlers.asks = Some(Rc::new(move |app| Ok(asked(app))));
         self
     }
 
     /// The control with a picker of choices as what ENTER asks for, which `[` and `]` also step through, stopping at
     /// both ends: the answer and each step come back to the control's change handler as the choice.
-    pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
+    pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Question + 'static) -> Field {
         let asked = Rc::new(asked);
         let stepping = asked.clone();
         let mut field = self.asks(move |app| asked(app));
@@ -381,7 +309,7 @@ impl Field {
     /// the set has nothing in.
     pub(crate) fn asks_unless(
         mut self,
-        asked: impl Fn(&App) -> Result<Edit, &'static str> + 'static,
+        asked: impl Fn(&App) -> Result<Question, &'static str> + 'static,
     ) -> Field {
         self.handlers.asks = Some(Rc::new(asked));
         self
@@ -715,16 +643,16 @@ impl Field {
 
     /// What ENTER (or Space on a toggle) makes of the field: its widget's answer, a number's prompt titled by the
     /// field's own title where it has one.
-    pub fn entered(&self) -> Edit {
+    pub fn entered(&self) -> Made {
         match &self.kind {
-            Kind::Toggle(toggle) => toggle.entered(),
+            Kind::Toggle(toggle) => Made::Edit(toggle.entered()),
             Kind::Number(number) => {
                 let title = self.title.as_deref().unwrap_or(&self.label);
-                number.entered(title)
+                Made::Asks(number.entered(title))
             }
-            Kind::Choice(choice) => choice.entered(&self.label),
-            Kind::Text(typed) => typed.entered(&self.label),
-            _ => Edit::Enter,
+            Kind::Choice(choice) => Made::Asks(choice.entered(&self.label)),
+            Kind::Text(typed) => Made::Asks(typed.entered(&self.label)),
+            _ => Made::Edit(Edit::Enter),
         }
     }
 
@@ -738,20 +666,20 @@ impl Field {
 
     /// What a value field's key makes of the field, by its binding: [ and ] step it, ENTER, or Space on a toggle, types,
     /// chooses or turns it over, and Bksp gives it back; any other key is none of the field's.
-    pub fn pressed(&self, item: &KeyItem) -> Option<Edit> {
+    pub fn pressed(&self, item: &KeyItem) -> Option<Made> {
         let step_up = 1;
         let step_down = -1;
         if item.is(&ValueKeys::MORE) {
-            return Some(self.adjusted(step_up));
+            return Some(Made::Edit(self.adjusted(step_up)));
         }
         if item.is(&ValueKeys::LESS) {
-            return Some(self.adjusted(step_down));
+            return Some(Made::Edit(self.adjusted(step_down)));
         }
         if item.is(&ValueKeys::TOGGLE) || item.is(&ValueKeys::ENTER) {
             return Some(self.entered());
         }
         if item.is(&ValueKeys::CLEAR) {
-            return Some(self.cleared());
+            return Some(Made::Edit(self.cleared()));
         }
         None
     }

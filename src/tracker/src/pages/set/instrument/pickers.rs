@@ -13,7 +13,7 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::{marks, messages, named, synths};
 
 use super::{sound_families, Write};
-use crate::fields::field::Edit;
+use crate::fields::question::Question;
 use crate::pages::arrange::arrange_tabs::name_or_above_asked;
 use crate::playback::instrument_sound::Sound;
 
@@ -26,7 +26,7 @@ pub(super) fn asks_for(write: Write) -> bool {
 }
 
 /// What ENTER asks for on a field writing this, for the instrument as it stands, or a new one where it has gone.
-pub(super) fn asked(instrument: Option<&Instrument>, write: Write) -> Edit {
+pub(super) fn asked(instrument: Option<&Instrument>, write: Write) -> Question {
     match write {
         Write::GmSound => gm_sound_asked(instrument),
         Write::Part(part, _) => arpeggio_asked(instrument, part),
@@ -35,14 +35,14 @@ pub(super) fn asked(instrument: Option<&Instrument>, write: Write) -> Edit {
 }
 
 /// The picker of a sound from General MIDI's families, or none, opening on the instrument's.
-fn gm_sound_asked(instrument: Option<&Instrument>) -> Edit {
+fn gm_sound_asked(instrument: Option<&Instrument>) -> Question {
     let written =
         instrument.and_then(|instrument| instrument.get_written(InstrumentSetting::GM_SOUND));
     let current = written
         .and_then(Data::as_whole)
         .map_or(0, |whole| whole as usize);
     let top = vec![(marks::MSG_NONE_SHOWN.to_string(), 0)];
-    Edit::AskSound {
+    Question::Sound {
         title: messages::MSG_GM_SOUND_TITLE.to_string(),
         top,
         groups: sound_families(),
@@ -51,11 +51,11 @@ fn gm_sound_asked(instrument: Option<&Instrument>) -> Edit {
 }
 
 /// The prompt for a part's arpeggio, its semitones apart by spaces.
-fn arpeggio_asked(instrument: Option<&Instrument>, part: &'static str) -> Edit {
+fn arpeggio_asked(instrument: Option<&Instrument>, part: &'static str) -> Question {
     let typed = instrument.map_or(Vec::new(), |instrument| {
         arpeggio_steps(&Sound::of(instrument), part)
     });
-    Edit::AskText {
+    Question::Text {
         title: named(
             messages::MSG_ARPEGGIO_PROMPT,
             &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())],
@@ -77,7 +77,7 @@ fn arpeggio_steps(sound: &Sound, part: &'static str) -> Vec<String> {
 }
 
 /// The picker of a port of this computer, or no device, opening on the instrument's.
-fn device_asked(instrument: Option<&Instrument>) -> Edit {
+fn device_asked(instrument: Option<&Instrument>) -> Question {
     let written =
         instrument.and_then(|instrument| instrument.get_written(InstrumentSetting::DEVICE));
     let device = written.and_then(Data::as_str);
