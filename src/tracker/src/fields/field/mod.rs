@@ -34,6 +34,7 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::offset_place;
 use crate::ui::text::{cell_width, centered_start};
+use crate::widgets::controls::button::Button;
 use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
 
 /// What a key did to a field, for its page to store or act on.
@@ -102,10 +103,7 @@ pub struct Field {
     pub enter_what: String,
     pub clears: bool,
     pub clear_what: String,
-    pub key_name: String,
     pub cells: Vec<Field>,
-    /// Whether the cells step with [ and ], as a drift's two versions do.
-    pub stepped_cells: bool,
     /// The setting the field writes, where its page stores it by name, as a drift's cells do.
     pub writes: Option<String>,
     /// What the prompt for a number typed into the field asks, where that is more than its label.
@@ -114,10 +112,6 @@ pub struct Field {
     pub remark: Option<String>,
     /// Whether Space types into it as ENTER does, Space having nothing else to do there.
     pub types_with_space: bool,
-    /// Its place in a list of names, where it is one of the list's rows.
-    pub list_place: Option<usize>,
-    /// Whether it is the last row of a list among the settings, which leaves a blank line after it.
-    pub ends_a_list: bool,
     /// What the control does on each of its events.
     pub(crate) handlers: Handlers,
 }
@@ -202,15 +196,11 @@ impl Field {
             enter_what: legends::What::EDIT.to_string(),
             clears: false,
             clear_what: legends::What::CLEAR.to_string(),
-            key_name: String::new(),
             cells: Vec::new(),
-            stepped_cells: false,
             writes: None,
             title: None,
             remark: None,
             types_with_space: false,
-            list_place: None,
-            ends_a_list: false,
             handlers: Handlers::default(),
         }
     }
@@ -363,9 +353,9 @@ impl Field {
 
     /// A row that acts on ENTER, showing the key it stands for.
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
-        let mut field = Field::plain(label, "", Box::new(ButtonControl));
+        let key_name = key_name.to_string();
+        let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
         field.enters = true;
-        field.key_name = key_name.to_string();
         field.enter_what = enter_what.to_string();
         field
     }
@@ -407,7 +397,8 @@ impl Field {
             .map(|cell| cell.value.clone())
             .collect::<Vec<_>>()
             .join(marks::MSG_CELLS_GAP);
-        let mut field = Field::plain(label, &value, Box::new(CellsControl));
+        let stepped = false;
+        let mut field = Field::plain(label, &value, Box::new(CellsControl { stepped }));
         field.cells = cells;
         field
     }
@@ -420,13 +411,13 @@ impl Field {
 
     /// A row of cells whose cell under the cursor [ and ] step, as a drift's two versions of a value.
     pub fn stepped(mut self) -> Field {
-        self.stepped_cells = true;
+        let stepped = true;
+        self.control = Box::new(CellsControl { stepped });
         self
     }
 
     /// A row of a table of settings, each cell as wide as its column, and the table's first row with its caption above.
     pub fn table_row(mut self, widths: Vec<usize>, caption: Option<Caption>) -> Field {
-        self.stepped_cells = true;
         self.control = Box::new(TableRowControl { widths, caption });
         self
     }
@@ -441,6 +432,21 @@ impl Field {
     pub fn with_remark(mut self, remark: &str) -> Field {
         self.remark = Some(remark.to_string());
         self
+    }
+
+    /// The button the field is, where it is one.
+    pub(crate) fn as_button(&self) -> Option<Button> {
+        self.control.as_button(self)
+    }
+
+    /// The field's place in a list of names among the settings, where it is one of the list's names.
+    pub(crate) fn list_place(&self) -> Option<usize> {
+        self.control.list_place()
+    }
+
+    /// Whether the field is the last row of a list among the settings.
+    pub(crate) fn ends_a_list(&self) -> bool {
+        self.control.ends_a_list()
     }
 
     /// Whether the field is a row of a table of settings.

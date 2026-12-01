@@ -13,7 +13,10 @@ use crate::widgets::controls::button::{Button, ButtonRow};
 const NAME_LINE: usize = 1;
 
 #[derive(Clone, Debug)]
-pub(crate) struct ButtonControl;
+pub(crate) struct ButtonControl {
+    /// The name of the key the button stands for, nothing for a button with no key.
+    pub(crate) key_name: String,
+}
 
 impl Control for ButtonControl {
     fn cloned(&self) -> Box<dyn Control> {
@@ -21,7 +24,7 @@ impl Control for ButtonControl {
     }
 
     fn lines(&self, row: &Field, _looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
-        let button = Button::new(&row.key_name, &row.label);
+        let button = Button::new(&self.key_name, &row.label);
         let selected = place.here.then_some(0);
         let boxed = ButtonRow::new(vec![button], selected);
         boxed.boxed_lines().iter().map(indented).collect()
@@ -33,6 +36,10 @@ impl Control for ButtonControl {
 
     fn is_button(&self) -> bool {
         true
+    }
+
+    fn as_button(&self, row: &Field) -> Option<Button> {
+        Some(Button::new(&self.key_name, &row.label))
     }
 
     fn pressed(&self) -> Option<Edit> {
