@@ -28,9 +28,9 @@ use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{
     self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
 };
+use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::generators::generator_list_page::Holder;
 use crate::pages::list_page::ListPage;
 use crate::settings::named_in;
 use crate::ui::app::App;
