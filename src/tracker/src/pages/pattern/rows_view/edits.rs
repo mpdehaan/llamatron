@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::file_format::{Row, CHORD_SYMBOLS, GATE_LENG
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, named};
+use llamatron_strings::{errors, labels, messages, named};
 
 use super::keys::{RowKey, RowPlace};
 use super::statements::StatementAsking;
@@ -292,7 +292,7 @@ impl<'a> Rows<'a> {
             .to_string();
         RowEdit::asking(RowAsking::Length {
             row: place.row.to_string(),
-            title: llamatron_strings::messages::MSG_GATE_PROMPT.to_string(),
+            title: messages::MSG_GATE_PROMPT.to_string(),
             value: shown,
             most,
         })
@@ -304,7 +304,7 @@ impl<'a> Rows<'a> {
         let (lowest, highest) = number_range(row);
         let label = named_in(labels::MSG_ROW_LABELS, row);
         let title = named(
-            llamatron_strings::messages::MSG_NUMBER_PROMPT,
+            messages::MSG_NUMBER_PROMPT,
             &[
                 (fill::ROW, label.as_str().into()),
                 (fill::LOW, lowest.into()),
@@ -437,13 +437,13 @@ impl<'a> Rows<'a> {
                 let scale = self.scale.clone().unwrap_or_default();
                 if degree > size {
                     edit.refusal = Some(named(
-                        llamatron_strings::errors::ERR_TOP_OF_SCALE,
+                        errors::ERR_TOP_OF_SCALE,
                         &[(fill::SCALE, scale.as_str().into())],
                     ));
                     size
                 } else if degree < MIN_DEGREE {
                     edit.refusal = Some(named(
-                        llamatron_strings::errors::ERR_BOTTOM_OF_SCALE,
+                        errors::ERR_BOTTOM_OF_SCALE,
                         &[(fill::SCALE, scale.as_str().into())],
                     ));
                     MIN_DEGREE

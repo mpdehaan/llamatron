@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::same_name;
+use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Row};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::values::note::Note;
@@ -345,13 +346,7 @@ impl PatternEditor {
             .filter(|value| !value.is_null());
         let entry_size = pattern_entry
             .or(entry)
-            .and_then(|value| {
-                llamatron_model::schema::checking::written_length(
-                    value,
-                    Rational::whole(i128::from(MAX_GATE)),
-                )
-                .ok()
-            })
+            .and_then(|value| written_length(value, Rational::whole(i128::from(MAX_GATE))).ok())
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() {
             ""
@@ -570,13 +565,7 @@ impl PatternEditor {
                     )
                 });
         let gate_now = value(roll.pattern, Row::GATE, step)
-            .and_then(|gate| {
-                llamatron_model::schema::checking::written_length(
-                    gate,
-                    Rational::whole(i128::from(MAX_GATE)),
-                )
-                .ok()
-            })
+            .and_then(|gate| written_length(gate, Rational::whole(i128::from(MAX_GATE))).ok())
             .unwrap_or(roll.step_size);
         let dot = value(roll.pattern, Row::DOT, step)
             .and_then(Data::as_str)

@@ -7,6 +7,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_names::units::HALVES;
 use llamatron_names::{fill, words};
+use llamatron_strings::plugin_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::history::Renames;
@@ -119,7 +120,7 @@ impl Identity for OffsetsEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let what = llamatron_strings::plugin_texts::arp::MSG_CAPTION_WORD;
+        let what = arp::MSG_CAPTION_WORD;
         Some(self.home.caption(app, what))
     }
 

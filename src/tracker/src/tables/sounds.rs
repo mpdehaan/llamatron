@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
+use llamatron_backend::parts::effects::drive::names::NAME;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part};
 pub use llamatron_backend::parts::{Control, Preset, Unit};
 use llamatron_names::{file_format, spec, words};
@@ -287,10 +288,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (
                 spec::EFFECTS,
                 Preset::List(&[Preset::Map(&[
-                    (
-                        spec::EFFECT,
-                        Preset::Text(llamatron_backend::parts::effects::drive::names::NAME),
-                    ),
+                    (spec::EFFECT, Preset::Text(NAME)),
                     (spec::CURVE, Preset::Text(spec::SOFT)),
                     (spec::AMOUNT, Preset::Whole(8)),
                 ])]),

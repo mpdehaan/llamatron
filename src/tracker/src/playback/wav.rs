@@ -9,9 +9,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use llamatron_backend::daemon::{render, Output};
 use llamatron_backend::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
-use llamatron_engine::realizer::Grid;
+use llamatron_engine::error::RenderError;
+use llamatron_engine::realizer::{Grid, GridColumn};
+use llamatron_exporters::midi::{song_file_of, song_seconds, timed_track, TimedTrack};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
@@ -111,7 +115,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
             continue;
         }
         let spec = synth_spec(&Sound::of(instrument), drums_from);
-        if let Some(timed) = llamatron_exporters::midi::timed_track(grid, track).map_err(refusal)? {
+        if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
             built_in.push((spec, timed));
         }
     }
@@ -125,20 +129,13 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     let mut parts = Vec::new();
     if through_fluidsynth {
         let general_midi = true;
-        let kept =
-            |column: &llamatron_engine::realizer::GridColumn| on_fluidsynth.contains(&column.name);
-        let (_, midi) = llamatron_exporters::midi::song_file_of(
-            grid,
-            &document.export_name(),
-            general_midi,
-            &kept,
-        )
-        .map_err(refusal)?;
+        let kept = |column: &GridColumn| on_fluidsynth.contains(&column.name);
+        let (_, midi) =
+            song_file_of(grid, &document.export_name(), general_midi, &kept).map_err(refusal)?;
         parts.push(read_wave(&render_fluidsynth(&scratch.folder, &midi)?)?);
     }
     if !built_in.is_empty() {
-        let seconds =
-            llamatron_exporters::midi::song_seconds(grid).map_err(refusal)? + TAIL_SECONDS;
+        let seconds = song_seconds(grid).map_err(refusal)? + TAIL_SECONDS;
         let rendered = scratch.folder.join("built_in.wav");
         render_built_in(&built_in, seconds, &rendered)?;
         parts.push(read_wave(&rendered)?);
@@ -147,10 +144,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
 }
 
 /// A track's instrument in the current song, or None for a track with none.
-fn instrument_of<'a>(
-    document: &'a Document,
-    track: &str,
-) -> Option<&'a llamatron_model::objects::setlist::Instrument> {
+fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrument> {
     let name = document
         .song()
         .get_track(track)?
@@ -226,9 +220,9 @@ fn what_sounds(
 }
 
 /// A refused render's reason.
-fn refusal(error: llamatron_engine::error::RenderError) -> String {
+fn refusal(error: RenderError) -> String {
     match error {
-        llamatron_engine::error::RenderError::Refused(problem) => problem,
+        RenderError::Refused(problem) => problem,
     }
 }
 
@@ -298,11 +292,7 @@ fn render_fluidsynth(folder: &Path, midi: &[u8]) -> Result<PathBuf, String> {
 
 /// Render the built-in tracks through the backend's renderer, run here on this thread, into a WAV file of floats, as
 /// fast as it can.
-fn render_built_in(
-    tracks: &[(Data, llamatron_exporters::midi::TimedTrack)],
-    seconds: f64,
-    path: &Path,
-) -> Result<(), String> {
+fn render_built_in(tracks: &[(Data, TimedTrack)], seconds: f64, path: &Path) -> Result<(), String> {
     let failed = |answer: &str| {
         named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -332,13 +322,12 @@ fn render_built_in(
     drop(to_renderer);
     let answers = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let kept = answers.clone();
-    let output: llamatron_backend::daemon::Output =
-        std::sync::Arc::new(move |answer: &rmpv::Value| {
-            if let Ok(mut kept) = kept.lock() {
-                kept.push(answer.clone());
-            }
-        });
-    llamatron_backend::daemon::render(SAMPLE_RATE as f64, &output, &mut inbox);
+    let output: Output = std::sync::Arc::new(move |answer: &rmpv::Value| {
+        if let Ok(mut kept) = kept.lock() {
+            kept.push(answer.clone());
+        }
+    });
+    render(SAMPLE_RATE as f64, &output, &mut inbox);
     let answers = answers.lock().map(|held| held.clone()).unwrap_or_default();
     let rendered = answers.iter().any(|answer| {
         answer
@@ -355,7 +344,7 @@ fn render_built_in(
 }
 
 /// A track's clip starts, notes and endings as the backend takes notes: seconds, kind, instrument, pitch and velocity.
-fn offline_notes(number: &Data, timed: &llamatron_exporters::midi::TimedTrack) -> Vec<Data> {
+fn offline_notes(number: &Data, timed: &TimedTrack) -> Vec<Data> {
     let note = |when: f64, kind: i64, pitch: i64, velocity: i64| {
         Data::List(vec![
             Data::Float(when),

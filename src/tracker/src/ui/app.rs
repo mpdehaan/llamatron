@@ -5,6 +5,7 @@
 //! session remembers, and the stack of pages, the top one taking the keys.
 
 use llamatron_names::{characters, fill};
+use llamatron_strings::marks;
 
 use crate::dialogs::about::AboutDialog;
 use crate::dialogs::{Answer, ConfirmDialog, HelpDialog, OpensOn};
@@ -352,7 +353,7 @@ impl Tracker {
         let place = page
             .identity()
             .crumbs(&self.app)
-            .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
+            .join(marks::MSG_CRUMB_SEPARATOR);
         // F1 isn't listed in its own dialog: it closes the dialog, and leaving it out puts Undo and Redo in one column.
         let everywhere: Vec<KeyItem> = self
             .everywhere_keys()
@@ -552,7 +553,7 @@ impl Tracker {
                 .page_at(gone)
                 .map(|page| page.identity().crumbs(&self.app))
                 .unwrap_or_default()
-                .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
+                .join(marks::MSG_CRUMB_SEPARATOR);
             status = named(
                 messages::MSG_BACK_FROM,
                 &[

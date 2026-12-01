@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `arrange_page`.
 
+use llamatron_model::objects::naming::{copy_name, new_track_name};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::scenario;
+use llamatron_names::{scenario, units};
 
 use super::*;
 use crate::document::Document;
@@ -103,9 +104,7 @@ fn columns(tracker: &Tracker, texts: &[&str]) -> Vec<usize> {
 
 /// Whether some columns stand left to right in their order.
 fn left_to_right(columns: &[usize]) -> bool {
-    columns
-        .windows(llamatron_names::units::PAIR)
-        .all(|pair| pair[0] < pair[1])
+    columns.windows(units::PAIR).all(|pair| pair[0] < pair[1])
 }
 
 /// Arrange shows the melodic tracks first and the drum tracks after them, each in the file's order, which stays as it
@@ -226,8 +225,7 @@ fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
     );
     // When the next track's name is an instrument's already, its instrument counts up from the name.
     let taken = ArrangePage::tracks(&tracker.app);
-    let next =
-        llamatron_model::objects::naming::new_track_name(names::MSG_NEW_MAIN_TRACK_WORD, &taken);
+    let next = new_track_name(names::MSG_NEW_MAIN_TRACK_WORD, &taken);
     let instruments = file_format::Section::INSTRUMENTS;
     let (held, _) = instrument_of(&tracker, &drum);
     tracker
@@ -240,10 +238,7 @@ fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
     let third = boxed(&tracker);
     assert_eq!(third, next);
     let (counted, _) = instrument_of(&tracker, &third);
-    assert_eq!(
-        counted,
-        llamatron_model::objects::naming::copy_name(&next, std::slice::from_ref(&next))
-    );
+    assert_eq!(counted, copy_name(&next, std::slice::from_ref(&next)));
 }
 
 /// A copied track plays a copy of its instrument, named after the copy, so that the two can be changed apart.

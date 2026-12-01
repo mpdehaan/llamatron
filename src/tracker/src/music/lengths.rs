@@ -8,6 +8,7 @@ use llamatron_engine::realizer::{SceneEstimate, SongRealizer};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::fill;
+use llamatron_strings::{messages, named};
 
 use crate::ui::text::Text;
 
@@ -85,8 +86,8 @@ impl Lengths {
 /// The line saying what stops a scene from playing, cut to the page's width, or none where the scene plays.
 pub fn problem_line(lengths: &Lengths, index: usize, width: usize) -> Option<Text> {
     let problem = lengths.scene_problem(index)?;
-    let mut line = Text::plain(&llamatron_strings::named(
-        llamatron_strings::messages::MSG_PROBLEM_NOTE,
+    let mut line = Text::plain(&named(
+        messages::MSG_PROBLEM_NOTE,
         &[(fill::PROBLEM, problem.as_str().into())],
     ));
     line.truncate(width);

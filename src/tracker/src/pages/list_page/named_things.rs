@@ -5,7 +5,7 @@
 //! mode, which carries it up and down the list.
 
 use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::{errors, messages, named};
 
 use super::{ListPage, Listing, NamedWords, SharedKey, MOST_USES_SHOWN};
 use crate::dialogs::rename::ask_rename;
@@ -24,18 +24,18 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
     let uses = uses_of(app.document.get_setlist(), section, name);
     if !uses.is_empty() {
         let mut lines = vec![named(
-            llamatron_strings::errors::ERR_STILL_USED,
+            errors::ERR_STILL_USED,
             &[(fill::WHAT, what.as_str().into())],
         )];
         lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
         if uses.len() > MOST_USES_SHOWN {
             lines.push(named(
-                llamatron_strings::errors::ERR_AND_MORE,
+                errors::ERR_AND_MORE,
                 &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
             ));
         }
         app.show_dialog(Box::new(MessageDialog::new(
-            llamatron_strings::errors::ERR_CANT_DELETE_TITLE,
+            errors::ERR_CANT_DELETE_TITLE,
             lines,
         )));
         return;

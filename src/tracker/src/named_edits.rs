@@ -6,12 +6,15 @@
 //! each worked on the set's data through the model's edits; and adding a song, a scale or a groove.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
+use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
-use llamatron_model::objects::naming::{copy_name, new_name};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::naming::{copy_name, new_name, split_trailing_number, unique_name};
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::file_format::Section;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::file_format::{ChipDirection, PatternSetting, Quality};
 use llamatron_names::{file_format, fill, words};
@@ -162,7 +165,7 @@ impl Document {
     ) -> Result<String, String> {
         let song = self.get_current_song_name().to_string();
         let taken = self.names_of(Section::INSTRUMENTS);
-        let instrument_name = llamatron_model::objects::naming::unique_name(track.name, &taken);
+        let instrument_name = unique_name(track.name, &taken);
         self.edit_data(|data| {
             let with_track = edits::added_track(data, &song, track, Some(&instrument_name));
             with_item(
@@ -190,10 +193,7 @@ impl Document {
         let Some(held) = self.get_setlist().get_instrument(&instrument).cloned() else {
             return Ok(());
         };
-        let copy = llamatron_model::objects::naming::unique_name(
-            track,
-            &self.names_of(Section::INSTRUMENTS),
-        );
+        let copy = unique_name(track, &self.names_of(Section::INSTRUMENTS));
         let song = self.get_current_song_name().to_string();
         let track = track.to_string();
         self.change_set(|setlist| {
@@ -284,7 +284,7 @@ impl Document {
             .items(Section::PATTERNS)
             .iter()
             .filter_map(|(name, item)| match item {
-                llamatron_model::objects::setlist::Item::Pattern(pattern) => {
+                Item::Pattern(pattern) => {
                     let held = pattern
                         .get_written(PatternSetting::GROUP)
                         .and_then(Data::as_str);
@@ -331,11 +331,11 @@ impl Document {
                 } else {
                     format!("{new}_{name}")
                 };
-            let copied = llamatron_model::objects::naming::unique_name(&base, &taken);
+            let copied = unique_name(&base, &taken);
             taken.push(copied.clone());
             names.push((name, copied));
         }
-        let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
+        let most = MAX_NAME_LENGTH as usize;
         if let Some((_, long)) = names
             .iter()
             .find(|(_, copied)| copied.chars().count() > most)
@@ -349,7 +349,7 @@ impl Document {
             ));
         }
         let setlist = self.get_setlist();
-        let copies: Vec<(String, llamatron_model::objects::pattern::Pattern)> = names
+        let copies: Vec<(String, Pattern)> = names
             .iter()
             .filter_map(|(name, copied)| {
                 let mut copy = setlist.get_pattern(name)?.clone();
@@ -359,11 +359,7 @@ impl Document {
             .collect();
         self.change_set(|setlist| {
             for (copied, copy) in copies {
-                setlist.add_item(
-                    Section::PATTERNS,
-                    &copied,
-                    llamatron_model::objects::setlist::Item::Pattern(copy),
-                );
+                setlist.add_item(Section::PATTERNS, &copied, Item::Pattern(copy));
             }
         });
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
@@ -408,11 +404,8 @@ impl Document {
         let count = pattern.get_steps() as usize;
         let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
         let word = named(names::MSG_SPLIT_BASE, &[(fill::NAME, name.into())]);
-        let first = llamatron_model::objects::naming::split_trailing_number(&new_name(
-            &word,
-            &self.names_taken(Section::PATTERNS),
-        ))
-        .map_or(1, |(_, _, number)| number);
+        let first = split_trailing_number(&new_name(&word, &self.names_taken(Section::PATTERNS)))
+            .map_or(1, |(_, _, number)| number);
         let made: Vec<String> = (0..starts.len())
             .map(|part| {
                 named(
@@ -424,7 +417,7 @@ impl Document {
                 )
             })
             .collect();
-        let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
+        let most = MAX_NAME_LENGTH as usize;
         if let Some(long) = made.iter().find(|part| part.chars().count() > most) {
             return Err(named(
                 errors::ERR_GROUP_COPY_NAME_TOO_LONG,
@@ -443,11 +436,7 @@ impl Document {
         }
         self.change_set(|setlist| {
             for (part, copy) in parts {
-                setlist.add_item(
-                    Section::PATTERNS,
-                    &part,
-                    llamatron_model::objects::setlist::Item::Pattern(copy),
-                );
+                setlist.add_item(Section::PATTERNS, &part, Item::Pattern(copy));
             }
         });
         Ok(made)
@@ -601,9 +590,9 @@ impl Document {
             first_of(names::MSG_NEW_DRUM_TRACK_WORD),
         );
         let mut taken = self.names_of(Section::INSTRUMENTS);
-        let main_instrument_name = llamatron_model::objects::naming::unique_name(&main, &taken);
+        let main_instrument_name = unique_name(&main, &taken);
         taken.push(main_instrument_name.clone());
-        let drum_instrument_name = llamatron_model::objects::naming::unique_name(&drum, &taken);
+        let drum_instrument_name = unique_name(&drum, &taken);
         let track = |instrument: &str, drum: bool| {
             let mut settings = vec![(Data::text(TrackSetting::INSTRUMENT), Data::text(instrument))];
             if drum {
@@ -651,11 +640,8 @@ impl Document {
     }
 
     /// Add a song the MIDI import made, with its instruments, scales and patterns, as one change, and make it current.
-    pub fn import_song(
-        &mut self,
-        imported: &llamatron_importers::writing::ImportedSong,
-    ) -> Result<(), String> {
-        let setlist = llamatron_importers::writing::add_imported(self.get_setlist(), imported)?;
+    pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
+        let setlist = add_imported(self.get_setlist(), imported)?;
         self.change_set(|held| *held = setlist);
         self.select_song(&imported.name);
         Ok(())

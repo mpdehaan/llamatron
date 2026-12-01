@@ -9,7 +9,11 @@
 use llamatron_backend::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
 };
+use llamatron_engine::order::walk_order;
+use llamatron_engine::realizer::tempo_in;
+use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::objects::song::Song;
@@ -23,7 +27,7 @@ use llamatron_names::midi::{
 };
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, marks, messages, named};
 
 use crate::document::Document;
 use crate::playback::exporting::loop_error_lines;
@@ -57,7 +61,7 @@ pub fn step_sounding(
     steps: usize,
     direction: &str,
 ) -> Option<usize> {
-    let order = llamatron_engine::order::walk_order(steps, direction)?;
+    let order = walk_order(steps, direction)?;
     if order.is_empty() || step_seconds <= 0.0 {
         return None;
     }
@@ -435,7 +439,7 @@ impl Transport {
     }
 
     /// Where every draw stands in what plays now, for the Draws page's lights, or None while nothing plays.
-    pub fn draw_places(&self) -> Option<llamatron_engine::registers::DrawPlaces> {
+    pub fn draw_places(&self) -> Option<DrawPlaces> {
         self.asking(|player, now| player.draw_places(now)).flatten()
     }
 
@@ -474,7 +478,7 @@ impl Transport {
                 let Some(elapsed) = self.clip_elapsed(index, track) else {
                     continue;
                 };
-                let tempo = llamatron_engine::realizer::tempo_in(scene, song).to_float();
+                let tempo = tempo_in(scene, song).to_float();
                 let step_seconds =
                     whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
                 let direction = clip
@@ -503,7 +507,7 @@ impl Transport {
         let at = crate::ui::page::clock(Some(position));
         let total = crate::ui::page::clock(self.song_seconds());
         let shown = named(
-            llamatron_strings::marks::MSG_PLAYING_CLOCK,
+            marks::MSG_PLAYING_CLOCK,
             &[
                 (fill::AT, at.as_str().into()),
                 (fill::TOTAL, total.as_str().into()),
@@ -518,7 +522,7 @@ impl Transport {
         let clock = shown.as_str().into();
         if dropouts > 0 {
             return Some(named(
-                llamatron_strings::marks::MSG_SYNTH_LOAD_AND_DROPOUTS,
+                marks::MSG_SYNTH_LOAD_AND_DROPOUTS,
                 &[
                     (fill::CLOCK, clock),
                     (fill::PERCENT, percent.into()),
@@ -527,7 +531,7 @@ impl Transport {
             ));
         }
         Some(named(
-            llamatron_strings::marks::MSG_SYNTH_LOAD,
+            marks::MSG_SYNTH_LOAD,
             &[(fill::CLOCK, clock), (fill::PERCENT, percent.into())],
         ))
     }
@@ -568,9 +572,7 @@ impl Transport {
             .playing_scenes(now)
             .first()
             .and_then(|scene| song.scenes().get(*scene))
-            .map(|scene| {
-                seconds_per_minute / llamatron_engine::realizer::tempo_in(scene, song).to_float()
-            })
+            .map(|scene| seconds_per_minute / tempo_in(scene, song).to_float())
             .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
             .unwrap_or(REFERENCE_SECONDS_PER_BEAT);
         let beats = player.song_position(now).unwrap_or(0.0) / seconds_per_beat;
@@ -997,7 +999,7 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
             continue;
         }
         changes.push(Playing {
-            whole: llamatron_math::rational::Rational::ZERO,
+            whole: Rational::ZERO,
             seconds,
             port: route.port.clone(),
             channel: route.channel,

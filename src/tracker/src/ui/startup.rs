@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::{errors, messages, named};
 
 use crate::document::Document;
 use crate::keybindings::MainPage;
@@ -109,7 +109,7 @@ fn refuse_endless(document: &Document) -> Result<(), String> {
     }
     let listed = scenes.join(messages::MSG_LIST_JOIN);
     Err(named(
-        llamatron_strings::errors::ERR_RECORDING_SONG_LOOPS,
+        errors::ERR_RECORDING_SONG_LOOPS,
         &[(fill::SCENES, listed.as_str().into())],
     ))
 }

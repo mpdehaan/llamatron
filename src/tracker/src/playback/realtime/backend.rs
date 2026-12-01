@@ -12,6 +12,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use llamatron_backend::daemon::sending::serve;
+use llamatron_backend::daemon::Output;
+use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{PartSetting, RampPart};
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
@@ -53,7 +56,7 @@ pub fn output_port_names() -> Vec<String> {
     if !SENDING_ALLOWED.load(Ordering::SeqCst) {
         return Vec::new();
     }
-    llamatron_backend::sender::coremidi::destination_names()
+    destination_names()
 }
 
 /// The MIDI ports an instrument can be sent to: every port the computer lists but FluidSynth's own, which an instrument
@@ -164,7 +167,7 @@ impl BackendSender {
         let (to_sender, inbox) = mpsc::channel::<Value>();
         let (answers, answered) = mpsc::channel::<Value>();
         let answers = Mutex::new(answers);
-        let output: llamatron_backend::daemon::Output = Arc::new(move |message: &Value| {
+        let output: Output = Arc::new(move |message: &Value| {
             if let Ok(answers) = answers.lock() {
                 let _ = answers.send(message.clone());
             }
@@ -177,7 +180,7 @@ impl BackendSender {
                 let mut inbox = inbox;
                 // A panic in the sender ends its thread here, never the tracker: the tracker learns it from the closed flag.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    llamatron_backend::daemon::sending::serve(&output, &mut inbox)
+                    serve(&output, &mut inbox)
                 }));
                 ended.store(true, Ordering::SeqCst);
             })

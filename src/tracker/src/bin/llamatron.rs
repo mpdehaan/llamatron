@@ -8,8 +8,14 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use llamatron_names::fill;
-use llamatron_strings::{cli, messages, named};
+use llamatron_strings::{cli, errors, messages, named};
+use llamatron_tracker::document::Document;
+use llamatron_tracker::playback::exporting::{export_song, has_earlier_export, EXPORT_KINDS};
+use llamatron_tracker::playback::realtime::backend::device_port_names;
+use llamatron_tracker::settings::mode_name;
 use llamatron_tracker::ui::launch::Launch;
+use llamatron_tracker::ui::startup;
+use llamatron_tracker::visualizers::ported_modes;
 
 /// What the command line asks for: a set to open or read, and where it asks for one, the export to write of it.
 struct Asked {
@@ -56,20 +62,20 @@ fn main() -> ExitCode {
         }
     };
     if asked.lists_ports {
-        for port in llamatron_tracker::playback::realtime::backend::device_port_names() {
+        for port in device_port_names() {
             println!("{port}");
         }
         return ExitCode::SUCCESS;
     }
     if asked.lists_visualizers {
-        for mode in llamatron_tracker::visualizers::ported_modes() {
-            println!("{mode}\t{}", llamatron_tracker::settings::mode_name(mode));
+        for mode in ported_modes() {
+            println!("{mode}\t{}", mode_name(mode));
         }
         return ExitCode::SUCCESS;
     }
     let done = match &asked.kind {
         Some(kind) => export(&asked, kind),
-        None => llamatron_tracker::ui::startup::run(asked.set.as_deref(), &asked.launch),
+        None => startup::run(asked.set.as_deref(), &asked.launch),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,
@@ -86,7 +92,7 @@ fn main() -> ExitCode {
 /// The command line read: a set's path, then any of --to, --song, --out and --replace.
 fn asked(arguments: Vec<String>) -> Result<Asked, String> {
     // --to without a kind writes the Ableton Live set, its default, as it did.
-    let default_kind = llamatron_tracker::playback::exporting::EXPORT_KINDS[0];
+    let default_kind = EXPORT_KINDS[0];
     let mut asked = Asked {
         set: None,
         kind: None,
@@ -180,7 +186,7 @@ fn refuse_mixed(asked: &Asked, given: &[String]) -> Result<(), String> {
 
 /// The visualizer mode --visualizer names, one that is built.
 fn visualizer_named(value: Option<String>) -> Result<String, String> {
-    let modes = llamatron_tracker::visualizers::ported_modes();
+    let modes = ported_modes();
     let value = value.unwrap_or_default();
     if modes.contains(&value.as_str()) {
         return Ok(value);
@@ -210,11 +216,8 @@ fn seconds_named(value: Option<String>) -> Result<f64, String> {
 /// The set a file holds for an export. A file holding values that cannot be used, each with an allowed value near it, is
 /// read with those values in their place, each listed; without --force that is all, and the export is refused, saying to
 /// pass it. The file is never changed.
-fn corrected_for_export(
-    path: &std::path::Path,
-    force: bool,
-) -> Result<llamatron_tracker::document::Document, String> {
-    let opened = llamatron_tracker::document::Document::open_corrected(path)?;
+fn corrected_for_export(path: &std::path::Path, force: bool) -> Result<Document, String> {
+    let opened = Document::open_corrected(path)?;
     let (document, corrections) = (opened.document, opened.corrections);
     let line = if force {
         cli::MSG_CLI_CHANGED
@@ -233,7 +236,7 @@ fn corrected_for_export(
     if !force && !corrections.is_empty() {
         let shown = path.display().to_string();
         return Err(named(
-            llamatron_strings::errors::ERR_NEEDS_FORCE,
+            errors::ERR_NEEDS_FORCE,
             &[(fill::PATH, shown.as_str().into())],
         ));
     }
@@ -243,7 +246,7 @@ fn corrected_for_export(
 /// Write the songs of the set asked for, or the one song named, as a kind of export, each beside the set or in the
 /// directory asked for, saying where each went; an earlier export is replaced only when asked to.
 fn export(asked: &Asked, kind: &str) -> Result<(), String> {
-    let kinds = llamatron_tracker::playback::exporting::EXPORT_KINDS;
+    let kinds = EXPORT_KINDS;
     if !kinds.contains(&kind) {
         return Err(named(
             cli::ERR_CLI_UNKNOWN_KIND,
@@ -303,23 +306,14 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
         .map_err(|problem| format!("{}: {problem}", directory.display()))?;
     for song in chosen {
         document.select_song(&song);
-        if !asked.replace
-            && llamatron_tracker::playback::exporting::has_earlier_export(
-                &document, kind, &directory,
-            )
-        {
+        if !asked.replace && has_earlier_export(&document, kind, &directory) {
             let earlier = directory.join(document.export_name()).display().to_string();
             return Err(named(
-                llamatron_strings::errors::ERR_FILE_EXISTS,
+                errors::ERR_FILE_EXISTS,
                 &[(fill::PATH, earlier.as_str().into())],
             ));
         }
-        let written = llamatron_tracker::playback::exporting::export_song(
-            &document,
-            kind,
-            &directory,
-            template.as_deref(),
-        )?;
+        let written = export_song(&document, kind, &directory, template.as_deref())?;
         let shown = written.display().to_string();
         let words = [
             (fill::TARGET, kind.into()),
