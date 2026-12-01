@@ -8,7 +8,7 @@ builds it, so that the file holds only what is still to build.
 ## The order
 
 - Faster, the same output: OTH-105.8, .9, .20, .7.
-- Closed sets as types: OTH-105.14, .21, .23, .17.
+- Closed sets as types: OTH-105.21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
@@ -46,11 +46,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is
   raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
   render's time. Risk: low. Size: small.
-
-- OTH-105.14 **Drift compiled once.** Each drifting value becomes a struct with typed fields built when the play begins.
-  Files: `src/engine/src/drift.rs`. Output: could change only if the random draws came in another order; the
-  order is kept draw for draw, and the comparisons of every set that drifts show it. Speed: faster. Risk: medium.
-  Size: medium.
 
 - OTH-105.17 **A finished clip apart from a working one.** Two types where `Clip` is now both. Files: `clip.rs`,
   `realizer.rs`, `clip_player.rs`, both exporters. Output: cannot change. Speed: neutral. Risk: medium, since it
