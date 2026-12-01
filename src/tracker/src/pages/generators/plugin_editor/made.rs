@@ -95,6 +95,15 @@ impl<'a> Made<'a> {
         }
     }
 
+    /// The fields of every setting of a column of the view, one under another.
+    pub(super) fn column_fields(&mut self, column: &'static ColumnView) -> Vec<Field> {
+        let mut fields = Vec::new();
+        for setting in column.settings {
+            fields.extend(self.fields_of(setting));
+        }
+        fields
+    }
+
     /// The fields a view shows in a column of a tab, which heads its columns itself and so shows no heading among
     /// them.
     fn unheaded_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {

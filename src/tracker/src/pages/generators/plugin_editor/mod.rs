@@ -17,10 +17,11 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::{labels, marks, messages, named};
 
+use self::made::shows_in;
 pub use self::made::Made;
 pub(crate) use self::views::{acting, ROMAN_NUMERALS};
 pub(crate) use self::writing::octave_limits;
-use self::writing::{drift_choices, plain_text, setting_limits};
+use self::writing::{drift_choices, setting_limits};
 use crate::dialogs::rename::ask_rename;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
@@ -101,12 +102,7 @@ impl PluginEditor {
 
     /// Write one of the generator's settings, or take it out of the file with None.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let (section, name) = (self.section(), self.name.clone());
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(section, &name) {
-                settings.set_written(setting, value);
-            }
-        });
+        self.home().set_setting(app, setting, value);
     }
 
     /// Where the generator lives: the set's section of its kind, by its name.
@@ -228,9 +224,7 @@ fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
 impl PluginEditor {
     /// A setting of the generator as written.
     fn cell_written(&self, app: &App, setting: &str) -> Option<Data> {
-        let setlist = app.document.get_setlist();
-        let settings = setlist.get_generator(self.section(), &self.name)?;
-        settings.get_written(setting).cloned()
+        self.home().setting(app, setting)
     }
 
     /// What ENTER on a cell of the table asks for, titled by its label: a picker of its scales or roots, or none, or a
@@ -306,13 +300,11 @@ impl PluginEditor {
         }
     }
 
-    /// The page's fields.
+    /// The page's fields: the generator's name, whether it is on, its mode where it has one, then the settings of
+    /// each column its mode shows.
     fn made(&self, app: &App) -> Vec<Field> {
-        let Some(settings) = app
-            .document
-            .get_setlist()
-            .get_generator(self.section(), &self.name)
-        else {
+        let setlist = app.document.get_setlist();
+        let Some(settings) = setlist.get_generator(self.section(), &self.name) else {
             return Vec::new();
         };
         let data = settings.written_data();
@@ -321,21 +313,13 @@ impl PluginEditor {
         };
         let view = made.view;
         let mut fields = vec![Field::name(&self.name), made.enabled_field()];
-        let mode = view.mode.map(|mode| made.chosen(mode));
+        let mode = made.mode();
         if let Some(mode_view) = view.mode {
             fields.extend(made.fields_of(mode_view));
         }
         for column in view.columns {
-            if !column.modes.is_empty()
-                && !column
-                    .modes
-                    .iter()
-                    .any(|each| Some(plain_text(each)) == mode)
-            {
-                continue;
-            }
-            for setting in column.settings {
-                fields.extend(made.fields_of(setting));
+            if shows_in(column, mode.as_deref()) {
+                fields.extend(made.column_fields(column));
             }
         }
         fields
