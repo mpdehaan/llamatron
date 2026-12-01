@@ -225,7 +225,7 @@ fn root_field(scale: &str, root: &str) -> Field {
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_root(app, &changed, change))
-        .on_open(move |app| ask_root(app, &opened))
+        .asks(move |app| root_asked(app, &opened))
 }
 
 /// The scale's Kind: stepped along every kind, chosen from a picker of them in groups.
@@ -236,7 +236,19 @@ fn kind_field(scale: &str, kind: &str) -> Field {
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_kind(app, &changed, change))
-        .on_open(move |app| ask_kind(app, &opened))
+        .asks(move |app| kind_asked(app, &opened))
+}
+
+/// ENTER on the Root: a picker of the roots, on the scale's.
+fn root_asked(app: &App, scale: &str) -> Edit {
+    let (root, _) = root_and_kind(app, scale);
+    root_picker(&root)
+}
+
+/// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
+fn kind_asked(app: &App, scale: &str) -> Edit {
+    let (root, kind) = root_and_kind(app, scale);
+    kind_picker(&root, &kind)
 }
 
 /// The Root stepped a half step, flats kept flat and anything else sharp, or chosen. A scale named for its notes is not
@@ -280,18 +292,6 @@ fn change_kind(app: &mut App, scale: &str, change: &Change) {
             found.set_kind(&kind);
         }
     });
-}
-
-/// ENTER on the Root: a picker of the roots, on the scale's.
-fn ask_root(app: &mut App, scale: &str) {
-    let (root, _) = root_and_kind(app, scale);
-    app.asking = Some(root_picker(&root));
-}
-
-/// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
-fn ask_kind(app: &mut App, scale: &str) {
-    let (root, kind) = root_and_kind(app, scale);
-    app.asking = Some(kind_picker(&root, &kind));
 }
 
 /// The kinds of scale in two pages of grouped columns, as the Kind picker lays them out: each page's name, and its columns,

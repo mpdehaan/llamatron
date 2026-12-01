@@ -135,26 +135,26 @@ impl Form for SongPage {
             .with_adjust()
             .with_enter(legends::What::EDIT)
             .on_change(change_time_signature)
-            .on_open(ask_time_signature),
+            .asks(time_signature_asked),
             Field::custom(ENTRY_SIZE, labels::MSG_ENTRY_SIZE_LABEL, &entry_size)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_ONE_STEP_SHOWN)
                 .on_change(change_entry_size)
-                .on_open(ask_entry_size)
+                .asks(entry_size_asked)
                 .on_clear(|app| write_song(app, SongSetting::ENTRY_SIZE, None)),
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_NONE_SHOWN)
                 .on_change(change_scale)
-                .on_open(ask_scale)
+                .asks_unless(scale_asked)
                 .on_clear(|app| write_song(app, SongSetting::SCALE, None)),
             Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .on_change(change_groove)
-                .on_open(ask_groove),
+                .asks(groove_asked),
             style_field(GENRE, labels::MSG_GENRE_LABEL, GENRES, genre.clone()),
             style_field(
                 SUBGENRE,
@@ -174,7 +174,7 @@ impl Form for SongPage {
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
                 .on_change(change_preview)
-                .on_open(ask_preview)
+                .asks(preview_asked)
                 .on_clear(|app| write_song(app, SongSetting::PREVIEW_INSTRUMENT, None)),
             visualizer_field(song),
             // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
@@ -315,24 +315,18 @@ fn none_first(names: Vec<String>) -> Vec<Option<String>> {
     values
 }
 
-/// Ask a choice: the options shown, the values they write, and the current value, which the picker opens on.
-fn ask_choice(
-    app: &mut App,
-    title: &str,
-    options: Vec<String>,
-    choices: Vec<String>,
-    current: &str,
-) {
+/// The picker of a choice: the options shown, the values they write, and the current value, which the picker opens on.
+fn asked_choice(title: &str, options: Vec<String>, choices: Vec<String>, current: &str) -> Edit {
     let place = choices
         .iter()
         .position(|choice| choice == current)
         .unwrap_or(0);
-    app.asking = Some(Edit::AskChoice {
+    Edit::AskChoice {
         title: title.to_string(),
         options,
         current: place,
         choices,
-    });
+    }
 }
 
 /// The time signatures `[` and `]` step through.
@@ -382,12 +376,12 @@ fn change_time_signature(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Time Signature: the song's typed anew.
-fn ask_time_signature(app: &mut App) {
+fn time_signature_asked(app: &App) -> Edit {
     let current = app.document.song().get_time_signature().to_text();
-    app.asking = Some(Edit::AskText {
+    Edit::AskText {
         title: messages::MSG_SONG_TIME_SIGNATURE_PROMPT.to_string(),
         value: current,
-    });
+    }
 }
 
 /// A typed time signature written, or refused with what it must be where it is none.
@@ -424,20 +418,14 @@ fn change_entry_size(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Entry Size: a picker of the sizes, one step first.
-fn ask_entry_size(app: &mut App) {
+fn entry_size_asked(app: &App) -> Edit {
     let sizes = entry_sizes();
     let mut options = vec![marks::MSG_ONE_STEP_SHOWN.to_string()];
     options.extend(sizes.iter().cloned());
     let mut choices = vec![String::new()];
     choices.extend(sizes);
     let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE).unwrap_or_default();
-    ask_choice(
-        app,
-        labels::MSG_ENTRY_SIZE_LABEL,
-        options,
-        choices,
-        &current,
-    );
+    asked_choice(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
 }
 
 /// The Scale stepped along the set's scales, none first, or chosen.
@@ -454,20 +442,18 @@ fn change_scale(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Scale: a picker of the set's scales, refused where the set has none.
-fn ask_scale(app: &mut App) {
+fn scale_asked(app: &App) -> Result<Edit, &'static str> {
     let names = item_names(app, Section::SCALES);
     if names.is_empty() {
-        app.refuse(llamatron_strings::errors::ERR_ADD_A_SCALE_FIRST);
-        return;
+        return Err(llamatron_strings::errors::ERR_ADD_A_SCALE_FIRST);
     }
     let current = app.document.song().get_scale_name().unwrap_or_default();
-    ask_choice(
-        app,
+    Ok(asked_choice(
         messages::MSG_SONG_SCALE_TITLE,
         names.clone(),
         names,
         &current,
-    );
+    ))
 }
 
 /// The song's groove, the default where it names none.
@@ -490,16 +476,15 @@ fn change_groove(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Groove: a picker of the grooves.
-fn ask_groove(app: &mut App) {
+fn groove_asked(app: &App) -> Edit {
     let names = sorted_names(&groove_names(app));
     let current = current_groove(app);
-    ask_choice(
-        app,
+    asked_choice(
         messages::MSG_SONG_GROOVE_TITLE,
         names.clone(),
         names,
         &current,
-    );
+    )
 }
 
 /// The Preview Instrument stepped along the set's instruments, none first, or chosen.
@@ -521,7 +506,7 @@ fn change_preview(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Preview Instrument: a picker of the set's instruments, none first.
-fn ask_preview(app: &mut App) {
+fn preview_asked(app: &App) -> Edit {
     let names = item_names(app, Section::INSTRUMENTS);
     let mut options = vec![labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string()];
     options.extend(names.iter().cloned());
@@ -529,13 +514,12 @@ fn ask_preview(app: &mut App) {
     choices.extend(names);
     let current =
         song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT).unwrap_or_default();
-    ask_choice(
-        app,
+    asked_choice(
         messages::MSG_PREVIEW_INSTRUMENT_TITLE,
         options,
         choices,
         &current,
-    );
+    )
 }
 
 /// How soon an edit is heard, chosen.
