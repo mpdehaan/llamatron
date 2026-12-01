@@ -14,7 +14,6 @@ mod mute_solo;
 mod offers;
 mod picking;
 mod visualizer;
-use std::cell::Cell;
 
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
@@ -164,10 +163,10 @@ pub struct ArrangePage {
     opened: Option<CellPlace>,
     /// What T cut, and from where, which P pastes where the cursor then is, or ESC lets go of.
     cut: Option<Cut>,
-    row: Cell<i64>,
-    column: Cell<usize>,
-    top: Cell<usize>,
-    left: Cell<usize>,
+    row: i64,
+    column: usize,
+    top: usize,
+    left: usize,
     /// The visualizer over the clip area while it shows, which draws a frame every time the page is drawn.
     visualizer: std::cell::RefCell<Option<Showing>>,
 }
@@ -244,6 +243,14 @@ pub fn scene_name(scene: &Scene, index: usize) -> String {
     })
 }
 
+/// A run of tracks, from one place to another, and the room of cells they are to fit.
+#[derive(Clone, Copy)]
+struct Tracks {
+    first: usize,
+    last: usize,
+    room: usize,
+}
+
 impl ArrangePage {
     /// The part of the grid the cursor is on: the corner, a track's name, the + after the tracks, a scene's name, the + row, a
     /// clip or an empty cell.
@@ -265,7 +272,7 @@ impl ArrangePage {
                     app.document
                         .song()
                         .scenes()
-                        .get(self.row.get() as usize)?
+                        .get(self.row as usize)?
                         .get_clip_slot(&track)
                         .cloned()
                 })
@@ -290,7 +297,7 @@ impl ArrangePage {
 
     /// The scene the cursor is on, or the first from the header.
     fn scene_index(&self) -> usize {
-        self.row.get().max(0) as usize
+        self.row.max(0) as usize
     }
 
     /// Play the clip under the cursor alone, saying which.
@@ -336,7 +343,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let Some(clip) = Self::clip(app, self.row.get() as usize, &track) else {
+        let Some(clip) = Self::clip(app, self.row as usize, &track) else {
             return;
         };
         let name = clip.first_pattern_name();
@@ -351,8 +358,8 @@ impl ArrangePage {
     fn switch_details(&mut self, app: &mut App) {
         app.session.shows_arrange_details = !app.session.shows_arrange_details;
         self.stop_picking();
-        self.top.set(0);
-        self.left.set(0);
+        self.top = 0;
+        self.left = 0;
     }
 
     /// `C`: the cursor's clip kept to paste.
@@ -360,7 +367,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
+        self.copied = Self::clip(app, self.row as usize, &track).cloned();
         app.say(messages::MSG_COPIED_CLIP);
     }
 
@@ -381,10 +388,10 @@ impl ArrangePage {
             picked: None,
             opened: None,
             cut: None,
-            row: Cell::new(0),
-            column: Cell::new(SCENE_COLUMN),
-            top: Cell::new(0),
-            left: Cell::new(0),
+            row: 0,
+            column: SCENE_COLUMN,
+            top: 0,
+            left: 0,
             visualizer: std::cell::RefCell::new(None),
         }
     }
@@ -436,7 +443,7 @@ impl ArrangePage {
                 self.cursor_track(app).map(CellPlace::Track)
             };
         }
-        let row = self.row.get() as usize;
+        let row = self.row as usize;
         if self.on_scene_name() {
             return Some(CellPlace::Scene(row));
         }
@@ -527,47 +534,70 @@ impl ArrangePage {
 
     fn cell_column(&self, app: &App, layout: Option<&DetailsLayout>, place: usize) -> usize {
         SCENE_WIDTH
-            + (self.left.get()..place)
+            + (self.left..place)
                 .map(|column| self.track_width(app, layout, column) + COLUMN_EXTRA)
                 .sum::<usize>()
     }
 
     /// Settle the first track shown so that the cursor's column fits, and as few columns as can be are left empty at the
     /// right.
-    fn scroll_tracks(&self, app: &App, layout: Option<&DetailsLayout>, width: usize) {
+    fn scroll_tracks(&mut self, app: &App, layout: Option<&DetailsLayout>, width: usize) {
         let total = Self::places(app).len();
-        if layout.is_some() {
-            let room = width.saturating_sub(SCENE_WIDTH + 1);
-            let fits = |first: usize, place: usize| {
-                (first..=place)
-                    .map(|column| self.track_width(app, layout, column) + COLUMN_EXTRA)
-                    .sum::<usize>()
-                    <= room
-            };
-            if self.in_a_track_column() {
-                let place = self.track_place();
-                self.left.set(self.left.get().min(place));
-                while self.left.get() < place && !fits(self.left.get(), place) {
-                    self.left.set(self.left.get() + 1);
-                }
-            }
-            self.left.set(self.left.get().min(total - 1));
-            while self.left.get() > 0 && fits(self.left.get() - 1, total - 1) {
-                self.left.set(self.left.get() - 1);
-            }
-            return;
+        self.left = match layout {
+            Some(_) => self.first_detailed_track(app, layout, width),
+            None => self.first_plain_track(total, Self::plain_columns(width)),
+        };
+    }
+
+    /// Whether the tracks from one place to another fit a room of cells, drawn with their details.
+    fn tracks_fit(&self, app: &App, layout: Option<&DetailsLayout>, tracks: Tracks) -> bool {
+        let mut taken = 0;
+        for column in tracks.first..=tracks.last {
+            taken += self.track_width(app, layout, column) + COLUMN_EXTRA;
         }
-        let count = Self::plain_columns(width);
+        taken <= tracks.room
+    }
+
+    /// The first track shown where tracks are drawn with their details, each as wide as its own.
+    fn first_detailed_track(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        width: usize,
+    ) -> usize {
+        let last = Self::places(app).len() - 1;
+        let room = width.saturating_sub(SCENE_WIDTH + 1);
+        let fit = |first: usize, last: usize| {
+            let tracks = Tracks { first, last, room };
+            self.tracks_fit(app, layout, tracks)
+        };
+        let mut left = self.left;
         if self.in_a_track_column() {
             let place = self.track_place();
-            if place < self.left.get() {
-                self.left.set(place);
-            } else if place >= self.left.get() + count {
-                self.left.set(place + 1 - count);
+            left = left.min(place);
+            while left < place && !fit(left, place) {
+                left += 1;
             }
         }
-        self.left
-            .set(self.left.get().min(total.saturating_sub(count)));
+        left = left.min(last);
+        while left > 0 && fit(left - 1, last) {
+            left -= 1;
+        }
+        left
+    }
+
+    /// The first track shown where every track is a plain cell, a count of them fitting.
+    fn first_plain_track(&self, total: usize, count: usize) -> usize {
+        let mut left = self.left;
+        if self.in_a_track_column() {
+            let place = self.track_place();
+            if place < left {
+                left = place;
+            } else if place >= left + count {
+                left = place + 1 - count;
+            }
+        }
+        left.min(total.saturating_sub(count))
     }
 
     /// How many columns of plain cells fit beside the scene names.
@@ -583,7 +613,7 @@ impl ArrangePage {
         width: usize,
     ) -> (usize, usize) {
         let total = Self::places(app).len();
-        let left = self.left.get();
+        let left = self.left;
         if layout.is_none() {
             return (left, (left + Self::plain_columns(width)).min(total));
         }
@@ -602,15 +632,15 @@ impl ArrangePage {
     }
 
     /// Settle the first scene shown so that the cursor's row fits.
-    fn scroll_scenes(&self, app: &App, layout: Option<&DetailsLayout>, height: usize) {
+    fn scroll_scenes(&mut self, app: &App, layout: Option<&DetailsLayout>, height: usize) {
         let count = Self::scene_count(app) as usize;
         let room = height.saturating_sub(self.header_lines(app, layout));
-        let wanted = (self.row.get().max(0) as usize).min(count - 1);
-        let mut top = self.top.get().min(wanted);
+        let wanted = (self.row.max(0) as usize).min(count - 1);
+        let mut top = self.top.min(wanted);
         while top < wanted && !self.rows_fit(app, layout, top, wanted, room) {
             top += 1;
         }
-        self.top.set(top);
+        self.top = top;
     }
 
     /// The scenes shown, from the first the scroll settled on to the last that fits.
@@ -622,7 +652,7 @@ impl ArrangePage {
     ) -> std::ops::Range<usize> {
         let count = Self::scene_count(app) as usize;
         let room = height.saturating_sub(self.header_lines(app, layout));
-        let top = self.top.get();
+        let top = self.top;
         let mut stop = top + 1;
         while stop < count && self.rows_fit(app, layout, top, stop, room) {
             stop += 1;
@@ -894,7 +924,7 @@ impl ArrangePage {
                     };
                     self.draw_clip(grid, lines, at);
                 }
-                None if self.row.get() == index as i64
+                None if self.row == index as i64
                     && self.in_a_track_column()
                     && !self.on_header()
                     && self.track_place() == place =>
@@ -924,7 +954,7 @@ impl ArrangePage {
         });
         let open = self.cell_open(app, &CellPlace::Scene(index));
         if let Some(layout) = layout.filter(|_| open) {
-            let here = self.on_scene_name() && self.row.get() == index as i64;
+            let here = self.on_scene_name() && self.row == index as i64;
             let end = count - LINES_UNDER_A_SCENE;
             let drawn = DetailsDrawn {
                 details: &layout.scene_details[index],
@@ -1043,7 +1073,7 @@ impl ArrangePage {
             let indent = if real_time { DETAIL_INDENT } else { 1 };
             let here = !self.on_header()
                 && !self.on_scene_name()
-                && self.row.get() == index as i64
+                && self.row == index as i64
                 && self.track_place() == place;
             let details = layout
                 .clip_details
@@ -1061,14 +1091,10 @@ impl ArrangePage {
         }
     }
 
-    fn frame(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        shown: &std::ops::Range<usize>,
-        window: (usize, usize),
-    ) -> Option<CellFrame> {
-        let (first, last) = window;
+    /// The frame round the cell the cursor is on, where that cell is among the scenes and the columns in sight.
+    fn frame(&self, grid: GridDrawing<'_>, shown: &std::ops::Range<usize>) -> Option<CellFrame> {
+        let GridDrawing { app, layout, .. } = grid;
+        let (first, last) = grid.window;
         let header = self.header_lines(app, layout);
         let names = header - LINES_UNDER_THE_NAMES;
         let style = if self.picking(app) || self.cut.is_some() {
@@ -1099,7 +1125,7 @@ impl ArrangePage {
             let place = self.track_place();
             return (first <= place && place < last).then(|| around(place, 0, names));
         }
-        let row = self.row.get() as usize;
+        let row = self.row as usize;
         if !shown.contains(&row) {
             return None;
         }
@@ -1138,7 +1164,7 @@ impl Keyed for ArrangePage {
         let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
         self.scroll_tracks(app, layout, screen.width);
         self.scroll_scenes(app, layout, room);
-        if let Some(view) = &self.inset {
+        if let Some(view) = &mut self.inset {
             view.lay_out(app, screen);
         }
     }
@@ -1196,9 +1222,7 @@ impl ArrangePage {
         let frames: Vec<CellFrame> = if self.shows_visualizer() {
             Vec::new()
         } else {
-            self.frame(app, layout, &shown, window)
-                .into_iter()
-                .collect()
+            self.frame(grid_drawing, &shown).into_iter().collect()
         };
         let grid = ArrangeGrid {
             lines: &lines,

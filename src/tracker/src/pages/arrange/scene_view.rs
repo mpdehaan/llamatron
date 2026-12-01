@@ -11,7 +11,7 @@
 //!
 //! The scene roll widget draws the roll; the view says what each column shows.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -252,11 +252,11 @@ pub struct SceneView {
     /// while the window is open.
     cached: RefCell<[Option<Found>; VIEWS]>,
     column: i64,
-    row: Cell<usize>,
-    left: Cell<i64>,
-    top: Cell<usize>,
+    row: usize,
+    left: i64,
+    top: usize,
     zoom: usize,
-    side_top: Cell<usize>,
+    side_top: usize,
     /// Whether the window stays open: its ESC closes it, and Arrange lets it go.
     open: bool,
 }
@@ -311,11 +311,11 @@ impl SceneView {
             written: true,
             cached: RefCell::new([None, None]),
             column: 0,
-            row: Cell::new(0),
-            left: Cell::new(0),
-            top: Cell::new(0),
+            row: 0,
+            left: 0,
+            top: 0,
             zoom: START_CELLS,
-            side_top: Cell::new(0),
+            side_top: 0,
             open: true,
         };
         view.place_cursor(app);
@@ -336,7 +336,7 @@ impl SceneView {
     pub fn switch(&mut self, app: &App) {
         self.written = !self.written;
         let count = self.rows(app).len();
-        self.row.set(self.row.get().min(count.saturating_sub(1)));
+        self.row = self.row.min(count.saturating_sub(1));
     }
 
     /// Move the cursor to the start of the next bar, or back to the start of its bar or the one before.
@@ -363,8 +363,8 @@ impl SceneView {
 
     /// Scroll the sidebar of the tracks' details up or down.
     pub fn scroll_sidebar(&mut self, step: Step) {
-        let top = self.side_top.get() as i64 + step.offset() * SIDEBAR_SCROLL;
-        self.side_top.set(top.max(0) as usize);
+        let top = self.side_top as i64 + step.offset() * SIDEBAR_SCROLL;
+        self.side_top = top.max(0) as usize;
     }
 
     /// Move the cursor a sixteenth left or right, or a row up or down, stopping at the edges.
@@ -374,8 +374,8 @@ impl SceneView {
         };
         if direction.is_vertical() {
             let count = self.rows(app).len();
-            let row = stepped_place(self.row.get(), count, direction.step());
-            self.row.set(row);
+            let row = stepped_place(self.row, count, direction.step());
+            self.row = row;
         } else {
             let column = self.column + direction.step().offset();
             self.column = column.min(self.columns(app) - 1).max(0);
@@ -471,7 +471,7 @@ impl SceneView {
             .iter()
             .position(|row| *row == RollRow::Key(first.pitch))
             .unwrap_or(0);
-        self.row.set(row);
+        self.row = row;
     }
 
     /// A track's color, each track keeping its color from scene to scene, unless the song has more tracks than there are
@@ -599,32 +599,40 @@ impl SceneView {
         }
     }
 
-    /// Scroll the roll to keep the cursor in sight in the window a screen of a size gives the view.
-    pub fn lay_out(&self, app: &App, screen: Size) {
+    /// Scroll the roll to keep the cursor in sight in the window a screen of a size gives the view, and keep the
+    /// sidebar within its lines.
+    pub fn lay_out(&mut self, app: &App, screen: Size) {
         if let Some(view) = InsetWindow::view_of(screen) {
             let room = self.roll_room(view);
             self.scroll(app, room.columns, room.rows);
+            let hidden = self.sidebar_lines(app).len();
+            let hidden = hidden.saturating_sub(self.body_height(app, room));
+            self.side_top = self.side_top.min(hidden);
         }
     }
 
+    /// The lines the chords and the roll take in a room: the chords, the keys that show, and the drum lanes.
+    fn body_height(&self, app: &App, room: RollRoom) -> usize {
+        let lanes = self.lanes(app).len();
+        let keys = self.rows(app).len() - lanes;
+        let key_rows = room.rows.saturating_sub(lanes).max(1);
+        CHORD_LINES + keys.saturating_sub(self.top).min(key_rows) + lanes
+    }
+
     /// Keep the cursor's column and row in the window of the roll that shows, the drum lanes always at its foot.
-    fn scroll(&self, app: &App, sixteenths: i64, roll_height: usize) {
-        self.left.set(
-            self.left
-                .get()
-                .max(self.column - sixteenths + 1)
-                .min(self.column),
-        );
+    fn scroll(&mut self, app: &App, sixteenths: i64, roll_height: usize) {
+        let first_showing_cursor = self.column - sixteenths + 1;
+        self.left = self.left.max(first_showing_cursor).min(self.column);
         let lanes = self.lanes(app).len();
         let keys = self.rows(app).len() - lanes;
         let key_rows = roll_height.saturating_sub(lanes).max(1);
-        let row = self.row.get();
-        let mut top = self.top.get() as i64;
+        let row = self.row;
+        let mut top = self.top as i64;
         if row < keys {
             top = top.max(row as i64 - key_rows as i64 + 1).min(row as i64);
         }
         top = top.min(keys as i64 - key_rows as i64).max(0);
-        self.top.set(top as usize);
+        self.top = top as usize;
     }
 
     /// The legend: each track that plays in the scene in its color with its number, a clip's own scale after it, and the
@@ -662,7 +670,7 @@ impl SceneView {
 
     /// Where a sixteenth's column is drawn among the roll's cells.
     fn x_of(&self, column: i64) -> i64 {
-        (column - self.left.get()) * self.zoom as i64
+        (column - self.left) * self.zoom as i64
     }
 
     /// The chord heard on each beat and its numeral, each written at its beat's column where it differs from the beat's
@@ -729,11 +737,11 @@ impl SceneView {
         let rows = self.rows(app);
         let lanes = self.lanes(app);
         let keys = &rows[..rows.len() - lanes.len()];
-        let top = self.top.get();
+        let top = self.top;
         let key_rows = room.rows.saturating_sub(lanes.len()).max(1);
         let mut shown: Vec<RollRow> = keys.iter().skip(top).take(key_rows).copied().collect();
         shown.extend(lanes.iter().copied());
-        let first = self.left.get();
+        let first = self.left;
         let played: Vec<i64> = notes
             .notes
             .iter()
@@ -741,7 +749,7 @@ impl SceneView {
             .map(|note| note.pitch)
             .collect();
         let bar_columns = sixteenth(notes.bar).max(1);
-        let cursor_row = rows.get(self.row.get()).copied();
+        let cursor_row = rows.get(self.row).copied();
         let mut lines = Vec::new();
         for key in &shown {
             let mut columns = Vec::new();
@@ -948,19 +956,15 @@ impl SceneView {
     /// The sidebar's lines that show, from where it has been scrolled, each SIDEBAR_COLUMNS wide.
     fn sidebar(&self, app: &App, height: usize) -> Vec<Text> {
         let lines = self.sidebar_lines(app);
-        self.side_top
-            .set(self.side_top.get().min(lines.len().saturating_sub(height)));
-        let mut shown: Vec<Text> = lines
-            .into_iter()
-            .skip(self.side_top.get())
-            .take(height)
-            .collect();
+        let top = self.side_top.min(lines.len().saturating_sub(height));
+        let mut shown: Vec<Text> = lines.into_iter().skip(top).take(height).collect();
         while shown.len() < height {
             shown.push(Text::default());
         }
+        let pad = true;
         shown
             .iter()
-            .map(|line| cut(line, SIDEBAR_COLUMNS, true))
+            .map(|line| cut(line, SIDEBAR_COLUMNS, pad))
             .collect()
     }
 
@@ -968,7 +972,7 @@ impl SceneView {
     /// where the cursor is when none.
     fn under_cursor(&self, app: &App, notes: &SceneNotes) -> String {
         let rows = self.rows(app);
-        let key = rows.get(self.row.get()).copied();
+        let key = rows.get(self.row).copied();
         let time = Rational::new(self.column as i128, COLUMNS_PER_WHOLE);
         let mut found = Vec::new();
         for note in &notes.notes {

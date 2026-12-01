@@ -4,12 +4,14 @@
 //! Tests of `arrange_page`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::scenario;
 
 use super::*;
 use crate::keybindings::MainPage as MainKeys;
 use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
+use crate::ui::keys::{first_key, step_key};
+use crate::ui::stepping::Step;
 
 /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
 const TWO_BY_TWO_SET: &str =
@@ -21,6 +23,10 @@ const DRUMS_FIRST_SET: &str =
 /// A song of drum tracks alone, kick and hat, and one scene, verse.
 const DRUMS_ONLY_SET: &str =
     include_str!("../../../../../../src/tracker/tests/data/drums_only_set.yml");
+/// A song of four tracks, lead first, each with a clip of tune in its one scene, verse: more details than Scene
+/// View's sidebar shows on a short screen.
+const FOUR_CLIP_SCENE_SET: &str =
+    include_str!("../../../../../../src/tracker/tests/data/four_clip_scene.yml");
 /// What a group's + shows under the header.
 const PLUS: &str = "+";
 
@@ -459,4 +465,41 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         .clone();
     let chains = chain_names(clip.get_written(ClipSlotSetting::CHAINS));
     assert_eq!(chains, [words::LIFT]);
+}
+
+/// In Scene View, the sidebar of the tracks' details stops at its last line: scrolled down again and again, one scroll
+/// up brings an earlier track back, where a sidebar scrolled past its end would take as many scrolls up as it had down.
+#[test]
+fn scene_views_sidebar_stops_at_its_last_line() {
+    let mut tracker = arrange_on(FOUR_CLIP_SCENE_SET);
+    // A screen short enough that the four tracks' details do not all show.
+    let width = 80;
+    let height = 21;
+    tracker.resize(width, height);
+    tracker.settle();
+    press(&mut tracker, &Keys::SCENE_VIEW);
+    let first_track_at_first = Screen::of(&tracker).lines_showing(words::LEAD);
+    let down = step_key(&Keys::INSET_SCROLL, Step::Forward);
+    let up = step_key(&Keys::INSET_SCROLL, Step::Back);
+    tracker.press(down);
+    let first_track_scrolled = Screen::of(&tracker).lines_showing(words::LEAD);
+    assert_eq!(
+        first_track_scrolled + 1,
+        first_track_at_first,
+        "one scroll down takes the first track's heading off the sidebar: {:#?}",
+        Screen::of(&tracker).lines()
+    );
+    let scrolls_past_the_end = 3;
+    for _ in 0..scrolls_past_the_end {
+        tracker.press(down);
+    }
+    let second_track_at_the_end = Screen::of(&tracker).lines_showing(scenario::BASS);
+    tracker.press(up);
+    let second_track_after = Screen::of(&tracker).lines_showing(scenario::BASS);
+    assert_eq!(
+        second_track_after,
+        second_track_at_the_end + 1,
+        "one scroll up from the end shows the second track's heading again: {:#?}",
+        Screen::of(&tracker).lines()
+    );
 }

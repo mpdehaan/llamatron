@@ -297,7 +297,7 @@ impl ArrangePage {
             return None;
         }
         let track = self.cursor_track(app)?;
-        Some(Self::clip(app, self.row.get() as usize, &track).is_some())
+        Some(Self::clip(app, self.row as usize, &track).is_some())
     }
 
     fn on_clip(&self, app: &App) -> bool {
