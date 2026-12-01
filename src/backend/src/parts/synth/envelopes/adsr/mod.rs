@@ -11,78 +11,20 @@ pub use self::sound::*;
 use super::{texts, ATTACK_CURVE};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
-pub static ATTACK: Setting = Setting {
-    key: spec::ATTACK,
-    label: texts::MSG_ATTACK,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 10000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(5),
-    read: Read::Seconds,
-};
+pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);
 pub static HOLD: Setting = Setting {
-    key: spec::HOLD,
-    label: texts::MSG_HOLD,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 2000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(0),
     read: Read::Seconds,
+    ..Setting::new(
+        spec::HOLD,
+        texts::MSG_HOLD,
+        Control::gauge(0, 2000, Unit::Milliseconds),
+        Preset::Whole(0),
+    )
 };
-pub static DECAY: Setting = Setting {
-    key: spec::DECAY,
-    label: texts::MSG_DECAY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 10000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(300),
-    read: Read::Seconds,
-};
-pub static SNAP: Setting = Setting {
-    key: spec::SNAP,
-    label: texts::MSG_SNAP,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static SUSTAIN: Setting = Setting {
-    key: spec::SUSTAIN,
-    label: texts::MSG_SUSTAIN,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(60),
-    read: Read::Fraction,
-};
-pub static RELEASE: Setting = Setting {
-    key: spec::RELEASE,
-    label: texts::MSG_RELEASE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 10000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(200),
-    read: Read::Seconds,
-};
+pub static DECAY: Setting = Setting::time(spec::DECAY, texts::MSG_DECAY, 300);
+pub static SNAP: Setting = Setting::percent(spec::SNAP, texts::MSG_SNAP, 0);
+pub static SUSTAIN: Setting = Setting::percent(spec::SUSTAIN, texts::MSG_SUSTAIN, 60);
+pub static RELEASE: Setting = Setting::time(spec::RELEASE, texts::MSG_RELEASE, 200);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,

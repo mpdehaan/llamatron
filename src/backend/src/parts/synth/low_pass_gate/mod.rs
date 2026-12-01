@@ -17,154 +17,70 @@ use crate::parts::{
 };
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
-pub static TRIGGER: Setting = Setting {
-    key: spec::TRIGGER,
-    label: texts::MSG_TRIGGER,
-    shown: None,
-    control: Control::Choice {
-        choices: &[
+pub static TRIGGER: Setting = Setting::new(
+    spec::TRIGGER,
+    texts::MSG_TRIGGER,
+    Control::choice(
+        &[
             spec::TRIGGER,
             spec::GATE,
             spec::ENV1,
             spec::ENV2,
             spec::ENV3,
         ],
-        names: &texts::MSG_TRIGGERS_IN_FILTER,
-    },
-    default: Preset::Text(spec::TRIGGER),
-    read: Read::AsWritten,
-};
+        &texts::MSG_TRIGGERS_IN_FILTER,
+    ),
+    Preset::Text(spec::TRIGGER),
+);
 pub static TRIGGER_TIME: Setting = Setting {
-    key: spec::TRIGGER_TIME,
-    label: texts::MSG_TRIGGER_TIME,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 5,
-        highest: 500,
-        unit: Unit::TenthMilliseconds,
-    },
-    default: Preset::Whole(20),
     read: Read::SecondsFromTenths,
+    ..Setting::new(
+        spec::TRIGGER_TIME,
+        texts::MSG_TRIGGER_TIME,
+        Control::gauge(5, 500, Unit::TenthMilliseconds),
+        Preset::Whole(20),
+    )
 };
 /// What the gate shuts in the Filter's place, its lowpass or both.
-pub static GATE_MODE: Setting = Setting {
-    key: spec::GATE_MODE,
-    label: texts::MSG_MODE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::LOWPASS, spec::BOTH],
-        names: &texts::MSG_GATE_MODES_IN_FILTER,
-    },
-    default: Preset::Text(spec::BOTH),
-    read: Read::AsWritten,
-};
-pub static SIGNAL: Setting = Setting {
-    key: spec::SIGNAL,
-    label: texts::MSG_SIGNAL,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::OSCILLATOR, spec::PING, spec::BOTH],
-        names: &texts::MSG_SIGNALS,
-    },
-    default: Preset::Text(spec::OSCILLATOR),
-    read: Read::AsWritten,
-};
+pub static GATE_MODE: Setting = Setting::new(
+    spec::GATE_MODE,
+    texts::MSG_MODE,
+    Control::choice(
+        &[spec::LOWPASS, spec::BOTH],
+        &texts::MSG_GATE_MODES_IN_FILTER,
+    ),
+    Preset::Text(spec::BOTH),
+);
+pub static SIGNAL: Setting = Setting::new(
+    spec::SIGNAL,
+    texts::MSG_SIGNAL,
+    Control::choice(
+        &[spec::OSCILLATOR, spec::PING, spec::BOTH],
+        &texts::MSG_SIGNALS,
+    ),
+    Preset::Text(spec::OSCILLATOR),
+);
 pub static PING_TIME: Setting = Setting {
-    key: spec::PING_TIME,
-    label: texts::MSG_PING_TIME,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 5,
-        highest: 200,
-        unit: Unit::TenthMilliseconds,
-    },
-    default: Preset::Whole(10),
     read: Read::SecondsFromTenths,
+    ..Setting::new(
+        spec::PING_TIME,
+        texts::MSG_PING_TIME,
+        Control::gauge(5, 200, Unit::TenthMilliseconds),
+        Preset::Whole(10),
+    )
 };
-pub static GATE_RESONANCE: Setting = Setting {
-    key: spec::RESONANCE,
-    label: texts::MSG_RESONANCE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static OPEN: Setting = Setting {
-    key: spec::OPEN,
-    label: texts::MSG_OPEN,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 100,
-        highest: 16000,
-        unit: Unit::Hertz,
-    },
-    default: Preset::Whole(7000),
-    read: Read::AsWritten,
-};
-pub static GATE_KEY_TRACK: Setting = Setting {
-    key: spec::KEY_TRACK,
-    label: texts::MSG_KEY_TRACK,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static RESPONSE: Setting = Setting {
-    key: spec::RESPONSE,
-    label: texts::MSG_RESPONSE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(67),
-    read: Read::Fraction,
-};
-pub static MEMORY: Setting = Setting {
-    key: spec::MEMORY,
-    label: texts::MSG_MEMORY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(30),
-    read: Read::Fraction,
-};
-pub static AGE: Setting = Setting {
-    key: spec::AGE,
-    label: texts::MSG_AGE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static STABILITY: Setting = Setting {
-    key: spec::STABILITY,
-    label: texts::MSG_STABILITY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(100),
-    read: Read::Fraction,
-};
+pub static GATE_RESONANCE: Setting = Setting::percent(spec::RESONANCE, texts::MSG_RESONANCE, 0);
+pub static OPEN: Setting = Setting::new(
+    spec::OPEN,
+    texts::MSG_OPEN,
+    Control::gauge(100, 16000, Unit::Hertz),
+    Preset::Whole(7000),
+);
+pub static GATE_KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, texts::MSG_KEY_TRACK, 0);
+pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, texts::MSG_RESPONSE, 67);
+pub static MEMORY: Setting = Setting::percent(spec::MEMORY, texts::MSG_MEMORY, 30);
+pub static AGE: Setting = Setting::percent(spec::AGE, texts::MSG_AGE, 0);
+pub static STABILITY: Setting = Setting::percent(spec::STABILITY, texts::MSG_STABILITY, 100);
 
 /// The gate in the Filter's place.
 pub static IN_FILTER: Part = Part {
@@ -208,29 +124,25 @@ pub static IN_FILTER: Part = Part {
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
-pub static TRIGGER_IN_AMP: Setting = Setting {
-    key: spec::TRIGGER,
-    label: texts::MSG_TRIGGER,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::TRIGGER, spec::GATE, spec::ENV1],
-        names: &texts::MSG_TRIGGERS_IN_AMP,
-    },
-    default: Preset::Text(spec::TRIGGER),
-    read: Read::AsWritten,
-};
+pub static TRIGGER_IN_AMP: Setting = Setting::new(
+    spec::TRIGGER,
+    texts::MSG_TRIGGER,
+    Control::choice(
+        &[spec::TRIGGER, spec::GATE, spec::ENV1],
+        &texts::MSG_TRIGGERS_IN_AMP,
+    ),
+    Preset::Text(spec::TRIGGER),
+);
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
-pub static GATE_MODE_IN_AMP: Setting = Setting {
-    key: spec::GATE_MODE,
-    label: texts::MSG_MODE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::VCA, spec::LOWPASS, spec::BOTH],
-        names: &texts::MSG_GATE_MODES_IN_AMP,
-    },
-    default: Preset::Text(spec::BOTH),
-    read: Read::AsWritten,
-};
+pub static GATE_MODE_IN_AMP: Setting = Setting::new(
+    spec::GATE_MODE,
+    texts::MSG_MODE,
+    Control::choice(
+        &[spec::VCA, spec::LOWPASS, spec::BOTH],
+        &texts::MSG_GATE_MODES_IN_AMP,
+    ),
+    Preset::Text(spec::BOTH),
+);
 
 /// The gate in the Amp's place, the Amp's own circuit clean beside it.
 pub static IN_AMP: Part = Part {

@@ -6,32 +6,10 @@
 use llamatron_names::spec;
 
 use super::{texts, ATTACK_CURVE};
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Layout, Offers, Part, Setting};
 
-pub static ATTACK: Setting = Setting {
-    key: spec::ATTACK,
-    label: texts::MSG_ATTACK,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 10000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(5),
-    read: Read::Seconds,
-};
-pub static RELEASE: Setting = Setting {
-    key: spec::RELEASE,
-    label: texts::MSG_RELEASE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 10000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(200),
-    read: Read::Seconds,
-};
+pub static ATTACK: Setting = Setting::time(spec::ATTACK, texts::MSG_ATTACK, 5);
+pub static RELEASE: Setting = Setting::time(spec::RELEASE, texts::MSG_RELEASE, 200);
 
 pub static AR: Part = Part {
     name: spec::AR,

@@ -7,6 +7,8 @@
 //! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
 //! spec from the descriptions, and the engine plays each part's sound.
 
+use llamatron_strings::synths;
+
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
 pub mod effects;
@@ -218,7 +220,128 @@ impl Read {
     }
 }
 
+/// The most a percent holds, the longest time a time's gauge reaches, in milliseconds, and the top of a panel's knob.
+const FULL_PERCENT: i64 = 100;
+const LONGEST_TIME_MS: i64 = 10_000;
+const KNOB_TOP: i64 = 10;
+
+impl Control {
+    /// A number between its ends drawn as a gauge, shown in its unit.
+    pub const fn gauge(lowest: i64, highest: i64, unit: Unit) -> Control {
+        Control::Gauge {
+            lowest,
+            highest,
+            unit,
+        }
+    }
+
+    /// A whole number between its ends drawn as a gauge, its value shown in its unit, zero as any other value.
+    pub const fn bounded(lowest: i64, highest: i64, unit: &'static str) -> Control {
+        Control::Bounded {
+            lowest,
+            highest,
+            unit,
+            zero: None,
+        }
+    }
+
+    /// One of a list of choices, each shown by the name at its place.
+    pub const fn choice(
+        choices: &'static [&'static str],
+        names: &'static [&'static str],
+    ) -> Control {
+        Control::Choice { choices, names }
+    }
+
+    /// One of a list of names, each shown by its table.
+    pub const fn named(
+        choices: &'static [&'static str],
+        shown: &'static [(&'static str, &'static str)],
+    ) -> Control {
+        Control::Named { choices, shown }
+    }
+
+    /// A time in milliseconds between its ends, stepped coarser as it grows.
+    pub const fn milliseconds(lowest: i64, highest: i64) -> Control {
+        Control::Milliseconds { lowest, highest }
+    }
+
+    /// One of the divisions of the beat, each shown by its table.
+    pub const fn division(
+        divisions: &'static [(&'static str, f64)],
+        shown: &'static [(&'static str, &'static str)],
+    ) -> Control {
+        Control::Division { divisions, shown }
+    }
+}
+
 impl Setting {
+    /// A setting of a control, starting at its default: read as it is written, with no short label.
+    pub const fn new(
+        key: &'static str,
+        label: &'static str,
+        control: Control,
+        default: Preset,
+    ) -> Setting {
+        Setting {
+            key,
+            label,
+            shown: None,
+            control,
+            default,
+            read: Read::AsWritten,
+        }
+    }
+
+    /// A share from none to all, in percent, drawn as a gauge and read as a fraction.
+    pub const fn percent(key: &'static str, label: &'static str, default: i64) -> Setting {
+        Setting {
+            read: Read::Fraction,
+            ..Setting::new(
+                key,
+                label,
+                Control::gauge(0, FULL_PERCENT, Unit::Percent),
+                Preset::Whole(default),
+            )
+        }
+    }
+
+    /// A time from none to ten seconds, in milliseconds, drawn as a gauge and read as seconds.
+    pub const fn time(key: &'static str, label: &'static str, default: i64) -> Setting {
+        Setting {
+            read: Read::Seconds,
+            ..Setting::new(
+                key,
+                label,
+                Control::gauge(0, LONGEST_TIME_MS, Unit::Milliseconds),
+                Preset::Whole(default),
+            )
+        }
+    }
+
+    /// A panel's knob, from 0 to 10, read as a fraction.
+    pub const fn knob(key: &'static str, label: &'static str, default: i64) -> Setting {
+        Setting {
+            read: Read::Tenths,
+            ..Setting::new(
+                key,
+                label,
+                Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
+                Preset::Whole(default),
+            )
+        }
+    }
+
+    /// A setting that is on or off, and starts on.
+    pub const fn on(key: &'static str, label: &'static str) -> Setting {
+        Setting::new(key, label, Control::Toggle, Preset::Flag(true))
+    }
+
+    /// A setting that is on or off, and starts off.
+    pub const fn off(key: &'static str, label: &'static str) -> Setting {
+        Setting::new(key, label, Control::Toggle, Preset::Flag(false))
+    }
+
     /// The setting's default as the backend reads it, a number in the unit its Read gives; none where the default
     /// is no number.
     pub fn default_read(&self) -> Option<f64> {

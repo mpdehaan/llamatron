@@ -7,480 +7,344 @@
 mod sound;
 
 use llamatron_names::{spec, words};
-use llamatron_strings::synths;
 
 pub use self::sound::*;
 use super::{names, texts};
 use crate::parts::{
-    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
+    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, Unit,
 };
 
-pub static MODEL: Setting = Setting {
-    key: spec::MODEL,
-    label: texts::MSG_MODEL,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::CLASSIC, spec::CONTINUOUS],
-        names: &texts::MSG_ASHEVILLE_MODEL_NAMES,
-    },
-    default: Preset::Text(spec::CLASSIC),
-    read: Read::AsWritten,
-};
-pub static CHARACTER: Setting = Setting {
-    key: spec::CHARACTER,
-    label: texts::MSG_CHARACTER,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::WARM, spec::COLD_START, spec::WORN],
-        names: &texts::MSG_ASHEVILLE_CHARACTER_NAMES,
-    },
-    default: Preset::Text(spec::WARM),
-    read: Read::AsWritten,
-};
+pub static MODEL: Setting = Setting::new(
+    spec::MODEL,
+    texts::MSG_MODEL,
+    Control::choice(
+        &[spec::CLASSIC, spec::CONTINUOUS],
+        &texts::MSG_ASHEVILLE_MODEL_NAMES,
+    ),
+    Preset::Text(spec::CLASSIC),
+);
+pub static CHARACTER: Setting = Setting::new(
+    spec::CHARACTER,
+    texts::MSG_CHARACTER,
+    Control::choice(
+        &[spec::WARM, spec::COLD_START, spec::WORN],
+        &texts::MSG_ASHEVILLE_CHARACTER_NAMES,
+    ),
+    Preset::Text(spec::WARM),
+);
 pub static OSC1_SPEED: Setting = Setting {
-    key: spec::OSC1_SPEED,
-    label: texts::MSG_OSC1_SPEED,
     shown: Some(texts::MSG_SHORT_SPEED),
-    control: Control::Choice {
-        choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-        names: &texts::MSG_ASHEVILLE_OSC1_SPEED_NAMES,
-    },
-    default: Preset::Text(words::AUDIO),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_SPEED,
+        texts::MSG_OSC1_SPEED,
+        Control::choice(
+            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &texts::MSG_ASHEVILLE_OSC1_SPEED_NAMES,
+        ),
+        Preset::Text(words::AUDIO),
+    )
 };
 pub static OSC1_RATE: Setting = Setting {
-    key: spec::OSC1_RATE,
-    label: texts::MSG_OSC1_RATE,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Rate {
-        speed: spec::OSC1_SPEED,
-    },
-    default: Preset::Whole(74),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_RATE,
+        texts::MSG_OSC1_RATE,
+        Control::Rate {
+            speed: spec::OSC1_SPEED,
+        },
+        Preset::Whole(74),
+    )
 };
 pub static OSC1_RANGE: Setting = Setting {
-    key: spec::OSC1_RANGE,
-    label: texts::MSG_OSC1_RANGE,
     shown: Some(texts::MSG_SHORT_RANGE),
-    control: Control::Choice {
-        choices: &[
-            names::FOOTAGE_32,
-            names::FOOTAGE_16,
-            names::FOOTAGE_8,
-            names::FOOTAGE_4,
-            names::FOOTAGE_2,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC1_RANGE_NAMES,
-    },
-    default: Preset::Text(names::FOOTAGE_16),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_RANGE,
+        texts::MSG_OSC1_RANGE,
+        Control::choice(
+            &[
+                names::FOOTAGE_32,
+                names::FOOTAGE_16,
+                names::FOOTAGE_8,
+                names::FOOTAGE_4,
+                names::FOOTAGE_2,
+            ],
+            &texts::MSG_ASHEVILLE_OSC1_RANGE_NAMES,
+        ),
+        Preset::Text(names::FOOTAGE_16),
+    )
 };
 pub static OSC1_WAVE: Setting = Setting {
-    key: spec::OSC1_WAVE,
-    label: texts::MSG_OSC1_WAVE,
     shown: Some(texts::MSG_SHORT_WAVE),
-    control: Control::Choice {
-        choices: &[
-            spec::TRIANGLE,
-            spec::SHARK,
-            spec::SAW,
-            spec::SQUARE,
-            spec::WIDE,
-            spec::NARROW,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC1_WAVE_NAMES,
-    },
-    default: Preset::Text(spec::SAW),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_WAVE,
+        texts::MSG_OSC1_WAVE,
+        Control::choice(
+            &[
+                spec::TRIANGLE,
+                spec::SHARK,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            &texts::MSG_ASHEVILLE_OSC1_WAVE_NAMES,
+        ),
+        Preset::Text(spec::SAW),
+    )
 };
 pub static OSC1_SHAPE: Setting = Setting {
-    key: spec::OSC1_SHAPE,
-    label: texts::MSG_OSC1_SHAPE,
     shown: Some(texts::MSG_SHORT_SHAPE),
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(33),
-    read: Read::Fraction,
+    ..Setting::percent(spec::OSC1_SHAPE, texts::MSG_OSC1_SHAPE, 33)
 };
 pub static OSC1_TUNE: Setting = Setting {
-    key: spec::OSC1_TUNE,
-    label: texts::MSG_OSC1_TUNE,
     shown: Some(texts::MSG_SHORT_TUNE),
-    control: Control::Bounded {
-        lowest: -2400,
-        highest: 2400,
-        unit: texts::MSG_ASHEVILLE_OSC1_TUNE_UNIT,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_TUNE,
+        texts::MSG_OSC1_TUNE,
+        Control::bounded(-2400, 2400, texts::MSG_ASHEVILLE_OSC1_TUNE_UNIT),
+        Preset::Whole(0),
+    )
 };
 pub static OSC1_FINE: Setting = Setting {
-    key: spec::OSC1_FINE,
-    label: texts::MSG_OSC1_FINE,
     shown: Some(texts::MSG_SHORT_FINE),
-    control: Control::Gauge {
-        lowest: -100,
-        highest: 100,
-        unit: Unit::TenthCents,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_FINE,
+        texts::MSG_OSC1_FINE,
+        Control::gauge(-100, 100, Unit::TenthCents),
+        Preset::Whole(0),
+    )
 };
 pub static OSC1_MIX: Setting = Setting {
-    key: spec::OSC1_MIX,
-    label: texts::MSG_OSC1_MIX,
     shown: Some(texts::MSG_SHORT_MIX),
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(8),
-    read: Read::Tenths,
+    ..Setting::knob(spec::OSC1_MIX, texts::MSG_OSC1_MIX, 8)
 };
 pub static OSC1_SUB: Setting = Setting {
-    key: spec::OSC1_SUB,
-    label: texts::MSG_OSC1_SUB,
     shown: Some(texts::MSG_SHORT_SUB),
-    control: Control::Choice {
-        choices: &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-        names: &texts::MSG_ASHEVILLE_OSC1_SUB_NAMES,
-    },
-    default: Preset::Text(spec::OFF),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC1_SUB,
+        texts::MSG_OSC1_SUB,
+        Control::choice(
+            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
+            &texts::MSG_ASHEVILLE_OSC1_SUB_NAMES,
+        ),
+        Preset::Text(spec::OFF),
+    )
 };
 pub static OSC1_ON: Setting = Setting {
-    key: spec::OSC1_ON,
-    label: texts::MSG_OSC1_ON,
     shown: Some(texts::MSG_SHORT_ON),
-    control: Control::Toggle,
-    default: Preset::Flag(true),
-    read: Read::AsWritten,
+    ..Setting::on(spec::OSC1_ON, texts::MSG_OSC1_ON)
 };
 pub static OSC2_SPEED: Setting = Setting {
-    key: spec::OSC2_SPEED,
-    label: texts::MSG_OSC2_SPEED,
     shown: Some(texts::MSG_SHORT_SPEED),
-    control: Control::Choice {
-        choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-        names: &texts::MSG_ASHEVILLE_OSC2_SPEED_NAMES,
-    },
-    default: Preset::Text(words::AUDIO),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_SPEED,
+        texts::MSG_OSC2_SPEED,
+        Control::choice(
+            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &texts::MSG_ASHEVILLE_OSC2_SPEED_NAMES,
+        ),
+        Preset::Text(words::AUDIO),
+    )
 };
 pub static OSC2_RATE: Setting = Setting {
-    key: spec::OSC2_RATE,
-    label: texts::MSG_OSC2_RATE,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Rate {
-        speed: spec::OSC2_SPEED,
-    },
-    default: Preset::Whole(74),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_RATE,
+        texts::MSG_OSC2_RATE,
+        Control::Rate {
+            speed: spec::OSC2_SPEED,
+        },
+        Preset::Whole(74),
+    )
 };
 pub static OSC2_RANGE: Setting = Setting {
-    key: spec::OSC2_RANGE,
-    label: texts::MSG_OSC2_RANGE,
     shown: Some(texts::MSG_SHORT_RANGE),
-    control: Control::Choice {
-        choices: &[
-            names::FOOTAGE_32,
-            names::FOOTAGE_16,
-            names::FOOTAGE_8,
-            names::FOOTAGE_4,
-            names::FOOTAGE_2,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC2_RANGE_NAMES,
-    },
-    default: Preset::Text(names::FOOTAGE_16),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_RANGE,
+        texts::MSG_OSC2_RANGE,
+        Control::choice(
+            &[
+                names::FOOTAGE_32,
+                names::FOOTAGE_16,
+                names::FOOTAGE_8,
+                names::FOOTAGE_4,
+                names::FOOTAGE_2,
+            ],
+            &texts::MSG_ASHEVILLE_OSC2_RANGE_NAMES,
+        ),
+        Preset::Text(names::FOOTAGE_16),
+    )
 };
 pub static OSC2_WAVE: Setting = Setting {
-    key: spec::OSC2_WAVE,
-    label: texts::MSG_OSC2_WAVE,
     shown: Some(texts::MSG_SHORT_WAVE),
-    control: Control::Choice {
-        choices: &[
-            spec::TRIANGLE,
-            spec::SHARK,
-            spec::SAW,
-            spec::SQUARE,
-            spec::WIDE,
-            spec::NARROW,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC2_WAVE_NAMES,
-    },
-    default: Preset::Text(spec::SAW),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_WAVE,
+        texts::MSG_OSC2_WAVE,
+        Control::choice(
+            &[
+                spec::TRIANGLE,
+                spec::SHARK,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            &texts::MSG_ASHEVILLE_OSC2_WAVE_NAMES,
+        ),
+        Preset::Text(spec::SAW),
+    )
 };
 pub static OSC2_SHAPE: Setting = Setting {
-    key: spec::OSC2_SHAPE,
-    label: texts::MSG_OSC2_SHAPE,
     shown: Some(texts::MSG_SHORT_SHAPE),
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(33),
-    read: Read::Fraction,
+    ..Setting::percent(spec::OSC2_SHAPE, texts::MSG_OSC2_SHAPE, 33)
 };
 pub static OSC2_TUNE: Setting = Setting {
-    key: spec::OSC2_TUNE,
-    label: texts::MSG_OSC2_TUNE,
     shown: Some(texts::MSG_SHORT_TUNE),
-    control: Control::Bounded {
-        lowest: -2400,
-        highest: 2400,
-        unit: texts::MSG_ASHEVILLE_OSC2_TUNE_UNIT,
-        zero: None,
-    },
-    default: Preset::Whole(8),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_TUNE,
+        texts::MSG_OSC2_TUNE,
+        Control::bounded(-2400, 2400, texts::MSG_ASHEVILLE_OSC2_TUNE_UNIT),
+        Preset::Whole(8),
+    )
 };
 pub static OSC2_FINE: Setting = Setting {
-    key: spec::OSC2_FINE,
-    label: texts::MSG_OSC2_FINE,
     shown: Some(texts::MSG_SHORT_FINE),
-    control: Control::Gauge {
-        lowest: -100,
-        highest: 100,
-        unit: Unit::TenthCents,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_FINE,
+        texts::MSG_OSC2_FINE,
+        Control::gauge(-100, 100, Unit::TenthCents),
+        Preset::Whole(0),
+    )
 };
 pub static OSC2_MIX: Setting = Setting {
-    key: spec::OSC2_MIX,
-    label: texts::MSG_OSC2_MIX,
     shown: Some(texts::MSG_SHORT_MIX),
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(6),
-    read: Read::Tenths,
+    ..Setting::knob(spec::OSC2_MIX, texts::MSG_OSC2_MIX, 6)
 };
 pub static OSC2_SUB: Setting = Setting {
-    key: spec::OSC2_SUB,
-    label: texts::MSG_OSC2_SUB,
     shown: Some(texts::MSG_SHORT_SUB),
-    control: Control::Choice {
-        choices: &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-        names: &texts::MSG_ASHEVILLE_OSC2_SUB_NAMES,
-    },
-    default: Preset::Text(spec::OFF),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC2_SUB,
+        texts::MSG_OSC2_SUB,
+        Control::choice(
+            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
+            &texts::MSG_ASHEVILLE_OSC2_SUB_NAMES,
+        ),
+        Preset::Text(spec::OFF),
+    )
 };
 pub static OSC2_ON: Setting = Setting {
-    key: spec::OSC2_ON,
-    label: texts::MSG_OSC2_ON,
     shown: Some(texts::MSG_SHORT_ON),
-    control: Control::Toggle,
-    default: Preset::Flag(true),
-    read: Read::AsWritten,
+    ..Setting::on(spec::OSC2_ON, texts::MSG_OSC2_ON)
 };
 pub static OSC3_SPEED: Setting = Setting {
-    key: spec::OSC3_SPEED,
-    label: texts::MSG_OSC3_SPEED,
     shown: Some(texts::MSG_SHORT_SPEED),
-    control: Control::Choice {
-        choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
-        names: &texts::MSG_ASHEVILLE_OSC3_SPEED_NAMES,
-    },
-    default: Preset::Text(words::AUDIO),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_SPEED,
+        texts::MSG_OSC3_SPEED,
+        Control::choice(
+            &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
+            &texts::MSG_ASHEVILLE_OSC3_SPEED_NAMES,
+        ),
+        Preset::Text(words::AUDIO),
+    )
 };
 pub static OSC3_RATE: Setting = Setting {
-    key: spec::OSC3_RATE,
-    label: texts::MSG_OSC3_RATE,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Rate {
-        speed: spec::OSC3_SPEED,
-    },
-    default: Preset::Whole(74),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_RATE,
+        texts::MSG_OSC3_RATE,
+        Control::Rate {
+            speed: spec::OSC3_SPEED,
+        },
+        Preset::Whole(74),
+    )
 };
 pub static OSC3_RANGE: Setting = Setting {
-    key: spec::OSC3_RANGE,
-    label: texts::MSG_OSC3_RANGE,
     shown: Some(texts::MSG_SHORT_RANGE),
-    control: Control::Choice {
-        choices: &[
-            spec::LO,
-            names::FOOTAGE_32,
-            names::FOOTAGE_16,
-            names::FOOTAGE_8,
-            names::FOOTAGE_4,
-            names::FOOTAGE_2,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC3_RANGE_NAMES,
-    },
-    default: Preset::Text(names::FOOTAGE_32),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_RANGE,
+        texts::MSG_OSC3_RANGE,
+        Control::choice(
+            &[
+                spec::LO,
+                names::FOOTAGE_32,
+                names::FOOTAGE_16,
+                names::FOOTAGE_8,
+                names::FOOTAGE_4,
+                names::FOOTAGE_2,
+            ],
+            &texts::MSG_ASHEVILLE_OSC3_RANGE_NAMES,
+        ),
+        Preset::Text(names::FOOTAGE_32),
+    )
 };
 pub static OSC3_WAVE: Setting = Setting {
-    key: spec::OSC3_WAVE,
-    label: texts::MSG_OSC3_WAVE,
     shown: Some(texts::MSG_SHORT_WAVE),
-    control: Control::Choice {
-        choices: &[
-            spec::TRIANGLE,
-            spec::REVERSE_SAW,
-            spec::SAW,
-            spec::SQUARE,
-            spec::WIDE,
-            spec::NARROW,
-        ],
-        names: &texts::MSG_ASHEVILLE_OSC3_WAVE_NAMES,
-    },
-    default: Preset::Text(spec::SQUARE),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_WAVE,
+        texts::MSG_OSC3_WAVE,
+        Control::choice(
+            &[
+                spec::TRIANGLE,
+                spec::REVERSE_SAW,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            &texts::MSG_ASHEVILLE_OSC3_WAVE_NAMES,
+        ),
+        Preset::Text(spec::SQUARE),
+    )
 };
 pub static OSC3_SHAPE: Setting = Setting {
-    key: spec::OSC3_SHAPE,
-    label: texts::MSG_OSC3_SHAPE,
     shown: Some(texts::MSG_SHORT_SHAPE),
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(33),
-    read: Read::Fraction,
+    ..Setting::percent(spec::OSC3_SHAPE, texts::MSG_OSC3_SHAPE, 33)
 };
 pub static OSC3_TUNE: Setting = Setting {
-    key: spec::OSC3_TUNE,
-    label: texts::MSG_OSC3_TUNE,
     shown: Some(texts::MSG_SHORT_TUNE),
-    control: Control::Bounded {
-        lowest: -2400,
-        highest: 2400,
-        unit: texts::MSG_ASHEVILLE_OSC3_TUNE_UNIT,
-        zero: None,
-    },
-    default: Preset::Whole(-5),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_TUNE,
+        texts::MSG_OSC3_TUNE,
+        Control::bounded(-2400, 2400, texts::MSG_ASHEVILLE_OSC3_TUNE_UNIT),
+        Preset::Whole(-5),
+    )
 };
 pub static OSC3_FINE: Setting = Setting {
-    key: spec::OSC3_FINE,
-    label: texts::MSG_OSC3_FINE,
     shown: Some(texts::MSG_SHORT_FINE),
-    control: Control::Gauge {
-        lowest: -100,
-        highest: 100,
-        unit: Unit::TenthCents,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_FINE,
+        texts::MSG_OSC3_FINE,
+        Control::gauge(-100, 100, Unit::TenthCents),
+        Preset::Whole(0),
+    )
 };
 pub static OSC3_MIX: Setting = Setting {
-    key: spec::OSC3_MIX,
-    label: texts::MSG_OSC3_MIX,
     shown: Some(texts::MSG_SHORT_MIX),
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(5),
-    read: Read::Tenths,
+    ..Setting::knob(spec::OSC3_MIX, texts::MSG_OSC3_MIX, 5)
 };
 pub static OSC3_SUB: Setting = Setting {
-    key: spec::OSC3_SUB,
-    label: texts::MSG_OSC3_SUB,
     shown: Some(texts::MSG_SHORT_SUB),
-    control: Control::Choice {
-        choices: &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
-        names: &texts::MSG_ASHEVILLE_OSC3_SUB_NAMES,
-    },
-    default: Preset::Text(spec::OFF),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::OSC3_SUB,
+        texts::MSG_OSC3_SUB,
+        Control::choice(
+            &[spec::OFF, names::SUB_ONE_OCTAVE, names::SUB_TWO_OCTAVES],
+            &texts::MSG_ASHEVILLE_OSC3_SUB_NAMES,
+        ),
+        Preset::Text(spec::OFF),
+    )
 };
 pub static OSC3_ON: Setting = Setting {
-    key: spec::OSC3_ON,
-    label: texts::MSG_OSC3_ON,
     shown: Some(texts::MSG_SHORT_ON),
-    control: Control::Toggle,
-    default: Preset::Flag(true),
-    read: Read::AsWritten,
+    ..Setting::on(spec::OSC3_ON, texts::MSG_OSC3_ON)
 };
-pub static NOISE_LEVEL: Setting = Setting {
-    key: spec::NOISE_LEVEL,
-    label: texts::MSG_NOISE_LEVEL,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::Tenths,
-};
-pub static RING: Setting = Setting {
-    key: spec::RING,
-    label: texts::MSG_RING,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::Tenths,
-};
-pub static TUNE_SNAP: Setting = Setting {
-    key: spec::TUNE_SNAP,
-    label: texts::MSG_TUNE_SNAP,
-    shown: None,
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
-pub static DRIFT: Setting = Setting {
-    key: spec::DRIFT,
-    label: texts::MSG_DRIFT,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(3),
-    read: Read::Tenths,
-};
-pub static FEEDBACK_ON: Setting = Setting {
-    key: spec::FEEDBACK_ON,
-    label: texts::MSG_FEEDBACK_ON,
-    shown: None,
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
-pub static FEEDBACK: Setting = Setting {
-    key: spec::FEEDBACK,
-    label: texts::MSG_FEEDBACK,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 10,
-        unit: synths::MSG_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::Tenths,
-};
+pub static NOISE_LEVEL: Setting = Setting::knob(spec::NOISE_LEVEL, texts::MSG_NOISE_LEVEL, 0);
+pub static RING: Setting = Setting::knob(spec::RING, texts::MSG_RING, 0);
+pub static TUNE_SNAP: Setting = Setting::off(spec::TUNE_SNAP, texts::MSG_TUNE_SNAP);
+pub static DRIFT: Setting = Setting::knob(spec::DRIFT, texts::MSG_DRIFT, 3);
+pub static FEEDBACK_ON: Setting = Setting::off(spec::FEEDBACK_ON, texts::MSG_FEEDBACK_ON);
+pub static FEEDBACK: Setting = Setting::knob(spec::FEEDBACK, texts::MSG_FEEDBACK, 0);
 
 pub static ASHEVILLE: Part = Part {
     name: spec::ASHEVILLE,

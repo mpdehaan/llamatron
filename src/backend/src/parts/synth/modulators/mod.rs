@@ -26,7 +26,7 @@ use crate::dsp::{Random, SECONDS_A_MINUTE};
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES};
 use crate::parts::synth::matrix::{BankSource, RateRoute, WeightRoute};
 use crate::parts::synth::speeds as speed;
-use crate::parts::{Control, Part, Preset, Read, Setting};
+use crate::parts::{Part, Setting};
 use crate::protocol::values::{number, truth, word};
 use crate::registry::{self, Named};
 
@@ -133,12 +133,8 @@ pub struct LfoBank {
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
 pub static ON: Setting = Setting {
-    key: spec::ON,
-    label: texts::MSG_ON,
     shown: Some(texts::MSG_SHORT_ON),
-    control: Control::Toggle,
-    default: Preset::Flag(true),
-    read: Read::AsWritten,
+    ..Setting::on(spec::ON, texts::MSG_ON)
 };
 
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.

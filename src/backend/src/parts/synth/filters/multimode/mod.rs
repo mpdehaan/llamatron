@@ -11,7 +11,7 @@ use super::{
     no_own_settings, texts, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT,
     KEY_TRACK, RESONANCE,
 };
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 
 /// How the Multimode is built: every mode, its saturation outside the loop, at twice the rate when driven.
 pub(crate) static RULES: FilterRules = FilterRules {
@@ -28,17 +28,15 @@ pub(crate) static RULES: FilterRules = FilterRules {
     own_settings: no_own_settings,
 };
 
-pub static MODE: Setting = Setting {
-    key: spec::MODE,
-    label: texts::MSG_MODE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::LOW, spec::BAND, spec::HIGH, spec::NOTCH],
-        names: &texts::MSG_MULTIMODE_MODES,
-    },
-    default: Preset::Text(spec::LOW),
-    read: Read::AsWritten,
-};
+pub static MODE: Setting = Setting::new(
+    spec::MODE,
+    texts::MSG_MODE,
+    Control::choice(
+        &[spec::LOW, spec::BAND, spec::HIGH, spec::NOTCH],
+        &texts::MSG_MULTIMODE_MODES,
+    ),
+    Preset::Text(spec::LOW),
+);
 
 pub static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,

@@ -13,7 +13,7 @@ use super::{
     texts, FilterMode, FilterRate, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
     RESONANCE,
 };
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 
 /// How much of the bass Resonance thins the Ladder gives back unless set: most of it, so that a resonant bass keeps
@@ -45,29 +45,14 @@ fn own_settings(spec: &Value, own: &mut OwnSettings) {
     own.bass_compensation = number(spec, spec::BASS_COMPENSATION, DEFAULT_BASS_COMPENSATION);
 }
 
-pub static SLOPE: Setting = Setting {
-    key: spec::SLOPE,
-    label: texts::MSG_SLOPE,
-    shown: None,
-    control: Control::Choice {
-        choices: &SLOPES,
-        names: &texts::MSG_SLOPES,
-    },
-    default: Preset::Whole(24),
-    read: Read::AsWritten,
-};
-pub static BASS_COMPENSATION: Setting = Setting {
-    key: spec::BASS_COMPENSATION,
-    label: texts::MSG_BASS_COMPENSATION,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(80),
-    read: Read::Fraction,
-};
+pub static SLOPE: Setting = Setting::new(
+    spec::SLOPE,
+    texts::MSG_SLOPE,
+    Control::choice(&SLOPES, &texts::MSG_SLOPES),
+    Preset::Whole(24),
+);
+pub static BASS_COMPENSATION: Setting =
+    Setting::percent(spec::BASS_COMPENSATION, texts::MSG_BASS_COMPENSATION, 80);
 /// The slopes a Ladder may take, in decibels an octave.
 const SLOPES: [&str; 4] = ["6", "12", "18", "24"];
 

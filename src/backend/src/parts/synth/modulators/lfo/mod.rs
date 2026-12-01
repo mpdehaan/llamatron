@@ -13,94 +13,79 @@ use crate::parts::synth::speeds as speed;
 use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 
 pub static SHAPE: Setting = Setting {
-    key: spec::SHAPE,
-    label: texts::MSG_SHAPE,
     shown: Some(texts::MSG_SHORT_SHAPE),
-    control: Control::Choice {
-        choices: LFO_SHAPES,
-        names: &texts::MSG_SHAPE_NAMES,
-    },
-    default: Preset::Text(spec::SINE),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::SHAPE,
+        texts::MSG_SHAPE,
+        Control::choice(LFO_SHAPES, &texts::MSG_SHAPE_NAMES),
+        Preset::Text(spec::SINE),
+    )
 };
 pub static SYNC: Setting = Setting {
-    key: spec::SYNC,
-    label: texts::MSG_SYNC,
     shown: Some(texts::MSG_SHORT_SYNC),
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
+    ..Setting::off(spec::SYNC, texts::MSG_SYNC)
 };
 pub static SPEED: Setting = Setting {
-    key: spec::SPEED,
-    label: texts::MSG_SPEED,
     shown: Some(texts::MSG_SHORT_SPEED),
-    control: Control::Choice {
-        choices: speed::SPEED_NAMES,
-        names: &texts::MSG_SPEED_NAMES,
-    },
-    default: Preset::Text(speed::DEFAULT_SPEED),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::SPEED,
+        texts::MSG_SPEED,
+        Control::choice(speed::SPEED_NAMES, &texts::MSG_SPEED_NAMES),
+        Preset::Text(speed::DEFAULT_SPEED),
+    )
 };
 pub static DIVISION: Setting = Setting {
-    key: spec::DIVISION,
-    label: texts::MSG_DIVISION,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Choice {
-        choices: speed::DIVISIONS,
-        names: &texts::MSG_DIVISION_NAMES,
-    },
-    default: Preset::Text(speed::DEFAULT_DIVISION),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::DIVISION,
+        texts::MSG_DIVISION,
+        Control::choice(speed::DIVISIONS, &texts::MSG_DIVISION_NAMES),
+        Preset::Text(speed::DEFAULT_DIVISION),
+    )
 };
 pub static RATE: Setting = Setting {
-    key: spec::RATE_PERCENT,
-    label: texts::MSG_RATE,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Rate { speed: spec::SPEED },
-    default: Preset::Whole(DEFAULT_RATE_PERCENT),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::RATE_PERCENT,
+        texts::MSG_RATE,
+        Control::Rate { speed: spec::SPEED },
+        Preset::Whole(DEFAULT_RATE_PERCENT),
+    )
 };
 pub static RATIO: Setting = Setting {
-    key: spec::RATIO,
-    label: texts::MSG_RATIO,
     shown: Some(texts::MSG_SHORT_RATE),
-    control: Control::Choice {
-        choices: speed::RATIOS,
-        names: &texts::MSG_RATIO_NAMES,
-    },
-    default: Preset::Text(speed::DEFAULT_RATIO),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::RATIO,
+        texts::MSG_RATIO,
+        Control::choice(speed::RATIOS, &texts::MSG_RATIO_NAMES),
+        Preset::Text(speed::DEFAULT_RATIO),
+    )
 };
 pub static KEY: Setting = Setting {
-    key: spec::KEY,
-    label: texts::MSG_KEY,
     shown: Some(texts::MSG_SHORT_KEY),
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
+    ..Setting::off(spec::KEY, texts::MSG_KEY)
 };
 pub static FADE_IN: Setting = Setting {
-    key: spec::FADE_IN,
-    label: texts::MSG_FADE_IN,
     shown: Some(texts::MSG_SHORT_FADE_IN),
-    control: Control::TimeOrOff {
-        highest: 10_000,
-        off: texts::MSG_FADE_IN_OFF,
-    },
-    default: Preset::Whole(0),
     read: Read::Seconds,
+    ..Setting::new(
+        spec::FADE_IN,
+        texts::MSG_FADE_IN,
+        Control::TimeOrOff {
+            highest: 10_000,
+            off: texts::MSG_FADE_IN_OFF,
+        },
+        Preset::Whole(0),
+    )
 };
 pub static RESTART: Setting = Setting {
-    key: spec::RESTART,
-    label: texts::MSG_RESTART,
     shown: Some(texts::MSG_SHORT_RESTART),
-    control: Control::Choice {
-        choices: LFO_RESTARTS,
-        names: &texts::MSG_RESTART_NAMES,
-    },
-    default: Preset::Text(spec::ON_PLAY),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::RESTART,
+        texts::MSG_RESTART,
+        Control::choice(LFO_RESTARTS, &texts::MSG_RESTART_NAMES),
+        Preset::Text(spec::ON_PLAY),
+    )
 };
 /// A new LFO's Rate, in percent across its Speed's span.
 const DEFAULT_RATE_PERCENT: i64 = 74;

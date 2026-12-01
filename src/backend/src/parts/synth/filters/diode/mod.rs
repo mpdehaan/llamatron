@@ -14,9 +14,7 @@ use super::{
     ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
 use crate::dsp::OCTAVE;
-use crate::parts::{
-    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
-};
+use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 
 /// How much harder Drive pushes the Diode than the other filters.
@@ -53,29 +51,13 @@ fn own_settings(spec: &Value, own: &mut OwnSettings) {
     }
 }
 
-pub static CIRCUIT: Setting = Setting {
-    key: words::CIRCUIT,
-    label: texts::MSG_CIRCUIT,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::STOCK, words::MODDED],
-        names: &texts::MSG_CIRCUITS,
-    },
-    default: Preset::Text(spec::STOCK),
-    read: Read::AsWritten,
-};
-pub static FILTER_FM: Setting = Setting {
-    key: spec::FILTER_FM,
-    label: texts::MSG_FILTER_FM,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
+pub static CIRCUIT: Setting = Setting::new(
+    words::CIRCUIT,
+    texts::MSG_CIRCUIT,
+    Control::choice(&[spec::STOCK, words::MODDED], &texts::MSG_CIRCUITS),
+    Preset::Text(spec::STOCK),
+);
+pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, texts::MSG_FILTER_FM, 0);
 
 pub static DIODE: Part = Part {
     name: spec::DIODE,

@@ -7,20 +7,9 @@
 use llamatron_names::spec;
 
 use super::{texts, DRIVE, RESPONSE};
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Layout, Offers, Part, Preset, Setting};
 
-pub static BLEED: Setting = Setting {
-    key: spec::BLEED,
-    label: texts::MSG_BLEED,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(5),
-    read: Read::Fraction,
-};
+pub static BLEED: Setting = Setting::percent(spec::BLEED, texts::MSG_BLEED, 5);
 
 pub static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,

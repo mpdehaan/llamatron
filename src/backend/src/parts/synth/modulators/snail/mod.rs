@@ -17,72 +17,79 @@ use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 const WEIGHTING_REACH: i64 = 100;
 
 pub static SLOW: Setting = Setting {
-    key: spec::SLOW,
-    label: texts::MSG_SLOW,
     shown: Some(texts::MSG_SHORT_SLOW),
-    control: Control::Scaled {
-        lowest: -WEIGHTING_REACH,
-        highest: WEIGHTING_REACH,
-        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
-        divisor: 1,
-    },
-    default: Preset::Whole(0),
     read: Read::Fraction,
+    ..Setting::new(
+        spec::SLOW,
+        texts::MSG_SLOW,
+        Control::Scaled {
+            lowest: -WEIGHTING_REACH,
+            highest: WEIGHTING_REACH,
+            unit: synths::MSG_SIGNED_PERCENT_SHOWN,
+            divisor: 1,
+        },
+        Preset::Whole(0),
+    )
 };
 pub static SLOWER: Setting = Setting {
-    key: spec::SLOWER,
-    label: texts::MSG_SLOWER,
     shown: Some(texts::MSG_SHORT_SLOWER),
-    control: Control::Scaled {
-        lowest: -WEIGHTING_REACH,
-        highest: WEIGHTING_REACH,
-        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
-        divisor: 1,
-    },
-    default: Preset::Whole(0),
     read: Read::Fraction,
+    ..Setting::new(
+        spec::SLOWER,
+        texts::MSG_SLOWER,
+        Control::Scaled {
+            lowest: -WEIGHTING_REACH,
+            highest: WEIGHTING_REACH,
+            unit: synths::MSG_SIGNED_PERCENT_SHOWN,
+            divisor: 1,
+        },
+        Preset::Whole(0),
+    )
 };
 /// Slow's speed in seconds.
 pub static SLOW_SPEED: Setting = Setting {
-    key: spec::SLOW_SPEED,
-    label: texts::MSG_SLOW_SPEED,
     shown: Some(texts::MSG_SHORT_SLOW_SPEED),
-    control: Control::Scaled {
-        lowest: 5,
-        highest: 60,
-        unit: texts::MSG_SECONDS,
-        divisor: 1,
-    },
-    default: Preset::Whole(30),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::SLOW_SPEED,
+        texts::MSG_SLOW_SPEED,
+        Control::Scaled {
+            lowest: 5,
+            highest: 60,
+            unit: texts::MSG_SECONDS,
+            divisor: 1,
+        },
+        Preset::Whole(30),
+    )
 };
 /// Slower's speed in tenths of a minute.
 pub static SLOWER_SPEED: Setting = Setting {
-    key: spec::SLOWER_SPEED,
-    label: texts::MSG_SLOWER_SPEED,
     shown: Some(texts::MSG_SHORT_SLOWER_SPEED),
-    control: Control::Scaled {
-        lowest: 10,
-        highest: 100,
-        unit: texts::MSG_TENTH_MINUTES,
-        divisor: 10,
-    },
-    default: Preset::Whole(50),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::SLOWER_SPEED,
+        texts::MSG_SLOWER_SPEED,
+        Control::Scaled {
+            lowest: 10,
+            highest: 100,
+            unit: texts::MSG_TENTH_MINUTES,
+            divisor: 10,
+        },
+        Preset::Whole(50),
+    )
 };
 /// Slowest's speed in minutes.
 pub static SLOWEST_SPEED: Setting = Setting {
-    key: spec::SLOWEST_SPEED,
-    label: texts::MSG_SLOWEST_SPEED,
     shown: Some(texts::MSG_SHORT_SLOWEST_SPEED),
-    control: Control::Scaled {
-        lowest: 10,
-        highest: 60,
-        unit: texts::MSG_MINUTES,
-        divisor: 1,
-    },
-    default: Preset::Whole(30),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::SLOWEST_SPEED,
+        texts::MSG_SLOWEST_SPEED,
+        Control::Scaled {
+            lowest: 10,
+            highest: 60,
+            unit: texts::MSG_MINUTES,
+            divisor: 1,
+        },
+        Preset::Whole(30),
+    )
 };
 
 /// Each lane's speed and the seconds one of its units lasts: Slow's in seconds, Slower's in tenths of a minute and

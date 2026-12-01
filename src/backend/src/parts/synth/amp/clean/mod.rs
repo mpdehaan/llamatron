@@ -7,20 +7,10 @@
 use llamatron_names::spec;
 
 use super::{texts, RESPONSE};
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Layout, Offers, Part, Setting};
 
-pub static AMP_CHARACTER: Setting = Setting {
-    key: spec::AMP_CHARACTER,
-    label: texts::MSG_AMP_CHARACTER,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
+pub static AMP_CHARACTER: Setting =
+    Setting::percent(spec::AMP_CHARACTER, texts::MSG_AMP_CHARACTER, 0);
 
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,
