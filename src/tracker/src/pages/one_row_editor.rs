@@ -250,15 +250,12 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.keep_step(app);
-        let mut keys = vec![
-            self.bind(&Keys::BACK),
-            self.bind(self.row.move_binding()).wanting_key(),
-        ];
+        let mut keys = vec![self.bind(&Keys::BACK), self.bind(self.row.move_binding())];
         if self.row.can_edit(app) {
             if self.row.steps_values() {
                 keys.push(self.bind(&Keys::LESS));
                 keys.push(self.bind(&Keys::MORE));
-                keys.push(self.bind(&Keys::TYPE).wanting_key());
+                keys.push(self.bind(&Keys::TYPE));
             }
             let count = self.row.values(app).len();
             if count < self.row.most_steps() {

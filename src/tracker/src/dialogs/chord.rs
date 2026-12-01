@@ -229,7 +229,7 @@ impl ChordDialog {
     fn list_keys(&self, part: usize) -> Vec<KeyItem> {
         let mut keys = vec![
             Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE).wanting_key(),
+            Self::bind(&Keys::MOVE),
             Self::bind(&Keys::NEXT_LIST),
         ];
         if part == SCALE_LIST {
@@ -644,7 +644,7 @@ impl Keyed for ChordDialog {
         if self.flyout.is_some() {
             return vec![
                 Self::bind(&Keys::CLOSE_FLYOUT),
-                Self::bind(&Keys::MOVE).wanting_key(),
+                Self::bind(&Keys::MOVE),
                 Self::bind(&Keys::CHOOSE),
             ];
         }

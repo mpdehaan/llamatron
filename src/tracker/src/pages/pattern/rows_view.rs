@@ -754,7 +754,7 @@ impl<'a> Rows<'a> {
         let of = |binding: &'static Binding| KeyItem::of(&DegreeRow::CLASS, binding);
         let mut keys = Vec::new();
         if self.is_drum() {
-            keys.push(of(&DegreeRow::NOTE).wanting_key());
+            keys.push(of(&DegreeRow::NOTE));
         } else {
             let limit = self.degree_limit();
             let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
@@ -766,12 +766,7 @@ impl<'a> Rows<'a> {
                 legends::MSG_DIGITS_RANGE_LABEL,
                 &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
             );
-            keys.push(
-                of(&DegreeRow::DEGREE)
-                    .wanting_key()
-                    .with_keys(digits)
-                    .named(&label),
-            );
+            keys.push(of(&DegreeRow::DEGREE).with_keys(digits).named(&label));
             keys.push(of(&PatternRow::LESS));
             keys.push(of(&PatternRow::MORE));
             keys.push(of(&DegreeRow::TOGGLE_NOTE));
@@ -795,7 +790,7 @@ impl<'a> Rows<'a> {
             ],
         );
         vec![
-            of(&OctaveRow::TYPE).wanting_key().named(&label),
+            of(&OctaveRow::TYPE).named(&label),
             of(&PatternRow::LESS),
             of(&PatternRow::MORE),
             of(&OctaveRow::DEFAULT),
@@ -1198,7 +1193,7 @@ fn gate_keys() -> Vec<KeyItem> {
 /// A number row's keys: digits, `[` and `]`, a number asked for, and its default.
 fn number_keys(class: &'static KeyClass) -> Vec<KeyItem> {
     use bindings::NumberRow;
-    let mut keys = vec![KeyItem::of(class, &NumberRow::TYPE).wanting_key()];
+    let mut keys = vec![KeyItem::of(class, &NumberRow::TYPE)];
     keys.extend(adjust_keys(class));
     keys.push(KeyItem::of(class, &NumberRow::ASK));
     keys.push(KeyItem::of(class, &NumberRow::DEFAULT));

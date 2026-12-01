@@ -18,8 +18,6 @@ pub struct KeyItem {
     pub keys: Vec<&'static str>,
     pub label: String,
     pub what: String,
-    /// Whether the action is passed the key's name: a key that types its own character, or an arrow that moves a cursor.
-    pub wants_key: bool,
     /// Whether the legend shows it, as its class's IN_LEGEND says.
     pub shown: bool,
 }
@@ -33,17 +31,11 @@ impl KeyItem {
             keys: keys_of(&binding.keys),
             label: binding.name.to_string(),
             what: binding.what.to_string(),
-            wants_key: false,
             shown: owner
                 .in_legend
                 .iter()
                 .any(|listed| std::ptr::eq(*listed, binding)),
         }
-    }
-
-    pub fn wanting_key(mut self) -> KeyItem {
-        self.wants_key = true;
-        self
     }
 
     pub fn saying(mut self, what: &str) -> KeyItem {

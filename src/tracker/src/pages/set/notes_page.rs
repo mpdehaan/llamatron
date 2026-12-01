@@ -250,7 +250,7 @@ impl Keyed for NotesPage {
         if self.draft.is_some() && self.on_buttons {
             return vec![
                 Self::bind(&Keys::CANCEL),
-                Self::bind(&Keys::SELECT_BUTTON).wanting_key(),
+                Self::bind(&Keys::SELECT_BUTTON),
                 Self::bind(&Keys::PRESS_BUTTON),
                 Self::bind(&Keys::TO_TEXT),
             ];
@@ -258,7 +258,7 @@ impl Keyed for NotesPage {
         if self.draft.is_some() {
             return vec![
                 Self::bind(&Keys::CANCEL),
-                Self::bind(&Keys::MOVE).wanting_key(),
+                Self::bind(&Keys::MOVE),
                 Self::bind(&Keys::NEW_LINE),
                 Self::bind(&Keys::ERASE),
                 Self::bind(&Keys::TO_BUTTONS),

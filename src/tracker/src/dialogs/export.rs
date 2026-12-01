@@ -129,7 +129,7 @@ impl Keyed for ExportDialog {
         if self.flyout_open {
             return vec![
                 Self::bind(&ExportKeys::CLOSE_FLYOUT),
-                Self::bind(&ExportKeys::MOVE).wanting_key(),
+                Self::bind(&ExportKeys::MOVE),
                 Self::bind(&ExportKeys::EXPORT),
             ];
         }

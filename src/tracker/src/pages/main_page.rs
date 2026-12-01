@@ -257,7 +257,7 @@ impl MainPage {
 
     fn cursor_keys(&self) -> Vec<KeyItem> {
         vec![
-            KeyItem::of(&Keys::CLASS, &Keys::SELECT).wanting_key(),
+            KeyItem::of(&Keys::CLASS, &Keys::SELECT),
             KeyItem::of(&Keys::CLASS, &Keys::OPEN),
         ]
     }

@@ -208,7 +208,7 @@ impl Widget for ButtonRow {
     /// Left and Right move between the buttons, stopping at both ends, and ENTER presses the selected one.
     fn keys(&self) -> Vec<KeyItem> {
         vec![
-            KeyItem::of(&RowKeys::CLASS, &RowKeys::SELECT).wanting_key(),
+            KeyItem::of(&RowKeys::CLASS, &RowKeys::SELECT),
             KeyItem::of(&RowKeys::CLASS, &RowKeys::ANSWER),
         ]
     }

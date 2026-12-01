@@ -158,10 +158,7 @@ impl Keyed for NewPatternDialog {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![
-            Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::SELECT).wanting_key(),
-        ];
+        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::SELECT)];
         match self.row {
             SCALE_LENGTH => {
                 if !self.drum {
@@ -170,10 +167,7 @@ impl Keyed for NewPatternDialog {
                 keys.push(Self::bind(&Keys::OK));
             }
             DRUM => keys.push(Self::bind(&Keys::TOGGLE)),
-            _ => keys.extend([
-                Self::bind(&Keys::CHOOSE_BUTTON).wanting_key(),
-                Self::bind(&Keys::PRESS),
-            ]),
+            _ => keys.extend([Self::bind(&Keys::CHOOSE_BUTTON), Self::bind(&Keys::PRESS)]),
         }
         crate::ui::keys::in_order(&Keys::CLASS, keys)
     }

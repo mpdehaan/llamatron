@@ -199,10 +199,10 @@ impl Keyed for GroupedChoiceDialog {
         };
         vec![
             Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE).wanting_key(),
+            Self::bind(&Keys::MOVE),
             Self::bind(enter),
             Self::bind(&Keys::SECTION),
-            Self::bind(&Keys::START_SEARCH).wanting_key(),
+            Self::bind(&Keys::START_SEARCH),
         ]
     }
 

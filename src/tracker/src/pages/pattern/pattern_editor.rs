@@ -1418,7 +1418,7 @@ impl PatternEditor {
         let (_, cursor) = self.row_cursor(&rows);
         let mut keys = vec![
             editor(&Keys::BACK),
-            view(&RowsKeys::MOVE).wanting_key(),
+            view(&RowsKeys::MOVE),
             view(&RowsKeys::ENDS),
             view(&RowsKeys::SECTION),
         ];
@@ -1466,7 +1466,7 @@ impl Keyed for PatternEditor {
         }
         let mut keys = vec![
             editor(&Keys::BACK),
-            roll(&RollKeys::MOVE).wanting_key(),
+            roll(&RollKeys::MOVE),
             roll(&RollKeys::ENDS),
         ];
         keys.push(editor(if self.on_roll(app) {

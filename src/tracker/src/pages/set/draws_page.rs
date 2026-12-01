@@ -231,7 +231,7 @@ impl Form for DrawsPage {
     fn page_keys(&self, _app: &App, row: Option<&Field>) -> Vec<KeyItem> {
         if row.is_some_and(|row| matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty())
         {
-            return vec![KeyItem::of(&Keys::CLASS, &Keys::TYPE_SLOT).wanting_key()];
+            return vec![KeyItem::of(&Keys::CLASS, &Keys::TYPE_SLOT)];
         }
         Vec::new()
     }
