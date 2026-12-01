@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::spoken::as_words;
 
-use crate::fields::field::{AtTheEnds, Explained};
+use crate::fields::field::{AtTheEnds, Explained, Field};
 use crate::fields::owner::Owner;
 use crate::settings::named_in;
 use crate::ui::app::App;
@@ -86,6 +86,14 @@ pub struct Presentation<O> {
     pub storing: Option<fn(&mut App, &O, Option<Data>)>,
     /// The most characters it takes, where it is typed.
     pub longest: usize,
+    /// What the first of its choices is called, which leaves it out of the file, where it has such a choice.
+    pub none_shown: Option<&'static str>,
+    /// The names a new name cannot be, where it is its owner's name.
+    pub taken: Option<fn(&App, &O) -> Vec<String>>,
+    /// The name a new one is typed over, where that is not the name its field shows.
+    pub typed_over: Option<fn(&App, &O) -> String>,
+    /// Its field, where it is shown, stepped, asked for or stored as none of the schema's kinds is.
+    pub made: Option<fn(&App, &O) -> Field>,
 }
 
 impl<O> Clone for Presentation<O> {
@@ -114,6 +122,10 @@ impl<O: Owner> Presentation<O> {
             ends: AtTheEnds::Stop,
             storing: None,
             longest: MAX_NAME_LENGTH as usize,
+            none_shown: None,
+            taken: None,
+            typed_over: None,
+            made: None,
         }
     }
 
