@@ -10,7 +10,7 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_model::schema::tables::file_format::Row;
 use llamatron_strings::errors;
 
-use super::{PatternEditor, RollPlace};
+use super::{PatternEditor, RollPlace, View};
 use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -215,6 +215,16 @@ static ROLL_EDITS: Offers<PatternEditor> = Offers {
     ],
 };
 
+impl View {
+    /// The view's keys, group by group in the legend's order.
+    pub(super) fn keys(self) -> &'static Mode<PatternEditor> {
+        match self {
+            View::Rows => &ROWS,
+            View::Roll => &ROLL,
+        }
+    }
+}
+
 /// The rows view and the piano roll, the one shown swapped for the other.
 fn switch_view(app: &mut App) {
     app.session.on_roll = !app.session.on_roll;
@@ -222,15 +232,6 @@ fn switch_view(app: &mut App) {
 
 /// Where each key is offered, and what the keys of the whole pattern do.
 impl PatternEditor {
-    /// The keys of the view the cursor is in.
-    pub(super) fn view_mode(&self, app: &App) -> &'static Mode<PatternEditor> {
-        if self.on_roll(app) {
-            &ROLL
-        } else {
-            &ROWS
-        }
-    }
-
     /// Whether the pattern plays notes rather than drums, which the piano roll shows.
     fn is_melodic(&self, app: &App) -> bool {
         !self.rows(app).pattern.is_drum()
@@ -271,7 +272,7 @@ impl PatternEditor {
 
     /// The arrows in the rows view, which end any number being typed.
     fn move_in_rows(&self, app: &App, key: &str) {
-        self.typed.borrow_mut().clear();
+        self.rows.typed.borrow_mut().clear();
         self.move_rows(app, key);
     }
 
