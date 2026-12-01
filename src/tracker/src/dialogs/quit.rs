@@ -63,7 +63,7 @@ impl Keyed for QuitDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![
             Self::bind(&QuitKeys::CANCEL),
-            Self::bind(&QuitKeys::SELECT).wanting_key(),
+            Self::bind(&QuitKeys::SELECT),
             Self::bind(&QuitKeys::PRESS),
             Self::bind(&QuitKeys::QUIT),
             Self::bind(&QuitKeys::SAVE),

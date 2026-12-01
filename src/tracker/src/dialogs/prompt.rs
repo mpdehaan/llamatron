@@ -85,7 +85,7 @@ impl Keyed for PromptDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![
             Self::bind(&PromptKeys::CANCEL),
-            Self::bind(&PromptKeys::MOVE).wanting_key(),
+            Self::bind(&PromptKeys::MOVE),
             Self::bind(&PromptKeys::DONE),
             Self::bind(&PromptKeys::ERASE),
         ]

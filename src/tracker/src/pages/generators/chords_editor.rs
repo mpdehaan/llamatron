@@ -635,7 +635,7 @@ impl OneRow for ChordsEditor {
     fn more_keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![Self::bind(&Keys::LESS), Self::bind(&Keys::MORE)];
         if [CHORD_ROW, INVERSION_ROW].contains(&self.edited_row) {
-            keys.push(Self::bind(&Keys::TYPE).wanting_key());
+            keys.push(Self::bind(&Keys::TYPE));
         }
         if [ACCIDENTAL_ROW, INVERSION_ROW].contains(&self.edited_row) {
             keys.push(Self::bind(&Keys::NEXT));

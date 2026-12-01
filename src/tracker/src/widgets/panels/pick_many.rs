@@ -95,7 +95,7 @@ impl Widget for PickList {
 
     fn keys(&self) -> Vec<KeyItem> {
         vec![
-            KeyItem::of(&PickKeys::CLASS, &PickKeys::MOVE).wanting_key(),
+            KeyItem::of(&PickKeys::CLASS, &PickKeys::MOVE),
             KeyItem::of(&PickKeys::CLASS, &PickKeys::FLIP),
             KeyItem::of(&PickKeys::CLASS, &PickKeys::DONE),
         ]

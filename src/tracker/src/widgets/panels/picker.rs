@@ -222,9 +222,9 @@ impl Widget for ChoiceList {
     fn keys(&self) -> Vec<KeyItem> {
         let bind = |binding| KeyItem::of(&PickerKeys::CLASS, binding);
         let mut keys = vec![
-            bind(&PickerKeys::MOVE).wanting_key(),
+            bind(&PickerKeys::MOVE),
             bind(&PickerKeys::CHOOSE),
-            bind(&PickerKeys::SEARCH).wanting_key(),
+            bind(&PickerKeys::SEARCH),
         ];
         if !self.typed.is_empty() {
             keys.push(bind(&PickerKeys::ERASE));

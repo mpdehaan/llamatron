@@ -79,12 +79,12 @@ impl ListCursor {
     pub fn keys(&self, class: &'static KeyClass) -> Vec<KeyItem> {
         let of = |binding| KeyItem::of(class, binding);
         if !self.searching {
-            return vec![of(&Keys::MOVE).wanting_key()];
+            return vec![of(&Keys::MOVE)];
         }
         vec![
             of(&Keys::CANCEL),
-            of(&Keys::MOVE).wanting_key(),
-            of(&Keys::TYPE).wanting_key(),
+            of(&Keys::MOVE),
+            of(&Keys::TYPE),
             of(&Keys::ERASE),
             of(&Keys::COMPLETE),
             of(&Keys::KEEP),

@@ -877,12 +877,12 @@ impl<F: Form> Keyed for FieldPage<F> {
         if self.form.carrying() {
             return self.form.page_keys(app, row);
         }
-        let mut result = vec![self.bind(&Keys::SELECT).wanting_key()];
+        let mut result = vec![self.bind(&Keys::SELECT)];
         if let Some(row) = row {
             if row.is_tab_row() {
                 result.push(self.bind(&Keys::ALONG_TABS));
             } else if row.is_cells() {
-                result.push(self.bind(&Keys::ALONG_CELLS).wanting_key());
+                result.push(self.bind(&Keys::ALONG_CELLS));
                 let cell = row
                     .cells
                     .get(self.state.cell.get().min(row.cells.len().saturating_sub(1)));
@@ -928,7 +928,7 @@ impl<F: Form> Keyed for FieldPage<F> {
             && field.is_some()
             && !self.state.stacked_buttons.get()
         {
-            result.push(self.bind(&Keys::ALONG_BUTTONS).wanting_key());
+            result.push(self.bind(&Keys::ALONG_BUTTONS));
         }
         if shown.tab_box().is_some() {
             result.extend(self.box_keys(app, &shown, row));
