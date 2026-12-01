@@ -12,9 +12,9 @@ use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::Heading;
 use crate::widgets::panels::dialog::DIALOG_WIDTH;
 use crate::widgets::panels::grid_picker::GridChoices;
@@ -115,13 +115,9 @@ impl GridChoiceDialog {
     }
 }
 
-impl Page for GridChoiceDialog {
+impl Keyed for GridChoiceDialog {
     fn name(&self) -> &'static str {
         "GridChoiceDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -143,24 +139,18 @@ impl Page for GridChoiceDialog {
             self.choose(app, chosen);
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for GridChoiceDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        let dialog = Dialog {
+        let dialog = DialogFrame {
             heading: Heading::Made(&|inner| self.heading(inner)),
             lines: &|inner| self.lines(inner),
             keys: &keys,
             wanted_width: DIALOG_WIDTH,
         };
         dialog.drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }
 

@@ -61,16 +61,110 @@ pub struct Drawn {
     pub map: Map,
 }
 
-pub trait Page {
-    /// The page's name, as the frozen screens' tour records it at each stop.
+/// What every layer of the stack answers, a page or a dialog over it: its name, its keys where its cursor is, what a key
+/// does, and text typed into it.
+pub trait Keyed {
+    /// The layer's name, as a walk of the program and the key map name it.
     fn name(&self) -> &'static str;
 
     /// What kind of place the cursor is on, such as a clip on Arrange or a button on a settings page, as a walk of the program
-    /// tells one place on a page from another; nothing where the page has one kind of place.
+    /// tells one place on a page from another; nothing where the layer has one kind of place.
     fn place_kind(&self, _app: &App) -> String {
         String::new()
     }
 
+    /// The class of keybindings the layer binds from.
+    fn class(&self) -> &'static KeyClass;
+
+    /// The layer's own keys where its cursor is now.
+    fn keys(&self, app: &App) -> Vec<KeyItem>;
+
+    /// Do what a key of the layer's own does.
+    fn press(&mut self, app: &mut App, item: &KeyItem, key: &str);
+
+    /// The layer's keys as the F1 dialog lists them.
+    fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
+        in_order(self.class(), self.keys(app))
+    }
+
+    /// Whether typed characters go into text here rather than acting as the layer's keys.
+    fn takes_text(&self) -> bool {
+        false
+    }
+
+    /// Type a character into the text, where the layer takes text.
+    fn type_text(&mut self, _app: &mut App, _character: char) {}
+
+    /// Take a dialog's answer, which the dialog the layer opened hands back as it closes.
+    fn answered(&mut self, _app: &mut App, _answer: Answer) {}
+}
+
+/// A dialog: a box laid over the page beneath it, asking one thing (`UX.md`'s `DG1`).
+pub trait Dialog: Keyed {
+    /// The dialog's box, at the screen's width.
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text>;
+
+    /// How far a dialog's flyout reaches past its box, down and to the right, so that the dialog is placed by its own box.
+    fn shift(&self) -> usize {
+        0
+    }
+}
+
+/// A layer of the stack over the main screen: a page, or a dialog over the pages under it.
+pub enum Layer {
+    Page(Box<dyn Page>),
+    Dialog(Box<dyn Dialog>),
+}
+
+impl Layer {
+    /// The layer as what answers keys, whichever it is.
+    pub fn keyed(&self) -> &dyn Keyed {
+        match self {
+            Layer::Page(page) => page.as_ref(),
+            Layer::Dialog(dialog) => dialog.as_ref(),
+        }
+    }
+
+    /// The layer as what answers keys, to press a key into it.
+    pub fn keyed_mut(&mut self) -> &mut dyn Keyed {
+        match self {
+            Layer::Page(page) => page.as_mut(),
+            Layer::Dialog(dialog) => dialog.as_mut(),
+        }
+    }
+
+    /// The layer's page, where it is one.
+    pub fn page(&self) -> Option<&dyn Page> {
+        match self {
+            Layer::Page(page) => Some(page.as_ref()),
+            Layer::Dialog(_) => None,
+        }
+    }
+
+    /// The layer's page, where it is one, to change, such as to follow a rename.
+    pub fn page_mut(&mut self) -> Option<&mut Box<dyn Page>> {
+        match self {
+            Layer::Page(page) => Some(page),
+            Layer::Dialog(_) => None,
+        }
+    }
+
+    /// The layer's dialog, where it is one.
+    pub fn dialog(&self) -> Option<&dyn Dialog> {
+        match self {
+            Layer::Page(_) => None,
+            Layer::Dialog(dialog) => Some(dialog.as_ref()),
+        }
+    }
+
+    /// Whether the layer is a dialog, drawn over the page under it rather than in place of it.
+    pub fn is_dialog(&self) -> bool {
+        matches!(self, Layer::Dialog(_))
+    }
+}
+
+/// A page: a full screen, its header, its body, the status line and the legend.
+pub trait Page: Keyed {
     /// The page's name in a stack of pages: its Python class's, which a page not ported yet keeps of the page it stands for.
     fn stack_name(&self) -> &str {
         self.name()
@@ -80,15 +174,6 @@ pub trait Page {
     fn is_ported(&self) -> bool {
         true
     }
-
-    /// The class of keybindings the page binds from.
-    fn class(&self) -> &'static KeyClass;
-
-    /// The page's own keys where its cursor is now.
-    fn keys(&self, app: &App) -> Vec<KeyItem>;
-
-    /// Do what a key of the page's own does.
-    fn press(&mut self, app: &mut App, item: &KeyItem, key: &str);
 
     /// The lines between the header and the status line.
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text>;
@@ -122,11 +207,6 @@ pub trait Page {
         Duration::Nothing
     }
 
-    /// The page's keys as the F1 dialog lists them.
-    fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        in_order(self.class(), self.keys(app))
-    }
-
     /// The keys the footer shows.
     fn shown_keys(&self, app: &App) -> Vec<KeyItem> {
         self.page_key_table(app)
@@ -155,16 +235,6 @@ pub trait Page {
         String::new()
     }
 
-    /// Whether typed characters go into text here rather than acting as the page's keys.
-    fn takes_text(&self) -> bool {
-        false
-    }
-
-    /// Type a character into the text, where the page takes text.
-    fn type_text(&mut self, _app: &mut App, _character: char) {}
-
-    /// Whether the page is a dialog, drawn in a box over the page beneath it.
-    /// The whole screen with whatever the page draws over all of it, such as an Inset Window, or the screen as it is.
     /// Show a visualizer mode by its name in a set file, as the command line's --visualizer asks of Arrange; a page with no
     /// visualizer does nothing.
     fn launch_visualizer(&self, _app: &App, _mode: &str) {}
@@ -179,23 +249,6 @@ pub trait Page {
     fn over_screen(&self, _app: &App, screen: Vec<Text>, _size: Size) -> Vec<Text> {
         screen
     }
-
-    fn is_dialog(&self) -> bool {
-        false
-    }
-
-    /// A dialog's box, at the screen's width.
-    fn dialog_lines(&self, _app: &App, _width: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    /// How far a dialog's flyout reaches past its box, down and to the right, so that the dialog is placed by its own box.
-    fn dialog_shift(&self) -> usize {
-        0
-    }
-
-    /// Take a dialog's answer, which the dialog the page opened hands back as it closes.
-    fn answered(&mut self, _app: &mut App, _answer: Answer) {}
 }
 
 /// Seconds as minutes and seconds, like 3:05, or dashes if they aren't known.

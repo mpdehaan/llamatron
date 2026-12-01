@@ -124,7 +124,9 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
             &crate::keybindings::MainPage::ARRANGE,
         ));
         if let Some(mode) = &launch.visualizer {
-            tracker.top().launch_visualizer(&tracker.app, mode);
+            if let Some(page) = tracker.top_page() {
+                page.launch_visualizer(&tracker.app, mode);
+            }
         }
     }
     if launch.plays() && !tracker.app.transport.is_playing() {

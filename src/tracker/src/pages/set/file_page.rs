@@ -139,7 +139,7 @@ fn ask_hidden_visualizers(app: &mut App) {
         cursor: 0,
     };
     let dialog = PickManyDialog::new(labels::MSG_HIDE_VISUALIZERS_LABEL, list, then);
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 fn strings(values: &[&str]) -> Vec<String> {

@@ -23,7 +23,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
-use crate::dialogs::rename::ask_song_name;
+use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::dialogs::MessageDialog;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
@@ -47,8 +47,7 @@ use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Identity;
-use crate::ui::page::{clock, Duration};
+use crate::ui::page::{clock, Duration, Identity};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::text::{cell_width, padded};
@@ -495,7 +494,7 @@ impl ClipPage {
         let tracks = crate::settings::sorted_names(&names);
         if tracks.is_empty() {
             let lines = vec![errors::ERR_ADD_ANOTHER_TRACK.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_NO_OTHER_TRACKS_TITLE,
                 lines,
             )));
@@ -522,7 +521,7 @@ impl ClipPage {
         let patterns = crate::settings::sorted_names(&others);
         if patterns.is_empty() {
             let lines = vec![errors::ERR_ADD_ANOTHER_PATTERN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_NO_OTHER_PATTERNS_TITLE,
                 lines,
             )));
@@ -561,7 +560,7 @@ impl ClipPage {
             errors::ERR_REMOVE_OTHER_GRAB.to_string(),
         ];
         let dialog = MessageDialog::new(errors::ERR_CIRCULAR_GRAB_TITLE, lines);
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     fn scene<'a>(&self, app: &'a App) -> Option<&'a Scene> {
@@ -821,6 +820,14 @@ impl Identity for ClipPage {
     }
 }
 
+/// Store a clip's new name, typed on its page.
+fn store_clip_name(app: &mut App, index: usize, track: &str, new: &str) {
+    let value = Some(Data::text(new));
+    arrange_tabs::write_in_song(app, |song| {
+        song.set_clip_written(index, track, ClipSlotSetting::NAME, value);
+    });
+}
+
 impl Form for ClipPage {
     /// ENTER on the Name field and F2 ask for the clip's own name, up to a clip's longer limit; clips may share names.
     fn rename(&self, app: &mut App) -> Option<()> {
@@ -828,21 +835,18 @@ impl Form for ClipPage {
             .clip_slot(app)
             .map(Self::name_shown)
             .unwrap_or_default();
-        let (index, track) = (self.index, self.track.clone());
-        let store = Box::new(move |app: &mut App, new: &str| {
-            let value = Some(Data::text(new));
-            arrange_tabs::write_in_song(app, |song| {
-                song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone());
-            });
-        });
-        ask_song_name(
-            app,
-            messages::MSG_RENAME_CLIP_PROMPT,
-            &name,
-            MAX_CLIP_NAME_LENGTH as usize,
-            Vec::new(),
-            store,
-        );
+        let index = self.index;
+        let track = self.track.clone();
+        let rename = SongRename {
+            prompt: messages::MSG_RENAME_CLIP_PROMPT,
+            name: &name,
+            most: MAX_CLIP_NAME_LENGTH as usize,
+            taken: Vec::new(),
+            store: Box::new(move |app: &mut App, new: &str| {
+                store_clip_name(app, index, &track, new);
+            }),
+        };
+        ask_song_name(app, rename);
         Some(())
     }
 

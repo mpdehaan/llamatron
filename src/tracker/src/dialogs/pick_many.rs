@@ -7,10 +7,10 @@
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::{Pressed, Widget};
 
@@ -37,13 +37,9 @@ impl PickManyDialog {
     }
 }
 
-impl Page for PickManyDialog {
+impl Keyed for PickManyDialog {
     fn name(&self) -> &'static str {
         "PickManyDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -67,23 +63,17 @@ impl Page for PickManyDialog {
             (self.then)(app, picked);
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for PickManyDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        Dialog::titled(
+        DialogFrame::titled(
             &self.title,
             Asks::ToConfirm,
             &|inner| self.list.lines(inner),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

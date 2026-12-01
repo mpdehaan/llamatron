@@ -41,7 +41,7 @@ use crate::pages::listening::stop_every_preview;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, fit_aligned, Align, Style};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{clock, Duration, Page};
+use crate::ui::page::{clock, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -1303,7 +1303,7 @@ impl ArrangePage {
     }
 }
 
-impl Page for ArrangePage {
+impl Keyed for ArrangePage {
     /// The part of the grid the cursor is on: the corner, a track's name, the + after the tracks, a scene's name, the + row, a
     /// clip or an empty cell.
     fn place_kind(&self, app: &App) -> String {
@@ -1338,15 +1338,7 @@ impl Page for ArrangePage {
         kind.to_string()
     }
 
-    fn go_to_row(&mut self, _app: &App, row: &str) {
-        self.put_cursor_at(row);
-    }
-
     fn name(&self) -> &'static str {
-        "ArrangePage"
-    }
-
-    fn stack_name(&self) -> &str {
         "ArrangePage"
     }
 
@@ -1454,6 +1446,16 @@ impl Page for ArrangePage {
         if item.is(&Keys::TRACK_SETTINGS) {
             self.open_track_settings(app);
         }
+    }
+}
+
+impl Page for ArrangePage {
+    fn go_to_row(&mut self, _app: &App, row: &str) {
+        self.put_cursor_at(row);
+    }
+
+    fn stack_name(&self) -> &str {
+        "ArrangePage"
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
@@ -1584,7 +1586,7 @@ pub fn play_through(
     play: impl FnOnce(&mut App) -> Result<bool, String>,
 ) {
     if let Some(refusal) = app.transport.refusal(app, None) {
-        app.show_page(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
+        app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
     stop_every_preview(app);
@@ -1594,7 +1596,7 @@ pub fn play_through(
             &[(fill::WHAT, what.into())],
         )),
         Ok(false) => app.say(said),
-        Err(problem) => app.show_page(Box::new(MessageDialog::new(
+        Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
             llamatron_strings::errors::ERR_CANT_PLAY_TITLE,
             vec![problem],
         ))),

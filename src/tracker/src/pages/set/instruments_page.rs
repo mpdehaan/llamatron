@@ -182,7 +182,7 @@ fn ask_new_instrument(app: &mut App) {
         0,
     );
     dialog.then = Some(then);
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Make an instrument of a role, switched off and named as new instruments are, and open it.

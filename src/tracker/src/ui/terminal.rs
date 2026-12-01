@@ -113,8 +113,8 @@ pub(crate) fn run_keys(
             // as often as it asks.
             let lights_due = playing && drawn.elapsed() >= LIGHTS;
             let frame_due = tracker
-                .top()
-                .frame_interval()
+                .top_page()
+                .and_then(|page| page.frame_interval())
                 .is_some_and(|interval| drawn.elapsed() >= interval);
             if changed || lights_due || frame_due {
                 draw(&mut out, tracker, width as usize, height as usize)
@@ -130,7 +130,7 @@ pub(crate) fn run_keys(
             let lines = vec![llamatron_strings::errors::ERR_PLAYBACK_ENDED.to_string()];
             let told =
                 MessageDialog::new(llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE, lines);
-            tracker.app.show_page(Box::new(told));
+            tracker.app.show_dialog(Box::new(told));
             changed = true;
         }
         let song_said = tracker.app.transport.tick(&tracker.app.document);

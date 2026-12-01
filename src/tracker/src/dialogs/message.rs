@@ -9,11 +9,11 @@ use super::message_lines;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {
@@ -31,13 +31,9 @@ impl MessageDialog {
     }
 }
 
-impl Page for MessageDialog {
+impl Keyed for MessageDialog {
     fn name(&self) -> &'static str {
         "MessageDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -53,25 +49,19 @@ impl Page for MessageDialog {
             app.go_back();
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for MessageDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let only = 0;
         let ok_button = ButtonRow::named(&[labels::MSG_OK_BUTTON], Some(only));
-        Dialog::titled(
+        DialogFrame::titled(
             &self.title,
             Asks::ToConfirm,
             &|inner| message_lines(&self.messages, &ok_button, inner),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

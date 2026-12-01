@@ -108,10 +108,10 @@ pub fn tour(
             }
             // A page not ported yet takes no keys: where the Python's pages went from it, or where the Python opened a page
             // or dialog the Rust has not ported, the Rust follows them.
-            if !tracker.top().is_ported() || key.stack.len() > tracker.depth() {
+            if !tracker.top_is_ported() || key.stack.len() > tracker.depth() {
                 tracker.follow(&key.stack);
             }
-            last_unported = !tracker.top().is_ported();
+            last_unported = !tracker.top_is_ported();
             unported |= last_unported;
             tracker.press(&pressed_key(&key.key));
             // The terminal draws after every key, and a page may keep its scrolling as it draws, such as Arrange's window
@@ -391,11 +391,10 @@ impl Walked {
 /// The top layer's own lines: a dialog's box as it draws it, apart from the page under it, so that the edges of one do
 /// not read as cutting the lines of the other; or the screen's text where the top is a page.
 fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) -> Vec<String> {
-    let top = tracker.top();
-    if top.is_dialog() {
+    if let Some(dialog) = tracker.top_dialog() {
         // A flyout open over its dialog is a layer of its own, its box from as far down and across as it is shifted.
-        let shift = top.dialog_shift();
-        let lines = top.dialog_lines(&tracker.app, width);
+        let shift = dialog.shift();
+        let lines = dialog.box_lines(&tracker.app, width);
         return lines
             .iter()
             .skip(shift)
@@ -404,6 +403,9 @@ fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) 
     }
     // A page's layer is its body alone, in its own area, so that a box its scrolling cuts at the area's edge meets that
     // edge rather than the status line, and drawn without what it lays over the whole screen, such as an Inset Window.
+    let Some(top) = tracker.top_page() else {
+        return Vec::new();
+    };
     let height = screen.len();
     let first = crate::ui::page::header_lines(top, height);
     let room = crate::ui::page::body_room(top, &tracker.app, width, height);
@@ -561,7 +563,7 @@ fn keys_to_press(tracker: &Tracker) -> Vec<String> {
             }
         }
     }
-    if !tracker.top().is_dialog() {
+    if tracker.top_dialog().is_none() {
         for key in EVERYWHERE_KEYS {
             if !keys.iter().any(|known| known == key) {
                 keys.push(key.to_string());

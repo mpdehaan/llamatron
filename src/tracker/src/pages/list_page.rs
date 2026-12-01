@@ -17,7 +17,7 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{Duration, Identity, Page};
+use crate::ui::page::{Duration, Identity, Keyed, Page};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
@@ -400,7 +400,7 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-impl<L: Listing> Page for ListPage<L> {
+impl<L: Listing> Keyed for ListPage<L> {
     /// A row of the list, or the + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
@@ -416,28 +416,6 @@ impl<L: Listing> Page for ListPage<L> {
             words::ROW
         }
         .to_string()
-    }
-
-    fn go_to_row(&mut self, app: &App, row: &str) {
-        self.put_cursor_on(app, row);
-    }
-
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.listing.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.listing.still_exists(app)
-    }
-
-    fn caption(&self, app: &App) -> String {
-        self.listing.caption(app).unwrap_or_else(|| {
-            self.listing
-                .crumbs(app)
-                .last()
-                .map(|crumb| crumb.to_uppercase())
-                .unwrap_or_default()
-        })
     }
 
     fn name(&self) -> &'static str {
@@ -503,6 +481,30 @@ impl<L: Listing> Page for ListPage<L> {
             Pressed::Passed => self.press_listing_key(app, item, key),
             _ => self.show_search(app),
         }
+    }
+}
+
+impl<L: Listing> Page for ListPage<L> {
+    fn go_to_row(&mut self, app: &App, row: &str) {
+        self.put_cursor_on(app, row);
+    }
+
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        self.listing.follow_renames(renames);
+    }
+
+    fn still_exists(&self, app: &App) -> bool {
+        self.listing.still_exists(app)
+    }
+
+    fn caption(&self, app: &App) -> String {
+        self.listing.caption(app).unwrap_or_else(|| {
+            self.listing
+                .crumbs(app)
+                .last()
+                .map(|crumb| crumb.to_uppercase())
+                .unwrap_or_default()
+        })
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
@@ -573,7 +575,7 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
                 &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
             ));
         }
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             llamatron_strings::errors::ERR_CANT_DELETE_TITLE,
             lines,
         )));
@@ -591,5 +593,5 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
             }
         }),
     );
-    app.show_page(Box::new(confirm));
+    app.show_dialog(Box::new(confirm));
 }

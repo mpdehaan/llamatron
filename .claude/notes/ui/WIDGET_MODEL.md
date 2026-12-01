@@ -30,7 +30,7 @@ The fix (`BoxWindow`, `box_rows` and `windowed_rows` in
 `forms/drawing.rs`, and `FieldPage::draw` drawing the page twice) is right
 for the tab box, but it is the tab box's own. A dialog taller than the
 screen has the same fault today and nothing fixes it: `Tracker::screen`
-asks a dialog for `dialog_lines(app, width)`, with no height at all, and
+asks a dialog for `box_lines(app, width)`, with no height at all, and
 `dialogs::laid_over` stops writing at the screen's last line, so the dialog's
 heavy bottom edge is dropped. The same is true of any page whose body is
 taller than its room, since `page::page_lines` cuts the body with

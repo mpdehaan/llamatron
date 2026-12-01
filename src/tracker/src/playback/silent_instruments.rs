@@ -87,7 +87,7 @@ pub fn warn_of_silent_instruments(app: &mut App) {
         &connected,
     );
     if !lines.is_empty() {
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_SILENT_INSTRUMENTS_TITLE,
             lines,
         )));

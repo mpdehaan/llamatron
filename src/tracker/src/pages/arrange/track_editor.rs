@@ -895,8 +895,9 @@ mod tests {
         );
         assert!(
             tracker
-                .top()
-                .crumbs(&tracker.app)
+                .top_page()
+                .map(|page| page.crumbs(&tracker.app))
+                .unwrap_or_default()
                 .iter()
                 .any(|crumb| crumb.contains(SongSetting::GROOVE)),
             "the page follows the rename"

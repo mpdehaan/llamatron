@@ -12,7 +12,7 @@ use llamatron_strings::{marks, named};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Duration, Page};
+use crate::ui::page::{Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
@@ -240,27 +240,7 @@ impl<R: OneRow> OneRowEditor<R> {
     }
 }
 
-impl<R: OneRow> Page for OneRowEditor<R> {
-    /// A dialog's answer puts the cursor on a step.
-    fn go_to_row(&mut self, _app: &App, row: &str) {
-        if let Ok(step) = row.parse() {
-            self.step.set(step);
-        }
-    }
-
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.row.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.row.still_exists(app)
-    }
-
-    fn resting_status(&self, app: &App) -> String {
-        let step = self.keep_step(app);
-        self.row.resting(app, step)
-    }
-
+impl<R: OneRow> Keyed for OneRowEditor<R> {
     fn name(&self) -> &'static str {
         self.row.name()
     }
@@ -312,6 +292,28 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             let step = self.keep_step(app);
             self.row.press_more(app, &RowPress { item, key, step });
         }
+    }
+}
+
+impl<R: OneRow> Page for OneRowEditor<R> {
+    /// A dialog's answer puts the cursor on a step.
+    fn go_to_row(&mut self, _app: &App, row: &str) {
+        if let Ok(step) = row.parse() {
+            self.step.set(step);
+        }
+    }
+
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        self.row.follow_renames(renames);
+    }
+
+    fn still_exists(&self, app: &App) -> bool {
+        self.row.still_exists(app)
+    }
+
+    fn resting_status(&self, app: &App) -> String {
+        let step = self.keep_step(app);
+        self.row.resting(app, step)
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {

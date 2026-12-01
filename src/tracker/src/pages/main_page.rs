@@ -28,7 +28,7 @@ use crate::pages::set::songs_page::SongsPage;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Duration, Page};
+use crate::ui::page::{Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, Direction};
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::Text;
@@ -355,7 +355,7 @@ impl MainPage {
     }
 }
 
-impl Page for MainPage {
+impl Keyed for MainPage {
     fn name(&self) -> &'static str {
         "MainPage"
     }
@@ -375,13 +375,6 @@ impl Page for MainPage {
         keys
     }
 
-    fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = self.cursor_keys();
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_HELP));
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_ABOUT));
-        keys
-    }
-
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::SELECT) {
             self.move_cursor(key);
@@ -390,6 +383,15 @@ impl Page for MainPage {
         } else {
             act(app, item.binding);
         }
+    }
+}
+
+impl Page for MainPage {
+    fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
+        let mut keys = self.cursor_keys();
+        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_HELP));
+        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_ABOUT));
+        keys
     }
 
     /// A blank line, then the key grid: Arrange across the top and the pages under it, then the file bar.

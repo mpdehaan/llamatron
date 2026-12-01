@@ -27,7 +27,7 @@ use crate::pages::list_page::MOST_USES_SHOWN;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::Page;
+use crate::ui::page::{Keyed, Page};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
@@ -125,7 +125,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
             }
         }),
     );
-    app.show_page(Box::new(confirm));
+    app.show_dialog(Box::new(confirm));
 }
 
 /// What a generator is taken out of, as the question to delete it says: up to a few uses, and how many more.
@@ -207,7 +207,7 @@ pub fn new_generator(
             Err(problem) => app.refuse(&problem),
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 impl GeneratorsPage {
@@ -381,7 +381,7 @@ impl GeneratorsPage {
     }
 }
 
-impl Page for GeneratorsPage {
+impl Keyed for GeneratorsPage {
     /// The + row, or a generator by its kind, so that each kind's editor is reached.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
@@ -394,21 +394,6 @@ impl Page for GeneratorsPage {
                 &[(fill::KIND, (kind).into())],
             ),
             Listed::New => words::NEW_ROW_PLACE.to_string(),
-        }
-    }
-
-    /// After a rename made here, the cursor goes to the generator under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        if !renames.made_here {
-            return;
-        }
-        for (section, _, new) in &renames.named {
-            if let Some((kind, _, _)) = listed_kinds()
-                .into_iter()
-                .find(|(_, found, _)| found == section)
-            {
-                *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
-            }
         }
     }
 
@@ -478,6 +463,23 @@ impl Page for GeneratorsPage {
             self.edit_listed(app, item);
         } else if item.is(&Keys::EDIT) {
             self.open_listed(app);
+        }
+    }
+}
+
+impl Page for GeneratorsPage {
+    /// After a rename made here, the cursor goes to the generator under its new name.
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        if !renames.made_here {
+            return;
+        }
+        for (section, _, new) in &renames.named {
+            if let Some((kind, _, _)) = listed_kinds()
+                .into_iter()
+                .find(|(_, found, _)| found == section)
+            {
+                *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
+            }
         }
     }
 

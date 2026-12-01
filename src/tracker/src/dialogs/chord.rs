@@ -22,12 +22,12 @@ use crate::ui::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
 };
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::Heading;
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::dialog::FLYOUT_SHIFT;
@@ -631,13 +631,9 @@ impl ChordDialog {
     }
 }
 
-impl Page for ChordDialog {
+impl Keyed for ChordDialog {
     fn name(&self) -> &'static str {
         "ChordDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -680,8 +676,10 @@ impl Page for ChordDialog {
         }
         self.show_if_moved(app);
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for ChordDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         // The dialog's own legend stands under its lists, so it is one of its lines rather than its keys.
         let lines = |inner: usize| {
             let mut held = self.lines(app, inner);
@@ -689,7 +687,7 @@ impl Page for ChordDialog {
             held.extend(self.legend_lines(inner));
             held
         };
-        let dialog = Dialog {
+        let dialog = DialogFrame {
             heading: Heading::Title {
                 text: &self.offer.title,
                 asks: Asks::ToConfirm,
@@ -701,19 +699,11 @@ impl Page for ChordDialog {
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
-    fn dialog_shift(&self) -> usize {
+    fn shift(&self) -> usize {
         if self.flyout.is_some() {
             FLYOUT_SHIFT
         } else {
             0
         }
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

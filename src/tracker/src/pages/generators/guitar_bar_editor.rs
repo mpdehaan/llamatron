@@ -150,7 +150,7 @@ impl GuitarBarEditor {
             };
             page.store(app, ready);
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     fn bind(binding: &'static Binding) -> KeyItem {

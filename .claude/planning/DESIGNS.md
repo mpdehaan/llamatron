@@ -36,8 +36,8 @@ declared once with what happens on each of its events. Built in this order.
   arrows, PgUp and PgDn; one table column type, one spot type.
 - OTH-29.5 The list page holds an optional row of tabs, and the Patterns and Generators pages are rebuilt on it; the
   settings and list frameworks share one set of identity methods.
-- OTH-29.6 Dialogs are a type of their own, apart from pages, in a stack of layers; the tour's hooks leave the page
-  type; a page has one drawing call, returning its lines with the map of what was drawn where.
+- OTH-29.6 The tour's hooks leave the page type; a page has one drawing call, returning its lines with the map of what
+  was drawn where.
 - OTH-29.7 Every key a page offers is paired with its action where it is offered, as the main screen's table does;
   Arrange first, then the pattern editor.
 - OTH-29.8 A page's modes are layers, each with its own keys and drawing: the Scene View and the visualizer pushed over

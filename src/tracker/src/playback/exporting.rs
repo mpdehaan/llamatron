@@ -28,7 +28,7 @@ const LOOP_ERRORS_SHOWN: usize = 10;
 pub fn export(app: &mut App) {
     let lines = loop_error_lines(app);
     if !lines.is_empty() {
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_LOOP_SCENES_TITLE,
             lines,
         )));
@@ -48,7 +48,7 @@ pub fn export(app: &mut App) {
                 crate::ui::everywhere::save_as(app, Some(Box::new(choose_export)));
             }
         }));
-        app.show_page(Box::new(question));
+        app.show_dialog(Box::new(question));
         return;
     }
     choose_export(app);
@@ -68,7 +68,7 @@ fn choose_export(app: &mut App) {
             }
         }),
     );
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Write the kind of export chosen; the words::WAV export says first which tracks are in it.
@@ -98,7 +98,7 @@ fn export_chosen(app: &mut App, kind: &'static str) {
     .then(Box::new(move |app: &mut App, _: &Answer| {
         export_as(app, kind);
     }));
-    app.show_page(Box::new(question));
+    app.show_dialog(Box::new(question));
 }
 
 /// Write a kind of export, asking first the first time this session a Live set would be written over, since work done in
@@ -129,7 +129,7 @@ fn export_as(app: &mut App, kind: &'static str) {
             app.session.confirmed_overwrites.push(path.clone());
             write_export(app, kind);
         }));
-        app.show_page(Box::new(question));
+        app.show_dialog(Box::new(question));
         return;
     }
     write_export(app, kind);
@@ -145,7 +145,7 @@ fn write_export(app: &mut App, kind: &'static str) {
             ];
             app.say(&named(messages::MSG_EXPORTED, &words));
         }
-        Err(problem) => app.show_page(Box::new(MessageDialog::new(
+        Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_CANT_EXPORT_TITLE,
             vec![problem],
         ))),

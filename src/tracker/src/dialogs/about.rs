@@ -14,11 +14,11 @@ use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::wrapped;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;
@@ -132,13 +132,9 @@ impl Default for AboutDialog {
     }
 }
 
-impl Page for AboutDialog {
+impl Keyed for AboutDialog {
     fn name(&self) -> &'static str {
         "AboutDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -154,23 +150,17 @@ impl Page for AboutDialog {
             app.go_back();
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for AboutDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        Dialog::titled(
+        DialogFrame::titled(
             about::MSG_ABOUT_TITLE,
             Asks::ToConfirm,
             &|inner| self.lines(inner),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

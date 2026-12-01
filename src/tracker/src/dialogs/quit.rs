@@ -9,13 +9,13 @@ use super::{Answer, Then};
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// The quit dialog's answers, by their buttons' places: quit without saving, save and then quit, or cancel.
 pub const QUIT_WITHOUT_SAVING: usize = 0;
@@ -51,13 +51,9 @@ impl QuitDialog {
     }
 }
 
-impl Page for QuitDialog {
+impl Keyed for QuitDialog {
     fn name(&self) -> &'static str {
         "QuitDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -89,8 +85,10 @@ impl Page for QuitDialog {
             self.answer(app, SAVE_THEN_QUIT);
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for QuitDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys: Vec<KeyItem> = crate::ui::keys::in_order(self.class(), self.keys(app));
         let buttons: Vec<Button> = [
             QuitKeys::QUIT.name,
@@ -109,20 +107,12 @@ impl Page for QuitDialog {
             lines.extend(row.boxed_lines());
             lines
         };
-        Dialog::titled(
+        DialogFrame::titled(
             messages::MSG_QUIT_WITHOUT_SAVING_TITLE,
             Asks::ToConfirm,
             &lines,
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

@@ -315,7 +315,7 @@ impl ChordsEditor {
                 editor.store(app, rows);
             }),
         };
-        app.show_page(Box::new(ChordDialog::new(offer)));
+        app.show_dialog(Box::new(ChordDialog::new(offer)));
     }
 
     /// Fill the chords with a named progression from a picker of two columns, matched to the song's scale: a chord whose
@@ -383,7 +383,7 @@ impl ChordsEditor {
             editor.store(app, rows);
             app.cursor_to("0");
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     /// The song's scale, which the chords are named in.

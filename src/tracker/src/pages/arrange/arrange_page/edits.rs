@@ -211,7 +211,7 @@ impl ArrangePage {
     fn delete_scene(&self, app: &mut App) {
         if Self::scene_count(app) <= 1 {
             let lines = vec![errors::ERR_LAST_SCENE_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_DELETE_TITLE,
                 lines,
             )));
@@ -223,7 +223,7 @@ impl ArrangePage {
         // A scene with clips is never deleted from under the song playing it.
         if count > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_SCENE_PLAYING_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_DELETE_TITLE,
                 lines,
             )));
@@ -305,7 +305,7 @@ impl ArrangePage {
             <= 1
         {
             let lines = vec![errors::ERR_LAST_TRACK_OF_KIND_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_DELETE_TITLE,
                 lines,
             )));
@@ -320,7 +320,7 @@ impl ArrangePage {
         // A track with clips is never deleted from under the song playing it.
         if clips > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_TRACK_PLAYING_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_DELETE_TITLE,
                 lines,
             )));
@@ -401,7 +401,7 @@ impl ArrangePage {
             let clip = llamatron_model::objects::edits::new_clip(&patterns[place - 1]);
             ArrangePage::edited(app, |document| document.put_clip(row, &track, &clip));
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     /// Put the clip copied with C on the cursor's cell; one that would grab from its own track or round in a circle keeps
@@ -482,7 +482,7 @@ fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsChosen>) 
             then(app, *place == OWN_PATTERNS);
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask whether to delete something, the question as the title in red and what else goes with it under it, and delete it on
@@ -498,7 +498,7 @@ fn confirm_delete(
             then(app);
         },
     ));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Make a blank pattern named after a track, a drum pattern on a drum track, put a clip of it in a scene's empty cell, and
@@ -533,7 +533,7 @@ fn ask_fracture(app: &mut App) {
             Err(problem) => app.refuse(&problem),
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {

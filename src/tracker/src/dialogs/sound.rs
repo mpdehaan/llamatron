@@ -13,11 +13,11 @@ use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, marked_row, Style, SPACE};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::FLYOUT_SHIFT;
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::picker::completed_from;
@@ -359,13 +359,9 @@ impl SoundDialog {
     }
 }
 
-impl Page for SoundDialog {
+impl Keyed for SoundDialog {
     fn name(&self) -> &'static str {
         "SoundDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -453,7 +449,20 @@ impl Page for SoundDialog {
         }
     }
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+    fn takes_text(&self) -> bool {
+        self.typed.is_some()
+    }
+
+    fn type_text(&mut self, _app: &mut App, character: char) {
+        if let Some(typed) = self.typed.as_mut() {
+            typed.push(character);
+            self.found_place = 0;
+        }
+    }
+}
+
+impl Dialog for SoundDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let shown: Vec<KeyItem> = if self.flyout.is_some() && self.typed.is_none() {
             // The flyout lists the keys; the dialog under it keeps the keys it had while closed.
@@ -466,34 +475,15 @@ impl Page for SoundDialog {
         };
         // The flyout's box is as tall as the dialog's, whatever it holds.
         let lines = |inner: usize| self.lines(inner);
-        let dialog = Dialog::titled(&self.title, Asks::ToConfirm, &lines, &shown);
+        let dialog = DialogFrame::titled(&self.title, Asks::ToConfirm, &lines, &shown);
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
-    fn dialog_shift(&self) -> usize {
+    fn shift(&self) -> usize {
         if self.flyout.is_some() && self.typed.is_none() {
             FLYOUT_SHIFT
         } else {
             0
-        }
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn takes_text(&self) -> bool {
-        self.typed.is_some()
-    }
-
-    fn type_text(&mut self, _app: &mut App, character: char) {
-        if let Some(typed) = self.typed.as_mut() {
-            typed.push(character);
-            self.found_place = 0;
         }
     }
 }

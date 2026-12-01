@@ -23,8 +23,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Duration;
-use crate::ui::page::Identity;
+use crate::ui::page::{Duration, Identity};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
@@ -110,7 +109,7 @@ impl OpenPage {
                     .map(|stem| stem.to_string_lossy().to_string())
                     .unwrap_or_default();
                 let dialog = ImportDialog::new(app, import, &song);
-                app.show_page(Box::new(dialog));
+                app.show_dialog(Box::new(dialog));
             }
             Err(problem) => {
                 let said = named(
@@ -124,7 +123,7 @@ impl OpenPage {
                     llamatron_strings::errors::ERR_CANT_IMPORT_TITLE,
                     vec![said],
                 );
-                app.show_page(Box::new(told));
+                app.show_dialog(Box::new(told));
             }
         }
     }
@@ -169,7 +168,7 @@ impl OpenPage {
             Err(error) => {
                 let told =
                     MessageDialog::new(llamatron_strings::errors::ERR_CANT_OPEN_TITLE, vec![error]);
-                app.show_page(Box::new(told));
+                app.show_dialog(Box::new(told));
             }
         }
     }
@@ -225,7 +224,7 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
             take_up(app, document, note);
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 impl Identity for OpenPage {
