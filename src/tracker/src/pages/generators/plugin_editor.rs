@@ -30,6 +30,7 @@ use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{map_fields, Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
+use crate::pages::generators::octave_edit::octave_end;
 use crate::pages::generators::view_edit::{switch_enabled, with_view_handlers, ViewEdit};
 use crate::settings::{named_in, shown_octave};
 use crate::tables::generator_views::{
@@ -797,11 +798,7 @@ impl<'a> Made<'a> {
             SettingView::Choice(view) => self.choice_field(id, view),
             SettingView::Number(view) => self.number_field(id, view),
             SettingView::Toggle(view) => self.toggle_field(id, view),
-            SettingView::Octave {
-                setting,
-                label,
-                default,
-            } => self.octave_field(id, setting, label, default),
+            SettingView::Octave { .. } => self.octave_field(id, setting),
             SettingView::Track { setting, label } => self.track_field(id, setting, label),
             SettingView::Offsets { setting, label } => self.offsets_field(id, setting, label),
             SettingView::Time {
@@ -963,18 +960,30 @@ impl<'a> Made<'a> {
     }
 
     /// An octave, as the set numbers octaves.
-    fn octave_field(&mut self, id: usize, setting: &str, label: &str, default: &i64) -> Vec<Field> {
-        let octave = self
-            .written(setting)
-            .and_then(Data::as_whole)
-            .map_or(*default, |whole| whole as i64);
+    /// An end of a range of octaves as a number in the set's octave labels, typed and stepped within the ends its
+    /// description and the other end leave, Bksp giving back its default.
+    fn octave_field(&mut self, id: usize, view: &'static SettingView) -> Vec<Field> {
+        let Some(end) = octave_end(self.kind, view) else {
+            return Vec::new();
+        };
+        let written = |setting: &str| self.written(setting).and_then(Data::as_i64);
+        let octave = written(end.setting).unwrap_or(end.default);
+        let (lowest, highest) = end.range(&written);
         let setlist = self.app.document.get_setlist();
-        vec![
-            Field::custom(id, label, &shown_octave(setlist, octave).to_string())
-                .with_adjust()
-                .with_enter(legends::What::EDIT)
-                .with_clear(&shown_octave(setlist, *default).to_string()),
-        ]
+        let shown = |octave| shown_octave(setlist, octave);
+        let default = shown(end.default);
+        let field = Field::number(NumberField {
+            id,
+            label: end.label,
+            number: Some(shown(octave)),
+            lowest: Some(shown(lowest)),
+            highest: Some(shown(highest)),
+            start: default,
+            shown: None,
+        });
+        vec![field
+            .with_enter(legends::What::EDIT)
+            .with_clear(&default.to_string())]
     }
 
     /// A track of the song chosen by name, or none.

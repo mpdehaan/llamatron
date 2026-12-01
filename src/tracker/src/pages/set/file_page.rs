@@ -7,6 +7,7 @@
 //! config file is.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES,
@@ -19,7 +20,7 @@ use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::notes_page::NotesPage;
@@ -84,18 +85,31 @@ struct OctaveSetting {
     default: i64,
 }
 
-/// A default octave stepped, stopping at the lowest and the highest octave.
-fn step_octave(app: &mut App, octave: OctaveSetting, change: &Change) {
-    let Change::Stepped(offset) = change else {
+impl OctaveSetting {
+    /// The default octave as a number in the set's octave labels, stepped within the octaves and never typed.
+    fn field(self, setlist: &Setlist, id: usize, label: &str) -> Field {
+        let shown = |octave| shown_octave(setlist, octave);
+        let held = whole_of(setlist, self.setting, self.default);
+        Field::number(NumberField {
+            id,
+            label,
+            number: Some(shown(held)),
+            lowest: Some(shown(MIN_OCTAVE)),
+            highest: Some(shown(MAX_OCTAVE)),
+            start: shown(self.default),
+            shown: None,
+        })
+        .steps_only()
+        .on_change(move |app, change| change_default_octave(app, self, change))
+    }
+}
+
+/// A default octave stepped, as the set's octave labels show it.
+fn change_default_octave(app: &mut App, octave: OctaveSetting, change: &Change) {
+    let Change::Number(shown) = change else {
         return;
     };
-    let current = app
-        .document
-        .get_setlist()
-        .get_written(octave.setting)
-        .and_then(Data::as_i64)
-        .unwrap_or(octave.default);
-    let stepped = (current + offset).clamp(MIN_OCTAVE, MAX_OCTAVE);
+    let stepped = shown - shown_octave(app.document.get_setlist(), 0);
     write_setting(app, octave.setting, Some(Data::whole(stepped)));
 }
 
@@ -350,16 +364,6 @@ impl FilePage {
 
     fn notes_and_octaves_fields(&self, app: &App) -> Vec<Field> {
         let setlist = app.document.get_setlist();
-        let drum = whole_of(
-            setlist,
-            SetlistSetting::DEFAULT_DRUM_OCTAVE,
-            defaults::DEFAULT_DRUM_OCTAVE,
-        );
-        let octave = whole_of(
-            setlist,
-            SetlistSetting::DEFAULT_OCTAVE,
-            defaults::DEFAULT_OCTAVE,
-        );
         let labels_now = octave_labels(setlist);
         let mut octave_labels_field = Field::choice(ChoiceField {
             id: OCTAVE_LABELS,
@@ -390,20 +394,8 @@ impl FilePage {
             defaults::DEFAULT_STEP_SIZE,
         );
         vec![
-            Field::custom(
-                DRUM_OCTAVE,
-                labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
-                &shown_octave(setlist, drum).to_string(),
-            )
-            .with_adjust()
-            .on_change(move |app, change| step_octave(app, drum_octave, change)),
-            Field::custom(
-                OCTAVE,
-                labels::MSG_DEFAULT_OCTAVE_LABEL,
-                &shown_octave(setlist, octave).to_string(),
-            )
-            .with_adjust()
-            .on_change(move |app, change| step_octave(app, melodic_octave, change)),
+            drum_octave.field(setlist, DRUM_OCTAVE, labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL),
+            melodic_octave.field(setlist, OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL),
             octave_labels_field,
             Field::choice(ChoiceField {
                 id: STEP_SIZE,
@@ -632,6 +624,30 @@ mod tests {
             tracker.app.preferences.track_instrument_default(true),
             TrackInstrumentDefault::ExternalMidi
         );
+    }
+
+    /// The Default octave steps with `[` and `]` and stops at the highest octave; it is never typed, so ENTER is not
+    /// offered on it.
+    #[test]
+    fn default_octave_steps_to_the_highest_octave_and_stops() {
+        use crate::keybindings::FieldPage as FieldKeys;
+        use crate::pages::field_page::FieldPage;
+        use crate::testing::screen_reader::{move_cursor_to, move_right_to, Screen};
+        use crate::ui::keys::first_key;
+        let mut tracker = crate::ui::app::Tracker::new(new_set().document);
+        tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
+        tracker.settle();
+        let label = labels::MSG_DEFAULT_OCTAVE_LABEL;
+        // Octave stands in the Defaults column, beside the General column's field on its line.
+        assert!(move_cursor_to(&mut tracker, &[label]));
+        assert!(move_right_to(&mut tracker, label));
+        assert!(!Screen::of(&tracker).offers(&FieldKeys::ENTER));
+        for _ in MIN_OCTAVE..=MAX_OCTAVE {
+            tracker.press(first_key(&FieldKeys::MORE));
+        }
+        let setlist = tracker.app.document.get_setlist();
+        let written = setlist.get_written(SetlistSetting::DEFAULT_OCTAVE);
+        assert_eq!(written.and_then(Data::as_i64), Some(MAX_OCTAVE));
     }
 
     /// Hide visualizers picks the modes the visualizer key leaves out together, and picking none leaves the setting out
