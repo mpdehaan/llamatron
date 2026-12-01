@@ -329,100 +329,119 @@ fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pass> {
     })
 }
 
+impl StepValues {
+    /// Take the step's value on one of the rows a pass plays.
+    fn take_played(&mut self, row: &str, value: &Data) {
+        match row {
+            Row::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
+            Row::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
+            Row::DOT => self.dot = text(value),
+            Row::ACCIDENTAL => self.accidental = text(value),
+            Row::OCTAVE => self.octave = value.as_i64(),
+            Row::CHORD => self.chord = text(value),
+            Row::VELOCITY => self.velocity = value.as_i64(),
+            Row::ACCENT => self.accent = truthy(value),
+            Row::PROBABILITY => self.probability = value.as_i64(),
+            Row::GLIDE => self.glide = truthy(value),
+            Row::TIE => self.tie = truthy(value),
+            Row::RATCHET => self.ratchet = value.as_i64(),
+            Row::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
+            Row::TENSION => {
+                self.tension = value
+                    .as_list()
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(Data::as_written)
+                    .collect();
+            }
+            Row::OMIT => self.omit = text(value).filter(|omit| !omit.is_empty()),
+            Row::INVERSION => self.inversion = value.as_i64(),
+            Row::DOUBLE => self.double = text(value).filter(|double| !double.is_empty()),
+            Row::BASS => self.bass = text(value).filter(|bass| !bass.is_empty()),
+            Row::BASS_OCTAVE => self.bass_octave = truthy(value),
+            Row::KEYSWITCH => {
+                self.keyswitch = value
+                    .as_list()
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(Data::as_i64)
+                    .collect();
+            }
+            Row::CHORD_SCALE => self.chord_scale = text(value).filter(|kind| !kind.is_empty()),
+            Row::SLIDE => self.slide = truthy(value),
+            Row::GRAB => self.grab = truthy(value),
+            lane => {
+                self.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] = value.as_i64();
+            }
+        }
+    }
+
+    /// Take the step's value on one of a draw's rows: what it adds to its note or its velocity, or whether it resets.
+    fn take_draw(&mut self, kind: DrawRow, name: usize, value: &Data) {
+        match kind {
+            DrawRow::Note => self.note_adds[name] = value.as_i64().unwrap_or(0),
+            DrawRow::Velocity => self.velocity_adds[name] = value.as_i64().unwrap_or(0),
+            DrawRow::Reset => self.resets[name] = truthy(value),
+        }
+    }
+}
+
 /// Every step's values on the rows a pass plays.
 fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     let mut steps = vec![StepValues::default(); pattern.get_steps() as usize];
-    let column = |row: &str| pattern.row(row).map(<[Data]>::to_vec);
-    for (row, values) in PLAYED_ROWS
-        .iter()
-        .filter_map(|row| column(row).map(|values| (*row, values)))
-    {
-        for (step, value) in steps.iter_mut().zip(&values) {
-            match row {
-                Row::DEGREE => step.degree = (!value.is_null()).then(|| value.clone()),
-                Row::GATE => step.gate = (!value.is_null()).then(|| value.clone()),
-                Row::DOT => step.dot = text(value),
-                Row::ACCIDENTAL => step.accidental = text(value),
-                Row::OCTAVE => step.octave = value.as_i64(),
-                Row::CHORD => step.chord = text(value),
-                Row::VELOCITY => step.velocity = value.as_i64(),
-                Row::ACCENT => step.accent = truthy(value),
-                Row::PROBABILITY => step.probability = value.as_i64(),
-                Row::GLIDE => step.glide = truthy(value),
-                Row::TIE => step.tie = truthy(value),
-                Row::RATCHET => step.ratchet = value.as_i64(),
-                Row::RATCHET_OFFSET => step.ratchet_offset = value.as_i64(),
-                Row::TENSION => {
-                    step.tension = value
-                        .as_list()
-                        .unwrap_or(&[])
-                        .iter()
-                        .map(Data::as_written)
-                        .collect();
-                }
-                Row::OMIT => step.omit = text(value).filter(|omit| !omit.is_empty()),
-                Row::INVERSION => step.inversion = value.as_i64(),
-                Row::DOUBLE => step.double = text(value).filter(|double| !double.is_empty()),
-                Row::BASS => step.bass = text(value).filter(|bass| !bass.is_empty()),
-                Row::BASS_OCTAVE => step.bass_octave = truthy(value),
-                Row::KEYSWITCH => {
-                    step.keyswitch = value
-                        .as_list()
-                        .unwrap_or(&[])
-                        .iter()
-                        .filter_map(Data::as_i64)
-                        .collect();
-                }
-                Row::CHORD_SCALE => step.chord_scale = text(value).filter(|kind| !kind.is_empty()),
-                Row::SLIDE => step.slide = truthy(value),
-                Row::GRAB => step.grab = truthy(value),
-                lane => {
-                    step.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] =
-                        value.as_i64();
-                }
-            }
+    for row in PLAYED_ROWS {
+        let Some(values) = pattern.row(row) else {
+            continue;
+        };
+        for (step, value) in steps.iter_mut().zip(values) {
+            step.take_played(row, value);
         }
     }
     for name in 0..DRAW_COUNT {
-        for (rows, kind) in [
-            (&NOTE_ROWS, DrawRow::Note),
-            (&VELOCITY_ROWS, DrawRow::Velocity),
-            (&RESET_ROWS, DrawRow::Reset),
-        ] {
-            let Some(values) = pattern.row(rows[name]) else {
-                continue;
-            };
-            for (step, value) in steps.iter_mut().zip(values) {
-                match kind {
-                    DrawRow::Note => step.note_adds[name] = value.as_i64().unwrap_or(0),
-                    DrawRow::Velocity => step.velocity_adds[name] = value.as_i64().unwrap_or(0),
-                    DrawRow::Reset => step.resets[name] = truthy(value),
-                }
-            }
-        }
+        take_draw_rows(pattern, name, &mut steps);
     }
     for (kind, rows) in STATEMENT_ROWS.iter().enumerate() {
-        // A kind of statement is held where any step names its register.
-        if !pattern
-            .row(rows[0])
-            .is_some_and(|values| values.iter().any(truthy))
-        {
-            continue;
-        }
-        let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();
-        for (place, step) in steps.iter_mut().enumerate() {
-            let parts: Vec<Option<&Data>> = columns
-                .iter()
-                .map(|column| {
-                    column
-                        .and_then(|values| values.get(place))
-                        .filter(|value| !value.is_null())
-                })
-                .collect();
-            step.statements[kind] = Statement::of(&parts);
-        }
+        take_statements(pattern, kind, rows, &mut steps);
     }
     Ok(steps)
+}
+
+/// Give every step its values on one draw's three rows.
+fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
+    for (rows, kind) in [
+        (&NOTE_ROWS, DrawRow::Note),
+        (&VELOCITY_ROWS, DrawRow::Velocity),
+        (&RESET_ROWS, DrawRow::Reset),
+    ] {
+        let Some(values) = pattern.row(rows[name]) else {
+            continue;
+        };
+        for (step, value) in steps.iter_mut().zip(values) {
+            step.take_draw(kind, name, value);
+        }
+    }
+}
+
+/// Give every step its statement of one kind, where any step of the pattern names the kind's register.
+fn take_statements(pattern: &Pattern, kind: usize, rows: &[&str], steps: &mut [StepValues]) {
+    let held = pattern.row(rows[0]);
+    if !held.is_some_and(|values| values.iter().any(truthy)) {
+        return;
+    }
+    let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();
+    for (place, step) in steps.iter_mut().enumerate() {
+        let parts: Vec<Option<&Data>> = columns
+            .iter()
+            .map(|column| written_at(*column, place))
+            .collect();
+        step.statements[kind] = Statement::of(&parts);
+    }
+}
+
+/// What a row holds at a step, or None where the pattern has no such row or the step is blank on it.
+fn written_at(column: Option<&[Data]>, place: usize) -> Option<&Data> {
+    let value = column?.get(place)?;
+    (!value.is_null()).then_some(value)
 }
 
 /// Plays a track's patterns in one scene, a pass at a time.
