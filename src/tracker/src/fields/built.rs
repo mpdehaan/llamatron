@@ -516,6 +516,9 @@ pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     if let Some(list) = &layout.list {
         nodes.extend(name_list::rows(list, at).into_iter().map(node));
     }
+    for field in &layout.fields {
+        nodes.push(node(Bound::of(field, at).field()));
+    }
     let mut tabs = Vec::new();
     for tab in layout.tabs {
         tabs.push(built_tab(tab, at));

@@ -57,6 +57,8 @@ pub struct Button<O> {
 pub struct Layout<O> {
     pub name: Option<Name>,
     pub list: Option<NameList<O>>,
+    /// The settings shown one under another, where the page shows them outside any tab.
+    pub fields: Vec<Field>,
     pub tabs: Vec<Tab>,
     pub buttons: Vec<Button<O>>,
 }
@@ -66,6 +68,7 @@ impl<O> Default for Layout<O> {
         Layout {
             name: None,
             list: None,
+            fields: Vec::new(),
             tabs: Vec::new(),
             buttons: Vec::new(),
         }
