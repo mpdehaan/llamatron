@@ -17,7 +17,7 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{Duration, Identity, Keyed, Page};
+use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
@@ -484,30 +484,9 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 }
 
-impl<L: Listing> Page for ListPage<L> {
-    fn go_to_row(&mut self, app: &App, row: &str) {
-        self.put_cursor_on(app, row);
-    }
-
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.listing.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.listing.still_exists(app)
-    }
-
-    fn caption(&self, app: &App) -> String {
-        self.listing.caption(app).unwrap_or_else(|| {
-            self.listing
-                .crumbs(app)
-                .last()
-                .map(|crumb| crumb.to_uppercase())
-                .unwrap_or_default()
-        })
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+impl<L: Listing> ListPage<L> {
+    /// The lines between the header and the status line.
+    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         self.place(app);
         let table = self.table(width);
         let mut lines = self.listing.lines_above(app);
@@ -543,6 +522,35 @@ impl<L: Listing> Page for ListPage<L> {
             }
         }
         lines
+    }
+}
+
+impl<L: Listing> Page for ListPage<L> {
+    fn go_to_row(&mut self, app: &App, row: &str) {
+        self.put_cursor_on(app, row);
+    }
+
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        self.listing.follow_renames(renames);
+    }
+
+    fn still_exists(&self, app: &App) -> bool {
+        self.listing.still_exists(app)
+    }
+
+    fn caption(&self, app: &App) -> String {
+        self.listing.caption(app).unwrap_or_else(|| {
+            self.listing
+                .crumbs(app)
+                .last()
+                .map(|crumb| crumb.to_uppercase())
+                .unwrap_or_default()
+        })
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

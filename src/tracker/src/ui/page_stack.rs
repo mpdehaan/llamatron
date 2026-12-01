@@ -69,15 +69,16 @@ impl PageStack {
     /// The name of each layer, the main screen first, as a walk of the program tells one place from another: a page's name
     /// in a stack, a dialog's own.
     pub fn stack_names(&self) -> Vec<String> {
-        let mut names = vec![self.main.stack_name().to_string()];
+        let mut names = vec![self.main.name().to_string()];
         for layer in &self.over {
-            let name = match layer {
-                Layer::Page(page) => page.stack_name(),
-                Layer::Dialog(dialog) => dialog.name(),
-            };
-            names.push(name.to_string());
+            names.push(layer.stack_name().to_string());
         }
         names
+    }
+
+    /// Whether the layer on top stands for a page not ported yet.
+    pub fn top_is_not_ported(&self) -> bool {
+        self.over.last().is_some_and(Layer::is_not_ported)
     }
 
     /// The place of the lowest page whose thing is no longer in the set, which an undo or redo can take away.
@@ -117,12 +118,11 @@ impl PageStack {
 
     /// The page under the dialogs on top, and its place in the stack.
     pub fn under_dialogs(&self) -> (usize, &dyn Page) {
-        match self.over.iter().rposition(|layer| !layer.is_dialog()) {
-            Some(above) => match &self.over[above] {
-                Layer::Page(page) => (above + 1, page.as_ref()),
-                Layer::Dialog(_) => (0, self.main.as_ref()),
-            },
-            None => (0, self.main.as_ref()),
+        for (above, layer) in self.over.iter().enumerate().rev() {
+            if let Some(page) = layer.page() {
+                return (above + 1, page);
+            }
         }
+        (0, self.main.as_ref())
     }
 }

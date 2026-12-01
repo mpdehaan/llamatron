@@ -41,7 +41,7 @@ use crate::pages::listening::stop_every_preview;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, fit_aligned, Align, Style};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{clock, Duration, Keyed, Page};
+use crate::ui::page::{clock, Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -1449,16 +1449,9 @@ impl Keyed for ArrangePage {
     }
 }
 
-impl Page for ArrangePage {
-    fn go_to_row(&mut self, _app: &App, row: &str) {
-        self.put_cursor_at(row);
-    }
-
-    fn stack_name(&self) -> &str {
-        "ArrangePage"
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+impl ArrangePage {
+    /// The lines between the header and the status line.
+    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         self.clamp(app);
         let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
         let held = self.layout(app);
@@ -1504,6 +1497,17 @@ impl Page for ArrangePage {
             height,
         };
         self.visualized(app, drawn, page)
+    }
+}
+
+impl Page for ArrangePage {
+    fn go_to_row(&mut self, _app: &App, row: &str) {
+        self.put_cursor_at(row);
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 
     fn launch_visualizer(&self, app: &App, mode: &str) {

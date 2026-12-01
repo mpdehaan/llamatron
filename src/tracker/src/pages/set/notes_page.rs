@@ -19,7 +19,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Keyed, Page};
+use crate::ui::page::{Drawn, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -319,19 +319,9 @@ impl Keyed for NotesPage {
     }
 }
 
-impl Page for NotesPage {
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::FILE.to_string(),
-            labels::Crumb::NOTES.to_string(),
-        ]
-    }
-
-    fn theme(&self) -> Option<Color> {
-        Some(themes::SET_FILE)
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+impl NotesPage {
+    /// The lines between the header and the status line.
+    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let room = height.max(1);
         if let Some(lines) = &self.draft {
             let buttons = self.button_lines();
@@ -387,6 +377,24 @@ impl Page for NotesPage {
         let top = self.top.get().min(lines.len().saturating_sub(room));
         self.top.set(top);
         lines.into_iter().skip(top).take(room).collect()
+    }
+}
+
+impl Page for NotesPage {
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        vec![
+            labels::Crumb::FILE.to_string(),
+            labels::Crumb::NOTES.to_string(),
+        ]
+    }
+
+    fn theme(&self) -> Option<Color> {
+        Some(themes::SET_FILE)
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 }
 
