@@ -28,6 +28,7 @@ use crate::pages::set::songs_page::SongsPage;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, Direction};
 use crate::ui::style::Style as RichStyle;
@@ -103,28 +104,103 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         .map(|(_, theme)| *theme)
 }
 
-/// What a key of the main screen does.
-type Action = fn(&mut App);
+/// Every key of the main screen and what it does, in the order the page offers them: the pages it opens, the file's
+/// actions, then the cursor's keys, ENTER doing what the chosen button's own key does.
+static KEYS: Offers<MainPage> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::FILE,
+            when: always,
+            act: |_, app, _, _| open_file(app),
+        },
+        Offer {
+            binding: &Keys::SONGS,
+            when: always,
+            act: |_, app, _, _| open_songs(app),
+        },
+        Offer {
+            binding: &Keys::WIZARD,
+            when: always,
+            act: |_, app, _, _| refuse_wizard(app),
+        },
+        Offer {
+            binding: &Keys::PATTERNS,
+            when: always,
+            act: |_, app, _, _| open_patterns(app),
+        },
+        Offer {
+            binding: &Keys::GENERATORS,
+            when: always,
+            act: |_, app, _, _| open_generators(app),
+        },
+        Offer {
+            binding: &Keys::SCALES,
+            when: always,
+            act: |_, app, _, _| open_scales(app),
+        },
+        Offer {
+            binding: &Keys::GROOVES,
+            when: always,
+            act: |_, app, _, _| open_grooves(app),
+        },
+        Offer {
+            binding: &Keys::INSTRUMENTS,
+            when: always,
+            act: |_, app, _, _| open_instruments(app),
+        },
+        Offer {
+            binding: &Keys::DRAWS,
+            when: always,
+            act: |_, app, _, _| open_draws(app),
+        },
+        Offer {
+            binding: &Keys::ARRANGE,
+            when: always,
+            act: |_, app, _, _| open_arrange(app),
+        },
+        Offer {
+            binding: &Keys::OPEN_SET_HERE,
+            when: always,
+            act: |_, app, _, _| App::open_set(app),
+        },
+        Offer {
+            binding: &Keys::EXPORT_HERE,
+            when: always,
+            act: |_, app, _, _| crate::playback::exporting::export(app),
+        },
+        Offer {
+            binding: &Keys::IMPORT_HERE,
+            when: always,
+            act: |_, app, _, _| open_import(app),
+        },
+        Offer {
+            binding: &Keys::QUIT,
+            when: always,
+            act: |_, app, _, _| crate::ui::everywhere::quit_program(app),
+        },
+        Offer {
+            binding: &PageKeys::SAVE,
+            when: offered_by_the_tracker,
+            act: |_, app, _, _| save(app),
+        },
+        Offer {
+            binding: &Keys::SELECT,
+            when: always,
+            act: |page, _, _, key| page.move_cursor(key),
+        },
+        Offer {
+            binding: &Keys::OPEN,
+            when: always,
+            act: MainPage::open_chosen,
+        },
+    ],
+};
 
-/// Every key of the main screen and what it does, in the order the page offers them: the pages it opens, then the
-/// file's actions. The keys the page offers and the keys it answers both come from this one list.
-static ACTIONS: &[(&Binding, Action)] = &[
-    (&Keys::FILE, open_file),
-    (&Keys::SONGS, open_songs),
-    (&Keys::WIZARD, refuse_wizard),
-    (&Keys::PATTERNS, open_patterns),
-    (&Keys::GENERATORS, open_generators),
-    (&Keys::SCALES, open_scales),
-    (&Keys::GROOVES, open_grooves),
-    (&Keys::INSTRUMENTS, open_instruments),
-    (&Keys::DRAWS, open_draws),
-    (&Keys::ARRANGE, open_arrange),
-    (&Keys::OPEN_SET_HERE, App::open_set),
-    (&Keys::EXPORT_HERE, crate::playback::exporting::export),
-    (&Keys::IMPORT_HERE, open_import),
-    (&Keys::QUIT, crate::ui::everywhere::quit_program),
-    (&PageKeys::SAVE, save),
-];
+/// Save, which the tracker offers on every page itself, is left off the main screen's own keys.
+fn offered_by_the_tracker(_page: &MainPage, _app: &App) -> bool {
+    false
+}
 
 fn open_file(app: &mut App) {
     app.show_page(Box::new(FieldPage::new(FilePage)));
@@ -178,14 +254,6 @@ fn open_import(app: &mut App) {
 /// Save the set where it was opened from, asking where for a set never saved.
 fn save(app: &mut App) {
     crate::ui::everywhere::save(app, None);
-}
-
-/// Do what a key of the main screen does, by its binding.
-fn act(app: &mut App, binding: &'static Binding) {
-    let action = ACTIONS.iter().find(|(listed, _)| same(listed, binding));
-    if let Some((_, action)) = action {
-        action(app);
-    }
 }
 
 fn same(first: &'static Binding, second: &'static Binding) -> bool {
@@ -255,11 +323,12 @@ impl MainPage {
         }
     }
 
-    fn cursor_keys(&self) -> Vec<KeyItem> {
-        vec![
-            KeyItem::of(&Keys::CLASS, &Keys::SELECT),
-            KeyItem::of(&Keys::CLASS, &Keys::OPEN),
-        ]
+    /// ENTER: what the chosen button's own key does.
+    fn open_chosen(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let chosen = KeyItem::of(&Keys::CLASS, self.chosen);
+        if let Some(act) = KEYS.act_of(&chosen) {
+            act(self, app, item, key);
+        }
     }
 
     fn row_and_column(&self) -> (usize, usize) {
@@ -364,24 +433,13 @@ impl Keyed for MainPage {
         &Keys::CLASS
     }
 
-    /// Every key of the action table but Save, which the tracker offers on every page itself, then the cursor's keys.
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys: Vec<KeyItem> = ACTIONS
-            .iter()
-            .filter(|(binding, _)| !same(binding, &PageKeys::SAVE))
-            .map(|(binding, _)| KeyItem::of(&Keys::CLASS, binding))
-            .collect();
-        keys.extend(self.cursor_keys());
-        keys
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::SELECT) {
-            self.move_cursor(key);
-        } else if item.is(&Keys::OPEN) {
-            act(app, self.chosen);
-        } else {
-            act(app, item.binding);
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
     }
 }
@@ -408,12 +466,21 @@ impl MainPage {
     }
 }
 
+/// The keys the main screen's footer shows.
+const FOOTER: [&Binding; 4] = [
+    &Keys::SELECT,
+    &Keys::OPEN,
+    &Keys::FOOTER_HELP,
+    &Keys::FOOTER_ABOUT,
+];
+
 impl Page for MainPage {
+    /// The footer: the cursor's keys, since the buttons show their own, then help and about.
     fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = self.cursor_keys();
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_HELP));
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_ABOUT));
-        keys
+        FOOTER
+            .iter()
+            .map(|binding| KeyItem::of(&Keys::CLASS, binding))
+            .collect()
     }
 
     /// The body's lines; the page reports nothing it drew, so the map is empty.
