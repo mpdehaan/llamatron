@@ -5,7 +5,6 @@
 //! Bksp takes it out of the list, and Move mode picks a row up, carries it with the arrows and puts it down, every
 //! carry of one move making one undo step.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
@@ -127,17 +126,17 @@ struct Carried {
 /// What a page with a list of names keeps of Move mode: the row carried, and the step the cursor takes with it after a carry.
 #[derive(Default)]
 pub struct Moving {
-    carried: Cell<Option<Carried>>,
-    follows: Cell<Option<Step>>,
+    carried: Option<Carried>,
+    follows: Option<Step>,
 }
 
 impl Moving {
     pub(crate) fn is_carrying(&self) -> bool {
-        self.carried.get().is_some()
+        self.carried.is_some()
     }
 
     /// The step the cursor takes with the row carried, once asked.
-    pub(crate) fn take_follows(&self) -> Option<Step> {
+    pub(crate) fn take_follows(&mut self) -> Option<Step> {
         self.follows.take()
     }
 }
@@ -168,14 +167,14 @@ pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_
     let Some(place) = listed_place(pressed.row) else {
         return;
     };
-    let Some(moving) = page.moving() else {
+    let Some(moving) = page.moving_mut() else {
         return;
     };
     let not_moved = false;
-    moving.carried.set(Some(Carried {
+    moving.carried = Some(Carried {
         place,
         moved: not_moved,
-    }));
+    });
     if let Some(row) = pressed.row {
         say_carried(app, row.value());
     }
@@ -187,10 +186,10 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>)
     let Some(list) = page.layout(app).list else {
         return;
     };
-    let Some(moving) = page.moving() else {
+    let Some(moving) = page.moving_mut() else {
         return;
     };
-    let Some(carried) = moving.carried.get() else {
+    let Some(carried) = moving.carried else {
         return;
     };
     let mut names = listed_names(app, &owner, list.setting);
@@ -206,14 +205,14 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>)
     names.swap(carried.place, to);
     write_names(app, &owner, list.setting, &names);
     let moved = true;
-    moving.carried.set(Some(Carried { place: to, moved }));
-    moving.follows.set(Some(step));
+    moving.carried = Some(Carried { place: to, moved });
+    moving.follows = Some(step);
     say_carried(app, &names[to]);
 }
 
 /// Put the carried name down where it is.
 pub fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &OwnKey<'_>) {
-    if let Some(moving) = page.moving() {
-        moving.carried.set(None);
+    if let Some(moving) = page.moving_mut() {
+        moving.carried = None;
     }
 }

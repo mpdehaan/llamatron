@@ -135,7 +135,7 @@ pub trait Form: Identity + 'static {
     }
 
     /// The step the cursor takes after the page's own key, with the row it carried, once asked.
-    fn cursor_follows(&self) -> Option<Step> {
+    fn cursor_follows(&mut self) -> Option<Step> {
         None
     }
 
