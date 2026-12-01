@@ -7,6 +7,7 @@ use super::{
     details_layout, App, ArrangePage, CellPlace, ClipSlotSetting, Data, DetailLine, DetailsLayout,
     SceneSetting, Target, ROOMS,
 };
+use crate::fields::owner::ClipRef;
 use crate::fields::presented::clip::grab_circle;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::field_page::FieldPage;
@@ -21,7 +22,11 @@ impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
     /// grabbing, on and on, from the track itself.
     pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
-        grab_circle(app, index, track, other).is_some()
+        let clip = ClipRef {
+            scene: index,
+            track: track.to_string(),
+        };
+        grab_circle(app, &clip, other).is_some()
     }
 
     pub(super) fn start_picking(&mut self, app: &App) {
@@ -65,15 +70,15 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::owner::Owner;
+        use crate::fields::owner::{Holder, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         let holder = match cell {
-            CellPlace::Track(name) => Owner::Track(name),
-            CellPlace::Scene(index) => Owner::Scene(index),
-            CellPlace::Clip(index, track) => Owner::Clip(index, track),
+            CellPlace::Track(name) => Holder::Track(TrackRef { name }),
+            CellPlace::Scene(index) => Holder::Scene(SceneRef { index }),
+            CellPlace::Clip(scene, track) => Holder::Clip(ClipRef { scene, track }),
         };
         // Arrange's details stay where they are: the cursor is not put on the generator added.
         let puts_cursor = false;

@@ -22,37 +22,37 @@ use crate::ui::stepping::Step;
 
 /// A list of names an owner keeps in one setting: its label, what adding to it asks, what opening one of its names
 /// does, by the name's place, and why its last name stays, where one must.
-pub struct NameList {
+pub struct NameList<O> {
     pub setting: &'static str,
     pub label: &'static str,
-    pub add: fn(&mut App, &Owner),
-    pub open: fn(&mut App, &Owner, usize),
+    pub add: fn(&mut App, &O),
+    pub open: fn(&mut App, &O, usize),
     pub last_stays: Option<&'static str>,
 }
 
 /// The names an owner lists in a setting, in the list's order.
-pub fn listed_names(app: &App, owner: &Owner, setting: &str) -> Vec<String> {
+pub fn listed_names<O: Owner>(app: &App, owner: &O, setting: &str) -> Vec<String> {
     let written = owner.written(app.document.song(), setting);
     let names = written.and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
 }
 
 /// Store the names an owner lists in a setting.
-pub fn write_names(app: &mut App, owner: &Owner, setting: &str, names: &[String]) {
+pub fn write_names<O: Owner>(app: &mut App, owner: &O, setting: &str, names: &[String]) {
     let list = Data::List(names.iter().map(|name| Data::text(name)).collect());
     owner.write(app, setting, Some(list));
 }
 
 /// One row's name taken out of its owner's list.
 #[derive(Clone)]
-struct Removed {
-    owner: Owner,
+struct Removed<O> {
+    owner: O,
     setting: &'static str,
     last_stays: Option<&'static str>,
     place: usize,
 }
 
-impl Removed {
+impl<O: Owner> Removed<O> {
     /// Take the name out of the list, which deletes nothing it names; the last name stays where the list says why.
     fn remove(&self, app: &mut App) {
         let mut names = listed_names(app, &self.owner, self.setting);
@@ -67,7 +67,7 @@ impl Removed {
 }
 
 /// One name's row: ENTER opens it, Bksp takes it out of the list; the first row carries the list's label.
-fn row(list: &NameList, owner: &Owner, place: usize, name: &str) -> Field {
+fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
     let mut field = Field::custom(label, name);
     field.list_place = Some(place);
@@ -89,7 +89,7 @@ fn row(list: &NameList, owner: &Owner, place: usize, name: &str) -> Field {
 }
 
 /// The + row, where ENTER adds to the list.
-fn add_row(list: &NameList, owner: &Owner) -> Field {
+fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
     let mut field = Field::custom("", marks::MSG_NEW_ROW);
     field.ends_a_list = true;
     field.enters = true;
@@ -101,7 +101,7 @@ fn add_row(list: &NameList, owner: &Owner) -> Field {
 }
 
 /// The list's rows: a row a name, then the + row.
-pub(crate) fn rows(list: &NameList, at: &At<'_>) -> Vec<Field> {
+pub(crate) fn rows<O: Owner>(list: &NameList<O>, at: &At<'_, O>) -> Vec<Field> {
     let names = listed_names(at.app, at.owner, list.setting);
     let mut rows = Vec::new();
     for (place, name) in names.iter().enumerate() {

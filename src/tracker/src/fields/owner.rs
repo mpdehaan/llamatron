@@ -2,99 +2,238 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An owner of settings in the current song: a track by its name, a scene by its place, or a clip by its scene's place
-//! and its track. Each reads and writes its settings the one way, whichever page asks, and knows the schema's
-//! description of each.
+//! and its track, each a type of its own. Each reads and writes its settings the one way, whichever page asks, knows
+//! the schema's description of each, and says how each is presented. A holder is any one of them, for what holds
+//! generators whichever it is.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{ClipSlot, Scene, Song};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
-use llamatron_model::schema::tables::settings::{Described, CLIP_SLOT, SCENE, TRACK};
+use llamatron_model::schema::tables::settings::{Described, Setting, CLIP_SLOT, SCENE, TRACK};
 
+use crate::fields::presentation::Presentation;
+use crate::fields::presented;
 use crate::ui::app::App;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Owner {
-    Track(String),
-    Scene(usize),
-    Clip(usize, String),
-}
+/// What owns settings a page shows: it reads and writes them in the current song, and says what the schema and its
+/// presentation say of each.
+pub trait Owner: Clone + 'static {
+    /// The schema's table of the owner's settings.
+    fn schema(&self) -> &'static [Setting];
 
-impl Owner {
+    /// How the owner's settings are presented, each one whose presentation is more than its schema says.
+    fn presented(&self) -> &'static [Presentation<Self>];
+
+    /// A setting as the owner writes it in a song, where it holds one.
+    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data>;
+
+    /// Write a setting of the owner in a song, or take it out of the file with None.
+    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>);
+
+    /// Whether the owner is still in a song, which an undo or a delete can take away.
+    fn exists(&self, song: &Song) -> bool;
+
     /// The schema's description of one of the owner's settings: its kind, its range, its choices and its default.
-    pub fn described(&self, setting: &str) -> Option<&'static Described> {
-        let table = match self {
-            Owner::Track(_) => TRACK,
-            Owner::Scene(_) => SCENE,
-            Owner::Clip(..) => CLIP_SLOT,
-        };
-        let found = table.iter().find(|each| each.name == setting)?;
+    fn described(&self, setting: &str) -> Option<&'static Described> {
+        let found = self.schema().iter().find(|each| each.name == setting)?;
         Some(&found.described)
     }
 
+    /// How one of the owner's settings is presented: its own entry, or the setting's name alone as its label.
+    fn presentation(&self, setting: &'static str) -> Presentation<Self> {
+        let entries = self.presented().iter();
+        let found = entries.copied().find(|each| each.setting == setting);
+        found.unwrap_or(Presentation::of(setting, setting))
+    }
+
+    /// Write a setting of the owner in the current song, or take it out of the file with None, as one edit of the set.
+    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
+        let song_name = app.document.get_current_song_name().to_string();
+        app.document.change_set(|setlist| {
+            if let Some(song) = setlist.get_song_mut(&song_name) {
+                self.write_in(song, setting, value);
+            }
+        });
+    }
+}
+
+/// A track of the current song, by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrackRef {
+    pub name: String,
+}
+
+/// A scene of the current song, by its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SceneRef {
+    pub index: usize,
+}
+
+/// A clip of the current song, by its scene's place and its track's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClipRef {
+    pub scene: usize,
+    pub track: String,
+}
+
+impl TrackRef {
+    pub fn named(name: &str) -> TrackRef {
+        TrackRef {
+            name: name.to_string(),
+        }
+    }
+}
+
+impl SceneRef {
+    /// The scene in a song, where it is still there.
+    pub fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
+        song.scenes().get(self.index)
+    }
+}
+
+impl ClipRef {
+    /// The clip's scene.
+    pub fn scene_ref(&self) -> SceneRef {
+        SceneRef { index: self.scene }
+    }
+
+    /// The clip's track.
+    pub fn track_ref(&self) -> TrackRef {
+        TrackRef::named(&self.track)
+    }
+
+    /// The clip in a song, where it is still there.
+    pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
+        self.scene_ref().scene_in(song)?.get_clip_slot(&self.track)
+    }
+}
+
+impl Owner for TrackRef {
+    fn schema(&self) -> &'static [Setting] {
+        TRACK
+    }
+
+    fn presented(&self) -> &'static [Presentation<TrackRef>] {
+        &[]
+    }
+
+    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
+        song.get_track(&self.name)?.get_written(setting)
+    }
+
+    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
+        song.set_track_written(&self.name, setting, value);
+    }
+
+    fn exists(&self, song: &Song) -> bool {
+        song.get_track(&self.name).is_some()
+    }
+}
+
+impl Owner for SceneRef {
+    fn schema(&self) -> &'static [Setting] {
+        SCENE
+    }
+
+    fn presented(&self) -> &'static [Presentation<SceneRef>] {
+        &[]
+    }
+
+    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
+        self.scene_in(song)?.get_written(setting)
+    }
+
+    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
+        song.set_scene_written(self.index, setting, value);
+    }
+
+    fn exists(&self, song: &Song) -> bool {
+        self.scene_in(song).is_some()
+    }
+}
+
+impl Owner for ClipRef {
+    fn schema(&self) -> &'static [Setting] {
+        CLIP_SLOT
+    }
+
+    fn presented(&self) -> &'static [Presentation<ClipRef>] {
+        presented::clip::SETTINGS
+    }
+
+    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
+        self.clip_in(song)?.get_written(setting)
+    }
+
+    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
+        song.set_clip_written(self.scene, &self.track, setting, value);
+    }
+
+    fn exists(&self, song: &Song) -> bool {
+        self.clip_in(song).is_some()
+    }
+}
+
+/// What holds generators: a track, a scene or a clip, whichever it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Holder {
+    Track(TrackRef),
+    Scene(SceneRef),
+    Clip(ClipRef),
+}
+
+impl Holder {
     /// A setting as the holder writes it in a song, where it holds one.
     pub fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
         match self {
-            Owner::Track(name) => song.get_track(name)?.get_written(setting),
-            Owner::Scene(index) => song.scenes().get(*index)?.get_written(setting),
-            Owner::Clip(index, track) => song
-                .scenes()
-                .get(*index)?
-                .get_clip_slot(track)?
-                .get_written(setting),
+            Holder::Track(track) => track.written(song, setting),
+            Holder::Scene(scene) => scene.written(song, setting),
+            Holder::Clip(clip) => clip.written(song, setting),
         }
     }
 
     /// Write a setting of the holder in the current song, or take it out of the file with None, as one edit of the set.
     pub fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let song_name = app.document.get_current_song_name().to_string();
-        app.document.change_set(|setlist| {
-            let Some(song) = setlist.get_song_mut(&song_name) else {
-                return;
-            };
-            match self {
-                Owner::Track(name) => song.set_track_written(name, setting, value),
-                Owner::Scene(index) => song.set_scene_written(*index, setting, value),
-                Owner::Clip(index, track) => song.set_clip_written(*index, track, setting, value),
-            }
-        });
+        match self {
+            Holder::Track(track) => track.write(app, setting, value),
+            Holder::Scene(scene) => scene.write(app, setting, value),
+            Holder::Clip(clip) => clip.write(app, setting, value),
+        }
     }
 
     /// Whether the holder is still in a song, which an undo or a delete can take away.
     pub fn exists(&self, song: &Song) -> bool {
         match self {
-            Owner::Track(name) => song.get_track(name).is_some(),
-            Owner::Scene(index) => song.scenes().get(*index).is_some(),
-            Owner::Clip(index, track) => song
-                .scenes()
-                .get(*index)
-                .is_some_and(|scene| scene.get_clip_slot(track).is_some()),
+            Holder::Track(track) => track.exists(song),
+            Holder::Scene(scene) => scene.exists(song),
+            Holder::Clip(clip) => clip.exists(song),
         }
     }
 
     /// The setting the holder lists its generators by.
     pub fn chains_setting(&self) -> &'static str {
         match self {
-            Owner::Track(_) => TrackSetting::CHAINS,
-            Owner::Scene(_) => SceneSetting::CHAINS,
-            Owner::Clip(..) => ClipSlotSetting::CHAINS,
+            Holder::Track(_) => TrackSetting::CHAINS,
+            Holder::Scene(_) => SceneSetting::CHAINS,
+            Holder::Clip(_) => ClipSlotSetting::CHAINS,
         }
     }
 
     /// The setting the holder lists the draws it resets in, where it resets any: a scene and a clip, never a track.
     pub fn reset_setting(&self) -> Option<&'static str> {
         match self {
-            Owner::Track(_) => None,
-            Owner::Scene(_) => Some(SceneSetting::RESET_DRAWS),
-            Owner::Clip(..) => Some(ClipSlotSetting::RESET_DRAWS),
+            Holder::Track(_) => None,
+            Holder::Scene(_) => Some(SceneSetting::RESET_DRAWS),
+            Holder::Clip(_) => Some(ClipSlotSetting::RESET_DRAWS),
         }
     }
 
     /// The setting the holder keeps its built-in generators in, where it has them: a track and a clip, never a scene.
     pub fn built_in_setting(&self) -> Option<&'static str> {
         match self {
-            Owner::Track(_) => Some(TrackSetting::BUILT_IN),
-            Owner::Scene(_) => None,
-            Owner::Clip(..) => Some(ClipSlotSetting::BUILT_IN),
+            Holder::Track(_) => Some(TrackSetting::BUILT_IN),
+            Holder::Scene(_) => None,
+            Holder::Clip(_) => Some(ClipSlotSetting::BUILT_IN),
         }
     }
 }
