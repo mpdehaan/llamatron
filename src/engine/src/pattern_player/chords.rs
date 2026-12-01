@@ -276,16 +276,23 @@ impl<'a> PatternPlayer<'a> {
         Ok(Sound::chord(under))
     }
 
-    /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums.
+    /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums. The scale's
+    /// size is worked out the first time a step of the clip asks and kept for the steps after, since the clip plays
+    /// in one scale throughout.
     pub(super) fn notes_per_octave(&self, drum: bool) -> Rendered<i64> {
         let Some(name) = self.scale_name.as_ref().filter(|_| !drum) else {
             return Ok(HALF_STEPS_PER_OCTAVE);
         };
+        if let Some(size) = self.scale_size.get() {
+            return Ok(size);
+        }
         let scale = self
             .named_scale(name)?
             .scale_at(MIN_OCTAVE)
             .map_err(|problem| RenderError::Refused(problem.0))?;
-        Ok(scale.get_type().get_shape().len() as i64)
+        let size = scale.get_type().get_shape().len() as i64;
+        self.scale_size.set(Some(size));
+        Ok(size)
     }
 
     /// A scale of the set rooted at an octave: worked out the first time a step of the clip asks for it and kept for
