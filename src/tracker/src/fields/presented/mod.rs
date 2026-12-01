@@ -5,4 +5,5 @@
 
 pub mod clip;
 pub mod scene;
+pub mod song;
 pub mod track;

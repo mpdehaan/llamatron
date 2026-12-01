@@ -9,7 +9,9 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
-use llamatron_model::schema::tables::settings::{Described, Setting, CLIP_SLOT, SCENE, TRACK};
+use llamatron_model::schema::tables::settings::{
+    Described, Setting, CLIP_SLOT, SCENE, SONG, TRACK,
+};
 
 use crate::fields::presentation::Presentation;
 use crate::fields::presented;
@@ -56,6 +58,10 @@ pub trait Owner: Clone + 'static {
         });
     }
 }
+
+/// The current song itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CurrentSong;
 
 /// A track of the current song, by its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -110,6 +116,28 @@ impl ClipRef {
     /// The clip in a song, where it is still there.
     pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
         self.scene_ref().scene_in(song)?.get_clip_slot(&self.track)
+    }
+}
+
+impl Owner for CurrentSong {
+    fn schema(&self) -> &'static [Setting] {
+        SONG
+    }
+
+    fn presented(&self) -> &'static [Presentation<CurrentSong>] {
+        presented::song::SETTINGS
+    }
+
+    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
+        song.get_written(setting)
+    }
+
+    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
+        song.set_written(setting, value);
+    }
+
+    fn exists(&self, _song: &Song) -> bool {
+        true
     }
 }
 
