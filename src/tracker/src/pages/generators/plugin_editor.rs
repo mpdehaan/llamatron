@@ -1338,7 +1338,7 @@ impl Form for PluginEditor {
             section: self.section(),
             name: self.name.clone(),
         };
-        let end = view.and_then(|view| octave_end(self.kind, &views, view));
+        let end = view.and_then(|view| octave_end(self.kind, view));
         if end.is_some_and(|end| edit_octave(app, &home, &end, &edit)) {
             return;
         }

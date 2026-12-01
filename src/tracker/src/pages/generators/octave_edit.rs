@@ -13,25 +13,20 @@ use crate::forms::nodes::Edit;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::octave_limits;
 use crate::settings::shown_octave;
-use crate::tables::generator_views::SettingView;
+use crate::tables::generator_views::{view_of, SettingView};
 use crate::ui::app::App;
 
-/// An end of a range of octaves on a generator's page: the generator's kind and the views of its page, which hold the
-/// other end, and the end's setting, label and default.
-pub struct OctaveEnd<'a> {
+/// An end of a range of octaves on a generator's page: the generator's kind, whose view holds the other end, and the
+/// end's setting, label and default.
+pub struct OctaveEnd {
     pub kind: &'static str,
-    pub views: &'a [(usize, &'static SettingView)],
     pub setting: &'static str,
     pub label: &'static str,
     pub default: i64,
 }
 
 /// The end of a range of octaves a view of a generator's page shows, where it shows one.
-pub fn octave_end<'a>(
-    kind: &'static str,
-    views: &'a [(usize, &'static SettingView)],
-    view: &SettingView,
-) -> Option<OctaveEnd<'a>> {
+pub fn octave_end(kind: &'static str, view: &SettingView) -> Option<OctaveEnd> {
     let SettingView::Octave {
         setting,
         label,
@@ -42,7 +37,6 @@ pub fn octave_end<'a>(
     };
     Some(OctaveEnd {
         kind,
-        views,
         setting,
         label,
         default,
@@ -51,7 +45,7 @@ pub fn octave_end<'a>(
 
 /// Do what an edit does to an end of a range of octaves, saying whether it was one an octave answers: ENTER, a number
 /// typed or a step.
-pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd<'_>, edit: &Edit) -> bool {
+pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd, edit: &Edit) -> bool {
     let (lowest, highest) = octave_range(app, home, end);
     let moved = match edit {
         Edit::Enter => {
@@ -83,7 +77,7 @@ fn octave_of(app: &App, home: &GeneratorHome, setting: &str, default: i64) -> i6
 }
 
 /// The lowest and highest an end of a range of octaves may be: its description's, and never past the range's other end.
-fn octave_range(app: &App, home: &GeneratorHome, end: &OctaveEnd<'_>) -> (i64, i64) {
+fn octave_range(app: &App, home: &GeneratorHome, end: &OctaveEnd) -> (i64, i64) {
     let (lowest, highest) = octave_limits(end.kind, end.setting);
     match end.setting {
         TrackSetting::LOWEST_OCTAVE => (
@@ -99,8 +93,8 @@ fn octave_range(app: &App, home: &GeneratorHome, end: &OctaveEnd<'_>) -> (i64, i
 }
 
 /// The range's other end, by its setting, where the generator's page shows one.
-fn other_end(app: &App, home: &GeneratorHome, end: &OctaveEnd<'_>, other: &str) -> Option<i64> {
-    for (_, view) in end.views {
+fn other_end(app: &App, home: &GeneratorHome, end: &OctaveEnd, other: &str) -> Option<i64> {
+    for view in view_of(end.kind)?.every_setting() {
         if let SettingView::Octave {
             setting, default, ..
         } = view

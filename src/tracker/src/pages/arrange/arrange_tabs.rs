@@ -481,7 +481,7 @@ pub fn edit_built_in(
         kind,
         opener_crumbs: field.opener_crumbs,
     };
-    if let Some(end) = octave_end(kind, &views, view) {
+    if let Some(end) = octave_end(kind, view) {
         return edit_octave(app, &home, &end, edit);
     }
     *edit == Edit::Enter && open_row_editor(app, view, kind, home)
