@@ -24,6 +24,7 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, GeneratorKind, SceneSetting, SongSetting, TrackSetting,
 };
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::{file_format, fill, generator_names, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
@@ -111,6 +112,8 @@ fn circle_shown(waiting: &[String], first: &str) -> String {
 pub struct SongRealizer<'a> {
     setlist: &'a Setlist,
     song: &'a Song,
+    // The song's time signature, read once: a render's set does not change under it.
+    time_signature: TimeSignature,
     seed: Option<i64>,
     scenes: Vec<WrittenScene<'a>>,
     // Each finished clip, played once, since another clip can ask for it (one that follows its chords, or one that carries
@@ -178,9 +181,11 @@ const SEED_TRACK_FACTOR: i128 = 31;
 
 impl<'a> SongRealizer<'a> {
     pub fn new(setlist: &'a Setlist, song: &'a Song, seed: Option<i64>) -> SongRealizer<'a> {
+        let time_signature = song.get_time_signature();
         SongRealizer {
             setlist,
             song,
+            time_signature,
             seed,
             scenes: WrittenScene::write_out(song),
             kept: ClipMemory::default(),
@@ -189,7 +194,7 @@ impl<'a> SongRealizer<'a> {
             grabbing: RefCell::new(Vec::new()),
             drift: Rc::new(RefCell::new(DriftPlay::new(
                 seed,
-                song.get_time_signature().bar_length(),
+                time_signature.bar_length(),
                 drift_settings(setlist),
             ))),
             draws: Rc::new(song_draws(song)),
@@ -239,6 +244,11 @@ impl<'a> SongRealizer<'a> {
 
     pub fn song(&self) -> &'a Song {
         self.song
+    }
+
+    /// The song's time signature.
+    pub fn time_signature(&self) -> TimeSignature {
+        self.time_signature
     }
 
     pub fn seed(&self) -> Option<i64> {
@@ -321,7 +331,7 @@ impl<'a> SongRealizer<'a> {
             columns,
             rows,
             tempo,
-            time_signature: self.song.get_time_signature(),
+            time_signature: self.time_signature,
         })
     }
 
@@ -491,7 +501,7 @@ impl<'a> SongRealizer<'a> {
             fade: strum.fade,
             loose_timing: strum.loose_timing,
             upstroke_count: strum.upstroke_count,
-            beat: self.song.get_time_signature().beat_length(),
+            beat: self.time_signature.beat_length(),
             seed: self.strum_seed(scene, track),
             offset: self.run_offset(scene, restart)?,
             chords_before,
@@ -527,7 +537,7 @@ impl<'a> SongRealizer<'a> {
     /// None where there is none.
     fn nudge_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<NudgePlan>> {
         let mut rows = Vec::new();
-        let bar = self.song.get_time_signature().bar_length();
+        let bar = self.time_signature.bar_length();
         for step in self.chains_of(scene, track)?.iter() {
             if step.kind != GeneratorKind::Timing {
                 continue;
@@ -596,7 +606,9 @@ impl<'a> SongRealizer<'a> {
             place: self.track_place(track),
             timeline: self.draw_timeline(scene)?,
         };
-        let clip = Rc::new(ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?);
+        let clip = Rc::new(
+            ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?,
+        );
         self.kept.keep_clip(scene.number, track, Rc::clone(&clip));
         Ok(Some(clip))
     }

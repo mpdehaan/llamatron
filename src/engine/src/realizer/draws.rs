@@ -20,7 +20,7 @@ use crate::clip::Clip;
 use crate::clip_player::{draws_named, ClipSlotPlayer};
 use crate::error::{refused, Rendered};
 use crate::memory::{Counted, Guess};
-use crate::realizer::{SongRealizer, WrittenScene};
+use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::units::DRAW_COUNT;
 
@@ -267,7 +267,8 @@ impl<'a> SongRealizer<'a> {
             place: self.track_place(track),
             changes: RefCell::new(Vec::new()),
         };
-        let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
+        let clip =
+            ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
         let counted = (clip, registers.get_changes());
         self.drawing
             .keep_counted(scene.number, track, counted.clone());
@@ -304,7 +305,8 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
         };
-        let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
+        let clip =
+            ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
         Ok((clip, registers.get_changes()))
     }
 
