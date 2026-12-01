@@ -235,10 +235,10 @@ fn playing_column() -> Column {
 
 /// The Velocity tab, a ramp the clip does not set shown as its scene's.
 fn velocity_tab(app: &App, clip: &ClipRef) -> tab_box::Tab {
-    let song = app.document.song();
+    let document = &app.document;
     let scene = clip.scene_ref();
-    let own = |name: &str| clip.written(song, name).and_then(Data::as_i64);
-    let above = |name: &str| scene.written(song, name).and_then(Data::as_i64);
+    let own = |name: &str| clip.written(document, name).and_then(Data::as_i64);
+    let above = |name: &str| scene.written(document, name).and_then(Data::as_i64);
     arrange_tabs::velocity_tab(&own, &above)
 }
 
@@ -256,10 +256,10 @@ impl ClipPage {
             opener_crumbs: self.crumbs(app),
         };
         let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
-        let song = app.document.song();
-        let own = self.owner().written(song, ClipSlotSetting::BUILT_IN);
+        let document = &app.document;
+        let own = self.owner().written(document, ClipSlotSetting::BUILT_IN);
         let track = self.owner().track_ref();
-        let tracks = track.written(song, TrackSetting::BUILT_IN);
+        let tracks = track.written(document, TrackSetting::BUILT_IN);
         if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
@@ -343,7 +343,7 @@ impl Identity for ClipPage {
 
     /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
     fn still_exists(&self, app: &App) -> bool {
-        self.owner().exists(app.document.song())
+        self.owner().exists(&app.document)
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

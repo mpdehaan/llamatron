@@ -233,7 +233,7 @@ fn store_morph(app: &mut App, clip: &ClipRef, pattern: Option<Data>) {
 
 /// The track a clip grabs from, where it grabs.
 fn grabbed_track<'a>(app: &'a App, clip: &ClipRef) -> Option<&'a str> {
-    let written = clip.written(app.document.song(), ClipSlotSetting::GRAB_TRACK);
+    let written = clip.written(&app.document, ClipSlotSetting::GRAB_TRACK);
     written?.as_str()
 }
 

@@ -3,8 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `file_page`.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::file_format::VISUALIZER_NAMES;
+use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+
 use super::*;
 use crate::preferences::TrackInstrumentDefault;
+use crate::settings::{hidden_visualizers, mode_name};
 
 fn new_set() -> App {
     let (melodic, drum) = (false, true);

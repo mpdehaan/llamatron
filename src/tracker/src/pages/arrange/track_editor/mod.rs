@@ -269,7 +269,7 @@ fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
 /// A setting of a track by its name, as written, a null as none.
 fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
     TrackRef::named(track)
-        .written(app.document.song(), setting)
+        .written(&app.document, setting)
         .filter(|value| !value.is_null())
         .cloned()
 }

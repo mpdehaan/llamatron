@@ -126,7 +126,7 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
 
 /// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
 fn scene_groove_asked(app: &App, scene: &SceneRef) -> Question {
-    let current = scene.written(app.document.song(), SceneSetting::GROOVE);
+    let current = scene.written(&app.document, SceneSetting::GROOVE);
     groove_asked(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
@@ -227,7 +227,7 @@ fn change_tempo(app: &mut App, scene: &SceneRef, change: &Change) {
 
 /// The scene's Tempo: a percent of the song's, shown with the tempo it plays at, or the song's own.
 fn tempo_field(app: &App, scene: &SceneRef) -> Field {
-    let written = scene.written(app.document.song(), SceneSetting::TEMPO);
+    let written = scene.written(&app.document, SceneSetting::TEMPO);
     let percent = rational(written);
     let scene = *scene;
     let made = NumberField {
