@@ -33,13 +33,11 @@ Held to the standard of a widget library such as a desktop toolkit's: a page is 
 declared once with what happens on each of its events. Built in this order.
 
 - OTH-29.4 A widget owns its model, its movement and its drawing together, the tab box first: it answers its own
-  arrows, PgUp and PgDn; one table column type, one spot type.
+  arrows, PgUp and PgDn, taking the settings page's moves inside the box and the list page's row of tabs; one table
+  column type, one spot type.
 - OTH-29.6 The widget that draws the cursor marks the kind of place it is on in the map with the cursor's area, in
   place of the page marking it after drawing: the list's rows, the settings page's fields and buttons, and Arrange's
   grid.
-- OTH-29.7 The pattern editor's rows view pairs each kind of row's keys with their edits in a table of offers, as the
-  list pages, the one-row editors and the dialogs do; the settings page's moves and the list page's row of tabs go to
-  the tab box and the tab bar.
 
 ## SYN-3 Presets on the Instrument page
 
