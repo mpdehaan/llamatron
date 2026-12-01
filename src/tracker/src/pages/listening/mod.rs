@@ -18,7 +18,7 @@ use llamatron_names::words;
 use llamatron_strings::{errors, labels, legends, messages, named};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
-use crate::forms::nodes::{ButtonFace, Field};
+use crate::fields::field::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
 use crate::ui::app::App;

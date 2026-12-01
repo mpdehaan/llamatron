@@ -15,13 +15,14 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
-use crate::history::Renames;
-use crate::keybindings::{ClipPage as Keys, KeyClass};
-use crate::kit::name_list::{
+use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
     write_names,
 };
-use crate::kit::{Button, Column, Field, Layout, Moving, NameList, Owner, SettingsPage, Tab};
+use crate::fields::presented::clip::{clip_of, patterns_of_the_clips_kind};
+use crate::fields::{Button, Column, Field, Layout, Moving, NameList, Owner, SettingsPage, Tab};
+use crate::history::Renames;
+use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, built_in_on, tab_label_of};
@@ -29,7 +30,6 @@ use crate::pages::field_page::OwnOffer;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
-use crate::presented::clip::{clip_of, patterns_of_the_clips_kind};
 use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;

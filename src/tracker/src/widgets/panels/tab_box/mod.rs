@@ -14,7 +14,7 @@ use llamatron_strings::{marks, named};
 pub use self::drawing::{box_rows, drawn_tab_box, inner_width, spots_of, BoxView, BoxWindow};
 pub(crate) use self::drawing::{INSET, TAB_ROW_LINES};
 pub use self::layout::{BoxMove, TabLayout, TabPosition};
-use crate::forms::nodes::Field;
+use crate::fields::field::Field;
 
 /// Where the cursor stands in a tab box: on its row of tabs, or on a field of the chosen tab, by its place among the
 /// tab's fields in the cursor's order.

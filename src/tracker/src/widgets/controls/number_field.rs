@@ -4,7 +4,7 @@
 //! A number field: a whole number between two ends, either of which may be open, which `[` and `]` step by a stride
 //! that may grow with the number, and ENTER asks to be typed.
 
-use crate::forms::nodes::Edit;
+use crate::fields::field::Edit;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;

@@ -15,8 +15,8 @@ use llamatron_strings::{labels, legends, messages, named};
 
 use crate::dialogs::grouped_grid;
 use crate::dialogs::rename::ask_rename;
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{Edit, Field, GridCell, Steps};
+use crate::fields::field::{Edit, Field, GridCell, Steps};
+use crate::fields::handlers::Change;
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;

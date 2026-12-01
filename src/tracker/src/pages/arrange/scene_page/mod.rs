@@ -22,10 +22,10 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::handlers::Change;
+use crate::fields::owner::Owner;
 use crate::keybindings::{KeyClass, ScenePage as Keys};
-use crate::kit::owner::Owner;
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled, percent_shown, AS_WRITTEN};
 use crate::pages::field_page::{Form, Node};

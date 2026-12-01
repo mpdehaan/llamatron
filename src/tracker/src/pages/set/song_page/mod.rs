@@ -19,8 +19,8 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField, Steps};
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
+use crate::fields::handlers::Change;
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::grooves_page::groove_names;

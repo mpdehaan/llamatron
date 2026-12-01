@@ -4,9 +4,9 @@
 //! What a settings page says it shows: its name, a list of names, its tabs of columns of fields, and its buttons. A
 //! field is a setting of the page's owner, and says nothing else.
 
-use crate::forms::nodes;
-use crate::kit::name_list::NameList;
-use crate::kit::owner::Owner;
+use crate::fields::field;
+use crate::fields::name_list::NameList;
+use crate::fields::owner::Owner;
 use crate::ui::app::App;
 use crate::widgets::panels::tab_box;
 
@@ -39,7 +39,7 @@ pub enum Tab {
 
 /// A button under the settings: how it looks, and what pressing it does.
 pub struct Button {
-    pub face: nodes::Field,
+    pub face: field::Field,
     pub press: fn(&mut App, &Owner),
 }
 

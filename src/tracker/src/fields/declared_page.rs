@@ -6,10 +6,10 @@
 
 use llamatron_model::file::data::Data;
 
-use crate::kit::built::{self, At, NameAsked};
-use crate::kit::layout::Layout;
-use crate::kit::name_list::Moving;
-use crate::kit::owner::Owner;
+use crate::fields::built::{self, At, NameAsked};
+use crate::fields::layout::Layout;
+use crate::fields::name_list::Moving;
+use crate::fields::owner::Owner;
 use crate::pages::field_page::{Form, Node, OwnOffer};
 use crate::ui::app::App;
 use crate::ui::page::Identity;

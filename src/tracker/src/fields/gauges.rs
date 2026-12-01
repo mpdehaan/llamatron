@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
-use crate::forms::nodes::{Field, NumberField};
+use crate::fields::field::{Field, NumberField};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
 };

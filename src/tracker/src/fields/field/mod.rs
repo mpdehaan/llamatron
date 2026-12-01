@@ -12,7 +12,7 @@ use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
 use crate::dialogs::MessageDialog;
-use crate::forms::handlers::{Change, Handlers};
+use crate::fields::handlers::{Change, Handlers};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;

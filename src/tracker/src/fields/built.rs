@@ -15,15 +15,15 @@ use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_strings::{labels, legends, marks};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::forms::handlers::{Change, OnChange, OnEvent};
-use crate::forms::nodes::{self, ChoiceField, Edit, NumberField, Steps};
-use crate::kit::layout::{Button, Column, Field, Layout, Tab};
-use crate::kit::name_list;
-use crate::kit::owner::Owner;
-use crate::kit::pickers::{lined_up, name_or_above_asked, FROM_ABOVE};
-use crate::kit::presentation::{GivenBack, Presentation};
+use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
+use crate::fields::handlers::{Change, OnChange, OnEvent};
+use crate::fields::layout::{Button, Column, Field, Layout, Tab};
+use crate::fields::name_list;
+use crate::fields::owner::Owner;
+use crate::fields::pickers::{lined_up, name_or_above_asked, FROM_ABOVE};
+use crate::fields::presentation::{GivenBack, Presentation};
+use crate::fields::presented;
 use crate::pages::field_page::Node;
-use crate::presented;
 use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
 use crate::ui::text::cell_width;
@@ -172,7 +172,7 @@ impl<'a> Bound<'a> {
     }
 
     /// The field with Bksp giving the setting back, where its presentation says what Bksp gives back.
-    fn gives_back(&self, field: &mut nodes::Field) {
+    fn gives_back(&self, field: &mut field::Field) {
         let Some(given) = self.presentation().given_back else {
             return;
         };
@@ -182,28 +182,28 @@ impl<'a> Bound<'a> {
     }
 
     /// The field with ENTER opening a picker.
-    fn asks(field: &mut nodes::Field, asked: Edit) {
+    fn asks(field: &mut field::Field, asked: Edit) {
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
         field.handlers.asks = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
-    fn toggle_field(&self) -> nodes::Field {
+    fn toggle_field(&self) -> field::Field {
         let on_unless_written = self.stored.left_out == Some(Data::Bool(true));
         let on = self
             .written
             .as_ref()
             .map_or(on_unless_written, Data::is_truthy);
-        let mut field = nodes::Field::toggle(self.presentation().label, on);
+        let mut field = field::Field::toggle(self.presentation().label, on);
         let switched = self.stored.kept(Data::Bool(!on));
         field.handlers.press = Some(self.stored.on_event(switched));
         field
     }
 
-    fn number_field(&self, lowest: Option<i64>, highest: Option<i64>) -> nodes::Field {
+    fn number_field(&self, lowest: Option<i64>, highest: Option<i64>) -> field::Field {
         let default = self.stored.left_out.as_ref().and_then(Data::as_i64);
         let own = self.written.as_ref().and_then(Data::as_i64);
-        let mut field = nodes::Field::number(NumberField {
+        let mut field = field::Field::number(NumberField {
             label: self.presentation().label,
             number: own.or(default),
             lowest,
@@ -216,7 +216,7 @@ impl<'a> Bound<'a> {
     }
 
     /// One of the schema's choices, stepped and picked among them alone.
-    fn choice_field(&self, choices: Vec<String>) -> nodes::Field {
+    fn choice_field(&self, choices: Vec<String>) -> field::Field {
         let presentation = self.presentation();
         let own = self.written_text().filter(|text| !text.is_empty());
         let shown = match &own {
@@ -231,7 +231,7 @@ impl<'a> Bound<'a> {
             .iter()
             .map(|choice| presentation.names.shown(choice))
             .collect();
-        let made = nodes::Field::choice(ChoiceField {
+        let made = field::Field::choice(ChoiceField {
             label: presentation.label,
             choices,
             current: &current,
@@ -250,14 +250,14 @@ impl<'a> Bound<'a> {
 
     /// One of the schema's choices or the value from above, which the picker's first row and Bksp give back: `[` and
     /// `]` step through the picker's rows.
-    fn picked_field(&self, choices: &[String], given: GivenBack) -> nodes::Field {
+    fn picked_field(&self, choices: &[String], given: GivenBack) -> field::Field {
         let presentation = self.presentation();
         let shown = match self.written_text() {
             Some(own) => presentation.names.shown(&own),
             None => self.absent_shown(),
         };
         let asked = self.choices_asked(choices, given);
-        let mut field = nodes::Field::custom(presentation.label, &shown);
+        let mut field = field::Field::custom(presentation.label, &shown);
         field.adjusts = true;
         if let Some(mut steps) = Steps::of_picker(asked.clone()) {
             steps.ends = presentation.ends;
@@ -289,11 +289,11 @@ impl<'a> Bound<'a> {
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
     /// nothing is offered and the presentation says why, ENTER says so in a dialog.
-    fn named_field(&self, offered: fn(&App, &Owner) -> Vec<String>) -> nodes::Field {
+    fn named_field(&self, offered: fn(&App, &Owner) -> Vec<String>) -> field::Field {
         let presentation = self.presentation();
         let own = self.written_text();
         let shown = own.clone().unwrap_or_else(|| self.absent_shown());
-        let mut field = nodes::Field::custom(presentation.label, &shown);
+        let mut field = field::Field::custom(presentation.label, &shown);
         let names = sorted_names(&offered(self.at.app, self.at.owner));
         match presentation.nothing_offered {
             Some(explained) if names.is_empty() => {
@@ -321,14 +321,14 @@ impl<'a> Bound<'a> {
         }
     }
 
-    fn name_field(&self) -> nodes::Field {
-        let mut field = nodes::Field::name(&self.name_shown());
+    fn name_field(&self) -> field::Field {
+        let mut field = field::Field::name(&self.name_shown());
         self.gives_back(&mut field);
         field
     }
 
     /// The field of the setting's kind.
-    fn field(&self) -> nodes::Field {
+    fn field(&self) -> field::Field {
         let presentation = self.presentation();
         if let Some(offered) = presentation.offered {
             return self.named_field(offered);
@@ -349,7 +349,7 @@ impl<'a> Bound<'a> {
                 check: Check::ChecksCheckName,
                 ..
             }) => self.name_field(),
-            _ => nodes::Field::custom(presentation.label, &self.absent_shown()),
+            _ => field::Field::custom(presentation.label, &self.absent_shown()),
         }
     }
 }
@@ -411,14 +411,14 @@ fn built_tab(tab: Tab, at: &At<'_>) -> tab_box::Tab {
     }
 }
 
-fn built_button(button: Button, at: &At<'_>) -> nodes::Field {
+fn built_button(button: Button, at: &At<'_>) -> field::Field {
     let Button { mut face, press } = button;
     let owner = at.owner.clone();
     face.handlers.press = Some(Rc::new(move |app| press(app, &owner)));
     face
 }
 
-fn node(field: nodes::Field) -> Node {
+fn node(field: field::Field) -> Node {
     Node::Field(Box::new(field))
 }
 

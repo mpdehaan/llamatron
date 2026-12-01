@@ -5,8 +5,8 @@
 
 pub mod clip;
 
-use crate::kit::owner::Owner;
-use crate::kit::presentation::Presentation;
+use crate::fields::owner::Owner;
+use crate::fields::presentation::Presentation;
 
 /// How one of an owner's settings is shown; a setting no table holds is shown by its name in the file.
 pub fn of(owner: &Owner, setting: &'static str) -> Presentation {

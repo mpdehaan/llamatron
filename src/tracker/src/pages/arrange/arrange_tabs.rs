@@ -16,9 +16,9 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::forms::nodes::{Edit, Field, NumberField};
-use crate::kit::owner::Owner;
-pub use crate::kit::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
+use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::owner::Owner;
+pub use crate::fields::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;

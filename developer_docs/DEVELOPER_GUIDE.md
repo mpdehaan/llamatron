@@ -102,7 +102,7 @@ page is a small example to read first
    implements `Form`: its name, its key class, its crumbs, its theme and its
    form.
 2. Its fields, which `form` returns as nodes in order. Each field is made by
-   one of `Field`'s constructors in `src/tracker/src/forms/nodes/mod.rs`, by the
+   one of `Field`'s constructors in `src/tracker/src/fields/field/mod.rs`, by the
    kind of value it holds: `Field::number` for a number in a range,
    `Field::choice` for one of a list, `Field::toggle` for on and off,
    `Field::text` for typed text, `Field::name` for the thing's name,

@@ -13,7 +13,7 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::{marks, messages, named, synths};
 
 use super::{sound_families, Write};
-use crate::forms::nodes::Edit;
+use crate::fields::field::Edit;
 use crate::pages::arrange::arrange_tabs::name_or_above_asked;
 use crate::playback::instrument_sound::Sound;
 
