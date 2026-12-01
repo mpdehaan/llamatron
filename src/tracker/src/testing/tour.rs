@@ -24,9 +24,10 @@ pub struct Stop {
     pub screen: Vec<Vec<(String, String)>>,
 }
 
-/// The screen as Textual composes a page's lines: each piece over the screen's own style, the room after a line's text in
-/// the background alone.
-pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(String, String)>> {
+/// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
+/// style, the room after a line's text in the background alone.
+pub fn composed(tracker: &Tracker) -> Vec<Vec<(String, String)>> {
+    let Size { width, height } = tracker.app.screen;
     composed_from(tracker.screen(), width, height)
 }
 
@@ -116,7 +117,7 @@ pub fn tour(
         if stop.stack.len() > tracker.depth() {
             tracker.follow(&stop.stack);
         }
-        let screen = composed(tracker, width, height);
+        let screen = composed(tracker);
         if std::env::var(environment::TOUR_STOP)
             .ok()
             .and_then(|stop| stop.parse::<usize>().ok())

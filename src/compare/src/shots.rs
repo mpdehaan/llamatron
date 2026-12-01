@@ -130,7 +130,7 @@ fn is_tabs_field(place: &str, field: &str) -> bool {
 /// Press a key as a person does, and draw the screen it leaves at the shots' size.
 fn press_and_draw(tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str) {
     tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
-    llamatron_tracker::testing::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
+    llamatron_tracker::testing::tour::composed(tracker);
 }
 
 /// A step of the keys that reach a shot's screen from the main screen.
@@ -694,10 +694,11 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         };
         let mut tracker = llamatron_tracker::ui::app::Tracker::new(document);
         tracker.app.fluidsynth_installed = true;
-        llamatron_tracker::testing::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+        tracker.resize(SHOT_COLUMNS, SHOT_ROWS);
+        llamatron_tracker::testing::tour::composed(&tracker);
         for key in &shot.keys {
             tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
-            llamatron_tracker::testing::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+            llamatron_tracker::testing::tour::composed(&tracker);
         }
         let reached = match shot.reach {
             Some(Reach::Tab(first_field)) => turn_to_tab(&mut tracker, first_field),
@@ -709,11 +710,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         }
-        let screen = home_hidden(llamatron_tracker::testing::tour::composed(
-            &tracker,
-            SHOT_COLUMNS,
-            SHOT_ROWS,
-        ));
+        let screen = home_hidden(llamatron_tracker::testing::tour::composed(&tracker));
         let unique_id = format!("terminal-{}", shot.name);
         let svg = llamatron_tracker::ui::svg::screen_svg(
             &screen,
