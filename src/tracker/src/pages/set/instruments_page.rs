@@ -21,7 +21,7 @@ use crate::playback::instrument_sound::Sound;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
@@ -92,7 +92,7 @@ fn channel_shown(instrument: &Instrument) -> String {
 
 pub struct InstrumentsPage;
 
-impl Identity for InstrumentsPage {
+impl Named for InstrumentsPage {
     fn name(&self) -> &'static str {
         "InstrumentsPage"
     }
@@ -100,7 +100,9 @@ impl Identity for InstrumentsPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for InstrumentsPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::INSTRUMENTS.to_string()]
     }

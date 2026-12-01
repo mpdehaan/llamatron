@@ -12,7 +12,7 @@ use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::GridChoices;
@@ -115,7 +115,7 @@ impl GridChoiceDialog {
     }
 }
 
-impl Keyed for GridChoiceDialog {
+impl Named for GridChoiceDialog {
     fn name(&self) -> &'static str {
         "GridChoiceDialog"
     }
@@ -123,7 +123,9 @@ impl Keyed for GridChoiceDialog {
     fn class(&self) -> &'static KeyClass {
         &GridKeys::CLASS
     }
+}
 
+impl Keyed for GridChoiceDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&GridKeys::CLASS, &GridKeys::CANCEL)];
         keys.extend(self.grid.keys());

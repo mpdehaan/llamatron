@@ -17,7 +17,7 @@ use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn
 use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
-use crate::ui::page::Page;
+use crate::ui::page::Identity;
 use crate::widgets::panels::dialog::Asks;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.

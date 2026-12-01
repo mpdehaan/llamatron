@@ -7,7 +7,7 @@
 use crate::keybindings::{KeyClass, Page as PageKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Keyed, Page};
+use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::text::Text;
 
 pub struct NotPorted {
@@ -18,7 +18,7 @@ pub struct NotPorted {
 /// The name the screen tour records for a page not ported yet.
 pub const NOT_PORTED: &str = "(not ported)";
 
-impl Keyed for NotPorted {
+impl Named for NotPorted {
     fn name(&self) -> &'static str {
         NOT_PORTED
     }
@@ -26,12 +26,20 @@ impl Keyed for NotPorted {
     fn class(&self) -> &'static KeyClass {
         &PageKeys::CLASS
     }
+}
 
+impl Keyed for NotPorted {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         Vec::new()
     }
 
     fn press(&mut self, _app: &mut App, _item: &KeyItem, _key: &str) {}
+}
+
+impl Identity for NotPorted {
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        vec![self.name.clone()]
+    }
 }
 
 impl Page for NotPorted {
@@ -40,7 +48,11 @@ impl Page for NotPorted {
         Drawn::unmapped(vec![Text::plain(&self.name)])
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![self.name.clone()]
+    fn identity(&self) -> &dyn Identity {
+        self
+    }
+
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
     }
 }

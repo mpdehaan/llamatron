@@ -17,7 +17,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Drawn, Keyed, Page};
+use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::{self, Color};
@@ -350,6 +350,16 @@ impl NotesPage {
     }
 }
 
+impl Named for NotesPage {
+    fn name(&self) -> &'static str {
+        "NotesPage"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Keyed for NotesPage {
     /// The first line shown kept in range: on the draft, so that the line being edited shows; on the notes as read,
     /// so that no room is left empty under the last.
@@ -367,14 +377,6 @@ impl Keyed for NotesPage {
                 self.top.min(count.saturating_sub(room))
             }
         };
-    }
-
-    fn name(&self) -> &'static str {
-        "NotesPage"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -472,7 +474,7 @@ fn read_lines(app: &App, width: usize) -> Vec<Text> {
     lines
 }
 
-impl Page for NotesPage {
+impl Identity for NotesPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::FILE.to_string(),
@@ -483,10 +485,20 @@ impl Page for NotesPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::SET_FILE)
     }
+}
 
+impl Page for NotesPage {
     /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         Drawn::unmapped(self.body_lines(app, width, height))
+    }
+
+    fn identity(&self) -> &dyn Identity {
+        self
+    }
+
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
     }
 }
 

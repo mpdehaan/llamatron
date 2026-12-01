@@ -8,7 +8,7 @@ use super::{Answer, Pick};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::picker::ChoiceList;
@@ -111,7 +111,7 @@ impl ChoiceDialog {
     }
 }
 
-impl Keyed for ChoiceDialog {
+impl Named for ChoiceDialog {
     fn name(&self) -> &'static str {
         "ChoiceDialog"
     }
@@ -119,7 +119,9 @@ impl Keyed for ChoiceDialog {
     fn class(&self) -> &'static KeyClass {
         &ChoiceKeys::CLASS
     }
+}
 
+impl Keyed for ChoiceDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&ChoiceKeys::CLASS, &ChoiceKeys::CANCEL)];
         keys.extend(self.list.keys());

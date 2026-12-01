@@ -17,7 +17,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{fit, Align, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
@@ -141,7 +141,7 @@ impl KeyswitchDialog {
     }
 }
 
-impl Keyed for KeyswitchDialog {
+impl Named for KeyswitchDialog {
     fn name(&self) -> &'static str {
         "KeyswitchDialog"
     }
@@ -149,7 +149,9 @@ impl Keyed for KeyswitchDialog {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for KeyswitchDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         KEYS.keys(self, app)
     }

@@ -19,7 +19,7 @@ use crate::pages::generators::plugin_editor::PluginEditor;
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::{Identity, Page};
+use crate::ui::page::{Identity, Named, Page};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::dialog::Asks;
@@ -295,7 +295,7 @@ static OFFERS: &[RowOffer<GeneratorsPage>] = &[
     },
 ];
 
-impl Identity for GeneratorsPage {
+impl Named for GeneratorsPage {
     fn name(&self) -> &'static str {
         "GeneratorsPage"
     }
@@ -303,7 +303,9 @@ impl Identity for GeneratorsPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for GeneratorsPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::GENERATORS.to_string()]
     }

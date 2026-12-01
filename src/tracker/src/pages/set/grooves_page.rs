@@ -17,7 +17,7 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
@@ -94,7 +94,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
 
 pub struct GroovesPage;
 
-impl Identity for GroovesPage {
+impl Named for GroovesPage {
     fn name(&self) -> &'static str {
         "GroovesPage"
     }
@@ -102,7 +102,9 @@ impl Identity for GroovesPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for GroovesPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::GROOVES.to_string()]
     }
