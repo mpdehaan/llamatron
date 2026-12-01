@@ -17,8 +17,8 @@ use llamatron_strings::{labels, marks, named};
 
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
 use crate::music::patterns::{self, value};
+use crate::music::scales::scale_notes;
 use crate::pages::pattern::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
-use crate::pages::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
