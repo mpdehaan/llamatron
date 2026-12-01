@@ -5,91 +5,40 @@
 //! in a column, a tab box among them, and buttons under them, where the keys depend on the setting under the cursor. A page
 //! of settings says only its form and what its edits store; this draws it and moves its cursor.
 
+mod cursor;
+mod drawing;
+mod nodes;
+
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
-use llamatron_strings::{labels, legends, named};
+use llamatron_strings::{legends, named};
 
+pub(crate) use self::nodes::map_fields;
+pub use self::nodes::Node;
 use crate::dialogs::Answer;
-use crate::fields::drawing::{field_lines, FieldPlace, Looks};
 use crate::fields::field::{Edit, Field, Kind};
 use crate::fields::handlers::{Handled, Unhandled};
 use crate::fields::question::{Awaited, Made, Question};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
-use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
-use crate::ui::stepping::{arrow_step, stepped_place, Step};
-use crate::ui::text::{cell_width, Text};
+use crate::ui::stepping::{arrow_step, Step};
+use crate::ui::text::Text;
 use crate::ui::themes::Color;
-use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::controls::section_heading::StartsOpen;
-use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::tab_box::{
-    box_rows, drawn_tab_box, spots_of, BoxCursor, BoxMove, BoxView, BoxWindow, TabBox, TabLayout,
-};
-use crate::widgets::panels::tree_view::heading_from;
-use crate::widgets::viewport::{Follow, Window};
+use crate::widgets::panels::tab_box::{BoxCursor, TabBox};
 
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;
+
 /// The fewest rows a tab box cut to fit its page still shows.
 const FEWEST_BOX_ROWS: usize = 3;
+
 /// The place of a tab's first field among its spots.
 const FIRST_SPOT: usize = 0;
-
-/// A part of a settings page's form: a field, or a tab box of fields.
-pub enum Node {
-    Field(Box<Field>),
-    TabBox(TabBox),
-}
-
-/// A form with every field changed by a function, a tab box's and a row's cells among them.
-pub(crate) fn map_fields(nodes: Vec<Node>, change: &dyn Fn(Field) -> Field) -> Vec<Node> {
-    let mut mapped = Vec::new();
-    for node in nodes {
-        mapped.push(match node {
-            Node::Field(field) => Node::Field(Box::new(map_field(*field, change))),
-            Node::TabBox(tab_box) => Node::TabBox(map_tab_box(tab_box, change)),
-        });
-    }
-    mapped
-}
-
-/// A field changed by a function, and each of its cells.
-fn map_field(field: Field, change: &dyn Fn(Field) -> Field) -> Field {
-    let mut changed = change(field);
-    let cells = std::mem::take(&mut changed.cells);
-    changed.cells = cells
-        .into_iter()
-        .map(|cell| map_field(cell, change))
-        .collect();
-    changed
-}
-
-/// A tab box with every field of every tab changed by a function: its top, its columns and what stands beside them.
-fn map_tab_box(mut tab_box: TabBox, change: &dyn Fn(Field) -> Field) -> TabBox {
-    for tab in &mut tab_box.tabs {
-        let top = std::mem::take(&mut tab.top);
-        tab.top = top
-            .into_iter()
-            .map(|field| map_field(field, change))
-            .collect();
-        for column in &mut tab.columns {
-            let fields = std::mem::take(&mut column.fields);
-            column.fields = fields
-                .into_iter()
-                .map(|field| map_field(field, change))
-                .collect();
-            for beside in &mut column.beside {
-                beside.field = beside.field.take().map(|field| map_field(field, change));
-            }
-        }
-    }
-    tab_box
-}
 
 /// What a page of settings says of itself, besides what names and places it: its form, and what its edits do.
 pub trait Form: Identity + 'static {
@@ -168,39 +117,6 @@ struct Settled {
     first_box_row: Option<usize>,
     stacked_buttons: bool,
     first_line: usize,
-}
-
-/// The page's lines before they are cut to its height: the line the cursor is on, the rows inside its tab box where it
-/// has one, and what drawing them settled.
-#[derive(Default)]
-struct FormLines {
-    lines: Vec<Text>,
-    selected: usize,
-    box_rows: Option<usize>,
-    settled: Settled,
-}
-
-/// The page's lines as drawn at its size, and what drawing them settled.
-struct FormDrawing {
-    lines: Vec<Text>,
-    settled: Settled,
-}
-
-/// The buttons' lines, and whether they stack one a line.
-struct ButtonLines {
-    lines: Vec<Text>,
-    stacked: bool,
-}
-
-/// What drawing the settings above the buttons goes by: the fields shown, their looks, the cursor's place, the labels'
-/// width, the page's width, and the tab box's window where it is cut to fit.
-struct SettingsAt<'a> {
-    shown: &'a Shown,
-    looks: &'a Looks<'a>,
-    cursor: usize,
-    label_width: usize,
-    width: usize,
-    window: Option<BoxWindow>,
 }
 
 pub struct FieldPage<F: Form> {
@@ -523,50 +439,6 @@ impl<F: Form> FieldPage<F> {
         self.state.first_line = settled.first_line;
     }
 
-    fn looks<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> Looks<'a> {
-        Looks {
-            cell: self.state.cell,
-            open,
-        }
-    }
-
-    /// How the tab box lays out its chosen tab's fields, which its arrows move over; empty where there is no box.
-    fn box_layout(&self, app: &App, shown: &Shown) -> TabLayout {
-        let Some(tab_box) = shown.tab_box() else {
-            return TabLayout::new(Vec::new());
-        };
-        let open = |field: &Field| Self::is_open(app, field);
-        let tab = &tab_box.tabs[shown.chosen];
-        TabLayout::new(spots_of(&self.looks(&open), tab, self.state.box_width))
-    }
-
-    /// Where the cursor stands in the tab box, or None outside it.
-    fn box_cursor(&self, shown: &Shown) -> Option<BoxCursor> {
-        let row = shown.box_place()?;
-        let place = self.place(shown);
-        if place == row {
-            return Some(BoxCursor::Tabs);
-        }
-        let here = place.checked_sub(row + 1)?;
-        (here < shown.box_field_count()).then_some(BoxCursor::Field(here))
-    }
-
-    /// Put the cursor at a place of the tab box.
-    fn put_in_box(&mut self, shown: &Shown, cursor: BoxCursor) {
-        let Some(row) = shown.box_place() else {
-            return;
-        };
-        let place = match cursor {
-            BoxCursor::Tabs => row,
-            BoxCursor::Field(here) => row + 1 + here,
-        };
-        self.state.cursor = place;
-    }
-
-    fn in_box(&self, shown: &Shown) -> bool {
-        matches!(self.box_cursor(shown), Some(BoxCursor::Field(_)))
-    }
-
     fn bind(&self, binding: &'static Binding) -> KeyItem {
         KeyItem::of(self.form.class(), binding)
     }
@@ -600,355 +472,6 @@ impl<F: Form> FieldPage<F> {
             keys.push(self.bind(&Keys::ACROSS));
         }
         keys
-    }
-
-    // The moves.
-
-    /// Up or Down to the field above or below: inside a tab box by its columns, elsewhere in the page's order.
-    fn move_cursor(&mut self, app: &App, shown: &Shown, step: Step) {
-        if shown.fields.is_empty() {
-            return;
-        }
-        self.state.cell = 0;
-        // Inside a tab box Up and Down keep to the cursor's column, to the row of tabs from its head, out from its foot.
-        if let Some(BoxCursor::Field(here)) = self.box_cursor(shown) {
-            let layout = self.box_layout(app, shown);
-            let moved = match step {
-                Step::Forward => layout.below(here),
-                Step::Back => layout.above(here),
-            };
-            self.follow_box_move(shown, moved);
-            return;
-        }
-        let Some(row) = shown.box_place() else {
-            self.move_in_order(shown, step);
-            return;
-        };
-        let count = shown.box_field_count();
-        let place = self.place(shown);
-        self.move_in_order(shown, step);
-        // Up from under the box comes in at the foot of its first column, not at its last field.
-        let came_up_to_box = self.state.cursor == row + count && place > row + count;
-        if step == Step::Back && came_up_to_box && count > 0 {
-            if let Some(foot) = self.box_layout(app, shown).from_below() {
-                self.put_in_box(shown, BoxCursor::Field(foot));
-            }
-        }
-    }
-
-    /// Put the cursor where a move inside the tab box leads: on another of its fields, on its row of tabs, or on what
-    /// stands under the box, where anything does.
-    fn follow_box_move(&mut self, shown: &Shown, moved: BoxMove) {
-        match moved {
-            BoxMove::Field(there) => self.put_in_box(shown, BoxCursor::Field(there)),
-            BoxMove::Tabs => self.put_in_box(shown, BoxCursor::Tabs),
-            BoxMove::Below => {
-                let after_box = shown
-                    .box_place()
-                    .map(|row| row + shown.box_field_count() + 1);
-                if let Some(below) = after_box.filter(|below| *below < shown.fields.len()) {
-                    self.state.cursor = below;
-                }
-            }
-        }
-    }
-
-    /// Up or Down in the page's order of fields, buttons stacked one a line counted among them.
-    fn move_in_order(&mut self, shown: &Shown, step: Step) {
-        let first_button = shown.first_button_place();
-        let place = self.place(shown);
-        if self.state.stacked_buttons {
-            let count = shown.fields.len();
-            self.state.cursor = stepped_place(place, count, step);
-            return;
-        }
-        if place >= first_button {
-            if step == Step::Back && first_button > 0 {
-                self.state.cursor = first_button - 1;
-            }
-            return;
-        }
-        let count = (first_button + 1).min(shown.fields.len());
-        self.state.cursor = stepped_place(place, count, step);
-    }
-
-    /// Left or Right inside a tab box, to the nearest field of the column beside.
-    fn move_across(&mut self, app: &App, shown: &Shown, step: Step) {
-        let Some(BoxCursor::Field(here)) = self.box_cursor(shown) else {
-            return;
-        };
-        let there = self.box_layout(app, shown).beside(here, step);
-        self.put_in_box(shown, BoxCursor::Field(there));
-    }
-
-    /// Left or Right along the buttons standing in one row.
-    fn move_along_buttons(&mut self, shown: &Shown, step: Step) {
-        let first_button = shown.first_button_place();
-        let count = shown.fields.len() - first_button;
-        let place = self.place(shown).saturating_sub(first_button);
-        self.state.cursor = first_button + stepped_place(place, count, step);
-    }
-
-    /// Left or Right along a row of cells.
-    fn move_along_cells(&mut self, shown: &Shown, step: Step) {
-        let count = shown.fields[self.place(shown)].cells.len();
-        let cell = self.state.cell;
-        self.state.cell = stepped_place(cell, count, step);
-    }
-
-    /// The tab before or after the chosen one, stopping at both ends.
-    fn step_tab(&self, app: &mut App, shown: &Shown, step: Step) {
-        let Some(tab_box) = shown.tab_box() else {
-            return;
-        };
-        let place = stepped_place(shown.chosen, tab_box.tabs.len(), step);
-        app.session.chosen_tabs.insert(
-            self.form.name().to_string(),
-            tab_box.tabs[place].label.clone(),
-        );
-    }
-
-    /// PgUp or PgDn inside a tab box: the tab before or after, the cursor kept where it stood as near as it can be.
-    fn page_through_tabs(&mut self, app: &mut App, shown: &Shown, step: Step) {
-        // From the row of tabs there is no field to keep the cursor near: it comes in at the tab's first.
-        let field = self.box_cursor(shown).and_then(BoxCursor::field);
-        let stood = field.map(|here| self.box_layout(app, shown).position(here));
-        self.step_tab(app, shown, step);
-        let after = self.shown(app);
-        if after.box_field_count() == 0 {
-            self.put_in_box(&after, BoxCursor::Tabs);
-            return;
-        }
-        let layout = self.box_layout(app, &after);
-        let here = stood.map_or(FIRST_SPOT, |spot| layout.like(spot));
-        self.put_in_box(&after, BoxCursor::Field(here));
-    }
-
-    /// PgUp or PgDn to the section heading before or after the cursor, staying put at either end.
-    fn jump_section(&mut self, shown: &Shown, step: Step) {
-        let place = self.place(shown);
-        let headings: Vec<usize> = (0..shown.fields.len())
-            .filter(|each| shown.fields[*each].is_heading())
-            .collect();
-        if let Some(found) = heading_from(&headings, place, step) {
-            self.state.cursor = found;
-        }
-    }
-
-    // The drawing.
-
-    fn label_width(&self, app: &App, shown: &Shown) -> usize {
-        shown
-            .every_field()
-            .filter(|field| !field.is_button())
-            .map(|field| cell_width(&field.drawn_label(Self::is_open(app, field))))
-            .max()
-            .unwrap_or(0)
-            + LABEL_GAP
-    }
-
-    /// The page's lines for a height, with what drawing them settled: drawn whole, and where they are too tall and hold
-    /// a tab box, drawn again with the box cut by as many rows as they are over, never below the fewest a box shows, so
-    /// that the box's bottom edge stays on the page.
-    fn draw(&self, app: &App, width: usize, height: usize) -> FormDrawing {
-        let whole = self.drawn_lines(app, width, None);
-        let over = whole.lines.len().saturating_sub(height);
-        let Some(rows) = whole.box_rows.filter(|_| over > 0) else {
-            return self.cut_to_height(whole, height);
-        };
-        let window = BoxWindow {
-            most_rows: rows.saturating_sub(over).max(FEWEST_BOX_ROWS).min(rows),
-            first_row: self.state.first_box_row,
-        };
-        let cut = self.drawn_lines(app, width, Some(window));
-        self.cut_to_height(cut, height)
-    }
-
-    /// The page's lines, the line the cursor is on, and the rows inside its tab box where it has one, its box cut to a
-    /// window where given.
-    fn drawn_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> FormLines {
-        let shown = self.shown(app);
-        let cursor = self.place(&shown);
-        let open = |field: &Field| Self::is_open(app, field);
-        let looks = self.looks(&open);
-        let mut form = FormLines {
-            lines: vec![Text::default()],
-            ..FormLines::default()
-        };
-        let at = SettingsAt {
-            shown: &shown,
-            looks: &looks,
-            cursor,
-            label_width: self.label_width(app, &shown),
-            width,
-            window,
-        };
-        self.push_settings(&mut form, &at);
-        self.push_buttons(&mut form, &at);
-        let remarks = self.form.remarks(app, width);
-        if !remarks.is_empty() {
-            form.lines.push(Text::default());
-            form.lines.extend(remarks);
-        }
-        form
-    }
-
-    /// The settings above the buttons, a tab box among them drawn whole in place of its fields.
-    fn push_settings(&self, form: &mut FormLines, at: &SettingsAt<'_>) {
-        let first_button = at.shown.first_button_place();
-        let mut seen_heading = false;
-        let mut inside_box = 0;
-        for (place, field) in at.shown.fields[..first_button].iter().enumerate() {
-            if inside_box > 0 {
-                inside_box -= 1;
-                continue;
-            }
-            if field.is_tab_row() && at.shown.tab_box().is_some() {
-                inside_box = self.push_tab_box(form, at, place);
-                continue;
-            }
-            let apart = !seen_heading || self.form.headings_apart();
-            if field.is_heading() && apart {
-                seen_heading = true;
-                if place > 0 {
-                    form.lines.push(Text::default());
-                }
-            }
-            self.push_field(form, at, place);
-        }
-    }
-
-    /// One field's lines, noting the line the cursor is on, and the gap after it where it leaves one.
-    fn push_field(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: usize) {
-        let field = &at.shown.fields[place];
-        if place == at.cursor {
-            form.selected = form.lines.len() + field.selected_line();
-        }
-        let drawn_at = FieldPlace {
-            here: place == at.cursor,
-            label_width: at.label_width,
-            width: at.width,
-        };
-        form.lines.extend(field_lines(field, at.looks, drawn_at));
-        if field.may_leave_a_gap() && self.has_gap_after(place, field, at.shown) {
-            form.lines.push(Text::default());
-        }
-    }
-
-    /// The tab box's lines, apart from the settings above it by a blank line as a section is, and how many of the
-    /// page's fields it draws.
-    fn push_tab_box(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: usize) -> usize {
-        let Some(tab_box) = at.shown.tab_box() else {
-            return 0;
-        };
-        if form
-            .lines
-            .last()
-            .is_some_and(|line| !line.text().is_empty())
-        {
-            form.lines.push(Text::default());
-        }
-        let count = tab_box.tabs[at.shown.chosen].field_count();
-        form.box_rows = Some(box_rows(at.looks, tab_box, at.width));
-        let view = BoxView {
-            chosen: at.shown.chosen,
-            cursor: self.box_cursor(at.shown),
-            width: at.width,
-            window: at.window,
-        };
-        let drawn = drawn_tab_box(at.looks, tab_box, &view);
-        form.settled.box_width = Some(at.width);
-        form.settled.first_box_row = Some(drawn.first_row);
-        if let Some(line) = drawn.cursor_line {
-            form.selected = form.lines.len() + line;
-        }
-        form.lines.extend(drawn.lines);
-        // The buttons keep their own blank line above them; only a field under the box needs one here.
-        if place + count + 1 < at.shown.first_button_place() {
-            form.lines.push(Text::default());
-        }
-        count
-    }
-
-    /// The buttons' lines after a blank line, where the page has buttons, noting the line the cursor is on where it is
-    /// on one.
-    fn push_buttons(&self, form: &mut FormLines, at: &SettingsAt<'_>) {
-        let first_button = at.shown.first_button_place();
-        let buttons = &at.shown.fields[first_button..];
-        if buttons.is_empty() {
-            return;
-        }
-        let place = at.cursor as i64 - first_button as i64;
-        form.lines.push(Text::default());
-        let row = self.row_of_buttons(buttons, place, at.width);
-        form.settled.stacked_buttons = row.stacked;
-        if let Ok(place) = usize::try_from(place) {
-            let line = if row.stacked { place } else { 1 };
-            form.selected = form.lines.len() + line;
-        }
-        form.lines.extend(row.lines);
-    }
-
-    /// The page's lines cut to its height, scrolled from the first line shown only as far as keeps the cursor's line in
-    /// sight.
-    fn cut_to_height(&self, form: FormLines, height: usize) -> FormDrawing {
-        let window = Window {
-            count: form.lines.len(),
-            room: height,
-            start: self.state.first_line,
-            important: form.selected,
-        };
-        let shown = window.shown(Follow::LeastScroll);
-        let settled = Settled {
-            first_line: shown.start,
-            ..form.settled
-        };
-        let lines = form
-            .lines
-            .into_iter()
-            .skip(shown.start)
-            .take(shown.len())
-            .collect();
-        FormDrawing { lines, settled }
-    }
-
-    fn has_gap_after(&self, place: usize, field: &Field, shown: &Shown) -> bool {
-        if place == 0
-            && field.label == labels::MSG_NAME_LABEL
-            && shown.fields.len() > 1
-            && !shown.fields[1].is_button()
-        {
-            return true;
-        }
-        field.ends_a_list
-    }
-
-    /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
-    fn row_of_buttons(&self, buttons: &[Field], selected: i64, width: usize) -> ButtonLines {
-        let row = ButtonRow::new(
-            buttons
-                .iter()
-                .map(|button| Button::new(&button.key_name, &button.label))
-                .collect(),
-            usize::try_from(selected).ok(),
-        );
-        let stacked = row.stacks_in(width.saturating_sub(cell_width(INDENT)));
-        if stacked {
-            return ButtonLines {
-                lines: row.stacked(&mut Map::default()),
-                stacked,
-            };
-        }
-        let lines = row
-            .boxed_lines()
-            .into_iter()
-            .map(|line| {
-                let mut indented = Text::plain(INDENT);
-                indented.append_text(&line);
-                indented
-            })
-            .collect();
-        ButtonLines { lines, stacked }
     }
 
     /// Rename what the page shows from its Name field, or hand ENTER to the field's own handlers where the page renames

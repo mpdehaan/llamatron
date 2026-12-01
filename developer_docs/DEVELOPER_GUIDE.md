@@ -93,7 +93,7 @@ every change is checked by the schema and becomes one step of undo.
 Most pages that edit a thing are settings pages: a column of fields, perhaps
 tabs, and buttons. A settings page is written as a form, which says what it
 shows and what each edit stores, and `FieldPage`
-(`src/tracker/src/pages/field_page.rs`) does the rest: drawing, moving the
+(`src/tracker/src/pages/field_page/mod.rs`) does the rest: drawing, moving the
 cursor, the keys every field shares, typing, picking and clearing. The Scale
 page is a small example to read first
 (`src/tracker/src/pages/set/scale_page.rs`). A new settings page needs:
