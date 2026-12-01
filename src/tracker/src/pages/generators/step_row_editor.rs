@@ -11,10 +11,9 @@ use llamatron_strings::{labels, marks};
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
-use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;
@@ -115,26 +114,6 @@ impl OneRow for StepRowEditor {
             .collect()
     }
 
-    fn more_keys_at(&self, _app: &App, _step: usize) -> Vec<KeyItem> {
-        vec![KeyItem::of(&Keys::CLASS, &Keys::TOGGLE)]
-    }
-
-    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
-        let RowPress { item, step, .. } = *press;
-        let mut steps = self.steps(app);
-        if item.is(&Keys::TOGGLE) {
-            steps[step] = !steps[step];
-        } else if item.is(&Keys::INSERT_STEP) {
-            let off = false;
-            steps.insert(step, off);
-        } else if item.is(&Keys::REMOVE_STEP) {
-            steps.remove(step);
-        } else {
-            return;
-        }
-        self.store(app, steps);
-    }
-
     fn lines(
         &self,
         app: &App,
@@ -188,5 +167,38 @@ impl OneRow for StepRowEditor {
                 count,
             },
         ]
+    }
+
+    fn offers(&self) -> &'static [StepOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_step(&mut self, app: &mut App, step: usize) {
+        let mut steps = self.steps(app);
+        let off = false;
+        steps.insert(step, off);
+        self.store(app, steps);
+    }
+
+    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+        let mut steps = self.steps(app);
+        steps.remove(step);
+        self.store(app, steps);
+    }
+}
+
+/// The step row editor's own key: Space switches the cursor's step on or off.
+static OFFERS: &[StepOffer<StepRowEditor>] = &[StepOffer {
+    binding: &Keys::TOGGLE,
+    on: on_every_step,
+    act: |row, app, press| row.switch(app, press.step),
+}];
+
+impl StepRowEditor {
+    /// Space: the step switched on or off.
+    fn switch(&mut self, app: &mut App, step: usize) {
+        let mut steps = self.steps(app);
+        steps[step] = !steps[step];
+        self.store(app, steps);
     }
 }

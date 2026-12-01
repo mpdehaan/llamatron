@@ -40,8 +40,20 @@ pub struct RowPress<'a> {
     pub step: usize,
 }
 
+/// One of a one-row editor's row's own keys: its binding, the steps it is offered on, and what it does there.
+pub struct StepOffer<R: 'static> {
+    pub binding: &'static Binding,
+    pub on: fn(&R, &App, usize) -> bool,
+    pub act: fn(&mut R, &mut App, &RowPress<'_>),
+}
+
+/// A key offered on every step.
+pub fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
+    true
+}
+
 /// What a one-row editor says of itself.
-pub trait OneRow {
+pub trait OneRow: 'static {
     /// Keep showing the same thing after a step renamed it, and say whether the thing is still in the set (the page's own).
     fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
     fn still_exists(&self, _app: &App) -> bool {
@@ -79,17 +91,17 @@ pub trait OneRow {
     fn move_binding(&self) -> &'static Binding {
         &Keys::MOVE
     }
-    fn more_keys(&self, _app: &App) -> Vec<KeyItem> {
-        Vec::new()
+    /// The row's own keys, each with the steps it is offered on and what it does there.
+    fn offers(&self) -> &'static [StepOffer<Self>]
+    where
+        Self: Sized,
+    {
+        &[]
     }
-    /// The keys the page has beyond the row's own that depend on the cursor's step.
-    fn more_keys_at(&self, app: &App, _step: usize) -> Vec<KeyItem> {
-        self.more_keys(app)
-    }
-    /// Do what one of the row's own keys does at the cursor's step, Up and Down among them where its move binding has them.
-    fn press_more(&mut self, _app: &mut App, _press: &RowPress<'_>) {}
-    /// Store a value on a step, insert a step before one, and remove one, for a row whose values the editor steps and
-    /// types (steps_values); a row with keys of its own for these leaves them as they are.
+    /// Up or Down, where the row's move binding has them, among the rows each step holds.
+    fn move_between_rows(&mut self, _app: &mut App, _key: &str) {}
+    /// Store a value on a step, for a row whose values the editor steps and types (steps_values); insert a step before
+    /// one, and remove one, from the row's insert and remove keys.
     fn set_value(&mut self, _app: &mut App, _step: usize, _value: Option<i64>) {}
     fn add_step(&mut self, _app: &mut App, _step: usize) {}
     fn remove_step_here(&mut self, _app: &mut App, _step: usize) {}
@@ -132,7 +144,7 @@ impl<R: OneRow> OneRowEditor<R> {
 
     /// Do what the keys of a row of numbers do, and say whether the key was one: [ and ] make the cursor's number one less or
     /// one more, stopping at the largest either side of zero; digits build up a number, keeping its sign, a second digit one
-    /// undo step with the first; and the row's own keys insert and remove a step.
+    /// undo step with the first.
     fn press_values(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         let step = self.keep_step(app);
         if item.is(&Keys::LESS) {
@@ -141,7 +153,17 @@ impl<R: OneRow> OneRowEditor<R> {
             self.step_value(app, step, Step::Forward);
         } else if item.is(&Keys::TYPE) {
             self.type_digit(app, step, key);
-        } else if item.is(self.row.insert()) {
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The row's insert or remove key: a step inserted before the cursor's, or the cursor's removed; says whether the
+    /// key was one.
+    fn press_insert_or_remove(&mut self, app: &mut App, item: &KeyItem) -> bool {
+        let step = self.keep_step(app);
+        if item.is(self.row.insert()) {
             self.row.add_step(app, step);
         } else if item.is(self.row.remove()) {
             self.row.remove_step_here(app, step);
@@ -150,6 +172,18 @@ impl<R: OneRow> OneRowEditor<R> {
             return false;
         }
         true
+    }
+
+    /// One of the row's own keys, where the cursor's step offers it.
+    fn press_own(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let step = self.keep_step(app);
+        let offers = self.row.offers();
+        let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
+            return;
+        };
+        if (offer.on)(&self.row, app, step) {
+            (offer.act)(&mut self.row, app, &RowPress { item, key, step });
+        }
     }
 
     /// [ or ]: the number on a step one less or one more, stopping at the largest either side of zero.
@@ -281,29 +315,37 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
             if count > self.row.fewest_steps() {
                 keys.push(self.bind(self.row.remove()));
             }
-            keys.extend(self.row.more_keys_at(app, self.step));
+            for offer in self.row.offers() {
+                if (offer.on)(&self.row, app, self.step) {
+                    keys.push(self.bind(offer.binding));
+                }
+            }
         }
         keys
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let count = self.row.values(app).len();
+        let vertical = Direction::of_key(key).is_some_and(Direction::is_vertical);
         if item.is(&Keys::BACK) {
             app.go_back();
-        } else if item.is(self.row.move_binding())
-            && Direction::of_key(key).is_some_and(Direction::is_vertical)
-        {
-            let step = self.keep_step(app);
-            self.row.press_more(app, &RowPress { item, key, step });
-        } else if self.row.steps_values() && self.press_values(app, item, key) {
-        } else if item.is(self.row.move_binding()) {
+            return;
+        }
+        if item.is(self.row.move_binding()) && vertical {
+            self.row.move_between_rows(app, key);
+            return;
+        }
+        let stepped = self.row.steps_values() && self.press_values(app, item, key);
+        if stepped || self.press_insert_or_remove(app, item) {
+            return;
+        }
+        if item.is(self.row.move_binding()) {
             self.typed.clear();
             // A row with no steps left has nowhere to move to.
             self.step = stepped_place(self.step, count, arrow_step(key));
-        } else {
-            let step = self.keep_step(app);
-            self.row.press_more(app, &RowPress { item, key, step });
+            return;
         }
+        self.press_own(app, item, key);
     }
 }
 

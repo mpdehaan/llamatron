@@ -11,9 +11,8 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
+use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -172,32 +171,6 @@ impl OneRow for OffsetsEditor {
         self.store(app, kept);
     }
 
-    /// Space and ENTER make a step silent, or play its note unmoved again.
-    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
-        let RowPress { item, step, .. } = *press;
-        if item.is(&Keys::SILENT) || item.is(&Keys::PLAY) {
-            let here = self.offsets(app).get(step).copied().flatten();
-            let value = if here.is_none() {
-                Some(NO_OFFSET)
-            } else {
-                None
-            };
-            self.set_value(app, step, value);
-        }
-    }
-
-    fn more_keys_at(&self, app: &App, step: usize) -> Vec<KeyItem> {
-        let here = self.offsets(app).get(step).copied().flatten();
-        vec![KeyItem::of(
-            &Keys::CLASS,
-            if here.is_some() {
-                &Keys::SILENT
-            } else {
-                &Keys::PLAY
-            },
-        )]
-    }
-
     fn lines(
         &self,
         app: &App,
@@ -277,5 +250,40 @@ impl OneRow for OffsetsEditor {
             count,
         });
         lines
+    }
+
+    fn offers(&self) -> &'static [StepOffer<Self>] {
+        OFFERS
+    }
+}
+
+/// The offsets editor's own keys: a step with an offset is silenced, and a silent step plays again with none.
+static OFFERS: &[StepOffer<OffsetsEditor>] = &[
+    StepOffer {
+        binding: &Keys::SILENT,
+        on: OffsetsEditor::on_a_playing_step,
+        act: |row, app, press| row.switch_silent(app, press.step),
+    },
+    StepOffer {
+        binding: &Keys::PLAY,
+        on: |row, app, step| !row.on_a_playing_step(app, step),
+        act: |row, app, press| row.switch_silent(app, press.step),
+    },
+];
+
+impl OffsetsEditor {
+    /// Whether the cursor's step plays, holding an offset.
+    fn on_a_playing_step(&self, app: &App, step: usize) -> bool {
+        self.offsets(app).get(step).copied().flatten().is_some()
+    }
+
+    /// A playing step silenced, or a silent step playing with no offset.
+    fn switch_silent(&mut self, app: &mut App, step: usize) {
+        let value = if self.on_a_playing_step(app, step) {
+            None
+        } else {
+            Some(NO_OFFSET)
+        };
+        self.set_value(app, step, value);
     }
 }

@@ -24,10 +24,9 @@ use crate::music::chord_text::{
     borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale,
 };
 use crate::pages::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
-use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowPress, RowWindow, StepOffer};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -497,10 +496,6 @@ impl ChordsEditor {
         }
         self.store(app, rows);
     }
-
-    fn bind(binding: &'static Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 fn accidental_mark(accidental: Option<&str>) -> &'static str {
@@ -632,83 +627,6 @@ impl OneRow for ChordsEditor {
         self.rows(app).chords.into_iter().map(Some).collect()
     }
 
-    fn more_keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::LESS), Self::bind(&Keys::MORE)];
-        if [CHORD_ROW, INVERSION_ROW].contains(&self.edited_row) {
-            keys.push(Self::bind(&Keys::TYPE));
-        }
-        if [ACCIDENTAL_ROW, INVERSION_ROW].contains(&self.edited_row) {
-            keys.push(Self::bind(&Keys::NEXT));
-        }
-        if STOPPING_ROWS.contains(&self.edited_row) {
-            keys.extend(
-                [&Keys::CHOOSE, &Keys::NEXT_CHOICE, &Keys::CLEAR]
-                    .into_iter()
-                    .map(Self::bind),
-            );
-        }
-        keys.push(Self::bind(&Keys::PICK));
-        keys
-    }
-
-    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
-        let RowPress { item, key, step } = *press;
-        if item.is(&Keys::MOVE) {
-            self.edited_row = stepped_place(self.edited_row, EDITED_ROWS, arrow_step(key));
-        } else if item.is(&Keys::LESS) {
-            self.nudge(app, step, -1);
-        } else if item.is(&Keys::MORE) || item.is(&Keys::NEXT) || item.is(&Keys::NEXT_CHOICE) {
-            self.nudge(app, step, 1);
-        } else if item.is(&Keys::CLEAR) {
-            let mut rows = self.rows(app);
-            match self.edited_row {
-                QUALITY_ROW => rows.qualities[step] = None,
-                TENSION_ROW => rows.tensions[step].clear(),
-                _ => rows.scales[step] = None,
-            }
-            self.store(app, rows);
-        } else if item.is(&Keys::TYPE) {
-            let Ok(digit) = key.parse::<i64>() else {
-                return;
-            };
-            let mut rows = self.rows(app);
-            if self.edited_row == CHORD_ROW
-                && (MIN_PROGRESSION_DEGREE..=MAX_PROGRESSION_DEGREE).contains(&digit)
-            {
-                rows.chords[step] = digit;
-            } else if self.edited_row == INVERSION_ROW
-                && (0..=MAX_PROGRESSION_INVERSION).contains(&digit)
-            {
-                rows.inversions[step] = (digit != 0).then_some(digit);
-            } else {
-                return;
-            }
-            self.store(app, rows);
-        } else if item.is(&Keys::INSERT_STEP) {
-            let mut rows = self.rows(app);
-            rows.chords.insert(step, MIN_PROGRESSION_DEGREE);
-            rows.accidentals.insert(step, None);
-            rows.qualities.insert(step, None);
-            rows.tensions.insert(step, Vec::new());
-            rows.scales.insert(step, None);
-            rows.inversions.insert(step, None);
-            self.store(app, rows);
-        } else if item.is(&Keys::REMOVE_STEP) {
-            let mut rows = self.rows(app);
-            rows.chords.remove(step);
-            rows.accidentals.remove(step);
-            rows.qualities.remove(step);
-            rows.tensions.remove(step);
-            rows.scales.remove(step);
-            rows.inversions.remove(step);
-            self.store(app, rows);
-        } else if item.is(&Keys::PICK) {
-            self.pick_progression(app);
-        } else if item.is(&Keys::CHOOSE) && STOPPING_ROWS.contains(&self.edited_row) {
-            self.pick_chord(app, step);
-        }
-    }
-
     fn resting(&self, app: &App, step: usize) -> String {
         let rows = self.rows(app);
         let place = named(
@@ -811,6 +729,37 @@ impl OneRow for ChordsEditor {
         });
         lines
     }
+
+    fn offers(&self) -> &'static [StepOffer<Self>] {
+        OFFERS
+    }
+
+    /// Up and Down: the row of the step's chord the cursor edits.
+    fn move_between_rows(&mut self, _app: &mut App, key: &str) {
+        self.edited_row = stepped_place(self.edited_row, EDITED_ROWS, arrow_step(key));
+    }
+
+    fn add_step(&mut self, app: &mut App, step: usize) {
+        let mut rows = self.rows(app);
+        rows.chords.insert(step, MIN_PROGRESSION_DEGREE);
+        rows.accidentals.insert(step, None);
+        rows.qualities.insert(step, None);
+        rows.tensions.insert(step, Vec::new());
+        rows.scales.insert(step, None);
+        rows.inversions.insert(step, None);
+        self.store(app, rows);
+    }
+
+    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+        let mut rows = self.rows(app);
+        rows.chords.remove(step);
+        rows.accidentals.remove(step);
+        rows.qualities.remove(step);
+        rows.tensions.remove(step);
+        rows.scales.remove(step);
+        rows.inversions.remove(step);
+        self.store(app, rows);
+    }
 }
 
 /// How a named progression writes a flat and a sharp before a numeral, and the half steps each moves it.
@@ -880,4 +829,105 @@ fn scale_shown(kind: Option<&str>) -> String {
             .take(CELL_ROOM)
             .collect()
     })
+}
+
+/// The chords editor's own keys: `[` and `]` on every row; digits on the chord and the inversion; the next value on the
+/// accidental and the inversion; ENTER to choose, the next choice and Bksp on the quality, the tensions and the scale; and
+/// the key that picks a ready progression.
+static OFFERS: &[StepOffer<ChordsEditor>] = &[
+    StepOffer {
+        binding: &Keys::LESS,
+        on: on_every_step,
+        act: |row, app, press| row.nudge(app, press.step, -1),
+    },
+    StepOffer {
+        binding: &Keys::MORE,
+        on: on_every_step,
+        act: ChordsEditor::nudge_up,
+    },
+    StepOffer {
+        binding: &Keys::TYPE,
+        on: ChordsEditor::on_a_typed_row,
+        act: ChordsEditor::type_digit,
+    },
+    StepOffer {
+        binding: &Keys::NEXT,
+        on: ChordsEditor::on_a_cycled_row,
+        act: ChordsEditor::nudge_up,
+    },
+    StepOffer {
+        binding: &Keys::CHOOSE,
+        on: ChordsEditor::on_a_stopping_row,
+        act: |row, app, press| row.pick_chord(app, press.step),
+    },
+    StepOffer {
+        binding: &Keys::NEXT_CHOICE,
+        on: ChordsEditor::on_a_stopping_row,
+        act: ChordsEditor::nudge_up,
+    },
+    StepOffer {
+        binding: &Keys::CLEAR,
+        on: ChordsEditor::on_a_stopping_row,
+        act: ChordsEditor::clear,
+    },
+    StepOffer {
+        binding: &Keys::PICK,
+        on: on_every_step,
+        act: |row, app, _| row.pick_progression(app),
+    },
+];
+
+impl ChordsEditor {
+    /// Whether the cursor edits a row a digit types: the chord or the inversion.
+    fn on_a_typed_row(&self, _app: &App, _step: usize) -> bool {
+        [CHORD_ROW, INVERSION_ROW].contains(&self.edited_row)
+    }
+
+    /// Whether the cursor edits a row a key cycles: the accidental or the inversion.
+    fn on_a_cycled_row(&self, _app: &App, _step: usize) -> bool {
+        [ACCIDENTAL_ROW, INVERSION_ROW].contains(&self.edited_row)
+    }
+
+    /// Whether the cursor edits a row whose values stop at either end and are chosen from a list.
+    fn on_a_stopping_row(&self, _app: &App, _step: usize) -> bool {
+        STOPPING_ROWS.contains(&self.edited_row)
+    }
+
+    /// The next value on the cursor's row.
+    fn nudge_up(&mut self, app: &mut App, press: &RowPress<'_>) {
+        self.nudge(app, press.step, 1);
+    }
+
+    /// Bksp: the quality, the tensions or the scale on the cursor's step taken off.
+    fn clear(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let step = press.step;
+        let mut rows = self.rows(app);
+        match self.edited_row {
+            QUALITY_ROW => rows.qualities[step] = None,
+            TENSION_ROW => rows.tensions[step].clear(),
+            _ => rows.scales[step] = None,
+        }
+        self.store(app, rows);
+    }
+
+    /// A digit: the chord's degree, or its inversion, where the digit is one the row takes.
+    fn type_digit(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let Ok(digit) = press.key.parse::<i64>() else {
+            return;
+        };
+        let step = press.step;
+        let mut rows = self.rows(app);
+        if self.edited_row == CHORD_ROW
+            && (MIN_PROGRESSION_DEGREE..=MAX_PROGRESSION_DEGREE).contains(&digit)
+        {
+            rows.chords[step] = digit;
+        } else if self.edited_row == INVERSION_ROW
+            && (0..=MAX_PROGRESSION_INVERSION).contains(&digit)
+        {
+            rows.inversions[step] = (digit != 0).then_some(digit);
+        } else {
+            return;
+        }
+        self.store(app, rows);
+    }
 }
