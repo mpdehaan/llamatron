@@ -10,7 +10,6 @@ pub mod limits;
 pub mod defaults;
 #[rustfmt::skip]
 pub mod genres;
-#[rustfmt::skip]
 pub mod settings;
 #[rustfmt::skip]
 pub mod plugins;
