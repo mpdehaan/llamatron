@@ -10,9 +10,9 @@ use llamatron_names::file_format::TrackSetting;
 
 use crate::fields::field::Edit;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::plugin_editor::octave_limits;
+use crate::pages::generators::plugin_editor::{acting, octave_limits};
 use crate::settings::shown_octave;
-use crate::tables::generator_views::{view_of, SettingView};
+use crate::tables::generator_views::view_of;
 use crate::ui::app::App;
 
 /// An end of a range of octaves on a generator's page: the generator's kind, whose view holds the other end, and the
@@ -22,24 +22,6 @@ pub struct OctaveEnd {
     pub setting: &'static str,
     pub label: &'static str,
     pub default: i64,
-}
-
-/// The end of a range of octaves a view of a generator's page shows, where it shows one.
-pub fn octave_end(kind: &'static str, view: &SettingView) -> Option<OctaveEnd> {
-    let SettingView::Octave {
-        setting,
-        label,
-        default,
-    } = *view
-    else {
-        return None;
-    };
-    Some(OctaveEnd {
-        kind,
-        setting,
-        label,
-        default,
-    })
 }
 
 /// Write an end of a range of octaves typed or stepped, as the set's octave labels show it, saying whether the edit was
@@ -77,13 +59,9 @@ impl OctaveEnd {
     /// The range's other end, by its setting, where the generator's page shows one, its default where none is written.
     fn other_end(&self, written: &dyn Fn(&str) -> Option<i64>, other: &str) -> Option<i64> {
         for view in view_of(self.kind)?.every_setting() {
-            if let SettingView::Octave {
-                setting, default, ..
-            } = view
-            {
-                if *setting == other {
-                    return Some(written(other).unwrap_or(*default));
-                }
+            let end = acting(view).octave_end(self.kind);
+            if let Some(end) = end.filter(|end| end.setting == other) {
+                return Some(written(other).unwrap_or(end.default));
             }
         }
         None
