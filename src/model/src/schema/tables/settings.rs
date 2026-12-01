@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Constants kept by hand, in the layout a generator first wrote them in.
+//! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
+//! and what is said of a wrong one.
 
 use llamatron_names::{file_format, spec, words};
-
-
+use llamatron_strings::errors;
 
 /// A choice's value, or a setting's captured argument: text, a whole number, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,19 +21,106 @@ pub enum Plain {
 /// One setting's description.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Described {
-    Flag { error: &'static str },
-    Text { error: &'static str },
-    WholeNumber { lowest: Option<i64>, highest: Option<i64>, error: &'static str },
+    Flag {
+        error: &'static str,
+    },
+    Text {
+        error: &'static str,
+    },
+    WholeNumber {
+        lowest: Option<i64>,
+        highest: Option<i64>,
+        error: &'static str,
+    },
     /// default None means LEFT_OUT, the setting left out of the file.
-    Choice { choices: &'static [Plain], default: Option<Plain>, error: &'static str },
-    TimeLength { most: (i64, i64), blank_allowed: bool },
-    Checked { check: Check, arguments: &'static [Plain], needs_song: bool, nearest: Option<Nearest> },
+    Choice {
+        choices: &'static [Plain],
+        default: Option<Plain>,
+        error: &'static str,
+    },
+    TimeLength {
+        most: (i64, i64),
+        blank_allowed: bool,
+    },
+    Checked {
+        check: Check,
+        arguments: &'static [Plain],
+        needs_song: bool,
+        nearest: Option<Nearest>,
+    },
 }
 
+/// One setting of an object of the set file: its name there, and what its value may be.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Setting {
     pub name: &'static str,
     pub described: Described,
+}
+
+impl Setting {
+    /// A setting that is true or false, with what is said of any other value.
+    pub const fn flag(name: &'static str, error: &'static str) -> Setting {
+        let described = Described::Flag { error };
+        Setting { name, described }
+    }
+
+    /// A setting that is text, with what is said of any other value.
+    pub const fn text(name: &'static str, error: &'static str) -> Setting {
+        let described = Described::Text { error };
+        Setting { name, described }
+    }
+
+    /// A setting that is a whole number between its ends, with what is said of any other value.
+    pub const fn whole(
+        name: &'static str,
+        lowest: i64,
+        highest: i64,
+        error: &'static str,
+    ) -> Setting {
+        let described = Described::WholeNumber {
+            lowest: Some(lowest),
+            highest: Some(highest),
+            error,
+        };
+        Setting { name, described }
+    }
+
+    /// A setting that is one of its choices and is left out of the file where nothing is chosen, with what is said
+    /// of any other value.
+    pub const fn choice(
+        name: &'static str,
+        choices: &'static [Plain],
+        error: &'static str,
+    ) -> Setting {
+        let described = Described::Choice {
+            choices,
+            default: None,
+            error,
+        };
+        Setting { name, described }
+    }
+
+    /// A setting held to a check of its own, which needs nothing of the song.
+    pub const fn checked(name: &'static str, check: Check) -> Setting {
+        let described = Described::Checked {
+            check,
+            arguments: &[],
+            needs_song: false,
+            nearest: None,
+        };
+        Setting { name, described }
+    }
+
+    /// A setting held to a check of its own that reads the song, such as a name that must be one of its tracks.
+    pub const fn checked_in_song(name: &'static str, check: Check) -> Setting {
+        let described = Described::Checked {
+            check,
+            arguments: &[],
+            needs_song: true,
+            nearest: None,
+        };
+        Setting { name, described }
+    }
 }
 
 /// What a setting's value is checked for, each named for what it checks; Anything is never refused.
@@ -91,307 +178,1354 @@ pub enum Nearest {
     TempoPercent,
 }
 
-pub static CHAIN: &[Setting] = &[
-];
+pub static CHAIN: &[Setting] = &[];
 
 pub static CLIP_SLOT: &[Setting] = &[
-    Setting { name: file_format::FileLayout::NAME, described: Described::Checked { check: Check::Name, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::Section::PATTERNS, described: Described::Checked { check: Check::PatternNames, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::Section::CHAINS, described: Described::Checked { check: Check::ChainNames, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::ClipSlotSetting::LOOP, described: Described::Flag { error: "loop must be true or false, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::PATTERN_ORDER, described: Described::Choice { choices: &[Plain::Text(file_format::Direction::FORWARD), Plain::Text(file_format::Direction::REVERSE_A), Plain::Text(file_format::Direction::REVERSE_B), Plain::Text(file_format::Direction::ALTERNATE), Plain::Text(file_format::Direction::PENDULUM), Plain::Text(file_format::Direction::RANDOM), Plain::Text(file_format::PatternOrder::FIRST_THEN_RANDOM)], default: Some(Plain::Text(file_format::Direction::FORWARD)), error: "pattern order must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::REPEAT, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "repeat must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::DIRECTION, described: Described::Choice { choices: &[Plain::Text(file_format::Direction::FORWARD), Plain::Text(file_format::Direction::REVERSE_A), Plain::Text(file_format::Direction::REVERSE_B), Plain::Text(file_format::Direction::ALTERNATE), Plain::Text(file_format::Direction::PENDULUM), Plain::Text(file_format::Direction::RANDOM), Plain::Text(file_format::Direction::BROWNIAN), Plain::Text(file_format::Direction::EITHERWAY)], default: None, error: "direction must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::MORPH_TO, described: Described::Checked { check: Check::PatternName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::ClipSlotSetting::MORPH_STYLE, described: Described::Choice { choices: &[Plain::Text(words::LEFT), Plain::Text(words::MIDDLE), Plain::Text(words::RIGHT)], default: Some(Plain::Text(words::LEFT)), error: "morph_style must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::GRAB_TRACK, described: Described::Checked { check: Check::GrabTrackName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::ClipSlotSetting::FOLLOW_ACTION, described: Described::Choice { choices: &[Plain::Text(file_format::FollowAction::WITH_SCENE), Plain::Text(file_format::FollowAction::NEXT), Plain::Text(file_format::InstrumentKind::OFF)], default: None, error: "follow_action must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SongSetting::SCALE, described: Described::Checked { check: Check::ClipScaleName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::TrackSetting::VELOCITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::DENSITY_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_START, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_END, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::BUILT_IN, described: Described::Checked { check: Check::BuiltIns, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::RESET_DRAWS, described: Described::Checked { check: Check::ResetDraws, arguments: &[], needs_song: false, nearest: None } },
+    Setting::checked(file_format::FileLayout::NAME, Check::Name),
+    Setting::checked_in_song(file_format::Section::PATTERNS, Check::PatternNames),
+    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::flag(
+        file_format::ClipSlotSetting::LOOP,
+        errors::ERR_LOOP_NOT_TRUE_OR_FALSE,
+    ),
+    Setting {
+        name: file_format::ClipSlotSetting::PATTERN_ORDER,
+        described: Described::Choice {
+            choices: &[
+                Plain::Text(file_format::Direction::FORWARD),
+                Plain::Text(file_format::Direction::REVERSE_A),
+                Plain::Text(file_format::Direction::REVERSE_B),
+                Plain::Text(file_format::Direction::ALTERNATE),
+                Plain::Text(file_format::Direction::PENDULUM),
+                Plain::Text(file_format::Direction::RANDOM),
+                Plain::Text(file_format::PatternOrder::FIRST_THEN_RANDOM),
+            ],
+            default: Some(Plain::Text(file_format::Direction::FORWARD)),
+            error: errors::ERR_BAD_PATTERN_ORDER,
+        },
+    },
+    Setting::whole(
+        file_format::SceneSetting::REPEAT,
+        1,
+        9999,
+        errors::ERR_BAD_REPEAT,
+    ),
+    Setting::choice(
+        file_format::ClipSlotSetting::DIRECTION,
+        &[
+            Plain::Text(file_format::Direction::FORWARD),
+            Plain::Text(file_format::Direction::REVERSE_A),
+            Plain::Text(file_format::Direction::REVERSE_B),
+            Plain::Text(file_format::Direction::ALTERNATE),
+            Plain::Text(file_format::Direction::PENDULUM),
+            Plain::Text(file_format::Direction::RANDOM),
+            Plain::Text(file_format::Direction::BROWNIAN),
+            Plain::Text(file_format::Direction::EITHERWAY),
+        ],
+        errors::ERR_BAD_DIRECTION,
+    ),
+    Setting::checked_in_song(file_format::ClipSlotSetting::MORPH_TO, Check::PatternName),
+    Setting {
+        name: file_format::ClipSlotSetting::MORPH_STYLE,
+        described: Described::Choice {
+            choices: &[
+                Plain::Text(words::LEFT),
+                Plain::Text(words::MIDDLE),
+                Plain::Text(words::RIGHT),
+            ],
+            default: Some(Plain::Text(words::LEFT)),
+            error: errors::ERR_BAD_MORPH_STYLE,
+        },
+    },
+    Setting::checked_in_song(
+        file_format::ClipSlotSetting::GRAB_TRACK,
+        Check::GrabTrackName,
+    ),
+    Setting::choice(
+        file_format::ClipSlotSetting::FOLLOW_ACTION,
+        &[
+            Plain::Text(file_format::FollowAction::WITH_SCENE),
+            Plain::Text(file_format::FollowAction::NEXT),
+            Plain::Text(file_format::InstrumentKind::OFF),
+        ],
+        errors::ERR_BAD_FOLLOW_ACTION,
+    ),
+    Setting::checked_in_song(file_format::SongSetting::SCALE, Check::ClipScaleName),
+    Setting::whole(
+        file_format::TrackSetting::VELOCITY,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_START,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_END,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_START,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_END,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_START,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_END,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(file_format::SceneSetting::DENSITY_OVER, Check::TimeLength),
+    Setting::choice(
+        file_format::SceneSetting::DENSITY_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_START,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_END,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(
+        file_format::SceneSetting::ARTICULATE_OVER,
+        Check::TimeLength,
+    ),
+    Setting::choice(
+        file_format::SceneSetting::ARTICULATE_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::checked(file_format::TrackSetting::BUILT_IN, Check::BuiltIns),
+    Setting::checked(file_format::SceneSetting::RESET_DRAWS, Check::ResetDraws),
 ];
 
 pub static DRAW: &[Setting] = &[
-    Setting { name: file_format::ClipSlotSetting::DIRECTION, described: Described::Choice { choices: &[Plain::Text(file_format::Direction::FORWARD), Plain::Text(file_format::Direction::REVERSE_A), Plain::Text(file_format::Direction::REVERSE_B), Plain::Text(file_format::Direction::ALTERNATE), Plain::Text(file_format::Direction::PENDULUM), Plain::Text(file_format::Direction::RANDOM), Plain::Text(file_format::Direction::BROWNIAN), Plain::Text(file_format::Direction::EITHERWAY), Plain::Text(file_format::DrawDirection::SERIAL), Plain::Text(file_format::DrawDirection::ANY)], default: None, error: "direction must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::DrawSetting::SLOTS, described: Described::Checked { check: Check::DrawSlots, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::DrawSetting::VALUE_MIN, described: Described::WholeNumber { lowest: Some(-99), highest: Some(99), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::DrawSetting::VALUE_MAX, described: Described::WholeNumber { lowest: Some(-99), highest: Some(99), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::DrawSetting::CONDITIONS_REDRAW, described: Described::Flag { error: "conditions_redraw must be true or false, got {value!r}" } },
+    Setting::choice(
+        file_format::ClipSlotSetting::DIRECTION,
+        &[
+            Plain::Text(file_format::Direction::FORWARD),
+            Plain::Text(file_format::Direction::REVERSE_A),
+            Plain::Text(file_format::Direction::REVERSE_B),
+            Plain::Text(file_format::Direction::ALTERNATE),
+            Plain::Text(file_format::Direction::PENDULUM),
+            Plain::Text(file_format::Direction::RANDOM),
+            Plain::Text(file_format::Direction::BROWNIAN),
+            Plain::Text(file_format::Direction::EITHERWAY),
+            Plain::Text(file_format::DrawDirection::SERIAL),
+            Plain::Text(file_format::DrawDirection::ANY),
+        ],
+        errors::ERR_BAD_DRAW_DIRECTION,
+    ),
+    Setting::checked(file_format::DrawSetting::SLOTS, Check::DrawSlots),
+    Setting::whole(
+        file_format::DrawSetting::VALUE_MIN,
+        -99,
+        99,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::DrawSetting::VALUE_MAX,
+        -99,
+        99,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::flag(
+        file_format::DrawSetting::CONDITIONS_REDRAW,
+        errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE,
+    ),
 ];
 
 pub static GROOVE: &[Setting] = &[
-    Setting { name: file_format::GrooveSetting::CELLS, described: Described::Checked { check: Check::GrooveCells, arguments: &[], needs_song: false, nearest: Some(Nearest::GrooveCells) } },
-    Setting { name: file_format::GrooveSetting::CELL_LENGTH, described: Described::TimeLength { most: (1, 1), blank_allowed: false } },
+    Setting {
+        name: file_format::GrooveSetting::CELLS,
+        described: Described::Checked {
+            check: Check::GrooveCells,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::GrooveCells),
+        },
+    },
+    Setting {
+        name: file_format::GrooveSetting::CELL_LENGTH,
+        described: Described::TimeLength {
+            most: (1, 1),
+            blank_allowed: false,
+        },
+    },
 ];
 
 pub static INSTRUMENT: &[Setting] = &[
-    Setting { name: file_format::InstrumentSetting::DEVICE, described: Described::Text { error: "device must be the name of a MIDI output port, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::CHANNEL, described: Described::WholeNumber { lowest: Some(1), highest: Some(16), error: "channel must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::GM_SOUND, described: Described::WholeNumber { lowest: Some(1), highest: Some(128), error: "gm_sound must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::PAN, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "pan must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::KEYSWITCHES, described: Described::Checked { check: Check::Keyswitches, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::InstrumentSetting::KEYSWITCH_LEAD, described: Described::WholeNumber { lowest: Some(0), highest: Some(500), error: "keyswitch_lead must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::DEFAULT_VELOCITY, described: Described::WholeNumber { lowest: Some(1), highest: Some(127), error: "default_velocity must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::ACCENT, described: Described::WholeNumber { lowest: Some(0), highest: Some(127), error: "accent must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::VELOCITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::FileLayout::KIND, described: Described::Choice { choices: &[Plain::Text(file_format::InstrumentKind::OFF), Plain::Text(file_format::InstrumentKind::MIDI), Plain::Text(file_format::TrackSetting::BUILT_IN)], default: None, error: "kind must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::LATENCY, described: Described::WholeNumber { lowest: Some(0), highest: Some(500), error: "latency must be a whole number of milliseconds from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::InstrumentSetting::SOUND, described: Described::Checked { check: Check::Sound, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::InstrumentSetting::PREVIEW, described: Described::Checked { check: Check::InstrumentPreview, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::InstrumentSetting::ROLE, described: Described::Choice { choices: &[Plain::Text(file_format::InstrumentRole::NORMAL), Plain::Text(file_format::InstrumentRole::PERCUSSION)], default: None, error: "role must be one of: {choices}, got {value!r}" } },
+    Setting::text(
+        file_format::InstrumentSetting::DEVICE,
+        errors::ERR_DEVICE_NOT_TEXT,
+    ),
+    Setting::whole(
+        file_format::InstrumentSetting::CHANNEL,
+        1,
+        16,
+        errors::ERR_BAD_CHANNEL,
+    ),
+    Setting::whole(
+        file_format::InstrumentSetting::GM_SOUND,
+        1,
+        128,
+        errors::ERR_BAD_GM_SOUND,
+    ),
+    Setting::whole(
+        file_format::InstrumentSetting::PAN,
+        0,
+        100,
+        errors::ERR_BAD_PAN,
+    ),
+    Setting::checked(
+        file_format::InstrumentSetting::KEYSWITCHES,
+        Check::Keyswitches,
+    ),
+    Setting::whole(
+        file_format::InstrumentSetting::KEYSWITCH_LEAD,
+        0,
+        500,
+        errors::ERR_BAD_KEYSWITCH_LEAD,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::DEFAULT_VELOCITY,
+        1,
+        127,
+        errors::ERR_BAD_DEFAULT_VELOCITY,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::ACCENT,
+        0,
+        127,
+        errors::ERR_BAD_ACCENT,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::VELOCITY,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::choice(
+        file_format::FileLayout::KIND,
+        &[
+            Plain::Text(file_format::InstrumentKind::OFF),
+            Plain::Text(file_format::InstrumentKind::MIDI),
+            Plain::Text(file_format::TrackSetting::BUILT_IN),
+        ],
+        errors::ERR_BAD_INSTRUMENT_KIND,
+    ),
+    Setting::whole(
+        file_format::InstrumentSetting::LATENCY,
+        0,
+        500,
+        errors::ERR_BAD_LATENCY,
+    ),
+    Setting::checked(file_format::InstrumentSetting::SOUND, Check::Sound),
+    Setting::checked(
+        file_format::InstrumentSetting::PREVIEW,
+        Check::InstrumentPreview,
+    ),
+    Setting::choice(
+        file_format::InstrumentSetting::ROLE,
+        &[
+            Plain::Text(file_format::InstrumentRole::NORMAL),
+            Plain::Text(file_format::InstrumentRole::PERCUSSION),
+        ],
+        errors::ERR_BAD_INSTRUMENT_ROLE,
+    ),
 ];
 
 pub static NAMED_SCALE: &[Setting] = &[
-    Setting { name: file_format::ScaleSetting::ROOT, described: Described::Checked { check: Check::ScaleRoot, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::ScaleSetting::TYPE, described: Described::Checked { check: Check::ScaleKind, arguments: &[], needs_song: false, nearest: None } },
+    Setting::checked(file_format::ScaleSetting::ROOT, Check::ScaleRoot),
+    Setting::checked(file_format::ScaleSetting::TYPE, Check::ScaleKind),
 ];
 
 pub static PATTERN: &[Setting] = &[
-    Setting { name: file_format::SetlistSetting::STEP_SIZE, described: Described::TimeLength { most: (4, 1), blank_allowed: false } },
-    Setting { name: file_format::SongSetting::TIME_SIGNATURE, described: Described::Checked { check: Check::TimeSignature, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::ENTRY_SIZE, described: Described::TimeLength { most: (4, 1), blank_allowed: false } },
-    Setting { name: file_format::TrackSetting::DRUM, described: Described::Flag { error: "drum must be true or false, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::DIRECTION, described: Described::Choice { choices: &[Plain::Text(file_format::Direction::FORWARD), Plain::Text(file_format::Direction::REVERSE_A), Plain::Text(file_format::Direction::REVERSE_B), Plain::Text(file_format::Direction::ALTERNATE), Plain::Text(file_format::Direction::PENDULUM), Plain::Text(file_format::Direction::RANDOM), Plain::Text(file_format::Direction::BROWNIAN), Plain::Text(file_format::Direction::EITHERWAY)], default: None, error: "direction must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::PatternSetting::GROUP, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::PatternSetting::SCALE_LENGTH, described: Described::WholeNumber { lowest: Some(5), highest: Some(12), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
+    Setting {
+        name: file_format::SetlistSetting::STEP_SIZE,
+        described: Described::TimeLength {
+            most: (4, 1),
+            blank_allowed: false,
+        },
+    },
+    Setting::checked(
+        file_format::SongSetting::TIME_SIGNATURE,
+        Check::TimeSignature,
+    ),
+    Setting {
+        name: file_format::SongSetting::ENTRY_SIZE,
+        described: Described::TimeLength {
+            most: (4, 1),
+            blank_allowed: false,
+        },
+    },
+    Setting::flag(
+        file_format::TrackSetting::DRUM,
+        errors::ERR_DRUM_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::ClipSlotSetting::DIRECTION,
+        &[
+            Plain::Text(file_format::Direction::FORWARD),
+            Plain::Text(file_format::Direction::REVERSE_A),
+            Plain::Text(file_format::Direction::REVERSE_B),
+            Plain::Text(file_format::Direction::ALTERNATE),
+            Plain::Text(file_format::Direction::PENDULUM),
+            Plain::Text(file_format::Direction::RANDOM),
+            Plain::Text(file_format::Direction::BROWNIAN),
+            Plain::Text(file_format::Direction::EITHERWAY),
+        ],
+        errors::ERR_BAD_DIRECTION,
+    ),
+    Setting::text(file_format::PatternSetting::GROUP, errors::ERR_NOT_TEXT),
+    Setting::whole(
+        file_format::PatternSetting::SCALE_LENGTH,
+        5,
+        12,
+        errors::ERR_BAD_VALUE,
+    ),
 ];
 
 pub static SCENE: &[Setting] = &[
-    Setting { name: file_format::FileLayout::NAME, described: Described::Checked { check: Check::SceneName, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::SECTION, described: Described::Choice { choices: &[Plain::Text(file_format::SectionKind::INTRO), Plain::Text(file_format::SectionKind::VERSE), Plain::Text("pre-chorus"), Plain::Text(file_format::SectionKind::CHORUS), Plain::Text("post-chorus"), Plain::Text(file_format::SectionKind::BRIDGE), Plain::Text(file_format::TrackSetting::SOLO), Plain::Text(file_format::SectionKind::BREAKDOWN), Plain::Text(file_format::SectionKind::BUILD), Plain::Text(file_format::SectionKind::DROP), Plain::Text(file_format::SongSetting::GROOVE), Plain::Text(file_format::SectionKind::INTERLUDE), Plain::Text(file_format::SectionKind::THEME), Plain::Text(file_format::SectionKind::VARIATION), Plain::Text(file_format::SectionKind::DEVELOPMENT), Plain::Text(file_format::SectionKind::ENDING)], default: None, error: "section must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::REPEAT, described: Described::WholeNumber { lowest: Some(1), highest: Some(999), error: "repeat must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SongSetting::SCALE, described: Described::Checked { check: Check::SceneScaleName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::SongSetting::TEMPO, described: Described::Checked { check: Check::TempoPercent, arguments: &[], needs_song: false, nearest: Some(Nearest::TempoPercent) } },
-    Setting { name: file_format::SceneSetting::TEMPO_IN_START, described: Described::Checked { check: Check::TempoPercent, arguments: &[], needs_song: false, nearest: Some(Nearest::TempoPercent) } },
-    Setting { name: file_format::SceneSetting::TEMPO_IN_END, described: Described::Checked { check: Check::TempoPercent, arguments: &[], needs_song: false, nearest: Some(Nearest::TempoPercent) } },
-    Setting { name: file_format::SceneSetting::TEMPO_IN_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::TEMPO_OUT_START, described: Described::Checked { check: Check::TempoPercent, arguments: &[], needs_song: false, nearest: Some(Nearest::TempoPercent) } },
-    Setting { name: file_format::SceneSetting::TEMPO_OUT_END, described: Described::Checked { check: Check::TempoPercent, arguments: &[], needs_song: false, nearest: Some(Nearest::TempoPercent) } },
-    Setting { name: file_format::SceneSetting::TEMPO_OUT_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::RESET_DRAWS, described: Described::Checked { check: Check::ResetDraws, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::GROOVE, described: Described::Checked { check: Check::GrooveChoice, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::SceneSetting::LAUNCH_TOGETHER, described: Described::Flag { error: "launch_together must be true or false, got {value!r}" } },
-    Setting { name: file_format::Section::CHAINS, described: Described::Checked { check: Check::ChainNames, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::TrackSetting::VELOCITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::IN_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::VelocitySetting::OUT_OVER, described: Described::WholeNumber { lowest: Some(1), highest: Some(9999), error: "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::DENSITY_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_START, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_END, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::checked(file_format::FileLayout::NAME, Check::SceneName),
+    Setting::choice(
+        file_format::SceneSetting::SECTION,
+        &[
+            Plain::Text(file_format::SectionKind::INTRO),
+            Plain::Text(file_format::SectionKind::VERSE),
+            Plain::Text("pre-chorus"),
+            Plain::Text(file_format::SectionKind::CHORUS),
+            Plain::Text("post-chorus"),
+            Plain::Text(file_format::SectionKind::BRIDGE),
+            Plain::Text(file_format::TrackSetting::SOLO),
+            Plain::Text(file_format::SectionKind::BREAKDOWN),
+            Plain::Text(file_format::SectionKind::BUILD),
+            Plain::Text(file_format::SectionKind::DROP),
+            Plain::Text(file_format::SongSetting::GROOVE),
+            Plain::Text(file_format::SectionKind::INTERLUDE),
+            Plain::Text(file_format::SectionKind::THEME),
+            Plain::Text(file_format::SectionKind::VARIATION),
+            Plain::Text(file_format::SectionKind::DEVELOPMENT),
+            Plain::Text(file_format::SectionKind::ENDING),
+        ],
+        errors::ERR_BAD_SECTION,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::REPEAT,
+        1,
+        999,
+        errors::ERR_BAD_REPEAT,
+    ),
+    Setting::checked_in_song(file_format::SongSetting::SCALE, Check::SceneScaleName),
+    Setting {
+        name: file_format::SongSetting::TEMPO,
+        described: Described::Checked {
+            check: Check::TempoPercent,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::TempoPercent),
+        },
+    },
+    Setting {
+        name: file_format::SceneSetting::TEMPO_IN_START,
+        described: Described::Checked {
+            check: Check::TempoPercent,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::TempoPercent),
+        },
+    },
+    Setting {
+        name: file_format::SceneSetting::TEMPO_IN_END,
+        described: Described::Checked {
+            check: Check::TempoPercent,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::TempoPercent),
+        },
+    },
+    Setting::whole(
+        file_format::SceneSetting::TEMPO_IN_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting {
+        name: file_format::SceneSetting::TEMPO_OUT_START,
+        described: Described::Checked {
+            check: Check::TempoPercent,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::TempoPercent),
+        },
+    },
+    Setting {
+        name: file_format::SceneSetting::TEMPO_OUT_END,
+        described: Described::Checked {
+            check: Check::TempoPercent,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::TempoPercent),
+        },
+    },
+    Setting::whole(
+        file_format::SceneSetting::TEMPO_OUT_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting::checked(file_format::SceneSetting::RESET_DRAWS, Check::ResetDraws),
+    Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::GrooveChoice),
+    Setting::flag(
+        file_format::SceneSetting::LAUNCH_TOGETHER,
+        errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::whole(
+        file_format::TrackSetting::VELOCITY,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_START,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_END,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::IN_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_START,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_END,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::VelocitySetting::OUT_OVER,
+        1,
+        9999,
+        errors::ERR_BAD_RAMP_BARS,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_START,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_END,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(file_format::SceneSetting::DENSITY_OVER, Check::TimeLength),
+    Setting::choice(
+        file_format::SceneSetting::DENSITY_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_START,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_END,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(
+        file_format::SceneSetting::ARTICULATE_OVER,
+        Check::TimeLength,
+    ),
+    Setting::choice(
+        file_format::SceneSetting::ARTICULATE_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static SETLIST: &[Setting] = &[
-    Setting { name: file_format::SetlistSetting::VERSION, described: Described::Checked { check: Check::Version, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SetlistSetting::TITLE, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::AUTHOR, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::DESCRIPTION, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::NOTES, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::STEP_SIZE, described: Described::TimeLength { most: (4, 1), blank_allowed: false } },
-    Setting { name: file_format::SetlistSetting::DEFAULT_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "an octave must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "an octave must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::OCTAVE_LABELS, described: Described::Choice { choices: &[Plain::Text(file_format::OctaveLabels::LIVE), Plain::Text(file_format::OctaveLabels::LLAMATRON)], default: None, error: "expected one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::DEFAULT_FOLLOW_ACTION, described: Described::Choice { choices: &[Plain::Text(file_format::FollowAction::WITH_SCENE), Plain::Text(file_format::FollowAction::NEXT), Plain::Text(file_format::InstrumentKind::OFF)], default: None, error: "default_follow_action must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::REAL_TIME, described: Described::Flag { error: "real_time must be true or false, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::VISUALIZER, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SetlistSetting::HIDDEN_VISUALIZERS, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SetlistSetting::GENERATOR_ORDER, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SetlistSetting::PROTECTED, described: Described::Flag { error: "protected must be true or false, got {value!r}" } },
+    Setting::checked(file_format::SetlistSetting::VERSION, Check::Version),
+    Setting::text(file_format::SetlistSetting::TITLE, errors::ERR_NOT_TEXT),
+    Setting::text(file_format::SetlistSetting::AUTHOR, errors::ERR_NOT_TEXT),
+    Setting::text(
+        file_format::SetlistSetting::DESCRIPTION,
+        errors::ERR_NOT_TEXT,
+    ),
+    Setting::text(file_format::SetlistSetting::NOTES, errors::ERR_NOT_TEXT),
+    Setting {
+        name: file_format::SetlistSetting::STEP_SIZE,
+        described: Described::TimeLength {
+            most: (4, 1),
+            blank_allowed: false,
+        },
+    },
+    Setting::whole(
+        file_format::SetlistSetting::DEFAULT_OCTAVE,
+        0,
+        10,
+        errors::ERR_NOTE_BAD_OCTAVE,
+    ),
+    Setting::whole(
+        file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
+        0,
+        10,
+        errors::ERR_NOTE_BAD_OCTAVE,
+    ),
+    Setting::choice(
+        file_format::SetlistSetting::OCTAVE_LABELS,
+        &[
+            Plain::Text(file_format::OctaveLabels::LIVE),
+            Plain::Text(file_format::OctaveLabels::LLAMATRON),
+        ],
+        errors::ERR_SONG_BAD_OCTAVE_LABELS,
+    ),
+    Setting::choice(
+        file_format::SetlistSetting::DEFAULT_FOLLOW_ACTION,
+        &[
+            Plain::Text(file_format::FollowAction::WITH_SCENE),
+            Plain::Text(file_format::FollowAction::NEXT),
+            Plain::Text(file_format::InstrumentKind::OFF),
+        ],
+        errors::ERR_BAD_DEFAULT_FOLLOW_ACTION,
+    ),
+    Setting::flag(
+        file_format::SetlistSetting::REAL_TIME,
+        errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked(file_format::SetlistSetting::VISUALIZER, Check::Anything),
+    Setting::checked(
+        file_format::SetlistSetting::HIDDEN_VISUALIZERS,
+        Check::Anything,
+    ),
+    Setting::checked(
+        file_format::SetlistSetting::GENERATOR_ORDER,
+        Check::Anything,
+    ),
+    Setting::flag(
+        file_format::SetlistSetting::PROTECTED,
+        errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE,
+    ),
 ];
 
 pub static SONG: &[Setting] = &[
-    Setting { name: file_format::SongSetting::TEMPO, described: Described::Checked { check: Check::Number, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::TIME_SIGNATURE, described: Described::Checked { check: Check::TimeSignature, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::ENTRY_SIZE, described: Described::TimeLength { most: (4, 1), blank_allowed: true } },
-    Setting { name: file_format::SongSetting::SCALE, described: Described::Checked { check: Check::SongScaleName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::SongSetting::GROOVE, described: Described::Checked { check: Check::SongGrooveName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::SongSetting::GENRE, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::SUBGENRE, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::VARIANT, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::LIVE_RESPONSIVENESS, described: Described::Choice { choices: &[Plain::Text(file_format::LiveResponsiveness::NEXT_BAR), Plain::Text(file_format::LiveResponsiveness::CLIP_RESTART), Plain::Text(file_format::LiveResponsiveness::ASAP)], default: None, error: "live_responsiveness must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::VISUALIZER, described: Described::Checked { check: Check::Anything, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::PREVIEW_INSTRUMENT, described: Described::Checked { check: Check::PreviewInstrument, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::SongSetting::WIZARD, described: Described::Checked { check: Check::WizardChoices, arguments: &[], needs_song: false, nearest: None } },
+    Setting::checked(file_format::SongSetting::TEMPO, Check::Number),
+    Setting::checked(
+        file_format::SongSetting::TIME_SIGNATURE,
+        Check::TimeSignature,
+    ),
+    Setting {
+        name: file_format::SongSetting::ENTRY_SIZE,
+        described: Described::TimeLength {
+            most: (4, 1),
+            blank_allowed: true,
+        },
+    },
+    Setting::checked_in_song(file_format::SongSetting::SCALE, Check::SongScaleName),
+    Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::SongGrooveName),
+    Setting::checked(file_format::SongSetting::GENRE, Check::Anything),
+    Setting::checked(file_format::SongSetting::SUBGENRE, Check::Anything),
+    Setting::checked(file_format::SongSetting::VARIANT, Check::Anything),
+    Setting::choice(
+        file_format::SongSetting::LIVE_RESPONSIVENESS,
+        &[
+            Plain::Text(file_format::LiveResponsiveness::NEXT_BAR),
+            Plain::Text(file_format::LiveResponsiveness::CLIP_RESTART),
+            Plain::Text(file_format::LiveResponsiveness::ASAP),
+        ],
+        errors::ERR_BAD_LIVE_RESPONSIVENESS,
+    ),
+    Setting::checked(file_format::SetlistSetting::VISUALIZER, Check::Anything),
+    Setting::checked_in_song(
+        file_format::SongSetting::PREVIEW_INSTRUMENT,
+        Check::PreviewInstrument,
+    ),
+    Setting::checked(file_format::SongSetting::WIZARD, Check::WizardChoices),
 ];
 
 pub static TRACK: &[Setting] = &[
-    Setting { name: file_format::TrackSetting::DRUM, described: Described::Flag { error: "{name} must be true or false, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::MUTE, described: Described::Flag { error: "{name} must be true or false, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::SOLO, described: Described::Flag { error: "{name} must be true or false, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::TRANSPOSE, described: Described::WholeNumber { lowest: Some(-24), highest: Some(24), error: "transpose must be an integer from -{most} to {most}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::LOWEST_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::HIGHEST_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::CC, described: Described::Checked { check: Check::CcNumbers, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SongSetting::GROOVE, described: Described::Checked { check: Check::GrooveChoice, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::TrackSetting::INSTRUMENT, described: Described::Checked { check: Check::InstrumentName, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::TrackSetting::DEFAULT_VELOCITY, described: Described::WholeNumber { lowest: Some(1), highest: Some(127), error: "default_velocity must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::ACCENT, described: Described::WholeNumber { lowest: Some(0), highest: Some(127), error: "accent must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::VELOCITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::Section::CHAINS, described: Described::Checked { check: Check::ChainNames, arguments: &[], needs_song: true, nearest: None } },
-    Setting { name: file_format::TrackSetting::BUILT_IN, described: Described::Checked { check: Check::BuiltIns, arguments: &[], needs_song: false, nearest: None } },
+    Setting::flag(
+        file_format::TrackSetting::DRUM,
+        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::flag(
+        file_format::TrackSetting::MUTE,
+        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::flag(
+        file_format::TrackSetting::SOLO,
+        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::TRANSPOSE,
+        -24,
+        24,
+        errors::ERR_BAD_TRANSPOSE,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::LOWEST_OCTAVE,
+        0,
+        10,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::HIGHEST_OCTAVE,
+        0,
+        10,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(file_format::TrackSetting::CC, Check::CcNumbers),
+    Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::GrooveChoice),
+    Setting::checked_in_song(file_format::TrackSetting::INSTRUMENT, Check::InstrumentName),
+    Setting::whole(
+        file_format::TrackSetting::DEFAULT_VELOCITY,
+        1,
+        127,
+        errors::ERR_BAD_DEFAULT_VELOCITY,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::ACCENT,
+        0,
+        127,
+        errors::ERR_BAD_ACCENT,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::VELOCITY,
+        0,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::checked(file_format::TrackSetting::BUILT_IN, Check::BuiltIns),
 ];
 
 pub static ARP_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: words::STEP, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::ORDER, described: Described::Choice { choices: &[Plain::Text(file_format::ChipDirection::DOWN), Plain::Text(file_format::StrumDirection::DOWN_UP), Plain::Text(file_format::Direction::RANDOM), Plain::Text(file_format::ChipDirection::UP), Plain::Text(words::UP_DOWN)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::OCTAVE_RANGE, described: Described::WholeNumber { lowest: Some(1), highest: Some(4), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::OCTAVE_JUMP, described: Described::Choice { choices: &[Plain::Text(words::AFTER_CHORD), Plain::Text(words::AFTER_EACH_NOTE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::OFFSETS, described: Described::Checked { check: Check::ArpOffsets, arguments: &[], needs_song: false, nearest: Some(Nearest::ArpOffsets) } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked(words::STEP, Check::TimeLength),
+    Setting::choice(
+        words::ORDER,
+        &[
+            Plain::Text(file_format::ChipDirection::DOWN),
+            Plain::Text(file_format::StrumDirection::DOWN_UP),
+            Plain::Text(file_format::Direction::RANDOM),
+            Plain::Text(file_format::ChipDirection::UP),
+            Plain::Text(words::UP_DOWN),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(words::OCTAVE_RANGE, 1, 4, errors::ERR_BAD_VALUE),
+    Setting::choice(
+        words::OCTAVE_JUMP,
+        &[
+            Plain::Text(words::AFTER_CHORD),
+            Plain::Text(words::AFTER_EACH_NOTE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting {
+        name: words::OFFSETS,
+        described: Described::Checked {
+            check: Check::ArpOffsets,
+            arguments: &[],
+            needs_song: false,
+            nearest: Some(Nearest::ArpOffsets),
+        },
+    },
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static CHORDS_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: file_format::PartSetting::MODE, described: Described::Choice { choices: &[Plain::Text(words::VOICING), Plain::Text(words::PROGRESSION), Plain::Text(words::FOLLOW_PROGRESSION), Plain::Text(words::AUTO_CHORD)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::EVERY, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::CHORDS, described: Described::Checked { check: Check::ProgressionChords, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::ACCIDENTALS, described: Described::Checked { check: Check::ProgressionRow, arguments: &[Plain::List(&[Plain::Text("#"), Plain::Text(file_format::Accidental::FLAT)]), Plain::Text(words::ACCIDENTALS)], needs_song: false, nearest: None } },
-    Setting { name: words::INVERSIONS, described: Described::Checked { check: Check::ProgressionRow, arguments: &[Plain::List(&[Plain::Whole(1), Plain::Whole(2)]), Plain::Text(words::INVERSIONS)], needs_song: false, nearest: None } },
-    Setting { name: file_format::Section::SCALES, described: Described::Checked { check: Check::ProgressionRow, arguments: &[Plain::List(&[Plain::Text(file_format::ScaleKind::ALTERED), Plain::Text(file_format::Quality::AUGMENTED), Plain::Text(file_format::ScaleKind::BEBOP_DOMINANT), Plain::Text(file_format::ScaleKind::BEBOP_MAJOR), Plain::Text(file_format::ScaleKind::BLUES), Plain::Text(file_format::ScaleKind::CHROMATIC), Plain::Text(file_format::ScaleKind::DORIAN), Plain::Text(file_format::ScaleKind::DORIAN_FLAT2), Plain::Text(file_format::ScaleKind::DOUBLE_HARMONIC), Plain::Text(file_format::ScaleKind::EGYPTIAN), Plain::Text(file_format::ScaleKind::ENIGMATIC), Plain::Text(file_format::ScaleKind::HALF_WHOLE_DIMINISHED), Plain::Text(file_format::ScaleKind::HARMONIC_MAJOR), Plain::Text(file_format::ScaleKind::HARMONIC_MINOR), Plain::Text(file_format::ScaleKind::HIRAJOSHI), Plain::Text(file_format::ScaleKind::HUNGARIAN_MAJOR), Plain::Text(file_format::ScaleKind::HUNGARIAN_MINOR), Plain::Text(file_format::ScaleKind::IN_SEN), Plain::Text(file_format::ScaleKind::IWATO), Plain::Text(file_format::ScaleKind::KUMOI), Plain::Text(file_format::ScaleKind::LOCRIAN), Plain::Text(file_format::ScaleKind::LOCRIAN_NATURAL2), Plain::Text(file_format::ScaleKind::LYDIAN), Plain::Text(file_format::ScaleKind::LYDIAN_AUGMENTED), Plain::Text(file_format::ScaleKind::LYDIAN_DOMINANT), Plain::Text(file_format::Quality::MAJOR), Plain::Text(file_format::Quality::MAJOR), Plain::Text(file_format::ScaleKind::MAJOR_BLUES), Plain::Text(file_format::ScaleKind::MAJOR_PENTATONIC), Plain::Text(file_format::ScaleKind::MARWA), Plain::Text(file_format::ScaleKind::MELODIC_MINOR), Plain::Text(file_format::NamedProgression::MINOR), Plain::Text(file_format::NamedProgression::MINOR), Plain::Text(file_format::NamedProgression::MINOR), Plain::Text(file_format::ScaleKind::MINOR_PENTATONIC), Plain::Text(file_format::ScaleKind::MIXOLYDIAN), Plain::Text(file_format::ScaleKind::MIXOLYDIAN_FLAT6), Plain::Text(file_format::ScaleKind::NEAPOLITAN_MAJOR), Plain::Text(file_format::ScaleKind::NEAPOLITAN_MINOR), Plain::Text(file_format::ScaleKind::PERSIAN), Plain::Text(file_format::ScaleKind::PHRYGIAN), Plain::Text(file_format::ScaleKind::PHRYGIAN_DOMINANT), Plain::Text(file_format::ScaleKind::PROMETHEUS), Plain::Text(file_format::ScaleKind::PURVI), Plain::Text(file_format::ScaleKind::RYUKYU), Plain::Text(file_format::ScaleKind::TODI), Plain::Text(file_format::ScaleKind::UKRAINIAN_DORIAN), Plain::Text(file_format::ScaleKind::WHOLE_HALF_DIMINISHED), Plain::Text(file_format::ScaleKind::WHOLE_TONE), Plain::Text(file_format::ScaleKind::YO)]), Plain::Text(file_format::Section::SCALES)], needs_song: false, nearest: None } },
-    Setting { name: words::QUALITIES, described: Described::Checked { check: Check::ProgressionRow, arguments: &[Plain::List(&[Plain::Text("M"), Plain::Text(file_format::ChordSymbol::MINOR), Plain::Text(file_format::ChordSymbol::SUS2), Plain::Text(file_format::ChordSymbol::SUS4), Plain::Text(file_format::ChordSymbol::DIMINISHED), Plain::Text(file_format::ChordSymbol::AUGMENTED), Plain::Text(file_format::ChordSymbol::POWER), Plain::Text("M6"), Plain::Text(file_format::ChordSymbol::MINOR6), Plain::Text(file_format::ChordSymbol::DOMINANT7), Plain::Text("M7"), Plain::Text(file_format::ChordSymbol::MINOR7), Plain::Text("mM7"), Plain::Text(file_format::ChordSymbol::DIMINISHED7), Plain::Text(file_format::ChordSymbol::HALF_DIMINISHED7), Plain::Text(file_format::ChordSymbol::AUGMENTED7), Plain::Text("augM7"), Plain::Text("7sus4"), Plain::Text(file_format::ChordSymbol::ADD9), Plain::Text(file_format::ChordSymbol::MINOR_ADD9), Plain::Text(file_format::ChordSymbol::DOMINANT9), Plain::Text("M9"), Plain::Text(file_format::ChordSymbol::MINOR9), Plain::Text(file_format::ChordSymbol::DOMINANT11), Plain::Text("M11"), Plain::Text(file_format::ChordSymbol::MINOR11), Plain::Text(file_format::ChordSymbol::DOMINANT13), Plain::Text("M13"), Plain::Text(file_format::ChordSymbol::MINOR13)]), Plain::Text(words::QUALITIES)], needs_song: false, nearest: None } },
-    Setting { name: words::TENSIONS, described: Described::Checked { check: Check::TensionsRow, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::CHORDS_FROM, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::Row::CHORD, described: Described::Choice { choices: &[Plain::Text(words::FROM_SCALE), Plain::Text(file_format::Quality::MAJOR), Plain::Text(file_format::NamedProgression::MINOR), Plain::Text(file_format::Quality::AUGMENTED), Plain::Text(file_format::Quality::DIMINISHED), Plain::Text(words::POWER)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::NOTE_ON_TOP, described: Described::Flag { error: "note_on_top must be true or false, got {value!r}" } },
-    Setting { name: words::VOICE_LEADING, described: Described::Flag { error: "voice_leading must be true or false, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::LOWEST_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::HIGHEST_OCTAVE, described: Described::WholeNumber { lowest: Some(0), highest: Some(10), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::ROOT_IN_BASS, described: Described::Flag { error: "root_in_bass must be true or false, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::PartSetting::MODE,
+        &[
+            Plain::Text(words::VOICING),
+            Plain::Text(words::PROGRESSION),
+            Plain::Text(words::FOLLOW_PROGRESSION),
+            Plain::Text(words::AUTO_CHORD),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::checked(words::EVERY, Check::TimeLength),
+    Setting::checked(words::CHORDS, Check::ProgressionChords),
+    Setting {
+        name: words::ACCIDENTALS,
+        described: Described::Checked {
+            check: Check::ProgressionRow,
+            arguments: &[
+                Plain::List(&[Plain::Text("#"), Plain::Text(file_format::Accidental::FLAT)]),
+                Plain::Text(words::ACCIDENTALS),
+            ],
+            needs_song: false,
+            nearest: None,
+        },
+    },
+    Setting {
+        name: words::INVERSIONS,
+        described: Described::Checked {
+            check: Check::ProgressionRow,
+            arguments: &[
+                Plain::List(&[Plain::Whole(1), Plain::Whole(2)]),
+                Plain::Text(words::INVERSIONS),
+            ],
+            needs_song: false,
+            nearest: None,
+        },
+    },
+    Setting {
+        name: file_format::Section::SCALES,
+        described: Described::Checked {
+            check: Check::ProgressionRow,
+            arguments: &[
+                Plain::List(&[
+                    Plain::Text(file_format::ScaleKind::ALTERED),
+                    Plain::Text(file_format::Quality::AUGMENTED),
+                    Plain::Text(file_format::ScaleKind::BEBOP_DOMINANT),
+                    Plain::Text(file_format::ScaleKind::BEBOP_MAJOR),
+                    Plain::Text(file_format::ScaleKind::BLUES),
+                    Plain::Text(file_format::ScaleKind::CHROMATIC),
+                    Plain::Text(file_format::ScaleKind::DORIAN),
+                    Plain::Text(file_format::ScaleKind::DORIAN_FLAT2),
+                    Plain::Text(file_format::ScaleKind::DOUBLE_HARMONIC),
+                    Plain::Text(file_format::ScaleKind::EGYPTIAN),
+                    Plain::Text(file_format::ScaleKind::ENIGMATIC),
+                    Plain::Text(file_format::ScaleKind::HALF_WHOLE_DIMINISHED),
+                    Plain::Text(file_format::ScaleKind::HARMONIC_MAJOR),
+                    Plain::Text(file_format::ScaleKind::HARMONIC_MINOR),
+                    Plain::Text(file_format::ScaleKind::HIRAJOSHI),
+                    Plain::Text(file_format::ScaleKind::HUNGARIAN_MAJOR),
+                    Plain::Text(file_format::ScaleKind::HUNGARIAN_MINOR),
+                    Plain::Text(file_format::ScaleKind::IN_SEN),
+                    Plain::Text(file_format::ScaleKind::IWATO),
+                    Plain::Text(file_format::ScaleKind::KUMOI),
+                    Plain::Text(file_format::ScaleKind::LOCRIAN),
+                    Plain::Text(file_format::ScaleKind::LOCRIAN_NATURAL2),
+                    Plain::Text(file_format::ScaleKind::LYDIAN),
+                    Plain::Text(file_format::ScaleKind::LYDIAN_AUGMENTED),
+                    Plain::Text(file_format::ScaleKind::LYDIAN_DOMINANT),
+                    Plain::Text(file_format::Quality::MAJOR),
+                    Plain::Text(file_format::Quality::MAJOR),
+                    Plain::Text(file_format::ScaleKind::MAJOR_BLUES),
+                    Plain::Text(file_format::ScaleKind::MAJOR_PENTATONIC),
+                    Plain::Text(file_format::ScaleKind::MARWA),
+                    Plain::Text(file_format::ScaleKind::MELODIC_MINOR),
+                    Plain::Text(file_format::NamedProgression::MINOR),
+                    Plain::Text(file_format::NamedProgression::MINOR),
+                    Plain::Text(file_format::NamedProgression::MINOR),
+                    Plain::Text(file_format::ScaleKind::MINOR_PENTATONIC),
+                    Plain::Text(file_format::ScaleKind::MIXOLYDIAN),
+                    Plain::Text(file_format::ScaleKind::MIXOLYDIAN_FLAT6),
+                    Plain::Text(file_format::ScaleKind::NEAPOLITAN_MAJOR),
+                    Plain::Text(file_format::ScaleKind::NEAPOLITAN_MINOR),
+                    Plain::Text(file_format::ScaleKind::PERSIAN),
+                    Plain::Text(file_format::ScaleKind::PHRYGIAN),
+                    Plain::Text(file_format::ScaleKind::PHRYGIAN_DOMINANT),
+                    Plain::Text(file_format::ScaleKind::PROMETHEUS),
+                    Plain::Text(file_format::ScaleKind::PURVI),
+                    Plain::Text(file_format::ScaleKind::RYUKYU),
+                    Plain::Text(file_format::ScaleKind::TODI),
+                    Plain::Text(file_format::ScaleKind::UKRAINIAN_DORIAN),
+                    Plain::Text(file_format::ScaleKind::WHOLE_HALF_DIMINISHED),
+                    Plain::Text(file_format::ScaleKind::WHOLE_TONE),
+                    Plain::Text(file_format::ScaleKind::YO),
+                ]),
+                Plain::Text(file_format::Section::SCALES),
+            ],
+            needs_song: false,
+            nearest: None,
+        },
+    },
+    Setting {
+        name: words::QUALITIES,
+        described: Described::Checked {
+            check: Check::ProgressionRow,
+            arguments: &[
+                Plain::List(&[
+                    Plain::Text("M"),
+                    Plain::Text(file_format::ChordSymbol::MINOR),
+                    Plain::Text(file_format::ChordSymbol::SUS2),
+                    Plain::Text(file_format::ChordSymbol::SUS4),
+                    Plain::Text(file_format::ChordSymbol::DIMINISHED),
+                    Plain::Text(file_format::ChordSymbol::AUGMENTED),
+                    Plain::Text(file_format::ChordSymbol::POWER),
+                    Plain::Text("M6"),
+                    Plain::Text(file_format::ChordSymbol::MINOR6),
+                    Plain::Text(file_format::ChordSymbol::DOMINANT7),
+                    Plain::Text("M7"),
+                    Plain::Text(file_format::ChordSymbol::MINOR7),
+                    Plain::Text("mM7"),
+                    Plain::Text(file_format::ChordSymbol::DIMINISHED7),
+                    Plain::Text(file_format::ChordSymbol::HALF_DIMINISHED7),
+                    Plain::Text(file_format::ChordSymbol::AUGMENTED7),
+                    Plain::Text("augM7"),
+                    Plain::Text("7sus4"),
+                    Plain::Text(file_format::ChordSymbol::ADD9),
+                    Plain::Text(file_format::ChordSymbol::MINOR_ADD9),
+                    Plain::Text(file_format::ChordSymbol::DOMINANT9),
+                    Plain::Text("M9"),
+                    Plain::Text(file_format::ChordSymbol::MINOR9),
+                    Plain::Text(file_format::ChordSymbol::DOMINANT11),
+                    Plain::Text("M11"),
+                    Plain::Text(file_format::ChordSymbol::MINOR11),
+                    Plain::Text(file_format::ChordSymbol::DOMINANT13),
+                    Plain::Text("M13"),
+                    Plain::Text(file_format::ChordSymbol::MINOR13),
+                ]),
+                Plain::Text(words::QUALITIES),
+            ],
+            needs_song: false,
+            nearest: None,
+        },
+    },
+    Setting::checked(words::TENSIONS, Check::TensionsRow),
+    Setting::text(words::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::choice(
+        file_format::Row::CHORD,
+        &[
+            Plain::Text(words::FROM_SCALE),
+            Plain::Text(file_format::Quality::MAJOR),
+            Plain::Text(file_format::NamedProgression::MINOR),
+            Plain::Text(file_format::Quality::AUGMENTED),
+            Plain::Text(file_format::Quality::DIMINISHED),
+            Plain::Text(words::POWER),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::flag(
+        words::NOTE_ON_TOP,
+        errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::flag(
+        words::VOICE_LEADING,
+        errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::LOWEST_OCTAVE,
+        0,
+        10,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::TrackSetting::HIGHEST_OCTAVE,
+        0,
+        10,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::flag(
+        words::ROOT_IN_BASS,
+        errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static DRIFT_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: words::EVERY, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::STEPS_TO_B, described: Described::WholeNumber { lowest: Some(1), highest: Some(999), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::DIRECTION, described: Described::Choice { choices: &[Plain::Text(file_format::Direction::FORWARD), Plain::Text(file_format::ClipSlotSetting::LOOP), Plain::Text(file_format::Direction::PENDULUM), Plain::Text(file_format::Direction::BROWNIAN)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::A_VELOCITY, described: Described::WholeNumber { lowest: Some(-127), highest: Some(127), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::A_PROBABILITY, described: Described::WholeNumber { lowest: Some(-100), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::A_DEGREE, described: Described::WholeNumber { lowest: Some(-7), highest: Some(7), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::A_DEGREE_RANDOM, described: Described::WholeNumber { lowest: Some(0), highest: Some(7), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::A_SCALE, described: Described::Checked { check: Check::DriftScaleName, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::A_SCALE_PROBABILITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::A_ROOT, described: Described::Checked { check: Check::DriftRoot, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::A_ROOT_PROBABILITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_VELOCITY, described: Described::WholeNumber { lowest: Some(-127), highest: Some(127), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_PROBABILITY, described: Described::WholeNumber { lowest: Some(-100), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_DEGREE, described: Described::WholeNumber { lowest: Some(-7), highest: Some(7), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_DEGREE_RANDOM, described: Described::WholeNumber { lowest: Some(0), highest: Some(7), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_SCALE, described: Described::Checked { check: Check::DriftScaleName, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::B_SCALE_PROBABILITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::B_ROOT, described: Described::Checked { check: Check::DriftRoot, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::B_ROOT_PROBABILITY, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked(words::EVERY, Check::TimeLength),
+    Setting::whole(words::STEPS_TO_B, 1, 999, errors::ERR_BAD_VALUE),
+    Setting::choice(
+        file_format::ClipSlotSetting::DIRECTION,
+        &[
+            Plain::Text(file_format::Direction::FORWARD),
+            Plain::Text(file_format::ClipSlotSetting::LOOP),
+            Plain::Text(file_format::Direction::PENDULUM),
+            Plain::Text(file_format::Direction::BROWNIAN),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(words::A_VELOCITY, -127, 127, errors::ERR_BAD_VALUE),
+    Setting::whole(words::A_PROBABILITY, -100, 100, errors::ERR_BAD_VALUE),
+    Setting::whole(words::A_DEGREE, -7, 7, errors::ERR_BAD_VALUE),
+    Setting::whole(words::A_DEGREE_RANDOM, 0, 7, errors::ERR_BAD_VALUE),
+    Setting::checked(words::A_SCALE, Check::DriftScaleName),
+    Setting::whole(words::A_SCALE_PROBABILITY, 0, 100, errors::ERR_BAD_VALUE),
+    Setting::checked(words::A_ROOT, Check::DriftRoot),
+    Setting::whole(words::A_ROOT_PROBABILITY, 0, 100, errors::ERR_BAD_VALUE),
+    Setting::whole(words::B_VELOCITY, -127, 127, errors::ERR_BAD_VALUE),
+    Setting::whole(words::B_PROBABILITY, -100, 100, errors::ERR_BAD_VALUE),
+    Setting::whole(words::B_DEGREE, -7, 7, errors::ERR_BAD_VALUE),
+    Setting::whole(words::B_DEGREE_RANDOM, 0, 7, errors::ERR_BAD_VALUE),
+    Setting::checked(words::B_SCALE, Check::DriftScaleName),
+    Setting::whole(words::B_SCALE_PROBABILITY, 0, 100, errors::ERR_BAD_VALUE),
+    Setting::checked(words::B_ROOT, Check::DriftRoot),
+    Setting::whole(words::B_ROOT_PROBABILITY, 0, 100, errors::ERR_BAD_VALUE),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static GUITARIFY_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: file_format::PartSetting::MODE, described: Described::Choice { choices: &[Plain::Text(words::GUITAR), Plain::Text(words::STRUM)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::ClipSlotSetting::DIRECTION, described: Described::Choice { choices: &[Plain::Text(file_format::StrumDirection::BY_THE_BEAT), Plain::Text(file_format::ChipDirection::DOWN), Plain::Text(file_format::ChipDirection::UP), Plain::Text(file_format::StrumDirection::DOWN_UP)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::SHAPE, described: Described::Flag { error: "shape must be true or false, got {value!r}" } },
-    Setting { name: file_format::PartSetting::TUNING, described: Described::Choice { choices: &[Plain::Text(file_format::Tuning::STANDARD), Plain::Text(file_format::Tuning::DROP_D), Plain::Text(file_format::Tuning::OPEN_G), Plain::Text(file_format::Tuning::OPEN_D), Plain::Text(file_format::Tuning::DADGAD)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::POSITION, described: Described::WholeNumber { lowest: Some(0), highest: Some(12), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::CAPO, described: Described::WholeNumber { lowest: Some(0), highest: Some(12), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::STRINGS, described: Described::WholeNumber { lowest: Some(3), highest: Some(6), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::SINGLE_NOTES, described: Described::Choice { choices: &[Plain::Text(file_format::SingleNotes::LEAVE), Plain::Text(file_format::SingleNotes::POWER_CHORD), Plain::Text(file_format::SingleNotes::SCALE_CHORD), Plain::Text(file_format::Row::OCTAVE), Plain::Text(file_format::SingleNotes::THIRD_ABOVE), Plain::Text(file_format::SingleNotes::DOUBLE_STOP)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::COLOR, described: Described::Choice { choices: &[Plain::Text(file_format::ChordColor::AS_WRITTEN), Plain::Text(file_format::ChordColor::ADD_9), Plain::Text(file_format::ChordColor::SUS_2), Plain::Text(file_format::ChordColor::SUS_4), Plain::Text(file_format::ChordColor::NO_THIRD)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::STROKES, described: Described::Flag { error: "strokes must be true or false, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::BAR, described: Described::Checked { check: Check::GuitarBar, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::GuitarifySetting::ACCENTS, described: Described::Checked { check: Check::GuitarAccents, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::GuitarifySetting::CELL, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::GuitarifySetting::LET_RING, described: Described::Flag { error: "let_ring must be true or false, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::SPREAD, described: Described::WholeNumber { lowest: Some(0), highest: Some(60), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::FADE, described: Described::WholeNumber { lowest: Some(0), highest: Some(50), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::LOOSE_TIMING, described: Described::WholeNumber { lowest: Some(0), highest: Some(50), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::UPSTROKE, described: Described::WholeNumber { lowest: Some(0), highest: Some(6), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::APPROACH, described: Described::Choice { choices: &[Plain::Text(file_format::InstrumentKind::OFF), Plain::Text(file_format::Approach::FROM_BELOW), Plain::Text(file_format::Approach::FROM_ABOVE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::PartSetting::MODE,
+        &[Plain::Text(words::GUITAR), Plain::Text(words::STRUM)],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::ClipSlotSetting::DIRECTION,
+        &[
+            Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
+            Plain::Text(file_format::ChipDirection::DOWN),
+            Plain::Text(file_format::ChipDirection::UP),
+            Plain::Text(file_format::StrumDirection::DOWN_UP),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::flag(
+        file_format::LfoSetting::SHAPE,
+        errors::ERR_SHAPE_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::PartSetting::TUNING,
+        &[
+            Plain::Text(file_format::Tuning::STANDARD),
+            Plain::Text(file_format::Tuning::DROP_D),
+            Plain::Text(file_format::Tuning::OPEN_G),
+            Plain::Text(file_format::Tuning::OPEN_D),
+            Plain::Text(file_format::Tuning::DADGAD),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::POSITION,
+        0,
+        12,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::CAPO,
+        0,
+        12,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::STRINGS,
+        3,
+        6,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::choice(
+        file_format::GuitarifySetting::SINGLE_NOTES,
+        &[
+            Plain::Text(file_format::SingleNotes::LEAVE),
+            Plain::Text(file_format::SingleNotes::POWER_CHORD),
+            Plain::Text(file_format::SingleNotes::SCALE_CHORD),
+            Plain::Text(file_format::Row::OCTAVE),
+            Plain::Text(file_format::SingleNotes::THIRD_ABOVE),
+            Plain::Text(file_format::SingleNotes::DOUBLE_STOP),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::GuitarifySetting::COLOR,
+        &[
+            Plain::Text(file_format::ChordColor::AS_WRITTEN),
+            Plain::Text(file_format::ChordColor::ADD_9),
+            Plain::Text(file_format::ChordColor::SUS_2),
+            Plain::Text(file_format::ChordColor::SUS_4),
+            Plain::Text(file_format::ChordColor::NO_THIRD),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::flag(
+        file_format::GuitarifySetting::STROKES,
+        errors::ERR_STROKES_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked(file_format::GuitarifySetting::BAR, Check::GuitarBar),
+    Setting::checked(file_format::GuitarifySetting::ACCENTS, Check::GuitarAccents),
+    Setting::checked(file_format::GuitarifySetting::CELL, Check::TimeLength),
+    Setting::flag(
+        file_format::GuitarifySetting::LET_RING,
+        errors::ERR_LET_RING_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::SPREAD,
+        0,
+        60,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::FADE,
+        0,
+        50,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::LOOSE_TIMING,
+        0,
+        50,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::GuitarifySetting::UPSTROKE,
+        0,
+        6,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::choice(
+        file_format::GuitarifySetting::APPROACH,
+        &[
+            Plain::Text(file_format::InstrumentKind::OFF),
+            Plain::Text(file_format::Approach::FROM_BELOW),
+            Plain::Text(file_format::Approach::FROM_ABOVE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static HOCKET_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: file_format::MatrixSetting::SOURCE, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::text(file_format::MatrixSetting::SOURCE, errors::ERR_NOT_TEXT),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static MUSICIAN_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: file_format::TrackSetting::INSTRUMENT, described: Described::Choice { choices: &[Plain::Text("rhythm guitarist"), Plain::Text(words::BASSIST), Plain::Text(words::DRUMMER), Plain::Text("backing piano"), Plain::Text("backing organ"), Plain::Text("backing synth"), Plain::Text("lead guitarist"), Plain::Text("lead organ"), Plain::Text("lead piano"), Plain::Text("lead synth"), Plain::Text("answering player"), Plain::Text("backup singers"), Plain::Text("horn section"), Plain::Text("string section"), Plain::Text(words::PERCUSSIONIST)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::CHORDS_FROM, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: words::TUNE_FROM, described: Described::Text { error: "{name} must be text, got {value!r}" } },
-    Setting { name: words::ACTIVITY, described: Described::Choice { choices: &[Plain::Text(words::SPARSE), Plain::Text(words::LIGHT), Plain::Text("as written"), Plain::Text(words::BUSY), Plain::Text("very busy")], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::LOUDNESS, described: Described::WholeNumber { lowest: Some(-3), highest: Some(3), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::LOOSENESS, described: Described::WholeNumber { lowest: Some(0), highest: Some(3), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::GIVES_WAY, described: Described::Choice { choices: &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text(words::SOME), Plain::Text(words::OFTEN), Plain::Text("plays in the gaps")], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::GuitarifySetting::ACCENTS, described: Described::Choice { choices: &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text(words::DOWNBEAT), Plain::Text(file_format::ReadyBar::BACKBEAT), Plain::Text(words::OFFBEATS)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::NOTES, described: Described::Choice { choices: &[Plain::Text("as written"), Plain::Text(file_format::ReadyBar::HELD), Plain::Text(file_format::Noise::SHORT)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: spec::RANGE, described: Described::Choice { choices: &[Plain::Text(file_format::FilterMode::LOW), Plain::Text("as written"), Plain::Text(file_format::FilterMode::HIGH)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::BY_SECTION, described: Described::Checked { check: Check::MusicianBySection, arguments: &[], needs_song: false, nearest: None } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        file_format::TrackSetting::INSTRUMENT,
+        &[
+            Plain::Text("rhythm guitarist"),
+            Plain::Text(words::BASSIST),
+            Plain::Text(words::DRUMMER),
+            Plain::Text("backing piano"),
+            Plain::Text("backing organ"),
+            Plain::Text("backing synth"),
+            Plain::Text("lead guitarist"),
+            Plain::Text("lead organ"),
+            Plain::Text("lead piano"),
+            Plain::Text("lead synth"),
+            Plain::Text("answering player"),
+            Plain::Text("backup singers"),
+            Plain::Text("horn section"),
+            Plain::Text("string section"),
+            Plain::Text(words::PERCUSSIONIST),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::text(words::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::text(words::TUNE_FROM, errors::ERR_NOT_TEXT),
+    Setting::choice(
+        words::ACTIVITY,
+        &[
+            Plain::Text(words::SPARSE),
+            Plain::Text(words::LIGHT),
+            Plain::Text("as written"),
+            Plain::Text(words::BUSY),
+            Plain::Text("very busy"),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(words::LOUDNESS, -3, 3, errors::ERR_BAD_VALUE),
+    Setting::whole(words::LOOSENESS, 0, 3, errors::ERR_BAD_VALUE),
+    Setting::choice(
+        words::GIVES_WAY,
+        &[
+            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(words::SOME),
+            Plain::Text(words::OFTEN),
+            Plain::Text("plays in the gaps"),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::GuitarifySetting::ACCENTS,
+        &[
+            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(words::DOWNBEAT),
+            Plain::Text(file_format::ReadyBar::BACKBEAT),
+            Plain::Text(words::OFFBEATS),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::SetlistSetting::NOTES,
+        &[
+            Plain::Text("as written"),
+            Plain::Text(file_format::ReadyBar::HELD),
+            Plain::Text(file_format::Noise::SHORT),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        spec::RANGE,
+        &[
+            Plain::Text(file_format::FilterMode::LOW),
+            Plain::Text("as written"),
+            Plain::Text(file_format::FilterMode::HIGH),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::checked(words::BY_SECTION, Check::MusicianBySection),
 ];
 
 pub static PHRASING_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: words::LINE_BARS, described: Described::Choice { choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::BREATH, described: Described::Choice { choices: &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text(words::QUICK), Plain::Text(words::DEEP)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::RISE_AND_FALL, described: Described::Choice { choices: &[Plain::Text(file_format::MatrixSource::NONE), Plain::Text("a little"), Plain::Text("a lot")], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SetlistSetting::NOTES, described: Described::Choice { choices: &[Plain::Text(words::CHOPPY), Plain::Text("as written"), Plain::Text(words::FLOWING)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::choice(
+        words::LINE_BARS,
+        &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        words::BREATH,
+        &[
+            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(words::QUICK),
+            Plain::Text(words::DEEP),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        words::RISE_AND_FALL,
+        &[
+            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text("a little"),
+            Plain::Text("a lot"),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::SetlistSetting::NOTES,
+        &[
+            Plain::Text(words::CHOPPY),
+            Plain::Text("as written"),
+            Plain::Text(words::FLOWING),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static SHAPES_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(100), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::DENSITY_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::DENSITY_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::SWELL_START, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::SWELL_END, described: Described::WholeNumber { lowest: Some(0), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::SWELL_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::SWELL_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_START, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_END, described: Described::WholeNumber { lowest: Some(10), highest: Some(200), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_OVER, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::SceneSetting::ARTICULATE_THEN, described: Described::Choice { choices: &[Plain::Text(file_format::PartSetting::HOLD), Plain::Text(file_format::SceneSetting::REPEAT), Plain::Text(file_format::ShapeThen::BOUNCE)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
-    Setting { name: words::SWELL_ACCENT, described: Described::WholeNumber { lowest: Some(0), highest: Some(50), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_START,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::DENSITY_END,
+        0,
+        100,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(file_format::SceneSetting::DENSITY_OVER, Check::TimeLength),
+    Setting::choice(
+        file_format::SceneSetting::DENSITY_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(words::SWELL_START, 0, 200, errors::ERR_BAD_VALUE),
+    Setting::whole(words::SWELL_END, 0, 200, errors::ERR_BAD_VALUE),
+    Setting::checked(words::SWELL_OVER, Check::TimeLength),
+    Setting::choice(
+        words::SWELL_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_START,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::whole(
+        file_format::SceneSetting::ARTICULATE_END,
+        10,
+        200,
+        errors::ERR_BAD_VALUE,
+    ),
+    Setting::checked(
+        file_format::SceneSetting::ARTICULATE_OVER,
+        Check::TimeLength,
+    ),
+    Setting::choice(
+        file_format::SceneSetting::ARTICULATE_THEN,
+        &[
+            Plain::Text(file_format::PartSetting::HOLD),
+            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::BOUNCE),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::whole(words::SWELL_ACCENT, 0, 50, errors::ERR_BAD_VALUE),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
 
 pub static TIMING_PLUGIN: &[Setting] = &[
-    Setting { name: file_format::GENERATOR_ENABLED, described: Described::Flag { error: "enabled must be true or false, got {value!r}" } },
-    Setting { name: words::RUSH_STEPS, described: Described::Checked { check: Check::StepRow, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::RUSH_STEP, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::RUSH_AMOUNT, described: Described::WholeNumber { lowest: Some(0), highest: Some(50), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::DRAG_STEPS, described: Described::Checked { check: Check::StepRow, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::DRAG_STEP, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::DRAG_AMOUNT, described: Described::WholeNumber { lowest: Some(0), highest: Some(50), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::SHORTEN_STEPS, described: Described::Checked { check: Check::StepRow, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::SHORTEN_STEP, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::SHORTEN_AMOUNT, described: Described::WholeNumber { lowest: Some(10), highest: Some(95), error: "{name} must be an integer from {lowest} to {highest}, got {value!r}" } },
-    Setting { name: words::GLIDE_STEPS, described: Described::Checked { check: Check::StepRow, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::GLIDE_STEP, described: Described::Checked { check: Check::TimeLength, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: words::GLIDE_AMOUNT, described: Described::Checked { check: Check::Glide, arguments: &[], needs_song: false, nearest: None } },
-    Setting { name: file_format::LfoSetting::RESTART, described: Described::Choice { choices: &[Plain::Text(file_format::Restart::EVERY_CLIP), Plain::Text(file_format::Restart::ON_NEW_SCENE), Plain::Text(file_format::Restart::WHOLE_SONG)], default: None, error: "{name} must be one of: {choices}, got {value!r}" } },
+    Setting::flag(
+        file_format::GENERATOR_ENABLED,
+        errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::checked(words::RUSH_STEPS, Check::StepRow),
+    Setting::checked(words::RUSH_STEP, Check::TimeLength),
+    Setting::whole(words::RUSH_AMOUNT, 0, 50, errors::ERR_BAD_VALUE),
+    Setting::checked(words::DRAG_STEPS, Check::StepRow),
+    Setting::checked(words::DRAG_STEP, Check::TimeLength),
+    Setting::whole(words::DRAG_AMOUNT, 0, 50, errors::ERR_BAD_VALUE),
+    Setting::checked(words::SHORTEN_STEPS, Check::StepRow),
+    Setting::checked(words::SHORTEN_STEP, Check::TimeLength),
+    Setting::whole(words::SHORTEN_AMOUNT, 10, 95, errors::ERR_BAD_VALUE),
+    Setting::checked(words::GLIDE_STEPS, Check::StepRow),
+    Setting::checked(words::GLIDE_STEP, Check::TimeLength),
+    Setting::checked(words::GLIDE_AMOUNT, Check::Glide),
+    Setting::choice(
+        file_format::LfoSetting::RESTART,
+        &[
+            Plain::Text(file_format::Restart::EVERY_CLIP),
+            Plain::Text(file_format::Restart::ON_NEW_SCENE),
+            Plain::Text(file_format::Restart::WHOLE_SONG),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
 ];
