@@ -7,26 +7,25 @@
 
 use llamatron_names::{characters, environment, fill, keys, name_templates, style_names};
 use llamatron_strings::{cli, named};
-
-use crate::document::Document;
-use crate::keybindings::ListCursor as SearchKeys;
-use crate::playback::realtime::backend::SENDING_ALLOWED;
-use crate::ui::app::Tracker;
-use crate::ui::keys::{pressed_key, KeyItem};
-use crate::ui::page::{body_room, header_lines, page_lines};
-use crate::ui::style::Style;
-use crate::ui::text::Text;
-use crate::widgets::geometry::{Area, Size};
+use llamatron_tracker::document::Document;
+use llamatron_tracker::keybindings::ListCursor as SearchKeys;
+use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
+use llamatron_tracker::ui::app::Tracker;
+use llamatron_tracker::ui::keys::{pressed_key, KeyItem};
+use llamatron_tracker::ui::page::{body_room, header_lines, page_lines};
+use llamatron_tracker::ui::style::Style;
+use llamatron_tracker::ui::text::Text;
+use llamatron_tracker::widgets::geometry::{Area, Size};
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
-pub struct Stop {
-    pub page: String,
-    pub screen: Vec<Vec<(String, String)>>,
+pub(super) struct Stop {
+    pub(super) page: String,
+    pub(super) screen: Vec<Vec<(String, String)>>,
 }
 
 /// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
 /// style, the room after a line's text in the background alone.
-pub fn composed(tracker: &Tracker) -> Vec<Vec<(String, String)>> {
+pub(super) fn composed(tracker: &Tracker) -> Vec<Vec<(String, String)>> {
     let Size { width, height } = tracker.app.screen;
     composed_from(tracker.screen(), width, height)
 }
@@ -58,31 +57,28 @@ fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen 
 }
 
 /// One stop of the Python's tour: the pages open there, from the main screen up, and the keys pressed since the stop before.
-pub struct TourStop {
-    pub stack: Vec<String>,
+pub(super) struct TourStop {
+    pub(super) stack: Vec<String>,
     /// The file the Python wrote its set to where the set changed by this stop, whether it then held unsaved changes, and
     /// its current song.
-    pub set: Option<std::path::PathBuf>,
-    pub dirty: bool,
-    pub song: String,
-    /// The types of generator the Python's Generators page showed open before the stop's keys; the Generators page has no
-    /// headings now, so nothing takes them up.
-    pub open_types: Vec<String>,
+    pub(super) set: Option<std::path::PathBuf>,
+    pub(super) dirty: bool,
+    pub(super) song: String,
     /// Each key pressed, with the pages open as the Python pressed it.
-    pub keys: Vec<TourKey>,
+    pub(super) keys: Vec<TourKey>,
 }
 
 /// A key the Python pressed: its name, the pages and dialogs open as it pressed it, and, where the key before changed the
 /// set, the file it wrote the set to then, whether the set held unsaved changes and its current song.
-pub struct TourKey {
-    pub key: String,
-    pub stack: Vec<String>,
-    pub set: Option<(std::path::PathBuf, bool, String)>,
+pub(super) struct TourKey {
+    pub(super) key: String,
+    pub(super) stack: Vec<String>,
+    pub(super) set: Option<(std::path::PathBuf, bool, String)>,
 }
 
 /// Press each stop's keys and record the screen after them, then follow the Python's stack of pages where pages not ported
 /// yet made the two part, so that the pages after them compare.
-pub fn tour(
+pub(super) fn tour(
     tracker: &mut Tracker,
     width: usize,
     height: usize,
@@ -157,29 +153,29 @@ pub fn tour(
 
 /// One place a walk of the program reached: the keys that reach it from the main screen, the page on top, its screen, and,
 /// where a key there panicked, what the panic said.
-pub struct Explored {
-    pub keys: Vec<String>,
-    pub page: String,
+pub(super) struct Explored {
+    pub(super) keys: Vec<String>,
+    pub(super) page: String,
     /// What the cursor was on there, as the page says it.
-    pub kind: String,
+    pub(super) kind: String,
     /// The keys the page offered there, each the name its legend shows and what it does, where this place was the first of
     /// its kind; none for the places after.
-    pub offered: Vec<(String, String)>,
+    pub(super) offered: Vec<(String, String)>,
     /// The page's own bindings offered there, each as its legend shows it with the keys of it the walk pressed, where this
     /// place was the first of its kind; none for the places after.
-    pub bindings: Vec<(String, Vec<String>)>,
-    pub screen: Vec<Vec<(String, String)>>,
+    pub(super) bindings: Vec<(String, Vec<String>)>,
+    pub(super) screen: Vec<Vec<(String, String)>>,
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
-    pub layer: Vec<String>,
+    pub(super) layer: Vec<String>,
     /// The area a widget of the page reported the cursor on, where one did and no dialog stood over the page.
-    pub cursor: Option<Area>,
-    pub panic: Option<String>,
+    pub(super) cursor: Option<Area>,
+    pub(super) panic: Option<String>,
 }
 
 /// Every binding a place offered that did nothing there, each a line saying where: every key of it pressed left the
 /// screen as it was, status line and unsaved mark included, so that the legend offered a key that does nothing where the
 /// cursor is (`UX.md`'s `G2`).
-pub fn inert_bindings(explored: &[Explored]) -> Vec<String> {
+pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
     let screens: ScreensByPath<'_> = explored
         .iter()
         .filter(|place| place.panic.is_none())
@@ -262,7 +258,7 @@ const MOST_PLACES: usize = 100_000;
 /// pressed, and the place after it recorded; each place is rebuilt from the set afresh by pressing the keys that reach it, so
 /// that no place sees what another did. The places a step deeper are reached side by side, a thread for each core, each
 /// with a copy of the set of its own. A key that panics is recorded, not followed.
-pub fn explore(
+pub(super) fn explore(
     set: &std::path::Path,
     folder: &std::path::Path,
     width: usize,
