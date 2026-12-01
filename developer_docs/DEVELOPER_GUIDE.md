@@ -99,8 +99,8 @@ page is a small example to read first
 (`src/tracker/src/pages/set/scale_page.rs`). A new settings page needs:
 
 1. A type holding what the page edits, such as the scale's name, which
-   implements `Form`: its name, its key class, its crumbs, its theme, its form
-   and `apply`.
+   implements `Form`: its name, its key class, its crumbs, its theme and its
+   form.
 2. Its fields, which `form` returns as nodes in order. Each field is made by
    one of `Field`'s constructors in `src/tracker/src/forms/nodes.rs`, by the
    kind of value it holds: `Field::number` for a number in a range,
@@ -109,9 +109,12 @@ page is a small example to read first
    `Field::button` for an action, and `Field::custom` for a field whose keys
    the page handles itself. A tab box is a `Node::TabBox` of tabs, each a list
    of columns of fields.
-3. What each edit stores: `apply(app, id, edit)` receives the field's id and
-   the edit, such as `Edit::Number(7)` or `Edit::Clear`, and changes the set
-   through `app.document.change_set`.
+3. What each edit does, declared on the field as it is made: `on_change`
+   receives the new value, such as a number stepped or a choice picked,
+   `on_press` a button or a toggle pressed, `on_clear` the field cleared and
+   `on_open` ENTER on a field that opens a picker or a prompt; each changes
+   the set through the document. A field that names the setting it writes
+   needs no handler for its value: the page stores it.
 4. Its keys, as a class of its own in `src/tracker/src/tables/keybindings/`
    that takes the settings page's shared bindings and adds its own.
 5. Its words, as constants in `src/strings/src/texts/`.
@@ -129,7 +132,8 @@ A field added to a settings page is three small changes:
 2. The field in the page's `form`, made with the constructor of its kind, its
    label a constant in `src/strings/src/texts/labels.rs`, and its id a named
    constant of the page.
-3. Its edit in the page's `apply`: the new value stored through the document.
+3. Its edit, as a handler on the field, or the setting the field writes: the
+   new value stored through the document.
 
 The label width, the cursor, the legend, `[` and `]`, ENTER, `Bksp` and undo
 then all work as on every other field.
@@ -143,7 +147,12 @@ bindings the legend and the help show. The table keeps a file for each area of
 pages (Arrange, the pattern editor, the set's pages, the generators, the
 dialogs), and its `mod.rs` holds the keys every page shares and those of the
 widgets, such as a list's cursor and the tab box's tabs. A page offers only its
-own class's bindings. After changing a key, `make keymap` writes
+own class's bindings. A page pairs each of its own keys, where it is declared,
+with where the key is offered and what it does, in a table of offers
+(`src/tracker/src/ui/offers.rs`), so that the keys it shows and the keys it
+answers cannot part; a list page's listing gives row offers, a one-row
+editor's row step offers, and a settings page's form the offers of its keys
+besides its fields'. After changing a key, `make keymap` writes
 `.claude/reference/KEYMAP.md` again.
 
 Every text the program shows is a constant in `src/strings/src/texts/`, by how
