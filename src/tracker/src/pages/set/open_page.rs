@@ -19,7 +19,7 @@ use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
-use crate::ui::page::{Duration, Identity};
+use crate::ui::page::{Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
@@ -224,7 +224,7 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
     app.show_dialog(Box::new(dialog));
 }
 
-impl Identity for OpenPage {
+impl Named for OpenPage {
     fn name(&self) -> &'static str {
         "OpenPage"
     }
@@ -232,7 +232,9 @@ impl Identity for OpenPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for OpenPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         if self.midi {
             return vec![labels::Crumb::IMPORT_MIDI.to_string()];

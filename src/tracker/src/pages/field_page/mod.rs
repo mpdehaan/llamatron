@@ -22,10 +22,9 @@ use crate::fields::question::{Awaited, Made, Question};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
+use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_step, Step};
 use crate::ui::text::Text;
-use crate::ui::themes::Color;
 use crate::widgets::controls::section_heading::StartsOpen;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -499,6 +498,16 @@ impl<F: Form> FieldPage<F> {
     }
 }
 
+impl<F: Form> Named for FieldPage<F> {
+    fn name(&self) -> &'static str {
+        self.form.name()
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        self.form.class()
+    }
+}
+
 impl<F: Form> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
         let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
@@ -514,14 +523,6 @@ impl<F: Form> Keyed for FieldPage<F> {
         };
         // An answer may ask again, as a picker's choice of a number to type does.
         self.apply_edit(app, at, edit);
-    }
-
-    fn name(&self) -> &'static str {
-        self.form.name()
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        self.form.class()
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -647,14 +648,6 @@ impl<F: Form> Keyed for FieldPage<F> {
 }
 
 impl<F: Form> Page for FieldPage<F> {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.form.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.form.still_exists(app)
-    }
-
     /// The settings, the buttons and the remarks; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
@@ -665,25 +658,11 @@ impl<F: Form> Page for FieldPage<F> {
         }
     }
 
-    fn crumbs(&self, app: &App) -> Vec<String> {
-        self.form.crumbs(app)
+    fn identity(&self) -> &dyn Identity {
+        &self.form
     }
 
-    fn theme(&self) -> Option<Color> {
-        self.form.theme()
-    }
-
-    fn caption(&self, app: &App) -> String {
-        self.form.caption(app).unwrap_or_else(|| {
-            self.form
-                .crumbs(app)
-                .last()
-                .map(|crumb| crumb.to_uppercase())
-                .unwrap_or_default()
-        })
-    }
-
-    fn duration(&self, app: &App) -> Duration {
-        self.form.duration(app)
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        &mut self.form
     }
 }

@@ -59,7 +59,7 @@ use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PA
 use crate::settings::named_in;
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::ui::app::App;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -523,6 +523,16 @@ fn rate_shown(rate: i64) -> String {
     }
 }
 
+impl Named for InstrumentEditor {
+    fn name(&self) -> &'static str {
+        "InstrumentEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for InstrumentEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::INSTRUMENTS;
@@ -531,14 +541,6 @@ impl Identity for InstrumentEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, Section::INSTRUMENTS, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "InstrumentEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

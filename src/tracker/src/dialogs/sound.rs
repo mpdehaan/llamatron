@@ -14,7 +14,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{fit, marked_row, Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
@@ -342,7 +342,7 @@ impl SoundDialog {
     }
 }
 
-impl Keyed for SoundDialog {
+impl Named for SoundDialog {
     fn name(&self) -> &'static str {
         "SoundDialog"
     }
@@ -350,7 +350,9 @@ impl Keyed for SoundDialog {
     fn class(&self) -> &'static KeyClass {
         &SoundKeys::CLASS
     }
+}
 
+impl Keyed for SoundDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.offers().keys(self, app)
     }

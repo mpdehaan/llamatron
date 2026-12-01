@@ -19,7 +19,7 @@ use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, Shar
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -160,6 +160,16 @@ fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
     );
 }
 
+impl Named for ChainEditor {
+    fn name(&self) -> &'static str {
+        "ChainEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for ChainEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::CHAINS;
@@ -168,14 +178,6 @@ impl Identity for ChainEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, Section::CHAINS, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "ChainEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

@@ -347,6 +347,7 @@ impl Tracker {
     fn help_of_top(&self) -> HelpDialog {
         let (_, page) = self.pages.under_dialogs();
         let place = page
+            .identity()
             .crumbs(&self.app)
             .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
         // F1 isn't listed in its own dialog: it closes the dialog, and leaving it out puts Undo and Redo in one column.
@@ -514,7 +515,7 @@ impl Tracker {
     /// Tell every open page what a step renamed, so that each goes on showing its thing.
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         for page in self.pages.pages_mut() {
-            page.follow_renames(renames);
+            page.identity_mut().follow_renames(renames);
         }
     }
 
@@ -546,7 +547,7 @@ impl Tracker {
             let crumbs = self
                 .pages
                 .page_at(gone)
-                .map(|page| page.crumbs(&self.app))
+                .map(|page| page.identity().crumbs(&self.app))
                 .unwrap_or_default()
                 .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
             status = named(

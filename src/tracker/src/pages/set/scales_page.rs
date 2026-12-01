@@ -16,7 +16,7 @@ use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
@@ -50,7 +50,7 @@ const COLUMNS: [TableColumn<'static>; 4] = [
 
 pub struct ScalesPage;
 
-impl Identity for ScalesPage {
+impl Named for ScalesPage {
     fn name(&self) -> &'static str {
         "ScalesPage"
     }
@@ -58,7 +58,9 @@ impl Identity for ScalesPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for ScalesPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::SCALES.to_string()]
     }

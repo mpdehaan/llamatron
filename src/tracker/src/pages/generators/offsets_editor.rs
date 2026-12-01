@@ -13,6 +13,7 @@ use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -92,7 +93,17 @@ fn gauge_cell(value: Option<i64>, level: i64) -> String {
     })
 }
 
-impl OneRow for OffsetsEditor {
+impl Named for OffsetsEditor {
+    fn name(&self) -> &'static str {
+        "OffsetsEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Identity for OffsetsEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         self.home.follow_renames(renames);
     }
@@ -101,27 +112,21 @@ impl OneRow for OffsetsEditor {
         self.home.still_exists(app)
     }
 
-    fn name(&self) -> &'static str {
-        "OffsetsEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
-    }
-
     fn crumbs(&self, _app: &App) -> Vec<String> {
         self.home.crumbs(labels::Crumb::OFFSETS)
     }
 
-    fn caption(&self, app: &App) -> String {
+    fn caption(&self, app: &App) -> Option<String> {
         let what = llamatron_strings::plugin_texts::arp::MSG_CAPTION_WORD;
-        self.home.caption(app, what)
+        Some(self.home.caption(app, what))
     }
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl OneRow for OffsetsEditor {
     fn cell_width(&self) -> usize {
         CELL_WIDTH
     }

@@ -9,7 +9,7 @@ use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
@@ -54,7 +54,7 @@ impl QuitDialog {
     }
 }
 
-impl Keyed for QuitDialog {
+impl Named for QuitDialog {
     fn name(&self) -> &'static str {
         "QuitDialog"
     }
@@ -62,7 +62,9 @@ impl Keyed for QuitDialog {
     fn class(&self) -> &'static KeyClass {
         &QuitKeys::CLASS
     }
+}
 
+impl Keyed for QuitDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         KEYS.keys(self, app)
     }

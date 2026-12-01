@@ -26,7 +26,7 @@ use crate::pages::field_page::{Form, Node};
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::ui::app::App;
-use crate::ui::page::{Duration, Identity};
+use crate::ui::page::{Duration, Identity, Named};
 use crate::ui::themes::{self, Color};
 
 /// Which of the song's style settings a field holds.
@@ -55,7 +55,7 @@ fn style_field(style: Style, label: &str, choices: &[&str], current: Option<Stri
     .on_clear(move |app| write_style(app, style, None))
 }
 
-impl Identity for SongPage {
+impl Named for SongPage {
     fn name(&self) -> &'static str {
         "SongPage"
     }
@@ -63,7 +63,9 @@ impl Identity for SongPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for SongPage {
     fn crumbs(&self, app: &App) -> Vec<String> {
         vec![
             labels::Crumb::SONGS.to_string(),

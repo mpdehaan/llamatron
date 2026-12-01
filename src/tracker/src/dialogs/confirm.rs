@@ -9,7 +9,7 @@ use super::{message_lines, Answer, Then};
 use crate::keybindings::{ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -65,7 +65,7 @@ impl ConfirmDialog {
     }
 }
 
-impl Keyed for ConfirmDialog {
+impl Named for ConfirmDialog {
     fn name(&self) -> &'static str {
         "ConfirmDialog"
     }
@@ -73,7 +73,9 @@ impl Keyed for ConfirmDialog {
     fn class(&self) -> &'static KeyClass {
         &ConfirmKeys::CLASS
     }
+}
 
+impl Keyed for ConfirmDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![Self::bind(&ConfirmKeys::NO)];
         keys.extend(self.buttons.keys());

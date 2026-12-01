@@ -13,7 +13,7 @@ use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::wrapped;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
@@ -129,7 +129,7 @@ impl Default for AboutDialog {
     }
 }
 
-impl Keyed for AboutDialog {
+impl Named for AboutDialog {
     fn name(&self) -> &'static str {
         "AboutDialog"
     }
@@ -137,7 +137,9 @@ impl Keyed for AboutDialog {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for AboutDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![KeyItem::of(&Keys::CLASS, &Keys::CLOSE)]
     }

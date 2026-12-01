@@ -1050,7 +1050,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         name: spec::FISH.to_string(),
     };
     let page = FieldPage::new(editor);
-    let page_name = crate::ui::page::Keyed::name(&page).to_string();
+    let page_name = Named::name(&page).to_string();
     tracker
         .app
         .session

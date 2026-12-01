@@ -17,7 +17,7 @@ use crate::pages::set::song_page::SongPage;
 use crate::settings::number_text;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
@@ -62,7 +62,7 @@ const COLUMNS: [TableColumn<'static>; 6] = [
 
 pub struct SongsPage;
 
-impl Identity for SongsPage {
+impl Named for SongsPage {
     fn name(&self) -> &'static str {
         "SongsPage"
     }
@@ -70,7 +70,9 @@ impl Identity for SongsPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for SongsPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::SONGS.to_string()]
     }

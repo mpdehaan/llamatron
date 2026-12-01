@@ -206,7 +206,7 @@ fn the_track_editor_renames_its_track() {
     assert!(
         tracker
             .top_page()
-            .map(|page| page.crumbs(&tracker.app))
+            .map(|page| page.identity().crumbs(&tracker.app))
             .unwrap_or_default()
             .iter()
             .any(|crumb| crumb.contains(SongSetting::GROOVE)),

@@ -33,7 +33,7 @@ use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{clock, Duration, Identity};
+use crate::ui::page::{clock, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -294,7 +294,7 @@ impl ScenePage {
     }
 }
 
-impl Identity for ScenePage {
+impl Named for ScenePage {
     fn name(&self) -> &'static str {
         "ScenePage"
     }
@@ -302,7 +302,9 @@ impl Identity for ScenePage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for ScenePage {
     fn crumbs(&self, app: &App) -> Vec<String> {
         vec![
             labels::Crumb::ARRANGE.to_string(),

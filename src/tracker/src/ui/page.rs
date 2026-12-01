@@ -32,18 +32,36 @@ pub enum Duration {
     Clock(String),
 }
 
-/// What names and places a page built on the settings or the list framework, the same for both: its name, its keys'
-/// class, its crumbs, its theme, what its stripe says where that is more than its crumb in capitals, the time its header
-/// shows, and whether what it shows is still in the set, following a rename of it.
-pub trait Identity {
+/// What every layer of the stack is known by, a page or a dialog, said once for each.
+pub trait Named {
+    /// The layer's name, as a walk of the program and the key map name it.
     fn name(&self) -> &'static str;
+
+    /// The class of keybindings the layer binds from.
     fn class(&self) -> &'static KeyClass;
+}
+
+/// What names and places a page, said once whatever kind of page it is: the crumbs after the file's, its theme color
+/// or None for the plain rule, what its stripe says where that is more than its own crumb in capitals, the time its
+/// header shows, and whether what it shows is still in the set, following a rename of it.
+pub trait Identity: Named {
     fn crumbs(&self, app: &App) -> Vec<String>;
     fn theme(&self) -> Option<Color> {
         None
     }
     fn caption(&self, _app: &App) -> Option<String> {
         None
+    }
+    /// What the theme's stripe says the page is doing: its caption, or its own crumb in capitals.
+    fn shown_caption(&self, app: &App) -> String {
+        if let Some(caption) = self.caption(app) {
+            return caption;
+        }
+        let crumbs = self.crumbs(app);
+        crumbs
+            .last()
+            .map(|crumb| crumb.to_uppercase())
+            .unwrap_or_default()
     }
     fn duration(&self, _app: &App) -> Duration {
         Duration::Nothing
@@ -72,15 +90,9 @@ impl Drawn {
     }
 }
 
-/// What every layer of the stack answers, a page or a dialog over it: its name, its keys where its cursor is, what a key
-/// does, and text typed into it.
-pub trait Keyed {
-    /// The layer's name, as a walk of the program and the key map name it.
-    fn name(&self) -> &'static str;
-
-    /// The class of keybindings the layer binds from.
-    fn class(&self) -> &'static KeyClass;
-
+/// What every layer of the stack answers, a page or a dialog over it: its keys where its cursor is, what a key does, and
+/// text typed into it.
+pub trait Keyed: Named {
     /// The layer's own keys where its cursor is now.
     fn keys(&self, app: &App) -> Vec<KeyItem>;
 
@@ -197,25 +209,12 @@ pub trait Page: Keyed {
     /// among it, its lines counted from the body's first.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn;
 
-    /// The crumbs after the file's.
-    fn crumbs(&self, app: &App) -> Vec<String>;
+    /// What names and places the page: its crumbs, its theme, its caption, the time its header shows, and whether what
+    /// it shows is still in the set.
+    fn identity(&self) -> &dyn Identity;
 
-    /// The page's theme color, or None for the plain rule.
-    fn theme(&self) -> Option<Color> {
-        None
-    }
-
-    /// What the theme's stripe says the page is doing: its own crumb, in capitals.
-    fn caption(&self, app: &App) -> String {
-        self.crumbs(app)
-            .last()
-            .map(|crumb| crumb.to_uppercase())
-            .unwrap_or_default()
-    }
-
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
-    }
+    /// The page's identity, to follow a rename of what it shows.
+    fn identity_mut(&mut self) -> &mut dyn Identity;
 
     /// The keys the footer shows.
     fn shown_keys(&self, app: &App) -> Vec<KeyItem> {
@@ -231,14 +230,6 @@ pub trait Page: Keyed {
 
     /// Put the cursor on a row by its key, where the page has rows.
     fn go_to_row(&mut self, _app: &App, _row: &str) {}
-
-    /// Keep showing the same thing after a step renamed it, an undo, a redo or the page's own rename.
-    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
-
-    /// Whether the thing the page shows is still in the set, which an undo or redo can take away.
-    fn still_exists(&self, _app: &App) -> bool {
-        true
-    }
 
     /// What the status line says while nothing else is said.
     fn resting_status(&self, _app: &App) -> String {
@@ -389,7 +380,7 @@ fn save_mark(app: &App) -> &'static str {
 }
 
 fn time_text(page: &dyn Page, app: &App) -> String {
-    match page.duration(app) {
+    match page.identity().duration(app) {
         Duration::Nothing => String::new(),
         Duration::Seconds(seconds) => clock(seconds),
         Duration::Clock(text) => text,
@@ -412,9 +403,10 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
     };
     let set = named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]);
     let song = named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]);
-    let crumbs = page.crumbs(app).join(marks::MSG_CRUMB_SEPARATOR);
-    let caption = page.caption(app);
-    let stripe = page.theme().map(|theme| Stripe {
+    let identity = page.identity();
+    let crumbs = identity.crumbs(app).join(marks::MSG_CRUMB_SEPARATOR);
+    let caption = identity.shown_caption(app);
+    let stripe = identity.theme().map(|theme| Stripe {
         theme,
         caption: &caption,
     });
@@ -431,7 +423,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
 
 /// How many lines the header takes.
 pub fn header_lines(page: &dyn Page, height: usize) -> usize {
-    Header::height(page.theme().is_some(), height)
+    Header::height(page.identity().theme().is_some(), height)
 }
 
 pub use drawing::cursor_mark;

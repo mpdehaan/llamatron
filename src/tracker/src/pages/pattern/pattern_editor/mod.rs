@@ -36,7 +36,7 @@ use crate::pages::pattern::rows_view::Rows;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{clock_exact, Drawn, Duration, Keyed, Page};
+use crate::ui::page::{clock_exact, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
@@ -229,18 +229,20 @@ impl PatternEditor {
     }
 }
 
-impl Keyed for PatternEditor {
+impl Named for PatternEditor {
     fn name(&self) -> &'static str {
         "PatternEditor"
     }
 
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Keyed for PatternEditor {
     fn lay_out(&mut self, app: &App, screen: Size) {
         let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
         self.settle(app, screen.width, room);
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     /// The editor's own keys, the view's, and in the rows view the keys of the row the cursor is on.
@@ -264,17 +266,7 @@ impl Keyed for PatternEditor {
     }
 }
 
-impl Page for PatternEditor {
-    /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
-    fn go_to_row(&mut self, _app: &App, row: &str) {
-        if row == words::TOP {
-            self.rows.row = 0;
-            self.rows.first_row = 0;
-        } else if let Ok(step) = row.parse() {
-            self.step = step;
-        }
-    }
-
+impl Identity for PatternEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::PATTERNS;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -285,6 +277,70 @@ impl Page for PatternEditor {
             return app.document.get_setlist().get_pattern(&self.name).is_some();
         }
         crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
+    }
+
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        let Some(opener) = &self.opener_crumbs else {
+            return vec![
+                labels::Crumb::PATTERNS.to_string(),
+                named(
+                    labels::MSG_ITEM_CRUMB,
+                    &[(fill::NAME, self.name.as_str().into())],
+                ),
+            ];
+        };
+        let mut crumbs = opener.clone();
+        if instrument_previews::is_preview(&self.name) {
+            crumbs.push(labels::MSG_PREVIEW_PATTERN_CRUMB.to_string());
+            return crumbs;
+        }
+        crumbs.push(named(
+            labels::MSG_PATTERN_CRUMB,
+            &[(fill::NAME, self.name.as_str().into())],
+        ));
+        crumbs
+    }
+
+    fn caption(&self, _app: &App) -> Option<String> {
+        let what = named_in(labels::MSG_CAPTION_WORDS, Section::PATTERNS).to_uppercase();
+        Some(named(
+            labels::MSG_EDITING_CAPTION,
+            &[
+                (fill::WHAT, what.as_str().into()),
+                (
+                    fill::NAME,
+                    patterns::shown_pattern_name(&self.name).as_str().into(),
+                ),
+            ],
+        ))
+    }
+
+    fn theme(&self) -> Option<Color> {
+        Some(themes::PATTERNS)
+    }
+
+    fn duration(&self, app: &App) -> Duration {
+        let setlist = app.document.get_setlist();
+        let song = app.document.song();
+        let Some(pattern) = setlist.get_pattern(&self.name) else {
+            return Duration::Nothing;
+        };
+        let tempo = llamatron_model::schema::checking::number(&song.get_tempo())
+            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
+        Duration::Clock(clock_exact(seconds))
+    }
+}
+
+impl Page for PatternEditor {
+    /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
+    fn go_to_row(&mut self, _app: &App, row: &str) {
+        if row == words::TOP {
+            self.rows.row = 0;
+            self.rows.first_row = 0;
+        } else if let Ok(step) = row.parse() {
+            self.step = step;
+        }
     }
 
     /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
@@ -353,56 +409,12 @@ impl Page for PatternEditor {
         }
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        let Some(opener) = &self.opener_crumbs else {
-            return vec![
-                labels::Crumb::PATTERNS.to_string(),
-                named(
-                    labels::MSG_ITEM_CRUMB,
-                    &[(fill::NAME, self.name.as_str().into())],
-                ),
-            ];
-        };
-        let mut crumbs = opener.clone();
-        if instrument_previews::is_preview(&self.name) {
-            crumbs.push(labels::MSG_PREVIEW_PATTERN_CRUMB.to_string());
-            return crumbs;
-        }
-        crumbs.push(named(
-            labels::MSG_PATTERN_CRUMB,
-            &[(fill::NAME, self.name.as_str().into())],
-        ));
-        crumbs
+    fn identity(&self) -> &dyn Identity {
+        self
     }
 
-    fn caption(&self, _app: &App) -> String {
-        let what = named_in(labels::MSG_CAPTION_WORDS, Section::PATTERNS).to_uppercase();
-        named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (
-                    fill::NAME,
-                    patterns::shown_pattern_name(&self.name).as_str().into(),
-                ),
-            ],
-        )
-    }
-
-    fn theme(&self) -> Option<Color> {
-        Some(themes::PATTERNS)
-    }
-
-    fn duration(&self, app: &App) -> Duration {
-        let setlist = app.document.get_setlist();
-        let song = app.document.song();
-        let Some(pattern) = setlist.get_pattern(&self.name) else {
-            return Duration::Nothing;
-        };
-        let tempo = llamatron_model::schema::checking::number(&song.get_tempo())
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
-        let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-        Duration::Clock(clock_exact(seconds))
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
     }
 }
 

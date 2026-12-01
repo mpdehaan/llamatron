@@ -9,7 +9,7 @@ use super::message_lines;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -30,7 +30,7 @@ impl MessageDialog {
     }
 }
 
-impl Keyed for MessageDialog {
+impl Named for MessageDialog {
     fn name(&self) -> &'static str {
         "MessageDialog"
     }
@@ -38,7 +38,9 @@ impl Keyed for MessageDialog {
     fn class(&self) -> &'static KeyClass {
         &MessageKeys::CLASS
     }
+}
 
+impl Keyed for MessageDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![KeyItem::of(&MessageKeys::CLASS, &MessageKeys::CLOSE)]
     }

@@ -26,7 +26,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
@@ -320,11 +320,17 @@ impl ImportDialog {
     }
 }
 
-impl Keyed for ImportDialog {
+impl Named for ImportDialog {
     fn name(&self) -> &'static str {
         "ImportDialog"
     }
 
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Keyed for ImportDialog {
     fn answered(&mut self, _app: &mut App, answer: Answer) {
         // The song's name, typed; an empty answer keeps the old one.
         if let Answer::Typed(text) = answer {
@@ -332,10 +338,6 @@ impl Keyed for ImportDialog {
                 self.choices.song_name = text.trim().to_string();
             }
         }
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -390,7 +392,7 @@ impl ImportedDialog {
     }
 }
 
-impl Keyed for ImportedDialog {
+impl Named for ImportedDialog {
     fn name(&self) -> &'static str {
         "ImportedDialog"
     }
@@ -398,7 +400,9 @@ impl Keyed for ImportedDialog {
     fn class(&self) -> &'static KeyClass {
         &DoneKeys::CLASS
     }
+}
 
+impl Keyed for ImportedDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![KeyItem::of(&DoneKeys::CLASS, &DoneKeys::CLOSE)]
     }

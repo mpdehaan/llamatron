@@ -55,10 +55,9 @@ converted once.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
   a tuple read by position.
-- OTH-29.30 One page trait: what names and places a page (its crumbs, caption, theme and key class) is one value the
-  page gives, written once. A settings page, a list page and a one-row editor are compositions of widgets; a page that
-  needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page does is
-  a small trait of its own.
+- OTH-29.30 One page trait: a settings page, a list page and a one-row editor are compositions of widgets; a page
+  that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
+  does is a small trait of its own.
 - OTH-29.31 One key offer type: a binding, whether it is offered where the cursor is, and what it does, its context
   carrying the row, step or control. A bespoke screen's keys stay a table of offers, which gives its legend. A key
   class is one ordered list that includes other classes, with a mark on an entry F1 lists and the legend does not; no

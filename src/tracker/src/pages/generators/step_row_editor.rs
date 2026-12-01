@@ -14,6 +14,7 @@ use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::ui::app::App;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;
@@ -46,7 +47,17 @@ impl StepRowEditor {
     }
 }
 
-impl OneRow for StepRowEditor {
+impl Named for StepRowEditor {
+    fn name(&self) -> &'static str {
+        "StepRowEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Identity for StepRowEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         self.home.follow_renames(renames);
     }
@@ -55,26 +66,20 @@ impl OneRow for StepRowEditor {
         self.home.still_exists(app)
     }
 
-    fn name(&self) -> &'static str {
-        "StepRowEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
-    }
-
     fn crumbs(&self, _app: &App) -> Vec<String> {
         self.home.crumbs(labels::Crumb::STEPS)
     }
 
-    fn caption(&self, app: &App) -> String {
-        self.home.caption(app, caption_word(self.kind))
+    fn caption(&self, app: &App) -> Option<String> {
+        Some(self.home.caption(app, caption_word(self.kind)))
     }
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl OneRow for StepRowEditor {
     fn cell_width(&self) -> usize {
         CELL_WIDTH
     }

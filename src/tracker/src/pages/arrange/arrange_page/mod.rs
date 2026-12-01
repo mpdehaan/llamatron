@@ -37,7 +37,7 @@ use crate::pages::arrange::track_editor::TrackEditor;
 use crate::pages::field_page::FieldPage;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Duration, Keyed, Page};
+use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -339,7 +339,7 @@ impl ArrangePage {
     }
 }
 
-impl Keyed for ArrangePage {
+impl Named for ArrangePage {
     fn name(&self) -> &'static str {
         "ArrangePage"
     }
@@ -347,7 +347,9 @@ impl Keyed for ArrangePage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for ArrangePage {
     /// The cursor kept on the grid as the song changes, and the tracks and scenes scrolled to keep it in sight.
     fn lay_out(&mut self, app: &App, screen: Size) {
         self.clamp(app);
@@ -382,6 +384,25 @@ impl Keyed for ArrangePage {
     }
 }
 
+impl Identity for ArrangePage {
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        vec![labels::Crumb::ARRANGE.to_string()]
+    }
+
+    fn theme(&self) -> Option<Color> {
+        None
+    }
+
+    fn duration(&self, app: &App) -> Duration {
+        if let Some(playing) = app.transport.playing_clock() {
+            return Duration::Clock(playing);
+        }
+        Duration::Seconds(
+            Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds(),
+        )
+    }
+}
+
 impl Page for ArrangePage {
     fn go_to_row(&mut self, _app: &App, row: &str) {
         self.put_cursor_at(row);
@@ -404,10 +425,6 @@ impl Page for ArrangePage {
     fn frame_interval(&self) -> Option<std::time::Duration> {
         self.shows_visualizer()
             .then_some(visualizers::showing::FRAME_INTERVAL)
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![labels::Crumb::ARRANGE.to_string()]
     }
 
     fn over_screen(&self, app: &App, screen: Vec<Text>, size: Size) -> Vec<Text> {
@@ -439,17 +456,12 @@ impl Page for ArrangePage {
         inset.drawn_over(app, screen, &drawn)
     }
 
-    fn theme(&self) -> Option<Color> {
-        None
+    fn identity(&self) -> &dyn Identity {
+        self
     }
 
-    fn duration(&self, app: &App) -> Duration {
-        if let Some(playing) = app.transport.playing_clock() {
-            return Duration::Clock(playing);
-        }
-        Duration::Seconds(
-            Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds(),
-        )
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
     }
 }
 

@@ -12,7 +12,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
@@ -93,7 +93,7 @@ impl ExportDialog {
     }
 }
 
-impl Keyed for ExportDialog {
+impl Named for ExportDialog {
     fn name(&self) -> &'static str {
         "ExportDialog"
     }
@@ -101,7 +101,9 @@ impl Keyed for ExportDialog {
     fn class(&self) -> &'static KeyClass {
         &ExportKeys::CLASS
     }
+}
 
+impl Keyed for ExportDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.flyout_open {
             return FLYOUT.keys(self, app);

@@ -86,7 +86,7 @@ impl PageStack {
     pub fn first_gone(&self, app: &App) -> Option<usize> {
         (0..self.count()).find(|place| {
             self.page_at(*place)
-                .is_some_and(|page| !page.still_exists(app))
+                .is_some_and(|page| !page.identity().still_exists(app))
         })
     }
 

@@ -23,7 +23,7 @@ use crate::ui::drawing::{
 };
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::panels::dialog::{Asks, DialogFrame, Heading, DIALOG_MARGIN, FLYOUT_SHIFT};
@@ -590,7 +590,7 @@ impl ChordDialog {
     }
 }
 
-impl Keyed for ChordDialog {
+impl Named for ChordDialog {
     fn name(&self) -> &'static str {
         "ChordDialog"
     }
@@ -598,7 +598,9 @@ impl Keyed for ChordDialog {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for ChordDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.flyout.is_some() {
             return FLYOUT.keys(self, app);

@@ -31,7 +31,7 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -129,6 +129,16 @@ impl PluginEditor {
     }
 }
 
+impl Named for PluginEditor {
+    fn name(&self) -> &'static str {
+        "PluginEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for PluginEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = self.section();
@@ -137,14 +147,6 @@ impl Identity for PluginEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, self.section(), &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "PluginEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

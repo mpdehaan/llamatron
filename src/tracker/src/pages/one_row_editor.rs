@@ -10,9 +10,8 @@ use llamatron_strings::{marks, named};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Duration, Keyed, Page};
+use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
-use crate::ui::themes::Color;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
@@ -52,18 +51,7 @@ pub fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
 }
 
 /// What a one-row editor says of itself.
-pub trait OneRow: 'static {
-    /// Keep showing the same thing after a step renamed it, and say whether the thing is still in the set (the page's own).
-    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
-    fn still_exists(&self, _app: &App) -> bool {
-        true
-    }
-
-    fn name(&self) -> &'static str;
-    fn class(&self) -> &'static KeyClass;
-    fn crumbs(&self, app: &App) -> Vec<String>;
-    fn caption(&self, app: &App) -> String;
-    fn theme(&self) -> Option<Color>;
+pub trait OneRow: Identity + 'static {
     /// How wide a cell is drawn, the largest number either side of zero, and how long the row can be.
     fn cell_width(&self) -> usize;
     fn most(&self) -> i64;
@@ -279,7 +267,7 @@ impl<R: OneRow> OneRowEditor<R> {
     }
 }
 
-impl<R: OneRow> Keyed for OneRowEditor<R> {
+impl<R: OneRow> Named for OneRowEditor<R> {
     fn name(&self) -> &'static str {
         self.row.name()
     }
@@ -287,7 +275,9 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
     fn class(&self) -> &'static KeyClass {
         self.row.class()
     }
+}
 
+impl<R: OneRow> Keyed for OneRowEditor<R> {
     /// The cursor's step kept on the row as it shrinks, and the steps shown scrolled to keep it in sight.
     fn lay_out(&mut self, app: &App, screen: Size) {
         let count = self.row.values(app).len();
@@ -356,14 +346,6 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         }
     }
 
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.row.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.row.still_exists(app)
-    }
-
     fn resting_status(&self, app: &App) -> String {
         self.row.resting(app, self.step)
     }
@@ -395,19 +377,11 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         Drawn { lines, map }
     }
 
-    fn crumbs(&self, app: &App) -> Vec<String> {
-        self.row.crumbs(app)
+    fn identity(&self) -> &dyn Identity {
+        &self.row
     }
 
-    fn caption(&self, app: &App) -> String {
-        self.row.caption(app)
-    }
-
-    fn theme(&self) -> Option<Color> {
-        self.row.theme()
-    }
-
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        &mut self.row
     }
 }

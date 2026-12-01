@@ -8,7 +8,7 @@ use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::pick_many::PickList;
@@ -33,7 +33,7 @@ impl PickManyDialog {
     }
 }
 
-impl Keyed for PickManyDialog {
+impl Named for PickManyDialog {
     fn name(&self) -> &'static str {
         "PickManyDialog"
     }
@@ -41,7 +41,9 @@ impl Keyed for PickManyDialog {
     fn class(&self) -> &'static KeyClass {
         &PickManyKeys::CLASS
     }
+}
 
+impl Keyed for PickManyDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&PickManyKeys::CLASS, &PickManyKeys::CANCEL)];
         keys.extend(self.list.keys());
