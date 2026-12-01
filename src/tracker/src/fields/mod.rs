@@ -4,12 +4,12 @@
 //! Everything that makes a settings page's fields. A page names its owner and lays out fields, each a setting of that
 //! owner (`layout`, `declared_page`, `owner`); each is built from its setting's schema and how it is presented
 //! (`built`, `presentation`, `presented`), with a list of names and the pickers of a name among them; a field is a
-//! record of what it shows and what its keys do (`field`, `handlers`), drawn by `drawing` and `gauges`. The settings
+//! record of what it shows and what its keys do (`field`, `handlers`), whose control (`controls`) draws its row and says what each key makes of it. The settings
 //! page that shows them, moves its cursor and answers its keys is `field_page`.
 
 pub(crate) mod built;
+pub mod controls;
 pub mod declared_page;
-pub mod drawing;
 pub mod field;
 pub mod field_page;
 pub mod gauges;

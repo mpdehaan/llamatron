@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A button's row: the button boxed, the key it stands for before its name.
+//! A button as a row's control: boxed, the key it stands for before its name; ENTER presses it.
 
-use crate::fields::drawing::{FieldPlace, Looks, RowLook};
-use crate::fields::field::Field;
+use crate::fields::controls::{Control, FieldPlace, Looks};
+use crate::fields::field::{Edit, Field};
 use crate::ui::drawing::INDENT;
 use crate::ui::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
@@ -12,10 +12,14 @@ use crate::widgets::controls::button::{Button, ButtonRow};
 /// The line of a boxed button its name stands on, under its top edge.
 const NAME_LINE: usize = 1;
 
-#[derive(Debug)]
-pub(crate) struct ButtonLook;
+#[derive(Clone, Debug)]
+pub(crate) struct ButtonControl;
 
-impl RowLook for ButtonLook {
+impl Control for ButtonControl {
+    fn cloned(&self) -> Box<dyn Control> {
+        Box::new(self.clone())
+    }
+
     fn lines(&self, row: &Field, _looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
         let button = Button::new(&row.key_name, &row.label);
         let selected = place.here.then_some(0);
@@ -25,6 +29,14 @@ impl RowLook for ButtonLook {
 
     fn cursor_line(&self) -> usize {
         NAME_LINE
+    }
+
+    fn is_button(&self) -> bool {
+        true
+    }
+
+    fn pressed(&self) -> Option<Edit> {
+        Some(Edit::Enter)
     }
 }
 

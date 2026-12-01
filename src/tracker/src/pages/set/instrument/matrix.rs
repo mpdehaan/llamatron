@@ -14,7 +14,7 @@ use super::{
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
-use crate::fields::drawing::table_row::Caption;
+use crate::fields::controls::table_row::Caption;
 use crate::playback::instrument_sound::ENVELOPE_PARTS;
 use crate::widgets::panels::table::{widths, TableColumn};
 

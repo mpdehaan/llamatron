@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::fields::drawing::strip::StripLook;
+use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::handlers::Change;
@@ -318,7 +318,7 @@ impl DrawsPage {
             .draw_places()
             .and_then(|places| places.get(place).copied().flatten());
         let strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
-        let strip = strip.drawn_as(StripLook { lit });
+        let strip = strip.drawn_as(StripControl { lit });
         vec![
             direction_field(&fields, &shown.direction),
             slot_count_field(&fields, shown.slots.len()),

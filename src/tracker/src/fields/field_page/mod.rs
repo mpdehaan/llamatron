@@ -18,7 +18,7 @@ use llamatron_strings::named;
 pub(crate) use self::nodes::map_fields;
 pub use self::nodes::Node;
 use crate::dialogs::Answer;
-use crate::fields::field::{Edit, Field, KeysAt, Kind};
+use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::handlers::{Handled, Unhandled};
 use crate::fields::question::{Awaited, Made, Question};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
@@ -27,7 +27,6 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_step, Step};
 use crate::ui::text::Text;
-use crate::widgets::controls::section_heading::StartsOpen;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::tab_box::{BoxCursor, TabBox};
@@ -274,7 +273,7 @@ impl<F: Form> FieldPage<F> {
         }
         let at = self.cursor(shown);
         match field.made_of(item, self.form.slot_keys()) {
-            Some(Made::Edit(Edit::Enter)) if field.kind == Kind::Name => {
+            Some(Made::Edit(Edit::Enter)) if field.is_name() => {
                 self.rename_from_field(app, Some(at));
             }
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
@@ -341,7 +340,7 @@ impl<F: Form> FieldPage<F> {
         let Some(field) = Self::field_at(&shown, at) else {
             return;
         };
-        match field.handlers.handle(app, &field.kind, edit) {
+        match field.handle(app, edit) {
             Ok(Handled::Done) => {}
             Ok(Handled::Asks(question)) => self.ask(app, at, question),
             Ok(Handled::Refused(refusal)) => app.refuse(refusal),
@@ -363,9 +362,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn is_open(app: &App, field: &Field) -> bool {
-        let starts_open =
-            matches!(&field.kind, Kind::Heading(heading) if heading.starts_open == StartsOpen::Yes);
-        app.session.open_field_sections.is_open(&field.label) != starts_open
+        app.session.open_field_sections.is_open(&field.label) != field.starts_open()
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
@@ -553,7 +550,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         if let Some(field) = field {
             result.extend(field.value_keys(&at));
         }
-        if shown.every_field().any(|each| each.kind == Kind::Name) {
+        if shown.every_field().any(Field::is_name) {
             result.push(self.bind(&Keys::RENAME));
         }
         if place >= shown.first_button_place() && field.is_some() && !self.state.stacked_buttons {
@@ -605,7 +602,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::SECTION) {
             self.jump_section(&shown, step);
         } else if item.is(&Keys::RENAME) {
-            let named = |field: &Field| field.kind == Kind::Name;
+            let named = |field: &Field| field.is_name();
             if shown.every_field().any(named) {
                 let row = shown.fields.iter().position(named);
                 let name_at = row.map(|row| Cursor { row, cell: None });
