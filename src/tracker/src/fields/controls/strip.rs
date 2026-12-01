@@ -147,6 +147,10 @@ impl Control for StripControl {
         true
     }
 
+    fn steps_cells(&self) -> bool {
+        true
+    }
+
     fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
         cells_keys(row, at)
     }

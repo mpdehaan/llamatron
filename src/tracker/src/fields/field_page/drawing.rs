@@ -13,7 +13,7 @@ use crate::fields::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWind
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::text::{cell_width, Text};
-use crate::widgets::controls::button::{Button, ButtonRow};
+use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::{Follow, Window};
@@ -253,16 +253,13 @@ impl<F: Form> FieldPage<F> {
         {
             return true;
         }
-        field.ends_a_list
+        field.ends_a_list()
     }
 
     /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
     fn row_of_buttons(&self, buttons: &[Field], selected: i64, width: usize) -> ButtonLines {
         let row = ButtonRow::new(
-            buttons
-                .iter()
-                .map(|button| Button::new(&button.key_name, &button.label))
-                .collect(),
+            buttons.iter().filter_map(Field::as_button).collect(),
             usize::try_from(selected).ok(),
         );
         let stacked = row.stacks_in(width.saturating_sub(cell_width(INDENT)));

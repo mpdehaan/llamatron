@@ -11,6 +11,7 @@ pub(crate) mod button;
 pub(crate) mod cells;
 pub mod choice;
 pub(crate) mod heading;
+pub(crate) mod listed;
 pub(crate) mod name;
 pub mod number;
 pub(crate) mod plain;
@@ -33,6 +34,7 @@ use crate::keybindings::FieldPage as Keys;
 use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
+use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 
 /// The space between a table's cells, and after its rows' labels: its cells carry no padding of their own, so that a
@@ -182,6 +184,26 @@ pub(crate) trait Control: Debug {
         plainly_written(edit)
     }
 
+    /// The button the control is, where it is one.
+    fn as_button(&self, _row: &Field) -> Option<Button> {
+        None
+    }
+
+    /// Whether `[` and `]` step the cell under the cursor of the control's row of cells.
+    fn steps_cells(&self) -> bool {
+        false
+    }
+
+    /// The row's place in a list of names among the settings, where it is one of the list's names.
+    fn list_place(&self) -> Option<usize> {
+        None
+    }
+
+    /// Whether the row is the last of a list among the settings, which leaves a blank line after it.
+    fn ends_a_list(&self) -> bool {
+        false
+    }
+
     /// The choices the control steps through, where it is a choice.
     fn choices(&self) -> Vec<String> {
         Vec::new()
@@ -236,7 +258,7 @@ pub(crate) fn cells_keys(row: &Field, at: &KeysAt) -> Vec<KeyItem> {
     let mut keys = vec![at.bind(&Keys::ALONG_CELLS)];
     let last = row.cells.len().saturating_sub(1);
     let cell = row.cells.get(at.cell.min(last));
-    if row.stepped_cells && cell.is_some_and(|cell| cell.adjusts) {
+    if row.control.steps_cells() && cell.is_some_and(|cell| cell.adjusts) {
         let (less, more) = at.slot_keys.unwrap_or((&Keys::LESS, &Keys::MORE));
         keys.push(at.bind(more));
         keys.push(at.bind(less));
