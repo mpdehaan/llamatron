@@ -4,9 +4,8 @@ A read-only review of every crate but the tracker: names, math, strings, model, 
 backend, and the two tool crates, checks and compare, with a short look at `internal_tools/` and `python/`. It
 looks for the same kinds of trouble the review of the tracker found: tables read by far-away switches, one record
 standing for several things, things known by the spelling of a name, values passed through side channels, the same
-work done again and again, and files holding several subjects. The steps that would mend each are in
-`NON_UI_PLAN.md`, beside this file. Duplicated constants are not counted again here: `CONSTANTS_REVIEW.md`, beside
-this file, holds them.
+work done again and again, and files holding several subjects. Duplicated constants are not counted again here:
+`CONSTANTS_REVIEW.md`, beside this file, holds them.
 
 Nothing was built or run for this review. Every statement about what the code does was read in the code, not
 measured; every statement about speed is a count of the work the code does, not a timing. A line number is where
