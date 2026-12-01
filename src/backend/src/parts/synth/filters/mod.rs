@@ -40,6 +40,7 @@ use crate::dsp::{flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
+use crate::registry::{self, Registered};
 
 /// The cutoff a filter takes where its spec names none, in hertz.
 const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;
@@ -135,23 +136,12 @@ pub static DRIVE: Setting = Setting {
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    REGISTRY
-        .iter()
-        .map(|entry| {
-            let shown = entry
-                .part
-                .map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name);
-            (entry.name, shown)
-        })
-        .collect()
+    registry::offered(REGISTRY)
 }
 
 /// The description of the filter type of a name, where one is registered.
 pub fn filter(name: &str) -> Option<&'static Part> {
-    REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .and_then(|entry| entry.part)
+    registry::part(REGISTRY, name)
 }
 
 /// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), and what
@@ -160,6 +150,21 @@ pub struct Entry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub build: Slot,
+}
+
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        self.part
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part
+            .map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
+    }
 }
 
 /// Every filter, the one list of them, the empty slot first.
@@ -350,7 +355,7 @@ impl FilterPart {
     pub fn compiled(spec: &Value, rate: f64) -> Option<FilterPart> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
         let named = word(spec, spec::TYPE, NO_FILTER);
-        let entry = REGISTRY.iter().find(|entry| entry.name == named)?;
+        let entry = registry::entry(REGISTRY, named)?;
         let Slot::Filter(kind) = entry.build else {
             return None;
         };
@@ -956,41 +961,5 @@ mod tests {
                 largest_difference(kind, |filter, level| exactly(|| swept_saw(filter, level)));
             assert!(largest < unheard, "{kind}: {largest:.1} dB");
         }
-    }
-}
-
-#[cfg(test)]
-mod registry_tests {
-    use super::*;
-
-    /// Every folder of the filters' subtree is a registered filter's, and every registered filter's folder exists, but a
-    /// part several kinds share, which has a folder of its own.
-    #[test]
-    fn every_filter_folder_is_registered() {
-        let here = std::path::Path::new(file!());
-        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .map(|top| top.join(here.parent().unwrap_or(here)))
-            .unwrap_or_default();
-        let mut folders: Vec<String> = std::fs::read_dir(&source)
-            .unwrap_or_else(|problem| panic!("the filters' folder {}: {problem}", source.display()))
-            .filter_map(Result::ok)
-            .filter(|entry| entry.path().is_dir())
-            .map(|entry| entry.file_name().to_string_lossy().to_string())
-            .collect();
-        folders.sort();
-        let shared = |part: &Part| {
-            crate::parts::synth::SHARED
-                .iter()
-                .any(|one| one.name == part.name)
-        };
-        let mut registered: Vec<String> = REGISTRY
-            .iter()
-            .filter_map(|entry| entry.part)
-            .filter(|part| !shared(part))
-            .map(|part| part.name.to_string())
-            .collect();
-        registered.sort();
-        assert_eq!(folders, registered);
     }
 }

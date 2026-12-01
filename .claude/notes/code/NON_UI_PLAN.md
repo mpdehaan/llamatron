@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -126,11 +126,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.25 **Three bytes without the heap.** `Sent::data` answers a small array and a length. Files:
   `src/backend/src/sender/engine.rs`. Output: the same bytes. Speed: faster on the sender's thread, an
   allocation fewer an event. Risk: low. Size: small.
-
-- OTH-105.26 **One registry type.** Filters, oscillators, envelopes, amps and effects use the entry and the look-up of
-  `src/backend/src/registry.rs`, and its test for an unregistered folder walks every kind. Output: unchanged
-  provided each kind's list keeps its order, which the pages show. Speed: neutral. Risk: low. Size: about 120
-  lines removed.
 
 - OTH-105.27 **Constructors for settings.** A part's setting is written through a small constructor named for its kind.
   Files: every `mod.rs` under `src/backend/src/parts/`. Output: unchanged; a scratch test compares every

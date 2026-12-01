@@ -178,7 +178,7 @@ pub fn render_hit(note: &DrumNote<'_>) -> Hit {
         .collect();
     let seed = dsp::crc32(format!("{machine}:{}:{pitch}:{velocity}", whole.join(",")).as_bytes());
     let mut noise = Random::new(seed as u64);
-    let Some(entry) = registry::find(REGISTRY, machine) else {
+    let Some(entry) = registry::entry(REGISTRY, machine) else {
         return Arc::new(Vec::new());
     };
     let made = (entry.build)(&strike, &mut noise);

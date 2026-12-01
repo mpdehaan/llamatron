@@ -22,6 +22,7 @@ use self::drive::{Curve, Drive};
 use self::multitap::MultiTap;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
+use crate::registry::{self, Registered};
 
 /// What an effect is, as its entry builds it.
 pub enum Kind {
@@ -66,6 +67,20 @@ pub struct Entry {
     pub build: Build,
 }
 
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.part.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        Some(self.part)
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part.shown_name
+    }
+}
+
 /// Every effect, the one list of them, in the order its settings stand in an effect's spec.
 pub static REGISTRY: &[Entry] = &[
     Entry {
@@ -91,16 +106,13 @@ pub static REGISTRY: &[Entry] = &[
 
 /// The effect a spec names, where one is registered.
 pub fn entry(name: &str) -> Option<&'static Entry> {
-    REGISTRY.iter().find(|entry| entry.part.name == name)
+    registry::entry(REGISTRY, name)
 }
 
 /// The effects a block may hold, as the effect picker offers them: by its name in the set file and its name shown, the
 /// empty block first, then every registered effect by name.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    let mut effects: Vec<(&'static str, &'static str)> = REGISTRY
-        .iter()
-        .map(|entry| (entry.part.name, entry.part.shown_name))
-        .collect();
+    let mut effects = registry::offered(REGISTRY);
     effects.sort_unstable();
     let mut offered = vec![(EMPTY, texts::MSG_NO_EFFECT_SHOWN)];
     offered.extend(effects);
@@ -406,34 +418,5 @@ mod tests {
             });
         let even = 1.05;
         assert!(highest / lowest < even, "{highest} against {lowest}");
-    }
-}
-
-#[cfg(test)]
-mod registry_tests {
-    use super::*;
-
-    /// Every folder of the effects' subtree is a registered effect's, and every registered effect's folder exists: an
-    /// effect added but never registered, or registered but never written, fails here.
-    #[test]
-    fn every_effect_folder_is_registered() {
-        let here = std::path::Path::new(file!());
-        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .map(|top| top.join(here.parent().unwrap_or(here)))
-            .unwrap_or_default();
-        let mut folders: Vec<String> = std::fs::read_dir(&source)
-            .unwrap_or_else(|problem| panic!("the effects' folder {}: {problem}", source.display()))
-            .filter_map(Result::ok)
-            .filter(|entry| entry.path().is_dir())
-            .map(|entry| entry.file_name().to_string_lossy().to_string())
-            .collect();
-        folders.sort();
-        let mut registered: Vec<String> = REGISTRY
-            .iter()
-            .map(|entry| entry.part.name.to_string())
-            .collect();
-        registered.sort();
-        assert_eq!(folders, registered);
     }
 }
