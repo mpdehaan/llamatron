@@ -186,43 +186,48 @@ fn between(ramp: &TempoRamp, base: f64, share: Rational) -> f64 {
     rounded(start + (end - start) * share.to_float(), TEMPO_PLACES)
 }
 
-/// A scene's tempos across its whole play, step by step, each change of tempo with when it starts.
-fn ramped_tempos(
+/// A scene's tempo across its whole play: its tempo, the ramps into and out of it, how long the play lasts, the
+/// song's bar, and the step the tempo changes by.
+struct RampedPlay {
     base: Rational,
     ramp_in: Option<TempoRamp>,
     ramp_out: Option<TempoRamp>,
     length: Rational,
     bar: Rational,
     step: Rational,
-) -> Vec<(Rational, f64)> {
-    let base_float = base.to_float();
-    let in_span = ramp_in
-        .as_ref()
-        .map(|ramp| ramp.over * bar)
-        .unwrap_or(length);
-    let out_span = ramp_out
-        .as_ref()
-        .map(|ramp| ramp.over * bar)
-        .unwrap_or(length);
-    let out_from = length - out_span;
-    let mut tempos: Vec<(Rational, f64)> = Vec::new();
-    let mut time = Rational::ZERO;
-    while time < length || tempos.is_empty() {
-        let tempo = match (&ramp_in, &ramp_out) {
-            (Some(ramp), _) if time < in_span => between(ramp, base_float, time / in_span),
-            (_, Some(ramp)) if time >= out_from => between(
-                ramp,
-                base_float,
-                ((time - out_from + step) / out_span).min(Rational::whole(1)),
-            ),
-            _ => base_float,
+}
+
+impl RampedPlay {
+    /// The play's tempos, step by step, each change of tempo with when it starts.
+    fn tempos(&self) -> Vec<(Rational, f64)> {
+        let (length, step) = (self.length, self.step);
+        let base_float = self.base.to_float();
+        let span = |ramp: &Option<TempoRamp>| match ramp {
+            Some(ramp) => ramp.over * self.bar,
+            None => length,
         };
-        if tempos.last().is_none_or(|(_, last)| *last != tempo) {
-            tempos.push((time, tempo));
+        let in_span = span(&self.ramp_in);
+        let out_span = span(&self.ramp_out);
+        let out_from = length - out_span;
+        let mut tempos: Vec<(Rational, f64)> = Vec::new();
+        let mut time = Rational::ZERO;
+        while time < length || tempos.is_empty() {
+            let tempo = match (&self.ramp_in, &self.ramp_out) {
+                (Some(ramp), _) if time < in_span => between(ramp, base_float, time / in_span),
+                (_, Some(ramp)) if time >= out_from => between(
+                    ramp,
+                    base_float,
+                    ((time - out_from + step) / out_span).min(Rational::whole(1)),
+                ),
+                _ => base_float,
+            };
+            if tempos.last().is_none_or(|(_, last)| *last != tempo) {
+                tempos.push((time, tempo));
+            }
+            time = time + step;
         }
-        time = time + step;
+        tempos
     }
-    tempos
 }
 
 /// A song rendered: its tracks, and each written-out scene's name and clips by track.
@@ -276,6 +281,13 @@ pub struct SongRealizer<'a> {
     /// Whether a scene in which every clip loops lasts as long as its longest clip played once and goes round, as real-time
     /// playback and Scene View render, rather than being refused as an export refuses it.
     looping_scenes_go_round: bool,
+}
+
+/// A clip by where it is: the written-out scene and the track that plays it.
+#[derive(Clone, Copy)]
+pub struct ClipAt<'s, 'a> {
+    pub scene: &'s WrittenScene<'a>,
+    pub track: &'s str,
 }
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
@@ -1280,52 +1292,45 @@ impl<'a> SongRealizer<'a> {
     /// track's latest clip before in the run left it in, the clips before played first if they are not yet.
     pub fn continuation(
         &self,
-        scene: &WrittenScene<'a>,
-        track: &str,
+        clip: ClipAt<'_, 'a>,
         key: &GeneratorKey,
         restart: Option<&str>,
     ) -> Rendered<Continuation> {
-        let offset = self.run_offset(scene, restart)?;
-        let start = self.run_start(scene, restart);
-        let here = (scene.number - 1) as usize;
-        let mut state = None;
+        let offset = self.run_offset(clip.scene, restart)?;
+        let start = self.run_start(clip.scene, restart);
+        let here = (clip.scene.number - 1) as usize;
         // The clips before are played without the grabs waiting on this one, since a clip before can't be in a grab circle with it.
         let waiting = self.grabbing.replace(Vec::new());
-        let found = self.earlier_state(start, here, track, key, &mut state);
+        let found = self.earlier_state(&self.scenes[start..here], clip.track, key);
         self.grabbing.replace(waiting);
-        found?;
+        let state = found?;
         Ok(Continuation { offset, state })
     }
 
+    /// The state a generator was left in by a track's latest clip among some written-out scenes, each played first if
+    /// it is not yet; none where no clip of them left one.
     fn earlier_state(
         &self,
-        start: usize,
-        here: usize,
+        before: &[WrittenScene<'a>],
         track: &str,
         key: &GeneratorKey,
-        state: &mut EndState,
-    ) -> Rendered<()> {
-        for written in self.scenes[start..here].iter().rev() {
+    ) -> Rendered<EndState> {
+        for written in before.iter().rev() {
             if written.scene.get_clip_slot(track).is_none() {
                 continue;
             }
             self.realized_clip(written, track)?;
             if let Some(found) = self.kept.end_state(written.number, track, key) {
-                *state = found;
-                break;
+                return Ok(found);
             }
         }
-        Ok(())
+        Ok(None)
     }
 
-    pub fn keep_end_state(
-        &self,
-        scene: &WrittenScene<'_>,
-        track: &str,
-        key: GeneratorKey,
-        state: EndState,
-    ) {
-        self.kept.keep_end_state(scene.number, track, key, state);
+    /// Keep the state a generator of a clip's chains ended in, for the clip that carries it on.
+    pub fn keep_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
+        self.kept
+            .keep_end_state(clip.scene.number, clip.track, key, state);
     }
 
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
@@ -1568,14 +1573,15 @@ impl<'a> SongRealizer<'a> {
             length = length + own;
         }
         let bar = self.song.get_time_signature().bar_length();
-        let tempos = ramped_tempos(
+        let play = RampedPlay {
             base,
             ramp_in,
             ramp_out,
             length,
             bar,
-            self.setlist.get_step_size(),
-        );
+            step: self.setlist.get_step_size(),
+        };
+        let tempos = play.tempos();
         let (start, end) = here;
         let before = tempos
             .iter()

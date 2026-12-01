@@ -31,7 +31,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer};
-use crate::realizer::{ChainStep, GeneratorKey, SongRealizer, WrittenScene};
+use crate::realizer::{ChainStep, ClipAt, GeneratorKey, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
     shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, PLACED_SHAPES,
@@ -229,7 +229,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             let mut generator = self.generator_of(&step, index, &key)?;
             clip = generator.generate(&clip)?;
             self.realizer
-                .keep_end_state(self.scene, self.track_name, key, generator.end_state());
+                .keep_end_state(self.clip_at(), key, generator.end_state());
         }
         Ok(clip)
     }
@@ -246,12 +246,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let generator = match step.kind.as_str() {
             words::CHORDS => {
                 let settings = ChordsSettings::of(&step.settings)?;
-                let continuation = self.realizer.continuation(
-                    self.scene,
-                    self.track_name,
-                    key,
-                    settings.get_restart().as_deref(),
-                )?;
+                let restart = settings.get_restart();
+                let continuation =
+                    self.realizer
+                        .continuation(self.clip_at(), key, restart.as_deref())?;
                 let followed = match settings.get_mode().as_str() {
                     words::FOLLOW_PROGRESSION => self.realizer.chords_followed(
                         self.scene,
@@ -366,6 +364,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         ))))
     }
 
+    /// The clip being played, by where it is.
+    fn clip_at(&self) -> ClipAt<'r, 'a> {
+        ClipAt {
+            scene: self.scene,
+            track: self.track_name,
+        }
+    }
+
     /// Where a step of the clip's chains carries on from, as its Restart setting says.
     fn continuation_of(&self, step: &ChainStep, key: &GeneratorKey) -> Rendered<Continuation> {
         let restart = step
@@ -373,7 +379,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .get(GENERATOR_RESTART)
             .map(|restart| restart.as_written());
         self.realizer
-            .continuation(self.scene, self.track_name, key, restart.as_deref())
+            .continuation(self.clip_at(), key, restart.as_deref())
     }
 
     /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its chains name, else
