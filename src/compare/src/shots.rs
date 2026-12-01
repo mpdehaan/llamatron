@@ -92,20 +92,22 @@ pub(super) fn turn_to_tab(
     tracker: &mut llamatron_tracker::ui::app::Tracker,
     first_field: &str,
 ) -> Result<(), String> {
-    let press = |tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str| {
-        tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
-        llamatron_tracker::testing::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
-    };
     for _ in 0..MOST_TABS {
-        press(tracker, keys::DOWN);
-        let place = tracker.top().place_kind(&tracker.app);
-        if place.trim() == first_field {
+        press_and_draw(tracker, keys::DOWN);
+        let drawn = tracker.screen_drawn();
+        if drawn.map.place().trim() == first_field {
             return Ok(());
         }
-        press(tracker, keys::UP);
-        press(tracker, keys::RIGHT);
+        press_and_draw(tracker, keys::UP);
+        press_and_draw(tracker, keys::RIGHT);
     }
     Err(format!("no tab starting with the field {first_field}"))
+}
+
+/// Press a key as a person does, and draw the screen it leaves at the shots' size.
+fn press_and_draw(tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str) {
+    tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
+    llamatron_tracker::testing::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
 }
 
 /// A step of the keys that reach a shot's screen from the main screen.
