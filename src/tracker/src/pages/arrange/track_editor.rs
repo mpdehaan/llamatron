@@ -322,6 +322,7 @@ fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<
             Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
                 .with_enter(legends::What::CHOOSE),
             name,
+            track,
         ),
         // A track is a drum track or a melodic one from when it is made, and never changes.
         Field::custom(
@@ -515,19 +516,19 @@ fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
     }
 }
 
-/// Ask which instrument a track plays, among the instruments of its kind, drum or not.
-fn ask_instrument(app: &mut App, drum: bool, current: Option<&str>) {
-    let role = if drum {
+/// The picker of the instrument a track plays, among the instruments of its role, opening on the current one.
+fn instrument_asked(app: &App, role: &str, current: Option<&str>) -> Edit {
+    let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
+    arrange_tabs::name_asked(labels::MSG_INSTRUMENT_LABEL, instruments, current)
+}
+
+/// The role of the instruments a track can play: drum instruments for a drum track, the others for the rest.
+fn instrument_role(track: &Track) -> &'static str {
+    if track.is_drum() {
         file_format::InstrumentRole::PERCUSSION
     } else {
         file_format::InstrumentRole::NORMAL
-    };
-    let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
-    app.asking = Some(arrange_tabs::name_asked(
-        labels::MSG_INSTRUMENT_LABEL,
-        instruments,
-        current,
-    ));
+    }
 }
 
 /// The groove a step of `[` or `]` gives from the one written: from above first, then off, then the set's grooves by
@@ -612,17 +613,6 @@ fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
         .cloned()
 }
 
-/// ENTER on the Instrument: a picker of the instruments of the track's kind; an instrument is changed, never taken
-/// away.
-fn ask_track_instrument(app: &mut App, track: &str) {
-    let Some(held) = app.document.song().get_track(track) else {
-        return;
-    };
-    let drum = held.is_drum();
-    let current = held.get_instrument_name();
-    ask_instrument(app, drum, current.as_deref());
-}
-
 /// The Instrument chosen.
 fn change_instrument(app: &mut App, track: &str, change: &Change) {
     if let Change::Chosen(chosen) = change {
@@ -687,10 +677,8 @@ enum OctaveSide {
     Highest,
 }
 
-/// What a key does to an end of the track's octaves: ENTER asks for it as the set's octave labels show it; a number
-/// typed or a step moves it within the octaves and on its side of the other end; Bksp gives back its default, the end
-/// of the octaves it stands at.
-fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) {
+/// The track's lowest and highest octaves as they stand, each end its default where none is written.
+fn track_octaves(app: &App, track: &str) -> (i64, i64) {
     let whole = |setting: &str, default: i64| {
         track_written(app, track, setting)
             .and_then(|value| value.as_i64())
@@ -698,6 +686,14 @@ fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) 
     };
     let lowest = whole(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE);
     let highest = whole(TrackSetting::HIGHEST_OCTAVE, MAX_OCTAVE);
+    (lowest, highest)
+}
+
+/// What a key does to an end of the track's octaves: a number typed, as the set's octave labels show it, or a step
+/// moves it within the octaves and on its side of the other end; Bksp gives back its default, the end of the octaves it
+/// stands at.
+fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) {
+    let (lowest, highest) = track_octaves(app, track);
     let lowest_end = side == OctaveSide::Lowest;
     let (current, default) = if lowest_end {
         (lowest, MIN_OCTAVE)
@@ -705,10 +701,6 @@ fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) 
         (highest, MAX_OCTAVE)
     };
     let offset = match edit {
-        Edit::Enter => {
-            app.asking = Some(asked_octave(app, side, (lowest, highest)));
-            return;
-        }
         Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), current),
         Edit::Adjust(offset) => *offset,
         Edit::Clear => default - current,
@@ -728,15 +720,15 @@ fn change_track_octave(app: &mut App, track: &str, side: OctaveSide, change: &Ch
     edit_track_octave(app, track, side, &edit);
 }
 
-/// An end of the track's octaves with handlers for each of its events.
+/// An end of the track's octaves with its prompt and handlers for each of its events.
 fn octave_handled(field: Field, track: &str, side: OctaveSide) -> Field {
     let changed = track.to_string();
     let cleared = track.to_string();
     let opened = track.to_string();
     field
+        .asks(move |app| asked_octave(app, side, track_octaves(app, &opened)))
         .on_change(move |app, change| change_track_octave(app, &changed, side, change))
         .on_clear(move |app| edit_track_octave(app, &cleared, side, &Edit::Clear))
-        .on_open(move |app| edit_track_octave(app, &opened, side, &Edit::Enter))
 }
 
 /// A whole-number field of the track with handlers writing its setting and taking it out with Bksp.
@@ -755,12 +747,14 @@ fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
     write_track(app, track, TrackSetting::CC, value);
 }
 
-/// The Instrument with handlers opening its picker and writing its choice.
-fn instrument_handled(field: Field, track: &str) -> Field {
-    let opened = track.to_string();
-    let changed = track.to_string();
+/// The Instrument with its picker of the instruments of the track's kind and a handler writing its choice; an
+/// instrument is changed, never taken away.
+fn instrument_handled(field: Field, name: &str, track: &Track) -> Field {
+    let role = instrument_role(track);
+    let current = track.get_instrument_name();
+    let changed = name.to_string();
     field
-        .on_open(move |app| ask_track_instrument(app, &opened))
+        .asks(move |app| instrument_asked(app, role, current.as_deref()))
         .on_change(move |app, change| change_instrument(app, &changed, change))
 }
 

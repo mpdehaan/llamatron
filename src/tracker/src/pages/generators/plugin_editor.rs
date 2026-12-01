@@ -1243,6 +1243,12 @@ fn setting_name(view: &SettingView) -> Option<&'static str> {
     }
 }
 
+/// A cell of a generator's table, which no view shows: its field's id and the setting it writes.
+struct Cell {
+    id: usize,
+    setting: String,
+}
+
 impl PluginEditor {
     /// A cell of a table, which no view shows, with handlers writing the setting it names; any other field as it is.
     fn cell_handled(&self, field: Field) -> Field {
@@ -1253,13 +1259,18 @@ impl PluginEditor {
             return field;
         };
         let editor = self.clone();
-        let id = field.id;
+        let asker = self.clone();
+        let label = field.label.clone();
+        let asked = setting.clone();
+        let cell = Cell {
+            id: field.id,
+            setting,
+        };
         with_edit_handlers(
             field,
-            Rc::new(move |app: &mut App, edit: &Edit| {
-                editor.edit_cell(app, id, &setting, edit.clone());
-            }),
+            Rc::new(move |app: &mut App, edit: &Edit| editor.edit_cell(app, &cell, edit.clone())),
         )
+        .asks(move |app| asker.cell_asked(app, &label, &asked))
     }
 
     /// Write one of the generator's settings, or take it out of the file with None.
@@ -1437,14 +1448,34 @@ fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
 }
 
 impl PluginEditor {
-    /// The label of the field at an id.
-    fn label_of(&self, app: &App, id: usize) -> String {
-        self.made(app)
-            .0
-            .iter()
-            .find_map(|field| field.find(id))
-            .map(|field| field.label.clone())
-            .unwrap_or_default()
+    /// A setting of the generator as written.
+    fn cell_written(&self, app: &App, setting: &str) -> Option<Data> {
+        let setlist = app.document.get_setlist();
+        let settings = setlist.get_generator(self.section(), &self.name)?;
+        settings.get_written(setting).cloned()
+    }
+
+    /// What ENTER on a cell of the table asks for, titled by its label: a picker of its scales or roots, or none, or a
+    /// prompt for its number within its setting's bounds.
+    fn cell_asked(&self, app: &App, label: &str, setting: &str) -> Edit {
+        let written = self.cell_written(app, setting);
+        if Self::chooses_a_name(setting) {
+            let current = written.as_ref().and_then(Data::as_str).unwrap_or("");
+            return name_asked(app, label, setting, current);
+        }
+        let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
+        let (lowest, highest) = setting_limits(self.kind, setting);
+        let words = [
+            (fill::ROW, label.into()),
+            (fill::LOW, lowest.into()),
+            (fill::HIGH, highest.into()),
+        ];
+        Edit::AskNumber {
+            title: named(messages::MSG_NUMBER_PROMPT, &words),
+            value: number,
+            lowest: Some(lowest),
+            highest: Some(highest),
+        }
     }
 
     /// Whether a cell of the table chooses a scale or a root, rather than holding a number.
@@ -1454,43 +1485,21 @@ impl PluginEditor {
 
     /// An edit of a cell of the table: a scale or a root chosen or stepped, or a number typed or stepped within its
     /// setting's bounds, nothing written for none or 0.
-    fn edit_cell(&self, app: &mut App, id: usize, setting: &str, edit: Edit) {
-        let written = match app
-            .document
-            .get_setlist()
-            .get_generator(self.section(), &self.name)
-        {
-            Some(settings) => settings.get_written(setting).cloned(),
-            _ => None,
-        };
+    fn edit_cell(&self, app: &mut App, cell: &Cell, edit: Edit) {
+        let setting = cell.setting.as_str();
+        let written = self.cell_written(app, setting);
         let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
         let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let (lowest, highest) = setting_limits(self.kind, setting);
         let as_number = |number: i64| (number != 0).then_some(Data::whole(number));
         match edit {
             Edit::Clear => self.write(app, setting, None),
-            Edit::Enter if Self::chooses_a_name(setting) => {
-                self.ask_name(app, id, setting, &name.unwrap_or_default());
-            }
             Edit::Choice(chosen) => {
                 self.write(
                     app,
                     setting,
                     (!chosen.is_empty()).then_some(Data::Text(chosen)),
                 );
-            }
-            Edit::Enter => {
-                let words = [
-                    (fill::ROW, self.label_of(app, id).as_str().into()),
-                    (fill::LOW, lowest.into()),
-                    (fill::HIGH, highest.into()),
-                ];
-                app.asking = Some(Edit::AskNumber {
-                    title: named(messages::MSG_NUMBER_PROMPT, &words),
-                    value: number,
-                    lowest: Some(lowest),
-                    highest: Some(highest),
-                });
             }
             Edit::Number(number) => self.write(app, setting, as_number(number)),
             Edit::Adjust(offset) if Self::chooses_a_name(setting) => {
@@ -1516,7 +1525,7 @@ impl PluginEditor {
                     .made(app)
                     .0
                     .iter()
-                    .find_map(|field| field.find(id).cloned());
+                    .find_map(|field| field.find(cell.id).cloned());
                 if let Some(value) = field.and_then(|field| field.written(&edit)) {
                     self.write(app, setting, value);
                 }
@@ -1524,24 +1533,6 @@ impl PluginEditor {
         }
     }
 
-    /// Ask which scale or root a cell takes, or none.
-    fn ask_name(&self, app: &mut App, id: usize, setting: &str, current: &str) {
-        let choices = drift_choices(app, setting);
-        let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
-        options.extend(choices.iter().cloned());
-        let mut answers = vec![String::new()];
-        answers.extend(choices);
-        let place = answers
-            .iter()
-            .position(|answer| answer == current)
-            .unwrap_or(0);
-        app.asking = Some(Edit::AskChoice {
-            title: self.label_of(app, id),
-            options,
-            current: place,
-            choices: answers,
-        });
-    }
     /// The page's fields, each with the view it shows by its id.
     fn made(&self, app: &App) -> (Vec<Field>, Vec<(usize, &'static SettingView)>) {
         let Some(settings) = app
@@ -1576,4 +1567,15 @@ impl PluginEditor {
         }
         (fields, made.views)
     }
+}
+
+/// The picker of the scale or root a cell of the table takes, or none, titled by the cell's label and opening on the
+/// current one.
+fn name_asked(app: &App, label: &str, setting: &str, current: &str) -> Edit {
+    let choices = drift_choices(app, setting);
+    let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
+    options.extend(choices.iter().cloned());
+    let mut answers = vec![String::new()];
+    answers.extend(choices);
+    Edit::choice_on(label, options, answers, current)
 }
