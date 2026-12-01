@@ -12,9 +12,9 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::pages::arrange::arrange_page::ArrangePage;
-use crate::pages::field_page::FieldPage;
 use crate::pages::generators::generators_page::GeneratorsPage;
 use crate::pages::list_page::ListPage;
 use crate::pages::pattern::patterns_page::PatternsPage;

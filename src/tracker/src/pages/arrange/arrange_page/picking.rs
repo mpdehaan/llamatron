@@ -7,10 +7,10 @@ use super::{
     details_layout, App, ArrangePage, CellPlace, ClipSlotSetting, Data, DetailLine, DetailsLayout,
     SceneSetting, Target, ROOMS,
 };
+use crate::fields::field_page::FieldPage;
 use crate::fields::owner::ClipRef;
 use crate::fields::presented::clip::grab_circle;
 use crate::pages::arrange::arrange_tabs::chain_names;
-use crate::pages::field_page::FieldPage;
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::list_page::ListPage;
 use crate::pages::one_row_editor::OneRowEditor;

@@ -236,7 +236,7 @@ keys, and says what each key does. The pages are in folders by what they edit
 (`src/tracker/src/pages/`): the set's own pages, Arrange and its clip, scene
 and track pages, the pattern editor, and the generators. A settings page says
 only its fields, tabs and buttons and what each edit stores; the settings page
-(`src/tracker/src/pages/field_page/mod.rs`) draws it and moves its cursor, so
+(`src/tracker/src/fields/field_page/mod.rs`) draws it and moves its cursor, so
 every settings page behaves alike.
 
 The document (`src/tracker/src/document.rs`) holds the set, the file it came
