@@ -18,6 +18,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::handlers::Change;
 use crate::fields::owner::{Holder, Owner, TrackRef};
+use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Column, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
@@ -28,7 +29,6 @@ use crate::ui::drawing::Style;
 use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::tab_box::{Tab, TabColumn};
 
 /// The most clips a built-in generator's tab lists as overriding it.
 const MOST_CLIPS_LISTED: usize = 3;

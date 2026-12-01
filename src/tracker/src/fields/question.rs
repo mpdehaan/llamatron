@@ -12,9 +12,9 @@ use crate::dialogs::{
     typed_integer, Answer, ChoiceDialog, GridChoiceDialog, Pick, PickManyDialog, PromptDialog,
     SoundDialog, WhenChosen,
 };
-use crate::fields::field::{Edit, GridCell};
+use crate::fields::field::Edit;
 use crate::ui::app::App;
-use crate::widgets::panels::grid_picker::GridChoices;
+use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
 use crate::widgets::panels::pick_many::PickList;
 
 /// What a control asks in a dialog.

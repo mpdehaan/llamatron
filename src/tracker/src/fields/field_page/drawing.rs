@@ -9,15 +9,13 @@ use llamatron_strings::labels;
 use super::{FieldPage, Form, Settled, Shown, FEWEST_BOX_ROWS};
 use crate::fields::controls::{field_lines, FieldPlace, Looks};
 use crate::fields::field::Field;
+use crate::fields::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow, TabLayout};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;
-use crate::widgets::panels::tab_box::{
-    box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow, TabLayout,
-};
 use crate::widgets::viewport::{Follow, Window};
 
 /// The page's lines before they are cut to its height: the line the cursor is on, the rows inside its tab box where it

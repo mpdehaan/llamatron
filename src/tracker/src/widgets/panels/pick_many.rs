@@ -11,7 +11,7 @@ use crate::keybindings::PickMany as PickKeys;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::controls::toggle::Toggle;
+use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::picker::{Picker, PickerRow};
@@ -53,13 +53,11 @@ impl PickList {
 
     /// A choice's text: its toggle, on where picked, and its name.
     fn pick_text(&self, place: usize) -> String {
-        let toggle = Toggle {
-            on: self.picked.contains(&self.options[place]),
-        };
+        let picked = self.picked.contains(&self.options[place]);
         named(
             marks::MSG_PICKED_CHOICE,
             &[
-                (fill::MARK, toggle.shown().into()),
+                (fill::MARK, toggle_mark(picked).into()),
                 (fill::NAME, self.names[place].as_str().into()),
             ],
         )

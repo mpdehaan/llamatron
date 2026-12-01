@@ -21,6 +21,7 @@ use crate::dialogs::Answer;
 use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::handlers::{Handled, Unhandled};
 use crate::fields::question::{Awaited, Made, Question};
+use crate::fields::tab_box::{BoxCursor, TabBox};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -29,7 +30,6 @@ use crate::ui::stepping::{arrow_step, Step};
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::tab_box::{BoxCursor, TabBox};
 
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;

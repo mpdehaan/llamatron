@@ -5,7 +5,6 @@
 //! changing never moves a column, each choice padded like a key's label and reversed under the cursor, each heading
 //! bold, each gap blank, and every page drawn to the tallest page's height.
 
-use crate::fields::field::GridCell;
 use crate::keybindings::GridPicker as GridKeys;
 use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
@@ -14,6 +13,14 @@ use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{Pressed, Widget};
+
+/// One place of a grid picker: a choice by its place among the options, a column's heading, or a gap.
+#[derive(Clone, Debug, PartialEq)]
+pub enum GridCell {
+    Choice(usize),
+    Heading(String),
+    Gap,
+}
 
 /// The spaces either side of a choice, as a key's label has them, and the room a column keeps past its widest cell.
 const CHOICE_SPACES: usize = 2;

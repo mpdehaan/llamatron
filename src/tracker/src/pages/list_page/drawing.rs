@@ -7,12 +7,12 @@ use llamatron_strings::marks;
 
 use super::tabs::chosen_tab;
 use super::{ListPage, Listing, HEADING_LINES, INSIDE_ABOVE, INSIDE_BELOW};
+use crate::fields::tab_box::{inner_width, Tab, TAB_ROW_LINES};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::text::Text;
 use crate::widgets::panels::list::ListTable;
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
-use crate::widgets::panels::tab_box::{inner_width, Tab, TAB_ROW_LINES};
 use crate::widgets::viewport::Window;
 
 impl<L: Listing> ListPage<L> {
