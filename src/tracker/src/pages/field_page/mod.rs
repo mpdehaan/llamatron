@@ -12,13 +12,13 @@ mod nodes;
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_names::{fill, name_templates, words};
-use llamatron_strings::{legends, named};
+use llamatron_names::{fill, name_templates};
+use llamatron_strings::named;
 
 pub(crate) use self::nodes::map_fields;
 pub use self::nodes::Node;
 use crate::dialogs::Answer;
-use crate::fields::field::{Edit, Field, Kind};
+use crate::fields::field::{Edit, Field, KeysAt, Kind};
 use crate::fields::handlers::{Handled, Unhandled};
 use crate::fields::question::{Awaited, Made, Question};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
@@ -273,7 +273,7 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         let at = self.cursor(shown);
-        match self.made_of(field, item) {
+        match field.made_of(item, self.form.slot_keys()) {
             Some(Made::Edit(Edit::Enter)) if field.kind == Kind::Name => {
                 self.rename_from_field(app, Some(at));
             }
@@ -500,19 +500,6 @@ impl<F: Form> FieldPage<F> {
             self.apply_edit(app, at, Edit::Enter);
         }
     }
-
-    /// What a key makes of a field: a step by the page's own keys for a slot, or what the field's own keys make.
-    fn made_of(&self, field: &Field, item: &KeyItem) -> Option<Made> {
-        if let Some((less, more)) = self.form.slot_keys() {
-            if item.is(more) {
-                return Some(Made::Edit(field.adjusted(1)));
-            }
-            if item.is(less) {
-                return Some(Made::Edit(field.adjusted(-1)));
-            }
-        }
-        field.pressed(item)
-    }
 }
 
 impl<F: Form> Named for FieldPage<F> {
@@ -553,48 +540,18 @@ impl<F: Form> Keyed for FieldPage<F> {
             return self.own_keys(app, row);
         }
         let mut result = vec![self.bind(&Keys::SELECT)];
-        if let Some(row) = row {
-            if row.is_tab_row() {
-                result.push(self.bind(&Keys::ALONG_TABS));
-            } else if row.is_cells() {
-                result.push(self.bind(&Keys::ALONG_CELLS));
-                let cell = row
-                    .cells
-                    .get(self.state.cell.min(row.cells.len().saturating_sub(1)));
-                // The cell under the cursor steps by the page's own keys for a slot, or by [ and ] where it has none.
-                if row.stepped_cells && cell.is_some_and(|cell| cell.adjusts) {
-                    let (less, more) = self.form.slot_keys().unwrap_or((&Keys::LESS, &Keys::MORE));
-                    result.push(self.bind(more));
-                    result.push(self.bind(less));
-                }
-            } else if row.adjusts {
-                result.push(self.bind(&Keys::MORE));
-                result.push(self.bind(&Keys::LESS));
-            }
-        }
         let field = self.cell_field(&shown);
+        let at = KeysAt {
+            class: self.form.class(),
+            cell: self.state.cell,
+            slot_keys: self.form.slot_keys(),
+            open: field.is_some_and(|field| Self::is_open(app, field)),
+        };
+        if let Some(row) = row {
+            result.extend(row.row_keys(&at));
+        }
         if let Some(field) = field {
-            if field.is_heading() {
-                let opens = if Self::is_open(app, field) {
-                    &TreeKeys::CLOSE
-                } else {
-                    &TreeKeys::OPEN
-                };
-                result.push(KeyItem::of(&TreeKeys::CLASS, opens));
-            } else if field.enters && field.is_toggle() {
-                result.push(self.bind(&Keys::TOGGLE));
-            } else if field.enters && field.types_with_space {
-                let space_too = self
-                    .bind(&Keys::ENTER)
-                    .saying(&field.enter_what)
-                    .with_keys(vec![words::SPACE, words::ENTER]);
-                result.push(space_too.named(legends::KeyName::SPACE_ENTER));
-            } else if field.enters {
-                result.push(self.bind(&Keys::ENTER).saying(&field.enter_what));
-            }
-            if field.clears {
-                result.push(self.bind(&Keys::CLEAR).saying(&field.clear_what));
-            }
+            result.extend(field.value_keys(&at));
         }
         if shown.every_field().any(|each| each.kind == Kind::Name) {
             result.push(self.bind(&Keys::RENAME));

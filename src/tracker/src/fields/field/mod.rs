@@ -5,12 +5,15 @@
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, so that a setting's behavior is said once, in its kind.
 
+mod keys;
+
 use std::rc::Rc;
 
 use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
+pub(crate) use self::keys::KeysAt;
 use crate::dialogs::MessageDialog;
 use crate::fields::handlers::{Change, Handlers};
 use crate::fields::question::{Made, Question};
