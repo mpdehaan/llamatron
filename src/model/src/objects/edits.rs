@@ -8,7 +8,7 @@
 use llamatron_names::file_format::{
     ClipSlotSetting, FileLayout, PatternSetting, SceneSetting, Section, SetlistSetting, SongSetting,
 };
-use llamatron_names::{spec, words};
+use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
 use crate::objects::naming::{copy_name, name_order};
@@ -39,9 +39,12 @@ const CLIP_REFERENCES: [(&str, &str); 5] = [
 ];
 /// The settings of the generators that name a track, by the generator's kind.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
-    (words::CHORDS, &[words::CHORDS_FROM]),
-    (words::HOCKET, &[spec::SOURCE]),
-    (words::MUSICIAN, &[words::CHORDS_FROM, words::TUNE_FROM]),
+    (generator_names::CHORDS, &[generator_names::CHORDS_FROM]),
+    (generator_names::HOCKET, &[spec::SOURCE]),
+    (
+        generator_names::MUSICIAN,
+        &[generator_names::CHORDS_FROM, generator_names::TUNE_FROM],
+    ),
 ];
 
 /// A rename followed through a set: the section of the item renamed, and its old and new names.

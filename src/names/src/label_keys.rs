@@ -1,0 +1,53 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The keys the strings crate's tables of labels are looked up by.
+
+pub const ARTICULATION: &str = "articulation";
+pub const BARS: &str = "bars";
+pub const BETWEEN: &str = "between";
+pub const C1: &str = "c1";
+pub const C2: &str = "c2";
+pub const C3: &str = "c3";
+pub const C4: &str = "c4";
+pub const C5: &str = "c5";
+pub const CALL_AND_ANSWER: &str = "call_and_answer";
+pub const CATCHINESS: &str = "catchiness";
+pub const COUNTER: &str = "counter";
+pub const DRAMATIC: &str = "dramatic";
+pub const DRAW: &str = "draw";
+pub const ENERGY: &str = "energy";
+pub const FADES: &str = "fades";
+pub const FADE_LEVEL: &str = "fade_level";
+pub const FADE_OVER: &str = "fade_over";
+pub const FILLS: &str = "fills";
+pub const FLAT: &str = "flat";
+pub const GENTLE: &str = "gentle";
+pub const GHOST: &str = "ghost";
+pub const HARMONY: &str = "harmony";
+pub const HEIGHT: &str = "height";
+pub const LEAD: &str = "lead";
+pub const LEAP: &str = "leap";
+pub const LEAVES: &str = "leaves";
+pub const LENGTHS: &str = "lengths";
+pub const LIFT: &str = "lift";
+pub const LIVELY: &str = "lively";
+pub const PAD: &str = "pad";
+pub const R: &str = "r";
+pub const REPEATS: &str = "repeats";
+pub const RESOLVE: &str = "resolve";
+pub const RESTS: &str = "rests";
+pub const RISES: &str = "rises";
+pub const SAMENESS: &str = "sameness";
+pub const SETUP: &str = "setup";
+pub const SILENCE: &str = "silence";
+pub const SIMPLICITY: &str = "simplicity";
+pub const SOLOS: &str = "solos";
+pub const SPACE: &str = "space";
+pub const STEADY: &str = "steady";
+pub const STRUMMING: &str = "strumming";
+pub const TEMPO_END: &str = "tempo_end";
+pub const TOUCH: &str = "touch";
+pub const VARIETY: &str = "variety";
+pub const WIDEST: &str = "widest";
+pub const X: &str = "x";

@@ -14,7 +14,7 @@ use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::{characters, fill, live_xml, name_templates, words};
+use llamatron_names::{characters, fill, live_xml, name_templates, yaml_words};
 use llamatron_strings::{errors, named};
 
 use crate::xml::{parse, Element};
@@ -107,9 +107,9 @@ fn tempo_text(tempo: f64, song: bool) -> String {
 /// A yes or no as Live writes it.
 fn live_boolean(value: bool) -> &'static str {
     if value {
-        words::TRUE
+        yaml_words::TRUE
     } else {
-        words::FALSE
+        yaml_words::FALSE
     }
 }
 
@@ -581,7 +581,7 @@ fn build_clip(
     }
     set_loop(&mut element, clip, &clip_beats)?;
     set_value(&mut element, live_xml::GROOVE_SETTINGS_GROOVE_ID, NO_GROOVE)?;
-    set_value(&mut element, live_xml::IS_IN_KEY, words::FALSE)?;
+    set_value(&mut element, live_xml::IS_IN_KEY, yaml_words::FALSE)?;
     let signature = clip.time_signature.unwrap_or(template.grid.time_signature);
     set_clip_time_signature(&mut element, &signature)?;
     let Some(notes_element) = element.find_mut(live_xml::NOTES) else {
@@ -747,7 +747,7 @@ fn write_envelopes(
         let view = automation.add(live_xml::AUTOMATION_TRANSFORM_VIEW_STATE, &[]);
         view.add(
             live_xml::IS_TRANSFORM_PENDING,
-            &[(live_xml::VALUE, words::FALSE)],
+            &[(live_xml::VALUE, yaml_words::FALSE)],
         );
         view.add(live_xml::TIME_AND_VALUE_TRANSFORMS, &[]);
         envelope

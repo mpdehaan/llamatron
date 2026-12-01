@@ -5,7 +5,7 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_names::{characters, environment, fill, keys, name_templates, words};
+use llamatron_names::{characters, environment, fill, keys, name_templates, style_names};
 use llamatron_strings::{cli, named};
 
 use crate::document::Document;
@@ -33,11 +33,11 @@ pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(Stri
 /// Lines drawn, composed as `composed` composes the tracker's screen.
 fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen {
     let base = Style::parse(&Style::words_of(&[
-        words::DEFAULT,
-        words::ON,
-        words::DEFAULT,
+        style_names::DEFAULT,
+        style_names::ON,
+        style_names::DEFAULT,
     ]));
-    let room = Style::parse(&Style::words_of(&[words::ON, words::DEFAULT]));
+    let room = Style::parse(&Style::words_of(&[style_names::ON, style_names::DEFAULT]));
     let mut lines = Vec::new();
     for line in screen.into_iter().take(height) {
         let mut pieces = Vec::new();

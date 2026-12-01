@@ -7,7 +7,7 @@
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::{characters, fill, spec, words};
+use llamatron_names::{characters, fill, generator_names, spec};
 use llamatron_strings::{errors, labels, legends, messages, named, names};
 
 use crate::dialogs::rename::ask_rename;
@@ -55,15 +55,15 @@ pub fn label_of(kind: &str) -> &'static str {
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
-        words::ARP => arp::MSG_LABEL,
-        words::CHORDS => chords::MSG_LABEL,
+        generator_names::ARP => arp::MSG_LABEL,
+        generator_names::CHORDS => chords::MSG_LABEL,
         spec::DRIFT => drift::MSG_LABEL,
-        words::GUITARIFY => guitarify::MSG_LABEL,
-        words::HOCKET => hocket::MSG_LABEL,
-        words::MUSICIAN => musician::MSG_LABEL,
-        words::PHRASING => phrasing::MSG_LABEL,
-        words::SHAPES => shapes::MSG_LABEL,
-        words::TIMING => timing::MSG_LABEL,
+        generator_names::GUITARIFY => guitarify::MSG_LABEL,
+        generator_names::HOCKET => hocket::MSG_LABEL,
+        generator_names::MUSICIAN => musician::MSG_LABEL,
+        generator_names::PHRASING => phrasing::MSG_LABEL,
+        generator_names::SHAPES => shapes::MSG_LABEL,
+        generator_names::TIMING => timing::MSG_LABEL,
         _ => labels::MSG_CHAIN_LABEL,
     }
 }

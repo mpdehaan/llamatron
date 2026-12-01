@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use llamatron_names::words;
+use llamatron_names::style_names;
 
 use super::{made, Mode};
 use crate::ui::app::App;
@@ -72,7 +72,7 @@ impl Showing {
         }
         Some(Text::styled(
             &format!("{NAME_PADDING}{}{NAME_PADDING}", self.name),
-            words::REVERSE,
+            style_names::REVERSE,
         ))
     }
 }

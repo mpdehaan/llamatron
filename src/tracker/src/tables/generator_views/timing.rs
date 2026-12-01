@@ -4,7 +4,7 @@
 //! The page of a timing: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, NumberView, RestartView, SectionView, SettingView,
@@ -19,20 +19,20 @@ pub static TIMING: GeneratorView = GeneratorView {
                 heading: "Rush",
                 settings: &[
                     SettingView::Time(TimeView {
-                        setting: words::RUSH_STEP,
+                        setting: generator_names::RUSH_STEP,
                         label: "Rush step",
                         first: None,
                     }),
                     SettingView::Number(NumberView {
-                        setting: words::RUSH_AMOUNT,
+                        setting: generator_names::RUSH_AMOUNT,
                         label: "Rush amount",
                         default: Some(Plain::Whole(15)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
-                        setting: words::RUSH_STEPS,
-                        row: words::RUSH,
+                        setting: generator_names::RUSH_STEPS,
+                        row: generator_names::RUSH,
                         label: "Rush steps",
                         row_name: "Rush",
                         note: "a note starting on a step that is on plays early",
@@ -43,20 +43,20 @@ pub static TIMING: GeneratorView = GeneratorView {
                 heading: "Drag",
                 settings: &[
                     SettingView::Time(TimeView {
-                        setting: words::DRAG_STEP,
+                        setting: generator_names::DRAG_STEP,
                         label: "Drag step",
                         first: None,
                     }),
                     SettingView::Number(NumberView {
-                        setting: words::DRAG_AMOUNT,
+                        setting: generator_names::DRAG_AMOUNT,
                         label: "Drag amount",
                         default: Some(Plain::Whole(20)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
-                        setting: words::DRAG_STEPS,
-                        row: words::DRAG,
+                        setting: generator_names::DRAG_STEPS,
+                        row: generator_names::DRAG,
                         label: "Drag steps",
                         row_name: "Drag",
                         note: "a note starting on a step that is on plays late",
@@ -67,20 +67,20 @@ pub static TIMING: GeneratorView = GeneratorView {
                 heading: "Shorten",
                 settings: &[
                     SettingView::Time(TimeView {
-                        setting: words::SHORTEN_STEP,
+                        setting: generator_names::SHORTEN_STEP,
                         label: "Shorten step",
                         first: None,
                     }),
                     SettingView::Number(NumberView {
-                        setting: words::SHORTEN_AMOUNT,
+                        setting: generator_names::SHORTEN_AMOUNT,
                         label: "Shorten amount",
                         default: Some(Plain::Whole(70)),
                         shown: None,
                         zero_shown: None,
                     }),
                     SettingView::Steps(StepsView {
-                        setting: words::SHORTEN_STEPS,
-                        row: words::SHORTEN,
+                        setting: generator_names::SHORTEN_STEPS,
+                        row: generator_names::SHORTEN,
                         label: "Shorten steps",
                         row_name: "Shorten",
                         note: "a note starting on a step that is on plays short",
@@ -91,12 +91,12 @@ pub static TIMING: GeneratorView = GeneratorView {
                 heading: "Glide",
                 settings: &[
                     SettingView::Time(TimeView {
-                        setting: words::GLIDE_STEP,
+                        setting: generator_names::GLIDE_STEP,
                         label: "Glide step",
                         first: None,
                     }),
                     SettingView::Choice(ChoiceView {
-                        setting: words::GLIDE_AMOUNT,
+                        setting: generator_names::GLIDE_AMOUNT,
                         label: "Glide amount",
                         choices: &[
                             Plain::Text("1/256"),
@@ -109,7 +109,7 @@ pub static TIMING: GeneratorView = GeneratorView {
                         names: None,
                     }),
                     SettingView::Steps(StepsView {
-                        setting: words::GLIDE_STEPS,
+                        setting: generator_names::GLIDE_STEPS,
                         row: file_format::Row::GLIDE,
                         label: "Glide steps",
                         row_name: "Glide",

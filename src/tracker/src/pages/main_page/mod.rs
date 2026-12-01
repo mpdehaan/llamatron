@@ -9,7 +9,7 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_names::words;
+use llamatron_names::generator_names;
 use llamatron_strings::{labels, messages};
 
 use crate::fields::field_page::FieldPage;
@@ -46,15 +46,15 @@ const FILE_BAR_ROWS_FROM: usize = 4;
 
 /// The sections whose items a page's button counts, and the sections that hold generators.
 const GENERATOR_SECTIONS: [&str; 10] = [
-    words::ARPS,
-    words::CHORDS,
-    words::DRIFTS,
-    words::GUITARIFIES,
-    words::HOCKETS,
-    words::MUSICIANS,
-    words::PHRASINGS,
-    words::SHAPES,
-    words::TIMINGS,
+    generator_names::ARPS,
+    generator_names::CHORDS,
+    generator_names::DRIFTS,
+    generator_names::GUITARIFIES,
+    generator_names::HOCKETS,
+    generator_names::MUSICIANS,
+    generator_names::PHRASINGS,
+    generator_names::SHAPES,
+    generator_names::TIMINGS,
     Section::CHAINS,
 ];
 

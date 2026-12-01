@@ -15,7 +15,7 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::words;
+use llamatron_names::{problem_keys, rust_names};
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
 use syn::{Expr, ExprMethodCall, Lit, Macro};
@@ -26,7 +26,12 @@ const PAGES_FOLDER: &str = "src/tracker/src/pages";
 const WIDGETS_FOLDER: &str = "src/tracker/src/fields";
 const WIDGETS_FLAG: &str = "--widgets";
 /// The macros whose first text is a format, and the marks of a format's alignment.
-const FORMAT_MACROS: [&str; 4] = [words::FORMAT, words::WRITE, words::WRITELN, words::PRINT];
+const FORMAT_MACROS: [&str; 4] = [
+    rust_names::FORMAT,
+    rust_names::WRITE,
+    rust_names::WRITELN,
+    rust_names::PRINT,
+];
 const ALIGNMENTS: [char; 3] = ['<', '^', '>'];
 const PLACEHOLDER_OPEN: char = '{';
 const PLACEHOLDER_CLOSE: char = '}';
@@ -97,8 +102,8 @@ impl Finder {
 
 impl<'tree> Visit<'tree> for Finder {
     fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
-        let counts = call.method == words::COUNT
-            && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == words::CHARS);
+        let counts = call.method == problem_keys::COUNT
+            && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == rust_names::CHARS);
         if counts {
             self.note(call.method.span(), COUNTS_CHARACTERS);
         }

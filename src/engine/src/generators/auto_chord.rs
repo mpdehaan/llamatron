@@ -12,8 +12,8 @@
 
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::Quality;
+use llamatron_names::generator_names;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::words;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -25,7 +25,7 @@ const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
     (Quality::MINOR, [3, 7]),
     (Quality::AUGMENTED, [4, 8]),
     (Quality::DIMINISHED, [3, 6]),
-    (words::POWER, [7, 12]),
+    (generator_names::POWER, [7, 12]),
 ];
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
@@ -112,6 +112,7 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::values::note::{Expression, Note, Spelling};
     use llamatron_model::values::scale::ScaleType;
 
     use super::*;
@@ -124,7 +125,12 @@ mod tests {
     const THIRD_UNDER_TOP: i64 = 5;
 
     fn c4() -> NoteSound {
-        match Sound::named_note("C", MIDDLE_OCTAVE, None, None, false) {
+        let middle_c = Spelling {
+            name: "C",
+            octave: MIDDLE_OCTAVE,
+        };
+        let no_glide = false;
+        match Sound::named_note(middle_c, None, None, no_glide) {
             Ok(note) => note,
             Err(problem) => panic!("{}", problem.0),
         }
@@ -142,16 +148,17 @@ mod tests {
     /// chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
-        let no_glide = false;
-        let root =
-            llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, no_glide)
-                .expect("C");
+        let middle_c = Spelling {
+            name: "C",
+            octave: MIDDLE_OCTAVE,
+        };
+        let root = Note::new(middle_c, Expression::default()).expect("C");
         let c_major = Scale::new(
             root,
             ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR),
         );
         let from_scale = AutoChord {
-            chord: words::FROM_SCALE.to_string(),
+            chord: generator_names::FROM_SCALE.to_string(),
             on_top: false,
         };
         let c = c4();

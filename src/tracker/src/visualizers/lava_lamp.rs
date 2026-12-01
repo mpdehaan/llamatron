@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-use llamatron_names::words;
+use llamatron_names::visualizer_names;
 
 use super::color::{note_color, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
@@ -30,7 +30,7 @@ use super::warp::rotozoomed;
 use super::{Hearing, HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = words::LAVA_LAMP;
+pub const OPTION: &str = visualizer_names::LAVA_LAMP;
 
 /// How much finer the simulation is than the big pixels, each way, and the color steps the big pixels are rounded to.
 const SUPERSAMPLE: usize = 2;

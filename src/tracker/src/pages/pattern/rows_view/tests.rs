@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `rows_view`.
 
-use llamatron_names::spec;
+use llamatron_names::{spec, test_names};
 use llamatron_strings::marks;
 
 use super::*;
@@ -26,7 +26,7 @@ fn a_use_draws_row_shows_what_each_step_does() {
         song,
         pattern,
         name: spec::TUNE.to_string(),
-        scale: Some(words::C_MAJOR.to_string()),
+        scale: Some(test_names::C_MAJOR.to_string()),
         open: &open,
         gauge_rows: 0,
         default_octave: middle_octave,
@@ -67,7 +67,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementAsking {
         song,
         pattern,
         name: spec::TUNE.to_string(),
-        scale: Some(words::C_MAJOR.to_string()),
+        scale: Some(test_names::C_MAJOR.to_string()),
         open: &open,
         gauge_rows: 0,
         default_octave: middle_octave,

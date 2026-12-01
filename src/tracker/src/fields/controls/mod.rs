@@ -24,7 +24,7 @@ pub mod toggle;
 use std::fmt::Debug;
 
 use llamatron_model::file::data::Data;
-use llamatron_names::words;
+use llamatron_names::{label_keys, page_names};
 use llamatron_strings::legends;
 
 use crate::fields::controls::number::Strides;
@@ -137,7 +137,7 @@ pub(crate) trait Control: Debug {
         if !row.types_with_space {
             return enter;
         }
-        let space_too = enter.with_keys(vec![words::SPACE, words::ENTER]);
+        let space_too = enter.with_keys(vec![label_keys::SPACE, page_names::ENTER]);
         space_too.named(legends::KeyName::SPACE_ENTER)
     }
 

@@ -41,7 +41,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
 use llamatron_names::midi::{MAX_CC_NUMBER, MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{fill, spec, words};
+use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
 use self::fields::condition_holds;
@@ -78,8 +78,8 @@ const TENTHS: i64 = 10;
 const ENGINES: &[&str] = &[
     spec::OFF,
     InstrumentKind::MIDI,
-    words::FLUIDSYNTH,
-    words::LLAMASYNTH,
+    page_names::FLUIDSYNTH,
+    page_names::LLAMASYNTH,
 ];
 
 /// A Mod Matrix source that is a MIDI CC is `cc` and its number; the picker's entry that asks for one; the CC it asks
@@ -399,7 +399,7 @@ impl InstrumentEditor {
                 &mut wiring,
             ),
         ];
-        if Self::engine_of(instrument) == words::LLAMASYNTH {
+        if Self::engine_of(instrument) == page_names::LLAMASYNTH {
             tabs.extend([
                 Self::oscillators_tab(&sound, &mut wiring),
                 Self::envelopes_tab(&sound, &mut wiring),
@@ -493,8 +493,8 @@ impl InstrumentEditor {
             .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
-            TrackSetting::BUILT_IN => words::LLAMASYNTH,
-            _ if device == Some(FLUIDSYNTH_DEVICE) => words::FLUIDSYNTH,
+            TrackSetting::BUILT_IN => page_names::LLAMASYNTH,
+            _ if device == Some(FLUIDSYNTH_DEVICE) => page_names::FLUIDSYNTH,
             _ => InstrumentKind::MIDI,
         }
     }

@@ -4,7 +4,7 @@
 //! An inset window: a read-only window laid over a page, a white outline around a band of color with the closing key's
 //! name in its bottom corner, and within it, one cell in, its title in reverse video and its lines.
 
-use llamatron_names::words;
+use llamatron_names::style_names;
 
 use crate::ui::drawing::{fit, Style as Styles, SPACE};
 use crate::ui::style::Style;
@@ -135,7 +135,7 @@ impl InsetWindow<'_> {
     /// its color either side of a line it holds, if any.
     fn band_line(&self, band_width: usize, view_width: usize, band_row: BandRow<'_>) -> Text {
         let padded_out = true;
-        let band = Style::parse(&Style::words_of(&[words::ON, &Style::rgb(self.band)]));
+        let band = Style::parse(&Style::words_of(&[style_names::ON, &Style::rgb(self.band)]));
         let frame = Frame::of(Weight::Light);
         let mut piece = Text::default();
         piece.append(frame.bar(), OUTLINE);

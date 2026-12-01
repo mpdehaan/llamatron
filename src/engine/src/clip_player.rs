@@ -15,7 +15,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{Shape, CC_ROWS};
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::{file_format, generator_names, spec};
 use llamatron_strings::errors;
 
 use crate::clip::{Clip, Control};
@@ -215,8 +215,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             // alone, since moving a drum note changes the drum.
             let runs = match step.kind.as_str() {
                 // A shape works on the finished clip, and a Hocket deals its notes out as the clip is finished.
-                words::SHAPES | words::HOCKET | spec::DRIFT => false,
-                words::CHORDS => !self.realizer.plays_drums(self.scene, self.track_name),
+                generator_names::SHAPES | generator_names::HOCKET | spec::DRIFT => false,
+                generator_names::CHORDS => !self.realizer.plays_drums(self.scene, self.track_name),
                 _ => true,
             };
             if !runs {
@@ -245,14 +245,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Generator> {
         let bar = self.realizer.song().get_time_signature().bar_length();
         let generator = match step.kind.as_str() {
-            words::CHORDS => {
+            generator_names::CHORDS => {
                 let settings = ChordsSettings::of(&step.settings)?;
                 let restart = settings.get_restart();
                 let continuation =
                     self.realizer
                         .continuation(self.clip_at(), key, restart.as_deref())?;
                 let followed = match settings.get_mode().as_str() {
-                    words::FOLLOW_PROGRESSION => self.realizer.chords_followed(
+                    generator_names::FOLLOW_PROGRESSION => self.realizer.chords_followed(
                         self.scene,
                         self.track_name,
                         settings.get_chords_from().as_deref(),
@@ -262,17 +262,17 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
             }
             // In Strum mode a Guitarify leaves the notes as written and strums the chords at the very end.
-            words::GUITARIFY
+            generator_names::GUITARIFY
                 if step
                     .settings
                     .get(GuitarifySetting::MODE)
                     .map(Data::as_written)
                     .as_deref()
-                    == Some(words::STRUM) =>
+                    == Some(generator_names::STRUM) =>
             {
                 Generator::Unchanged
             }
-            words::GUITARIFY => {
+            generator_names::GUITARIFY => {
                 let seed =
                     self.realizer
                         .chain_step_seed(self.scene, self.track_name, index as i128)?;
@@ -285,9 +285,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     continuation.offset,
                 )?)
             }
-            words::MUSICIAN => self.musician_of(step, index, bar)?,
-            words::PHRASING => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
-            words::TIMING => {
+            generator_names::MUSICIAN => self.musician_of(step, index, bar)?,
+            generator_names::PHRASING => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
+            generator_names::TIMING => {
                 let continuation = self.continuation_of(step, key)?;
                 Generator::Timing(TimingGenerator::of(
                     &step.settings,
@@ -322,12 +322,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
         let chords_from = step
             .settings
-            .get(words::CHORDS_FROM)
+            .get(generator_names::CHORDS_FROM)
             .filter(|name| !name.is_null())
             .map(Data::as_written);
         let tune_from = step
             .settings
-            .get(words::TUNE_FROM)
+            .get(generator_names::TUNE_FROM)
             .filter(|name| !name.is_null())
             .map(Data::as_written);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
@@ -390,7 +390,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let bar = signature.bar_length();
         let mut named: HashMap<&str, Data> = HashMap::new();
         for step in self.realizer.chains_of(self.scene, self.track_name)? {
-            if step.kind != words::SHAPES {
+            if step.kind != generator_names::SHAPES {
                 continue;
             }
             for shape in SHAPES {
@@ -406,7 +406,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
                     Shape::SWELL => settings
-                        .get(words::SWELL_ACCENT)
+                        .get(generator_names::SWELL_ACCENT)
                         .and_then(Data::as_whole)
                         .unwrap_or(0) as i64,
                     _ => 0,

@@ -11,7 +11,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{Section, FLUIDSYNTH_DEVICE};
 use llamatron_names::fill;
 #[cfg(test)]
-use llamatron_names::words;
+use llamatron_names::playback_names;
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
@@ -107,11 +107,13 @@ mod tests {
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let connected = vec!["a connected port".to_string()];
-        let lines = silent_instrument_lines(&setlist, false, &connected);
+        let fluidsynth_installed = true;
+        let fluidsynth_missing = false;
+        let lines = silent_instrument_lines(&setlist, fluidsynth_missing, &connected);
         let missing = named(
             errors::ERR_DEVICE_WILL_NOT_SOUND,
             &[
-                (fill::INSTRUMENT, words::AWAY.into()),
+                (fill::INSTRUMENT, playback_names::AWAY.into()),
                 (fill::DEVICE, "another computer's port".into()),
             ],
         );
@@ -119,6 +121,7 @@ mod tests {
             lines,
             vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]
         );
-        assert_eq!(silent_instrument_lines(&setlist, true, &connected).len(), 1);
+        let told = silent_instrument_lines(&setlist, fluidsynth_installed, &connected);
+        assert_eq!(told.len(), 1);
     }
 }

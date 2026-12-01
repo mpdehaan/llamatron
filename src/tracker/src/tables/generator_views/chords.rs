@@ -4,7 +4,7 @@
 //! The page of a chords generator: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, OctaveView, ProgressionView, RestartView, SettingView,
@@ -17,22 +17,22 @@ pub static CHORDS: GeneratorView = GeneratorView {
             heading: Some("Progression"),
             settings: &[
                 SettingView::Time(TimeView {
-                    setting: words::EVERY,
+                    setting: generator_names::EVERY,
                     label: "Every",
                     first: Some("1 bar"),
                 }),
                 SettingView::Progression(ProgressionView { label: "Chords" }),
             ],
-            modes: &[Plain::Text(words::PROGRESSION)],
+            modes: &[Plain::Text(generator_names::PROGRESSION)],
             under: false,
         },
         ColumnView {
             heading: Some("Follow"),
             settings: &[SettingView::Track(TrackView {
-                setting: words::CHORDS_FROM,
+                setting: generator_names::CHORDS_FROM,
                 label: "Chords from",
             })],
-            modes: &[Plain::Text(words::FOLLOW_PROGRESSION)],
+            modes: &[Plain::Text(generator_names::FOLLOW_PROGRESSION)],
             under: false,
         },
         ColumnView {
@@ -42,41 +42,41 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     setting: file_format::Row::CHORD,
                     label: "Chord",
                     choices: &[
-                        Plain::Text(words::FROM_SCALE),
+                        Plain::Text(generator_names::FROM_SCALE),
                         Plain::Text(file_format::Quality::MAJOR),
                         Plain::Text(file_format::NamedProgression::MINOR),
                         Plain::Text(file_format::Quality::AUGMENTED),
                         Plain::Text(file_format::Quality::DIMINISHED),
-                        Plain::Text(words::POWER),
+                        Plain::Text(generator_names::POWER),
                     ],
-                    default: Plain::Text(words::FROM_SCALE),
+                    default: Plain::Text(generator_names::FROM_SCALE),
                     names: Some(&[
-                        (Plain::Text(words::FROM_SCALE), "From scale"),
+                        (Plain::Text(generator_names::FROM_SCALE), "From scale"),
                         (Plain::Text(file_format::Quality::MAJOR), "Major"),
                         (Plain::Text(file_format::NamedProgression::MINOR), "Minor"),
                         (Plain::Text(file_format::Quality::AUGMENTED), "Augmented"),
                         (Plain::Text(file_format::Quality::DIMINISHED), "Diminished"),
-                        (Plain::Text(words::POWER), "Power"),
+                        (Plain::Text(generator_names::POWER), "Power"),
                     ]),
                 }),
                 SettingView::Toggle(ToggleView {
-                    setting: words::NOTE_ON_TOP,
+                    setting: generator_names::NOTE_ON_TOP,
                     label: "Note on top",
                     default: false,
                     by_mode: None,
                 }),
             ],
-            modes: &[Plain::Text(words::AUTO_CHORD)],
+            modes: &[Plain::Text(generator_names::AUTO_CHORD)],
             under: false,
         },
         ColumnView {
             heading: Some("Voicing"),
             settings: &[
                 SettingView::Toggle(ToggleView {
-                    setting: words::VOICE_LEADING,
+                    setting: generator_names::VOICE_LEADING,
                     label: "Voice leading",
                     default: false,
-                    by_mode: Some(&[(Plain::Text(words::VOICING), true)]),
+                    by_mode: Some(&[(Plain::Text(generator_names::VOICING), true)]),
                 }),
                 SettingView::Octave(OctaveView {
                     setting: file_format::TrackSetting::LOWEST_OCTAVE,
@@ -89,7 +89,7 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     default: 6,
                 }),
                 SettingView::Toggle(ToggleView {
-                    setting: words::ROOT_IN_BASS,
+                    setting: generator_names::ROOT_IN_BASS,
                     label: "Keep the root in the bass",
                     default: false,
                     by_mode: None,
@@ -104,17 +104,20 @@ pub static CHORDS: GeneratorView = GeneratorView {
         setting: file_format::PartSetting::MODE,
         label: "Mode",
         choices: &[
-            Plain::Text(words::VOICING),
-            Plain::Text(words::PROGRESSION),
-            Plain::Text(words::FOLLOW_PROGRESSION),
-            Plain::Text(words::AUTO_CHORD),
+            Plain::Text(generator_names::VOICING),
+            Plain::Text(generator_names::PROGRESSION),
+            Plain::Text(generator_names::FOLLOW_PROGRESSION),
+            Plain::Text(generator_names::AUTO_CHORD),
         ],
-        default: Plain::Text(words::VOICING),
+        default: Plain::Text(generator_names::VOICING),
         names: Some(&[
-            (Plain::Text(words::VOICING), "Voicing"),
-            (Plain::Text(words::PROGRESSION), "Progression"),
-            (Plain::Text(words::FOLLOW_PROGRESSION), "Follow Progression"),
-            (Plain::Text(words::AUTO_CHORD), "AutoChord"),
+            (Plain::Text(generator_names::VOICING), "Voicing"),
+            (Plain::Text(generator_names::PROGRESSION), "Progression"),
+            (
+                Plain::Text(generator_names::FOLLOW_PROGRESSION),
+                "Follow Progression",
+            ),
+            (Plain::Text(generator_names::AUTO_CHORD), "AutoChord"),
         ]),
     })),
 };

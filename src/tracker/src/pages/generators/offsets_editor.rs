@@ -6,7 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_names::units::HALVES;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, generator_names};
 use llamatron_strings::plugin_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -47,11 +47,11 @@ impl OffsetsEditor {
                     .collect(),
             )
         });
-        self.home.set_setting(app, words::OFFSETS, value);
+        self.home.set_setting(app, generator_names::OFFSETS, value);
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        let written = self.home.setting(app, words::OFFSETS);
+        let written = self.home.setting(app, generator_names::OFFSETS);
         let offsets = written.as_ref().and_then(Data::as_list).unwrap_or(&[]);
         offsets.iter().map(Data::as_i64).collect()
     }

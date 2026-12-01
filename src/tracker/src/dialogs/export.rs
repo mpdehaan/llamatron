@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The export dialog: the kinds of export, the MIDI kinds in a flyout.
 
-use llamatron_names::words;
+use llamatron_names::export_kinds;
 use llamatron_strings::labels;
 
 use super::{ChoiceDialog, Pick};
@@ -19,9 +19,14 @@ use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 
 /// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout
 /// of its kinds. The PDF export is left out until llamatron makes PDFs.
-const CATEGORIES: [Option<&str>; 3] = [Some(words::ABLETON), None, Some(words::WAV)];
+const CATEGORIES: [Option<&str>; 3] = [Some(export_kinds::ABLETON), None, Some(export_kinds::WAV)];
 /// MIDI's kinds of export in the order its flyout lists them.
-const MIDI_KINDS: [&str; 4] = [words::STEMS, words::MIDI, words::CLIPTREE, words::GM];
+const MIDI_KINDS: [&str; 4] = [
+    export_kinds::STEMS,
+    export_kinds::MIDI,
+    export_kinds::CLIPTREE,
+    export_kinds::GM,
+];
 
 /// What takes the kind of export chosen.
 pub(super) type ThenExport = Box<dyn FnMut(&mut App, &'static str)>;

@@ -4,6 +4,7 @@
 //! Tests of `generators_page`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::{generator_names, test_names};
 use llamatron_strings::marks;
 
 use super::*;
@@ -33,12 +34,12 @@ fn mixed_kinds_page() -> Tracker {
 fn the_page_lists_every_generator_by_name_with_its_kind() {
     let tracker = mixed_kinds_page();
     let screen = Screen::of(&tracker);
-    let arpeggiator = label_of(words::ARP);
+    let arpeggiator = label_of(generator_names::ARP);
     let expected = [
-        (words::ALPHA, labels::MSG_CHAIN_LABEL),
+        (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
         ("Bounce", arpeggiator),
-        (words::CLIMB, label_of(spec::DRIFT)),
-        (words::ZIP, arpeggiator),
+        (generator_names::CLIMB, label_of(spec::DRIFT)),
+        (test_names::ZIP, arpeggiator),
     ];
     let mut line_above = None;
     for (name, kind) in expected {

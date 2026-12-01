@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_names::words;
+use llamatron_names::test_names;
 use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, each beside the crate it serves, and the demos' folder,
@@ -46,7 +46,7 @@ fn every_set() -> Vec<PathBuf> {
 
 /// Whether a path is a set file.
 fn is_set(path: &Path) -> bool {
-    path.extension().and_then(|extension| extension.to_str()) == Some(words::YML)
+    path.extension().and_then(|extension| extension.to_str()) == Some(test_names::YML)
 }
 
 /// Every set file in a folder and the folders inside it.

@@ -6,7 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
-use llamatron_names::words;
+use llamatron_names::generator_names;
 use llamatron_strings::{legends, marks};
 
 use crate::fields::controls::table_row::Caption;
@@ -31,7 +31,7 @@ fn used_kinds(app: &App) -> Vec<String> {
 impl SectionsView {
     /// One of the musician's settings for a kind of section, where it writes one.
     fn own(&self, made: &Made<'_>, kind: &str, setting: &str) -> Option<Data> {
-        let by_section = made.written(words::BY_SECTION)?;
+        let by_section = made.written(generator_names::BY_SECTION)?;
         let value = by_section.get(kind)?.get(setting)?;
         (!value.is_null()).then(|| value.clone())
     }
@@ -78,7 +78,9 @@ impl SectionsView {
             return vec![toggle, sits_out];
         }
         let played = self.own(made, kind, self.played);
-        let current = played.map_or(words::WHOLE.to_string(), |value| data_text(&value));
+        let current = played.map_or(generator_names::WHOLE.to_string(), |value| {
+            data_text(&value)
+        });
         let how_much = Field::custom(self.played_label, &current).with_adjust();
         vec![toggle, how_much.with_enter(legends::What::CHOOSE)]
     }

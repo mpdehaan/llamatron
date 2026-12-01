@@ -5,7 +5,7 @@
 
 mod sound;
 
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 use rmpv::Value;
 
 pub use self::sound::*;
@@ -46,15 +46,15 @@ fn own_settings(spec: &Value, own: &mut OwnSettings) {
     } else {
         own.cutoff *= OCTAVE.powf(-ENV_MOD_DIP * own.amount.abs());
     }
-    if word(spec, words::CIRCUIT, spec::STOCK) == words::MODDED {
+    if word(spec, part_values::CIRCUIT, spec::STOCK) == part_values::MODDED {
         own.fm = number(spec, spec::FILTER_FM, 0.0) * FM_OCTAVES;
     }
 }
 
 pub static CIRCUIT: Setting = Setting::new(
-    words::CIRCUIT,
+    part_values::CIRCUIT,
     texts::MSG_CIRCUIT,
-    Control::choice(&[spec::STOCK, words::MODDED], &texts::MSG_CIRCUITS),
+    Control::choice(&[spec::STOCK, part_values::MODDED], &texts::MSG_CIRCUITS),
     Preset::Text(spec::STOCK),
 );
 pub static FILTER_FM: Setting = Setting::percent(spec::FILTER_FM, texts::MSG_FILTER_FM, 0);
@@ -77,7 +77,10 @@ pub static DIODE: Part = Part {
         LayoutItem::Setting(&RESONANCE),
         LayoutItem::Setting(&ENV_AMOUNT),
         // The Filter FM is a modification: it shows only with the Circuit set to Modded.
-        LayoutItem::When(Condition::Is(words::CIRCUIT, words::MODDED), &FILTER_FM),
+        LayoutItem::When(
+            Condition::Is(part_values::CIRCUIT, part_values::MODDED),
+            &FILTER_FM,
+        ),
         LayoutItem::Setting(&KEY_TRACK),
         LayoutItem::Setting(&DRIVE),
     ]),

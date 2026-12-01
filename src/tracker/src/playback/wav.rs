@@ -23,7 +23,9 @@ use llamatron_names::wav::STEREO;
 use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_names::{environment, file_format, fill, name_templates, wav, words};
+use llamatron_names::{
+    command_names, environment, file_format, fill, name_templates, page_names, playback_names, wav,
+};
 use llamatron_strings::{errors, named};
 
 use crate::document::Document;
@@ -66,7 +68,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     }
     let path = std::env::var_os(environment::PATH)?;
     std::env::split_paths(&path)
-        .map(|folder| folder.join(words::FLUIDSYNTH))
+        .map(|folder| folder.join(page_names::FLUIDSYNTH))
         .find(|path| path.is_file())
 }
 
@@ -314,11 +316,11 @@ fn render_built_in(tracks: &[(Data, TimedTrack)], seconds: f64, path: &Path) -> 
         ]));
     }
     let _ = to_renderer.send(message(vec![
-        Data::text(words::RENDER),
+        Data::text(command_names::RENDER),
         Data::text(&path.display().to_string()),
         Data::Float(seconds),
     ]));
-    let _ = to_renderer.send(message(vec![Data::text(words::CLOSE)]));
+    let _ = to_renderer.send(message(vec![Data::text(playback_names::CLOSE)]));
     drop(to_renderer);
     let answers = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let kept = answers.clone();
@@ -334,7 +336,7 @@ fn render_built_in(tracks: &[(Data, TimedTrack)], seconds: f64, path: &Path) -> 
             .as_array()
             .and_then(|items| items.first())
             .and_then(rmpv::Value::as_str)
-            == Some(words::RENDERED)
+            == Some(playback_names::RENDERED)
     });
     if !rendered {
         let said = answers.last().map(ToString::to_string).unwrap_or_default();

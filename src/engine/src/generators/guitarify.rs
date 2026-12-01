@@ -20,7 +20,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::values::scale::Scale;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -909,7 +909,7 @@ pub fn strum_values(settings: &Data) -> Option<StrumValues> {
     if written(GuitarifySetting::MODE)
         .map(Data::as_written)
         .as_deref()
-        != Some(words::STRUM)
+        != Some(generator_names::STRUM)
     {
         return None;
     }

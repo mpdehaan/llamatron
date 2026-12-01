@@ -7,7 +7,7 @@ use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::characters::SPACE;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, style_names};
 use llamatron_strings::{marks, named};
 
 use super::roll::color_style;
@@ -58,8 +58,8 @@ impl SceneView {
             let Some(clip) = scene.get_clip_slot(name) else {
                 continue;
             };
-            let heading =
-                color_style(self.track_color(app, place), None).and(&Style::parse(words::BOLD));
+            let heading = color_style(self.track_color(app, place), None)
+                .and(&Style::parse(style_names::BOLD));
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));

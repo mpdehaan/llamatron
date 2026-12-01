@@ -7,7 +7,7 @@
 //! and the clip's outside, each side's lanes carried across the edges.
 
 use llamatron_math::Rational;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, morph_styles};
 use llamatron_strings::errors;
 
 use crate::clip::{Clip, Control};
@@ -32,8 +32,8 @@ impl Blend<'_> {
             / Rational::whole(ALL_OF_THE_TARGET);
         let half = Rational::whole(HALVES);
         let (start, end) = match self.mode.as_str() {
-            words::LEFT => (Rational::ZERO, share),
-            words::RIGHT => (total - share, total),
+            morph_styles::LEFT => (Rational::ZERO, share),
+            morph_styles::RIGHT => (total - share, total),
             _ => ((total - share) / half, (total + share) / half),
         };
         let mut edges = vec![Rational::ZERO, total];

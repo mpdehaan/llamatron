@@ -14,7 +14,7 @@
 use std::process::{Command, ExitCode};
 
 use llamatron_checks::{FAILED, REPORTED};
-use llamatron_names::words;
+use llamatron_names::rust_names;
 use toml_edit::DocumentMut;
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.
@@ -60,8 +60,8 @@ fn raised(older: &str, newer: &str) -> Result<Vec<(&'static str, i64, i64)>, Str
 
 /// The last commit's copy of a file, or None where it held none.
 fn committed(path: &str) -> Option<String> {
-    let shown = Command::new(words::GIT)
-        .arg(words::SHOW)
+    let shown = Command::new(rust_names::GIT)
+        .arg(rust_names::SHOW)
         .arg(format!("{LAST_COMMIT}{path}"))
         .output()
         .ok()?;
@@ -73,7 +73,7 @@ fn committed(path: &str) -> Option<String> {
 
 /// Every crate's limits file, as a path from the top folder.
 fn limits_files() -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(words::SRC) else {
+    let Ok(entries) = std::fs::read_dir(rust_names::SRC) else {
         return Vec::new();
     };
     let mut files: Vec<String> = entries

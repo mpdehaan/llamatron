@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, named};
 
 use super::made::Made;
@@ -35,7 +35,7 @@ impl<'a> Made<'a> {
         }
         let kind = self.musician_kind();
         match setting {
-            words::GIVES_WAY => kind.gives_way.to_string(),
+            generator_names::GIVES_WAY => kind.gives_way.to_string(),
             file_format::SetlistSetting::NOTES => kind.notes.to_string(),
             _ => MUSICIAN_DEFAULTS
                 .iter()

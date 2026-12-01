@@ -14,7 +14,7 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::words;
+use llamatron_names::rust_names;
 use syn::visit::Visit;
 use syn::Ident;
 
@@ -26,7 +26,7 @@ const EXEMPT: [&str; 3] = [
     "src/checks/src/retired_names.rs",
 ];
 /// The words of a comment that speak of the retired program rather than of the language.
-const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", words::FROZEN_TREE];
+const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", rust_names::FROZEN_TREE];
 /// A comment's mark, a Python file's suffix, the folder whose tools may be named, and the characters a path is made of
 /// besides letters and digits.
 const COMMENT_MARK: &str = "//";
@@ -48,7 +48,7 @@ impl<'tree> Visit<'tree> for Names {
         if name
             .to_string()
             .to_lowercase()
-            .contains(words::RETIRED_LANGUAGE_WORD)
+            .contains(rust_names::RETIRED_LANGUAGE_WORD)
         {
             self.found.push(name.span().start().line);
         }
@@ -120,7 +120,7 @@ fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
         let mut every = Vec::new();
-        every_file(std::path::Path::new(words::SRC), &mut every);
+        every_file(std::path::Path::new(rust_names::SRC), &mut every);
         every
     } else {
         named
