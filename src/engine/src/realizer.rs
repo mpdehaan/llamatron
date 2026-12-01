@@ -28,7 +28,7 @@ use crate::chord_source::ChordSource;
 use crate::clip::Clip;
 use crate::clip_player::{draws_named, ClipSlotPlayer};
 use crate::drift::DriftPlay;
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::generators::chords::Continuation;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::generators::GeneratorState;
@@ -365,14 +365,9 @@ impl<'a> SongRealizer<'a> {
     }
 
     pub fn track(&self, name: &str) -> Rendered<&'a Track> {
-        self.song.get_track(name).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_NO_SUCH_TRACK,
-                    &[(fill::TRACK, (name).to_string().into())],
-                ))
-            })
-        })
+        self.song
+            .get_track(name)
+            .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &name)]))
     }
 
     /// Every written-out scene's finished clips.
@@ -819,12 +814,10 @@ impl<'a> SongRealizer<'a> {
             draws = timeline.end_draws().cloned();
         }
         self.drawing.timeline(scene.number).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                    &[(fill::SCENE, (scene.describe()).into())],
-                ))
-            })
+            refused(
+                errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                &[(fill::SCENE, &scene.describe())],
+            )
         })
     }
 
@@ -873,12 +866,10 @@ impl<'a> SongRealizer<'a> {
             }
             self.draw_timeline(scene)?;
             return self.drawing.counted(scene.number, track).ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                        &[(fill::SCENE, (scene.describe()).into())],
-                    ))
-                })
+                refused(
+                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                    &[(fill::SCENE, &scene.describe())],
+                )
             });
         }
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
@@ -916,12 +907,10 @@ impl<'a> SongRealizer<'a> {
                 timeline,
             },
             None => {
-                return Err(llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_SCENE_HAS_NO_GUESS,
-                        &[(fill::SCENE, (scene.describe()).into())],
-                    ))
-                }))
+                return Err(refused(
+                    errors::ERR_SCENE_HAS_NO_GUESS,
+                    &[(fill::SCENE, &scene.describe())],
+                ))
             }
         };
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
@@ -930,18 +919,19 @@ impl<'a> SongRealizer<'a> {
         let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
         Ok((clip, registers.get_changes()))
     }
+
     /// How long each clip of a scene that no statement cuts short and that does not loop lasts, played once; where
     /// nothing in the scene ends, the scene is refused, or each of its clips goes round once, as any scene whose every
     /// clip loops.
     fn fixed_lengths(
         &self,
         scene: &WrittenScene<'a>,
-        every: &[&str],
         cut: &[&str],
         none_ending: bool,
     ) -> Rendered<Vec<Rational>> {
+        let every: Vec<&str> = scene.scene.track_names();
         let mut fixed = Vec::new();
-        for track in every {
+        for track in &every {
             let clip_slot = scene.scene.get_clip_slot(track);
             if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
                 fixed.push(self.played_once(scene, track)?);
@@ -951,14 +941,12 @@ impl<'a> SongRealizer<'a> {
             return Ok(fixed);
         }
         if !self.looping_scenes_go_round {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
-                    &[(words::SCENE, scene.describe().as_str().into())],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
+                &[(words::SCENE, &scene.describe())],
+            ));
         }
-        for track in every {
+        for track in &every {
             fixed.push(self.played_once(scene, track)?);
         }
         Ok(fixed)
@@ -990,7 +978,7 @@ impl<'a> SongRealizer<'a> {
             .copied()
             .filter(|track| !ending.contains(track))
             .collect();
-        let fixed = self.fixed_lengths(scene, &every, &cut, ending.is_empty())?;
+        let fixed = self.fixed_lengths(scene, &cut, ending.is_empty())?;
         let first = Guess::Solo {
             start,
             draws: draws.cloned().map(Box::new),
@@ -1069,12 +1057,10 @@ impl<'a> SongRealizer<'a> {
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.get_pattern_names() {
             let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                        &[(fill::NAME, (name).to_string().into())],
-                    ))
-                })
+                refused(
+                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                    &[(fill::NAME, &name)],
+                )
             })?;
             one_pass = one_pass + self.setlist.pattern_length(pattern);
         }
@@ -1089,12 +1075,10 @@ impl<'a> SongRealizer<'a> {
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.get_pattern_names() {
             let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                        &[(fill::NAME, (name).to_string().into())],
-                    ))
-                })
+                refused(
+                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                    &[(fill::NAME, &name)],
+                )
             })?;
             one_pass = one_pass + self.setlist.pattern_length(pattern);
         }
@@ -1118,15 +1102,13 @@ impl<'a> SongRealizer<'a> {
             let mut circle = waiting[first..].to_vec();
             circle.push(other.to_string());
             let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_CIRCULAR_GRAB,
-                    &[
-                        (words::SCENE, scene.describe().as_str().into()),
-                        (ClipSlotSetting::LOOP, looped.as_str().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_CIRCULAR_GRAB,
+                &[
+                    (words::SCENE, &scene.describe()),
+                    (ClipSlotSetting::LOOP, &looped),
+                ],
+            ));
         }
         self.grabbing.borrow_mut().push(track.to_string());
         let clip = self.realized_clip(scene, other);
@@ -1164,15 +1146,13 @@ impl<'a> SongRealizer<'a> {
                 .collect();
             circle.push(source.to_string());
             let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_CIRCULAR_FOLLOW,
-                    &[
-                        (words::SCENE, scene.describe().as_str().into()),
-                        (ClipSlotSetting::LOOP, looped.as_str().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_CIRCULAR_FOLLOW,
+                &[
+                    (words::SCENE, &scene.describe()),
+                    (ClipSlotSetting::LOOP, &looped),
+                ],
+            ));
         }
         self.following
             .borrow_mut()
@@ -1272,12 +1252,10 @@ impl<'a> SongRealizer<'a> {
                 };
             }
         }
-        Err(llamatron_strings::out_of_line(|| {
-            RenderError::Refused(named(
-                errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR,
-                &[(fill::NAME, (name).to_string().into())],
-            ))
-        }))
+        Err(refused(
+            errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR,
+            &[(fill::NAME, &name)],
+        ))
     }
 
     /// A named generator's settings, or None where it is switched off.
@@ -1288,15 +1266,10 @@ impl<'a> SongRealizer<'a> {
             .map(|plugin| plugin.section)
             .unwrap_or("");
         let Some(settings) = self.setlist.get_generator(section, name) else {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
-                    &[
-                        (fill::KIND, (kind).to_string().into()),
-                        (fill::NAME, (name).to_string().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
+                &[(fill::KIND, &kind), (fill::NAME, &name)],
+            ));
         };
         let data = settings.to_data();
         if data.get(GENERATOR_ENABLED) == Some(&Data::Bool(false)) {
@@ -1488,27 +1461,22 @@ impl<'a> SongRealizer<'a> {
                         errors::ERR_WHERE_PATTERN,
                         &[(fill::NAME, name.as_str().into())],
                     );
-                    return Err(RenderError::Refused(named(
+                    return Err(refused(
                         errors::ERR_NO_SCALE,
-                        &[
-                            (words::WHERE, place.as_str().into()),
-                            (words::SCENE, scene.number.into()),
-                        ],
-                    )));
+                        &[(words::WHERE, &place), (words::SCENE, &scene.number)],
+                    ));
                 }
             }
         }
         if let Some(circle) = grab_circle(scene.scene) {
             let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_CIRCULAR_GRAB,
-                    &[
-                        (words::SCENE, scene.describe().as_str().into()),
-                        (ClipSlotSetting::LOOP, looped.as_str().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_CIRCULAR_GRAB,
+                &[
+                    (words::SCENE, &scene.describe()),
+                    (ClipSlotSetting::LOOP, &looped),
+                ],
+            ));
         }
         Ok(())
     }
@@ -1640,22 +1608,18 @@ impl<'a> SongRealizer<'a> {
             // A statement can cut one of its clips short, so its length is found by playing it, with its draws.
             self.draw_timeline(scene)?;
             return self.kept.length(scene.number).ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                        &[(fill::SCENE, (scene.describe()).into())],
-                    ))
-                })
+                refused(
+                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                    &[(fill::SCENE, &scene.describe())],
+                )
             });
         }
         if scene.scene.every_clip_loops() {
             if !self.looping_scenes_go_round {
-                return Err(llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
-                        &[(words::SCENE, scene.describe().as_str().into())],
-                    ))
-                }));
+                return Err(refused(
+                    errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
+                    &[(words::SCENE, &scene.describe())],
+                ));
             }
             let mut length = Rational::ZERO;
             for track in scene.scene.track_names() {

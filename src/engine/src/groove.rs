@@ -13,9 +13,9 @@ use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_names::{fill, words};
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::units::PERCENT;
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
@@ -85,12 +85,7 @@ impl Groove {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
         let Some(written) = setlist.get_groove(name) else {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_NO_SUCH_GROOVE,
-                    &[(fill::NAME, (name).to_string().into())],
-                ))
-            }));
+            return Err(refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, &name)]));
         };
         Groove::written(written)
     }
