@@ -5,5 +5,7 @@
 
 pub mod layout_checks;
 #[cfg(test)]
+pub(crate) mod scenarios;
+#[cfg(test)]
 pub(crate) mod screen_reader;
 pub mod tour;

@@ -1,0 +1,107 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sets the page tests start from, each named for what it holds, and the one way a test opens a page on one: from
+//! the main screen, by the keys a person presses, so that tests of the same thing start alike and a page is tested
+//! as a person reaches it.
+
+use std::path::Path;
+
+use llamatron_model::objects::setlist::Setlist;
+
+use crate::document::Document;
+use crate::keybindings::{ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys};
+use crate::testing::screen_reader::{move_box_to, Screen};
+use crate::ui::app::Tracker;
+use crate::ui::keys::first_key;
+
+/// Where the scenarios' sets are, under the tracker's crate.
+const SETS_FOLDER: &str = "tests/data";
+
+/// A set a page test starts from, by its file among the tests' data.
+pub(crate) struct Scenario {
+    file: &'static str,
+}
+
+impl Scenario {
+    /// A song of one track, lead, whose one scene, one, plays the pattern tune.
+    pub(crate) const ONE_CLIP: Scenario = Scenario {
+        file: "one_clip_set.yml",
+    };
+    /// A song whose lead clip in the scene one plays tune then hook, the set also holding bridge and the drum
+    /// pattern beat.
+    pub(crate) const CLIP_OF_TWO_PATTERNS: Scenario = Scenario {
+        file: "clip_of_two_patterns.yml",
+    };
+    /// A song of two tracks whose bass clip in the scene one grabs from the lead.
+    pub(crate) const GRAB_FROM_THE_LEAD: Scenario = Scenario {
+        file: "grab_into_a_circle.yml",
+    };
+    /// A song whose lead clip in the scene one plays tune four times, beside a pattern other.
+    pub(crate) const REPEATING_CLIP: Scenario = Scenario {
+        file: "repeating_clip_and_another_pattern.yml",
+    };
+
+    /// A song of two tracks, bass and lead, and one scene, one.
+    pub(crate) const TWO_TRACKS: Scenario = Scenario {
+        file: "two_track_set.yml",
+    };
+    /// A song of two scenes, intro and verse.
+    pub(crate) const TWO_SCENES: Scenario = Scenario {
+        file: "two_scene_set.yml",
+    };
+    /// A song whose one scene, one, cannot be played, since its every clip loops.
+    pub(crate) const EVERY_CLIP_LOOPS: Scenario = Scenario {
+        file: "refused/every_clip_loops.yml",
+    };
+
+    /// The tracker on the main screen, the scenario's set open and unsaved.
+    pub(crate) fn open(&self) -> Tracker {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(SETS_FOLDER)
+            .join(self.file);
+        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
+        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+        Tracker::new(Document::new(setlist, None))
+    }
+
+    /// Arrange, opened from the main screen.
+    pub(crate) fn on_arrange(&self) -> Tracker {
+        let mut tracker = self.open();
+        tracker.press(first_key(&MainKeys::ARRANGE));
+        tracker
+    }
+
+    /// The clip page of a track's clip in a scene, opened from Arrange with the cursor on the clip.
+    pub(crate) fn on_clip(&self, scene: &str, track: &str) -> Tracker {
+        self.opened_from_arrange((scene, track), &ArrangeKeys::EDIT_CLIP)
+    }
+
+    /// The scene page of a scene, opened from Arrange with the cursor on the scene's name.
+    pub(crate) fn on_scene(&self, scene: &str) -> Tracker {
+        self.opened_from_arrange((scene, scene), &ArrangeKeys::SCENE_SETTINGS)
+    }
+
+    /// The track page of a track, opened from Arrange with the cursor on the track's heading.
+    pub(crate) fn on_track(&self, track: &str) -> Tracker {
+        self.opened_from_arrange((track, track), &ArrangeKeys::TRACK_SETTINGS)
+    }
+
+    /// The page a key opens from Arrange with the cursor's box on the line where one text stands and under the column
+    /// where another stands.
+    fn opened_from_arrange(
+        &self,
+        (line_of, column_of): (&str, &str),
+        opening: &'static Binding,
+    ) -> Tracker {
+        let mut tracker = self.on_arrange();
+        assert!(
+            move_box_to(&mut tracker, line_of, column_of),
+            "no box on {line_of} under {column_of}: {:#?}",
+            Screen::of(&tracker).lines()
+        );
+        tracker.press(first_key(opening));
+        tracker.settle();
+        tracker
+    }
+}

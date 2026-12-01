@@ -3,20 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `scene_page`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{label_keys, test_names};
 
 use super::*;
-use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
 use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH};
 use crate::ui::keys::first_key;
-
-/// A song of one track and two scenes, intro and verse.
-const TWO_SCENE_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/two_scene_set.yml");
 
 /// Type a new name into the rename prompt over the old one, and press ENTER.
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
@@ -43,12 +38,7 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
 /// ENTER on the scene page's Name renames the scene, and a name another scene has is refused.
 #[test]
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
-    let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
-    tracker.settle();
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
     assert!(
         tracker
             .screen_drawn()
@@ -89,8 +79,7 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
 /// as the legend's (none) says.
 #[test]
 fn bksp_on_generators_takes_them_off_the_scene() {
-    let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
+    let mut tracker = Scenario::TWO_SCENES.open();
     let holder = Holder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
     holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
@@ -120,15 +109,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
 /// A scene that cannot be played says why under its settings, after its length.
 #[test]
 fn a_scene_that_cannot_play_says_why() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/refused/every_clip_loops.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
-    tracker.settle();
+    let mut tracker = Scenario::EVERY_CLIP_LOOPS.on_scene(test_names::ONE);
     let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
     // The remarks stand under every setting, below the bottom of 80x24.
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);

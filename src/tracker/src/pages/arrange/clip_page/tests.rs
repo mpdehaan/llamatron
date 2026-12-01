@@ -10,21 +10,16 @@ use llamatron_strings::marks;
 use llamatron_strings::plugin_texts::{arp, chords};
 
 use super::*;
-use crate::document::Document;
-use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
     ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page, PromptDialog as PromptKeys,
 };
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_tab, Screen,
 };
 use crate::ui::app::Tracker;
 use crate::ui::keys::first_key;
 use crate::widgets::controls::from_above::{Above, FromAbove};
-
-/// A song of one track whose one scene plays the pattern tune.
-const ONE_CLIP_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/one_clip_set.yml");
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
@@ -37,13 +32,7 @@ fn clip_name(tracker: &Tracker) -> Option<String> {
 /// ENTER on the clip page's Name names the clip, and Bksp gives it back its pattern's name.
 #[test]
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
-    let setlist = Setlist::read_text(ONE_CLIP_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
-        0,
-        label_keys::LEAD.to_string(),
-    ))));
-    tracker.settle();
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
     assert!(
         tracker
             .screen_drawn()
@@ -74,9 +63,6 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
     let pages = tracker.depth();
     tracker.press(first_key(&Keys::OPEN_PATTERN));
@@ -88,9 +74,6 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
     tracker.press(first_key(&FieldKeys::TO_TABS));
     let pages = tracker.depth();
@@ -99,25 +82,11 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     assert_eq!(tracker.depth(), pages + 1);
 }
 
-/// The set of two tracks whose bass clip grabs from the lead, read from the tests' data.
-fn grab_into_a_circle() -> Tracker {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/grab_into_a_circle.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    Tracker::new(Document::new(
-        Setlist::read_text(&text).expect("the scenario's set is valid"),
-        None,
-    ))
-}
-
 /// Choosing a Grab track that would go round in a circle shows the Circular grab dialog naming the circle, and the
 /// grab is not written.
 #[test]
 fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
-    let mut tracker = grab_into_a_circle();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
+    let mut tracker = Scenario::GRAB_FROM_THE_LEAD.on_clip(test_names::ONE, label_keys::LEAD);
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
     assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
     tracker.press(first_key(&FieldKeys::ENTER));
@@ -141,17 +110,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
 
 /// The clip page of the lead's clip, playing tune then hook, the set also holding bridge and the drum pattern beat.
 fn clip_of_two_patterns() -> Tracker {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/clip_of_two_patterns.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
-        0,
-        label_keys::LEAD.to_string(),
-    ))));
-    tracker.settle();
-    tracker
+    Scenario::CLIP_OF_TWO_PATTERNS.on_clip(test_names::ONE, label_keys::LEAD)
 }
 
 /// The patterns the clip's list holds, in order.
@@ -270,9 +229,6 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
 fn direction_steps_round_its_short_cycle() {
     use llamatron_model::schema::tables::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     let direction = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
         clip.get_direction()
@@ -290,9 +246,6 @@ fn direction_steps_round_its_short_cycle() {
 #[test]
 fn grab_track_with_no_other_track_says_to_add_one() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     // Grab track stands in the column beside Direction's.
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
     assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
@@ -301,21 +254,12 @@ fn grab_track_with_no_other_track_says_to_add_one() {
     assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
 }
 
-/// A clip of tune repeating four times, beside a pattern other.
-const REPEATING_CLIP_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/repeating_clip_and_another_pattern.yml");
-
 /// The repeating clip's repeats as its Repeat field shows them.
 const FOUR_REPEATS: &str = "4";
 
 /// The clip page of the repeating clip.
 fn repeating_clip() -> Tracker {
-    let setlist = Setlist::read_text(REPEATING_CLIP_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
-    tracker
+    Scenario::REPEATING_CLIP.on_clip(test_names::ONE, label_keys::LEAD)
 }
 
 /// Choose the set's other pattern in the Morph to field's list, leaving the cursor on the field.
@@ -401,9 +345,6 @@ fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     let label = labels::MSG_OFFSETS_LABEL;
     // From the row of tabs, Right steps the tabs, past any that hold no field; Offsets may stand below the rows the
     // Arp tab's box shows.
@@ -445,9 +386,6 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
 /// tab.
 fn on_the_clips_lowest_octave() -> Tracker {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     assert!(move_cursor_to(
         &mut tracker,
         &[labels::MSG_FOLLOW_ACTION_LABEL]
@@ -507,9 +445,6 @@ fn enter_on_a_built_in_octave_asks_for_it() {
 #[test]
 fn pgdn_turns_past_an_empty_tab() {
     let mut tracker = clip_of_two_patterns();
-    let page = ClipPage::new(0, label_keys::LEAD.to_string());
-    tracker.app.show_page(Box::new(FieldPage::new(page)));
-    tracker.settle();
     let page_down = llamatron_names::keys::PAGEDOWN;
     assert!(move_cursor_to(
         &mut tracker,
