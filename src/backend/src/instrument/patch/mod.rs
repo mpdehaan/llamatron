@@ -312,6 +312,10 @@ impl Patch {
         alive && !ended && !voice.silent
     }
 
+    // Written the plain way, what a chunk keeps the same as one value and a function for each stage of a sample
+    // (the modulators, the oscillator's moves, the filter, the amp), a voice with no filter measured 4.9 µs where it
+    // takes 4.6 µs, and the acid engine's 26.7 µs where it takes 26.0 µs, whether or not the stages were forced
+    // inline; a voice whose filter or oscillator is costly measured the same.
     #[expect(
         clippy::too_many_lines,
         reason = "the audio thread's per-sample loop, whose state stays in locals across the voice's chunk for speed"
