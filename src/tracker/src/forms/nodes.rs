@@ -243,17 +243,62 @@ pub(crate) fn find_field(fields: &[Field], id: usize) -> Option<&Field> {
     None
 }
 
-/// The choice a picker of choices gives a signed count of places from the one it opens on, stopping at both ends; none
-/// for an edit that is no picker of choices, or one with nothing in it.
-fn stepped_choice(asked: &Edit, offset: i64) -> Option<String> {
-    let Edit::AskChoice {
-        current, choices, ..
-    } = asked
-    else {
-        return None;
-    };
-    let place = offset_place(*current, choices.len(), offset);
-    choices.get(place).cloned()
+/// What a step does at either end of a list of choices: stops there, or goes round to the other end, as a short fixed
+/// cycle may.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AtTheEnds {
+    Stop,
+    GoRound,
+}
+
+/// The choices `[` and `]` step through, in order, the place of the current one, and what a step does at the ends.
+pub(crate) struct Steps {
+    pub(crate) choices: Vec<String>,
+    pub(crate) current: usize,
+    pub(crate) ends: AtTheEnds,
+}
+
+impl Steps {
+    /// Choices stepped from the current one, from the first where it is none of them, stopping at both ends.
+    pub(crate) fn from(choices: Vec<String>, current: &str) -> Steps {
+        let current = choices
+            .iter()
+            .position(|choice| choice == current)
+            .unwrap_or(0);
+        Steps {
+            choices,
+            current,
+            ends: AtTheEnds::Stop,
+        }
+    }
+
+    /// The choices a picker of choices offers, from the one it opens on, stopping at both ends; none for an edit that is
+    /// no picker of choices.
+    fn of_picker(asked: Edit) -> Option<Steps> {
+        let Edit::AskChoice {
+            current, choices, ..
+        } = asked
+        else {
+            return None;
+        };
+        Some(Steps {
+            choices,
+            current,
+            ends: AtTheEnds::Stop,
+        })
+    }
+
+    /// The choice a signed count of places from the current one; none where there are no choices.
+    fn stepped(&self, offset: i64) -> Option<String> {
+        let count = self.choices.len();
+        let place = match self.ends {
+            AtTheEnds::Stop => offset_place(self.current, count, offset),
+            AtTheEnds::GoRound => {
+                (self.current as i64 + offset).rem_euclid(count.max(1) as i64) as usize
+            }
+        };
+        self.choices.get(place).cloned()
+    }
 }
 
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
@@ -326,9 +371,16 @@ impl Field {
         let stepping = asked.clone();
         let mut field = self.on_open(move |app| app.asking = Some(asked(app)));
         field.handlers.step = Some(Rc::new(move |app, offset| {
-            stepped_choice(&stepping(app), offset)
+            Steps::of_picker(stepping(app))?.stepped(offset)
         }));
         field
+    }
+
+    /// The control with the choices `[` and `]` step through, worked out from the set as each step is taken; each step
+    /// comes back to the control's change handler as the choice.
+    pub(crate) fn steps_through(mut self, steps: impl Fn(&App) -> Steps + 'static) -> Field {
+        self.handlers.step = Some(Rc::new(move |app, offset| steps(app).stepped(offset)));
+        self
     }
 
     /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list

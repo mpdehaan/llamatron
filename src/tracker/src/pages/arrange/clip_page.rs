@@ -26,7 +26,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::dialogs::{Answer, ChoiceDialog, MessageDialog, PromptDialog};
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Explained, Field, NumberField};
+use crate::forms::nodes::{AtTheEnds, ChoiceField, Edit, Explained, Field, NumberField, Steps};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -255,6 +255,7 @@ impl ClipPage {
             .with_clear(legends::MSG_FROM_PATTERN_WHAT)
             .asks(at.asked(Clip::direction_asked))
             .on_change(at.change(Clip::change_direction))
+            .steps_through(at.steps(Clip::direction_steps))
             .on_clear(at.event(Clip::clear_direction)),
             Field::number(NumberField {
                 id: REPEAT,
@@ -736,22 +737,6 @@ fn follow_action_field(setlist: &Setlist, clip: &ClipSlot, at: &Clip) -> Field {
     })
 }
 
-/// The play direction a step of `[` or `]` gives from the one written, from above first, wrapping round its short cycle.
-fn stepped_direction(current: Option<&str>, offset: i64) -> Option<String> {
-    use llamatron_model::schema::tables::file_format::DIRECTIONS;
-    let mut options = vec![None];
-    options.extend(
-        DIRECTIONS
-            .iter()
-            .map(|direction| Some(direction.to_string())),
-    );
-    let place = options
-        .iter()
-        .position(|option| option.as_deref() == current)
-        .unwrap_or(0) as i64;
-    options[(place + offset).rem_euclid(options.len() as i64) as usize].clone()
-}
-
 /// The picker of the way the clip plays its pattern, or the pattern's own way, opening on the current one.
 fn play_direction_asked(current: &str) -> Edit {
     use llamatron_model::schema::tables::file_format::DIRECTIONS;
@@ -1114,17 +1099,27 @@ impl Clip {
         play_direction_asked(&current)
     }
 
-    /// Direction stepped round its short cycle from the pattern's, or chosen.
+    /// Direction chosen, or stepped round its short cycle from the pattern's.
     fn change_direction(&self, app: &mut App, change: &Change) {
-        let value = match change {
-            Change::Stepped(offset) => {
-                let current = self.clip_slot(app).and_then(ClipSlot::get_direction);
-                stepped_direction(current.as_deref(), *offset).map(Data::Text)
-            }
-            Change::Chosen(chosen) => arrange_tabs::chosen_name(chosen),
-            Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
+        if let Change::Chosen(chosen) = change {
+            let value = arrange_tabs::chosen_name(chosen);
+            self.write(app, ClipSlotSetting::DIRECTION, value);
+        }
+    }
+
+    /// The directions `[` and `]` step through, the picker's, going round their short cycle.
+    fn direction_steps(&self, app: &App) -> Steps {
+        let Edit::AskChoice {
+            current, choices, ..
+        } = self.direction_asked(app)
+        else {
+            return Steps::from(Vec::new(), "");
         };
-        self.write(app, ClipSlotSetting::DIRECTION, value);
+        Steps {
+            choices,
+            current,
+            ends: AtTheEnds::GoRound,
+        }
     }
 
     /// Repeat typed or stepped.
@@ -1211,6 +1206,12 @@ impl Clip {
     fn change(&self, act: fn(&Clip, &mut App, &Change)) -> impl Fn(&mut App, &Change) + 'static {
         let clip = self.clone();
         move |app, change| act(&clip, app, change)
+    }
+
+    /// The choices one of the clip's fields steps through, worked out by one of its methods, holding the clip.
+    fn steps(&self, of: fn(&Clip, &App) -> Steps) -> impl Fn(&App) -> Steps + 'static {
+        let clip = self.clone();
+        move |app| of(&clip, app)
     }
 
     /// A handler of an event that gives no value, doing what one of the clip's methods does.
@@ -1491,6 +1492,28 @@ mod tests {
         };
         assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
         assert_eq!(clip_patterns(&tracker), before);
+    }
+
+    /// On the clip page, `[` and `]` step the Direction round its short cycle: back from the pattern's own way to the
+    /// last direction, and on from there to the pattern's own way again.
+    #[test]
+    fn direction_steps_round_its_short_cycle() {
+        use llamatron_model::schema::tables::file_format::DIRECTIONS;
+        let mut tracker = clip_of_two_patterns();
+        let page = ClipPage::new(0, words::LEAD.to_string());
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
+        tracker.settle();
+        let direction = |tracker: &Tracker| {
+            let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+            clip.get_direction()
+        };
+        let last = DIRECTIONS.last().map(|last| last.to_string());
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
+        assert_eq!(direction(&tracker), None, "the pattern's own way");
+        tracker.press(first_key(&FieldKeys::LESS));
+        assert_eq!(direction(&tracker), last);
+        tracker.press(first_key(&FieldKeys::MORE));
+        assert_eq!(direction(&tracker), None);
     }
 
     /// ENTER on Grab track with no other track to grab from says so in a dialog rather than an empty picker.

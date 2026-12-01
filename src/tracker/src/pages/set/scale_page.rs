@@ -16,7 +16,7 @@ use llamatron_strings::{labels, legends, messages, named};
 use crate::dialogs::grouped_grid;
 use crate::dialogs::rename::ask_rename;
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{Edit, Field, GridCell};
+use crate::forms::nodes::{Edit, Field, GridCell, Steps};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -220,22 +220,26 @@ fn root_and_kind(app: &App, scale: &str) -> (String, String) {
 /// The scale's Root: stepped a half step, chosen from a picker of the roots.
 fn root_field(scale: &str, root: &str) -> Field {
     let changed = scale.to_string();
+    let stepped = scale.to_string();
     let opened = scale.to_string();
     Field::custom(ROOT, labels::MSG_ROOT_LABEL, root)
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_root(app, &changed, change))
+        .steps_through(move |app| root_steps(app, &stepped))
         .asks(move |app| root_asked(app, &opened))
 }
 
 /// The scale's Kind: stepped along every kind, chosen from a picker of them in groups.
 fn kind_field(scale: &str, kind: &str) -> Field {
     let changed = scale.to_string();
+    let stepped = scale.to_string();
     let opened = scale.to_string();
     Field::custom(KIND, labels::MSG_KIND_LABEL, &as_words(kind))
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_kind(app, &changed, change))
+        .steps_through(move |app| kind_steps(app, &stepped))
         .asks(move |app| kind_asked(app, &opened))
 }
 
@@ -251,45 +255,42 @@ fn kind_asked(app: &App, scale: &str) -> Edit {
     kind_picker(&root, &kind)
 }
 
-/// The Root stepped a half step, flats kept flat and anything else sharp, or chosen. A scale named for its notes is not
-/// renamed to follow them.
+/// The Root chosen, or stepped a half step. A scale named for its notes is not renamed to follow them.
 fn change_root(app: &mut App, scale: &str, change: &Change) {
-    let root = match change {
-        Change::Stepped(offset) => {
-            let (current, _) = root_and_kind(app, scale);
-            stepped_root(&current, *offset)
-        }
-        Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
+    let Change::Chosen(root) = change else {
+        return;
     };
     app.document.change_set(|setlist| {
         if let Some(found) = setlist.get_named_scale_mut(scale) {
-            found.set_root(&root);
+            found.set_root(root);
         }
     });
 }
 
-/// A root a half step on, among the flat names for a flat root and the sharp names for any other.
-fn stepped_root(root: &str, offset: i64) -> String {
-    let flat = FLAT_NAMES.contains(&root) && !SHARP_NAMES.contains(&root);
+/// The roots `[` and `]` step through a half step at a time: the flat names for a flat root, the sharp names for any
+/// other.
+fn root_steps(app: &App, scale: &str) -> Steps {
+    let (root, _) = root_and_kind(app, scale);
+    let flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
     let spelled = if flat { FLAT_NAMES } else { SHARP_NAMES };
     let names: Vec<String> = spelled.iter().map(|name| name.to_string()).collect();
-    crate::forms::nodes::stepped(&names, root, offset)
+    Steps::from(names, &root)
 }
 
-/// The Kind stepped along every kind, or chosen.
+/// The kinds `[` and `]` step through: every kind, in the order the file names them.
+fn kind_steps(app: &App, scale: &str) -> Steps {
+    let (_, kind) = root_and_kind(app, scale);
+    Steps::from(ScaleType::file_names(), &kind)
+}
+
+/// The Kind chosen, or stepped along every kind.
 fn change_kind(app: &mut App, scale: &str, change: &Change) {
-    let kind = match change {
-        Change::Stepped(offset) => {
-            let (_, current) = root_and_kind(app, scale);
-            crate::forms::nodes::stepped(&ScaleType::file_names(), &current, *offset)
-        }
-        Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
+    let Change::Chosen(kind) = change else {
+        return;
     };
     app.document.change_set(|setlist| {
         if let Some(found) = setlist.get_named_scale_mut(scale) {
-            found.set_kind(&kind);
+            found.set_kind(kind);
         }
     });
 }
