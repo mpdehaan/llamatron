@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.8, .9, .20, .7, .25, .36.
+- Faster, the same output: OTH-105.8, .9, .20, .7, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -86,10 +86,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   to the owner, not to settle in passing. Speed: neutral. Risk: low. Size: small.
 
 ## Backend
-
-- OTH-105.25 **Three bytes without the heap.** `Sent::data` answers a small array and a length. Files:
-  `src/backend/src/sender/engine.rs`. Output: the same bytes. Speed: faster on the sender's thread, an
-  allocation fewer an event. Risk: low. Size: small.
 
 - OTH-105.28 **The filter as an enum of circuits.** Each circuit's settings and memory move into its folder; `FilterPart`
   and `FilterState` become enums. The arithmetic moves word for word. Output: could change only if an operation

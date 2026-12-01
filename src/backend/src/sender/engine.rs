@@ -33,6 +33,25 @@ const GUARD_SECONDS: f64 = 0.001;
 const OFFS_FIRST: u8 = 0;
 const ONS_AFTER: u8 = 1;
 
+/// The most bytes an event is sent as, and the bytes of a program change, which has no value.
+const MOST_BYTES: usize = 3;
+const PROGRAM_CHANGE_BYTES: usize = 2;
+
+/// An event's bytes as they are sent: held in place, with how many of them count, so that sending an event asks the
+/// heap for nothing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SentBytes {
+    bytes: [u8; MOST_BYTES],
+    count: usize,
+}
+
+impl SentBytes {
+    /// The bytes that count, in the order they are sent.
+    pub fn as_slice(&self) -> &[u8] {
+        &self.bytes[..self.count]
+    }
+}
+
 /// One event: its seconds on the timeline, its play's tag, its port's place, and its channel, kind, number and value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sent {
@@ -47,11 +66,16 @@ pub struct Sent {
 
 impl Sent {
     /// The event's bytes: two for a program change, which has no value, three for the rest.
-    pub fn data(&self) -> Vec<u8> {
-        if self.kind == PROGRAM_CHANGE {
-            return vec![self.kind | self.channel, self.number];
+    pub fn data(&self) -> SentBytes {
+        let count = if self.kind == PROGRAM_CHANGE {
+            PROGRAM_CHANGE_BYTES
+        } else {
+            MOST_BYTES
+        };
+        SentBytes {
+            bytes: [self.kind | self.channel, self.number, self.value],
+            count,
         }
-        vec![self.kind | self.channel, self.number, self.value]
     }
 
     fn order(&self) -> u8 {
@@ -322,12 +346,12 @@ impl SenderEngine {
             });
             self.note_sounding(&event);
             let at = self.started.unwrap_or(0.0) + event.seconds;
-            self.outputs[event.port].send_at(&event.data(), at);
+            self.outputs[event.port].send_at(event.data().as_slice(), at);
             return;
         }
         self.note_sounding(&event);
         self.channels_used.insert((event.port, event.channel));
-        self.outputs[event.port].send(&event.data());
+        self.outputs[event.port].send(event.data().as_slice());
     }
 
     fn note_sounding(&mut self, event: &Sent) {
@@ -381,7 +405,8 @@ impl SenderEngine {
             if ports.contains(&event.port)
                 && (event.seconds > now + GUARD_SECONDS || event.kind == NOTE_OFF)
             {
-                self.outputs[event.port].send_at(&event.data(), started + event.seconds);
+                let at = started + event.seconds;
+                self.outputs[event.port].send_at(event.data().as_slice(), at);
             }
         }
         for handed in dropped.iter().rev() {
