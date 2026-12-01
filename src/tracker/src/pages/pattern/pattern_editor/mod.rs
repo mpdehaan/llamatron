@@ -7,6 +7,8 @@
 //!
 //! The step grid and roll grid widgets draw the editor's two grids; the editor says what their parts hold.
 
+mod offers;
+
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,18 +40,12 @@ use crate::dialogs::chord::QUALITY_LIST;
 use crate::dialogs::keyswitch::KeyswitchDialog;
 use crate::dialogs::ChoiceDialog;
 use crate::dialogs::{typed_integer, typed_length, Answer, PromptDialog, Then};
-use crate::keybindings::{
-    KeyClass, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
-};
+use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::music::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
     scale_half_steps, scale_root, scales_of_pattern, value,
 };
-use crate::pages::listening::listen_to_pattern;
-use crate::pages::listening::pattern_listen_key;
 use crate::pages::listening::sounding_step;
-use crate::pages::listening::stop_listening_to_pattern;
-use crate::pages::listening::ListenKey;
 use crate::pages::pattern::pattern_grid::{
     self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
 };
@@ -1284,33 +1280,6 @@ impl PatternEditor {
         }
     }
 
-    /// The keys that act on the whole pattern, size, rename, reconfigure and munge, and whether the key was one; an
-    /// instrument's preview pattern goes by its instrument's name, so it keeps it.
-    fn press_whole_pattern(&self, app: &mut App, item: &KeyItem) -> bool {
-        let whole = [
-            &Keys::RESIZE,
-            &Keys::RENAME,
-            &Keys::RECONFIGURE,
-            &Keys::MUNGE,
-        ];
-        if !whole.into_iter().any(|binding| item.is(binding)) {
-            return false;
-        }
-        let place = self.whole_pattern_place(app);
-        if item.is(&Keys::RESIZE) {
-            super::whole_pattern::ask_steps(app, &place);
-        } else if item.is(&Keys::RENAME) && instrument_previews::is_preview(&self.name) {
-            app.refuse(errors::ERR_PREVIEW_KEEPS_ITS_NAME);
-        } else if item.is(&Keys::RENAME) {
-            super::whole_pattern::rename(app, &self.name);
-        } else if item.is(&Keys::RECONFIGURE) {
-            super::whole_pattern::reconfigure(app, &place);
-        } else {
-            super::whole_pattern::munge(app, &place);
-        }
-        true
-    }
-
     /// Home or End: the cursor to the pattern's first step, or its last.
     fn jump_to_end(&self, app: &App, step: Step) {
         let last = self.step_count(app).saturating_sub(1);
@@ -1408,45 +1377,7 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
         .collect()
 }
 
-impl PatternEditor {
-    /// The rows view's keys: ESC, the arrows, the ends and the jump between sections, Tab to the roll, the keys that insert and
-    /// remove a step, the editor's own, then the keys of the row the cursor is on.
-    fn rows_keys(&self, app: &App) -> Vec<KeyItem> {
-        let editor = |binding| KeyItem::of(&Keys::CLASS, binding);
-        let view = |binding| KeyItem::of(&RowsKeys::CLASS, binding);
-        let rows = self.rows(app);
-        let (_, cursor) = self.row_cursor(&rows);
-        let mut keys = vec![
-            editor(&Keys::BACK),
-            view(&RowsKeys::MOVE),
-            view(&RowsKeys::ENDS),
-            view(&RowsKeys::SECTION),
-        ];
-        if !rows.pattern.is_drum() {
-            keys.push(editor(&Keys::TO_ROLL));
-        }
-        let takes_letters = rows.pattern.is_drum() && cursor == RowName::Row(Row::DEGREE);
-        keys.push(view(&RowsKeys::INSERT_STEP));
-        if self.step_count(app) > 1 && !takes_letters {
-            keys.push(view(&RowsKeys::REMOVE_STEP));
-        }
-        keys.extend([
-            editor(&Keys::RESIZE),
-            editor(&Keys::MUNGE),
-            editor(&Keys::RECONFIGURE),
-            editor(&Keys::RENAME),
-        ]);
-        match pattern_listen_key(app, &self.name) {
-            Some(ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
-            Some(ListenKey::Stop) => {
-                keys.push(editor(&Keys::STOP_LISTENING));
-            }
-            None => {}
-        }
-        keys.extend(rows.keys(&cursor, self.keep_step(app)));
-        keys
-    }
-}
+impl PatternEditor {}
 
 impl Keyed for PatternEditor {
     fn name(&self) -> &'static str {
@@ -1457,49 +1388,12 @@ impl Keyed for PatternEditor {
         &Keys::CLASS
     }
 
+    /// The editor's own keys, the view's, and in the rows view the keys of the row the cursor is on.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.on_roll_now.set(self.on_roll(app));
-        let editor = |binding| KeyItem::of(&Keys::CLASS, binding);
-        let roll = |binding| KeyItem::of(&RollKeys::CLASS, binding);
+        let mut keys = self.view_mode(app).keys(self, app);
         if !self.on_roll(app) {
-            return self.rows_keys(app);
-        }
-        let mut keys = vec![
-            editor(&Keys::BACK),
-            roll(&RollKeys::MOVE),
-            roll(&RollKeys::ENDS),
-        ];
-        keys.push(editor(if self.on_roll(app) {
-            &Keys::TO_EDITOR
-        } else {
-            &Keys::TO_ROLL
-        }));
-        keys.extend([
-            editor(&Keys::RESIZE),
-            editor(&Keys::MUNGE),
-            editor(&Keys::RECONFIGURE),
-            editor(&Keys::RENAME),
-        ]);
-        match pattern_listen_key(app, &self.name) {
-            Some(ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
-            Some(ListenKey::Stop) => {
-                keys.push(editor(&Keys::STOP_LISTENING));
-            }
-            None => {}
-        }
-        for binding in [
-            &RollKeys::PLACE,
-            &RollKeys::CHORD,
-            &RollKeys::KEYSWITCH,
-            &RollKeys::SHORTER,
-            &RollKeys::LONGER,
-            &RollKeys::KNIFE,
-            &RollKeys::ACCIDENTAL,
-            &RollKeys::ERASE,
-            &RollKeys::GRAB,
-            &RollKeys::ENTRY_SIZE,
-        ] {
-            keys.push(roll(binding));
+            keys.extend(self.cursor_row_keys(app));
         }
         keys
     }
@@ -1509,58 +1403,12 @@ impl Keyed for PatternEditor {
         in_order(&Keys::CLASS, self.keys(app))
     }
 
+    /// Do what the key does: one of the editor's or the view's own, or, in the rows view, the row's under the cursor.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::LISTEN) {
-            let name = self.name.clone();
-            listen_to_pattern(app, &name);
-            return;
-        }
-        if item.is(&Keys::STOP_LISTENING) {
-            stop_listening_to_pattern(app);
-            return;
-        }
-        if self.press_whole_pattern(app, item) {
-            return;
-        }
-        if item.is(&Keys::BACK) {
-            app.go_back();
-        } else if item.is(&RollKeys::MOVE) && self.on_roll(app) {
-            // The arrows are one shared entry, answered by the view the cursor is in.
-            self.move_roll(app, key);
-        } else if item.is(&RollKeys::ENDS) && self.on_roll(app) {
-            self.jump_to_end(app, item.step_of(key));
-        } else if item.is(&Keys::TO_EDITOR) || item.is(&Keys::TO_ROLL) {
-            app.session.on_roll = !app.session.on_roll;
-        } else if item.is(&RowsKeys::MOVE) {
-            self.typed.borrow_mut().clear();
-            self.move_rows(app, key);
-        } else if item.is(&RowsKeys::INSERT_STEP) {
-            let step = self.keep_step(app);
-            self.change_pattern(app, |pattern| {
-                pattern.insert_step(step).map_err(|problem| problem.message)
-            });
-        } else if item.is(&RowsKeys::REMOVE_STEP) {
-            let step = self.keep_step(app);
-            self.change_pattern(app, |pattern| {
-                pattern.remove_step(step).map_err(|problem| problem.message)
-            });
-            self.keep_step(app);
-        } else if item.is(&RowsKeys::ENDS) {
-            self.jump_to_end(app, item.step_of(key));
-        } else if item.is(&RowsKeys::SECTION) {
-            self.jump_section(app, item.step_of(key));
-        } else if item.is(&crate::keybindings::SectionRow::OPEN)
-            || item.is(&crate::keybindings::SectionRow::CLOSE)
-        {
-            let rows = self.rows(app);
-            if let (_, RowName::Section(section)) = self.row_cursor(&rows) {
-                app.session.open_sections.toggle(section);
-            }
-        }
-        if self.on_roll(app) {
-            self.press_roll(app, item);
-        } else {
-            self.press_row(app, item, key);
+        if let Some(act) = self.view_mode(app).act_of(item) {
+            act(self, app, item, key);
+        } else if !self.on_roll(app) {
+            self.press_cursor_row(app, item, key);
         }
         self.on_roll_now.set(self.on_roll(app));
     }
@@ -1727,6 +1575,27 @@ impl PatternEditor {
         });
         if let Some(refusal) = refusal {
             app.refuse(&refusal);
+        }
+    }
+
+    /// The keys of the row the cursor is on, in the rows view: a section's to open or close it, or a row's own.
+    fn cursor_row_keys(&self, app: &App) -> Vec<KeyItem> {
+        let rows = self.rows(app);
+        let (_, cursor) = self.row_cursor(&rows);
+        rows.keys(&cursor, self.keep_step(app))
+    }
+
+    /// Do what a key of the row under the cursor does: open or close a section, or edit the cursor's step.
+    fn press_cursor_row(&self, app: &mut App, item: &KeyItem, key: &str) {
+        let opens = item.is(&crate::keybindings::SectionRow::OPEN);
+        let closes = item.is(&crate::keybindings::SectionRow::CLOSE);
+        if !opens && !closes {
+            self.press_row(app, item, key);
+            return;
+        }
+        let rows = self.rows(app);
+        if let (_, RowName::Section(section)) = self.row_cursor(&rows) {
+            app.session.open_sections.toggle(section);
         }
     }
 
@@ -2055,32 +1924,6 @@ impl PatternEditor {
             step_size: roll.step_size,
             entry_size,
             grabs,
-        }
-    }
-
-    /// Do what a key of the piano roll does to the note under the cursor, or at the cursor.
-    fn press_roll(&self, app: &mut App, item: &KeyItem) {
-        let place = self.roll_place(app);
-        if item.is(&RollKeys::PLACE) {
-            self.place_or_take_out(app, &place);
-        } else if item.is(&RollKeys::ERASE) {
-            self.take_out(app, &place);
-        } else if item.is(&RollKeys::LONGER) {
-            self.lengthen(app, &place);
-        } else if item.is(&RollKeys::SHORTER) {
-            self.shorten(app, &place);
-        } else if item.is(&RollKeys::KNIFE) {
-            self.split(app, &place);
-        } else if item.is(&RollKeys::ACCIDENTAL) {
-            self.cycle_accidental(app, &place);
-        } else if item.is(&RollKeys::GRAB) {
-            self.toggle_grab(app, &place);
-        } else if item.is(&RollKeys::ENTRY_SIZE) {
-            self.pick_entry_size(app);
-        } else if item.is(&RollKeys::CHORD) {
-            self.chord_here(app, &place);
-        } else if item.is(&RollKeys::KEYSWITCH) {
-            self.keyswitches_here(app, &place);
         }
     }
 
