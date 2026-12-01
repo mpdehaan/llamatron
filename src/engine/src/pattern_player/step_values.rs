@@ -7,7 +7,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::file_format::{
-    Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES,
+    Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    OMITTED_ROLES, STATEMENT_ROWS,
 };
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_model::values::scale::ScaleType;
@@ -168,65 +169,6 @@ const PLAYED_ROWS: &[&str] = &[
     Row::CC4,
     Row::SLIDE,
     Row::GRAB,
-];
-
-/// A draw's rows, AD first: what a step adds of its value to its note and its velocity, and its Reset.
-const NOTE_ROWS: [&str; 8] = [
-    Row::AD_NOTE,
-    Row::BD_NOTE,
-    Row::CD_NOTE,
-    Row::DD_NOTE,
-    Row::ED_NOTE,
-    Row::FD_NOTE,
-    Row::GD_NOTE,
-    Row::HD_NOTE,
-];
-
-const VELOCITY_ROWS: [&str; 8] = [
-    Row::AD_VELOCITY,
-    Row::BD_VELOCITY,
-    Row::CD_VELOCITY,
-    Row::DD_VELOCITY,
-    Row::ED_VELOCITY,
-    Row::FD_VELOCITY,
-    Row::GD_VELOCITY,
-    Row::HD_VELOCITY,
-];
-
-const RESET_ROWS: [&str; 8] = [
-    Row::AD_RESET,
-    Row::BD_RESET,
-    Row::CD_RESET,
-    Row::DD_RESET,
-    Row::ED_RESET,
-    Row::FD_RESET,
-    Row::GD_RESET,
-    Row::HD_RESET,
-];
-
-/// Each kind of statement's rows, its register first: Stop, Restart and Mute.
-const STATEMENT_ROWS: [[&str; 5]; 3] = [
-    [
-        Row::STOP_C1,
-        Row::STOP_C2,
-        Row::STOP_C3,
-        Row::STOP_C4,
-        Row::STOP_C5,
-    ],
-    [
-        Row::RESTART_C1,
-        Row::RESTART_C2,
-        Row::RESTART_C3,
-        Row::RESTART_C4,
-        Row::RESTART_C5,
-    ],
-    [
-        Row::MUTE_C1,
-        Row::MUTE_C2,
-        Row::MUTE_C3,
-        Row::MUTE_C4,
-        Row::MUTE_C5,
-    ],
 ];
 
 /// What one step holds on the rows a pass plays.
@@ -419,7 +361,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     for name in 0..DRAW_COUNT {
         take_draw_rows(pattern, name, &mut steps);
     }
-    for (kind, rows) in STATEMENT_ROWS.iter().enumerate() {
+    for (kind, (_, rows)) in STATEMENT_ROWS.iter().enumerate() {
         take_statements(pattern, kind, rows, &mut steps);
     }
     Ok(steps)
@@ -428,11 +370,12 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
 /// Give every step its values on one draw's three rows.
 fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
     for (rows, kind) in [
-        (&NOTE_ROWS, DrawRow::Note),
-        (&VELOCITY_ROWS, DrawRow::Velocity),
-        (&RESET_ROWS, DrawRow::Reset),
+        (DRAW_NOTE_ROWS, DrawRow::Note),
+        (DRAW_VELOCITY_ROWS, DrawRow::Velocity),
+        (DRAW_RESET_ROWS, DrawRow::Reset),
     ] {
-        let Some(values) = pattern.row(rows[name]) else {
+        let (_, row) = rows[name];
+        let Some(values) = pattern.row(row) else {
             continue;
         };
         for (step, value) in steps.iter_mut().zip(values) {

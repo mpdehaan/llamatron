@@ -17,10 +17,11 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
 use crate::schema::checking::{plain_data, time_signature, written_length, InvalidValue};
 use crate::schema::tables::file_format::{
-    PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
+    PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
+    STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
-use crate::schema::tables::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
+use crate::schema::tables::rows::{described, RowKind, ROW_DESCRIPTIONS};
 use crate::schema::tables::settings::{Plain, PATTERN};
 use crate::values::time_signature::TimeSignature;
 
@@ -32,10 +33,24 @@ pub struct Pattern {
 }
 
 fn kind_of(row: &str) -> RowKind {
-    ROWS.iter()
-        .find(|(name, _)| *name == row)
-        .map(|(_, kind)| *kind)
-        .unwrap_or(RowKind::Plain)
+    match described(row) {
+        Some(description) => description.kind,
+        None => RowKind::Plain,
+    }
+}
+
+/// Whether a rest still holds a row's value: its CC values, its slide and the draws' rows.
+pub(super) fn is_held_by_rest(row: &str) -> bool {
+    described(row).is_some_and(|description| description.held_by_rest)
+}
+
+/// The rows of a statement that starts a pattern over.
+fn restart_rows() -> &'static [&'static str] {
+    let mut statements = STATEMENT_ROWS.iter();
+    match statements.find(|(kind, _)| *kind == StepStatement::RESTART) {
+        Some((_, rows)) => rows,
+        None => &[],
+    }
 }
 
 /// The number a message gives the first step.
@@ -78,12 +93,8 @@ fn read_row(row: &str, values: &[Data]) -> Vec<Data> {
 /// What a step holds on a row when nothing is set, as the row's description says: off on an on or off row, 0 on a row
 /// whose blank is 0, and nothing otherwise.
 fn blank(row: &str) -> Data {
-    match ROW_DESCRIPTIONS
-        .iter()
-        .find(|description| description.name == row)
-    {
+    match described(row) {
         Some(description) => plain_data(&description.blank),
-        None if matches!(kind_of(row), RowKind::Toggle) => Data::Bool(false),
         None => Data::Null,
     }
 }
@@ -270,83 +281,6 @@ impl Pattern {
     }
 }
 
-/// What a rest may still hold, which erasing a step's note leaves: its CC values, its slide and the draws' rows.
-const REST_ROWS: [&str; 44] = [
-    Row::CC1,
-    Row::CC2,
-    Row::CC3,
-    Row::CC4,
-    Row::SLIDE,
-    Row::AD_NOTE,
-    Row::BD_NOTE,
-    Row::CD_NOTE,
-    Row::DD_NOTE,
-    Row::ED_NOTE,
-    Row::FD_NOTE,
-    Row::GD_NOTE,
-    Row::HD_NOTE,
-    Row::AD_VELOCITY,
-    Row::BD_VELOCITY,
-    Row::CD_VELOCITY,
-    Row::DD_VELOCITY,
-    Row::ED_VELOCITY,
-    Row::FD_VELOCITY,
-    Row::GD_VELOCITY,
-    Row::HD_VELOCITY,
-    Row::AD_RESET,
-    Row::BD_RESET,
-    Row::CD_RESET,
-    Row::DD_RESET,
-    Row::ED_RESET,
-    Row::FD_RESET,
-    Row::GD_RESET,
-    Row::HD_RESET,
-    Row::STOP_C1,
-    Row::STOP_C2,
-    Row::STOP_C3,
-    Row::STOP_C4,
-    Row::STOP_C5,
-    Row::RESTART_C1,
-    Row::RESTART_C2,
-    Row::RESTART_C3,
-    Row::RESTART_C4,
-    Row::RESTART_C5,
-    Row::MUTE_C1,
-    Row::MUTE_C2,
-    Row::MUTE_C3,
-    Row::MUTE_C4,
-    Row::MUTE_C5,
-];
-/// The rows that mean something else in a drum pattern than in another, which making a pattern a drum pattern or not
-/// clears.
-const NOTE_ROWS: [&str; 18] = [
-    Row::DEGREE,
-    Row::ACCIDENTAL,
-    Row::CHORD,
-    Row::INVERSION,
-    Row::DOUBLE,
-    Row::OMIT,
-    Row::BASS,
-    Row::BASS_OCTAVE,
-    Row::TENSION,
-    Row::CHORD_SCALE,
-    Row::AD_NOTE,
-    Row::BD_NOTE,
-    Row::CD_NOTE,
-    Row::DD_NOTE,
-    Row::ED_NOTE,
-    Row::FD_NOTE,
-    Row::GD_NOTE,
-    Row::HD_NOTE,
-];
-const RESTART_ROWS: [&str; 5] = [
-    Row::RESTART_C1,
-    Row::RESTART_C2,
-    Row::RESTART_C3,
-    Row::RESTART_C4,
-    Row::RESTART_C5,
-];
-
 /// A step's value as a step of its own may hold it: a list is a copy, so that two steps never share one.
 fn own_step_value(value: &Data) -> Data {
     value.clone()
@@ -405,7 +339,7 @@ impl Pattern {
     pub fn clear_sound(&mut self, step: usize) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
-            if let Some(values) = values.as_mut().filter(|_| !REST_ROWS.contains(row)) {
+            if let Some(values) = values.as_mut().filter(|_| !is_held_by_rest(row)) {
                 values[step] = blank(row);
             }
         }
@@ -489,8 +423,9 @@ impl Pattern {
     /// Make it a drum pattern or not, which clears the notes, since they mean something else in each; a drum's notes are of
     /// no scale.
     pub fn set_drum(&mut self, drum: bool) {
-        for row in NOTE_ROWS {
-            if let Some(place) = Self::place_of(row) {
+        let cleared = ROW_DESCRIPTIONS.iter();
+        for description in cleared.filter(|description| description.differs_on_drums) {
+            if let Some(place) = Self::place_of(description.name) {
                 self.rows[place] = None;
             }
         }
@@ -533,7 +468,7 @@ impl Pattern {
                 .collect();
         }
         self.steps = order.len() as i128;
-        for row in RESTART_ROWS {
+        for row in restart_rows() {
             if let Some(Some(values)) = Self::place_of(row).map(|place| &mut self.rows[place]) {
                 values[0] = blank(row);
             }
@@ -812,7 +747,7 @@ impl Pattern {
                 errors::ERR_RESTART_ON_FIRST_STEP.to_string(),
             ));
         }
-        let rows = file_format::STATEMENT_ROWS
+        let rows = STATEMENT_ROWS
             .iter()
             .find(|(each, _)| *each == kind)
             .map(|(_, rows)| *rows)
