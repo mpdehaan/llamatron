@@ -6,20 +6,22 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
-use llamatron_model::schema::tables::file_format::{BASS_NOTES, OMITTED_ROLES, TENSIONS};
+use llamatron_model::schema::tables::file_format::TENSIONS;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::note::{Expression, Note, Spelling};
-use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::errors;
 
 use crate::drift::StepEffects;
 use crate::error::{refused, RenderError, Rendered};
-use crate::pattern_player::step_values::StepValues;
+use crate::pattern_player::step_values::{
+    scale_type_written, BassAbove, BorrowedScale, StepValues,
+};
 use crate::pattern_player::PatternPlayer;
 use crate::sound::{scale_sound, NoteSound, Sound};
-use crate::tables::{doubled_notes, DoubledNotes};
+use crate::tables::DoubledNotes;
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
 #[derive(Clone, Copy)]
@@ -37,12 +39,19 @@ pub(super) struct RootedScale {
     scale: Scale,
 }
 
+/// A step's Bass and where the step's notes sit in its scale.
+#[derive(Clone, Copy)]
+struct BassPlace<'e> {
+    bass: BassAbove,
+    place: ScalePlace<'e>,
+}
+
 /// The scale a step asks for: the clip's scale by name, the octave its root sits in, and the scale type the step
 /// borrows on the same root, or None.
 pub(super) struct ScaleAsked<'s> {
     pub(super) name: &'s str,
     pub(super) octave: i64,
-    pub(super) kind: Option<&'s str>,
+    pub(super) kind: Option<&'s BorrowedScale>,
 }
 
 /// A chord with its tensions added, each its half steps above the chord's first note, the root; a single note has none, and
@@ -70,11 +79,8 @@ fn with_tensions(sound: Sound, tensions: &[String]) -> Sound {
 
 /// A chord with the notes its Omit row names left out by their role among its own first notes, built up from the root; a
 /// tension is never left out, and a chord that would be left with nothing is as it is.
-fn omitted(sound: Sound, chord_tones: usize, omission: &str) -> Sound {
+fn omitted(sound: Sound, chord_tones: usize, roles: &[&str]) -> Sound {
     let Sound::Chord { notes, .. } = &sound else {
-        return sound;
-    };
-    let Some((_, roles)) = OMITTED_ROLES.iter().find(|(name, _)| *name == omission) else {
         return sound;
     };
     let root = notes[0].midi;
@@ -96,20 +102,17 @@ fn omitted(sound: Sound, chord_tones: usize, omission: &str) -> Sound {
 
 /// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
 /// would leave the MIDI range, is left out.
-fn doubled(sound: Sound, doubling: &str) -> Sound {
+fn doubled(sound: Sound, doubling: DoubledNotes) -> Sound {
     let mut notes = match &sound {
         Sound::Note(note) => vec![*note],
         Sound::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
-    let Some(DoubledNotes {
+    let DoubledNotes {
         first,
         last,
         octaves,
-    }) = doubled_notes(doubling)
-    else {
-        return sound;
-    };
+    } = doubling;
     let mut by_pitch = notes.clone();
     by_pitch.sort_by_key(|note| note.midi);
     let count = by_pitch.len() as isize;
@@ -160,16 +163,10 @@ impl<'a> PatternPlayer<'a> {
                 Ok(root) => root,
                 Err(problem) => return Ok(Err(problem)),
             };
-            let kind_name = kind
-                .map(str::to_string)
-                .unwrap_or_else(|| named.get_kind().as_written());
-            let kind = ScaleType::named(
-                &kind_name
-                    .trim()
-                    .to_uppercase()
-                    .replace(characters::SPACE, "_"),
-            )
-            .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind_name)]))?;
+            let kind = match kind {
+                Some(borrowed) => borrowed.scale_type()?,
+                None => scale_type_written(&named.get_kind().as_written())?,
+            };
             return Ok(Ok(Scale::new(root, kind)));
         }
         let scale = match self.rooted_scale(scale_name, octave)? {
@@ -179,10 +176,7 @@ impl<'a> PatternPlayer<'a> {
         let Some(kind) = kind else {
             return Ok(Ok(scale));
         };
-        let borrowed =
-            ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
-                .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind)]))?;
-        Ok(Ok(Scale::new(*scale.get_root(), borrowed)))
+        Ok(Ok(Scale::new(*scale.get_root(), kind.scale_type()?)))
     }
 
     /// A step's note or chord as its chord rows voice it, in this order: its tensions added, the notes its Omit row names
@@ -201,15 +195,15 @@ impl<'a> PatternPlayer<'a> {
         if !values.tension.is_empty() {
             sound = with_tensions(sound, &values.tension);
         }
-        if let Some(omission) = &values.omit {
-            sound = omitted(sound, chord_tones, omission);
+        if let Some(roles) = values.omit.known() {
+            sound = omitted(sound, chord_tones, roles);
         }
         sound = sound.inverted(values.inversion);
-        if let Some(doubling) = &values.double {
-            sound = doubled(sound, doubling);
+        if let Some(doubling) = values.double.known() {
+            sound = doubled(sound, *doubling);
         }
-        if values.bass.is_some() && values.degree.is_some() && self.scale_name.is_some() {
-            sound = self.with_bass(sound, values, place)?;
+        if let Some(bass) = values.bass.known() {
+            sound = self.with_bass(sound, values, BassPlace { bass: *bass, place })?;
         }
         Ok(sound)
     }
@@ -221,27 +215,29 @@ impl<'a> PatternPlayer<'a> {
         &self,
         sound: Sound,
         values: &StepValues,
-        place: ScalePlace<'_>,
+        under: BassPlace<'_>,
     ) -> Rendered<Sound> {
+        let Some(scale_name) = self.scale_name.as_deref() else {
+            return Ok(sound);
+        };
+        if values.degree.is_none() {
+            return Ok(sound);
+        }
         let ScalePlace {
             octave,
             shift,
             effects,
-        } = place;
+        } = under.place;
+        let BassAbove { steps, half_steps } = under.bass;
         let notes = match &sound {
             Sound::Note(note) => vec![*note],
             Sound::Chord { notes, .. } => notes.clone(),
             _ => return Ok(sound),
         };
-        let bass_name = values.bass.as_deref().unwrap_or("");
-        let Some((_, parts)) = BASS_NOTES.iter().find(|(name, _)| *name == bass_name) else {
-            return Ok(sound);
-        };
-        let (steps, half_steps) = (parts[0], parts[1]);
         let asked = ScaleAsked {
-            name: self.scale_name.as_deref().unwrap_or(""),
+            name: scale_name,
             octave,
-            kind: values.chord_scale.as_deref(),
+            kind: values.chord_scale.as_ref(),
         };
         let scale = self
             .scale_at(&asked, effects)?

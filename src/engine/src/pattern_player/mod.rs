@@ -23,7 +23,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
-use llamatron_model::schema::tables::file_format::{Direction, ACCIDENTALS, SCALE_CHORDS};
+use llamatron_model::schema::tables::file_format::{Direction, SCALE_CHORDS};
 use llamatron_model::schema::tables::limits::{
     MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
 };
@@ -48,17 +48,11 @@ use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
 use crate::registers::Registers;
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
-use crate::tables::{fixed_chord, gate_modifier};
+use crate::tables::fixed_chord;
 use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;
-
-const STOP: usize = 0;
-
-const RESTART: usize = 1;
-
-const MUTE: usize = 2;
 
 /// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it takes.
 #[derive(Clone, Debug, Default)]
@@ -195,7 +189,7 @@ fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, O
         .as_ref()
         .map(Data::as_written)
         .unwrap_or_default();
-    let name = format!("{letter}{}", values.accidental.as_deref().unwrap_or(""));
+    let name = format!("{letter}{}", values.accidental_written());
     let spelling = Spelling {
         name: &name,
         octave,
@@ -226,9 +220,9 @@ fn gate_of(values: &StepValues, step_length: Rational) -> Rational {
         .map(llamatron_math::Number::Exact)
         .map(crate::sound::exact_length)
         .unwrap_or(step_length);
-    match values.dot.as_deref().and_then(gate_modifier) {
+    match values.dot {
         None => gate,
-        Some(modifier) => gate * modifier,
+        Some(dot) => gate * dot.multiplier(),
     }
 }
 
@@ -725,18 +719,13 @@ impl<'a> PatternPlayer<'a> {
         let asked = ScaleAsked {
             name: scale_name,
             octave,
-            kind: values.chord_scale.as_deref(),
+            kind: values.chord_scale.as_ref(),
         };
         let scale: Scale = match self.scale_at(&asked, effects)? {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(OutOfRange(problem.0))),
         };
-        let half_steps = values
-            .accidental
-            .as_deref()
-            .and_then(|accidental| ACCIDENTALS.iter().find(|(found, _)| *found == accidental))
-            .map(|(_, steps)| *steps)
-            .unwrap_or(0);
+        let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let at = |degree: i64| {
             scale_sound(
