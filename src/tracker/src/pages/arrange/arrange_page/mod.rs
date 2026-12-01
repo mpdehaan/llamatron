@@ -11,6 +11,7 @@ mod clipboard;
 mod cursor;
 mod edits;
 mod mute_solo;
+mod offers;
 mod picking;
 mod visualizer;
 use std::cell::Cell;
@@ -30,9 +31,8 @@ use crate::music::lengths::Lengths;
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{
     detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
-    ADD_CHAIN, DETAIL_WIDTH,
+    DETAIL_WIDTH,
 };
-use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::InsetDrawn;
 use crate::pages::arrange::scene_view::SceneView;
 use crate::pages::arrange::track_editor::TrackEditor;
@@ -42,7 +42,6 @@ use crate::ui::app::App;
 use crate::ui::drawing::{fit, fit_aligned, Align, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{clock, Drawn, Duration, Keyed, Page};
-use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
@@ -247,87 +246,6 @@ pub fn scene_name(scene: &Scene, index: usize) -> String {
 }
 
 impl ArrangePage {
-    /// The keys that move about Arrange and act on what the cursor is on: back, the visualizer, the arrows, cut and paste,
-    /// mute and solo; false for any other key.
-    fn press_moves(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if item.is(&Keys::BACK) {
-            app.go_back();
-        } else if item.is(&Keys::VISUALIZER) {
-            self.next_visualizer(app);
-        } else if item.is(&Keys::MOVE) {
-            self.move_cursor(app, arrow_direction(key));
-        } else if item.is(&Keys::CUT_SCENE) {
-            self.start_cut(app, Moving::Scene);
-        } else if item.is(&Keys::CUT_TRACK) {
-            self.start_cut(app, Moving::Track);
-        } else if item.is(&Keys::CUT_CLIP) {
-            self.start_cut(app, Moving::Clip);
-        } else if item.is(&Keys::PASTE) && self.cut.is_some() {
-            self.paste_cut(app);
-        } else if item.is(&Keys::MUTE_TRACK) || item.is(&Keys::UNMUTE_TRACK) {
-            if let Some(track) = self.column_track(app) {
-                self.toggle_mute(app, &track);
-            }
-        } else if item.is(&Keys::SOLO_TRACK) || item.is(&Keys::UNSOLO_TRACK) {
-            if let Some(track) = self.column_track(app) {
-                self.toggle_solo(app, &track);
-            }
-        } else {
-            return false;
-        }
-        true
-    }
-
-    /// The keys that play and stop the song, a scene or a clip; false for any other key.
-    fn press_play(&mut self, app: &mut App, item: &KeyItem) -> bool {
-        if item.is(&Keys::PLAY_SONG) {
-            play_from_scene(app, 0);
-        } else if item.is(&Keys::PLAY_SCENE) {
-            play_from_scene(app, self.scene_index());
-        } else if item.is(&Keys::PLAY_CLIP) {
-            self.play_clip(app);
-        } else if item.is(&Keys::STOP_PLAYING) {
-            app.transport.stop_all();
-            app.say(messages::MSG_STOPPED);
-        } else if item.is(&Keys::STOP_CLIP) {
-            self.stop_clip(app);
-        } else {
-            return false;
-        }
-        true
-    }
-
-    /// A key while Scene View is open: its close, cursor, bars, played or written view, zoom and sidebar.
-    fn press_in_scene_view(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let Some(inset) = &mut self.inset else {
-            return;
-        };
-        if item.is(&Keys::ESCAPE_INSET) {
-            self.inset = None;
-        } else if item.is(&Keys::INSET_MOVE) {
-            inset.move_cursor(app, key);
-        } else if item.is(&Keys::INSET_BARS) {
-            inset.jump_bar(app, item.step_of(key));
-        } else if item.is(&Keys::TO_PLAYED) || item.is(&Keys::TO_WRITTEN) {
-            inset.switch(app);
-        } else if item.is(&Keys::INSET_ZOOM) {
-            inset.zoom_by(item.step_of(key));
-        } else if item.is(&Keys::INSET_SCROLL) {
-            inset.scroll_sidebar(item.step_of(key));
-        }
-    }
-
-    /// A key while a visualizer shows: back to the clips, the mode before or after, or the next mode.
-    fn press_on_visualizer(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::TO_CLIPS) {
-            *self.visualizer.borrow_mut() = None;
-        } else if item.is(&Keys::STEP_VISUALIZER) {
-            self.step_visualizer(app, item.step_of(key));
-        } else if item.is(&Keys::VISUALIZER) {
-            self.next_visualizer(app);
-        }
-    }
-
     /// Open the cursor's track's settings.
     fn open_track_settings(&self, app: &mut App) {
         let Some(name) = self.cursor_track(app) else {
@@ -378,63 +296,6 @@ impl ArrangePage {
             messages::MSG_STOPPED_TRACK,
             &[(fill::TRACK, track.as_str().into())],
         ));
-    }
-
-    /// The keys of Scene View and the details view: into and out of a cell, picking a detail, opening it, and adding or
-    /// removing a chain; false for any other key.
-    fn press_details(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if item.is(&Keys::SCENE_VIEW) {
-            self.inset = Some(SceneView::new(app, self.row.get().max(0) as usize));
-        } else if item.is(&Keys::INTO_DETAILS) {
-            self.start_picking(app);
-        } else if item.is(&Keys::ESCAPE_CELL) || item.is(&Keys::OUT_OF_DETAILS) {
-            self.stop_picking();
-        } else if item.is(&Keys::CLOSE_DETAILS) {
-            self.stop_picking();
-            app.session.shows_arrange_details = false;
-        } else if item.is(&Keys::PICK_DETAIL) {
-            let count = self.pickable(app).len();
-            let picked = self.picked.unwrap_or(0);
-            self.picked = Some(stepped_place(picked, count, arrow_step(key)));
-        } else if item.is(&Keys::OPEN_DETAIL) {
-            if let Some(target) = self.picked_target(app) {
-                self.open_target(app, target);
-            }
-        } else if item.is(&Keys::ADD_CHAIN) {
-            self.add_cell_chain(app);
-        } else if item.is(&Keys::REMOVE_CHAIN) {
-            if let Some(Target {
-                place: Some(place), ..
-            }) = self.picked_target(app)
-            {
-                self.remove_cell_chain(app, place);
-            }
-        } else {
-            return false;
-        }
-        true
-    }
-
-    /// The keys that open another page or view from the cursor's cell: its pattern, the details view, a copy of the clip,
-    /// the clip, the scene's settings; false for any other key.
-    fn press_opening(&mut self, app: &mut App, item: &KeyItem) -> bool {
-        if item.is(&Keys::OPEN_PATTERN) {
-            self.open_clip_pattern(app);
-        } else if item.is(&Keys::SHOW_DETAILS) || item.is(&Keys::HIDE_DETAILS) {
-            self.switch_details(app);
-        } else if item.is(&Keys::COPY_CLIP) {
-            self.copy_clip(app);
-        } else if item.is(&Keys::EDIT_CLIP) {
-            self.open_clip_settings(app);
-        } else if item.is(&Keys::SCENE_SETTINGS) {
-            let page = ScenePage {
-                index: self.scene_index(),
-            };
-            app.show_page(Box::new(FieldPage::new(page)));
-        } else {
-            return false;
-        }
-        true
     }
 
     /// `P`: the first pattern of the cursor's clip opened in the pattern editor.
@@ -501,113 +362,6 @@ impl ArrangePage {
         app.document
             .song()
             .plays_in_real_time(app.document.get_setlist())
-    }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
-
-    fn header_keys(&self, app: &App) -> Vec<KeyItem> {
-        if self.on_corner() {
-            if app.transport.is_playing() {
-                return vec![Self::bind(&Keys::STOP_PLAYING)];
-            }
-            return vec![Self::bind(&Keys::PLAY_SONG)];
-        }
-        if self.on_track_plus(app) {
-            return [Self::bind(&Keys::INSERT_TRACK)]
-                .into_iter()
-                .chain(self.paste_key())
-                .collect();
-        }
-        [
-            &Keys::TRACK_SETTINGS,
-            &Keys::COPY_TRACK,
-            &Keys::INSERT_TRACK,
-            &Keys::CUT_TRACK,
-            &Keys::DELETE_TRACK,
-        ]
-        .into_iter()
-        .map(Self::bind)
-        .chain(self.mute_keys(app))
-        .chain(self.paste_key())
-        .collect()
-    }
-
-    fn scene_row_keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = Vec::new();
-        let real_time = Self::real_time_on(app);
-        if self.on_scene_name() {
-            if real_time {
-                let row = self.row.get().max(0) as usize;
-                if app.transport.playing_scenes().contains(&row) {
-                    keys.push(Self::bind(&Keys::STOP_PLAYING));
-                } else {
-                    keys.push(Self::bind(&Keys::PLAY_SCENE));
-                }
-            }
-            keys.extend(
-                [
-                    &Keys::SCENE_SETTINGS,
-                    &Keys::SCENE_VIEW,
-                    &Keys::CUT_SCENE,
-                    &Keys::COPY_SCENE,
-                    &Keys::DELETE_SCENE,
-                ]
-                .into_iter()
-                .map(Self::bind),
-            );
-        } else if let Some(track) = self.cursor_track(app) {
-            let track = &track;
-            match Self::clip(app, self.row.get() as usize, track) {
-                None => keys.extend([
-                    Self::bind(&Keys::ADD_CLIP),
-                    Self::bind(&Keys::BLANK_PATTERN),
-                ]),
-                Some(_) => keys.extend(self.clip_keys(app, track, real_time)),
-            }
-        }
-        keys.extend(self.mute_keys(app));
-        if (self.copied.is_some() && !self.on_scene_name()) || self.cut.is_some() {
-            keys.extend(self.paste_key());
-        }
-        keys.push(Self::bind(&Keys::INSERT_SCENE));
-        keys
-    }
-
-    /// The keys of the clip under the cursor: play or stop it where the song plays in real time, then edit, open its
-    /// pattern, cut, copy and delete.
-    fn clip_keys(&self, app: &App, track: &str, real_time: bool) -> Vec<KeyItem> {
-        let mut keys = Vec::new();
-        if real_time {
-            let row = self.row.get().max(0) as usize;
-            if app.transport.is_clip_playing(row, track) {
-                keys.push(Self::bind(&Keys::STOP_CLIP));
-            } else {
-                keys.push(Self::bind(&Keys::PLAY_CLIP));
-            }
-        }
-        keys.extend(
-            [
-                &Keys::EDIT_CLIP,
-                &Keys::OPEN_PATTERN,
-                &Keys::CUT_CLIP,
-                &Keys::COPY_CLIP,
-                &Keys::DELETE_CLIP,
-            ]
-            .into_iter()
-            .map(Self::bind),
-        );
-        keys
-    }
-
-    /// P, where something was cut or a clip copied.
-    fn paste_key(&self) -> Vec<KeyItem> {
-        if self.cut.is_some() || self.copied.is_some() {
-            vec![Self::bind(&Keys::PASTE)]
-        } else {
-            Vec::new()
-        }
     }
 
     /// Change the current song, as one edit of the set.
@@ -1346,102 +1100,16 @@ impl Keyed for ArrangePage {
         &Keys::CLASS
     }
 
+    /// The keys of the mode Arrange is in, where the cursor is now.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.clamp(app);
-        if self.shows_visualizer() {
-            return vec![
-                Self::bind(&Keys::TO_CLIPS),
-                Self::bind(&Keys::STEP_VISUALIZER),
-                Self::bind(&Keys::VISUALIZER),
-            ];
-        }
-        if let Some(inset) = &self.inset {
-            let switch = if inset.is_written() {
-                &Keys::TO_PLAYED
-            } else {
-                &Keys::TO_WRITTEN
-            };
-            return vec![
-                Self::bind(&Keys::ESCAPE_INSET),
-                Self::bind(&Keys::INSET_MOVE),
-                Self::bind(&Keys::INSET_BARS),
-                Self::bind(switch),
-                Self::bind(&Keys::INSET_ZOOM),
-                Self::bind(&Keys::INSET_SCROLL),
-            ];
-        }
-        if self.picking(app) {
-            let mut keys = vec![
-                Self::bind(&Keys::ESCAPE_CELL),
-                Self::bind(&Keys::OUT_OF_DETAILS),
-            ];
-            if !self.pickable(app).is_empty() {
-                keys.push(Self::bind(&Keys::PICK_DETAIL));
-                let target = self.picked_target(app);
-                if target
-                    .as_ref()
-                    .is_some_and(|target| target.kind == ADD_CHAIN)
-                {
-                    keys.push(Self::bind(&Keys::ADD_CHAIN));
-                } else {
-                    keys.push(Self::bind(&Keys::OPEN_DETAIL));
-                }
-                if target
-                    .as_ref()
-                    .is_some_and(|target| target.kind == file_format::Section::CHAINS)
-                {
-                    keys.push(Self::bind(&Keys::REMOVE_CHAIN));
-                }
-            }
-            keys.push(Self::bind(&Keys::CLOSE_DETAILS));
-            return keys;
-        }
-        let mut keys = vec![Self::bind(&Keys::BACK), Self::bind(&Keys::MOVE)];
-        if self.on_header() {
-            keys.extend(self.header_keys(app));
-        } else {
-            keys.extend(self.scene_row_keys(app));
-        }
-        if self.cursor_cell(app).is_some() {
-            keys.push(Self::bind(&Keys::INTO_DETAILS));
-        }
-        keys.push(Self::bind(if app.session.shows_arrange_details {
-            &Keys::HIDE_DETAILS
-        } else {
-            &Keys::SHOW_DETAILS
-        }));
-        if Self::real_time_on(app) {
-            keys.push(Self::bind(&Keys::VISUALIZER));
-        }
-        keys.push(Self::bind(&Keys::FRACTURE));
-        keys
+        self.offers(app).keys(self, app)
     }
 
+    /// Do what the key does in the mode Arrange is in.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        // ESC with something cut lets go of it, nothing moved, before it would leave the page.
-        if self.cut.is_some() && self.inset.is_none() && item.is(&Keys::BACK) {
-            self.cut = None;
-            app.say(messages::MSG_CUT_LET_GO);
-            return;
-        }
-        if self.inset.is_some() {
-            self.press_in_scene_view(app, item, key);
-            return;
-        }
-        if self.shows_visualizer() {
-            self.press_on_visualizer(app, item, key);
-            return;
-        }
-        if self.press_moves(app, item, key)
-            || self.press_play(app, item)
-            || self.press_details(app, item, key)
-            || self.press_opening(app, item)
-            || self.press_edit(app, item)
-        {
-            return;
-        }
-        if item.is(&Keys::TRACK_SETTINGS) {
-            self.open_track_settings(app);
+        if let Some(act) = self.offers(app).act_of(item) {
+            act(self, app, item, key);
         }
     }
 }
