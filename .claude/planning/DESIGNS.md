@@ -65,8 +65,10 @@ converted once.
 - OTH-29.32 One dialog frame holds a dialog's title, buttons, box and what happens with its answer; a dialog gives its
   body, made of the same controls a page uses.
 - OTH-29.33 Behavior that varies by kind is a trait with a type for each kind, each in its own file, where a table is
-  now read by several switches kept in step: a generator's setting views, and how a setting is shown where that
-  differs from its schema. A table that only lists data stays a table.
+  read by several switches kept in step, as a generator's setting views are. Still to bring to it: a shape's fields
+  and a length of time, which the generator's page still makes for every kind; and the cells of a generator's table
+  on its own page, which the page edits by the spelling of their setting's name and each kind should edit itself. A
+  table that only lists data stays a table.
 - OTH-29.34 Layers run one way, each folder using only those before it: text and styles; keys; music; the document;
   playback; the widgets (the trait and geometry, controls, containers, grids, the header and legend); the settings
   controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
@@ -79,8 +81,7 @@ converted once.
   of a grab into a circle, adding and removing a clip's pattern.
 - OTH-29.37 Texts filled in more than one place get a typed helper beside their template.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
-  closures they replace deleted with the last; a generator's views as a trait; the folders as their contents are
-  reworked.
+  closures they replace deleted with the last; the folders as their contents are reworked.
 
 ## SYN-3 Presets on the Instrument page
 
