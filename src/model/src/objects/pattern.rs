@@ -218,7 +218,6 @@ impl Pattern {
         self.settings.get(name)
     }
 
-    /// A row's values, or None for a row the pattern doesn't have.
     /// Whether a step plays something: a degree, or a grab.
     pub fn has_sound(&self, step: usize) -> bool {
         let at = |row: &str| {
@@ -253,6 +252,7 @@ impl Pattern {
         (0..self.get_steps().max(0) as usize).any(|step| self.has_sound(step))
     }
 
+    /// A row's values, or None for a row the pattern doesn't have.
     pub fn row(&self, row: &str) -> Option<&[Data]> {
         let place = PATTERN_ROWS.iter().position(|name| *name == row)?;
         self.rows[place].as_deref()

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
+use llamatron_names::{file_format, spec, words};
+
 
 
 /// A choice's value, or a setting's captured argument: text, a whole number, or a list of them.
@@ -83,7 +85,6 @@ pub enum Check {
 }
 
 /// Every function that finds a wrong value's nearest allowed one.
-use llamatron_names::{spec, words, file_format};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Nearest {
     ArpModelNearestOffsets,

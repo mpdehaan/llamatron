@@ -117,7 +117,6 @@ fn scaled_tempo(tempo: Rational, percent: &Data) -> Option<Rational> {
     )
 }
 
-/// The tempo a scene plays at, its own or the song's.
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
     own_tempo(scene, song)
@@ -328,7 +327,6 @@ impl<'a> SongRealizer<'a> {
             .is_some_and(|place| self.fills_its_scene(&self.scenes[*place], track))
     }
 
-    /// The places among the written-out scenes of a scene of the song, one for each repeat, in order.
     /// The moments in a written-out row at which a draw drew, in whole notes from the row's start, with where every draw
     /// then stood.
     pub fn draw_moments(
@@ -341,6 +339,7 @@ impl<'a> SongRealizer<'a> {
         Ok(self.draw_timeline(scene)?.draw_moments().to_vec())
     }
 
+    /// The places among the written-out scenes of a scene of the song, one for each repeat, in order.
     pub fn rows_of_scene(&self, index: usize) -> Vec<usize> {
         let Some(scene) = self.song.scenes().get(index) else {
             return Vec::new();
@@ -647,8 +646,6 @@ impl<'a> SongRealizer<'a> {
         Some(drawn + scene.number as i128 * SEED_SCENE_FACTOR + place * SEED_TRACK_FACTOR)
     }
 
-    /// How a clip's notes are rushed and dragged, from every lit Rush and Drag of the Timing generators its chains name, or
-    /// None where there is none.
     /// How much earlier than its note a track's instrument wants each keyswitch, in whole notes at the scene's tempo, or
     /// None for at the same moment.
     fn keyswitch_lead(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Rational>> {
@@ -667,6 +664,8 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(milliseconds_as_whole_notes(milliseconds, tempo)))
     }
 
+    /// How a clip's notes are rushed and dragged, from every lit Rush and Drag of the Timing generators its chains name, or
+    /// None where there is none.
     fn nudge_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<NudgePlan>> {
         let mut rows = Vec::new();
         let bar = self.song.get_time_signature().bar_length();
@@ -691,7 +690,6 @@ impl<'a> SongRealizer<'a> {
         Ok((!rows.is_empty()).then_some(NudgePlan { rows }))
     }
 
-    /// The finished clip a track plays in a written-out scene, or None where it plays nothing there.
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
     /// track plays nothing there.
     fn finished_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
@@ -1063,7 +1061,6 @@ impl<'a> SongRealizer<'a> {
         Ok(lengths)
     }
 
-    /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
     /// How long one pass through a clip's patterns lasts.
     fn one_pass_length(
         &self,
@@ -1084,6 +1081,7 @@ impl<'a> SongRealizer<'a> {
         Ok(one_pass)
     }
 
+    /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
     fn played_once(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Rational::ZERO);
@@ -1466,8 +1464,6 @@ impl<'a> SongRealizer<'a> {
         self.played_once(scene, track)
     }
 
-    /// Each written-out scene's estimate, as the frozen answers give it: how long it lasts and each of its clips, in
-    /// seconds, or its problem, worked out without playing.
     /// Refuse a scene whose playing would fail without playing it: a pattern with scale degrees where neither its clip, nor
     /// the scene, nor the song has a scale, or grabs that go round in a circle.
     fn check_plays(&self, scene: &WrittenScene<'a>) -> Rendered<()> {
@@ -1517,6 +1513,8 @@ impl<'a> SongRealizer<'a> {
         Ok(())
     }
 
+    /// Each written-out scene's estimate, as the frozen answers give it: how long it lasts and each of its clips, in
+    /// seconds, or its problem, worked out without playing.
     pub fn estimate(&self) -> Vec<SceneEstimate> {
         let mut estimates = Vec::new();
         for scene in &self.scenes {
