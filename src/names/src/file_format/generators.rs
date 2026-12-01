@@ -1,7 +1,59 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators: their shared settings, and each kind's own settings and the values they take.
+//! The generators: their kinds, their shared settings, and each kind's own settings and the values they take.
+
+use crate::{generator_names, spec};
+
+/// A kind of generator, a closed set: each knows the word a set's file writes it as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GeneratorKind {
+    Arp,
+    Chords,
+    Drift,
+    Guitarify,
+    Hocket,
+    Musician,
+    Phrasing,
+    Shapes,
+    Timing,
+}
+
+impl GeneratorKind {
+    /// Every kind, in the order of their words.
+    pub const ALL: [GeneratorKind; 9] = [
+        GeneratorKind::Arp,
+        GeneratorKind::Chords,
+        GeneratorKind::Drift,
+        GeneratorKind::Guitarify,
+        GeneratorKind::Hocket,
+        GeneratorKind::Musician,
+        GeneratorKind::Phrasing,
+        GeneratorKind::Shapes,
+        GeneratorKind::Timing,
+    ];
+
+    /// The word a set's file writes the kind as.
+    pub fn word(self) -> &'static str {
+        match self {
+            GeneratorKind::Arp => generator_names::ARP,
+            GeneratorKind::Chords => generator_names::CHORDS,
+            GeneratorKind::Drift => spec::DRIFT,
+            GeneratorKind::Guitarify => generator_names::GUITARIFY,
+            GeneratorKind::Hocket => generator_names::HOCKET,
+            GeneratorKind::Musician => generator_names::MUSICIAN,
+            GeneratorKind::Phrasing => generator_names::PHRASING,
+            GeneratorKind::Shapes => generator_names::SHAPES,
+            GeneratorKind::Timing => generator_names::TIMING,
+        }
+    }
+
+    /// The kind a word of a set's file names, or None for a word that names no kind.
+    pub fn named(word: &str) -> Option<GeneratorKind> {
+        let kinds = GeneratorKind::ALL.iter().copied();
+        kinds.into_iter().find(|kind| kind.word() == word)
+    }
+}
 
 pub struct DriftDirection;
 
