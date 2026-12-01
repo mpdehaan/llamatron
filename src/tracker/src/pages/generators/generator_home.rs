@@ -10,8 +10,8 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
+use crate::document::history::Renames;
 use crate::fields::owner::{ClipRef, Holder, TrackRef};
-use crate::history::Renames;
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::plugin_editor::Made;

@@ -16,6 +16,7 @@ use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn, Pick};
+use crate::document::patterns::BlankPattern;
 use crate::document::Document;
 use crate::music::patterns::{pattern_scale, scale_half_steps};
 use crate::pages::pattern::open_clip_pattern;
@@ -505,9 +506,14 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     let song = app.document.song();
     let drum = song.get_track(track).is_some_and(|held| held.is_drum());
     let steps = new_pattern_steps(app);
-    if !ArrangePage::edited(app, |document| {
-        document.add_blank_pattern(&name, steps, Some(track), drum, None)
-    }) {
+    let blank = BlankPattern {
+        name: &name,
+        steps,
+        group: Some(track),
+        drum,
+        scale_length: None,
+    };
+    if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
         return;
     }
     if !ArrangePage::edited(app, |document| {

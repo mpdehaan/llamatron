@@ -11,6 +11,7 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, legends, marks, messages, names};
 
+use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::pages::list_page::{Listing, NamedWords, Row, RowOffer, SharedKey, EVERY_SHARED_KEY};
@@ -20,7 +21,6 @@ use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
-use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
 
 /// How many cells a new groove has: one bar of straight 16ths.

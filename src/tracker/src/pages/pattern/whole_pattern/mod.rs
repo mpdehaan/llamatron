@@ -20,8 +20,8 @@ pub use self::munging::munge;
 pub use self::reconfiguring::reconfigure;
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
+use crate::document::uses::counted;
 use crate::ui::app::App;
-use crate::uses::counted;
 use crate::widgets::panels::dialog::Asks;
 
 /// The fewest steps a pattern is rolled or split into.

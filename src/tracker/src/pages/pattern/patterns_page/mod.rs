@@ -20,7 +20,8 @@ use llamatron_model::schema::tables::file_format::{PatternSetting, Section};
 use llamatron_names::{file_format, words};
 use llamatron_strings::{labels, legends, marks, messages};
 
-use crate::history::Renames;
+use crate::document::history::Renames;
+use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::pages::list_page::{chosen_tab, Listing, NamedWords, Row, RowOffer, SharedKey};
 use crate::pages::listening::{
@@ -31,7 +32,6 @@ use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::page::{clock_exact, Identity, Named};
 use crate::ui::themes::{self, Color};
-use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [

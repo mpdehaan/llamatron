@@ -143,7 +143,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `dialogs`, `document`, `fields`, `history`, `music`, `named_edits`, `new_set`, `pages`, `playback`, `preferences`, `settings`, `tables`, `testing`, `track_instrument`, `ui`, `uses`, `version`, `visualizers`, `widgets` |
+| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `dialogs`, `document`, `fields`, `music`, `pages`, `playback`, `preferences`, `settings`, `tables`, `testing`, `track_instrument`, `ui`, `version`, `visualizers`, `widgets` |
 | compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `json`, `players`, `renders`, `shots`, `steps`, `tour` |
 <!-- end of the generated diagram -->
 
@@ -239,10 +239,12 @@ only its fields, tabs and buttons and what each edit stores; the settings page
 (`src/tracker/src/fields/field_page/mod.rs`) draws it and moves its cursor, so
 every settings page behaves alike.
 
-The document (`src/tracker/src/document.rs`) holds the set, the file it came
+The document (`src/tracker/src/document/`) holds the set, the file it came
 from, the current song and whether there are unsaved changes; each page reads
-and changes the set only through it. Undo and redo keep the set as each key
-left it (`src/tracker/src/history.rs`). Every key binding is in one table, a
+and changes the set only through it. Its edits are a file a subject: anything
+with a name, the current song's scenes, tracks and clips, the patterns, and
+what is added new. Undo and redo keep the set as each key left it
+(`src/tracker/src/document/history.rs`). Every key binding is in one table, a
 class for each page, dialog and component
 (`src/tracker/src/tables/keybindings/`).
 

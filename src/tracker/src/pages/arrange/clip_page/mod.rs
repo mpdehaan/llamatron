@@ -15,6 +15,8 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
+use crate::document::history::Renames;
+use crate::document::patterns::BlankPattern;
 use crate::fields::field_page::OwnOffer;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
@@ -25,7 +27,6 @@ use crate::fields::presented::clip::patterns_of_the_clips_kind;
 use crate::fields::{
     tab_box, Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
 };
-use crate::history::Renames;
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -483,9 +484,14 @@ fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
     let steps = new_pattern_steps(app);
     let scale_length = first.get_written(PatternSetting::SCALE_LENGTH);
     let scale_length = scale_length.and_then(Data::as_i64);
-    let added =
-        app.document
-            .add_blank_pattern(name, steps, Some(track), first.is_drum(), scale_length);
+    let blank = BlankPattern {
+        name,
+        steps,
+        group: Some(track),
+        drum: first.is_drum(),
+        scale_length,
+    };
+    let added = app.document.add_blank_pattern(&blank);
     if let Err(problem) = added {
         app.refuse(&problem);
         return;
