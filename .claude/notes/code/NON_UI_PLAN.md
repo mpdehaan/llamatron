@@ -43,9 +43,9 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   Output: exact fractions added in the same order give the same sums. Speed: faster for long songs. Risk: low.
   Size: small.
 
-- OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is raised;
-  whether a pattern uses Draws is kept with its step values in the render's memory. Files: `pattern_player.rs`. Output: cannot change.
-  Speed: faster. Risk: low. Size: small.
+- OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is
+  raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
+  render's time. Risk: low. Size: small.
 
 - OTH-105.11 **Generator kinds and Restart as enums.** A `GeneratorKind` knows its word in the file; a chain's step holds
   it; the state's key is a small struct. The arm that builds an Arp for an unknown kind goes. Files:
