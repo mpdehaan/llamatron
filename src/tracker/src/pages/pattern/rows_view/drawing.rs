@@ -18,11 +18,11 @@ use llamatron_strings::{labels, marks, named};
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
 use crate::music::patterns::{self, value};
 use crate::music::scales::scale_notes;
-use crate::pages::pattern::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
 use crate::settings::{named_in, shown_octave};
 use crate::ui::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
+use crate::widgets::grids::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
 use crate::widgets::grids::step_grid::{GridPart, StepGrid};
 
 /// How the rows view's grid is drawn: the steps on screen, the cursor's step, the label column's width, and the step

@@ -4,7 +4,6 @@
 //! The pages that edit patterns.
 
 pub mod pattern_editor;
-pub mod pattern_grid;
 pub mod patterns_page;
 pub mod rows_view;
 pub mod statements;

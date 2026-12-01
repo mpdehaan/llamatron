@@ -5,11 +5,11 @@
 //! the sounding step lit, and each row's cells, the cursor's cell reversed and reported in the map. The rows view says
 //! what each part holds, and the grid draws it.
 
-use crate::pages::pattern::pattern_grid::{
-    row_lines, rule_line, step_numbers_line, RowLines, Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH,
-};
 use crate::ui::text::Text;
 use crate::widgets::geometry::{Area, Size};
+use crate::widgets::grids::pattern_grid::{
+    row_lines, rule_line, step_numbers_line, RowLines, Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH,
+};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -93,7 +93,7 @@ impl Widget for StepGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pages::pattern::pattern_grid::{LabelKind, RuleKind};
+    use crate::widgets::grids::pattern_grid::{LabelKind, RuleKind};
 
     /// A rule over a made-up row of four steps, the cursor on step 3's cell holding 7.
     fn grid_with_cursor() -> StepGrid {

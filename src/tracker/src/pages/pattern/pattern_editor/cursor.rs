@@ -9,11 +9,11 @@ use llamatron_names::units::HALVES;
 use super::roll::Roll;
 use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
 use crate::music::patterns::{self};
-use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::pages::pattern::rows_view::{RowName, Rows};
 use crate::ui::app::App;
 use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::widgets::controls::setting::LABEL_GAP;
+use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
 
