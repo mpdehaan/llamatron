@@ -13,12 +13,14 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::Answer;
 use crate::dialogs::MessageDialog;
 use crate::dialogs::{ConfirmDialog, OpensOn};
-use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
+use crate::keybindings::{
+    Binding, KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys,
+};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
-use crate::ui::stepping::Step;
+use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
@@ -26,6 +28,8 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
+use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
+use crate::widgets::panels::tab_box::{inner_width, Tab, TAB_ROW_LINES};
 use crate::widgets::viewport::Window;
 use crate::widgets::Pressed;
 
@@ -86,8 +90,32 @@ pub trait Listing: Identity + 'static {
         None
     }
 
-    fn row_style(&self, _app: &App, _row: &str) -> &'static str {
-        Style::PLAIN
+    fn row_style(&self, _app: &App, _row: &str) -> String {
+        Style::PLAIN.to_string()
+    }
+
+    /// The labels of the page's row of tabs over its list, in order, or none for a page without one; the rows are the
+    /// chosen tab's, which `chosen_tab` names.
+    fn tabs(&self, _app: &App) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// The keys the row of tabs offers besides moving along it and into the chosen tab.
+    fn tab_offers(&self) -> &'static [RowOffer<Self>]
+    where
+        Self: Sized,
+    {
+        &[]
+    }
+
+    /// Every row a search looks through: on a page of tabs, every tab's.
+    fn every_row(&self, app: &App) -> Vec<Row> {
+        self.rows(app)
+    }
+
+    /// The label of the tab a row is in, which a search's ENTER chooses, on a page of tabs.
+    fn tab_of(&self, _app: &App, _row: &str) -> Option<String> {
+        None
     }
 
     /// Lines the page shows over its table, such as the Open page's folder.
@@ -131,6 +159,24 @@ pub struct NamedWords {
 
 /// How many of the things that still use an item the refusal to delete it lists.
 pub const MOST_USES_SHOWN: usize = 5;
+
+/// The label of a page's chosen tab: the one the session holds for the page, or the first.
+pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
+    let held = app.session.chosen_tabs.get(page);
+    let chosen = tabs.iter().find(|tab| Some(*tab) == held);
+    chosen.or(tabs.first()).cloned().unwrap_or_default()
+}
+
+/// Choose a page's tab by its label, for the session.
+pub fn choose_tab(app: &mut App, page: &str, label: &str) {
+    app.session
+        .chosen_tabs
+        .insert(page.to_string(), label.to_string());
+}
+
+/// The blank lines inside a row of tabs' box above and below the list.
+const INSIDE_ABOVE: usize = 1;
+const INSIDE_BELOW: usize = 1;
 
 /// One of a list page's own keys: its binding, the rows it is offered on, and what it does to the row under the cursor,
 /// None on the + row, saying the row the cursor goes to after, where it moves.
@@ -189,6 +235,8 @@ pub struct ListPage<L: Listing> {
     /// undo step.
     moving: bool,
     carried: bool,
+    /// Whether the cursor is on the row of tabs, on a page with one.
+    on_tabs: bool,
 }
 
 impl<L: Listing> ListPage<L> {
@@ -197,6 +245,9 @@ impl<L: Listing> ListPage<L> {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
         if self.list.is_searching() {
             return words::SEARCHING.to_string();
+        }
+        if self.on_tabs {
+            return words::TABS.to_string();
         }
         let Some(row) = self.current(app) else {
             return words::NEW_ROW_PLACE.to_string();
@@ -210,14 +261,14 @@ impl<L: Listing> ListPage<L> {
             list: ListCursor::default(),
             moving: false,
             carried: false,
+            on_tabs: false,
         }
     }
 
     /// The rows' names, as the search reads them, with how many rows there are, the + row among them.
     fn named_rows(&self, app: &App) -> (Vec<String>, usize) {
         let names = self
-            .listing
-            .rows(app)
+            .listed_rows(app)
             .into_iter()
             .map(|(_, cells)| cells[0].clone())
             .collect();
@@ -228,9 +279,40 @@ impl<L: Listing> ListPage<L> {
         KeyItem::of(self.listing.class(), binding)
     }
 
+    /// The rows listed: the chosen tab's, or every tab's while searching.
+    fn listed_rows(&self, app: &App) -> Vec<Row> {
+        if self.list.is_searching() {
+            self.listing.every_row(app)
+        } else {
+            self.listing.rows(app)
+        }
+    }
+
+    /// Whether the page has a row of tabs.
+    fn has_tabs(&self, app: &App) -> bool {
+        !self.listing.tabs(app).is_empty()
+    }
+
+    /// The tab before or after the chosen one, stopping at both ends, the cursor on its first row.
+    fn step_tab(&mut self, app: &mut App, step: Step) {
+        let tabs = self.listing.tabs(app);
+        let page = self.listing.name();
+        let chosen = chosen_tab(app, page, &tabs);
+        let here = tabs.iter().position(|tab| *tab == chosen).unwrap_or(0);
+        let place = stepped_place(here, tabs.len(), step);
+        choose_tab(app, page, &tabs[place]);
+        self.list.set_place(0);
+    }
+
+    /// From the row of tabs into the chosen tab, onto its first row.
+    fn enter_tab(&mut self) {
+        self.on_tabs = false;
+        self.list.set_place(0);
+    }
+
     /// The rows with the + row at the bottom where the page adds.
     fn rows_with_plus(&self, app: &App) -> Vec<Option<Row>> {
-        let mut rows: Vec<Option<Row>> = self.listing.rows(app).into_iter().map(Some).collect();
+        let mut rows: Vec<Option<Row>> = self.listed_rows(app).into_iter().map(Some).collect();
         if self.listing.can_add() {
             rows.push(None);
         }
@@ -243,7 +325,7 @@ impl<L: Listing> ListPage<L> {
 
     /// The selected row's key, or None on the + row.
     fn current(&self, app: &App) -> Option<String> {
-        let rows = self.listing.rows(app);
+        let rows = self.listed_rows(app);
         rows.get(self.place(app)).map(|(key, _)| key.clone())
     }
 
@@ -259,7 +341,8 @@ impl<L: Listing> ListPage<L> {
     /// A key of the listing's own, or `A` or ENTER on the + row adding, the cursor following the row it names afterwards.
     fn press_listing_key(&mut self, app: &mut App, item: &KeyItem) {
         let current = self.current(app);
-        let moved_to = if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
+        let adds = item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE);
+        let moved_to = if adds && self.listing.can_add() {
             self.listing.add_new(app)
         } else {
             self.act_own(app, item, current.as_deref())
@@ -267,7 +350,7 @@ impl<L: Listing> ListPage<L> {
         let Some(row) = moved_to else {
             return;
         };
-        let rows = self.listing.rows(app);
+        let rows = self.listed_rows(app);
         if let Some(place) = rows.iter().position(|(found, _)| *found == row) {
             self.list.set_place(place);
         }
@@ -297,6 +380,10 @@ impl<L: Listing> ListPage<L> {
     fn list_keys(&self, app: &App) -> Vec<KeyItem> {
         let mut keys = vec![self.bind(&Keys::BACK)];
         keys.extend(self.list.keys(self.listing.class()));
+        if self.on_tabs {
+            keys.extend(self.tab_row_keys(app));
+            return keys;
+        }
         if self.listing.can_add() {
             keys.push(self.bind(&Keys::ADD));
         }
@@ -311,7 +398,103 @@ impl<L: Listing> ListPage<L> {
                 keys.push(self.bind(shared.binding()));
             }
         }
+        if self.has_tabs(app) {
+            keys.push(self.bind(&SharedBindings::TO_TABS));
+            keys.push(self.bind(&TabKeys::TAB_PAGES));
+        }
         keys
+    }
+
+    /// The keys on the row of tabs: along it, into the chosen tab, the listing's own, and PgUp and PgDn.
+    fn tab_row_keys(&self, app: &App) -> Vec<KeyItem> {
+        let mut keys = vec![
+            self.bind(&TabKeys::ALONG_TABS),
+            self.bind(&SharedBindings::INTO_TAB),
+        ];
+        for offer in self.listing.tab_offers() {
+            if (offer.on)(&self.listing, app, None) {
+                keys.push(self.bind(offer.binding));
+            }
+        }
+        keys.push(self.bind(&TabKeys::TAB_PAGES));
+        keys
+    }
+
+    /// A key on the row of tabs: Down into the list, along the tabs, into the chosen tab, a search begun from it, or one
+    /// of the listing's own; says whether the key was one.
+    fn press_on_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        if item.is(&TabKeys::ALONG_TABS) || item.is(&TabKeys::TAB_PAGES) {
+            self.step_tab(app, item.step_of(key));
+        } else if item.is(&SharedBindings::INTO_TAB) {
+            self.enter_tab();
+        } else if item.is(&Keys::SELECT) {
+            self.leave_tabs_down(app, key);
+        } else if item.is(&Keys::SEARCH) {
+            self.on_tabs = false;
+            return false;
+        } else if !item.is(&Keys::BACK) {
+            self.act_on_tabs(app, item);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// Down from the row of tabs onto the first row shown; Up there goes nowhere.
+    fn leave_tabs_down(&mut self, app: &App, key: &str) {
+        let matches = self.matches(app);
+        if arrow_step(key) == Step::Forward && !matches.is_empty() {
+            self.on_tabs = false;
+            self.list.set_place(matches[0]);
+        }
+    }
+
+    /// One of the listing's own keys on the row of tabs, where the chosen tab offers it.
+    fn act_on_tabs(&mut self, app: &mut App, item: &KeyItem) {
+        let offers = self.listing.tab_offers();
+        let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
+            return;
+        };
+        if (offer.on)(&self.listing, app, None) {
+            (offer.act)(&mut self.listing, app, None);
+        }
+    }
+
+    /// A key under the row of tabs that the tabs answer: Tab up to them, PgUp and PgDn along them, and Up from the first
+    /// row onto them; says whether the key was one.
+    fn press_under_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        if item.is(&SharedBindings::TO_TABS) {
+            self.on_tabs = true;
+        } else if item.is(&TabKeys::TAB_PAGES) {
+            self.step_tab(app, item.step_of(key));
+        } else if item.is(&Keys::SELECT) && self.on_first_row(app) && arrow_step(key) == Step::Back
+        {
+            self.on_tabs = true;
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// Whether the cursor is on the first row shown, not searching.
+    fn on_first_row(&self, app: &App) -> bool {
+        !self.list.is_searching() && self.matches(app).first() == Some(&self.list.place())
+    }
+
+    /// A search's start or its ENTER, on a page of tabs: the cursor stays on the row it was on, which a search finds among
+    /// every tab's rows and ENTER finds again in its own tab, which it chooses.
+    fn follow_search(&mut self, app: &mut App, item: &KeyItem, before: Option<String>) {
+        let Some(row) = before else {
+            return;
+        };
+        if item.is(&Keys::SEARCH_KEEP) {
+            if let Some(tab) = self.listing.tab_of(app, &row) {
+                choose_tab(app, self.listing.name(), &tab);
+            }
+        } else if !item.is(&Keys::SEARCH) {
+            return;
+        }
+        self.put_cursor_on(app, &row);
     }
 
     /// Do what Move mode's keys do, or a key every list of named things shares where the row under the cursor offers it,
@@ -443,7 +626,7 @@ impl<L: Listing> ListPage<L> {
 
     /// Say what Move mode carries.
     fn say_moving(&self, app: &mut App) {
-        let rows = self.listing.rows(app);
+        let rows = self.listed_rows(app);
         let shown = rows
             .get(self.list.place())
             .map(|(_, cells)| cells[0].clone())
@@ -461,8 +644,7 @@ impl<L: Listing> ListPage<L> {
     /// Put the cursor on the row of a name.
     fn put_cursor_on(&mut self, app: &App, name: &str) {
         if let Some(place) = self
-            .listing
-            .rows(app)
+            .listed_rows(app)
             .iter()
             .position(|(key, _)| key == name)
         {
@@ -536,6 +718,13 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        if self.on_tabs && self.press_on_tabs(app, item, key) {
+            return;
+        }
+        let tabbed = self.has_tabs(app);
+        if tabbed && !self.list.is_searching() && self.press_under_tabs(app, item, key) {
+            return;
+        }
         if self.press_shared(app, item, key) {
             return;
         }
@@ -549,16 +738,40 @@ impl<L: Listing> Keyed for ListPage<L> {
             names: &names,
             count,
         };
+        let before = self.current(app);
         match self.list.press(item, key, rows) {
             Pressed::Passed => self.press_listing_key(app, item),
             _ => self.show_search(app),
+        }
+        if tabbed {
+            self.follow_search(app, item, before);
         }
     }
 }
 
 impl<L: Listing> ListPage<L> {
-    /// The lines between the header and the status line.
+    /// The lines between the header and the status line: the list, inside a row of tabs' box where the page has tabs.
     fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+        let tabs = self.listing.tabs(app);
+        if tabs.is_empty() {
+            return self.table_lines(app, width, height);
+        }
+        let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
+        let mut lines = vec![Text::default(); INSIDE_ABOVE];
+        lines.extend(self.table_lines(app, inner_width(width), room));
+        lines.extend(vec![Text::default(); INSIDE_BELOW]);
+        let chosen = chosen_tab(app, self.listing.name(), &tabs);
+        let shown: Vec<Tab> = tabs.iter().map(|tab| Tab::new(tab, Vec::new())).collect();
+        let bar = TabBar {
+            tabs: &shown,
+            chosen: tabs.iter().position(|tab| *tab == chosen).unwrap_or(0),
+            here: self.on_tabs,
+        };
+        boxed_tabs(bar, width, &lines)
+    }
+
+    /// The list's headings and the rows that fit under them, the cursor's row marked.
+    fn table_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let table = self.table(width);
         let mut lines = self.listing.lines_above(app);
         let height = height.saturating_sub(lines.len());
@@ -582,14 +795,14 @@ impl<L: Listing> ListPage<L> {
                 None => {
                     let mut plus = vec![marks::MSG_NEW_ROW.to_string()];
                     plus.extend(empty.iter().cloned());
-                    (plus, Style::PLAIN)
+                    (plus, Style::PLAIN.to_string())
                 }
             };
-            let selected = *place == cursor;
+            let selected = !self.on_tabs && *place == cursor;
             if selected && self.moving {
-                lines.push(table.carried(&values, style));
+                lines.push(table.carried(&values, &style));
             } else {
-                lines.push(table.row(&values, style, selected));
+                lines.push(table.row(&values, &style, selected));
             }
         }
         lines
@@ -598,6 +811,7 @@ impl<L: Listing> ListPage<L> {
 
 impl<L: Listing> Page for ListPage<L> {
     fn go_to_row(&mut self, app: &App, row: &str) {
+        self.on_tabs = false;
         self.put_cursor_on(app, row);
     }
 

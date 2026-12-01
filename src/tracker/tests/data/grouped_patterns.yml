@@ -1,0 +1,16 @@
+# llamatron: a set for the Patterns page's tests. Two groups, bass and leads, the leads holding two patterns, and a
+# pattern in no group.
+scales:
+  - { name: c_major, root: C, type: major }
+patterns:
+  - { name: low, steps: 4, group: bass, degree: [1, 1, 5, 1] }
+  - { name: tune, steps: 4, group: leads, degree: [1, 2, 3, 4] }
+  - { name: hook, steps: 4, group: leads, degree: [5, 4, 3, 2] }
+  - { name: loose, steps: 4, degree: [3, 3, 3, 3] }
+songs:
+  - name: song
+    scale: c_major
+    tracks: [{ name: lead }]
+    scenes:
+      - name: one
+        clips: [{ track: lead, patterns: [tune] }]
