@@ -30,6 +30,13 @@ pub(super) struct ScalePlace<'e> {
     pub(super) effects: &'e StepEffects,
 }
 
+/// A scale of the set rooted at an octave, kept by its name and the octave for the clip's other steps.
+pub(super) struct RootedScale {
+    name: String,
+    octave: i64,
+    scale: Scale,
+}
+
 /// The scale a step asks for: the clip's scale by name, the octave its root sits in, and the scale type the step
 /// borrows on the same root, or None.
 pub(super) struct ScaleAsked<'s> {
@@ -146,8 +153,8 @@ impl<'a> PatternPlayer<'a> {
     ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
         let ScaleAsked { name, octave, kind } = *asked;
         let scale_name = effects.scale.as_deref().unwrap_or(name);
-        let named = self.named_scale(scale_name)?;
         if let Some(root) = &effects.root {
+            let named = self.named_scale(scale_name)?;
             let spelling = Spelling { name: root, octave };
             let root = match Note::new(spelling, Expression::default()) {
                 Ok(root) => root,
@@ -165,7 +172,7 @@ impl<'a> PatternPlayer<'a> {
             .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind_name)]))?;
             return Ok(Ok(Scale::new(root, kind)));
         }
-        let scale = match named.scale_at(octave) {
+        let scale = match self.rooted_scale(scale_name, octave)? {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(problem)),
         };
@@ -283,6 +290,34 @@ impl<'a> PatternPlayer<'a> {
             .scale_at(MIN_OCTAVE)
             .map_err(|problem| RenderError::Refused(problem.0))?;
         Ok(scale.get_type().get_shape().len() as i64)
+    }
+
+    /// A scale of the set rooted at an octave: worked out the first time a step of the clip asks for it and kept for
+    /// the steps after. A scale the set has not, or an octave its root cannot be in, is kept nowhere, and refused each
+    /// time it is asked for.
+    fn rooted_scale(
+        &self,
+        name: &str,
+        octave: i64,
+    ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
+        let kept = self.rooted.borrow();
+        let found = kept
+            .iter()
+            .find(|rooted| rooted.octave == octave && rooted.name == name);
+        if let Some(rooted) = found {
+            return Ok(Ok(rooted.scale));
+        }
+        drop(kept);
+        let scale = match self.named_scale(name)?.scale_at(octave) {
+            Ok(scale) => scale,
+            Err(problem) => return Ok(Err(problem)),
+        };
+        self.rooted.borrow_mut().push(RootedScale {
+            name: name.to_string(),
+            octave,
+            scale,
+        });
+        Ok(Ok(scale))
     }
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {

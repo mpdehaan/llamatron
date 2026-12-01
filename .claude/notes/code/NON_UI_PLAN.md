@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.8, .9, .13, .20, .7, .25, .36.
+- Faster, the same output: OTH-105.8, .9, .20, .7, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -58,10 +58,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   `pattern_player.rs`, `src/engine/src/tables.rs`. Output: unchanged; the same tables are read, earlier. An
   unknown word must raise the error it raises now, at the step it raises it now. Speed: faster. Risk: medium.
   Size: medium.
-
-- OTH-105.13 **The scale type resolved once.** A clip's scale type is found when the clip starts playing, not at each step
-  or slice. Files: `pattern_player.rs`, `src/model/src/values/scale.rs`. Output: unchanged. Speed: faster.
-  Risk: low. Size: small.
 
 - OTH-105.14 **Drift compiled once.** Each drifting value becomes a struct with typed fields built when the play begins.
   Files: `src/engine/src/drift.rs`. Output: could change only if the random draws came in another order; the
