@@ -16,6 +16,8 @@ use super::{sound_families, Write};
 use crate::fields::pickers::name_or_above_asked;
 use crate::fields::question::Question;
 use crate::playback::instrument_sound::Sound;
+use crate::playback::realtime::backend::device_port_names;
+use crate::settings::sorted_names;
 
 /// Whether ENTER on a field writing this asks with a picker or a prompt of the page's own.
 pub(super) fn asks_for(write: Write) -> bool {
@@ -81,7 +83,7 @@ fn device_asked(instrument: Option<&Instrument>) -> Question {
     let written =
         instrument.and_then(|instrument| instrument.get_written(InstrumentSetting::DEVICE));
     let device = written.and_then(Data::as_str);
-    let devices = crate::settings::sorted_names(&device_ports(device));
+    let devices = sorted_names(&device_ports(device));
     name_or_above_asked(
         messages::MSG_DEVICE_TITLE,
         marks::MSG_NONE_SHOWN,
@@ -93,7 +95,7 @@ fn device_asked(instrument: Option<&Instrument>) -> Question {
 /// The ports this computer has now, and the instrument's own device among them even when it has gone, so that it can
 /// be seen and kept. FluidSynth is an engine of its own on the Engine tab, so it is no device to choose here.
 fn device_ports(device: Option<&str>) -> Vec<String> {
-    let mut ports = crate::playback::realtime::backend::device_port_names();
+    let mut ports = device_port_names();
     if let Some(device) = device {
         if !ports.iter().any(|port| port == device) {
             ports.push(device.to_string());

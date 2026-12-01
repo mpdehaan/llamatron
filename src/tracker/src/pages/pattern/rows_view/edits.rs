@@ -16,8 +16,10 @@ use llamatron_strings::{labels, named};
 use super::keys::{RowKey, RowPlace};
 use super::statements::StatementAsking;
 use super::{data_text, described, Rows, DEFAULT_STEP_DIVISOR, DRUM_GRAB_NOTE};
+use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
 use crate::settings::{named_in, shown_octave};
+use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 
 /// What a key on a row of the rows view does to the pattern, which the editor makes as one change: values written on rows
 /// of the cursor's step, a step's note erased, a statement stored, the number typed so far, whether the change continues
@@ -137,7 +139,7 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
         );
     } else {
         options.extend(
-            crate::tables::choices::SCALE_TYPES_IN_ORDER
+            SCALE_TYPES_IN_ORDER
                 .iter()
                 .map(|kind| Some(Data::text(kind))),
         );
@@ -262,7 +264,7 @@ impl<'a> Rows<'a> {
 
     /// A keyswitch slot switched over at the step.
     pub(super) fn slot_switched(&self, place: RowPlace<'_>) -> RowEdit {
-        let Some(slot) = crate::music::keyswitches::slot_of_row(place.row) else {
+        let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
         self.set_slot(slot, place.step, !self.slot_is_on(slot, place.step))
@@ -270,7 +272,7 @@ impl<'a> Rows<'a> {
 
     /// A keyswitch slot switched off at the step.
     pub(super) fn slot_off(&self, place: RowPlace<'_>) -> RowEdit {
-        let Some(slot) = crate::music::keyswitches::slot_of_row(place.row) else {
+        let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
         let switched_off = false;

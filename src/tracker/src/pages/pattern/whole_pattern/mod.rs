@@ -21,6 +21,7 @@ pub use self::reconfiguring::reconfigure;
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
 use crate::ui::app::App;
+use crate::uses::counted;
 use crate::widgets::panels::dialog::Asks;
 
 /// The fewest steps a pattern is rolled or split into.
@@ -127,7 +128,7 @@ pub fn ask_steps(app: &mut App, place: &Place) {
             if lost > 0 {
                 confirm(
                     app,
-                    &crate::uses::counted(lost, messages::MSG_SHORTEN_QUESTION),
+                    &counted(lost, messages::MSG_SHORTEN_QUESTION),
                     Vec::new(),
                     set,
                 );

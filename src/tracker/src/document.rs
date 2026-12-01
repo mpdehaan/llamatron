@@ -12,7 +12,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::words;
 
-use crate::history::{describe_change, History, Snapshot};
+use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
+use crate::version::PROGRAM_VERSION;
 
 pub struct Document {
     setlist: Setlist,
@@ -75,8 +76,8 @@ impl Document {
         if let Data::Map(pairs) = &mut data {
             let version = Data::text(SetlistSetting::VERSION);
             match pairs.iter_mut().find(|(key, _)| *key == version) {
-                Some(pair) => pair.1 = Data::text(crate::version::PROGRAM_VERSION),
-                None => pairs.insert(0, (version, Data::text(crate::version::PROGRAM_VERSION))),
+                Some(pair) => pair.1 = Data::text(PROGRAM_VERSION),
+                None => pairs.insert(0, (version, Data::text(PROGRAM_VERSION))),
             }
         }
         let file = llamatron_model::file::layout::as_file_layout(&data);
@@ -290,26 +291,22 @@ impl Document {
 
     /// Go a step back in the history, or forward, and say what the step changed, or None where there is no step.
     /// Take the last step back, and say what it changed and what it renamed, or None when there is nothing to undo.
-    pub fn undo(&mut self) -> Option<(String, crate::history::Renames)> {
+    pub fn undo(&mut self) -> Option<(String, Renames)> {
         let leaving = self.snapshot();
         let arriving = self.history.undo()?;
         Some(self.restore(&leaving, arriving))
     }
 
     /// Make again the last step undone, and say what it changed and what it renamed, or None when there is nothing to redo.
-    pub fn redo(&mut self) -> Option<(String, crate::history::Renames)> {
+    pub fn redo(&mut self) -> Option<(String, Renames)> {
         let leaving = self.snapshot();
         let arriving = self.history.redo()?;
         Some(self.restore(&leaving, arriving))
     }
 
-    fn restore(
-        &mut self,
-        leaving: &Snapshot,
-        arriving: Snapshot,
-    ) -> (String, crate::history::Renames) {
+    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> (String, Renames) {
         let words = describe_change(leaving, &arriving);
-        let renames = crate::history::renamed_items(leaving, &arriving);
+        let renames = renamed_items(leaving, &arriving);
         if let Ok(setlist) = Setlist::from_data(&arriving.data) {
             self.setlist = setlist;
         }

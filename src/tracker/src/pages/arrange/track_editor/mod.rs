@@ -20,13 +20,14 @@ use crate::fields::handlers::Change;
 use crate::fields::owner::{Holder, Owner, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Column, Layout, Name, SettingsPage};
+use crate::history::Renames;
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{editing_caption, Identity, Named};
+use crate::ui::page::{editing_caption, follow_name, named_exists, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -142,13 +143,13 @@ impl Named for TrackEditor {
 }
 
 impl Identity for TrackEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = Section::TRACKS;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, Section::TRACKS, &self.name)
+        named_exists(app, Section::TRACKS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

@@ -11,6 +11,8 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, units};
 use llamatron_strings::{marks, named};
 
+use crate::tables::choices::DOUBLED_NOTES;
+use crate::ui::drawing::{fit_aligned, Align};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -98,9 +100,8 @@ pub fn chord_keys(
 /// A chord's keys with those its Double row plays again an octave away, as the Realizer plays them, the whole moved up an
 /// octave where a note doubled down would fall below the keyboard's lowest C.
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&(_, first, last, octaves)) = crate::tables::choices::DOUBLED_NOTES
-        .iter()
-        .find(|(name, ..)| *name == doubling)
+    let Some(&(_, first, last, octaves)) =
+        DOUBLED_NOTES.iter().find(|(name, ..)| *name == doubling)
     else {
         return keys.to_vec();
     };
@@ -153,7 +154,7 @@ fn black_after(pitch_class: i64) -> Option<i64> {
 
 /// Text centered as Python's str.center centers it.
 fn centered(text: &str, width: usize) -> String {
-    crate::ui::drawing::fit_aligned(text, width, crate::ui::drawing::Align::Center)
+    fit_aligned(text, width, Align::Center)
 }
 
 impl Keyboard {

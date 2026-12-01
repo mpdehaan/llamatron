@@ -7,7 +7,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::scenario;
 
 use super::*;
-use crate::keybindings::MainPage as MainKeys;
+use crate::document::Document;
+use crate::keybindings::{Binding, ChoiceDialog, MainPage as MainKeys, Page};
 use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
 use crate::ui::app::Tracker;
 use crate::ui::keys::{first_key, step_key};
@@ -33,7 +34,7 @@ const PLUS: &str = "+";
 /// Arrange open on a scenario's set, as a person opens it from the main screen.
 fn arrange_on(set: &str) -> Tracker {
     let setlist = Setlist::read_text(set).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.press(first_key(&MainKeys::ARRANGE));
     tracker
 }
@@ -61,7 +62,7 @@ fn at(tracker: &mut Tracker, line_of: &str, column_of: &str) {
 }
 
 /// Press a binding's first key through the tracker.
-fn press(tracker: &mut Tracker, binding: &'static crate::keybindings::Binding) {
+fn press(tracker: &mut Tracker, binding: &'static Binding) {
     tracker.press(first_key(binding));
 }
 
@@ -420,7 +421,7 @@ fn t_cuts_and_p_pastes_scenes_and_clips() {
     at(&mut tracker, chorus, chorus);
     press(&mut tracker, &Keys::PASTE);
     assert_eq!(scene_names(&tracker), [chorus, verse]);
-    press(&mut tracker, &crate::keybindings::Page::UNDO);
+    press(&mut tracker, &Page::UNDO);
     assert_eq!(scene_names(&tracker), [verse, chorus]);
     at(&mut tracker, verse, lead);
     press(&mut tracker, &Keys::CUT_CLIP);
@@ -458,7 +459,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         "the picker lists the set's generator: {:#?}",
         screen.lines()
     );
-    press(&mut tracker, &crate::keybindings::ChoiceDialog::CHOOSE);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let clip = tracker.app.document.song().scenes()[0]
         .get_clip_slot(words::LEAD)
         .expect("the clip")

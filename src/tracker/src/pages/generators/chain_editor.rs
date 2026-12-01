@@ -11,6 +11,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
+use crate::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
@@ -19,7 +20,7 @@ use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, Shar
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
+use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -171,13 +172,13 @@ impl Named for ChainEditor {
 }
 
 impl Identity for ChainEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = Section::CHAINS;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, Section::CHAINS, &self.name)
+        named_exists(app, Section::CHAINS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

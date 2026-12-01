@@ -24,7 +24,7 @@ use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::list_page::ListPage;
-use crate::settings::named_in;
+use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -424,5 +424,5 @@ pub fn scale_names(app: &App) -> Vec<String> {
         .iter()
         .map(|(name, _)| name.clone())
         .collect();
-    crate::settings::sorted_names(&names)
+    sorted_names(&names)
 }

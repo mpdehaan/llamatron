@@ -6,10 +6,11 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
 use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
-use crate::ui::app::Tracker;
+use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH};
 use crate::ui::keys::first_key;
 
 /// A song of one track and two scenes, intro and verse.
@@ -42,7 +43,7 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
 #[test]
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
@@ -80,7 +81,7 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
 #[test]
 fn bksp_on_generators_takes_them_off_the_scene() {
     let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     let holder = Holder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(words::FILLS)]);
     holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
@@ -114,14 +115,14 @@ fn a_scene_that_cannot_play_says_why() {
         .join("tests/data/refused/every_clip_loops.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.settle();
     let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
     // The remarks stand under every setting, below the bottom of 80x24.
-    tracker.resize(crate::ui::app::LARGE_WIDTH, crate::ui::app::LARGE_HEIGHT);
+    tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let screen = Screen::of(&tracker);
     assert!(
         screen

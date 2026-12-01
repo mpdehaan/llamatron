@@ -38,6 +38,7 @@ pub use quit::{QuitAnswer, QuitDialog};
 pub use sound::{Sound, SoundDialog};
 
 use crate::ui::app::App;
+use crate::ui::drawing::wrapped;
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 
@@ -90,7 +91,7 @@ pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> = messages
         .iter()
-        .flat_map(|message| crate::ui::drawing::wrapped(message, width))
+        .flat_map(|message| wrapped(message, width))
         .collect();
     lines.push(Text::default());
     lines.extend(buttons.boxed_lines());

@@ -24,6 +24,7 @@ pub mod warp;
 use llamatron_names::spec;
 use llamatron_names::{file_format, midi, units};
 
+use crate::settings::mode_name;
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
@@ -108,7 +109,7 @@ pub trait Mode {
     /// The name of what the mode shows now, which the page shows for a while when it changes: the mode's own, or for a mode
     /// of modes, the one showing.
     fn shown_name(&self) -> String {
-        crate::settings::mode_name(self.option())
+        mode_name(self.option())
     }
 
     /// The lines that draw the frame for an area width columns by height rows, at a moment in seconds, from what it hears;
@@ -152,6 +153,7 @@ pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn Mode>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document::Document;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
     use crate::testing::screen_reader::Screen;
     use crate::ui::app::Tracker;
@@ -214,14 +216,14 @@ mod tests {
     fn the_visualizer_key_steps_through_the_modes_and_esc_brings_the_clips_back() {
         let setlist = llamatron_model::objects::setlist::Setlist::read_text(REAL_TIME_SET)
             .expect("the scenario's set is valid");
-        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        let mut tracker = Tracker::new(Document::new(setlist, None));
         tracker.press(first_key(&MainKeys::ARRANGE));
         let shown = ported_modes();
         let shows_visualizer =
             |tracker: &Tracker| Screen::of(tracker).offers(&ArrangeKeys::TO_CLIPS);
         tracker.press(first_key(&ArrangeKeys::VISUALIZER));
         assert!(shows_visualizer(&tracker), "the first mode shows");
-        let first = crate::settings::mode_name(shown[0]);
+        let first = mode_name(shown[0]);
         assert!(Screen::of(&tracker).shows(&first), "its name shows");
         tracker.press(first_key(&ArrangeKeys::TO_CLIPS));
         assert!(!shows_visualizer(&tracker), "the clips are back");

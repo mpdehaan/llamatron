@@ -6,6 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::keybindings::Shared as SharedKeys;
 use crate::pages::list_page::ListPage;
 use crate::testing::screen_reader::Screen;
@@ -19,7 +20,7 @@ const GROUPED_PATTERNS: &str =
 /// The Patterns page open on the set of grouped patterns.
 fn grouped_patterns_page() -> Tracker {
     let setlist = Setlist::read_text(GROUPED_PATTERNS).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(Box::new(ListPage::new(PatternsPage::default())));

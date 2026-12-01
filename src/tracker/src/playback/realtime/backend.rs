@@ -20,8 +20,10 @@ use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 use rmpv::Value;
 
+use crate::playback::msgpack::value_of;
 use crate::playback::realtime::player::Sender;
 use crate::playback::realtime::timeline::{ClipTag, Playing};
+use crate::playback::wav::{fluidsynth_path, soundfont_path};
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -77,7 +79,7 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
         return given.is_file().then_some(given);
     }
     let mut folders: Vec<PathBuf> = Vec::new();
-    if let Some(program) = crate::playback::wav::fluidsynth_path() {
+    if let Some(program) = fluidsynth_path() {
         if let Some(prefix) = program.parent().and_then(|folder| folder.parent()) {
             folders.push(prefix.join(words::LIB));
         }
@@ -246,7 +248,7 @@ impl BackendSender {
                 changed.push(Value::Array(vec![
                     (*place as i64).into(),
                     (*channel).into(),
-                    crate::playback::msgpack::value_of(spec),
+                    value_of(spec),
                 ]));
             }
         }
@@ -307,10 +309,7 @@ impl BackendSender {
         {
             Some(library) => Value::Array(vec![
                 library.display().to_string().into(),
-                crate::playback::wav::soundfont_path()
-                    .display()
-                    .to_string()
-                    .into(),
+                soundfont_path().display().to_string().into(),
                 GAIN.into(),
             ]),
             None => Value::Nil,

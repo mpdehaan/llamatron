@@ -27,11 +27,12 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::field_page::{map_fields, Form, Node};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::question::Question;
-use crate::keybindings::{KeyClass, PluginEditor as Keys};
+use crate::history::Renames;
+use crate::keybindings::{Binding, KeyClass, PluginEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::ui::app::App;
-use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
+use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -132,13 +133,13 @@ impl Named for PluginEditor {
 }
 
 impl Identity for PluginEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = self.section();
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, self.section(), &self.name)
+        named_exists(app, self.section(), &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -179,12 +180,7 @@ impl Form for PluginEditor {
         self.kind.to_string()
     }
 
-    fn slot_keys(
-        &self,
-    ) -> Option<(
-        &'static crate::keybindings::Binding,
-        &'static crate::keybindings::Binding,
-    )> {
+    fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
     }
 

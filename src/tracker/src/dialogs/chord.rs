@@ -16,6 +16,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
+use crate::music::chord_text::in_title_case;
 use crate::tables::choices::SCALE_CATEGORIES;
 use crate::ui::app::App;
 use crate::ui::drawing::{
@@ -124,7 +125,7 @@ fn row_of_kind(kind: Option<&str>) -> usize {
 
 /// A scale type's name in words, such as Harmonic Minor.
 fn kind_words(kind: &str) -> String {
-    crate::music::chord_text::in_title_case(&as_words(kind))
+    in_title_case(&as_words(kind))
 }
 
 /// Lines made up to a height with blank ones.

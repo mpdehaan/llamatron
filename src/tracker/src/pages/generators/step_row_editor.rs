@@ -8,12 +8,14 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
+use crate::history::Renames;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
+use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -58,7 +60,7 @@ impl Named for StepRowEditor {
 }
 
 impl Identity for StepRowEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         self.home.follow_renames(renames);
     }
 
@@ -132,7 +134,7 @@ impl OneRow for StepRowEditor {
         let count = last - first;
         vec![
             heading(self.note.to_string(), HeadingLook::Dim),
-            GridLine::Drawn(crate::ui::text::Text::default()),
+            GridLine::Drawn(Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,
                 count,

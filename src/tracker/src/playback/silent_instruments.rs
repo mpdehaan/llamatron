@@ -15,6 +15,7 @@ use llamatron_names::words;
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
+use crate::playback::realtime::backend::device_port_names;
 use crate::ui::app::App;
 
 /// The names of the instruments some track of some song plays through, in the set's order.
@@ -80,7 +81,7 @@ pub fn silent_instrument_lines(
 
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub fn warn_of_silent_instruments(app: &mut App) {
-    let connected = crate::playback::realtime::backend::device_port_names();
+    let connected = device_port_names();
     let lines = silent_instrument_lines(
         app.document.get_setlist(),
         app.fluidsynth_installed,

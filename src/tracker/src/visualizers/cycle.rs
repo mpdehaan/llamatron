@@ -13,6 +13,7 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_names::words;
 
 use super::{made, Hearing, Mode};
+use crate::settings::mode_name;
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
@@ -74,10 +75,9 @@ impl Mode for Cycle {
     }
 
     fn shown_name(&self) -> String {
-        self.showing.as_ref().map_or_else(
-            || crate::settings::mode_name(OPTION),
-            |mode| mode.shown_name(),
-        )
+        self.showing
+            .as_ref()
+            .map_or_else(|| mode_name(OPTION), |mode| mode.shown_name())
     }
 
     fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {

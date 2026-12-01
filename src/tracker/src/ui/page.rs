@@ -8,6 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::dialogs::Answer;
+use crate::history::Renames;
 use crate::keybindings::KeyClass;
 use crate::pages::not_ported::NotPorted;
 use crate::pages::set::grooves_page::is_factory;
@@ -67,7 +68,7 @@ pub trait Identity: Named {
         Duration::Nothing
     }
     /// Keep showing the same thing after a step renamed it.
-    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
+    fn follow_renames(&mut self, _renames: &Renames) {}
     fn still_exists(&self, _app: &App) -> bool {
         true
     }
@@ -441,7 +442,7 @@ pub fn item_crumb(name: &str) -> String {
 }
 
 /// Follow a rename of the one named thing a page shows, a thing of a section of the set or the current song's tracks.
-pub fn follow_name(name: &mut String, section: &str, renames: &crate::history::Renames) {
+pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
     if let Some(new) = renames.new_name(section, name) {
         *name = new.to_string();
     }

@@ -9,6 +9,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::fill;
 
+use crate::ui::text::Text;
+
 pub struct Lengths {
     plays: Vec<SceneEstimate>,
     /// Each scene's plays, by their places among every play.
@@ -81,13 +83,9 @@ impl Lengths {
 }
 
 /// The line saying what stops a scene from playing, cut to the page's width, or none where the scene plays.
-pub fn problem_line(
-    lengths: &Lengths,
-    index: usize,
-    width: usize,
-) -> Option<crate::ui::text::Text> {
+pub fn problem_line(lengths: &Lengths, index: usize, width: usize) -> Option<Text> {
     let problem = lengths.scene_problem(index)?;
-    let mut line = crate::ui::text::Text::plain(&llamatron_strings::named(
+    let mut line = Text::plain(&llamatron_strings::named(
         llamatron_strings::messages::MSG_PROBLEM_NOTE,
         &[(fill::PROBLEM, problem.as_str().into())],
     ));

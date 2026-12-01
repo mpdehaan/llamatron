@@ -274,6 +274,7 @@ pub fn search_line(typed: &str, width: usize) -> Option<Text> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::keybindings::Dialog;
     use crate::ui::drawing::cursor_mark;
     use crate::ui::text::cell_width;
 
@@ -317,7 +318,7 @@ mod tests {
         list.press(&searching, letter);
         assert_eq!(list.matches(), [third]);
         assert_eq!(list.press(&choosing, keys::ENTER), Pressed::Chose(third));
-        let unanswered = KeyItem::of(&PickerKeys::CLASS, &crate::keybindings::Dialog::CANCEL);
+        let unanswered = KeyItem::of(&PickerKeys::CLASS, &Dialog::CANCEL);
         assert_eq!(list.press(&unanswered, keys::ESCAPE), Pressed::Passed);
     }
 }

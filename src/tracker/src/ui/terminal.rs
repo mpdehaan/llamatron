@@ -20,10 +20,13 @@ use llamatron_names::{characters, file_format, fill, keys, name_templates, words
 use llamatron_strings::named;
 
 use crate::dialogs::MessageDialog;
+use crate::keybindings::StartScreen;
 use crate::ui::app::Tracker;
+use crate::ui::keys::keys_of;
 use crate::ui::launch::{Launch, Running, Tick};
 use crate::ui::startup::{start, ARRANGE_PAGE};
 use crate::ui::style::{hex_channel, Style, HEX_PLACES};
+use crate::ui::text::Text;
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
 /// How long the loop waits for a key before planning real-time playback ahead and drawing again.
@@ -39,7 +42,7 @@ pub(crate) fn show_start_screen() -> Result<bool, String> {
     let mut out = io::stdout();
     let began = std::time::Instant::now();
     let mut drawn: Option<std::time::Instant> = None;
-    let start_keys = crate::ui::keys::keys_of(&crate::keybindings::StartScreen::START.keys);
+    let start_keys = keys_of(&StartScreen::START.keys);
     loop {
         let elapsed = began.elapsed().as_secs_f64();
         if drawn.is_none_or(|at| at.elapsed() >= TITLE_FRAME) {
@@ -193,11 +196,7 @@ fn draw(out: &mut impl Write, tracker: &Tracker) -> io::Result<()> {
 }
 
 /// Draw lines as the screen, each piece in its style, in one update so that nothing flickers.
-fn draw_lines(
-    out: &mut impl Write,
-    lines: Vec<crate::ui::text::Text>,
-    height: usize,
-) -> io::Result<()> {
+fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Result<()> {
     queue!(out, BeginSynchronizedUpdate)?;
     for (row, line) in lines.into_iter().take(height).enumerate() {
         queue!(out, cursor::MoveTo(0, row as u16))?;

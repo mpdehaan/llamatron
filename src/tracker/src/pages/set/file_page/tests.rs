@@ -8,25 +8,28 @@ use llamatron_model::schema::tables::file_format::VISUALIZER_NAMES;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 
 use super::*;
+use crate::document::Document;
 use crate::preferences::TrackInstrumentDefault;
 use crate::settings::{hidden_visualizers, mode_name};
+use crate::track_instrument::new_track_instrument;
+use crate::ui::app::Tracker;
 
 fn new_set() -> App {
     let (melodic, drum) = (false, true);
     let fluidsynth_missing = false;
-    let unconfigured = crate::track_instrument::new_track_instrument(
+    let unconfigured = new_track_instrument(
         TrackInstrumentDefault::FluidSynth,
         melodic,
         fluidsynth_missing,
         None,
     );
-    let drums = crate::track_instrument::new_track_instrument(
+    let drums = new_track_instrument(
         TrackInstrumentDefault::FluidSynth,
         drum,
         fluidsynth_missing,
         None,
     );
-    App::new(crate::document::Document::new_set(unconfigured, drums).expect("a new set"))
+    App::new(Document::new_set(unconfigured, drums).expect("a new set"))
 }
 
 /// Track Inst. Default offers FluidSynth only where it is installed, starts on BuiltIn where it is not, and takes
@@ -41,7 +44,7 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
     let shown = |choice: TrackInstrumentDefault| {
         named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, choice.word())
     };
-    let mut tracker = crate::ui::app::Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
     let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
@@ -79,7 +82,7 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
     use crate::keybindings::FieldPage as FieldKeys;
     use crate::testing::screen_reader::{move_cursor_to, move_right_to, Screen};
     use crate::ui::keys::first_key;
-    let mut tracker = crate::ui::app::Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
     let label = labels::MSG_DEFAULT_OCTAVE_LABEL;
@@ -103,13 +106,13 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
     use crate::keybindings::{FieldPage as FieldKeys, PickManyDialog as PickKeys};
     use crate::testing::screen_reader::{move_cursor_to, Screen};
     use crate::ui::keys::first_key;
-    let mut tracker = crate::ui::app::Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
     let label = labels::MSG_HIDE_VISUALIZERS_LABEL;
     let hidden_mode = VISUALIZER_NAMES[1];
     let shown_mode = mode_name(hidden_mode);
-    let flip_the_mode = |tracker: &mut crate::ui::app::Tracker| {
+    let flip_the_mode = |tracker: &mut Tracker| {
         assert!(move_cursor_to(tracker, &[label]));
         tracker.press(first_key(&FieldKeys::ENTER));
         assert_eq!(Screen::of(tracker).dialog_title().as_deref(), Some(label));
@@ -139,11 +142,11 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     use crate::ui::keys::first_key;
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/data/clip_of_two_patterns.yml");
-    let mut document = crate::document::Document::open(&path).expect("the scenario's set opens");
+    let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
         setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)));
     });
-    let mut tracker = crate::ui::app::Tracker::new(document);
+    let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_NEW_SET_BUTTON]));

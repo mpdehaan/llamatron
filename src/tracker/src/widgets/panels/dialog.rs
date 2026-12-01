@@ -5,7 +5,7 @@
 //! and the keys it shows; as wide as it wants unless what it holds needs more, within the screen. A flyout is a second
 //! box of the same width drawn over the dialog, two cells down and to the right.
 
-use crate::ui::drawing::{Style, SPACE};
+use crate::ui::drawing::{wrapped, Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
@@ -54,7 +54,7 @@ fn title_lines(title: &str, asks: Asks, width: usize) -> Vec<Text> {
     if cell_width(title) <= width {
         return vec![Text::styled(title, style)];
     }
-    crate::ui::drawing::wrapped(title, width)
+    wrapped(title, width)
         .iter()
         .map(|line| Text::styled(&line.text(), style))
         .collect()

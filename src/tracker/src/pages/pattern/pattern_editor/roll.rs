@@ -19,6 +19,8 @@ use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
 use super::DIATONIC_NOTES;
+use crate::music::chord_text::ChordScale;
+use crate::music::chord_tones::chord_tones;
 use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
@@ -95,17 +97,11 @@ impl<'a> Roll<'a> {
         }
         let scale = self.scale.as_ref().and_then(|name| {
             let held = self.setlist.get_named_scale(name)?;
-            crate::music::chord_text::ChordScale::new(
-                &scale_root(self.setlist, name),
-                held.get_kind().as_str()?,
-            )
+            ChordScale::new(&scale_root(self.setlist, name), held.get_kind().as_str()?)
         });
-        for (degree, octave, accidental) in crate::music::chord_tones::chord_tones(
-            self.pattern,
-            start,
-            self.step_octave(start),
-            scale.as_ref(),
-        ) {
+        for (degree, octave, accidental) in
+            chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
+        {
             let (octaves_up, place) = (
                 (degree - MIN_DEGREE).div_euclid(self.size),
                 (degree - MIN_DEGREE).rem_euclid(self.size),

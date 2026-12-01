@@ -5,7 +5,7 @@
 //! four arms, up, down, left and right, each light, heavy, double or absent, and the one junction function gives the
 //! character that has them. Where two frames or a frame and a rule cross, their arms add up in the cell.
 
-use crate::ui::drawing::BoxCharacters as Box;
+use crate::ui::drawing::{BoxCharacters as Box, SPACE};
 
 /// How heavy a line's arm is in a cell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -166,7 +166,7 @@ pub fn junction(cell: Arms) -> &'static str {
     tries
         .iter()
         .find_map(|tried| exactly(*tried))
-        .unwrap_or(crate::ui::drawing::SPACE)
+        .unwrap_or(SPACE)
 }
 
 /// The character with exactly these arms, where the tracker draws one.
@@ -262,7 +262,7 @@ mod tests {
             Box::RULE,
             Box::RULE,
             Box::RIGHT_TEE,
-            crate::ui::drawing::SPACE,
+            SPACE,
             Box::BOTTOM_LEFT,
             Box::RULE,
             Box::RULE,
@@ -280,6 +280,6 @@ mod tests {
         assert_eq!(junction(heavy_tee), Box::TOP_TEE);
         let heavy_over_double = Arms::across(Weight::Heavy).with(Arms::along(Weight::Double));
         assert_eq!(junction(heavy_over_double), Box::DOUBLE_CROSS);
-        assert_eq!(junction(Arms::default()), crate::ui::drawing::SPACE);
+        assert_eq!(junction(Arms::default()), SPACE);
     }
 }

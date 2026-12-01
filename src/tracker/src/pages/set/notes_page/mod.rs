@@ -17,7 +17,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::ui::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::{self, Color};
@@ -364,7 +364,7 @@ impl Keyed for NotesPage {
     /// The first line shown kept in range: on the draft, so that the line being edited shows; on the notes as read,
     /// so that no room is left empty under the last.
     fn lay_out(&mut self, app: &App, screen: Size) {
-        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height).max(1);
+        let room = body_room(&*self, app, screen.width, screen.height).max(1);
         self.top = match &self.draft {
             Some(_) => {
                 let room = self.draft_room(room);

@@ -11,12 +11,13 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::fields::owner::{ClipRef, Holder, TrackRef};
+use crate::history::Renames;
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::plugin_editor::Made;
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::page::{editing_caption, item_crumb};
+use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists};
 
 /// Where a generator lives.
 #[derive(Clone)]
@@ -103,24 +104,22 @@ impl GeneratorHome {
     /// Whether what holds the generator is still there.
     pub fn still_exists(&self, app: &App) -> bool {
         match self {
-            GeneratorHome::Named { section, name } => {
-                crate::ui::page::named_exists(app, section, name)
-            }
+            GeneratorHome::Named { section, name } => named_exists(app, section, name),
             GeneratorHome::BuiltIn { holder, .. } => holder_exists(app, holder),
         }
     }
 
     /// Follow a rename of the generator, or of the track that holds it.
-    pub fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    pub fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorHome::Named { section, name } => {
-                crate::ui::page::follow_name(name, section, renames);
+                follow_name(name, section, renames);
             }
             GeneratorHome::BuiltIn {
                 holder:
                     Holder::Track(TrackRef { name: track }) | Holder::Clip(ClipRef { track, .. }),
                 ..
-            } => crate::ui::page::follow_name(track, Section::TRACKS, renames),
+            } => follow_name(track, Section::TRACKS, renames),
             GeneratorHome::BuiltIn { .. } => {}
         }
     }

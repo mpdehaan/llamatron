@@ -28,8 +28,14 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, named, names};
 
 use crate::document::Document;
+use crate::music::patterns::scales_of_pattern;
+use crate::playback::instrument_sound::Sound;
+use crate::playback::realtime::backend::output_port_names;
 use crate::playback::realtime::timeline::Route;
-use crate::playback::realtime::transport::{device_of, fluidsynth_port, instrument, Transport};
+use crate::playback::realtime::transport::{
+    built_in_route, device_of, fluidsynth_port, instrument, is_built_in, Transport,
+};
+use crate::playback::wav::fluidsynth_installed;
 
 /// The scene the copy plays, General MIDI's channels the preview takes (the last melodic one, and the drums'), the
 /// piano's program, and a channel counted from 1.
@@ -88,8 +94,7 @@ impl PatternPreview {
 
     /// Whether Listen is offered for a pattern: the song names a Preview instrument for it, or FluidSynth is installed.
     pub fn can_sound(document: &Document, pattern: &str) -> bool {
-        Self::instrument_of(document, pattern).is_some()
-            || crate::playback::wav::fluidsynth_installed()
+        Self::instrument_of(document, pattern).is_some() || fluidsynth_installed()
     }
 
     /// Why a pattern's Preview instrument cannot sound, for the status line, or None when it can.
@@ -108,14 +113,14 @@ impl PatternPreview {
             ));
         };
         if device == FLUIDSYNTH_DEVICE {
-            return (!crate::playback::wav::fluidsynth_installed()).then(|| {
+            return (!fluidsynth_installed()).then(|| {
                 named(
                     errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED,
                     &[(fill::NAME, name.as_str().into())],
                 )
             });
         }
-        if !crate::playback::realtime::backend::output_port_names().contains(&device) {
+        if !output_port_names().contains(&device) {
             return Some(named(
                 errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
                 &[
@@ -194,7 +199,7 @@ impl PatternPreview {
     /// or not connected, or FluidSynth is not installed for it.
     pub fn instrument_refusal(document: &Document, name: &str) -> Option<String> {
         let held = instrument(document, name)?;
-        if crate::playback::realtime::transport::is_built_in(held) {
+        if is_built_in(held) {
             return None;
         }
         let kind = held
@@ -208,14 +213,14 @@ impl PatternPreview {
             ));
         };
         if device == FLUIDSYNTH_DEVICE {
-            return (!crate::playback::wav::fluidsynth_installed()).then(|| {
+            return (!fluidsynth_installed()).then(|| {
                 named(
                     errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED,
                     &[(fill::NAME, name.into())],
                 )
             });
         }
-        if !crate::playback::realtime::backend::output_port_names().contains(&device) {
+        if !output_port_names().contains(&device) {
             return Some(named(
                 errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
                 &[
@@ -257,7 +262,7 @@ impl PatternPreview {
     /// Why a sound cannot be tried, for a picker to say, or None when it can: FluidSynth plays it, or else the song's
     /// Preview instrument does, where it is an instrument on a device of its own that is connected.
     pub fn sound_refusal(document: &Document) -> Option<String> {
-        if crate::playback::wav::fluidsynth_installed() {
+        if fluidsynth_installed() {
             return None;
         }
         let Some(name) = document
@@ -279,7 +284,7 @@ impl PatternPreview {
                 &[(fill::NAME, name.into())],
             ));
         }
-        if !crate::playback::realtime::backend::output_port_names().contains(&device) {
+        if !output_port_names().contains(&device) {
             return Some(named(
                 errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
                 &[
@@ -436,7 +441,7 @@ fn pattern_copy(
     let scales = if drum {
         Vec::new()
     } else {
-        crate::music::patterns::scales_of_pattern(setlist, document.song(), pattern)
+        scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
     let direction = held
@@ -478,8 +483,8 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
     let pattern = match held.get_preview() {
         Some(preview) => preview.to_data(),
         None => {
-            let sound = crate::playback::instrument_sound::Sound::of(held);
-            let drum = crate::playback::realtime::transport::is_built_in(held)
+            let sound = Sound::of(held);
+            let drum = is_built_in(held)
                 && sound.part_type(file_format::SoundSetting::OSCILLATORS)
                     == file_format::TrackSetting::DRUM;
             llamatron_model::objects::instrument_previews::starting_preview(drum)
@@ -682,7 +687,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
 /// so that the song's own tracks keep theirs, or its device and channel.
 fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
     let held = instrument(copy, name);
-    if held.is_some_and(crate::playback::realtime::transport::is_built_in) {
+    if held.is_some_and(is_built_in) {
         let routes = crate::playback::realtime::transport::routes(
             copy,
             &[(track.to_string(), name.to_string())],
@@ -714,7 +719,7 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
 /// The route a sound is tried through: FluidSynth's drum kit, or a General MIDI sound on the preview's channel, or without
 /// FluidSynth the song's Preview instrument's device and channel.
 fn sound_route(document: &Document, sound: Option<i64>) -> Route {
-    if !crate::playback::wav::fluidsynth_installed() {
+    if !fluidsynth_installed() {
         let held = document
             .song()
             .get_written(SongSetting::PREVIEW_INSTRUMENT)
@@ -801,8 +806,8 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
         return fluid(PREVIEW_CHANNEL, Some(PIANO_PROGRAM));
     };
     // A built-in instrument has no device: it plays on a built-in port, the only one the preview uses.
-    if crate::playback::realtime::transport::is_built_in(&held) {
-        return crate::playback::realtime::transport::built_in_route(&name, 0);
+    if is_built_in(&held) {
+        return built_in_route(&name, 0);
     }
     let device = device_of(&held).unwrap_or_default();
     if device == FLUIDSYNTH_DEVICE {
@@ -871,6 +876,7 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::track_instrument::new_track_instrument;
 
     /// A song whose Preview instrument is a built-in synth, and a pattern to listen to.
     const BUILT_IN_PREVIEW_SET: &str =
@@ -881,15 +887,19 @@ mod tests {
     #[test]
     fn every_preview_holds_its_clip() {
         use crate::preferences::TrackInstrumentDefault;
+        let fluidsynth_installed = false;
         let synth = |drum: bool| {
-            crate::track_instrument::new_track_instrument(
+            new_track_instrument(
                 TrackInstrumentDefault::BuiltIn,
                 drum,
-                false,
+                fluidsynth_installed,
                 None,
             )
         };
-        let new_set = Document::new_set(synth(false), synth(true)).expect("a new set");
+        let for_a_notes_track = false;
+        let for_a_drum_track = true;
+        let new_set = Document::new_set(synth(for_a_notes_track), synth(for_a_drum_track))
+            .expect("a new set");
         let first_instrument = "main1";
         let (copy, track, _) =
             instrument_copy(&new_set, first_instrument).expect("the instrument is in the set");

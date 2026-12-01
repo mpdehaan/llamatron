@@ -10,12 +10,14 @@ use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
+use crate::document::Document;
 use crate::fields::field::{ChoiceField, Field};
 use crate::fields::handlers::Change;
 use crate::fields::owner::TheSet;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Button, Column, Layout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
+use crate::preferences::{Preferences, TrackInstrumentDefault};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
@@ -31,7 +33,7 @@ fn change_track_instrument_default(app: &mut App, change: &Change) {
     let Change::Chosen(chosen) = change else {
         return;
     };
-    let Some(chosen) = crate::preferences::TrackInstrumentDefault::of_word(chosen) else {
+    let Some(chosen) = TrackInstrumentDefault::of_word(chosen) else {
         return;
     };
     if let Err(problem) = app.preferences.set_track_instrument_default(chosen) {
@@ -53,7 +55,7 @@ fn save_as_with_config(app: &mut App) {
 
 /// Where the set's exports go, as the File page says it: beside the set, named for it and its current song, or that the
 /// set is saved first.
-fn exports_note(document: &crate::document::Document) -> String {
+fn exports_note(document: &Document) -> String {
     let Some(path) = document.get_path() else {
         return marks::MSG_EXPORTS_AFTER_SAVING.to_string();
     };
@@ -227,7 +229,7 @@ impl SettingsPage for FilePage {
                 shown_path(&path.to_string_lossy())
             });
         let exports = exports_note(document);
-        let config = crate::preferences::Preferences::config_path()
+        let config = Preferences::config_path()
             .map_or(String::new(), |path| shown_path(&path.to_string_lossy()));
         vec![
             Text::styled(

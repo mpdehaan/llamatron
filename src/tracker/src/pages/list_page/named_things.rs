@@ -14,13 +14,14 @@ use crate::keybindings::ListPage as Keys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::Step;
+use crate::uses::uses_of;
 use crate::widgets::panels::dialog::Asks;
 
 /// Refuse to delete a named thing of a section that anything still uses, listing up to a few of the uses, and otherwise
 /// ask and delete it on YES; what is the template of its words in a question, taking its name.
 pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
     let what = named(what, &[(fill::NAME, name.into())]);
-    let uses = crate::uses::uses_of(app.document.get_setlist(), section, name);
+    let uses = uses_of(app.document.get_setlist(), section, name);
     if !uses.is_empty() {
         let mut lines = vec![named(
             llamatron_strings::errors::ERR_STILL_USED,

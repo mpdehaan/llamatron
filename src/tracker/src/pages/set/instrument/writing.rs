@@ -20,8 +20,9 @@ use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::playback::instrument_sound::Sound;
-use crate::tables::sounds::ENGINES_OF_ROLE;
+use crate::tables::sounds::{described, ENGINES_OF_ROLE};
 use crate::ui::app::App;
+use crate::uses::tracks_naming;
 use crate::widgets::panels::dialog::Asks;
 
 /// What a field writes, and the value it writes, or None to leave the setting out.
@@ -106,8 +107,7 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
             // Choosing a type that unhooks a connection switches it off, in the same undo step, a connection switched
             // on by hand giving way; leaving the type gives it back, but one switched off by hand stays off.
             let mut changed = sound.with_part_type(part, &kind);
-            let unhooks =
-                crate::tables::sounds::described(&kind).map_or(&[][..], |part| part.unhooks);
+            let unhooks = described(&kind).map_or(&[][..], |part| part.unhooks);
             for key in unhooks {
                 if changed.get(key) == Some(&Data::Bool(false)) {
                     changed.remove(key);
@@ -303,11 +303,7 @@ impl InstrumentEditor {
     /// on it; otherwise asked first, starting on NO, since its built-in synth settings give way to the new role's first
     /// engine.
     fn change_percussion(&self, app: &mut App, sound: &Sound, on: bool) {
-        let uses = crate::uses::tracks_naming(
-            app.document.get_setlist(),
-            Section::INSTRUMENTS,
-            &self.name,
-        );
+        let uses = tracks_naming(app.document.get_setlist(), Section::INSTRUMENTS, &self.name);
         if let Some((song, track)) = uses.first() {
             let words = [
                 (spec::NAME, self.name.as_str().into()),

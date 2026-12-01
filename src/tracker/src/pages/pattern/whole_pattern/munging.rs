@@ -20,6 +20,9 @@ use super::{
 };
 use crate::dialogs::grouped_choice::{Group, GroupedChoiceDialog};
 use crate::dialogs::{typed_integer, ChoiceDialog, MessageDialog, Pick};
+use crate::music::chord_text::ChordScale;
+use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
+use crate::music::voice_leading::apply_voice_leading;
 use crate::ui::app::App;
 
 thread_local! {
@@ -268,7 +271,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
                 .document
                 .get_setlist()
                 .get_pattern(name)
-                .map(|pattern| crate::music::patterns::covering_notes(pattern, place.step_size))
+                .map(|pattern| covering_notes(pattern, place.step_size))
                 .unwrap_or_default();
             munged_by(app, name, |pattern| pattern.divide_long_notes(&covering));
         }
@@ -510,22 +513,18 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         return;
     }
     let setlist = app.document.get_setlist();
-    let Some(scale) =
-        crate::music::patterns::scales_of_pattern(setlist, app.document.song(), &place.name)
-            .first()
-            .and_then(|name| {
-                let held = setlist.get_named_scale(name)?;
-                crate::music::chord_text::ChordScale::new(
-                    &crate::music::patterns::scale_root(setlist, name),
-                    held.get_kind().as_str()?,
-                )
-            })
+    let Some(scale) = scales_of_pattern(setlist, app.document.song(), &place.name)
+        .first()
+        .and_then(|name| {
+            let held = setlist.get_named_scale(name)?;
+            ChordScale::new(&scale_root(setlist, name), held.get_kind().as_str()?)
+        })
     else {
         return;
     };
     let (octave, octaves) = (place.default_octave, choice == munge::VOICE_LEADING_OCTAVES);
     munged(app, &place.name, |pattern| {
-        crate::music::voice_leading::apply_voice_leading(pattern, &scale, octave, octaves)
+        apply_voice_leading(pattern, &scale, octave, octaves)
     });
 }
 

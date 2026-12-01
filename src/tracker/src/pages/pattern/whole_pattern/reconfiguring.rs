@@ -15,6 +15,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use super::{ask_text, change_pattern, confirm, rename, Place};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
+use crate::music::patterns::shown_pattern_name;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::text::{cell_width, padded};
@@ -110,7 +111,7 @@ fn load_over(app: &mut App, place: &Place) {
         return;
     }
     let name = place.name.clone();
-    let shown = crate::music::patterns::shown_pattern_name(&name);
+    let shown = shown_pattern_name(&name);
     let title = named(
         messages::MSG_LOAD_OVER_CHOICE_TITLE,
         &[(fill::NAME, shown.as_str().into())],

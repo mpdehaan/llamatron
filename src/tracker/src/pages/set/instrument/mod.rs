@@ -54,12 +54,14 @@ use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::tab_box::{Tab, TabBox, TabColumn};
+use crate::history::Renames;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
+use crate::music::keyswitches::{keyswitches_of, Keyswitch};
 use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PARTS};
 use crate::settings::named_in;
-use crate::tables::sounds::SID_ATTACK_MS;
+use crate::tables::sounds::{offered_types, SID_ATTACK_MS};
 use crate::ui::app::App;
-use crate::ui::page::{item_crumb, Identity, Named};
+use crate::ui::page::{follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -162,7 +164,7 @@ const NOT_A_NAME: char = '(';
 /// A part's types, each with its name, in the order its picker lists them: the filter's and the envelopes' by name, as a
 /// picker's choices are, an entry that is no name, such as (none), first; another part's in its own order.
 fn listed_types(part: &str) -> Vec<(&'static str, String)> {
-    let mut types: Vec<(&'static str, String)> = crate::tables::sounds::offered_types(part)
+    let mut types: Vec<(&'static str, String)> = offered_types(part)
         .into_iter()
         .map(|(kind, name)| (kind, name.to_string()))
         .collect();
@@ -289,40 +291,38 @@ impl InstrumentEditor {
     /// Open the Keyswitch Map, whose ten slots go into the instrument together on OK, as one undo step; a slot with nothing
     /// in it is written as none, and a map with nothing in any slot leaves the setting out of the file.
     fn open_keyswitch_map(&self, app: &mut App) {
-        let keyswitches = crate::music::keyswitches::keyswitches_of(app, Some(&self.name));
+        let keyswitches = keyswitches_of(app, Some(&self.name));
         let title = named(
             messages::MSG_KEYSWITCH_MAP_TITLE,
             &[(spec::INSTRUMENT, self.name.as_str().into())],
         );
         let name = self.name.clone();
-        let then = Box::new(
-            move |app: &mut App, slots: Vec<crate::music::keyswitches::Keyswitch>| {
-                let written: Vec<Data> = slots
-                    .iter()
-                    .map(|slot| {
-                        let mut pairs = Vec::new();
-                        if let Some(named) = &slot.name {
-                            pairs.push((Data::text(spec::NAME), Data::text(named)));
-                        }
-                        if let Some(note) = slot.note {
-                            pairs.push((Data::text(spec::NOTE), Data::whole(note)));
-                        }
-                        if pairs.is_empty() {
-                            Data::Null
-                        } else {
-                            Data::Map(pairs)
-                        }
-                    })
-                    .collect();
-                let value = written
-                    .iter()
-                    .any(|slot| !slot.is_null())
-                    .then_some(Data::List(written));
-                change_instrument(app, &name, |held| {
-                    held.set_written(spec::KEYSWITCHES, value);
-                });
-            },
-        );
+        let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
+            let written: Vec<Data> = slots
+                .iter()
+                .map(|slot| {
+                    let mut pairs = Vec::new();
+                    if let Some(named) = &slot.name {
+                        pairs.push((Data::text(spec::NAME), Data::text(named)));
+                    }
+                    if let Some(note) = slot.note {
+                        pairs.push((Data::text(spec::NOTE), Data::whole(note)));
+                    }
+                    if pairs.is_empty() {
+                        Data::Null
+                    } else {
+                        Data::Map(pairs)
+                    }
+                })
+                .collect();
+            let value = written
+                .iter()
+                .any(|slot| !slot.is_null())
+                .then_some(Data::List(written));
+            change_instrument(app, &name, |held| {
+                held.set_written(spec::KEYSWITCHES, value);
+            });
+        });
         app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }
 
@@ -532,13 +532,13 @@ impl Named for InstrumentEditor {
 }
 
 impl Identity for InstrumentEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = Section::INSTRUMENTS;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, Section::INSTRUMENTS, &self.name)
+        named_exists(app, Section::INSTRUMENTS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

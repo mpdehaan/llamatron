@@ -4,6 +4,7 @@
 //! Tests of `listening`.
 
 use super::*;
+use crate::document::Document;
 
 /// A song of a drum track and a notes track, neither with an instrument, and a drum track with one.
 const TRACKS_SET: &str = include_str!("../../../../../src/tracker/tests/data/tracks_set.yml");
@@ -14,7 +15,7 @@ const TRACKS_SET: &str = include_str!("../../../../../src/tracker/tests/data/tra
 fn a_drum_track_with_no_instrument_listens_through_the_drum_kit() {
     let setlist = llamatron_model::objects::setlist::Setlist::read_text(TRACKS_SET)
         .expect("the scenario's set is valid");
-    let mut app = App::new(crate::document::Document::new(setlist, None));
+    let mut app = App::new(Document::new(setlist, None));
     app.fluidsynth_installed = true;
     assert!(listens_through_drum_kit(&app, spec::DRUMS));
     assert!(!listens_through_drum_kit(&app, words::LEAD));

@@ -9,10 +9,12 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::keys;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::fields::pickers::groove_names;
 use crate::fields::presented::track::OctaveSide;
-use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
+use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
+use crate::settings::sorted_names;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,
 };
@@ -26,7 +28,7 @@ const TWO_TRACK_SET: &str =
 /// The tracker on the track editor of the bass track.
 fn on_the_bass_track() -> Tracker {
     let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(TrackEditor {
         name: file_format::Row::BASS.to_string(),
     })));
@@ -47,7 +49,7 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
         let shown = Screen::of(tracker).value_at_cursor(label);
         shown.is_some_and(|shown| shown.starts_with(value))
     };
-    let first_groove = crate::settings::sorted_names(&groove_names(&tracker.app))[0].clone();
+    let first_groove = sorted_names(&groove_names(&tracker.app))[0].clone();
     assert!(move_cursor_to(&mut tracker, &[label]));
     tracker.press(first_key(&FieldKeys::LESS));
     assert_eq!(groove(&tracker), None, "from above is the first choice");
@@ -115,7 +117,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
         offsets.as_list()?.first().cloned()
     };
     assert_eq!(first(&tracker), Some(unmoved));
-    tracker.press(first_key(&crate::keybindings::OffsetsEditor::MORE));
+    tracker.press(first_key(&OffsetsEditor::MORE));
     assert_eq!(first(&tracker), Some(Data::whole(1)));
 }
 

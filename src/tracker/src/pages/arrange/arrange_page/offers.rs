@@ -10,11 +10,14 @@ use llamatron_names::file_format;
 
 use super::playing::play_from_scene;
 use super::ArrangePage;
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
+use crate::pages::arrange::scene_page::ScenePage;
+use crate::pages::arrange::scene_view::SceneView;
 use crate::ui::app::App;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::stepping::arrow_direction;
+use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place};
 
 /// The keys of the grid of tracks and scenes.
 pub(super) static GRID: Offers<ArrangePage> = Offers {
@@ -409,17 +412,15 @@ impl ArrangePage {
     }
 
     fn open_scene_settings(&self, app: &mut App) {
-        let page = crate::pages::arrange::scene_page::ScenePage {
+        let page = ScenePage {
             index: self.scene_index(),
         };
-        app.show_page(Box::new(crate::fields::field_page::FieldPage::new(page)));
+        app.show_page(Box::new(FieldPage::new(page)));
     }
 
     fn open_scene_view(&mut self, app: &mut App) {
         let scene = self.scene_index();
-        self.inset = Some(crate::pages::arrange::scene_view::SceneView::new(
-            app, scene,
-        ));
+        self.inset = Some(SceneView::new(app, scene));
     }
 
     /// The details view hidden, and the cell let go.
@@ -432,11 +433,7 @@ impl ArrangePage {
     fn pick_detail(&mut self, app: &App, key: &str) {
         let count = self.pickable(app).len();
         let picked = self.picked.unwrap_or(0);
-        self.picked = Some(crate::ui::stepping::stepped_place(
-            picked,
-            count,
-            crate::ui::stepping::arrow_step(key),
-        ));
+        self.picked = Some(stepped_place(picked, count, arrow_step(key)));
     }
 
     fn open_picked(&mut self, app: &mut App) {

@@ -31,6 +31,7 @@ pub use self::drawing::GridView;
 pub use self::edits::{RowAsking, RowEdit};
 pub use self::keys::RowKey;
 pub use self::statements::{StatementAsking, StatementChange};
+use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
@@ -93,7 +94,7 @@ pub struct Rows<'a> {
 )]
 fn described(row: &str) -> &'static RowDescription {
     // A keyswitch slot's row reads and writes the one Keyswitch row, and is described by it.
-    let row = if crate::music::keyswitches::slot_of_row(row).is_some() {
+    let row = if slot_of_row(row).is_some() {
         Row::KEYSWITCH
     } else {
         row
@@ -197,7 +198,7 @@ impl<'a> Rows<'a> {
             return self
                 .keyswitch_slots
                 .iter()
-                .map(|slot| crate::music::keyswitches::SLOT_ROWS[*slot])
+                .map(|slot| SLOT_ROWS[*slot])
                 .collect();
         }
         let mut names = section_rows_of(section);

@@ -9,6 +9,8 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
+use crate::tables::choices::VISUALIZER_MODE_NAMES;
+
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist
         .get_written(name)
@@ -75,7 +77,7 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
 
 /// A visualizer mode's name on screen.
 pub fn mode_name(name: &str) -> String {
-    crate::tables::choices::VISUALIZER_MODE_NAMES
+    VISUALIZER_MODE_NAMES
         .iter()
         .find(|(found, _)| *found == name)
         .map_or(name, |(_, shown)| shown)

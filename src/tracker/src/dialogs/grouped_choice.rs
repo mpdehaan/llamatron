@@ -8,9 +8,9 @@ use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
-use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
+use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
@@ -169,7 +169,7 @@ impl GroupedChoiceDialog {
         )
     }
 
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
+    fn bind(binding: &'static Binding) -> KeyItem {
         KeyItem::of(&Keys::CLASS, binding)
     }
 }
@@ -222,7 +222,7 @@ impl Keyed for GroupedChoiceDialog {
 
 impl Dialog for GroupedChoiceDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             &self.choices.title,
             Asks::ToConfirm,

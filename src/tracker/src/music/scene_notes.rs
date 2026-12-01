@@ -17,6 +17,9 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
 
+use crate::music::chord_text::ChordScale;
+use crate::music::patterns::scale_root;
+
 /// A note of the scene: its track's place in the song, when it starts and ends in whole notes from the scene's start, its
 /// MIDI pitch, whether it is a drum's, and whether its clip reads the draws.
 #[derive(Clone, Debug)]
@@ -327,12 +330,9 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
 }
 
 /// The scale a set names, for hearing chords in.
-pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<crate::music::chord_text::ChordScale> {
+pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {
     match setlist.get_named_scale(name) {
-        Some(scale) => crate::music::chord_text::ChordScale::new(
-            &crate::music::patterns::scale_root(setlist, name),
-            scale.get_kind().as_str()?,
-        ),
+        Some(scale) => ChordScale::new(&scale_root(setlist, name), scale.get_kind().as_str()?),
         _ => None,
     }
 }

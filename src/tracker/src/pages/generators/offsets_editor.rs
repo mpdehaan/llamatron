@@ -9,11 +9,13 @@ use llamatron_names::units::HALVES;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
+use crate::history::Renames;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
+use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -104,7 +106,7 @@ impl Named for OffsetsEditor {
 }
 
 impl Identity for OffsetsEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         self.home.follow_renames(renames);
     }
 
@@ -204,7 +206,7 @@ impl OneRow for OffsetsEditor {
         };
         let mut lines = vec![
             heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingLook::Dim),
-            GridLine::Drawn(crate::ui::text::Text::default()),
+            GridLine::Drawn(Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,
                 count,

@@ -14,6 +14,7 @@ use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::settings::named_in;
+use crate::tables::choices::MUSICIAN_DEFAULTS;
 
 impl<'a> Made<'a> {
     /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
@@ -37,7 +38,7 @@ impl<'a> Made<'a> {
         match setting {
             words::GIVES_WAY => gives_way.to_string(),
             file_format::SetlistSetting::NOTES => notes.to_string(),
-            _ => crate::tables::choices::MUSICIAN_DEFAULTS
+            _ => MUSICIAN_DEFAULTS
                 .iter()
                 .find(|(name, _)| *name == setting)
                 .map_or(String::new(), |(_, value)| plain_text(value)),

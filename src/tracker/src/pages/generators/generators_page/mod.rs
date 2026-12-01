@@ -13,6 +13,7 @@ use llamatron_strings::{labels, messages, named, names};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
 use crate::fields::field_page::FieldPage;
+use crate::history::Renames;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::plugin_editor::PluginEditor;
@@ -315,7 +316,7 @@ impl Identity for GeneratorsPage {
     }
 
     /// After a rename made here, the cursor goes to the generator under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         if !renames.made_here {
             return;
         }

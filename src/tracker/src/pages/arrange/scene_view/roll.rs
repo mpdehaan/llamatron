@@ -17,8 +17,10 @@ use super::{
     MANY_TRACKS_MARK, NOTE_CHARACTER, NOTE_LABEL_COLOR, NOTE_LABEL_COLUMN, OVERLAP_CHARACTER,
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
 };
+use crate::music::chord_text::ChordScale;
 use crate::music::heard_chords::{beat_chords, HeardNote};
 use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
+use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
 use crate::ui::style::Style;
@@ -254,7 +256,7 @@ impl SceneView {
     fn chord_lines(
         &self,
         notes: &SceneNotes,
-        scale: Option<&crate::music::chord_text::ChordScale>,
+        scale: Option<&ChordScale>,
         sixteenths: i64,
     ) -> Vec<Text> {
         let cells = sixteenths as usize * self.zoom;
@@ -412,10 +414,7 @@ impl SceneView {
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
-            let octave = crate::settings::shown_octave(
-                app.document.get_setlist(),
-                pitch / HALF_STEPS_PER_OCTAVE,
-            );
+            let octave = shown_octave(app.document.get_setlist(), pitch / HALF_STEPS_PER_OCTAVE);
             let shown = named(
                 visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
                 &[(fill::OCTAVE, octave.into())],

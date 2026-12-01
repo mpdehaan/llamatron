@@ -13,9 +13,10 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
-use crate::document::Document;
+use crate::document::{Document, OpenedSet};
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};
+use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
@@ -184,13 +185,13 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     app.say(
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
     );
-    crate::playback::silent_instruments::warn_of_silent_instruments(app);
+    warn_of_silent_instruments(app);
 }
 
 /// Ask whether to open a set whose file's values had to be corrected, listing the corrections, and open it on YES; on NO
 /// nothing opens.
-pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
-    let crate::document::OpenedSet {
+pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
+    let OpenedSet {
         document,
         corrections,
         note,
@@ -344,6 +345,7 @@ mod corrections_tests {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::preferences::TrackInstrumentDefault;
     use crate::testing::screen_reader::Screen;
+    use crate::track_instrument::new_track_instrument;
     use crate::ui::app::Tracker;
     use crate::ui::keys::first_key;
 
@@ -353,16 +355,21 @@ mod corrections_tests {
     fn a_corrected_set_opens_unsaved_after_yes() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
         let opened = Document::open_corrected(&path).expect("the set opens corrected");
+        let fluidsynth_installed = false;
         let synth = |drum: bool| {
-            crate::track_instrument::new_track_instrument(
+            new_track_instrument(
                 TrackInstrumentDefault::BuiltIn,
                 drum,
-                false,
+                fluidsynth_installed,
                 None,
             )
         };
-        let mut tracker =
-            Tracker::new(Document::new_set(synth(false), synth(true)).expect("a new set"));
+        let for_a_notes_track = false;
+        let for_a_drum_track = true;
+        let mut tracker = Tracker::new(
+            Document::new_set(synth(for_a_notes_track), synth(for_a_drum_track))
+                .expect("a new set"),
+        );
         offer_corrected(&mut tracker.app, opened);
         tracker.settle();
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();

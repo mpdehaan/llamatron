@@ -9,12 +9,19 @@ use llamatron_names::{characters, fill};
 use crate::dialogs::about::AboutDialog;
 use crate::dialogs::{Answer, ConfirmDialog, HelpDialog, OpensOn};
 use crate::document::Document;
+use crate::history::Renames;
 use crate::keybindings::{Binding, Page as PageKeys};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
 use crate::pages::not_ported::NotPorted;
 use crate::pages::pattern::rows_view::OPEN_AT_START;
 use crate::pages::set::open_page::OpenPage;
+use crate::playback::exporting::export;
+use crate::playback::realtime::preview::PatternPreview;
+use crate::playback::realtime::transport::Transport;
+use crate::preferences::Preferences;
+use crate::track_instrument::for_new_track;
+use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{page_drawn, Dialog, Drawn, Keyed, Layer, Page};
 use crate::ui::page_stack::PageStack;
@@ -109,7 +116,7 @@ pub enum Request {
     Open(Layer),
     Back,
     /// A rename made by a dialog's answer, which every open page follows.
-    Renamed(crate::history::Renames),
+    Renamed(Renames),
     /// The row, by its key, that a dialog's answer puts the cursor of the page it answered on, such as a row it added.
     CursorTo(String),
     /// A dialog's answer, for the page that is on top once the dialog has closed.
@@ -125,16 +132,16 @@ pub struct App {
     /// instrument.
     pub fluidsynth_installed: bool,
     /// The settings kept for every set, in the config file; in memory alone for a tracker made for a test.
-    pub preferences: crate::preferences::Preferences,
+    pub preferences: Preferences,
     /// The screen's size as last laid out, which a page that fits itself to the whole screen reads.
     pub screen: Size,
     requests: Vec<Request>,
     /// Whether the tracker is to close, once the key that said so is handled.
     pub quitting: bool,
     /// Real-time playback: the sender, the player and what plays.
-    pub transport: crate::playback::realtime::transport::Transport,
+    pub transport: Transport,
     /// The pattern preview, which plays a pattern or a clip beside the song.
-    pub preview: crate::playback::realtime::preview::PatternPreview,
+    pub preview: PatternPreview,
 }
 
 impl App {
@@ -144,15 +151,15 @@ impl App {
             status: StatusLine::default(),
             session: Session::default(),
             fluidsynth_installed: false,
-            preferences: crate::preferences::Preferences::default(),
+            preferences: Preferences::default(),
             screen: Size {
                 width: SMALL_WIDTH,
                 height: SMALL_HEIGHT,
             },
             requests: Vec::new(),
             quitting: false,
-            transport: crate::playback::realtime::transport::Transport::default(),
-            preview: crate::playback::realtime::preview::PatternPreview::default(),
+            transport: Transport::default(),
+            preview: PatternPreview::default(),
         }
     }
 
@@ -177,14 +184,12 @@ impl App {
     /// Start a new set in place of the open one, after asking where it has unsaved changes, and say so.
     pub fn new_set(&mut self) {
         self.unless_unsaved(|app: &mut App| {
-            let instrument = |drum: bool| {
-                crate::track_instrument::for_new_track(
-                    &app.preferences,
-                    app.fluidsynth_installed,
-                    drum,
-                )
-            };
-            let (main, drum) = (instrument(false), instrument(true));
+            let instrument =
+                |drum: bool| for_new_track(&app.preferences, app.fluidsynth_installed, drum);
+            let for_a_notes_track = false;
+            let for_a_drum_track = true;
+            let main = instrument(for_a_notes_track);
+            let drum = instrument(for_a_drum_track);
             match Document::new_set(main, drum) {
                 Ok(document) => {
                     app.document = document;
@@ -224,9 +229,7 @@ impl App {
     /// Have every open page follow a rename just made, such as an editor's of its own thing.
     pub fn renamed(&mut self, section: &str, old: &str, new: &str) {
         self.requests
-            .push(Request::Renamed(crate::history::Renames::one(
-                section, old, new,
-            )));
+            .push(Request::Renamed(Renames::one(section, old, new)));
     }
 
     /// Hand a dialog's answer to the page that opened it, once the dialog has closed.
@@ -268,7 +271,7 @@ static EVERYWHERE_ANSWERS: &[EverywhereAnswer] = &[
     },
     EverywhereAnswer {
         binding: &PageKeys::EXPORT,
-        act: |tracker| crate::playback::exporting::export(&mut tracker.app),
+        act: |tracker| export(&mut tracker.app),
     },
     EverywhereAnswer {
         binding: &PageKeys::SILENCE,
@@ -513,7 +516,7 @@ impl Tracker {
     }
 
     /// Tell every open page what a step renamed, so that each goes on showing its thing.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         for page in self.pages.pages_mut() {
             page.identity_mut().follow_renames(renames);
         }
@@ -616,7 +619,7 @@ impl Tracker {
                 let short = width.saturating_sub(line.cell_len());
                 let mut padded = Text::default();
                 padded.append_text(line);
-                padded.append(&" ".repeat(short), crate::ui::drawing::Style::PLAIN);
+                padded.append(&" ".repeat(short), Style::PLAIN);
                 *line = padded;
             }
         }

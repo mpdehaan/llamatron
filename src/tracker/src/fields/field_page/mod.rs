@@ -25,7 +25,7 @@ use crate::fields::tab_box::{BoxCursor, TabBox};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::ui::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_step, Step};
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
@@ -505,7 +505,7 @@ impl<F: Form> Named for FieldPage<F> {
 impl<F: Form> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
         self.build(app);
-        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
+        let room = body_room(&*self, app, screen.width, screen.height);
         self.settle(app, screen.width, room);
     }
 

@@ -12,7 +12,10 @@ use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
+use crate::document::Document;
+use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
 use crate::ui::app::App;
+use crate::ui::everywhere::save_as;
 use crate::uses::scene_label;
 use crate::widgets::panels::dialog::Asks;
 
@@ -43,7 +46,7 @@ pub fn export(app: &mut App) {
         )
         .then(Box::new(move |app: &mut App, _: &Answer| {
             if asked.take().is_some() {
-                crate::ui::everywhere::save_as(app, Some(Box::new(choose_export)));
+                save_as(app, Some(Box::new(choose_export)));
             }
         }));
         app.show_dialog(Box::new(question));
@@ -70,8 +73,8 @@ fn export_chosen(app: &mut App, kind: &'static str) {
     }
     // Tracks through FluidSynth with no FluidSynth to play them are silent in the export, which the question says.
     let mut lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
-    let silent = crate::playback::wav::fluidsynth_tracks(&app.document);
-    if !silent.is_empty() && !crate::playback::wav::fluidsynth_installed() {
+    let silent = fluidsynth_tracks(&app.document);
+    if !silent.is_empty() && !fluidsynth_installed() {
         lines.push(named(
             messages::MSG_WAV_WITHOUT_FLUIDSYNTH,
             &[(
@@ -163,18 +166,14 @@ pub const EXPORT_KINDS: [&str; 6] = [
 ];
 
 /// Whether a kind's earlier export is in a directory, which the command line replaces only when told to.
-pub fn has_earlier_export(
-    document: &crate::document::Document,
-    kind: &str,
-    directory: &Path,
-) -> bool {
+pub fn has_earlier_export(document: &Document, kind: &str, directory: &Path) -> bool {
     !earlier_files(kind, directory, &document.export_name()).is_empty()
 }
 
 /// Export a document's current song into a directory as a kind, replacing an earlier export of its kind, and return where
 /// it went: what the Export dialog writes, and the command line's --to.
 pub fn export_song(
-    document: &crate::document::Document,
+    document: &Document,
     kind: &str,
     directory: &Path,
     template: Option<&[u8]>,

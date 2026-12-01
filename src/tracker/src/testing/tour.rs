@@ -8,9 +8,12 @@
 use llamatron_names::{characters, environment, fill, keys, name_templates, words};
 use llamatron_strings::{cli, named};
 
+use crate::document::Document;
 use crate::keybindings::ListCursor as SearchKeys;
+use crate::playback::realtime::backend::SENDING_ALLOWED;
 use crate::ui::app::Tracker;
 use crate::ui::keys::{pressed_key, KeyItem};
+use crate::ui::page::{body_room, header_lines, page_lines};
 use crate::ui::style::Style;
 use crate::ui::text::Text;
 use crate::widgets::geometry::{Area, Size};
@@ -88,8 +91,7 @@ pub fn tour(
     tracker.app.fluidsynth_installed = true;
     tracker.resize(width, height);
     // A tour never makes a sound or opens a MIDI port, whatever its keys launch.
-    crate::playback::realtime::backend::SENDING_ALLOWED
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
     let mut recorded = Vec::new();
     for stop in stops {
         let mut unported = false;
@@ -268,8 +270,7 @@ pub fn explore(
     let text =
         std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
-    crate::playback::realtime::backend::SENDING_ALLOWED
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
     let walker = Walker {
         text: &text,
         folder,
@@ -397,9 +398,9 @@ fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) 
         return Vec::new();
     };
     let height = screen.len();
-    let first = crate::ui::page::header_lines(top, height);
-    let room = crate::ui::page::body_room(top, &tracker.app, width, height);
-    let page = crate::ui::page::page_lines(top, &tracker.app, width, height);
+    let first = header_lines(top, height);
+    let room = body_room(top, &tracker.app, width, height);
+    let page = page_lines(top, &tracker.app, width, height);
     page.iter().skip(first).take(room).map(Text::text).collect()
 }
 
@@ -430,7 +431,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
     let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
         || -> Result<Reached, String> {
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
-            let document = crate::document::Document::open(copy)?;
+            let document = Document::open(copy)?;
             let mut tracker = Tracker::new(document);
             tracker.app.fluidsynth_installed = true;
             tracker.resize(width, height);

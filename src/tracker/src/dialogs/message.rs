@@ -8,7 +8,7 @@ use llamatron_strings::labels;
 use super::message_lines;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
@@ -54,7 +54,7 @@ impl Keyed for MessageDialog {
 
 impl Dialog for MessageDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let only = 0;
         let ok_button = ButtonRow::named(&[labels::MSG_OK_BUTTON], Some(only));
         DialogFrame::titled(

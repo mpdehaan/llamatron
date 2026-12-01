@@ -16,10 +16,12 @@ use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, named};
 
 use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
+use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::{self, value};
 use crate::music::scales::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::text::cell_width;
+use crate::uses::clip_slots_naming;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
 use crate::widgets::grids::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
@@ -159,8 +161,8 @@ impl<'a> Rows<'a> {
                 lines.push(label);
                 lines
             }
-            RowName::Row(name) if crate::music::keyswitches::slot_of_row(name).is_some() => {
-                let slot = crate::music::keyswitches::slot_of_row(name).unwrap_or(0);
+            RowName::Row(name) if slot_of_row(name).is_some() => {
+                let slot = slot_of_row(name).unwrap_or(0);
                 vec![self.slot_names.get(slot).cloned().unwrap_or_default()]
             }
             RowName::Row(name) if CC_ROWS.contains(name) => vec![self.cc_label(name)],
@@ -172,9 +174,7 @@ impl<'a> Rows<'a> {
         let label = named_in(labels::MSG_ROW_LABELS, name);
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
         let mut plays: Vec<(String, String)> = Vec::new();
-        for (song, _, _, track) in
-            crate::uses::clip_slots_naming(self.setlist, Section::PATTERNS, &self.name)
-        {
+        for (song, _, _, track) in clip_slots_naming(self.setlist, Section::PATTERNS, &self.name) {
             if !plays.contains(&(song.clone(), track.clone())) {
                 plays.push((song, track));
             }
@@ -233,7 +233,7 @@ impl<'a> Rows<'a> {
     }
 
     pub(super) fn cell_text(&self, name: &str, step: usize) -> String {
-        if let Some(slot) = crate::music::keyswitches::slot_of_row(name) {
+        if let Some(slot) = slot_of_row(name) {
             if !self.is_note(step) && !self.on_rests(name) {
                 return String::new();
             }
