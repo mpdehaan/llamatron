@@ -137,6 +137,37 @@ pub struct GeneratorView {
     pub mode: Option<&'static SettingView>,
 }
 
+impl GeneratorView {
+    /// Every setting the view shows, its mode's first, then each column's, a section's settings in its place.
+    pub fn every_setting(&self) -> Vec<&'static SettingView> {
+        let mut every: Vec<&'static SettingView> = self.mode.into_iter().collect();
+        for column in self.columns {
+            for setting in column.settings {
+                every.extend(setting.with_inside());
+            }
+        }
+        every
+    }
+}
+
+impl SettingView {
+    /// The view itself, or a section's settings where it is one.
+    fn with_inside(&'static self) -> Vec<&'static SettingView> {
+        match self {
+            SettingView::Section { settings, .. } => settings.iter().collect(),
+            _ => vec![self],
+        }
+    }
+}
+
+/// The view of a kind of generator, where one describes it.
+pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
+    VIEWS
+        .iter()
+        .find(|(name, _)| *name == kind)
+        .map(|(_, view)| *view)
+}
+
 pub static ARP: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: Some("Notes"),
