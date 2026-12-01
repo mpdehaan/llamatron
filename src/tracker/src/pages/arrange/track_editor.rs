@@ -6,6 +6,7 @@
 //! generators.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Track;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::file_format::{
@@ -362,20 +363,7 @@ fn note_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Fie
     if !drum {
         transpose = transpose_handled(transpose, name);
     }
-    let lowest = track
-        .get_written(TrackSetting::LOWEST_OCTAVE)
-        .and_then(Data::as_i64)
-        .unwrap_or(MIN_OCTAVE);
-    let highest = track
-        .get_written(TrackSetting::HIGHEST_OCTAVE)
-        .and_then(Data::as_i64)
-        .unwrap_or(MAX_OCTAVE);
-    let octave = |id: usize, label: &str, octave: i64, default: i64| {
-        Field::custom(id, label, &shown_octave(setlist, octave).to_string())
-            .with_adjust()
-            .with_enter(legends::What::EDIT)
-            .with_clear(&shown_octave(setlist, default).to_string())
-    };
+    let ends = octave_ends(track);
     let accent = song.accent_of(track, setlist);
     let percent = track
         .get_written(TrackSetting::VELOCITY)
@@ -384,17 +372,12 @@ fn note_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Fie
     vec![
         transpose,
         octave_handled(
-            octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
+            octave_field(setlist, next(), OctaveSide::Lowest, ends),
             name,
             OctaveSide::Lowest,
         ),
         octave_handled(
-            octave(
-                next(),
-                labels::MSG_HIGHEST_OCTAVE_LABEL,
-                highest,
-                MAX_OCTAVE,
-            ),
+            octave_field(setlist, next(), OctaveSide::Highest, ends),
             name,
             OctaveSide::Highest,
         ),
@@ -530,48 +513,6 @@ fn instrument_role(track: &Track) -> &'static str {
     }
 }
 
-/// The prompt for the lowest or highest octave, given both as they stand: its value and its range as the set's octave
-/// labels show them, the range running from the end of the octaves to the other end of the track's.
-fn asked_octave(app: &App, side: OctaveSide, (lowest, highest): (i64, i64)) -> Edit {
-    let setlist = app.document.get_setlist();
-    let shown = |octave| shown_octave(setlist, octave);
-    if side == OctaveSide::Lowest {
-        return Edit::AskNumber {
-            title: labels::MSG_LOWEST_OCTAVE_LABEL.to_string(),
-            value: shown(lowest),
-            lowest: Some(shown(MIN_OCTAVE)),
-            highest: Some(shown(highest)),
-        };
-    }
-    Edit::AskNumber {
-        title: labels::MSG_HIGHEST_OCTAVE_LABEL.to_string(),
-        value: shown(highest),
-        lowest: Some(shown(lowest)),
-        highest: Some(shown(MAX_OCTAVE)),
-    }
-}
-
-/// The track's lowest or highest octave after a step, kept within the octaves and on its side of the other end, and
-/// left out of the file at the end of the octaves it stands at by default.
-fn octave_bound_after(
-    lowest_end: bool,
-    (lowest, highest): (i64, i64),
-    offset: i64,
-) -> (&'static str, Option<Data>) {
-    if lowest_end {
-        let moved = (lowest + offset)
-            .clamp(MIN_OCTAVE, MAX_OCTAVE)
-            .clamp(MIN_OCTAVE, highest);
-        let value = (moved != MIN_OCTAVE).then_some(Data::whole(moved));
-        return (TrackSetting::LOWEST_OCTAVE, value);
-    }
-    let moved = (highest + offset)
-        .clamp(MIN_OCTAVE, MAX_OCTAVE)
-        .clamp(lowest, MAX_OCTAVE);
-    let value = (moved != MAX_OCTAVE).then_some(Data::whole(moved));
-    (TrackSetting::HIGHEST_OCTAVE, value)
-}
-
 /// The track's CC numbers with one lane's number typed or cleared, left out of the file where every lane is blank.
 fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> Option<Data> {
     let mut lanes: Vec<Data> = written
@@ -658,58 +599,93 @@ enum OctaveSide {
     Highest,
 }
 
-/// The track's lowest and highest octaves as they stand, each end its default where none is written.
-fn track_octaves(app: &App, track: &str) -> (i64, i64) {
-    let whole = |setting: &str, default: i64| {
-        track_written(app, track, setting)
-            .and_then(|value| value.as_i64())
-            .unwrap_or(default)
-    };
-    let lowest = whole(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE);
-    let highest = whole(TrackSetting::HIGHEST_OCTAVE, MAX_OCTAVE);
-    (lowest, highest)
+impl OctaveSide {
+    /// The setting the end is written to.
+    fn setting(self) -> &'static str {
+        match self {
+            OctaveSide::Lowest => TrackSetting::LOWEST_OCTAVE,
+            OctaveSide::Highest => TrackSetting::HIGHEST_OCTAVE,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            OctaveSide::Lowest => labels::MSG_LOWEST_OCTAVE_LABEL,
+            OctaveSide::Highest => labels::MSG_HIGHEST_OCTAVE_LABEL,
+        }
+    }
+
+    /// The end of the octaves the end stands at unless set, which is left out of the file.
+    fn default(self) -> i64 {
+        match self {
+            OctaveSide::Lowest => MIN_OCTAVE,
+            OctaveSide::Highest => MAX_OCTAVE,
+        }
+    }
+
+    /// The end as it stands, of the track's two ends.
+    fn of(self, (lowest, highest): (i64, i64)) -> i64 {
+        match self {
+            OctaveSide::Lowest => lowest,
+            OctaveSide::Highest => highest,
+        }
+    }
+
+    /// The octaves the end may take, given both ends: from the end of the octaves it stands at to the other end.
+    fn range(self, (lowest, highest): (i64, i64)) -> (i64, i64) {
+        match self {
+            OctaveSide::Lowest => (MIN_OCTAVE, highest),
+            OctaveSide::Highest => (lowest, MAX_OCTAVE),
+        }
+    }
 }
 
-/// What a key does to an end of the track's octaves: a number typed, as the set's octave labels show it, or a step
-/// moves it within the octaves and on its side of the other end; Bksp gives back its default, the end of the octaves it
-/// stands at.
-fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) {
-    let (lowest, highest) = track_octaves(app, track);
-    let lowest_end = side == OctaveSide::Lowest;
-    let (current, default) = if lowest_end {
-        (lowest, MIN_OCTAVE)
-    } else {
-        (highest, MAX_OCTAVE)
+/// The track's lowest and highest octaves, each the end of the octaves where none is written.
+fn octave_ends(track: &Track) -> (i64, i64) {
+    let written = |end: OctaveSide| {
+        let value = track.get_written(end.setting());
+        value.and_then(Data::as_i64).unwrap_or(end.default())
     };
-    let offset = match edit {
-        Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), current),
-        Edit::Adjust(offset) => *offset,
-        Edit::Clear => default - current,
-        _ => return,
-    };
-    let (setting, value) = octave_bound_after(lowest_end, (lowest, highest), offset);
-    write_track(app, track, setting, value);
+    (written(OctaveSide::Lowest), written(OctaveSide::Highest))
 }
 
-/// An end of the track's octaves typed or stepped.
+/// An end of the track's octaves as a number in the set's octave labels, stepped and typed within its range there, and
+/// Bksp giving back the end of the octaves it stands at.
+fn octave_field(setlist: &Setlist, id: usize, side: OctaveSide, ends: (i64, i64)) -> Field {
+    let shown = |octave| shown_octave(setlist, octave);
+    let (lowest, highest) = side.range(ends);
+    let default = shown(side.default());
+    Field::number(NumberField {
+        id,
+        label: side.label(),
+        number: Some(shown(side.of(ends))),
+        lowest: Some(shown(lowest)),
+        highest: Some(shown(highest)),
+        start: default,
+        shown: None,
+    })
+    .with_enter(legends::What::EDIT)
+    .with_clear(&default.to_string())
+}
+
+/// An end of the track's octaves typed or stepped, as the set's octave labels show it, written unless it is the end of
+/// the octaves it stands at.
 fn change_track_octave(app: &mut App, track: &str, side: OctaveSide, change: &Change) {
-    let edit = match change {
-        Change::Stepped(offset) => Edit::Adjust(*offset),
-        Change::Number(number) => Edit::Number(*number),
-        Change::Typed(_) | Change::Chosen(_) | Change::Picked(_) => return,
+    let Change::Number(shown) = change else {
+        return;
     };
-    edit_track_octave(app, track, side, &edit);
+    let octave = shown - shown_octave(app.document.get_setlist(), 0);
+    let value = (octave != side.default()).then_some(Data::whole(octave));
+    write_track(app, track, side.setting(), value);
 }
 
-/// An end of the track's octaves with its prompt and handlers for each of its events.
+/// An end of the track's octaves with handlers writing it and giving back its default with Bksp.
 fn octave_handled(field: Field, track: &str, side: OctaveSide) -> Field {
     let changed = track.to_string();
     let cleared = track.to_string();
-    let opened = track.to_string();
     field
-        .asks(move |app| asked_octave(app, side, track_octaves(app, &opened)))
         .on_change(move |app, change| change_track_octave(app, &changed, side, change))
-        .on_clear(move |app| edit_track_octave(app, &cleared, side, &Edit::Clear))
+        .on_clear(move |app| write_track(app, &cleared, side.setting(), None))
 }
 
 /// A whole-number field of the track with handlers writing its setting and taking it out with Bksp.
@@ -908,6 +884,36 @@ mod tests {
         assert_eq!(value(&tracker).as_deref(), Some(typed));
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(value(&tracker), Some(before));
+    }
+
+    /// On the track editor, `[` and `]` step an end of the octaves and stop at the end of the octaves and at the other
+    /// end: Highest octave stays at the top, steps down one, and Lowest octave steps up no further than it.
+    #[test]
+    fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
+        let mut tracker = on_the_bass_track();
+        let end = |tracker: &Tracker, side: OctaveSide| {
+            let written = track_written(&tracker.app, file_format::Row::BASS, side.setting());
+            written.and_then(|value| value.as_i64())
+        };
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_KIND_LABEL]));
+        assert!(move_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL));
+        assert!(move_down_to(&mut tracker, labels::MSG_HIGHEST_OCTAVE_LABEL));
+        tracker.press(first_key(&FieldKeys::MORE));
+        assert_eq!(
+            end(&tracker, OctaveSide::Highest),
+            None,
+            "the top is its default"
+        );
+        tracker.press(first_key(&FieldKeys::LESS));
+        let highest = MAX_OCTAVE - 1;
+        assert_eq!(end(&tracker, OctaveSide::Highest), Some(highest));
+        // Lowest octave stands just above Highest octave, in the same column.
+        tracker.press(keys::UP);
+        assert!(Screen::of(&tracker).cursor_on(labels::MSG_LOWEST_OCTAVE_LABEL));
+        for _ in MIN_OCTAVE..=MAX_OCTAVE {
+            tracker.press(first_key(&FieldKeys::MORE));
+        }
+        assert_eq!(end(&tracker, OctaveSide::Lowest), Some(highest));
     }
 
     fn track_names(tracker: &Tracker) -> Vec<String> {

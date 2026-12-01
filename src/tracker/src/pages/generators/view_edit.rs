@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use crate::forms::handlers::with_edit_handlers;
 use crate::forms::nodes::{Edit, Field};
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::octave_edit::{edit_octave, octave_asked, octave_end};
+use crate::pages::generators::octave_edit::{edit_octave, octave_end};
 use crate::pages::generators::plugin_editor::{open_row_editor, view_write};
 use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
@@ -43,19 +43,12 @@ impl ViewEdit {
     }
 }
 
-/// A field with handlers doing what its view says of each of its events; an end of a range of octaves asks for its
-/// value with ENTER.
+/// A field with handlers doing what its view says of each of its events.
 pub(crate) fn with_view_handlers(field: Field, view_edit: ViewEdit) -> Field {
-    let end = octave_end(view_edit.kind, view_edit.view);
-    let home = view_edit.home.clone();
-    let handled = with_edit_handlers(
+    with_edit_handlers(
         field,
         Rc::new(move |app: &mut App, edit: &Edit| view_edit.edit(app, edit)),
-    );
-    let Some(end) = end else {
-        return handled;
-    };
-    handled.asks(move |app| octave_asked(app, &home, &end))
+    )
 }
 
 /// A generator's Enabled toggle switched: a built-in generator writes it only while on, a generator of the set only

@@ -558,6 +558,12 @@ impl Field {
         field
     }
 
+    /// The field stepped with [ and ] and never typed, ENTER doing nothing on it.
+    pub fn steps_only(mut self) -> Field {
+        self.enters = false;
+        self
+    }
+
     /// A row of cells whose cell under the cursor [ and ] step, as a drift's two versions of a value.
     pub fn stepped(mut self) -> Field {
         self.stepped_cells = true;

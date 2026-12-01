@@ -1616,15 +1616,13 @@ mod tests {
         assert_eq!(first(&tracker), Some(Data::whole(1)));
     }
 
-    /// On the clip page's Chords tab, ENTER on Lowest octave asks for the octave of the clip's own chord generator, and
-    /// the octave typed is the field's value.
-    #[test]
-    fn enter_on_a_built_in_octave_asks_for_it() {
+    /// The tracker on the clip page with the cursor on Lowest octave of the clip's own chord generator, on the Chords
+    /// tab.
+    fn on_the_clips_lowest_octave() -> Tracker {
         let mut tracker = clip_of_two_patterns();
         let page = ClipPage::new(0, words::LEAD.to_string());
         tracker.app.show_page(Box::new(FieldPage::new(page)));
         tracker.settle();
-        let label = labels::MSG_LOWEST_OCTAVE_LABEL;
         assert!(move_cursor_to(
             &mut tracker,
             &[labels::MSG_FOLLOW_ACTION_LABEL]
@@ -1636,7 +1634,36 @@ mod tests {
             llamatron_names::keys::RIGHT,
             chords_tab
         ));
-        assert!(move_down_to(&mut tracker, label));
+        assert!(move_down_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL));
+        tracker
+    }
+
+    /// On the clip page's Chords tab, `]` steps Lowest octave of the clip's own chord generator up no further than its
+    /// Highest octave.
+    #[test]
+    fn a_built_in_lowest_octave_steps_up_to_its_highest() {
+        use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+        let mut tracker = on_the_clips_lowest_octave();
+        let (lowest, highest) = (
+            labels::MSG_LOWEST_OCTAVE_LABEL,
+            labels::MSG_HIGHEST_OCTAVE_LABEL,
+        );
+        for _ in MIN_OCTAVE..=MAX_OCTAVE {
+            tracker.press(first_key(&FieldKeys::MORE));
+        }
+        let stepped = Screen::of(&tracker).value_at_cursor(lowest);
+        assert!(move_down_to(&mut tracker, highest));
+        let top = Screen::of(&tracker).value_at_cursor(highest);
+        assert!(stepped.is_some());
+        assert_eq!(stepped, top);
+    }
+
+    /// On the clip page's Chords tab, ENTER on Lowest octave asks for the octave of the clip's own chord generator, and
+    /// the octave typed is the field's value.
+    #[test]
+    fn enter_on_a_built_in_octave_asks_for_it() {
+        let mut tracker = on_the_clips_lowest_octave();
+        let label = labels::MSG_LOWEST_OCTAVE_LABEL;
         let value = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
         let before = value(&tracker).expect("the cursor is on Lowest octave");
         tracker.press(first_key(&FieldKeys::ENTER));
