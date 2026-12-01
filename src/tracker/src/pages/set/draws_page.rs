@@ -16,9 +16,8 @@ use llamatron_strings::{labels, legends, messages, named};
 use crate::forms::handlers::Change;
 use crate::forms::nodes::{ChoiceField, Drawn, Field, NumberField};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::pages::field_page::{Form, Node};
+use crate::pages::field_page::{Form, Node, OwnOffer};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 
@@ -407,13 +406,22 @@ impl Form for DrawsPage {
         field.id % IDS_PER_DRAW >= FIRST_SLOT
     }
 
-    fn page_keys(&self, _app: &App, row: Option<&Field>) -> Vec<KeyItem> {
-        if row.is_some_and(|row| matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty())
-        {
-            return vec![KeyItem::of(&Keys::CLASS, &Keys::TYPE_SLOT)];
-        }
-        Vec::new()
+    fn offers(&self) -> &'static [OwnOffer<Self>] {
+        OWN_KEYS
     }
+}
+
+/// The Draws page's own key: on a strip with slots, a digit types into the slot under the cursor, which the slot's field
+/// answers itself as it answers ENTER; the key is listed so that the legend says so.
+static OWN_KEYS: &[OwnOffer<DrawsPage>] = &[OwnOffer {
+    binding: &Keys::TYPE_SLOT,
+    on: |_, _, row| row.is_some_and(is_a_strip_of_slots),
+    act: |_, _, _| {},
+}];
+
+/// Whether a row is a strip with slots to type into.
+fn is_a_strip_of_slots(row: &Field) -> bool {
+    matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty()
 }
 
 #[cfg(test)]
