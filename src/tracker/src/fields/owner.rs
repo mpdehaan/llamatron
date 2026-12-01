@@ -1,23 +1,38 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An owner of settings in the current song: a track by its name, a scene by its place, or a clip by its scene's place
-//! and its track, each a type of its own. Each reads and writes its settings the one way, whichever page asks, knows
-//! the schema's description of each, and says how each is presented. A holder is any one of them, for what holds
-//! generators whichever it is.
+//! An owner of settings: the set, the current song, a track of it by its name, a scene by its place, or a clip by its scene's
+//! place and its track, each a type of its own. Each reads and writes its settings the one way, whichever page asks,
+//! knows the schema's description of each, and says how each is presented. A holder is a track, a scene or a clip, for
+//! what holds generators whichever it is.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, SCENE, SONG, TRACK,
+    Described, Setting, CLIP_SLOT, SCENE, SETLIST, SONG, TRACK,
 };
 
+use crate::document::Document;
 use crate::fields::presentation::Presentation;
 use crate::fields::presented;
 use crate::ui::app::App;
 
-/// What owns settings a page shows: it reads and writes them in the current song, and says what the schema and its
+/// The set as an edit changes it, with the name of its current song.
+pub struct Edited<'a> {
+    pub setlist: &'a mut Setlist,
+    pub song: &'a str,
+}
+
+impl Edited<'_> {
+    /// The current song, to change.
+    pub fn song(&mut self) -> Option<&mut Song> {
+        self.setlist.get_song_mut(self.song)
+    }
+}
+
+/// What owns settings a page shows: it reads and writes them in the set, and says what the schema and its
 /// presentation say of each.
 pub trait Owner: Clone + 'static {
     /// The schema's table of the owner's settings.
@@ -26,14 +41,14 @@ pub trait Owner: Clone + 'static {
     /// How the owner's settings are presented, each one whose presentation is more than its schema says.
     fn presented(&self) -> &'static [Presentation<Self>];
 
-    /// A setting as the owner writes it in a song, where it holds one.
-    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data>;
+    /// A setting as the owner writes it, where it holds one.
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
 
-    /// Write a setting of the owner in a song, or take it out of the file with None.
-    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>);
+    /// Write a setting of the owner in the set being edited, or take it out of the file with None.
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>);
 
-    /// Whether the owner is still in a song, which an undo or a delete can take away.
-    fn exists(&self, song: &Song) -> bool;
+    /// Whether the owner is still in the set, which an undo or a delete can take away.
+    fn exists(&self, document: &Document) -> bool;
 
     /// The schema's description of one of the owner's settings: its kind, its range, its choices and its default.
     fn described(&self, setting: &str) -> Option<&'static Described> {
@@ -48,16 +63,22 @@ pub trait Owner: Clone + 'static {
         found.unwrap_or(Presentation::of(setting, setting))
     }
 
-    /// Write a setting of the owner in the current song, or take it out of the file with None, as one edit of the set.
+    /// Write a setting of the owner, or take it out of the file with None, as one edit of the set.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let song_name = app.document.get_current_song_name().to_string();
+        let song = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
-            if let Some(song) = setlist.get_song_mut(&song_name) {
-                self.write_in(song, setting, value);
-            }
+            let mut edited = Edited {
+                setlist,
+                song: &song,
+            };
+            self.write_in(&mut edited, setting, value);
         });
     }
 }
+
+/// The set itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TheSet;
 
 /// The current song itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +140,28 @@ impl ClipRef {
     }
 }
 
+impl Owner for TheSet {
+    fn schema(&self) -> &'static [Setting] {
+        SETLIST
+    }
+
+    fn presented(&self) -> &'static [Presentation<TheSet>] {
+        presented::set::SETTINGS
+    }
+
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        document.get_setlist().get_written(setting)
+    }
+
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        edited.setlist.set_written(setting, value);
+    }
+
+    fn exists(&self, _document: &Document) -> bool {
+        true
+    }
+}
+
 impl Owner for CurrentSong {
     fn schema(&self) -> &'static [Setting] {
         SONG
@@ -128,15 +171,17 @@ impl Owner for CurrentSong {
         presented::song::SETTINGS
     }
 
-    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
-        song.get_written(setting)
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        document.song().get_written(setting)
     }
 
-    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
-        song.set_written(setting, value);
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        if let Some(song) = edited.song() {
+            song.set_written(setting, value);
+        }
     }
 
-    fn exists(&self, _song: &Song) -> bool {
+    fn exists(&self, _document: &Document) -> bool {
         true
     }
 }
@@ -150,16 +195,18 @@ impl Owner for TrackRef {
         presented::track::SETTINGS
     }
 
-    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
-        song.get_track(&self.name)?.get_written(setting)
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        self.track_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
-        song.set_track_written(&self.name, setting, value);
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        if let Some(song) = edited.song() {
+            song.set_track_written(&self.name, setting, value);
+        }
     }
 
-    fn exists(&self, song: &Song) -> bool {
-        song.get_track(&self.name).is_some()
+    fn exists(&self, document: &Document) -> bool {
+        self.track_in(document.song()).is_some()
     }
 }
 
@@ -172,16 +219,18 @@ impl Owner for SceneRef {
         presented::scene::SETTINGS
     }
 
-    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
-        self.scene_in(song)?.get_written(setting)
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        self.scene_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
-        song.set_scene_written(self.index, setting, value);
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        if let Some(song) = edited.song() {
+            song.set_scene_written(self.index, setting, value);
+        }
     }
 
-    fn exists(&self, song: &Song) -> bool {
-        self.scene_in(song).is_some()
+    fn exists(&self, document: &Document) -> bool {
+        self.scene_in(document.song()).is_some()
     }
 }
 
@@ -194,16 +243,18 @@ impl Owner for ClipRef {
         presented::clip::SETTINGS
     }
 
-    fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
-        self.clip_in(song)?.get_written(setting)
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        self.clip_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, song: &mut Song, setting: &str, value: Option<Data>) {
-        song.set_clip_written(self.scene, &self.track, setting, value);
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        if let Some(song) = edited.song() {
+            song.set_clip_written(self.scene, &self.track, setting, value);
+        }
     }
 
-    fn exists(&self, song: &Song) -> bool {
-        self.clip_in(song).is_some()
+    fn exists(&self, document: &Document) -> bool {
+        self.clip_in(document.song()).is_some()
     }
 }
 
@@ -219,9 +270,9 @@ impl Holder {
     /// A setting as the holder writes it in a song, where it holds one.
     pub fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
         match self {
-            Holder::Track(track) => track.written(song, setting),
-            Holder::Scene(scene) => scene.written(song, setting),
-            Holder::Clip(clip) => clip.written(song, setting),
+            Holder::Track(track) => track.track_in(song)?.get_written(setting),
+            Holder::Scene(scene) => scene.scene_in(song)?.get_written(setting),
+            Holder::Clip(clip) => clip.clip_in(song)?.get_written(setting),
         }
     }
 
@@ -237,9 +288,9 @@ impl Holder {
     /// Whether the holder is still in a song, which an undo or a delete can take away.
     pub fn exists(&self, song: &Song) -> bool {
         match self {
-            Holder::Track(track) => track.exists(song),
-            Holder::Scene(scene) => scene.exists(song),
-            Holder::Clip(clip) => clip.exists(song),
+            Holder::Track(track) => track.track_in(song).is_some(),
+            Holder::Scene(scene) => scene.scene_in(song).is_some(),
+            Holder::Clip(clip) => clip.clip_in(song).is_some(),
         }
     }
 

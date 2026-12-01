@@ -86,6 +86,8 @@ pub struct Presentation<O> {
     pub storing: Option<fn(&mut App, &O, Option<Data>)>,
     /// The most characters it takes, where it is typed.
     pub longest: usize,
+    /// The value it has where the file names none, which is written all the same once chosen.
+    pub assumed: Option<Plain>,
     /// What the first of its choices is called, which leaves it out of the file, where it has such a choice.
     pub none_shown: Option<&'static str>,
     /// The names a new name cannot be, where it is its owner's name.
@@ -122,6 +124,7 @@ impl<O: Owner> Presentation<O> {
             ends: AtTheEnds::Stop,
             storing: None,
             longest: MAX_NAME_LENGTH as usize,
+            assumed: None,
             none_shown: None,
             taken: None,
             typed_over: None,

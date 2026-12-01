@@ -167,7 +167,7 @@ fn groove_shown(song: &Song, track: &Track) -> String {
 
 /// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
 fn track_groove_asked(app: &App, track: &TrackRef) -> Question {
-    let written = track.written(app.document.song(), TrackSetting::GROOVE);
+    let written = track.written(&app.document, TrackSetting::GROOVE);
     let current = written.filter(|value| !value.is_null());
     groove_asked(
         app,
@@ -396,7 +396,7 @@ fn percent_shown(percent: i64) -> String {
 
 /// The track's Velocity, a percent its notes' velocities are scaled by.
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
-    let written = track.written(app.document.song(), TrackSetting::VELOCITY);
+    let written = track.written(&app.document, TrackSetting::VELOCITY);
     let percent = written.and_then(Data::as_i64).unwrap_or(UNCHANGED_PERCENT);
     let made = NumberField {
         label: labels::MSG_VELOCITY_PERCENT_LABEL,

@@ -54,13 +54,23 @@ impl<O: Owner> Stored<O> {
         (Some(&value) != self.left_out.as_ref()).then_some(value)
     }
 
+    /// A text typed as the file keeps it: trimmed, and None for an empty one.
+    fn typed(&self, text: &str) -> Option<Data> {
+        let text = text.trim();
+        if text.is_empty() {
+            return None;
+        }
+        self.kept(Data::text(text))
+    }
+
     /// Store what a key made of the setting: a number, a choice, or the picker's first row, which gives it back.
     fn change(&self, app: &mut App, change: &Change) {
         match change {
             Change::Number(number) => self.write(app, self.kept(Data::whole(*number))),
             Change::Chosen(chosen) if chosen == FROM_ABOVE => self.write(app, None),
             Change::Chosen(chosen) => self.write(app, self.kept(Data::text(chosen))),
-            Change::Stepped(_) | Change::Typed(_) | Change::Picked(_) => {}
+            Change::Typed(text) => self.write(app, self.typed(text)),
+            Change::Stepped(_) | Change::Picked(_) => {}
         }
     }
 
@@ -124,12 +134,12 @@ impl<'a, O: Owner> Bound<'a, O> {
             presentation,
             left_out: default.map(|plain| plain_data(&plain)),
         };
-        let song = at.app.document.song();
+        let document = &at.app.document;
         Bound {
             at,
             stored,
             described,
-            written: at.owner.written(song, field.setting).cloned(),
+            written: at.owner.written(document, field.setting).cloned(),
         }
     }
 
@@ -226,7 +236,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         };
         let current = own
             .or_else(|| self.inherited_value())
-            .unwrap_or_else(|| self.default_text());
+            .unwrap_or_else(|| self.unwritten_text());
         let mut names = Vec::new();
         for choice in &choices {
             names.push(presentation.names.shown(choice));
@@ -253,8 +263,26 @@ impl<'a, O: Owner> Bound<'a, O> {
         let presentation = self.presentation();
         match presentation.none_shown {
             Some(none) => none.to_string(),
-            None => presentation.names.shown(&self.default_text()),
+            None => presentation.names.shown(&self.unwritten_text()),
         }
+    }
+
+    /// The value the setting has where its owner has written none: the one its presentation says it is assumed to
+    /// have, or the one the file leaves out.
+    fn unwritten_text(&self) -> String {
+        let assumed = self.presentation().assumed.map(|plain| plain_data(&plain));
+        match assumed.as_ref().and_then(Data::as_str) {
+            Some(assumed) => assumed.to_string(),
+            None => self.default_text(),
+        }
+    }
+
+    /// A line of text, typed with ENTER and blanked with Bksp.
+    fn text_field(&self) -> field::Field {
+        let current = self.written_text().unwrap_or_default();
+        let mut field = field::Field::text(self.presentation().label, &current, "");
+        field.handlers.change = Some(self.stored.on_change());
+        field
     }
 
     /// The value the file leaves out, as text.
@@ -368,6 +396,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         }
         match self.described {
             Some(Described::Flag { .. }) => self.toggle_field(),
+            Some(Described::Text { .. }) => self.text_field(),
             Some(Described::WholeNumber {
                 lowest, highest, ..
             }) => self.number_field(*lowest, *highest),
