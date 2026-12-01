@@ -39,6 +39,7 @@ use crate::drift::{DriftPlay, StepEffects};
 use crate::error::{refused, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
+use crate::memory::PatternMemory;
 use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::pattern_player::chords::ScalePlace;
 use crate::pattern_player::step_values::{every_step_values, StepValues};
@@ -150,6 +151,8 @@ pub struct PatternPlayer<'a> {
     effects: RefCell<StepEffects>,
     // Which of the song's draws a statement reading them draws from.
     redrawing: [bool; DRAW_COUNT],
+    // What the render keeps of its patterns.
+    kept: Rc<PatternMemory>,
 }
 
 /// The drifts a clip hears: the song's play of them, the ones its chains name, where each one's clock starts, and where the
@@ -169,6 +172,8 @@ pub struct Played<'a, 's> {
     pub track: &'s Track,
     pub scene_number: i64,
     pub scale_name: Option<String>,
+    /// What the render keeps of its patterns, which every clip's player shares.
+    pub(crate) kept: Rc<PatternMemory>,
 }
 
 /// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
@@ -256,6 +261,7 @@ impl<'a> PatternPlayer<'a> {
             track,
             scene_number,
             scale_name,
+            kept,
         } = played;
         PatternPlayer {
             clip_scale: None,
@@ -263,6 +269,7 @@ impl<'a> PatternPlayer<'a> {
             hearing: None,
             effects: RefCell::new(StepEffects::default()),
             redrawing: [false; DRAW_COUNT],
+            kept,
             setlist,
             scene_number,
             scale_name,
@@ -316,6 +323,16 @@ impl<'a> PatternPlayer<'a> {
                 &[(fill::NAME, &name)],
             )
         })
+    }
+
+    /// A pattern's step values: worked out the first time a pass plays the pattern in the render, and shared after.
+    fn step_values(&self, name: &str, pattern: &Pattern) -> Rendered<Rc<Vec<StepValues>>> {
+        if let Some(kept) = self.kept.step_values(name) {
+            return Ok(kept);
+        }
+        let values = Rc::new(every_step_values(pattern)?);
+        self.kept.keep_step_values(name, Rc::clone(&values));
+        Ok(values)
     }
 
     /// How long one pass through a pattern lasts.
@@ -372,7 +389,7 @@ impl<'a> PatternPlayer<'a> {
             errors::ERR_WHERE_PATTERN,
             &[(fill::NAME, pattern_name.into())],
         );
-        let values = every_step_values(pattern)?;
+        let values = self.step_values(pattern_name, pattern)?;
         let drum = pattern.is_drum();
         let own_direction = pattern
             .get_direction()
