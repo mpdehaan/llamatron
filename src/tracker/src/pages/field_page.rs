@@ -16,7 +16,7 @@ use crate::dialogs::{GridChoiceDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::handlers::Unhandled;
 use crate::forms::nodes::{find_field, Edit, Field, Kind};
-use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
+use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
@@ -97,7 +97,7 @@ fn map_tab_box(mut tab_box: TabBox, change: &dyn Fn(Field) -> Field) -> TabBox {
 }
 
 /// What a page of settings says of itself, besides what names and places it: its form, and what its edits do.
-pub trait Form: Identity {
+pub trait Form: Identity + 'static {
     /// The kind of thing the page edits, where one page edits several kinds, as the plugin editor does each kind of
     /// generator, so that a walk of the program tells their fields apart; nothing where the page edits one kind.
     fn edited_kind(&self) -> String {
@@ -123,14 +123,14 @@ pub trait Form: Identity {
         None
     }
 
-    /// The page's own keys besides its fields', where the cursor is on a row.
-    fn page_keys(&self, _app: &App, _row: Option<&Field>) -> Vec<KeyItem> {
-        Vec::new()
+    /// The page's own keys besides its fields', each with the rows it is offered on and what it does there; a key that
+    /// asks something leaves the edit that asks it in the app's asking, which the field under the cursor then asks.
+    fn offers(&self) -> &'static [OwnOffer<Self>]
+    where
+        Self: Sized,
+    {
+        &[]
     }
-
-    /// Act on one of the page's own keys, the cursor on a row; a key that asks something leaves the edit that asks it in
-    /// the app's asking, which the field under the cursor then asks.
-    fn press_own(&mut self, _app: &mut App, _pressed: &OwnKey<'_>) {}
 
     /// Whether Space types into a field as ENTER does, on a field whose ENTER types and where Space has nothing else to do.
     fn types_with_space(&self, _field: &Field) -> bool {
@@ -153,12 +153,7 @@ pub trait Form: Identity {
     }
 
     /// The page's keys that step the cell under the cursor in a row of cells that step, less then more, where it has such rows.
-    fn slot_keys(
-        &self,
-    ) -> Option<(
-        &'static crate::keybindings::Binding,
-        &'static crate::keybindings::Binding,
-    )> {
+    fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         None
     }
 
@@ -236,6 +231,18 @@ enum Asking {
     Choice(Vec<String>),
     Number(Option<i64>, Option<i64>),
     Text,
+}
+
+/// One of a settings page's own keys: its binding, the rows it is offered on, and what it does there.
+pub struct OwnOffer<F: 'static> {
+    pub binding: &'static Binding,
+    pub on: fn(&F, &App, Option<&Field>) -> bool,
+    pub act: fn(&mut F, &mut App, &OwnKey<'_>),
+}
+
+/// A key offered wherever the cursor is.
+pub fn on_any_row<F>(_form: &F, _app: &App, _row: Option<&Field>) -> bool {
+    true
 }
 
 /// One of a page's own keys as pressed: its binding, the key's own name, and the row the cursor is on, where it is
@@ -335,7 +342,11 @@ impl<F: Form> FieldPage<F> {
     /// Press one of the page's own keys on the row under the cursor, ask what the key asks, and put the cursor where the
     /// page wants it.
     fn press_page_key(&mut self, app: &mut App, pressed: OwnKey<'_>) {
-        self.form.press_own(app, &pressed);
+        let offers = self.form.offers();
+        let offer = offers.iter().find(|offer| pressed.item.is(offer.binding));
+        if let Some(offer) = offer.filter(|offer| (offer.on)(&self.form, app, pressed.row)) {
+            (offer.act)(&mut self.form, app, &pressed);
+        }
         self.ask_for_row(app, pressed.row);
         if let Some(wanted) = self.form.cursor_wanted() {
             let now = self.shown(app);
@@ -603,8 +614,19 @@ impl<F: Form> FieldPage<F> {
         matches!(self.box_cursor(shown), Some(BoxCursor::Field(_)))
     }
 
-    fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
+    fn bind(&self, binding: &'static Binding) -> KeyItem {
         KeyItem::of(self.form.class(), binding)
+    }
+
+    /// The page's own keys offered on the row under the cursor.
+    fn own_keys(&self, app: &App, row: Option<&Field>) -> Vec<KeyItem> {
+        let mut keys = Vec::new();
+        for offer in self.form.offers() {
+            if (offer.on)(&self.form, app, row) {
+                keys.push(self.bind(offer.binding));
+            }
+        }
+        keys
     }
 
     fn box_keys(&self, app: &App, shown: &Shown, row: Option<&Field>) -> Vec<KeyItem> {
@@ -1086,7 +1108,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         let row = shown.fields.get(place);
         // In Move mode only the keys that carry and drop the row work.
         if self.form.carrying() {
-            return self.form.page_keys(app, row);
+            return self.own_keys(app, row);
         }
         let mut result = vec![self.bind(&Keys::SELECT)];
         if let Some(row) = row {
@@ -1149,7 +1171,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         if shown.every_field().any(Field::is_heading) && !self.in_box(&shown) && !on_tabs {
             result.push(self.bind(&Keys::SECTION));
         }
-        result.extend(self.form.page_keys(app, row));
+        result.extend(self.own_keys(app, row));
         let mut keys = vec![self.bind(&Keys::BACK)];
         keys.extend(result);
         keys
