@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `pattern_editor`.
 
+use llamatron_model::objects::setlist::Setlist;
+
 use super::*;
 use crate::pages::pattern::open_clip_pattern;
 use crate::testing::screen_reader::Screen;
