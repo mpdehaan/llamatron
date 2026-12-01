@@ -260,7 +260,7 @@ fn change_root(app: &mut App, scale: &str, change: &Change) {
             stepped_root(&current, *offset)
         }
         Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     app.document.change_set(|setlist| {
         if let Some(found) = setlist.get_named_scale_mut(scale) {
@@ -285,7 +285,7 @@ fn change_kind(app: &mut App, scale: &str, change: &Change) {
             crate::forms::nodes::stepped(&ScaleType::file_names(), &current, *offset)
         }
         Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     app.document.change_set(|setlist| {
         if let Some(found) = setlist.get_named_scale_mut(scale) {

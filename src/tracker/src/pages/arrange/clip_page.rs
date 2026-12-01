@@ -1122,7 +1122,7 @@ impl Clip {
                 stepped_direction(current.as_deref(), *offset).map(Data::Text)
             }
             Change::Chosen(chosen) => arrange_tabs::chosen_name(chosen),
-            Change::Number(_) | Change::Typed(_) => return,
+            Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
         };
         self.write(app, ClipSlotSetting::DIRECTION, value);
     }

@@ -30,7 +30,7 @@ pub use export::{ExportDialog, EXPORT_CHOICES};
 pub use grid_choice::{grouped_grid, GridChoiceDialog};
 pub use help::HelpDialog;
 pub use message::MessageDialog;
-pub use pick_many::{PickManyDialog, PickedThen};
+pub use pick_many::PickManyDialog;
 pub use prompt::PromptDialog;
 pub(crate) use prompt::{typed_integer, typed_length};
 pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
@@ -43,11 +43,12 @@ use crate::widgets::controls::button::ButtonRow;
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
 
-/// What a dialog answers: the place of the choice picked, or the text typed.
+/// What a dialog answers: the place of the choice picked, the text typed, or the values picked together.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Answer {
     Chosen(usize),
     Typed(String),
+    Picked(Vec<String>),
 }
 
 /// What a dialog does with its answer: run something it was given, or hand the answer back to the page that opened it.

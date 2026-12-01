@@ -12,7 +12,7 @@ use std::rc::Rc;
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::ui::app::App;
 
-/// The value a control's change gives: stepped by `[` or `]`, typed, or chosen.
+/// The value a control's change gives: stepped by `[` or `]`, typed, chosen, or several picked together.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Change {
     /// A step along the control's values, back for a negative count.
@@ -20,6 +20,8 @@ pub(crate) enum Change {
     Number(i64),
     Typed(String),
     Chosen(String),
+    /// The values picked in a pick-many picker, in its options' order.
+    Picked(Vec<String>),
 }
 
 /// What an event that gives no value does.
@@ -59,6 +61,7 @@ impl Change {
             Change::Number(number) => Edit::Number(*number),
             Change::Typed(text) => Edit::Text(text.clone()),
             Change::Chosen(chosen) => Edit::Choice(chosen.clone()),
+            Change::Picked(picked) => Edit::Picked(picked.clone()),
         }
     }
 }
@@ -116,6 +119,7 @@ impl Handlers {
             Edit::Number(number) => self.changed(Change::Number(*number)),
             Edit::Text(text) => self.changed(Change::Typed(text.clone())),
             Edit::Choice(chosen) => self.changed(Change::Chosen(chosen.clone())),
+            Edit::Picked(picked) => self.changed(Change::Picked(picked.clone())),
             _ => None,
         }
     }
