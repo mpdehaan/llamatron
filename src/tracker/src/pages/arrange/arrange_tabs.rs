@@ -17,8 +17,8 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::forms::nodes::{Edit, Field, NumberField};
+use crate::pages::arrange::holder::Holder;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::generator_list_page::Holder;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::octave_edit::{edit_octave, octave_end};
 use crate::pages::generators::plugin_editor::{open_row_editor, view_write, Made};

@@ -86,7 +86,8 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::pages::generators::generator_list_page::{ask_to_add, Holder};
+        use crate::pages::arrange::holder::Holder;
+        use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };

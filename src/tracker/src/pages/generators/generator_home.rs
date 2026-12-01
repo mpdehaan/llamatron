@@ -6,13 +6,13 @@
 //! in their crumbs and title, through it.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section, TrackSetting};
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
-use crate::pages::generators::generator_list_page::Holder;
+use crate::pages::arrange::holder::Holder;
 use crate::settings::named_in;
 use crate::ui::app::App;
 
@@ -141,50 +141,20 @@ impl GeneratorHome {
 
 /// A track's or a clip's built-in generators as written; a scene holds none.
 fn built_ins_of(app: &App, holder: &Holder) -> Option<Data> {
-    let song = app.document.song();
-    match holder {
-        Holder::Track(name) => song
-            .get_track(name)?
-            .get_written(TrackSetting::BUILT_IN)
-            .cloned(),
-        Holder::Clip(index, track) => song
-            .scenes()
-            .get(*index)?
-            .get_clip_slot(track)?
-            .get_written(ClipSlotSetting::BUILT_IN)
-            .cloned(),
-        Holder::Scene(_) => None,
-    }
+    let setting = holder.built_in_setting()?;
+    holder.written(app.document.song(), setting).cloned()
 }
 
 /// Write a track's or a clip's built-in generators, or take them out of the file with None, as one edit of the set.
 fn store_built_ins(app: &mut App, holder: &Holder, value: Option<Data>) {
-    let song_name = app.document.get_current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        let Some(song) = setlist.get_song_mut(&song_name) else {
-            return;
-        };
-        match holder {
-            Holder::Track(name) => song.set_track_written(name, TrackSetting::BUILT_IN, value),
-            Holder::Clip(index, track) => {
-                song.set_clip_written(*index, track, ClipSlotSetting::BUILT_IN, value);
-            }
-            Holder::Scene(_) => {}
-        }
-    });
+    if let Some(setting) = holder.built_in_setting() {
+        holder.write(app, setting, value);
+    }
 }
 
 /// Whether a track, or a clip, is still in the current song.
 fn holder_exists(app: &App, holder: &Holder) -> bool {
-    let song = app.document.song();
-    match holder {
-        Holder::Track(name) => song.get_track(name).is_some(),
-        Holder::Clip(index, track) => song
-            .scenes()
-            .get(*index)
-            .is_some_and(|scene| scene.get_clip_slot(track).is_some()),
-        Holder::Scene(index) => song.scenes().get(*index).is_some(),
-    }
+    holder.exists(app.document.song())
 }
 
 /// What holds a built-in generator as a title names it: the word for its kind, and its name in parentheses.

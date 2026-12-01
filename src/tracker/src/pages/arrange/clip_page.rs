@@ -33,9 +33,9 @@ use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::arrange::arrange_tabs::{
     self, built_in_kinds, built_in_on, tab_label_of, BUILT_IN_IDS,
 };
+use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::generators::generator_list_page::Holder;
 use crate::pages::list_page::ListPage;
 use crate::pages::listening::is_listening;
 use crate::pages::listening::listen;

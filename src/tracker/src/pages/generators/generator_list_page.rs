@@ -7,15 +7,14 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, SceneSetting, Section, TrackSetting,
-};
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
+use crate::pages::arrange::holder::Holder;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{Listing, Row};
 use crate::ui::app::App;
@@ -32,14 +31,6 @@ const COLUMNS: [ListColumn; 1] = [ListColumn {
     align: Align::Left,
 }];
 
-/// What holds a list of generators: a track by its name, a scene by its place, or a clip by its scene's place and track.
-#[derive(Clone)]
-pub enum Holder {
-    Track(String),
-    Scene(usize),
-    Clip(usize, String),
-}
-
 pub struct GeneratorListPage {
     pub holder: Holder,
     /// The crumbs of the page that opened this one, which come first.
@@ -49,44 +40,15 @@ pub struct GeneratorListPage {
 impl GeneratorListPage {
     fn names(&self, app: &App) -> Vec<String> {
         let song = app.document.song();
-        let chains = match &self.holder {
-            Holder::Track(name) => song
-                .get_track(name)
-                .and_then(|track| track.get_written(TrackSetting::CHAINS)),
-            Holder::Scene(index) => song
-                .scenes()
-                .get(*index)
-                .and_then(|scene| scene.get_written(SceneSetting::CHAINS)),
-            Holder::Clip(index, track) => song
-                .scenes()
-                .get(*index)
-                .and_then(|scene| scene.get_clip_slot(track))
-                .and_then(|clip| clip.get_written(ClipSlotSetting::CHAINS)),
-        };
+        let chains = self.holder.written(song, self.holder.chains_setting());
         chain_names(chains)
     }
 
     /// Keep a new list on what holds it, as one edit of the set; an empty list leaves the setting out of the file.
     fn store(&self, app: &mut App, names: Vec<String>) {
-        let setting = match self.holder {
-            Holder::Track(_) => TrackSetting::CHAINS,
-            Holder::Scene(_) => SceneSetting::CHAINS,
-            Holder::Clip(..) => ClipSlotSetting::CHAINS,
-        };
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
-        let song_name = app.document.get_current_song_name().to_string();
-        let holder = &self.holder;
-        app.document.change_set(|setlist| {
-            let Some(song) = setlist.get_song_mut(&song_name) else {
-                return;
-            };
-            match holder {
-                Holder::Track(name) => song.set_track_written(name, setting, value),
-                Holder::Scene(index) => song.set_scene_written(*index, setting, value),
-                Holder::Clip(index, track) => song.set_clip_written(*index, track, setting, value),
-            }
-        });
+        self.holder.write(app, self.holder.chains_setting(), value);
     }
 
     /// Ask which of the set's generators to add at the end of the list, and put the cursor on it.
