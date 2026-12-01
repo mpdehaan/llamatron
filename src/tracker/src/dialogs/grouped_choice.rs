@@ -4,8 +4,7 @@
 //! The Grouped Choice dialog: a picker whose choices lie under headings that
 //! open and close, and that still searches every choice as you type.
 
-use llamatron_names::characters;
-use llamatron_names::fill;
+use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
@@ -16,8 +15,7 @@ use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::panels::tree_view::OpenHeadings;
 

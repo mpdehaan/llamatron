@@ -6,11 +6,9 @@
 
 use std::rc::Rc;
 
-use llamatron_engine::units::AUGMENTED_FIFTH;
-use llamatron_engine::units::DIMINISHED_FIFTH;
-use llamatron_engine::units::MAJOR_THIRD;
-use llamatron_engine::units::MINOR_THIRD;
-use llamatron_engine::units::PERFECT_FIFTH;
+use llamatron_engine::units::{
+    AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
+};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
@@ -18,8 +16,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::settings::{Described, Plain};
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::units::UNCHANGED_PERCENT;
+use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, UNCHANGED_PERCENT};
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 

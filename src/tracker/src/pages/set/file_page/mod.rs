@@ -14,9 +14,7 @@ use llamatron_model::schema::tables::file_format::{
     VISUALIZER_NAMES,
 };
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::characters;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{characters, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::fields::field::{ChoiceField, Field, NumberField};

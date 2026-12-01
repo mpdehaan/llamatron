@@ -89,9 +89,7 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
-use llamatron_names::characters;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{characters, spec, words};
 
 use crate::dsp::QUARTERS_A_WHOLE_NOTE;
 

@@ -5,8 +5,7 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
-use llamatron_backend::dsp::PERCENT;
+use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::parts::synth::{self, matrix, modulators};
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
@@ -14,8 +13,7 @@ use llamatron_model::schema::tables::file_format::MatrixSetting;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::spec;
 
-use crate::playback::instrument_sound::Sound;
-use crate::playback::instrument_sound::ENVELOPE_PARTS;
+use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {

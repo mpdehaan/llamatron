@@ -326,7 +326,5 @@ pub const MSG_PASTE_CLIP_AMONG_ITS_KIND: &str = "a clip pastes only onto a track
 /// What a list page's M picked up, carried by the arrows.
 pub const MSG_MOVING: &str = "moving {what}: the arrows carry it, ENTER drops it";
 /// ESC letting go of what T cut, nothing moved.
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_names::file_format;
+use llamatron_names::{spec, words, file_format};
 pub const MSG_CUT_LET_GO: &str = "let go of what was cut";

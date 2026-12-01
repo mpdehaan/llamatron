@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
-use llamatron_tracker::ui::app::SMALL_HEIGHT;
-use llamatron_tracker::ui::app::SMALL_WIDTH;
+use llamatron_tracker::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::{
     edits_of, exported_live, exported_midi, file_format, imported, json, load, pattern_edits_of,

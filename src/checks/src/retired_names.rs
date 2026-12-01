@@ -13,13 +13,7 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::every_file;
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
-use llamatron_checks::RUST_SUFFIX;
-use llamatron_checks::SAMPLES;
-use llamatron_checks::UNPARSED;
-use llamatron_checks::UNREADABLE;
+use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 use llamatron_names::words;
 use syn::visit::Visit;
 use syn::Ident;

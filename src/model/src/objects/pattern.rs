@@ -15,14 +15,11 @@ use llamatron_strings::{errors, named};
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
-use crate::schema::checking::time_signature;
-use crate::schema::checking::written_length;
-use crate::schema::checking::{plain_data, InvalidValue};
+use crate::schema::checking::{plain_data, time_signature, written_length, InvalidValue};
 use crate::schema::tables::file_format::{
     PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
 };
-use crate::schema::tables::limits::MAX_STEP_SIZE;
-use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
+use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
 use crate::schema::tables::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
 use crate::schema::tables::settings::{Plain, PATTERN};
 use crate::values::time_signature::TimeSignature;

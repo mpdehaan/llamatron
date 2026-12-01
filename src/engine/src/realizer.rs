@@ -21,8 +21,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::rows::ROW_DESCRIPTIONS;
-use llamatron_names::name_templates;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, name_templates, spec, words};
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;

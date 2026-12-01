@@ -26,15 +26,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-use llamatron_checks::BUILT;
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
-use llamatron_checks::RUST_SUFFIX;
-use llamatron_checks::UNPARSED;
-use llamatron_checks::UNREADABLE;
-use llamatron_checks::{added_lines, every_file, RUST_FOLDER};
-use llamatron_names::characters;
-use llamatron_names::words;
+use llamatron_checks::{
+    added_lines, every_file, BUILT, FAILED, REPORTED, RUST_FOLDER, RUST_SUFFIX, UNPARSED,
+    UNREADABLE,
+};
+use llamatron_names::{characters, words};
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};

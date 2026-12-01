@@ -22,10 +22,9 @@ use llamatron_strings::{labels, legends, marks, messages};
 
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::pages::list_page::{chosen_tab, Listing, NamedWords, Row, RowOffer, SharedKey};
-use crate::pages::listening::listen_to_pattern;
-use crate::pages::listening::pattern_listen_key;
-use crate::pages::listening::stop_listening_to_pattern;
-use crate::pages::listening::ListenKey;
+use crate::pages::listening::{
+    listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
+};
 use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};

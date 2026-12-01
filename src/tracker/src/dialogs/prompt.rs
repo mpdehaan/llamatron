@@ -16,10 +16,8 @@ use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::ui::text::{cell_width, Text};
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {

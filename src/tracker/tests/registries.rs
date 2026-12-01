@@ -10,10 +10,9 @@
 use std::collections::BTreeSet;
 
 use llamatron_backend::parts::effects;
-use llamatron_backend::parts::synth::matrix;
-use llamatron_backend::parts::synth::modulators as lfos;
-use llamatron_backend::parts::synth::oscillators;
-use llamatron_backend::parts::synth::{amp, envelopes, filters};
+use llamatron_backend::parts::synth::{
+    amp, envelopes, filters, matrix, modulators as lfos, oscillators,
+};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,

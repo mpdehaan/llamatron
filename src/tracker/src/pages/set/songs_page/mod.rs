@@ -9,8 +9,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks};
 
-use crate::dialogs::Answer;
-use crate::dialogs::PromptDialog;
+use crate::dialogs::{Answer, PromptDialog};
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::pages::field_page::FieldPage;
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};

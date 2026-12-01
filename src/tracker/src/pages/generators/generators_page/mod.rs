@@ -7,14 +7,11 @@
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::characters;
-use llamatron_names::{fill, spec, words};
-use llamatron_strings::names;
-use llamatron_strings::{labels, messages, named};
+use llamatron_names::{characters, fill, spec, words};
+use llamatron_strings::{labels, messages, named, names};
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{Answer, ChoiceDialog, Pick};
-use crate::dialogs::{ConfirmDialog, OpensOn};
+use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::pages::field_page::FieldPage;
 use crate::pages::generators::chain_editor::ChainEditor;

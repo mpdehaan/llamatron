@@ -14,15 +14,12 @@ use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_model::schema::tables::limits::MAX_TEMPO_PERCENT;
-use llamatron_model::schema::tables::limits::MIN_TEMPO_PERCENT;
-use llamatron_names::characters;
+use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_names::file_format::FLUIDSYNTH_DEVICE;
-use llamatron_names::{file_format, fill, midi, spec};
-use llamatron_strings::importing;
-use llamatron_strings::named;
+use llamatron_names::{characters, file_format, fill, midi, spec};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::labels;
+use llamatron_strings::{importing, named};
 
 use crate::cutting::{Cut, CutPattern, CutScene};
 use crate::keys::MusicalKey;

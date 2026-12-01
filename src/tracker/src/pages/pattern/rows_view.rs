@@ -17,25 +17,22 @@ use llamatron_model::schema::tables::file_format::{
     DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, GATE_LENGTH_CHOICES,
     OPERATORS, RESULT_COMPARISONS, STATEMENT_ROWS, VALUE_NAMES,
 };
-use llamatron_model::schema::tables::limits::MAX_GATE;
-use llamatron_model::schema::tables::limits::MAX_OCTAVE;
-use llamatron_model::schema::tables::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
+use llamatron_model::schema::tables::limits::{
+    MAX_GATE, MAX_OCTAVE, MAX_STATEMENT_NUMBER, MIN_DEGREE,
+};
 use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::characters;
-use llamatron_names::file_format::LfoSetting;
-use llamatron_names::file_format::StepStatement;
+use llamatron_names::file_format::{LfoSetting, StepStatement};
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 #[cfg(test)]
 use llamatron_names::spec;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{characters, file_format, fill, words};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, legends, marks, named, reprs};
 
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::music::patterns::{self, value};
-use crate::pages::pattern::pattern_grid::StepSpan;
-use crate::pages::pattern::pattern_grid::{LabelKind, RowLines, Rule, RuleKind};
+use crate::pages::pattern::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
 use crate::pages::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::keys::KeyItem;

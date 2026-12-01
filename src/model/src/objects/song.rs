@@ -11,19 +11,16 @@ use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::named::plugin_table;
-use crate::objects::setlist::Instrument;
-use crate::objects::setlist::Setlist;
-use crate::schema::checking::time_signature;
-use crate::schema::checking::{Context, InvalidValue};
-use crate::schema::tables::defaults;
+use crate::objects::setlist::{Instrument, Setlist};
+use crate::schema::checking::{time_signature, Context, InvalidValue};
 use crate::schema::tables::file_format::{
     ClipSlotSetting, DrawSetting, InstrumentKind, SceneSetting, Section, SongSetting, TrackSetting,
     DRAW_NAMES, VISUALIZER_NAMES,
 };
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
-use crate::schema::tables::limits;
 use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
+use crate::schema::tables::{defaults, limits};
 use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.

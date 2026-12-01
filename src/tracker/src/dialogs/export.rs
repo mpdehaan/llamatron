@@ -15,9 +15,7 @@ use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
-use crate::widgets::panels::dialog::FLYOUT_SHIFT;
+use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 
 /// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout
 /// of its kinds. The PDF export is left out until llamatron makes PDFs.

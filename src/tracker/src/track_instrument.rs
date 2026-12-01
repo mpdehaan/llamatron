@@ -8,12 +8,9 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
-use llamatron_names::file_format::DrumMachine;
-use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::file_format::InstrumentRole;
-use llamatron_names::file_format::PartSetting;
-use llamatron_names::file_format::SoundSetting;
-use llamatron_names::file_format::TrackSetting;
+use llamatron_names::file_format::{
+    DrumMachine, InstrumentKind, InstrumentRole, PartSetting, SoundSetting, TrackSetting,
+};
 
 use crate::preferences::TrackInstrumentDefault;
 

@@ -18,8 +18,7 @@ use llamatron_model::schema::tables::file_format::{
     Approach, ChordColor, GuitarifySetting, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
 };
 use llamatron_model::values::scale::Scale;
-use llamatron_names::midi::MAX_VELOCITY;
-use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;

@@ -8,8 +8,7 @@
 use llamatron_model::schema::tables::file_format::TrackSetting;
 use llamatron_names::file_format;
 
-use super::play_from_scene;
-use super::ArrangePage;
+use super::{play_from_scene, ArrangePage};
 use crate::keybindings::ArrangePage as Keys;
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
 use crate::ui::app::App;

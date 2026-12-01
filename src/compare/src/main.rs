@@ -25,9 +25,8 @@ use std::fmt::Write;
 use std::process::ExitCode;
 
 use llamatron_model::file::data::{json_text, load, Data};
-use llamatron_names::characters;
 use llamatron_names::units::HALVES;
-use llamatron_names::{file_format, fill, keys, spec, words};
+use llamatron_names::{characters, file_format, fill, keys, spec, words};
 use llamatron_strings::{errors, named};
 
 use self::edits::{

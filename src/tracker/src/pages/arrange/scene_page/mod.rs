@@ -12,9 +12,9 @@ use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::schema::tables::file_format::{
     SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
 };
-use llamatron_model::schema::tables::limits::MIN_RAMP_BARS;
 use llamatron_model::schema::tables::limits::{
-    MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
+    MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_RAMP_BARS,
+    MIN_TEMPO_PERCENT,
 };
 #[cfg(test)]
 use llamatron_names::words;

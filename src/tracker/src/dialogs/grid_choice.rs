@@ -14,9 +14,7 @@ use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
-use crate::widgets::panels::dialog::DialogFrame;
-use crate::widgets::panels::dialog::Heading;
-use crate::widgets::panels::dialog::DIALOG_WIDTH;
+use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::GridChoices;
 use crate::widgets::{Pressed, Widget};
 

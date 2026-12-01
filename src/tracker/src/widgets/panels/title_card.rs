@@ -18,8 +18,7 @@ use llamatron_names::words;
 use llamatron_strings::texts::about;
 
 use crate::ui::style::Style;
-use crate::ui::text::cell_width;
-use crate::ui::text::{centered_start, Text};
+use crate::ui::text::{cell_width, centered_start, Text};
 use crate::visualizers::picture::CHANNELS;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

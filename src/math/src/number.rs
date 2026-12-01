@@ -14,8 +14,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use llamatron_names::characters;
-use llamatron_names::words;
+use llamatron_names::{characters, words};
 
 use crate::rational::Rational;
 
