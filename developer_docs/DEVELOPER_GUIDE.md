@@ -146,6 +146,23 @@ A setting added to a page written as a layout is three small changes:
 The label width, the cursor, the legend, `[` and `]`, ENTER, `Bksp`, storing
 and undo then all work as on every other field.
 
+## Adding a Kind of Control
+
+Every row of a settings page is a control: a toggle, a number, a choice, a
+line of text, a name, a button, a section's heading, a row of cells, a table's
+row. Each is a type in a file of its own in
+`src/tracker/src/fields/controls/`, under the `Control` trait of that
+folder's `mod.rs`. A control says how its row is drawn, which keys it offers
+while the cursor is on it, what each key makes of it, and what an edit of it
+writes. What a control leaves unsaid is a plain setting's: its label and value
+on one line, ENTER and `Bksp` as its row says them.
+
+A new kind of row is a new file there implementing the trait, and a
+constructor on `Field` that makes a field holding it. A row only one page
+shows, such as the Draws page's strip of slots, is given to a field with
+`drawn_as`. Nothing else changes: the settings page, the tab box and the
+legend ask the control and never test which kind a row is.
+
 ## Keys and Words
 
 Every key binding is in one table, `src/tracker/src/tables/keybindings/`:
