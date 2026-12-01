@@ -148,9 +148,8 @@ impl Clip {
     }
 
     fn missing_length(&self) -> Rendered<Rational> {
-        self.note_length.ok_or_else(|| {
-            RenderError::Refused("a position has no length and the clip no note length".to_string())
-        })
+        self.note_length
+            .ok_or_else(|| RenderError::Refused(errors::ERR_POSITION_HAS_NO_LENGTH.to_string()))
     }
 
     /// The resolved sounds, filling the clip's own length where it has one.

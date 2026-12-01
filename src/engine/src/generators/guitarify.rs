@@ -149,7 +149,7 @@ fn refused<T>(message: &str) -> Rendered<T> {
 /// A note at another pitch, spelled as a half step spells it, everything else kept.
 fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
     note.half_step(midi - note.midi)
-        .ok_or_else(|| RenderError::Refused("a guitar's note leaves the MIDI range".to_string()))
+        .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
 impl Guitarify {

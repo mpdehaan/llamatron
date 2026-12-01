@@ -24,6 +24,7 @@ use llamatron_names::file_format::PartSetting;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill, words};
+use llamatron_strings::errors;
 
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
@@ -237,7 +238,7 @@ impl<'a> ChordsSettings<'a> {
             words::VOICING => None,
             other => {
                 let problem = llamatron_strings::named(
-                    llamatron_strings::errors::ERR_NO_SUCH_CHORDS_MODE,
+                    errors::ERR_NO_SUCH_CHORDS_MODE,
                     &[(fill::MODE, other.into())],
                 );
                 return Err(RenderError::Refused(problem));
@@ -442,7 +443,7 @@ impl Progression {
             Some(accidental) => {
                 let steps = half_steps_to(self.chords[place], scale) + accidental;
                 note.half_step(steps)
-                    .ok_or_else(|| OutOfRange("a chord's note leaves the MIDI range".to_string()))
+                    .ok_or_else(|| OutOfRange(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
             }
         }
     }
@@ -478,7 +479,7 @@ impl Progression {
             Some(drawn_from),
         )?;
         root.half_step(half_steps)
-            .ok_or_else(|| OutOfRange("a chord's note leaves the MIDI range".to_string()))
+            .ok_or_else(|| OutOfRange(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
     }
 }
 
@@ -525,7 +526,7 @@ fn carried(note: NoteSound, scale: &Scale, drawn_from: &Scale) -> Result<NoteSou
     let other = drawn_from.get_type().get_shape();
     let steps = other[place as usize % other.len()] - shape[place as usize];
     note.half_step(steps)
-        .ok_or_else(|| OutOfRange("a borrowed note leaves the MIDI range".to_string()))
+        .ok_or_else(|| OutOfRange(errors::ERR_BORROWED_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
 /// A chord's notes with its tensions added above its lowest note, each left out where the chord has its pitch already.
