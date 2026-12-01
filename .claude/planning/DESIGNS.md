@@ -35,10 +35,11 @@ the rest. Every export, screen and key stays the same throughout. The foundation
 converted once.
 
 - OTH-29.23 A control is an object that lives. A page's controls and containers are built once, when the page opens,
-  and kept until it closes; nothing is rebuilt to answer a key or to draw. Each control is a type of its own in a file
-  of its own (a toggle, a number, a choice, a text, a name, a button, a heading, a row of cells, a table row) under the
-  one widget trait: it draws itself in the area it is given, lists the keys it answers where the cursor is, and answers
-  them. No record stands for every kind of row, and nothing asks a row which kind it is.
+  and kept until it closes; nothing is rebuilt to answer a key or to draw. Each kind of control is a type of its own
+  under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
+  the field record holds beside its control (its label and value, whether `[` and `]`, ENTER and Bksp do anything and
+  what the legend calls them, its cells, and its handlers) moves into the control, each control answering its own keys
+  rather than handing an edit back to its page, until no record stands for every kind of row.
 - OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
