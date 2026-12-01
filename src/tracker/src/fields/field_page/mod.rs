@@ -122,8 +122,9 @@ struct Settled {
 pub struct FieldPage<F: Form> {
     pub form: F,
     state: FormState,
-    /// What the page shows, built from its form when the page is laid out and before a key or an answer acts, and
-    /// only read between: shared, so that a row of it can be handed to what changes the page.
+    /// What the page shows, built from its form when the page is laid out, which the tracker does before each key
+    /// and after it, and only read between, by drawing, by a key and by a dialog's answer: shared, so that a row of it
+    /// can be handed to what changes the page.
     held: Rc<Shown>,
     /// Where the cursor was when the page opened a dialog, which is the field the dialog asks for, and what its
     /// answer means.
@@ -510,7 +511,6 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn answered(&mut self, app: &mut App, answer: Answer) {
-        self.build(app);
         let Some((at, asking)) = self.asking.take() else {
             return;
         };
@@ -564,7 +564,6 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        self.build(app);
         let shown = self.shown();
         let step = item.step_of(key);
         if self.form.carrying() {
