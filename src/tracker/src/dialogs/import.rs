@@ -25,6 +25,7 @@ use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyCl
 use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
@@ -105,10 +106,6 @@ impl ImportDialog {
             button: IMPORT_BUTTON,
             cached: RefCell::new(Vec::new()),
         }
-    }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
     }
 
     /// What the import makes with the choices as they are now, worked out once for each set of choices.
@@ -345,45 +342,13 @@ impl Keyed for ImportDialog {
         &Keys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::SELECT)];
-        match self.row {
-            SONG_NAME => keys.push(Self::bind(&Keys::RENAME)),
-            LONGEST | STEP_SIZE => keys.extend([Self::bind(&Keys::LESS), Self::bind(&Keys::MORE)]),
-            UNIQUE_NAMES | CHORDS | CONTROLS => keys.push(Self::bind(&Keys::TOGGLE)),
-            _ => keys.extend([Self::bind(&Keys::CHOOSE_BUTTON), Self::bind(&Keys::PRESS)]),
-        }
-        crate::ui::keys::in_order(&Keys::CLASS, keys)
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::CANCEL) {
-            app.go_back();
-        } else if item.is(&Keys::SELECT) {
-            // The rows of settings, then the row of buttons.
-            let rows = BUTTONS + 1;
-            self.row = stepped_place(self.row, rows, arrow_step(key));
-        } else if item.is(&Keys::CHOOSE_BUTTON) {
-            let buttons = importing::MSG_IMPORT_BUTTONS.len();
-            self.button = stepped_place(self.button, buttons, arrow_step(key));
-        } else if item.is(&Keys::LESS) {
-            self.step(Step::Back);
-        } else if item.is(&Keys::MORE) {
-            self.step(Step::Forward);
-        } else if item.is(&Keys::TOGGLE) {
-            self.toggle();
-        } else if item.is(&Keys::RENAME) {
-            let mut prompt =
-                PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
-            prompt.max_length =
-                Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
-            app.show_dialog(Box::new(prompt));
-        } else if item.is(&Keys::PRESS) {
-            if self.button == IMPORT_BUTTON {
-                self.import_now(app);
-            } else {
-                app.go_back();
-            }
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
     }
 }
@@ -468,5 +433,99 @@ impl Dialog for ImportedDialog {
         };
         DialogFrame::titled(importing::MSG_IMPORTED_TITLE, Asks::ToConfirm, &lines, &[])
             .drawn(width)
+    }
+}
+
+/// The dialog's keys: ESC and Up and Down on every row; ENTER on the song's name to rename it; `[` and `]` on the
+/// longest note and the step size; Space on a true-or-false choice; Left and Right and ENTER on the buttons.
+static KEYS: Offers<ImportDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &Keys::SELECT,
+            when: always,
+            act: |dialog, _, _, key| dialog.select_row(key),
+        },
+        Offer {
+            binding: &Keys::RENAME,
+            when: |dialog, _| dialog.row == SONG_NAME,
+            act: |dialog, app, _, _| dialog.ask_song_name(app),
+        },
+        Offer {
+            binding: &Keys::LESS,
+            when: ImportDialog::on_a_number,
+            act: |dialog, _, _, _| dialog.step(Step::Back),
+        },
+        Offer {
+            binding: &Keys::MORE,
+            when: ImportDialog::on_a_number,
+            act: |dialog, _, _, _| dialog.step(Step::Forward),
+        },
+        Offer {
+            binding: &Keys::TOGGLE,
+            when: ImportDialog::on_a_toggle,
+            act: |dialog, _, _, _| dialog.toggle(),
+        },
+        Offer {
+            binding: &Keys::CHOOSE_BUTTON,
+            when: ImportDialog::on_buttons,
+            act: |dialog, _, _, key| dialog.choose_button(key),
+        },
+        Offer {
+            binding: &Keys::PRESS,
+            when: ImportDialog::on_buttons,
+            act: |dialog, app, _, _| dialog.press_button(app),
+        },
+    ],
+};
+
+impl ImportDialog {
+    /// Whether the cursor is on a number stepped with `[` and `]`: the longest note or the step size.
+    fn on_a_number(&self, _app: &App) -> bool {
+        matches!(self.row, LONGEST | STEP_SIZE)
+    }
+
+    /// Whether the cursor is on a true-or-false choice.
+    fn on_a_toggle(&self, _app: &App) -> bool {
+        matches!(self.row, UNIQUE_NAMES | CHORDS | CONTROLS)
+    }
+
+    /// Whether the cursor is on the row of buttons, under every setting.
+    fn on_buttons(&self, app: &App) -> bool {
+        self.row != SONG_NAME && !self.on_a_number(app) && !self.on_a_toggle(app)
+    }
+
+    /// The row above or below: the settings, then the row of buttons.
+    fn select_row(&mut self, key: &str) {
+        let rows = BUTTONS + 1;
+        self.row = stepped_place(self.row, rows, arrow_step(key));
+    }
+
+    /// ENTER on the song's name: a prompt for it, whose answer the dialog takes.
+    fn ask_song_name(&self, app: &mut App) {
+        let mut prompt =
+            PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
+        prompt.max_length = Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
+        app.show_dialog(Box::new(prompt));
+    }
+
+    /// The button beside the one chosen.
+    fn choose_button(&mut self, key: &str) {
+        let buttons = importing::MSG_IMPORT_BUTTONS.len();
+        self.button = stepped_place(self.button, buttons, arrow_step(key));
+    }
+
+    /// ENTER on the buttons: IMPORT imports, CANCEL closes the dialog.
+    fn press_button(&mut self, app: &mut App) {
+        if self.button == IMPORT_BUTTON {
+            self.import_now(app);
+        } else {
+            app.go_back();
+        }
     }
 }
