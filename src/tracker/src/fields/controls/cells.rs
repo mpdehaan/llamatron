@@ -6,10 +6,11 @@
 use llamatron_strings::{legends, marks};
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, label_style, ljust, Control, FieldPlace, Looks,
+    cell_style, cell_under_cursor, cells_keys, label_style, ljust, Control, FieldPlace, Looks,
 };
-use crate::fields::field::Field;
+use crate::fields::field::{Field, KeysAt};
 use crate::ui::drawing::{cursor_text, padded, Style};
+use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 
 /// The space after each cell.
@@ -46,5 +47,9 @@ impl Control for CellsControl {
 
     fn is_cells(&self) -> bool {
         true
+    }
+
+    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(row, at)
     }
 }
