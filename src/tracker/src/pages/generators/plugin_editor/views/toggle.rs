@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An on or off setting.
+//! An on or off setting, its default the mode's where the view gives one by mode.
 
 use llamatron_model::file::data::Data;
 
@@ -27,7 +27,11 @@ impl View for ToggleView {
     }
 
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        made.toggle_field(self)
+        let mode = made.mode();
+        let unwritten = self.on_unwritten(mode.as_deref());
+        let written = made.written(self.setting);
+        let on = written.map_or(unwritten, Data::is_true);
+        vec![Field::toggle(self.label, on)]
     }
 
     /// On or off is left out where it is what the mode has unwritten.

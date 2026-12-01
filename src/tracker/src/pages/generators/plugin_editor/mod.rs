@@ -18,8 +18,7 @@ use llamatron_names::{fill, spec, words};
 use llamatron_strings::{labels, marks, messages, named};
 
 pub use self::made::Made;
-pub use self::view_fields::ROMAN_NUMERALS;
-pub(crate) use self::views::acting;
+pub(crate) use self::views::{acting, ROMAN_NUMERALS};
 pub(crate) use self::writing::octave_limits;
 use self::writing::{drift_choices, plain_text, setting_limits};
 use crate::dialogs::rename::ask_rename;
@@ -35,12 +34,9 @@ use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
-/// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
-/// and a scale's third and fifth, two and four steps above a degree.
+/// The shapes' least and most percent where a shape names none of its own.
 const LEAST_SHAPE_PERCENT: i64 = 10;
 const MOST_SHAPE_PERCENT: i64 = 200;
-const THIRD_STEPS: i64 = 2;
-const FIFTH_STEPS: i64 = 4;
 
 /// The highest a shape's start or end may be, in percent, for Density and for Swell.
 const MOST_DENSITY_PERCENT: i64 = 100;

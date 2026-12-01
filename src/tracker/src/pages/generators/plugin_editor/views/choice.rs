@@ -1,16 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A choice of a setting's values.
+//! A choice of a setting's values, each shown by its name where the view names it.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::plain_data;
 
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::plain_text;
+use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
 use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::ChoiceView;
+
+impl ChoiceView {
+    /// A choice by the name the view gives it, or as it is written where the view names none of it.
+    fn name_of(&self, choice: &str) -> String {
+        let mut names = self.names.unwrap_or(&[]).iter();
+        let found = names.find(|(named, _)| plain_text(named) == choice);
+        found.map_or(choice.to_string(), |(_, name)| name.to_string())
+    }
+}
 
 impl View for ChoiceView {
     fn setting(&self) -> Option<&'static str> {
@@ -18,7 +27,26 @@ impl View for ChoiceView {
     }
 
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        made.choice_field(self)
+        let written = made.written(self.setting);
+        let current = written.map_or_else(|| plain_text(&self.default), data_text);
+        let mut choices = Vec::new();
+        let mut names = Vec::new();
+        for choice in self.choices {
+            let choice = plain_text(choice);
+            names.push(self.name_of(&choice));
+            choices.push(choice);
+        }
+        let named = ChoiceField {
+            label: self.label,
+            choices,
+            current: &current,
+            shown: self.names.map(|_| self.name_of(&current)),
+        };
+        let field = Field::choice(named);
+        if self.names.is_none() {
+            return vec![field];
+        }
+        vec![field.with_names(names)]
     }
 
     /// A choice is written as the view's own value of it, and left out where it is the default.
