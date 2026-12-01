@@ -353,6 +353,14 @@ pub enum Sweep {
 }
 
 impl OscillatorPart {
+    /// Seed what makes the instrument's oscillators a unit of their own by a number, such as the instrument's; only an
+    /// oscillator whose parts drift takes one.
+    pub fn seed_unit(&mut self, seed: u64) {
+        if let OscillatorPart::Asheville(asheville) = self {
+            asheville.seed(seed);
+        }
+    }
+
     /// Ready a voice's state as its note begins.
     pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         *state = OscillatorState::default();

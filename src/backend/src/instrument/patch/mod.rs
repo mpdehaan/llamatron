@@ -35,7 +35,7 @@ use crate::parts::synth::filters::ENVELOPE_OCTAVES;
 use crate::parts::synth::matrix::{Moved, Sources};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
-use crate::parts::synth::oscillators::{self, Moves, OscillatorPart, OWN_OSCILLATORS};
+use crate::parts::synth::oscillators::{self, Moves, OWN_OSCILLATORS};
 
 /// The most of a cycle a Key LFO moves a sample: just under half, the highest frequency a sample rate can hold.
 const MOST_KEY_STEP: f64 = 0.45;
@@ -101,16 +101,15 @@ impl Patch {
     /// Seed what makes the instrument a unit of its own by its number: its filter's parts' spread, its oscillators'
     /// drift, and the paths its Snails wander.
     pub fn seed_unit(&mut self, number: usize) {
-        self.lfos.seed(number as u64 + 1);
-        if let Sound::Modular(modular) = &mut self.sound {
-            if let Some(filter) = modular.filter.as_mut() {
-                filter.ladder.unit =
-                    crate::parts::synth::filters::ladder::LadderUnit::seeded(number as u64 + 1);
-            }
-            if let OscillatorPart::Asheville(asheville) = &mut modular.oscillator {
-                asheville.seed(number as u64 + 1);
-            }
+        let seed = number as u64 + 1;
+        self.lfos.seed(seed);
+        let Sound::Modular(modular) = &mut self.sound else {
+            return;
+        };
+        if let Some(filter) = modular.filter.as_mut() {
+            filter.seed_unit(seed);
         }
+        modular.oscillator.seed_unit(seed);
     }
 
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.

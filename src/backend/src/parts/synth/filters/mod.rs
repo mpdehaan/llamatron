@@ -29,9 +29,7 @@ use llamatron_strings::{marks, synths};
 use rmpv::Value;
 
 use self::diode::AcidFilterState;
-#[cfg(test)]
-use self::ladder::LadderUnit;
-use self::ladder::{LadderSettings, LadderState};
+use self::ladder::{LadderSettings, LadderState, LadderUnit};
 use self::sallen_key::SallenKeyState;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
@@ -308,6 +306,12 @@ impl FilterState {
 }
 
 impl FilterPart {
+    /// Seed what makes the instrument's filter a unit of its own by a number, such as the instrument's: the spread of
+    /// its Ladder's parts.
+    pub fn seed_unit(&mut self, seed: u64) {
+        self.ladder.unit = LadderUnit::seeded(seed);
+    }
+
     /// The filter a spec describes, or None for none or the low-pass gate.
     pub fn compiled(spec: &Value, rate: f64) -> Option<FilterPart> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
