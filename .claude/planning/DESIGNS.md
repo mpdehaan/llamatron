@@ -38,8 +38,8 @@ declared once with what happens on each of its events. Built in this order.
   settings and list frameworks share one set of identity methods.
 - OTH-29.6 The kind of place the cursor is on is read from the map a page draws, each widget reporting it with the
   cursor's area, rather than asked of the page.
-- OTH-29.7 Every key a page offers is paired with its action where it is offered, as the main screen's table does;
-  Arrange first, then the pattern editor.
+- OTH-29.7 Every other page and dialog that tests each key in turn pairs its keys with their actions in tables of
+  offers, as Arrange and the pattern editor do, the main screen's table among them.
 - OTH-29.8 A page's modes are layers, each with its own keys and drawing: the Scene View and the visualizer pushed over
   Arrange; the piano roll and the rows view two views behind one interface.
 - OTH-29.9 Scroll and cursor are worked out in a layout step before drawing and before each key; drawing changes
