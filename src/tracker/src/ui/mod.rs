@@ -8,6 +8,7 @@ pub mod drawing;
 pub mod everywhere;
 pub mod keys;
 pub mod launch;
+pub(crate) mod offers;
 pub mod page;
 pub mod page_stack;
 pub mod startup;
