@@ -14,7 +14,7 @@ use super::{
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
-use crate::fields::controls::table_row::Caption;
+use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::playback::instrument_sound::ENVELOPE_PARTS;
 use crate::widgets::panels::table::{widths, TableColumn};
 
@@ -280,12 +280,17 @@ impl InstrumentEditor {
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
             );
-            let row = Field::cells(&label, cells)
-                .table_row(widths.clone(), caption)
-                .with_remark(&remark);
-            rows.push(row);
-            if let Some(cc_row) = Self::cc_row(sound, number, &widths, wiring) {
-                rows.push(cc_row.with_remark(&remark));
+            rows.push(Field::cells(&label, cells).drawn_as(TableRowControl {
+                widths: widths.clone(),
+                caption,
+                remark: Some(remark.clone()),
+            }));
+            if let Some(cc_cells) = Self::cc_cells(sound, number, wiring) {
+                rows.push(Field::cells("", cc_cells).drawn_as(TableRowControl {
+                    widths: widths.clone(),
+                    caption: None,
+                    remark: Some(remark),
+                }));
             }
         }
         Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
@@ -337,14 +342,9 @@ impl InstrumentEditor {
         )
     }
 
-    /// The row under a lane whose Source or Via reads a MIDI CC: the CC's number in the column of what reads it, and
-    /// an empty cell under a Source that reads none; None where neither reads a CC.
-    fn cc_row(
-        sound: &Sound,
-        number: usize,
-        widths: &[usize],
-        wiring: &mut Wiring,
-    ) -> Option<Field> {
+    /// The cells of the row under a lane whose Source or Via reads a MIDI CC: the CC's number in the column of what
+    /// reads it, and an empty cell under a Source that reads none; None where neither reads a CC.
+    fn cc_cells(sound: &Sound, number: usize, wiring: &mut Wiring) -> Option<Vec<Field>> {
         let read = |name: &str| control_number(&text(&sound.matrix_setting(number, name)));
         let (source, via) = (read(spec::SOURCE), read(spec::VIA));
         if source.is_none() && via.is_none() {
@@ -366,23 +366,22 @@ impl InstrumentEditor {
                 Self::cc_cell(&numbered(synths::MSG_SLOT_VIA_CC_LABEL), control),
             ));
         }
-        let row = Field::cells("", cells).table_row(widths.to_vec(), None);
-        Some(row)
+        Some(cells)
     }
 
     /// A CC's number on the row under its lane, "CC 74", typed or stepped from 0 to 127, and cleared to 74.
     fn cc_cell(label: &str, control: i64) -> Field {
-        let mut cell = Field::number(NumberField {
+        Field::number(NumberField {
             label,
             number: Some(control),
             lowest: Some(0),
             highest: Some(MAX_CC_NUMBER),
             start: DEFAULT_CC,
             shown: Some(Self::cc_shown(control)),
+            prompt: Some(messages::MSG_MIDI_CC_TITLE.to_string()),
+            ..NumberField::default()
         })
-        .with_clear(&Self::cc_shown(DEFAULT_CC));
-        cell.title = Some(messages::MSG_MIDI_CC_TITLE.to_string());
-        cell
+        .with_clear(&Self::cc_shown(DEFAULT_CC))
     }
 }
 
@@ -593,6 +592,7 @@ impl Lane<'_> {
                 highest: Some(highest),
                 start: slot::AMOUNT.default.whole().unwrap_or(0),
                 shown: Some(InstrumentEditor::amount_shown(amount)),
+                ..NumberField::default()
             }),
         )
     }

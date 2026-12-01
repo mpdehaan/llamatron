@@ -34,6 +34,7 @@ impl View for GaugeView {
             highest: Some(self.highest),
             start: self.lowest,
             shown: Some(gauge.shown()),
+            ..NumberField::default()
         });
         vec![field]
     }

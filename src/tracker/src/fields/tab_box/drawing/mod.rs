@@ -277,7 +277,7 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<usize
     // A row that says what it does says it in the box's bottom edge while the cursor is on it, taking no row.
     let said = cursor
         .and_then(|place| tab.every_field().get(place).copied())
-        .and_then(|field| field.remark.clone());
+        .and_then(|field| field.remark().map(str::to_string));
     if !tab.remarks.is_empty() {
         lines.push(Text::default());
         for remark in tab.remarks.iter().take(MOST_REMARKS) {

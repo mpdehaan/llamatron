@@ -13,6 +13,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
+use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::field_page::{Form, Node, OwnOffer};
@@ -56,28 +57,27 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     let shown = value.is_none().then(String::new);
     let changed = draw.to_string();
     let cleared = draw.to_string();
-    let mut cell = Field::number(NumberField {
+    Field::number(NumberField {
         label: labels::MSG_DRAW_STRIP_LABEL,
         number: value,
         lowest: Some(lowest),
         highest: Some(highest),
         start: lowest.max(0.min(highest)),
         shown,
+        prompt: Some(named(
+            messages::MSG_DRAW_SLOT_PROMPT,
+            &[
+                (fill::NAME, draw.into()),
+                (fill::PLACE, (slot + 1).into()),
+                (fill::LOWEST, lowest.into()),
+                (fill::HIGHEST, highest.into()),
+            ],
+        )),
+        typed_with: TypedWith::SpaceOrEnter,
     })
     .with_clear(legends::What::CLEAR)
-    .titled(&named(
-        messages::MSG_DRAW_SLOT_PROMPT,
-        &[
-            (fill::NAME, draw.into()),
-            (fill::PLACE, (slot + 1).into()),
-            (fill::LOWEST, lowest.into()),
-            (fill::HIGHEST, highest.into()),
-        ],
-    ))
     .on_change(move |app, change| change_slot(app, &changed, slot, change))
-    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null));
-    cell.types_with_space = true;
-    cell
+    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null))
 }
 
 /// Change a draw of the current song, refusing with why where it could not be changed.
