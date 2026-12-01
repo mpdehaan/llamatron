@@ -4,21 +4,20 @@
 //! One scale's page: its name, root and kind, and under them its
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_model::schema::tables::file_format::{ScaleSetting, Section};
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::grouped_grid;
-use crate::dialogs::rename::ask_rename;
-use crate::fields::field::{Field, GridCell, Steps};
-use crate::fields::handlers::Change;
+use crate::fields::field::GridCell;
+use crate::fields::owner::ScaleRef;
 use crate::fields::question::Question;
+use crate::fields::{layout, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
-use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, INDENT};
@@ -150,29 +149,29 @@ impl Identity for ScalePage {
     }
 }
 
-impl Form for ScalePage {
-    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        ask_rename(
-            app,
-            Section::SCALES,
-            &self.name,
-            messages::MSG_RENAME_SCALE_PROMPT,
-        );
-        Some(())
+impl SettingsPage for ScalePage {
+    type Owner = ScaleRef;
+
+    fn owner(&self) -> ScaleRef {
+        ScaleRef {
+            name: self.name.clone(),
+        }
     }
 
-    fn form(&self, app: &App) -> Vec<Node> {
-        let (root, kind) = self.root_and_kind(app);
-        let fields = vec![
-            Field::name(&self.name),
-            root_field(&self.name, &root),
-            kind_field(&self.name, &kind),
-        ];
-        fields
-            .into_iter()
-            .map(|field| Node::Field(Box::new(field)))
-            .collect()
+    fn layout(&self, _app: &App) -> Layout<ScaleRef> {
+        let name = Name::Listed {
+            section: Section::SCALES,
+            name: self.name.clone(),
+            prompt: messages::MSG_RENAME_SCALE_PROMPT,
+        };
+        Layout {
+            name: Some(name),
+            fields: vec![
+                layout::Field::of(ScaleSetting::ROOT),
+                layout::Field::of(ScaleSetting::TYPE),
+            ],
+            ..Layout::default()
+        }
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
@@ -206,7 +205,7 @@ impl Form for ScalePage {
 }
 
 /// A scale's root and kind as the file names them, both empty where no scale has the name.
-fn root_and_kind(app: &App, scale: &str) -> (String, String) {
+pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
     match app.document.get_setlist().get_named_scale(scale) {
         Some(found) => (
             found.get_root().as_str().unwrap_or("").to_string(),
@@ -214,84 +213,6 @@ fn root_and_kind(app: &App, scale: &str) -> (String, String) {
         ),
         None => (String::new(), String::new()),
     }
-}
-
-/// The scale's Root: stepped a half step, chosen from a picker of the roots.
-fn root_field(scale: &str, root: &str) -> Field {
-    let changed = scale.to_string();
-    let stepped = scale.to_string();
-    let opened = scale.to_string();
-    Field::custom(labels::MSG_ROOT_LABEL, root)
-        .with_adjust()
-        .with_enter(legends::What::CHOOSE)
-        .on_change(move |app, change| change_root(app, &changed, change))
-        .steps_through(move |app| root_steps(app, &stepped))
-        .asks(move |app| root_asked(app, &opened))
-}
-
-/// The scale's Kind: stepped along every kind, chosen from a picker of them in groups.
-fn kind_field(scale: &str, kind: &str) -> Field {
-    let changed = scale.to_string();
-    let stepped = scale.to_string();
-    let opened = scale.to_string();
-    Field::custom(labels::MSG_KIND_LABEL, &as_words(kind))
-        .with_adjust()
-        .with_enter(legends::What::CHOOSE)
-        .on_change(move |app, change| change_kind(app, &changed, change))
-        .steps_through(move |app| kind_steps(app, &stepped))
-        .asks(move |app| kind_asked(app, &opened))
-}
-
-/// ENTER on the Root: a picker of the roots, on the scale's.
-fn root_asked(app: &App, scale: &str) -> Question {
-    let (root, _) = root_and_kind(app, scale);
-    root_picker(&root)
-}
-
-/// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
-fn kind_asked(app: &App, scale: &str) -> Question {
-    let (root, kind) = root_and_kind(app, scale);
-    kind_picker(&root, &kind)
-}
-
-/// The Root chosen, or stepped a half step. A scale named for its notes is not renamed to follow them.
-fn change_root(app: &mut App, scale: &str, change: &Change) {
-    let Change::Chosen(root) = change else {
-        return;
-    };
-    app.document.change_set(|setlist| {
-        if let Some(found) = setlist.get_named_scale_mut(scale) {
-            found.set_root(root);
-        }
-    });
-}
-
-/// The roots `[` and `]` step through a half step at a time: the flat names for a flat root, the sharp names for any
-/// other.
-fn root_steps(app: &App, scale: &str) -> Steps {
-    let (root, _) = root_and_kind(app, scale);
-    let flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
-    let spelled = if flat { FLAT_NAMES } else { SHARP_NAMES };
-    let names: Vec<String> = spelled.iter().map(|name| name.to_string()).collect();
-    Steps::from(names, &root)
-}
-
-/// The kinds `[` and `]` step through: every kind, in the order the file names them.
-fn kind_steps(app: &App, scale: &str) -> Steps {
-    let (_, kind) = root_and_kind(app, scale);
-    Steps::from(ScaleType::file_names(), &kind)
-}
-
-/// The Kind chosen, or stepped along every kind.
-fn change_kind(app: &mut App, scale: &str, change: &Change) {
-    let Change::Chosen(kind) = change else {
-        return;
-    };
-    app.document.change_set(|setlist| {
-        if let Some(found) = setlist.get_named_scale_mut(scale) {
-            found.set_kind(kind);
-        }
-    });
 }
 
 /// The kinds of scale in two pages of grouped columns, as the Kind picker lays them out: each page's name, and its columns,
@@ -435,7 +356,7 @@ fn root_keyboard() -> Vec<Vec<GridCell>> {
 }
 
 /// The Root field's picker: the roots laid out as a keyboard, opening on the scale's root.
-fn root_picker(root: &str) -> Question {
+pub(crate) fn root_picker(root: &str) -> Question {
     let names: Vec<String> = ROOT_NAMES.iter().map(|name| name.to_string()).collect();
     let grid = root_keyboard();
     Question::Grid {
@@ -448,50 +369,58 @@ fn root_picker(root: &str) -> Question {
     }
 }
 
+/// A kind's place in the list of every kind, the first where the list has none of the name.
+fn kind_place(kinds: &[String], name: &str) -> usize {
+    let found = kinds.iter().position(|each| each == name);
+    found.unwrap_or(0)
+}
+
+/// A column of the Kind picker: its groups, each a heading and the places of its kinds in the list of every kind.
+fn placed_column(groups: KindColumn, kinds: &[String]) -> Vec<(String, Vec<usize>)> {
+    let mut column = Vec::new();
+    for (heading, names) in groups {
+        let mut places = Vec::new();
+        for name in *names {
+            places.push(kind_place(kinds, name));
+        }
+        column.push((heading.to_string(), places));
+    }
+    column
+}
+
+/// The notes of a kind of scale on a root, as the Kind picker says them under its choices.
+fn notes_detail(root: &str, kind: &str) -> String {
+    let label = scale_label(kind);
+    let notes = scale_notes(root, kind);
+    let words = [
+        (fill::ROOT, root.into()),
+        (fill::KIND, label.as_str().into()),
+        (fill::NOTES, notes.as_str().into()),
+    ];
+    named(messages::MSG_SCALE_NOTES_DETAIL, &words)
+}
+
 /// The Kind field's picker: the kinds on their pages, with the notes of the one under the cursor said underneath.
-fn kind_picker(root: &str, kind: &str) -> Question {
+pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
     let kinds = ScaleType::file_names();
-    let shown: Vec<String> = kinds.iter().map(|each| scale_label(each)).collect();
-    let place_of = |name: &str| kinds.iter().position(|each| each == name).unwrap_or(0);
-    let pages = KIND_PAGES
-        .iter()
-        .map(|(page, columns)| {
-            let columns: Vec<Vec<(String, Vec<usize>)>> = columns
-                .iter()
-                .map(|groups| {
-                    groups
-                        .iter()
-                        .map(|(heading, names)| {
-                            (
-                                heading.to_string(),
-                                names.iter().map(|name| place_of(name)).collect(),
-                            )
-                        })
-                        .collect()
-                })
-                .collect();
-            (Some(page.to_string()), grouped_grid(&columns))
-        })
-        .collect();
-    let details = kinds
-        .iter()
-        .zip(&shown)
-        .map(|(each, label)| {
-            let notes = scale_notes(root, each);
-            named(
-                messages::MSG_SCALE_NOTES_DETAIL,
-                &[
-                    (fill::ROOT, root.into()),
-                    (fill::KIND, label.as_str().into()),
-                    (fill::NOTES, notes.as_str().into()),
-                ],
-            )
-        })
-        .collect();
+    let mut shown = Vec::new();
+    let mut details = Vec::new();
+    for each in &kinds {
+        shown.push(scale_label(each));
+        details.push(notes_detail(root, each));
+    }
+    let mut pages = Vec::new();
+    for (page, columns) in KIND_PAGES {
+        let mut placed = Vec::new();
+        for groups in *columns {
+            placed.push(placed_column(groups, &kinds));
+        }
+        pages.push((Some(page.to_string()), grouped_grid(&placed)));
+    }
     Question::Grid {
         title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),
         options: shown,
-        current: place_of(kind),
+        current: kind_place(&kinds, kind),
         choices: kinds,
         pages,
         details: Some(details),

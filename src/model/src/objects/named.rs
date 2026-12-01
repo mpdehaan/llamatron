@@ -65,6 +65,26 @@ impl NamedScale {
         self.kind = Data::text(kind);
     }
 
+    /// One of the scale's two settings, as written.
+    pub fn get_written(&self, name: &str) -> Option<&Data> {
+        if name == ScaleSetting::ROOT {
+            return Some(&self.root);
+        }
+        (name == ScaleSetting::TYPE).then_some(&self.kind)
+    }
+
+    /// Set one of the scale's two settings. A scale is never without either, so None changes nothing.
+    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
+        let Some(value) = value else {
+            return;
+        };
+        if name == ScaleSetting::ROOT {
+            self.root = value;
+        } else if name == ScaleSetting::TYPE {
+            self.kind = value;
+        }
+    }
+
     pub fn to_data(&self) -> Data {
         Data::Map(vec![
             (Data::text(ScaleSetting::ROOT), self.root.clone()),

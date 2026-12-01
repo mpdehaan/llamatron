@@ -98,7 +98,7 @@ and clearing.
 
 A page whose fields are settings of one thing in the set is written as a
 layout. The thing is its owner (`src/tracker/src/fields/owner.rs`): the set,
-the current song, a track, a scene or a clip. An owner reads and writes its
+a scale, the current song, a track, a scene or a clip. An owner reads and writes its
 settings one way, and knows what the schema says of each. The Scene page is a
 small example to read first
 (`src/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
@@ -125,8 +125,8 @@ small example to read first
 6. A way in: the page or key that opens it calls
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
-A page of controls that are no settings of one owner, such as the Scale page
-(`src/tracker/src/pages/set/scale_page.rs`), implements `Form` instead and
+A page of controls that are no settings of one owner, such as the Draws page
+(`src/tracker/src/pages/set/draws_page/mod.rs`), implements `Form` instead and
 returns its fields itself, each made by one of `Field`'s constructors in
 `src/tracker/src/fields/field/mod.rs` with what its edits do declared on it
 (`on_change`, `on_press`, `on_clear`, `on_open`).
