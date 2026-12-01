@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
+- Faster, the same output: OTH-105.6 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -33,13 +33,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 ## Engine
 
-- OTH-105.5 **The step values of a pattern, worked out once a render.** `every_step_values` is kept for each pattern in
-  the render's memory and shared, in place of being rebuilt for every pass. Files: `src/engine/src/memory.rs`,
-  `src/engine/src/pattern_player/`. Output: cannot change; the values are the same and no random draw is
-  involved. A test holds both paths, first use and reuse (`T12`). Speed: faster, most where patterns repeat;
-  measured by export time. The cache lasts one render like its neighbors, so it cannot go stale (`P3`). Risk: low.
-  Size: small.
-
 - OTH-105.6 **A clip's chain, worked out once a render.** `chains_of` is kept for each scene and track. Files: `memory.rs`,
   `realizer.rs`, `clip_player.rs`. Output: cannot change provided the kept chain is in the order built now, which
   the comparisons show. Speed: faster. Risk: low. Size: small.
@@ -55,7 +48,7 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   Size: small.
 
 - OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is raised;
-  whether a pattern uses Draws comes with OTH-105.5's kept values. Files: `pattern_player.rs`. Output: cannot change.
+  whether a pattern uses Draws is kept with its step values in the render's memory. Files: `pattern_player.rs`. Output: cannot change.
   Speed: faster. Risk: low. Size: small.
 
 - OTH-105.10 **The step's effects as a value handed on.** `effects: RefCell<StepEffects>` becomes a field of what the
@@ -69,7 +62,7 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   Speed: neutral or faster. Risk: medium. Size: medium.
 
 - OTH-105.12 **A step's closed choices as enums.** Dot, accidental, omitted notes, doubling, bass note and chord scale are
-  resolved where OTH-105.5 builds the kept values, and the statement rows' kinds become an enum. Files:
+  resolved where the render's memory builds a pattern's kept step values, and the statement rows' kinds become an enum. Files:
   `pattern_player.rs`, `src/engine/src/tables.rs`. Output: unchanged; the same tables are read, earlier. An
   unknown word must raise the error it raises now, at the step it raises it now. Speed: faster. Risk: medium.
   Size: medium.
