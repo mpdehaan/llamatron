@@ -10,7 +10,7 @@ use llamatron_names::{fill, words};
 use llamatron_strings::plugin_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};

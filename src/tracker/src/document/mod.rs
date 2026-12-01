@@ -4,6 +4,14 @@
 //! The set being edited: the set, the file it came from, whether it changed since,
 //! and the current song.
 
+mod adding;
+mod arrangement;
+pub mod history;
+mod named;
+pub mod new_set;
+pub mod patterns;
+pub mod uses;
+
 use std::path::{Path, PathBuf};
 
 use llamatron_engine::error::RenderError;
@@ -18,7 +26,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_names::{fill, words};
 use llamatron_strings::{errors, messages, named};
 
-use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
+use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
 use crate::version::PROGRAM_VERSION;
 
 pub struct Document {
@@ -70,7 +78,7 @@ impl Document {
     /// track, each playing the instrument given (`new_set.rs`).
     pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Document, String> {
         Ok(Document::new(
-            crate::new_set::new_set(main_instrument, drum_instrument)?,
+            new_set::new_set(main_instrument, drum_instrument)?,
             None,
         ))
     }

@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::dialogs::Answer;
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::KeyClass;
 use crate::pages::not_ported::NotPorted;
 use crate::pages::set::grooves_page::is_factory;

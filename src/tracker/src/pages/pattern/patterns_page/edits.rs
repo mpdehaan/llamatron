@@ -18,6 +18,7 @@ use llamatron_strings::{errors, labels, messages, named, names};
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick, PromptDialog};
+use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
@@ -122,13 +123,14 @@ impl PatternsPage {
                 };
                 ask_unused_name(app, asked, move |app, text| {
                     let steps = new_pattern_steps(app);
-                    if let Err(problem) = app.document.add_blank_pattern(
-                        text,
+                    let blank = BlankPattern {
+                        name: text,
                         steps,
-                        group.as_deref(),
+                        group: group.as_deref(),
                         drum,
                         scale_length,
-                    ) {
+                    };
+                    if let Err(problem) = app.document.add_blank_pattern(&blank) {
                         app.refuse(&problem);
                         return;
                     }

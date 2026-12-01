@@ -22,7 +22,7 @@ use llamatron_names::file_format::Accidental;
 use llamatron_names::fill;
 use llamatron_strings::named;
 
-use crate::uses::clip_slots_naming;
+use crate::document::uses::clip_slots_naming;
 
 /// A step's value in a row, None where the row or the step holds nothing.
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {

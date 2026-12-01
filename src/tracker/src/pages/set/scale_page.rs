@@ -9,10 +9,13 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 
+use crate::document::history::Renames;
+use crate::document::uses::{
+    clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming,
+};
 use crate::fields::owner::ScaleRef;
 use crate::fields::presented::scale_pickers::root_and_kind;
 use crate::fields::{layout, Layout, Name, SettingsPage};
-use crate::history::Renames;
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::{scale_label, scale_notes};
 use crate::settings::named_in;
@@ -21,7 +24,6 @@ use crate::ui::drawing::{Style, INDENT};
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;

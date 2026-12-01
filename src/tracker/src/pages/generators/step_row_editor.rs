@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;

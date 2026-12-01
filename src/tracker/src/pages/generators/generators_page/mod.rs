@@ -12,8 +12,9 @@ use llamatron_strings::{errors, labels, legends, messages, named, names};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
+use crate::document::history::Renames;
+use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
-use crate::history::Renames;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::plugin_editor::PluginEditor;
@@ -22,7 +23,6 @@ use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::page::{Identity, Named, Page};
 use crate::ui::themes::{self, Color};
-use crate::uses::uses_of;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::table::TableColumn;
 

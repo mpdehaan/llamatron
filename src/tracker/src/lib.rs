@@ -6,10 +6,7 @@
 pub mod dialogs;
 pub mod document;
 pub mod fields;
-pub mod history;
 pub mod music;
-pub mod named_edits;
-pub mod new_set;
 pub mod pages;
 pub mod playback;
 pub mod preferences;
@@ -18,7 +15,6 @@ pub mod tables;
 pub mod testing;
 pub mod track_instrument;
 pub mod ui;
-pub mod uses;
 pub mod version;
 pub mod visualizers;
 pub mod widgets;

@@ -19,7 +19,7 @@ use llamatron_strings::{labels, messages, named};
 
 use self::keys::OFFERS;
 use self::shown::{accidental_mark, scale_shown, tensions_shown};
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};

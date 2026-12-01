@@ -9,8 +9,8 @@ use llamatron_strings::marks;
 
 use crate::dialogs::about::AboutDialog;
 use crate::dialogs::{Answer, ConfirmDialog, HelpDialog, OpensOn};
+use crate::document::history::Renames;
 use crate::document::Document;
-use crate::history::Renames;
 use crate::keybindings::{Binding, Page as PageKeys};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
