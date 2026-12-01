@@ -20,38 +20,44 @@ use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
-const COLUMNS: [ListColumn; 6] = [
-    ListColumn {
+const COLUMNS: [TableColumn<'static>; 6] = [
+    TableColumn {
         heading: labels::Column::SELECT_SONG,
         width: None,
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::CURRENT,
         width: Some(7),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::TEMPO,
         width: Some(7),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::SCALE,
         width: Some(14),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::TRACKS,
         width: Some(6),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::SCENES,
         width: Some(6),
         align: Align::Right,
+        picks: false,
     },
 ];
 
@@ -76,7 +82,7 @@ impl Identity for SongsPage {
 }
 
 impl Listing for SongsPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
