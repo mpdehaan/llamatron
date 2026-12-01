@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -109,12 +109,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   `src/names/src/file_format/` are asked of it. Files: `src/model/src/schema/tables/rows.rs` and those three.
   Output: unchanged provided each list comes out in the order it has now, which a scratch test compares name for
   name before the old lists go. Speed: neutral or faster. Risk: medium. Size: medium.
-
-- OTH-105.22 **The schema tables in the project's own layout.** Formatted at 100 columns, their error texts in the strings
-  crate, their limits named, the `Check` variants named for what they check, each name from the group that means
-  it. Files: `src/model/src/schema/tables/settings.rs`, `rows.rs`, `plugins.rs`,
-  `src/model/src/fundamentals/tables/enums.rs`. Output: cannot change; error texts are compared before and
-  after by the tests of refusals. Speed: neutral. Risk: low, large as a diff. Size: large; a commit a table.
 
 - OTH-105.23 **Scale and chord shapes once.** `SCALE_TYPES` reads the shapes of
   `src/model/src/fundamentals/tables/scale_shapes.rs`; `FIXED_CHORDS` reads `CHORD_TYPES`. Output: unchanged
