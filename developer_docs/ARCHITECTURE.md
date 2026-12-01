@@ -174,7 +174,7 @@ The engine crate makes a song into music. The Realizer
 as many times as it repeats, applying the scale, the track's transpose,
 probability, ratchets, ties, glide, play directions, grabs from other tracks,
 draws and morphs. One clip is played by `src/engine/src/clip_player.rs` and
-one pass through a pattern by `src/engine/src/pattern_player.rs`, the place to
+one pass through a pattern by `src/engine/src/pattern_player/`, the place to
 read what a tie or a ratchet does.
 
 The generators change a clip's notes after the Realizer has played them, so an

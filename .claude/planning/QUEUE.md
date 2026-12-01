@@ -10,7 +10,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-105 The code outside the tracker, clearer and faster, before any work on the tests: OTH-105.4, .15,
-  .16, .24, .31, .33, .34, .26, .27, .22, .32, .37; then .5 to .10, .13, .20, .25, .36; then .11, .12, .14,
+  .24, .31, .33, .34, .26, .27, .22, .32, .37; then .5 to .10, .13, .20, .25, .36; then .11, .12, .14,
   .21, .23, .17; then .29, .28, .30; then .35; last .38 and .39.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - SYN-1 A synth component in one place (designed with the user first).
