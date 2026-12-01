@@ -4,23 +4,23 @@
 //! The Oscillators tab: the oscillators' type and Voices, a column for each item of a type laid out as a list, any
 //! type's own columns, and a column of the rest.
 
-use super::{labels, named_in, spec, synths, Ids, InstrumentEditor, Sound, Tab, TabColumn};
+use super::{labels, named_in, spec, synths, InstrumentEditor, Sound, Tab, TabColumn, Wiring};
 
 impl InstrumentEditor {
-    pub(super) fn oscillators_tab(sound: &Sound, ids: &mut Ids) -> Tab {
-        let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, ids)];
-        top.extend(Self::voices_field(sound, ids));
+    pub(super) fn oscillators_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+        let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
+        top.extend(Self::voices_field(sound, wiring));
         // A type laid out as a list, such as Basic's oscillators, stands each item in a column of its own.
-        let mut columns = Self::list_columns(sound, spec::OSCILLATORS, ids);
+        let mut columns = Self::list_columns(sound, spec::OSCILLATORS, wiring);
         // A type laid out in columns, such as Asheville's oscillators and its panel, stands them in the one row the
         // box scrolls along.
-        if let Some(laid_out) = Self::described_columns(sound, spec::OSCILLATORS, ids) {
+        if let Some(laid_out) = Self::described_columns(sound, spec::OSCILLATORS, wiring) {
             columns.extend(laid_out);
             let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
             tab.top = top;
             return tab;
         }
-        let own = Self::setting_fields(sound, spec::OSCILLATORS, ids);
+        let own = Self::setting_fields(sound, spec::OSCILLATORS, wiring);
         // A type of no settings of its own, such as Basic, whose one oscillator has its column, shows no empty column.
         if !own.is_empty() {
             columns.push(TabColumn::new(
