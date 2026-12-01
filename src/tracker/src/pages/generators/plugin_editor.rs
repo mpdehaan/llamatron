@@ -4,6 +4,8 @@
 //! A generator's page: its name,
 //! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
 
+use std::rc::Rc;
+
 use llamatron_engine::units::AUGMENTED_FIFTH;
 use llamatron_engine::units::DIMINISHED_FIFTH;
 use llamatron_engine::units::MAJOR_THIRD;
@@ -22,9 +24,10 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
+use crate::forms::handlers::with_edit_handlers;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
-use crate::pages::field_page::{Form, Node};
+use crate::pages::field_page::{map_fields, Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::pages::generators::view_edit::{switch_enabled, with_view_handlers, ViewEdit};
@@ -65,6 +68,7 @@ struct SectionTable<'a> {
     choices: &'a [Plain],
 }
 
+#[derive(Clone)]
 pub struct PluginEditor {
     pub kind: &'static str,
     pub name: String,
@@ -1240,13 +1244,22 @@ fn setting_name(view: &SettingView) -> Option<&'static str> {
 }
 
 impl PluginEditor {
-    /// The setting the field of an id writes by name, where it is a cell that says so.
-    fn cell_writes(&self, app: &App, id: usize) -> Option<String> {
-        self.made(app)
-            .0
-            .iter()
-            .find_map(|field| field.find(id))
-            .and_then(|field| field.writes.clone())
+    /// A cell of a table, which no view shows, with handlers writing the setting it names; any other field as it is.
+    fn cell_handled(&self, field: Field) -> Field {
+        if field.handlers.change.is_some() {
+            return field;
+        }
+        let Some(setting) = field.writes.clone() else {
+            return field;
+        };
+        let editor = self.clone();
+        let id = field.id;
+        with_edit_handlers(
+            field,
+            Rc::new(move |app: &mut App, edit: &Edit| {
+                editor.edit_cell(app, id, &setting, edit.clone());
+            }),
+        )
     }
 
     /// Write one of the generator's settings, or take it out of the file with None.
@@ -1350,22 +1363,17 @@ impl Form for PluginEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        self.made(app)
+        let nodes = self
+            .made(app)
             .0
             .into_iter()
             .map(|field| Node::Field(Box::new(field)))
-            .collect()
+            .collect();
+        map_fields(nodes, &|field| self.cell_handled(field))
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         Vec::new()
-    }
-
-    /// A cell of a table, which no view shows, the one kind of field that does not answer its own events yet.
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        if let Some(setting) = self.cell_writes(app, id) {
-            self.edit_cell(app, id, &setting, edit);
-        }
     }
 }
 
