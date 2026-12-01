@@ -7,9 +7,10 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::fields::controls::{cell_under_cursor, ljust, Control, FieldPlace, Looks};
-use crate::fields::field::Field;
+use crate::fields::controls::{cell_under_cursor, cells_keys, ljust, Control, FieldPlace, Looks};
+use crate::fields::field::{Field, KeysAt};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style};
+use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame};
@@ -144,5 +145,9 @@ impl Control for StripControl {
 
     fn is_cells(&self) -> bool {
         true
+    }
+
+    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(row, at)
     }
 }

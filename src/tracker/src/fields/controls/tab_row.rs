@@ -4,6 +4,9 @@
 //! The row of tabs, where the cursor stops: drawn as a plain setting's row is, and known to its page as the tabs' row.
 
 use crate::fields::controls::Control;
+use crate::fields::field::{Field, KeysAt};
+use crate::keybindings::FieldPage as Keys;
+use crate::ui::keys::KeyItem;
 
 #[derive(Clone, Debug)]
 pub(crate) struct TabRowControl;
@@ -15,5 +18,9 @@ impl Control for TabRowControl {
 
     fn is_tab_row(&self) -> bool {
         true
+    }
+
+    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        vec![at.bind(&Keys::ALONG_TABS)]
     }
 }

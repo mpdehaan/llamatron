@@ -23,11 +23,14 @@ pub(crate) mod toggle;
 use std::fmt::Debug;
 
 use llamatron_model::file::data::Data;
+use llamatron_names::words;
 use llamatron_strings::legends;
 
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::question::Made;
+use crate::keybindings::FieldPage as Keys;
 use crate::ui::drawing::{Style, SPACE};
+use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 use crate::widgets::controls::number_field::Strides;
 use crate::widgets::controls::setting::{Settable, SettingLine};
@@ -118,6 +121,35 @@ pub(crate) trait Control: Debug {
         false
     }
 
+    /// The keys the row offers while the cursor is on it: `[` and `]` where it steps.
+    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        if row.adjusts {
+            return vec![at.bind(&Keys::MORE), at.bind(&Keys::LESS)];
+        }
+        Vec::new()
+    }
+
+    /// The key that enters the control: ENTER saying what the row says it does, with Space where Space types too.
+    fn enter_key(&self, row: &Field, at: &KeysAt) -> KeyItem {
+        let enter = at.bind(&Keys::ENTER).saying(&row.enter_what);
+        if !row.types_with_space {
+            return enter;
+        }
+        let space_too = enter.with_keys(vec![words::SPACE, words::ENTER]);
+        space_too.named(legends::KeyName::SPACE_ENTER)
+    }
+
+    /// The keys of the value under the cursor: the key that enters it where ENTER does something there, and Bksp
+    /// saying what it gives back where it gives something back.
+    fn value_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        let mut keys = Vec::new();
+        if row.enters {
+            keys.push(self.enter_key(row, at));
+        }
+        keys.extend(clear_key(row, at));
+        keys
+    }
+
     /// What `[` or `]` makes of the control, by its signed count of steps.
     fn adjusted(&self, offset: i64) -> Edit {
         Edit::Adjust(offset)
@@ -184,6 +216,26 @@ pub(crate) fn setting_lines(row: &Field, place: FieldPlace) -> Vec<Text> {
         settable: Settable::Yes,
     };
     vec![setting.line()]
+}
+
+/// Bksp saying what the row says it gives back, where it gives something back.
+pub(crate) fn clear_key(row: &Field, at: &KeysAt) -> Option<KeyItem> {
+    let clear = at.bind(&Keys::CLEAR).saying(&row.clear_what);
+    row.clears.then_some(clear)
+}
+
+/// The keys of a row of cells: Left and Right along it, and the keys that step the cell under the cursor, the page's
+/// own for a slot or `[` and `]` where it has none.
+pub(crate) fn cells_keys(row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+    let mut keys = vec![at.bind(&Keys::ALONG_CELLS)];
+    let last = row.cells.len().saturating_sub(1);
+    let cell = row.cells.get(at.cell.min(last));
+    if row.stepped_cells && cell.is_some_and(|cell| cell.adjusts) {
+        let (less, more) = at.slot_keys.unwrap_or((&Keys::LESS, &Keys::MORE));
+        keys.push(at.bind(more));
+        keys.push(at.bind(less));
+    }
+    keys
 }
 
 /// What an edit writes whatever the control: a number or a toggle as it is, and Bksp the setting taken out of the file.
