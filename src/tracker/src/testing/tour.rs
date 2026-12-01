@@ -31,7 +31,7 @@ pub struct Stop {
 /// The screen as Textual composes a page's lines: each piece over the screen's own style, the room after a line's text in
 /// the background alone.
 pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(String, String)>> {
-    composed_from(tracker.screen(width, height), width, height)
+    composed_from(tracker.screen(), width, height)
 }
 
 /// Lines drawn, composed as `composed` composes the tracker's screen.
@@ -93,6 +93,7 @@ pub fn tour(
 ) -> Result<Vec<Stop>, String> {
     // The tests that made the tour count FluidSynth as installed.
     tracker.app.fluidsynth_installed = true;
+    tracker.resize(width, height);
     // A tour never makes a sound or opens a MIDI port, whatever its keys launch.
     crate::playback::realtime::backend::SENDING_ALLOWED
         .store(false, std::sync::atomic::Ordering::SeqCst);
@@ -443,12 +444,13 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             let document = crate::document::Document::open(copy)?;
             let mut tracker = Tracker::new(document);
             tracker.app.fluidsynth_installed = true;
+            tracker.resize(width, height);
             // The terminal draws after every key, and a page may settle its cursor as it draws, so the walk draws too.
             for key in path {
                 tracker.press(key);
                 composed(&tracker, width, height);
             }
-            let drawn = tracker.screen_drawn(width, height);
+            let drawn = tracker.screen_drawn();
             let cursor = drawn.map.cursor();
             let screen = composed_from(drawn.lines, width, height);
             let offered = if tracker.app.quitting {
