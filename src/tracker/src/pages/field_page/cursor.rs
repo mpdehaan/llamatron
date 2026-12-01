@@ -149,7 +149,8 @@ impl<F: Form> FieldPage<F> {
         let field = self.box_cursor(shown).and_then(BoxCursor::field);
         let stood = field.map(|here| self.box_layout(app, shown).position(here));
         self.step_tab(app, shown, step);
-        let after = self.shown(app);
+        self.build(app);
+        let after = self.shown();
         if after.box_field_count() == 0 {
             self.put_in_box(&after, BoxCursor::Tabs);
             return;

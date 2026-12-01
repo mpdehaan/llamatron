@@ -102,7 +102,7 @@ impl<F: Form> FieldPage<F> {
     /// The page's lines, the line the cursor is on, and the rows inside its tab box where it has one, its box cut to a
     /// window where given.
     fn drawn_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> FormLines {
-        let shown = self.shown(app);
+        let shown = self.shown();
         let cursor = self.place(&shown);
         let open = |field: &Field| Self::is_open(app, field);
         let looks = self.looks(&open);
