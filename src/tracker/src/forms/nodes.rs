@@ -131,6 +131,28 @@ pub enum Edit {
     },
 }
 
+impl Edit {
+    /// The picker of a choice: its title, the options shown, the values they write, and the current value, which the
+    /// picker opens on, or the first where the value is none of them.
+    pub(crate) fn choice_on(
+        title: &str,
+        options: Vec<String>,
+        choices: Vec<String>,
+        current: &str,
+    ) -> Edit {
+        let place = choices
+            .iter()
+            .position(|choice| choice == current)
+            .unwrap_or(0);
+        Edit::AskChoice {
+            title: title.to_string(),
+            options,
+            current: place,
+            choices,
+        }
+    }
+}
+
 /// What a number field is made of, each value named where the field is made: its id and label, the number it holds,
 /// its ends, the number it starts from where it holds none, and its text where that is not the number.
 #[derive(Clone, Debug, Default)]

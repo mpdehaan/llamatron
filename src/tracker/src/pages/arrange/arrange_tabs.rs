@@ -451,46 +451,26 @@ pub const FROM_ABOVE: &str = "";
 /// The answer a groove picker gives for playing straight, which no groove's name can be.
 const GROOVE_OFF: &str = "\0off";
 
-/// Ask the page's picker for one of a list, opening on the current answer: the options as shown, the answers they give.
-pub fn ask_choice(
-    app: &mut App,
-    title: &str,
-    options: Vec<String>,
-    choices: Vec<String>,
-    current: &str,
-) {
-    let place = choices
-        .iter()
-        .position(|choice| choice == current)
-        .unwrap_or(0);
-    app.asking = Some(Edit::AskChoice {
-        title: title.to_string(),
-        options,
-        current: place,
-        choices,
-    });
-}
-
-/// Ask for a value taken from above, shown first as `above`, or one of a list of names, opening on the current one.
-pub fn ask_name_or_above(
-    app: &mut App,
+/// The picker of a value taken from above, shown first as `above`, or one of a list of names, opening on the current
+/// one.
+pub fn name_or_above_asked(
     title: &str,
     above: &str,
     names: Vec<String>,
     current: Option<&str>,
-) {
+) -> Edit {
     let mut options = vec![above.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string()];
     choices.extend(names);
-    ask_choice(app, title, options, choices, current.unwrap_or(FROM_ABOVE));
+    Edit::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
 }
 
-/// Ask for a name among some, with nothing from above to take: a track's instrument, which is changed but never taken
-/// away.
-pub fn ask_name(app: &mut App, title: &str, names: Vec<String>, current: Option<&str>) {
+/// The picker of a name among some, with nothing from above to take: a track's instrument, which is changed but never
+/// taken away.
+pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Edit {
     let first = names.first().cloned().unwrap_or_default();
-    ask_choice(app, title, names.clone(), names, current.unwrap_or(&first));
+    Edit::choice_on(title, names.clone(), names, current.unwrap_or(&first))
 }
 
 /// The value a picker's answer stores: the name chosen, or None for the first choice.
@@ -498,8 +478,8 @@ pub fn chosen_name(chosen: &str) -> Option<Data> {
     (chosen != FROM_ABOVE).then(|| Data::text(chosen))
 }
 
-/// Ask for a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
-pub fn ask_groove(app: &mut App, title: &str, above: &str, current: Option<&Data>) {
+/// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
+pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Edit {
     let names = crate::settings::sorted_names(&groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
     options.extend(names.iter().cloned());
@@ -510,7 +490,7 @@ pub fn ask_groove(app: &mut App, title: &str, above: &str, current: Option<&Data
         Some(Data::Text(name)) => name.as_str(),
         _ => FROM_ABOVE,
     };
-    ask_choice(app, title, options, choices, current);
+    Edit::choice_on(title, options, choices, current)
 }
 
 /// The groove choice a groove picker's answer stores: None from above, false off, or the groove's name.
