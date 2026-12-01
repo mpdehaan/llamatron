@@ -24,6 +24,7 @@ use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
+use crate::keybindings::ArrangePage as ArrangeKeys;
 use crate::music::heard_chords::{beat_chords, HeardNote};
 use crate::music::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
@@ -32,6 +33,7 @@ use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAI
 use crate::ui::app::App;
 use crate::ui::drawing::Style as Styles;
 use crate::ui::drawing::{fit, BoxCharacters, DASHED_BAR, LINE_CHARACTER};
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::ui::style::Style;
 use crate::ui::text::cell_width;
@@ -255,7 +257,51 @@ pub struct SceneView {
     top: Cell<usize>,
     zoom: usize,
     side_top: Cell<usize>,
+    /// Whether the window stays open: its ESC closes it, and Arrange lets it go.
+    open: bool,
 }
+
+/// Scene View's keys: its close, cursor, bars, played or written view, zoom and sidebar.
+pub(crate) static KEYS: Offers<SceneView> = Offers {
+    class: &ArrangeKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &ArrangeKeys::ESCAPE_INSET,
+            when: always,
+            act: |view, _, _, _| view.open = false,
+        },
+        Offer {
+            binding: &ArrangeKeys::INSET_MOVE,
+            when: always,
+            act: |view, app, _, key| view.move_cursor(app, key),
+        },
+        Offer {
+            binding: &ArrangeKeys::INSET_BARS,
+            when: always,
+            act: |view, app, item, key| view.jump_bar(app, item.step_of(key)),
+        },
+        Offer {
+            binding: &ArrangeKeys::TO_PLAYED,
+            when: |view, _| view.written,
+            act: |view, app, _, _| view.switch(app),
+        },
+        Offer {
+            binding: &ArrangeKeys::TO_WRITTEN,
+            when: |view, _| !view.written,
+            act: |view, app, _, _| view.switch(app),
+        },
+        Offer {
+            binding: &ArrangeKeys::INSET_ZOOM,
+            when: always,
+            act: |view, _, item, key| view.zoom_by(item.step_of(key)),
+        },
+        Offer {
+            binding: &ArrangeKeys::INSET_SCROLL,
+            when: always,
+            act: |view, _, item, key| view.scroll_sidebar(item.step_of(key)),
+        },
+    ],
+};
 
 impl SceneView {
     /// Scene View on a scene, its cursor on the scene's first note.
@@ -270,14 +316,15 @@ impl SceneView {
             top: Cell::new(0),
             zoom: START_CELLS,
             side_top: Cell::new(0),
+            open: true,
         };
         view.place_cursor(app);
         view
     }
 
-    /// Whether it shows the scene as written.
-    pub fn is_written(&self) -> bool {
-        self.written
+    /// Whether the window stays open, which its ESC ends.
+    pub fn is_open(&self) -> bool {
+        self.open
     }
 
     /// The place of the scene it shows.
