@@ -24,7 +24,7 @@ About 66,000 lines of Rust stand outside the tracker.
 | --- | --- | --- |
 | engine | 33 | In full: `realizer.rs`, `memory.rs`, `clip_player.rs`, `drift.rs`, most of `pattern_player.rs`, `clip.rs`, `generators/mod.rs`, `tables.rs`, `units.rs`. Outline only: `generators/guitarify.rs`, `generators/chords.rs`, `generators/arp.rs`, `generators/musician.rs`, `generators/timing.rs`, `timing.rs`, `registers.rs`, `shapes.rs`, `sound.rs`. |
 | model | 45 | In full: `objects/holder.rs`. Most of: `objects/setlist.rs`, `objects/song.rs`, `objects/pattern.rs`, the first half of `file/data.rs`, the schema tables. Outline only: `schema/checking.rs`, `objects/edits.rs`, `objects/step_checks.rs`, `file/layout.rs`, `file/writing.rs`, `file/corrections.rs`. |
-| backend | 126 | In full: `parts/mod.rs`, `registry.rs`. Most of: `instrument/patch.rs`, `parts/synth/filters/mod.rs`, `parts/synth/oscillators/mod.rs`, the Mod Matrix's per-sample part, the sender's engine. Searched for allocation and locks: `engine/`, `audio/player.rs`, `sender/`. Outline only: every part's `sound.rs`, `drums/`, `dsp/`, `daemon/`, `fluid/`, the effects. |
+| backend | 126 | In full: `parts/mod.rs`, `registry.rs`. Most of: `instrument/patch/`, `parts/synth/filters/mod.rs`, `parts/synth/oscillators/mod.rs`, the Mod Matrix's per-sample part, the sender's engine. Searched for allocation and locks: `engine/`, `audio/player.rs`, `sender/`. Outline only: every part's `sound.rs`, `drums/`, `dsp/`, `daemon/`, `fluid/`, the effects. |
 | exporters | 4 | Outline, and the layout helpers of `live.rs` and `midi.rs`. |
 | names | 18 | Outline of `file_format.rs` and `words.rs`. |
 | importers, strings, math, checks, compare | 79 | Outline only: sizes, top-level items, and searches for the patterns below. |
@@ -109,7 +109,7 @@ The oscillators' memory has the same fault in smaller form: `OscillatorState` in
 `src/backend/src/parts/synth/oscillators/mod.rs` is one flat record holding each oscillator type's own fields, and
 `begin`, `retune`, `free_run` and `choose_band` each ask for particular types by name inside the shared file.
 
-`src/backend/src/instrument/patch.rs:273` to 284 reaches into the filter's `ladder.unit` and names one oscillator
+`src/backend/src/instrument/patch/:273` to 284 reaches into the filter's `ladder.unit` and names one oscillator
 type to seed them, where `S21` asks that a part be asked to seed itself.
 
 ### 4. A clip is two things
@@ -244,7 +244,7 @@ when playing stops, not while it plays.
 | --- | --- |
 | engine | `realizer.rs` 1,870; `pattern_player.rs` 1,419; `generators/guitarify.rs` 920; `clip_player.rs` 883; `generators/chords.rs` 764 |
 | names | `file_format.rs` 1,809; `words.rs` 583 |
-| backend | `instrument/patch.rs` 1,087; `parts/synth/filters/mod.rs` 997; `parts/synth/matrix/mod.rs` 813; `parts/synth/modulators/mod.rs` 781; `parts/synth/envelopes/mod.rs` 777; `parts/effects/multitap/bucket_brigade.rs` 704; `engine/tests.rs` 670; `parts/synth/oscillators/mod.rs` 665; `parts/synth/oscillators/asheville/sound.rs` 658; `parts/effects/multitap/sound.rs` 653; `parts/synth/oscillators/asheville/mod.rs` 619; `parts/synth/modulators/snail/sound.rs` 587; `parts/effects/multitap/mod.rs` 535; `audio/player.rs` 528 |
+| backend | `instrument/patch/` 1,087; `parts/synth/filters/mod.rs` 997; `parts/synth/matrix/mod.rs` 813; `parts/synth/modulators/mod.rs` 781; `parts/synth/envelopes/mod.rs` 777; `parts/effects/multitap/bucket_brigade.rs` 704; `engine/tests.rs` 670; `parts/synth/oscillators/mod.rs` 665; `parts/synth/oscillators/asheville/sound.rs` 658; `parts/effects/multitap/sound.rs` 653; `parts/synth/oscillators/asheville/mod.rs` 619; `parts/synth/modulators/snail/sound.rs` 587; `parts/effects/multitap/mod.rs` 535; `audio/player.rs` 528 |
 | model | `objects/song.rs` 1,037; `schema/checking.rs` 953; `objects/pattern.rs` 868; `objects/setlist.rs` 754; `objects/edits.rs` 728; `file/data.rs` 640; `file/layout.rs` 528 |
 | exporters | `live.rs` 780; `midi.rs` 732 |
 | importers | `writing.rs` 675; `steps.rs` 645; `cutting.rs` 624; `voices.rs` 565; `reading.rs` 510 |
@@ -264,7 +264,7 @@ when playing stops, not while it plays.
   pattern and its rows, the instrument and its sound, the generators), which is the order the file already has.
   `src/names/src/words.rs` should shrink as each word moves to the group it means; the Rust macro names the checks
   use belong to the checks.
-- `src/backend/src/instrument/patch.rs`: the voice; the modular voice's parts; the drum; the patch and its voice
+- `src/backend/src/instrument/patch/`: the voice; the modular voice's parts; the drum; the patch and its voice
   loop; and the step that compiles a patch from a sound.
 - `src/backend/src/parts/synth/filters/mod.rs`: what remains after each circuit takes its own settings and memory
   into its folder is the enum, the registry and the shared tests.

@@ -8,7 +8,8 @@
 
 use llamatron_backend::drums::{render_hit, DrumNote};
 use llamatron_backend::dsp::MAX_VELOCITY;
-use llamatron_backend::instrument::patch::{Patch, Struck, Voice};
+use llamatron_backend::instrument::patch::voice::{Struck, Voice};
+use llamatron_backend::instrument::patch::Patch;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;

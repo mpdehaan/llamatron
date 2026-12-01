@@ -16,213 +16,33 @@
 //!
 //! Everything here is compiled on the reader thread; the audio callback only plays, allocating nothing.
 
-use llamatron_names::spec;
-use rmpv::Value;
+pub(crate) mod compile;
+pub(crate) mod drum;
+pub(crate) mod modular;
+pub mod voice;
 
 use crate::drums::Hit;
-use crate::dsp::{Random, MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
+use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use crate::engine::MOST_FRAMES;
-use crate::parts::effects::{self, Effect};
-use crate::parts::synth::amp::{self, AmpPart};
+use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::modular::Modular;
+use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
+use crate::parts::effects::Effect;
 use crate::parts::synth::envelopes::{
-    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
-    ENV3_PLACE, ENVELOPE_COUNT,
+    EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
-use crate::parts::synth::low_pass_gate::{GateNote, GatePart, GateState};
-use crate::parts::synth::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
+use crate::parts::synth::filters::ENVELOPE_OCTAVES;
+use crate::parts::synth::matrix::{Moved, Sources};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
-use crate::parts::synth::oscillators::{
-    self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS,
-};
-use crate::protocol::values::{field, list, number, truth, word};
+use crate::parts::synth::oscillators::{self, Moves, OscillatorPart, OWN_OSCILLATORS};
 
-/// The level an instrument plays at where its spec names none.
-const DEFAULT_VOLUME: f64 = 0.9;
-
-/// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
-const FILTER_GATE: usize = 0;
-const AMP_GATE: usize = 1;
-const GATE_COUNT: usize = 2;
-/// The rate from which an LFO is heard as a tone, and moves a cutoff at audio rate.
-const AUDIO_RATE_HERTZ: f64 = 20.0;
 /// The most of a cycle a Key LFO moves a sample: just under half, the highest frequency a sample rate can hold.
 const MOST_KEY_STEP: f64 = 0.45;
 const MOST_AMP: f64 = 2.0;
-const RANDOM_SEED: u64 = 101;
 const CUT_FADE_SECONDS: f64 = 0.003;
 pub const LONGEST_RING_SECONDS: f64 = 30.0;
-const RECIPES_TUNED_AT: f64 = 60.0;
 pub const VELOCITY_STEP: i64 = 8;
-
-/// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
-/// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
-pub struct Struck {
-    pub id: u64,
-    pub instrument: usize,
-    pub pitch: f64,
-    pub start: i64,
-    pub level: f64,
-    pub hit: Option<Hit>,
-}
-
-/// A sounding note.
-pub struct Voice {
-    pub id: u64,
-    pub instrument: usize,
-    pub pitch: f64,
-    pub start: i64,
-    pub age: usize,
-    pub release_at: Option<i64>,
-    pub cut_at: Option<i64>,
-    pub level: f64,
-    pub silent: bool,
-    pub hit: Option<Hit>,
-    oscillator: OscillatorState,
-    /// Where each Key LFO is in its cycles on this voice, since each follows the voice's own note.
-    lfo_cycles: [f64; LFO_COUNT],
-    /// The oscillator's last sample, which the Mod Matrix's Osc source reads a sample later.
-    last_wave: f64,
-    /// The most the modulation bent the pitch up over the last chunk, in half steps, from which the next chooses its table.
-    reach: f64,
-    envelopes: [EnvelopeState; ENVELOPE_COUNT],
-    filter: FilterState,
-    /// The voice's low-pass gates, in the Filter's place and the Amp's.
-    gates: [GateState; GATE_COUNT],
-    glide_from: f64,
-    glide_at: i64,
-    random: f64,
-    accent_depth: f64,
-    short_decay: Option<f64>,
-    /// Whether the voice's release has been told to its instrument's envelope memories.
-    release_told: bool,
-}
-
-impl Voice {
-    /// Where each of its three envelopes started from: 0 for a fresh note, or where a restruck voice's had reached.
-    pub fn envelope_starts(&self) -> [f64; ENVELOPE_COUNT] {
-        std::array::from_fn(|place| self.envelopes[place].start_level)
-    }
-
-    /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
-    /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
-    /// restruck one-voice instrument neither clicks nor restarts its waves.
-    pub fn restrike_from(&mut self, old: &Voice) {
-        self.oscillator = old.oscillator;
-        self.filter = old.filter;
-        self.gates = old.gates;
-        self.lfo_cycles = old.lfo_cycles;
-        self.last_wave = old.last_wave;
-        self.reach = old.reach;
-        for (envelope, earlier) in self.envelopes.iter_mut().zip(old.envelopes.iter()) {
-            envelope.start_level = earlier.last;
-        }
-    }
-
-    /// What a gate reads of this voice's note at a sample: how far into the note, its pitch and level, and the cutoff
-    /// moved in octaves.
-    #[inline]
-    fn gate_note(&self, sample: i64, octaves: f64) -> GateNote {
-        GateNote {
-            place: (sample - self.start) as f64,
-            pitch: self.pitch,
-            level: self.level,
-            octaves,
-        }
-    }
-
-    pub fn new(struck: Struck) -> Voice {
-        let Struck {
-            id,
-            instrument,
-            pitch,
-            start,
-            level,
-            hit,
-        } = struck;
-        Voice {
-            id,
-            instrument,
-            pitch,
-            start,
-            age: 0,
-            release_at: None,
-            cut_at: None,
-            level,
-            silent: false,
-            hit,
-            oscillator: OscillatorState::default(),
-            lfo_cycles: [0.0; LFO_COUNT],
-            reach: 0.0,
-            last_wave: 0.0,
-            envelopes: [EnvelopeState::default(); ENVELOPE_COUNT],
-            filter: FilterState::default(),
-            gates: [GateState::default(); GATE_COUNT],
-            glide_from: pitch,
-            glide_at: start,
-            random: 0.0,
-            accent_depth: 0.0,
-            short_decay: None,
-            release_told: false,
-        }
-    }
-}
-
-/// A voice of parts.
-pub struct Modular {
-    oscillator: OscillatorPart,
-    envelopes: [EnvelopePart; ENVELOPE_COUNT],
-    memory: [EnvelopeMemory; ENVELOPE_COUNT],
-    filter: Option<FilterPart>,
-    /// A low-pass gate in the Filter's place, followed by the Amp, and one in the Amp's place, the voice's last stage.
-    gates: [Option<GatePart>; GATE_COUNT],
-    /// What each gate's own cell remembers of the notes before, as the envelopes' memories do.
-    gate_memory: [EnvelopeMemory; GATE_COUNT],
-    /// The Amp the voice ends in, which Env 1 opens (amp.rs), unless a low-pass gate stands in its place.
-    amp: AmpPart,
-    own_filter: bool,
-    shared: FilterState,
-    shared_octaves: Vec<f64>,
-    shared_resonance: Vec<f64>,
-    last_octaves: f64,
-    last_resonance: f64,
-    matrix: ModMatrix,
-    /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
-    env2_to_filter: bool,
-    /// Whether Env 1 opens the Amp, as it does unless To Amp is off; off, the note's gate opens it, its edges rounded.
-    env1_to_amp: bool,
-    reads_env2: bool,
-    matrix_reads_env2: bool,
-    /// The Snail outputs the matrix reads, by slot and place, which each voice copies a sample at a time.
-    snail_reads: Vec<(usize, usize)>,
-    /// What the newest note's routes moved each Snail's weightings by at the end of its last chunk, which the Snails
-    /// take for the chunk ahead, a Snail belonging to the whole instrument.
-    noted_weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
-    /// The oscillators' own tuning in cents, an engine of one oscillator's Detune and Fine together.
-    tuning_cents: f64,
-    reads_env3: bool,
-    last_pitch: Option<f64>,
-    newest: u64,
-    random: Random,
-}
-
-#[derive(Clone)]
-/// A drum: its choke group and whether its hits overlap, and the note its recipes play at their own pitch on.
-pub struct Drum {
-    pub machine: String,
-    pub knobs: Vec<f64>,
-    pub choke: Option<i64>,
-    pub overlap: bool,
-    tuned_from: f64,
-}
-
-impl Drum {
-    /// The note a recipe renders for a note played.
-    pub fn recipe_pitch(&self, pitch: f64) -> f64 {
-        pitch - self.tuned_from + RECIPES_TUNED_AT
-    }
-}
 
 pub enum Sound {
     Modular(Box<Modular>),
@@ -290,59 +110,6 @@ impl Patch {
             if let OscillatorPart::Asheville(asheville) = &mut modular.oscillator {
                 asheville.seed(number as u64 + 1);
             }
-        }
-    }
-
-    /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs).
-    pub fn compiled(spec: &Value, rate: f64) -> Patch {
-        // A drum's hits cut each other off, and notes glide, where the spec says nothing.
-        let overlaps_by_default = false;
-        let glides_by_default = true;
-        let empty = Value::Nil;
-        let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
-        // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
-        let sound = if oscillators::plays_of(oscillators) == oscillators::Plays::Hits {
-            // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
-            let choke = field(oscillators, spec::CHOKE)
-                .and_then(crate::protocol::values::as_number)
-                .map(|group| group as i64)
-                .filter(|group| *group != 0);
-            Sound::Drum(Drum {
-                machine: word(oscillators, spec::MACHINE, spec::KICK).to_string(),
-                knobs: crate::protocol::values::numbers(oscillators, spec::KNOBS),
-                choke,
-                overlap: truth(oscillators, spec::OVERLAP, overlaps_by_default),
-                tuned_from: number(spec, spec::TUNED_FROM, MIDDLE_C),
-            })
-        } else {
-            Sound::Modular(Box::new(modular(spec, oscillators, rate)))
-        };
-        // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
-        let voices_read = match &sound {
-            Sound::Modular(modular) => modular.snail_reads.clone(),
-            Sound::Drum(_) => Vec::new(),
-        };
-        Patch {
-            sound,
-            volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
-            voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
-            glides: truth(spec, spec::GLIDES, glides_by_default),
-            glide: number(spec, spec::GLIDE, 0.0),
-            effects: effects::compiled(list(spec, spec::EFFECTS), rate),
-            lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
-                .with_rate_routes(matrix::rate_routes(list(spec, spec::MATRIX)))
-                .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))
-                .hearing_only(&voices_read),
-            buffer: vec![0.0; MOST_FRAMES],
-            used: false,
-            tail_left: 0,
-            controls: [0.0; CONTROL_COUNT],
-            tempo_coarse: 0.0,
-            playing: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
-            spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
-            worked: Worked::Silent,
-            work_seconds: 0.0,
-            rate,
         }
     }
 
@@ -869,6 +636,7 @@ impl Patch {
 /// How long the note's gate takes to open the Amp, and to shut it after the release, where it opens the Amp in Env 1's
 /// place: a few milliseconds, rounded as a raised cosine, quick enough to sound square and slow enough never to click.
 const ROUNDED_EDGE_SECONDS: f64 = 0.003;
+
 /// A raised cosine's middle and its swing about it, by which it runs from 0 to 1.
 const RAISED_MIDDLE: f64 = 0.5;
 const RAISED_SWING: f64 = 0.5;
@@ -894,96 +662,6 @@ fn rounded_gate_closed(note: NoteTime) -> bool {
 
 /// Cents to a semitone.
 const CENTS_A_SEMITONE: f64 = 100.0;
-
-fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
-    let empty = Value::Nil;
-    let oscillator = oscillators::compiled(oscillators, rate);
-    // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
-    // the engines of several tune each oscillator their own way and have neither.
-    let tuning_cents = number(oscillators, spec::DETUNE, 0.0)
-        + number(oscillators, spec::FINE, 0.0) / TENTHS_A_CENT;
-    let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
-    let resonance = number(filter_spec, spec::RESONANCE, 0.0);
-    let envelope_specs = list(spec, spec::ENVELOPES);
-    let envelope =
-        |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
-    let mut filter = FilterPart::compiled(filter_spec, rate);
-    let amp_spec = field(spec, spec::AMP).unwrap_or(&empty);
-    let gates = [
-        GatePart::compiled(filter_spec, rate),
-        GatePart::compiled(amp_spec, rate),
-    ];
-    let gates_read = |place: usize| {
-        gates
-            .iter()
-            .flatten()
-            .any(|gate| gate.reads_envelope(place))
-    };
-    let matrix = ModMatrix::compiled(list(spec, spec::MATRIX));
-    // A cutoff moved at audio rate, by an oscillator or an LFO past hearing's bottom, is worked out every sample, so that
-    // filter FM is smooth rather than stepped.
-    let lfo_rates: Vec<f64> = list(spec, spec::LFOS)
-        .iter()
-        .map(modulators::hertz_of)
-        .collect();
-    let audio_rate = |source: Source| match source {
-        Source::Oscillator | Source::Osc(_) => true,
-        Source::Lfo(place) => lfo_rates
-            .get(place)
-            .is_some_and(|hertz| *hertz >= AUDIO_RATE_HERTZ),
-        _ => false,
-    };
-    if let Some(filter) = filter.as_mut() {
-        filter.every_sample = matrix.routes.iter().any(|route| {
-            route.destination == Destination::Cutoff
-                && (audio_rate(route.source) || route.via.is_some_and(audio_rate))
-        });
-    }
-    let matrix_reads_env2 = matrix.uses(Source::Env2);
-    let snail_reads = matrix.snail_outputs_read();
-    let (connected, per_note) = (false, true);
-    let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, connected);
-    let env1_to_amp = !truth(spec, spec::DISCONNECT_AMP, connected);
-    // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
-    // its level is never worked out.
-    let envelopes = [
-        envelope(ENV1_PLACE),
-        envelope(ENV2_PLACE),
-        envelope(ENV3_PLACE),
-    ];
-    let can_accent = envelopes.iter().any(EnvelopePart::accents);
-    let env2_sweeps = env2_to_filter
-        && filter
-            .as_ref()
-            .is_some_and(|filter| filter.amount != 0.0 || can_accent);
-    Modular {
-        oscillator,
-        envelopes,
-        memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
-        own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, per_note),
-        reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
-        env2_to_filter,
-        env1_to_amp,
-        matrix_reads_env2,
-        snail_reads,
-        noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
-        reads_env3: matrix.uses(Source::Env3) || gates_read(ENV3_PLACE),
-        tuning_cents,
-        filter,
-        gates,
-        gate_memory: [EnvelopeMemory::default(); GATE_COUNT],
-        amp: amp::compiled(amp_spec),
-        shared: FilterState::default(),
-        shared_octaves: vec![0.0; MOST_FRAMES],
-        shared_resonance: vec![0.0; MOST_FRAMES],
-        last_octaves: 0.0,
-        last_resonance: 0.0,
-        matrix,
-        last_pitch: None,
-        newest: u64::MAX,
-        random: Random::new(RANDOM_SEED),
-    }
-}
 
 /// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, its decay short where the note asks,
 /// and Env 3 where the matrix reads it. Inlined into the voice's per-sample loop.
@@ -1052,47 +730,5 @@ fn tell_release(sound: &mut Sound, began: f64, ended: f64) {
         .chain(modular.gate_memory.iter_mut());
     for memory in memories {
         memory.note_released(began, ended);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::testing::RATE;
-
-    /// The filter's coefficients are worked out every sample where the Mod Matrix moves its cutoff at audio rate, by the
-    /// oscillator or an LFO past hearing's bottom, and every few samples where only a slow source moves it.
-    #[test]
-    fn an_audio_rate_route_to_the_cutoff_works_the_filter_out_every_sample() {
-        let half_amount = 0.5;
-        let every_sample = |source: &str, lfo_hertz: f64| {
-            let route = Value::Map(vec![
-                (spec::SOURCE.into(), source.into()),
-                (spec::DESTINATION.into(), spec::CUTOFF.into()),
-                (spec::AMOUNT.into(), half_amount.into()),
-            ]);
-            let (speed, percent) = crate::parts::synth::speeds::rate_at(lfo_hertz);
-            let lfo = Value::Map(vec![
-                (spec::SPEED.into(), speed.into()),
-                (spec::RATE_PERCENT.into(), percent.into()),
-            ]);
-            let spec = Value::Map(vec![
-                (
-                    spec::FILTER.into(),
-                    Value::Map(vec![(spec::TYPE.into(), spec::LADDER.into())]),
-                ),
-                (spec::MATRIX.into(), Value::Array(vec![route])),
-                (spec::LFOS.into(), Value::Array(vec![lfo])),
-            ]);
-            let Sound::Modular(modular) = Patch::compiled(&spec, RATE).sound else {
-                panic!("a modular sound")
-            };
-            modular.filter.expect("a filter").every_sample
-        };
-        let (slow, audio) = (5.0, 440.0);
-        assert!(every_sample(spec::OSC, slow));
-        assert!(every_sample(spec::LFO1, audio));
-        assert!(!every_sample(spec::LFO1, slow));
-        assert!(!every_sample(spec::VELOCITY, slow));
     }
 }

@@ -26,7 +26,8 @@ use crate::drums::{self, DrumNote, Hit};
 use crate::dsp::{MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND};
 use crate::engine::{Engine, Event, MidiEvent};
 use crate::fluid::{Fluid, FluidProblem};
-use crate::instrument::patch::{Drum, Patch, VELOCITY_STEP};
+use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::{Patch, VELOCITY_STEP};
 use crate::protocol::values::as_number;
 use crate::protocol::{self, mapping, message};
 
