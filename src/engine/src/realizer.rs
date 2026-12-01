@@ -22,6 +22,7 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::rows::ROW_DESCRIPTIONS;
 use llamatron_names::{file_format, fill, name_templates, spec, words};
+use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;
@@ -99,6 +100,13 @@ impl WrittenScene<'_> {
 /// A tempo or a percentage read as an exact number.
 fn exact(value: &Data) -> Option<Rational> {
     llamatron_model::schema::checking::number(value).ok()
+}
+
+/// A circle of tracks as a refusal shows it: each waiting on the next, round to the first again.
+fn circle_shown(waiting: &[String], first: &str) -> String {
+    let mut circle = waiting.to_vec();
+    circle.push(first.to_string());
+    circle.join(MSG_CIRCLE_ARROW)
 }
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
@@ -429,9 +437,7 @@ impl<'a> SongRealizer<'a> {
                 pan,
             });
         }
-        let tempo = exact(&self.song.get_tempo())
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO))
-            .to_float();
+        let tempo = self.song_tempo().to_float();
         Ok(Grid {
             tracks,
             columns,
@@ -603,10 +609,7 @@ impl<'a> SongRealizer<'a> {
         let Some(((direction, spread, fade, loose_timing, upstroke_count), restart)) = found else {
             return Ok(None);
         };
-        let tempo = scene
-            .tempo
-            .or_else(|| exact(&self.song.get_tempo()))
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let tempo = self.scene_tempo(scene);
         let gap = milliseconds_as_whole_notes(spread, tempo);
         let start = self.run_start(scene, restart.as_deref());
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
@@ -632,12 +635,7 @@ impl<'a> SongRealizer<'a> {
         let seed = self.seed? as i128;
         let drawn = MersenneTwister::new(Seed::Whole(seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET))
             .randrange_to(STRUM_SEEDS);
-        let place = self
-            .song
-            .track_names()
-            .iter()
-            .position(|name| *name == track)
-            .unwrap_or(0) as i128;
+        let place = self.track_index(track);
         Some(drawn + scene.number as i128 * SEED_SCENE_FACTOR + place * SEED_TRACK_FACTOR)
     }
 
@@ -652,10 +650,7 @@ impl<'a> SongRealizer<'a> {
         if milliseconds == 0 {
             return Ok(None);
         }
-        let tempo = scene
-            .tempo
-            .or_else(|| exact(&self.song.get_tempo()))
-            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let tempo = self.scene_tempo(scene);
         Ok(Some(milliseconds_as_whole_notes(milliseconds, tempo)))
     }
 
@@ -720,15 +715,34 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(clip))
     }
 
+    /// The song's tempo, or the tempo a song with none plays at.
+    fn song_tempo(&self) -> Rational {
+        exact(&self.song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO))
+    }
+
+    /// The tempo a written-out scene plays at: its own, or the song's where it sets none.
+    pub(crate) fn scene_tempo(&self, scene: &WrittenScene<'_>) -> Rational {
+        scene.tempo.unwrap_or_else(|| self.song_tempo())
+    }
+
+    /// The refusal of a scene whose draws or length playing it did not find.
+    fn cannot_be_played(scene: &WrittenScene<'_>) -> RenderError {
+        refused(
+            errors::ERR_SCENE_CANNOT_BE_PLAYED,
+            &[(fill::SCENE, &scene.describe())],
+        )
+    }
+
     /// A track's place in the song, which orders the changes to the draws made at one time.
     fn track_place(&self, track: &str) -> Rational {
-        Rational::whole(
-            self.song
-                .track_names()
-                .iter()
-                .position(|name| *name == track)
-                .unwrap_or(0) as i128,
-        )
+        Rational::whole(self.track_index(track))
+    }
+
+    /// Where a track stands among the song's tracks, counted from zero, the first's place for a track the song has not.
+    fn track_index(&self, track: &str) -> i128 {
+        let names = self.song.track_names();
+        let found = names.iter().position(|name| *name == track);
+        found.unwrap_or(0) as i128
     }
 
     /// Which of the song's draws a statement reading them draws from.
@@ -813,12 +827,9 @@ impl<'a> SongRealizer<'a> {
             values = timeline.end_values();
             draws = timeline.end_draws().cloned();
         }
-        self.drawing.timeline(scene.number).ok_or_else(|| {
-            refused(
-                errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                &[(fill::SCENE, &scene.describe())],
-            )
-        })
+        self.drawing
+            .timeline(scene.number)
+            .ok_or_else(|| Self::cannot_be_played(scene))
     }
 
     /// A scene's draws' values from where they start: found by playing where a statement can cut a clip of it short, and
@@ -865,12 +876,10 @@ impl<'a> SongRealizer<'a> {
                 return self.tried(scene, track);
             }
             self.draw_timeline(scene)?;
-            return self.drawing.counted(scene.number, track).ok_or_else(|| {
-                refused(
-                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                    &[(fill::SCENE, &scene.describe())],
-                )
-            });
+            return self
+                .drawing
+                .counted(scene.number, track)
+                .ok_or_else(|| Self::cannot_be_played(scene));
         }
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
@@ -1072,16 +1081,7 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
-        let mut one_pass = Rational::ZERO;
-        for name in clip_slot.get_pattern_names() {
-            let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
-                refused(
-                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                    &[(fill::NAME, &name)],
-                )
-            })?;
-            one_pass = one_pass + self.setlist.pattern_length(pattern);
-        }
+        let one_pass = self.one_pass_length(clip_slot)?;
         Ok(Rational::whole(clip_slot.get_repeat() as i128) * one_pass)
     }
 
@@ -1099,9 +1099,7 @@ impl<'a> SongRealizer<'a> {
         let mut waiting = self.grabbing.borrow().clone();
         waiting.push(track.to_string());
         if let Some(first) = waiting.iter().position(|name| name == other) {
-            let mut circle = waiting[first..].to_vec();
-            circle.push(other.to_string());
-            let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
+            let looped = circle_shown(&waiting[first..], other);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[
@@ -1140,12 +1138,11 @@ impl<'a> SongRealizer<'a> {
             .iter()
             .position(|(number, name)| *number == scene.number && name == source)
         {
-            let mut circle: Vec<String> = waiting[first..]
+            let names: Vec<String> = waiting[first..]
                 .iter()
                 .map(|(_, name)| name.clone())
                 .collect();
-            circle.push(source.to_string());
-            let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
+            let looped = circle_shown(&names, source);
             return Err(refused(
                 errors::ERR_CIRCULAR_FOLLOW,
                 &[
@@ -1371,12 +1368,7 @@ impl<'a> SongRealizer<'a> {
         let Some(seed) = self.seed else {
             return Ok(None);
         };
-        let place = self
-            .song
-            .track_names()
-            .iter()
-            .position(|name| *name == track)
-            .unwrap_or(0) as i128;
+        let place = self.track_index(track);
         Ok(Some(
             seed as i128 * SEED_SONG_FACTOR
                 + scene.number as i128 * SEED_SCENE_FACTOR
@@ -1469,7 +1461,7 @@ impl<'a> SongRealizer<'a> {
             }
         }
         if let Some(circle) = grab_circle(scene.scene) {
-            let looped = circle.join(llamatron_strings::marks::MSG_CIRCLE_ARROW);
+            let looped = circle.join(MSG_CIRCLE_ARROW);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[
@@ -1607,12 +1599,10 @@ impl<'a> SongRealizer<'a> {
         if self.is_settled_by_playing(scene) {
             // A statement can cut one of its clips short, so its length is found by playing it, with its draws.
             self.draw_timeline(scene)?;
-            return self.kept.length(scene.number).ok_or_else(|| {
-                refused(
-                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                    &[(fill::SCENE, &scene.describe())],
-                )
-            });
+            return self
+                .kept
+                .length(scene.number)
+                .ok_or_else(|| Self::cannot_be_played(scene));
         }
         if scene.scene.every_clip_loops() {
             if !self.looping_scenes_go_round {
