@@ -6,7 +6,7 @@
 use llamatron_names::words;
 use llamatron_strings::labels;
 
-use super::{Answer, ChoiceDialog, Then};
+use super::{ChoiceDialog, Pick};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
@@ -19,20 +19,14 @@ use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::FLYOUT_SHIFT;
 
-/// What the export dialog answers, by its place among these: each kind of export.
-pub const EXPORT_CHOICES: [&str; 6] = [
-    words::ABLETON,
-    words::STEMS,
-    words::MIDI,
-    words::CLIPTREE,
-    words::GM,
-    words::WAV,
-];
-/// Each category in the order the dialog offers them, by its place among EXPORT_CHOICES, None for MIDI, which opens a
-/// flyout of its kinds. The PDF export is left out until llamatron makes PDFs.
-const CATEGORIES: [Option<usize>; 3] = [Some(0), None, Some(5)];
-/// MIDI's kinds in the order its flyout lists them, by their places among EXPORT_CHOICES.
-const MIDI_KINDS: [usize; 4] = [1, 2, 3, 4];
+/// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout
+/// of its kinds. The PDF export is left out until llamatron makes PDFs.
+const CATEGORIES: [Option<&str>; 3] = [Some(words::ABLETON), None, Some(words::WAV)];
+/// MIDI's kinds of export in the order its flyout lists them.
+const MIDI_KINDS: [&str; 4] = [words::STEMS, words::MIDI, words::CLIPTREE, words::GM];
+
+/// What takes the kind of export chosen.
+pub(super) type ThenExport = Box<dyn FnMut(&mut App, &'static str)>;
 
 /// The export dialog: the kinds of export by category, Ableton Live set, MIDI and WAV. MIDI has
 /// several kinds, so ENTER on it opens a flyout over the dialog listing them, where Up and Down move, ENTER exports the one
@@ -41,19 +35,19 @@ pub struct ExportDialog {
     list: ChoiceDialog,
     flyout_open: bool,
     flyout_place: usize,
-    then: Then,
+    then: ThenExport,
 }
 
 impl ExportDialog {
-    /// The dialog for a song, its answer, a place among EXPORT_CHOICES, handed to what is given.
-    pub fn new(title: &str, then: Then) -> ExportDialog {
-        let options = labels::MSG_EXPORT_CATEGORIES
+    /// The dialog for a song, the kind of export chosen handed to what is given.
+    pub fn new(title: &str, then: ThenExport) -> ExportDialog {
+        let categories = labels::MSG_EXPORT_CATEGORIES
             .iter()
             .take(CATEGORIES.len())
-            .map(|label| label.to_string())
+            .map(|label| Pick::name(label))
             .collect();
         ExportDialog {
-            list: ChoiceDialog::new(title, options, 0),
+            list: ChoiceDialog::answering(title, categories, 0),
             flyout_open: false,
             flyout_place: 0,
             then,
@@ -71,14 +65,14 @@ impl ExportDialog {
                 self.flyout_open = true;
                 self.flyout_place = 0;
             }
-            Some(choice) => self.answer(app, choice),
+            Some(kind) => self.answer(app, kind),
         }
     }
 
     /// Close the dialog and hand over the kind chosen.
-    fn answer(&mut self, app: &mut App, choice: usize) {
+    fn answer(&mut self, app: &mut App, kind: &'static str) {
         app.go_back();
-        (self.then)(app, &Answer::Chosen(choice));
+        (self.then)(app, kind);
     }
 
     /// MIDI's flyout while it is open: its heading, dim, and its kinds, the cursor's marked.

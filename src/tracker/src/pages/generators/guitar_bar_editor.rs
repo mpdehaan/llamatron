@@ -10,8 +10,7 @@ use llamatron_names::file_format::Stroke;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::dialogs::Answer;
-use crate::dialogs::ChoiceDialog;
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::forms::nodes::stepped;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -32,6 +31,7 @@ const MOST_CELLS: usize = 32;
 const CELL_LENGTHS: [&str; 5] = ["1/4", "1/8", "1/16", "1/12", "1/32"];
 
 /// A bar of strokes: a stroke a cell, whether each is accented, and how long a cell lasts.
+#[derive(Clone)]
 pub struct GuitarBar {
     pub strokes: Vec<String>,
     pub accents: Vec<bool>,
@@ -114,7 +114,7 @@ impl GuitarBarEditor {
 
     /// Ask which ready-made bar to take, opening on the one the bar is now where it is one, and take its cells.
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {
-        let options = READY_BARS
+        let options: Vec<String> = READY_BARS
             .iter()
             .map(|(name, _, _, _)| {
                 labels::MSG_READY_BAR_NAMES
@@ -137,19 +137,21 @@ impl GuitarBarEditor {
         let page = GuitarBarEditor {
             home: self.home.clone(),
         };
-        let mut dialog = ChoiceDialog::new(labels::MSG_READY_BARS_TITLE, options, current);
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            let (_, cell, strokes, accents) = READY_BARS[*place];
+        let mut picks = Vec::new();
+        for (shown, (_, cell, strokes, accents)) in options.iter().zip(READY_BARS) {
             let ready = GuitarBar {
                 strokes: strokes.iter().map(|stroke| stroke.to_string()).collect(),
                 accents: accents.to_vec(),
                 cell: cell.to_string(),
             };
-            page.store(app, ready);
-        }));
+            picks.push(Pick::of(shown, ready));
+        }
+        let dialog = ChoiceDialog::running(
+            labels::MSG_READY_BARS_TITLE,
+            picks,
+            current,
+            move |app: &mut App, ready: &GuitarBar| page.store(app, ready.clone()),
+        );
         app.show_dialog(Box::new(dialog));
     }
 }

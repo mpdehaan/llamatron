@@ -8,7 +8,7 @@ use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::dialogs::{Answer, ChoiceDialog, Then};
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -40,24 +40,27 @@ pub struct GroupedChoiceDialog {
 /// A row the cursor moves over: a heading by its number, and under an open one each choice by its place in the whole list.
 type GroupRow = (usize, Option<usize>);
 
+/// A group of a grouped picker: its heading, and the rows under it.
+pub struct Group<T> {
+    pub heading: String,
+    pub picks: Vec<Pick<T>>,
+}
+
 impl GroupedChoiceDialog {
-    /// Take the groups in the order shown, each a heading and its choices, the headings open, and what takes the answer.
-    pub fn new(
+    /// Take the groups in the order shown, the headings open, and what runs with the value of the row chosen.
+    pub fn new<T: 'static>(
         title: &str,
-        groups: &[(String, Vec<String>)],
+        groups: Vec<Group<T>>,
         opened: OpenHeadings,
-        then: Then,
+        then: impl FnMut(&mut App, &T) + 'static,
     ) -> GroupedChoiceDialog {
-        let options = groups
-            .iter()
-            .flat_map(|(_, options)| options.iter().cloned())
-            .collect();
-        let mut choices = ChoiceDialog::new(title, options, 0);
-        choices.then = Some(then);
+        let headings = groups.iter().map(|group| group.heading.clone()).collect();
+        let sizes = groups.iter().map(|group| group.picks.len()).collect();
+        let picks = groups.into_iter().flat_map(|group| group.picks).collect();
         GroupedChoiceDialog {
-            choices,
-            headings: groups.iter().map(|(heading, _)| heading.clone()).collect(),
-            sizes: groups.iter().map(|(_, options)| options.len()).collect(),
+            choices: ChoiceDialog::running(title, picks, 0, then),
+            headings,
+            sizes,
             opened,
             row: 0,
         }
@@ -292,9 +295,7 @@ impl GroupedChoiceDialog {
             return;
         };
         app.go_back();
-        if let Some(then) = self.choices.then.as_mut() {
-            then(app, &Answer::Chosen(place));
-        }
+        self.choices.chosen(app, place);
     }
 
     /// A letter: a search started with it.

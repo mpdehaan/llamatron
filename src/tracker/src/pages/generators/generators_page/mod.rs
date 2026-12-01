@@ -16,8 +16,7 @@ use llamatron_strings::names;
 use llamatron_strings::{labels, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::Answer;
-use crate::dialogs::ChoiceDialog;
+use crate::dialogs::{Answer, ChoiceDialog, Pick};
 use crate::dialogs::{ConfirmDialog, OpensOn};
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::pages::field_page::FieldPage;
@@ -175,22 +174,24 @@ pub fn new_generator(
     kinds: Vec<(&'static str, &'static str, &'static str)>,
     then: Box<GeneratorChosen>,
 ) {
-    let options = kinds
-        .iter()
-        .map(|(_, _, label)| label.to_string())
-        .collect();
-    let mut dialog = ChoiceDialog::new(messages::MSG_NEW_GENERATOR_KIND_TITLE, options, 0);
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Chosen(place) = answer else {
-            return;
-        };
-        let (kind, section, label) = kinds[*place];
-        let name = app.document.new_name(section, &suggested_word(label));
-        match app.document.add_generator(section, &name) {
-            Ok(()) => then(app, kind, &name),
-            Err(problem) => app.refuse(&problem),
-        }
-    }));
+    let mut picks = Vec::new();
+    for listed in kinds {
+        let (_, _, label) = listed;
+        picks.push(Pick::of(label, listed));
+    }
+    let dialog = ChoiceDialog::running(
+        messages::MSG_NEW_GENERATOR_KIND_TITLE,
+        picks,
+        0,
+        move |app: &mut App, listed: &(&'static str, &'static str, &'static str)| {
+            let (kind, section, label) = *listed;
+            let name = app.document.new_name(section, &suggested_word(label));
+            match app.document.add_generator(section, &name) {
+                Ok(()) => then(app, kind, &name),
+                Err(problem) => app.refuse(&problem),
+            }
+        },
+    );
     app.show_dialog(Box::new(dialog));
 }
 

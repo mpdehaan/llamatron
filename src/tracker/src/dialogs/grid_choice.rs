@@ -6,7 +6,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::{Answer, Then, TITLE_GAP};
+use super::{WhenChosen, TITLE_GAP};
 use crate::forms::nodes::GridCell;
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::ui::app::App;
@@ -30,29 +30,31 @@ pub struct GridChoiceDialog {
     grid: GridChoices,
     /// What each choice is, said under the grid, where the picker says so.
     details: Option<Vec<String>>,
-    /// What takes the answer in place of the page that opened the picker, where something does.
-    pub then: Option<Then>,
+    /// What the picker does with the choice picked, which knows the value of each of the grid's options.
+    when_chosen: WhenChosen,
 }
 
 impl GridChoiceDialog {
-    /// A grid picker under a title, with what each choice is said under it where details are given.
-    pub fn new(title: &str, grid: GridChoices, details: Option<Vec<String>>) -> GridChoiceDialog {
+    /// A grid picker under a title, with what each choice is said under it where details are given, and what it does
+    /// with the choice picked.
+    pub(crate) fn new(
+        title: &str,
+        grid: GridChoices,
+        details: Option<Vec<String>>,
+        when_chosen: WhenChosen,
+    ) -> GridChoiceDialog {
         GridChoiceDialog {
             title: title.to_string(),
             grid,
             details,
-            then: None,
+            when_chosen,
         }
     }
 
-    /// Choose the cell under the cursor: the picker closes and answers with it.
+    /// Choose the cell under the cursor: the picker closes, and does what it does with the choice.
     fn choose(&mut self, app: &mut App, chosen: usize) {
         app.go_back();
-        let answer = Answer::Chosen(chosen);
-        match self.then.as_mut() {
-            Some(then) => then(app, &answer),
-            None => app.answer(answer),
-        }
+        self.when_chosen.chosen(app, chosen);
     }
 
     /// The top line: the title, and where there are pages, each page's name, the current one reversed, with the keys that

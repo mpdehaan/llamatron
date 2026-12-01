@@ -17,7 +17,7 @@ use llamatron_names::spec;
 use llamatron_names::words;
 use llamatron_strings::{errors, labels, legends, messages, named};
 
-use crate::dialogs::{Answer, ChoiceDialog, MessageDialog};
+use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::forms::nodes::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
@@ -213,20 +213,23 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         .map(|(name, _)| name.clone())
         .collect();
     choices.sort_by_key(|name| name.to_lowercase());
-    let mut dialog = ChoiceDialog::new(messages::MSG_LISTEN_INSTRUMENT_TITLE, choices.clone(), 0);
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Chosen(place) = answer else {
-            return;
-        };
-        let Some(chosen) = choices.get(*place).cloned() else {
-            return;
-        };
-        let instead = vec![(track.clone(), chosen)];
-        play_through(app, &what, &said, |app| {
-            app.transport
-                .play_clips(&app.document, index, vec![track.clone()], &instead, forever)
-        });
-    }));
+    let dialog = ChoiceDialog::running(
+        messages::MSG_LISTEN_INSTRUMENT_TITLE,
+        Pick::names(&choices),
+        0,
+        move |app: &mut App, chosen: &String| {
+            let instead = vec![(track.clone(), chosen.clone())];
+            play_through(app, &what, &said, |app| {
+                app.transport.play_clips(
+                    &app.document,
+                    index,
+                    vec![track.clone()],
+                    &instead,
+                    forever,
+                )
+            });
+        },
+    );
     app.show_dialog(Box::new(dialog));
 }
 

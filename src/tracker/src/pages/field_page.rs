@@ -12,7 +12,7 @@ use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{labels, legends, marks, named};
 
 use crate::dialogs::typed_integer;
-use crate::dialogs::{Answer, GridChoiceDialog, PickManyDialog, SoundDialog};
+use crate::dialogs::{Answer, GridChoiceDialog, Pick, PickManyDialog, SoundDialog, WhenChosen};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::handlers::Unhandled;
 use crate::forms::nodes::{Edit, Field, Kind};
@@ -224,10 +224,10 @@ struct Cursor {
     cell: Option<usize>,
 }
 
-/// What a dialog's answer means to the field that opened it: a place among its choices, a number between its bounds, or
-/// its text.
+/// What a dialog's answer means to the field that opened it: one of its choices, a number between its bounds, its
+/// text, or several of its choices.
 enum Asking {
-    Choice(Vec<String>),
+    Choice,
     Number(Option<i64>, Option<i64>),
     Text,
     Many,
@@ -238,11 +238,11 @@ impl Asking {
     /// refused.
     fn edit_of(self, app: &mut App, answer: Answer) -> Option<Edit> {
         match self {
-            Asking::Choice(choices) => {
-                let Answer::Chosen(place) = answer else {
+            Asking::Choice => {
+                let Answer::Chosen(chosen) = answer else {
                     return None;
                 };
-                choices.get(place).cloned().map(Edit::Choice)
+                Some(Edit::Choice(chosen))
             }
             Asking::Number(lowest, highest) => {
                 let Answer::Typed(text) = answer else {
@@ -264,6 +264,15 @@ impl Asking {
             }
         }
     }
+}
+
+/// A picker's rows: each option shown, with the value it gives.
+fn picks_of(options: &[String], values: Vec<String>) -> Vec<Pick<String>> {
+    let mut picks = Vec::new();
+    for (shown, value) in options.iter().zip(values) {
+        picks.push(Pick::of(shown, value));
+    }
+    picks
 }
 
 /// A number typed into a prompt, refused on the status line where it is no integer or falls outside the bounds given.
@@ -500,8 +509,9 @@ impl<F: Form> FieldPage<F> {
                 current,
                 choices,
             } => {
-                self.asking = Some((at, Asking::Choice(choices)));
-                app.show_dialog(Box::new(ChoiceDialog::new(&title, options, current)));
+                self.asking = Some((at, Asking::Choice));
+                let picks = picks_of(&options, choices);
+                app.show_dialog(Box::new(ChoiceDialog::answering(&title, picks, current)));
             }
             Edit::AskGrouped {
                 title,
@@ -510,8 +520,9 @@ impl<F: Form> FieldPage<F> {
                 choices,
                 headings,
             } => {
-                self.asking = Some((at, Asking::Choice(choices)));
-                let mut dialog = ChoiceDialog::new(&title, options, current);
+                self.asking = Some((at, Asking::Choice));
+                let picks = picks_of(&options, choices);
+                let mut dialog = ChoiceDialog::answering(&title, picks, current);
                 dialog.list.headings = headings;
                 app.show_dialog(Box::new(dialog));
             }
@@ -523,9 +534,10 @@ impl<F: Form> FieldPage<F> {
                 pages,
                 details,
             } => {
-                self.asking = Some((at, Asking::Choice(choices)));
+                self.asking = Some((at, Asking::Choice));
                 let grid = GridChoices::new(options, pages, current);
-                let dialog = GridChoiceDialog::new(&title, grid, details);
+                let when_chosen = WhenChosen::Answers(choices);
+                let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
             }
             Edit::AskSound {
@@ -534,17 +546,7 @@ impl<F: Form> FieldPage<F> {
                 groups,
                 current,
             } => {
-                // The dialog answers with a sound's value, which stands for itself among the choices.
-                let most = top
-                    .iter()
-                    .chain(groups.iter().flat_map(|(_, sounds)| sounds.iter()))
-                    .map(|(_, value)| *value)
-                    .max()
-                    .unwrap_or(0);
-                self.asking = Some((
-                    at,
-                    Asking::Choice((0..=most).map(|value| value.to_string()).collect()),
-                ));
+                self.asking = Some((at, Asking::Choice));
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
             }
             Edit::AskNumber {

@@ -12,8 +12,7 @@ use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, I
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, marks, named, synths};
 
-use crate::dialogs::Answer;
-use crate::dialogs::ChoiceDialog;
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::pages::field_page::FieldPage;
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
@@ -158,21 +157,16 @@ impl Listing for InstrumentsPage {
 
 /// Ask which role a new instrument plays, then make it and open it.
 fn ask_new_instrument(app: &mut App) {
-    let options = INSTRUMENT_ROLES
-        .iter()
-        .map(|role| named_in(labels::MSG_ROLE_NAMES, role))
-        .collect();
-    let then = Box::new(|app: &mut App, answer: &Answer| {
-        if let Answer::Chosen(place) = answer {
-            add_instrument(app, INSTRUMENT_ROLES[*place]);
-        }
-    });
-    let mut dialog = ChoiceDialog::new(
+    let mut picks = Vec::new();
+    for role in INSTRUMENT_ROLES {
+        picks.push(Pick::of(&named_in(labels::MSG_ROLE_NAMES, role), *role));
+    }
+    let dialog = ChoiceDialog::running(
         llamatron_strings::messages::MSG_NEW_INSTRUMENT_TITLE,
-        options,
+        picks,
         0,
+        |app: &mut App, role: &&'static str| add_instrument(app, role),
     );
-    dialog.then = Some(then);
     app.show_dialog(Box::new(dialog));
 }
 

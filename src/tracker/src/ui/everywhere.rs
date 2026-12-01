@@ -12,7 +12,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
 use crate::dialogs::{
-    Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
+    Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitAnswer, QuitDialog,
 };
 use crate::ui::app::App;
 use crate::widgets::panels::dialog::Asks;
@@ -173,12 +173,9 @@ pub fn quit_program(app: &mut App) {
         app.quitting = true;
         return;
     }
-    let question = QuitDialog::new(Box::new(|app: &mut App, answer: &Answer| {
-        if *answer == Answer::Chosen(SAVE_THEN_QUIT) {
-            save(app, Some(Box::new(|app: &mut App| app.quitting = true)));
-        } else {
-            app.quitting = true;
-        }
+    let question = QuitDialog::new(Box::new(|app: &mut App, answer| match answer {
+        QuitAnswer::SaveFirst => save(app, Some(Box::new(|app: &mut App| app.quitting = true))),
+        QuitAnswer::WithoutSaving => app.quitting = true,
     }));
     app.show_dialog(Box::new(question));
 }

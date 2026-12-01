@@ -339,7 +339,7 @@ impl SoundDialog {
     fn choose(&self, app: &mut App) {
         if let Some(value) = self.under_cursor() {
             app.go_back();
-            app.answer(Answer::Chosen(value));
+            app.answer(Answer::Chosen(value.to_string()));
         }
     }
 }
