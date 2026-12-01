@@ -106,6 +106,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             track,
             scene_number: self.scene.number,
             scale_name: self.scale_name(),
+            kept: self.realizer.pattern_memory(),
         })
         .grabbing(scale, grab)
         .hearing(if counting {

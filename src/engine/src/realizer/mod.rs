@@ -37,7 +37,7 @@ use crate::generators::guitarify::strum_values;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, Groove};
-use crate::memory::{ClipMemory, Dealt, DrawMemory};
+use crate::memory::{ClipMemory, Dealt, DrawMemory, PatternMemory};
 use crate::pattern_player::Hearing;
 use crate::realizer::chains::ChainStep;
 use crate::realizer::draws::{song_draws, takes_draws, REGISTER_SEED_OFFSET};
@@ -116,6 +116,7 @@ pub struct SongRealizer<'a> {
     // Each finished clip, played once, since another clip can ask for it (one that follows its chords, or one that carries
     // on from it), and what other clips ask of it.
     kept: ClipMemory,
+    patterns: Rc<PatternMemory>,
     // The clips being made that wait on another's chords, so that tracks that follow each other in a circle are refused.
     following: RefCell<Vec<(i64, String)>>,
     // The tracks whose clips wait on another's notes to grab, so that tracks that grab from each other in a circle are refused.
@@ -183,6 +184,7 @@ impl<'a> SongRealizer<'a> {
             seed,
             scenes: WrittenScene::write_out(song),
             kept: ClipMemory::default(),
+            patterns: Rc::new(PatternMemory::default()),
             following: RefCell::new(Vec::new()),
             grabbing: RefCell::new(Vec::new()),
             drift: Rc::new(RefCell::new(DriftPlay::new(
@@ -247,6 +249,11 @@ impl<'a> SongRealizer<'a> {
         self.song
             .get_track(name)
             .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &name)]))
+    }
+
+    /// What the render keeps of its patterns, which every clip's player shares.
+    pub(crate) fn pattern_memory(&self) -> Rc<PatternMemory> {
+        Rc::clone(&self.patterns)
     }
 
     /// Every written-out scene's finished clips.

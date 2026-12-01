@@ -105,7 +105,7 @@ const STATEMENT_ROWS: [[&str; 5]; 3] = [
 
 /// What one step holds on the rows a pass plays.
 #[derive(Clone, Debug, Default)]
-pub(super) struct StepValues {
+pub(crate) struct StepValues {
     pub(super) degree: Option<Data>,
     pub(super) gate: Option<Data>,
     pub(super) dot: Option<String>,
