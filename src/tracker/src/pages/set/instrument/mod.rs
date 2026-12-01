@@ -61,7 +61,7 @@ use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::chosen_name;
-use crate::pages::field_page::{map_fields, on_any_row, Form, Node, OwnOffer};
+use crate::pages::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
 use crate::pages::listening::ListenKey;
@@ -81,7 +81,6 @@ use crate::widgets::controls::number_field::{Strides, STEPS_OF_ONE};
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
-const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;
 /// A Mod Matrix route's Polarity that moves its destination from nothing to its amount.
 const MAX_PERCENT: i64 = 100;
@@ -184,14 +183,13 @@ fn listed_types(part: &str) -> Vec<(&'static str, String)> {
     types
 }
 
-fn chosen(id: usize, label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
+fn chosen(label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
     let place = choices
         .iter()
         .position(|choice| *choice == current)
         .unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
     Field::choice(ChoiceField {
-        id,
         label,
         choices: choices.iter().map(|choice| choice.to_string()).collect(),
         current,
@@ -244,29 +242,29 @@ const HERTZ_STRIDES: Strides = (
     500,
 );
 
-/// Ids for the fields, counting on, with what each that writes writes.
-#[derive(Default)]
-struct Ids {
-    last: usize,
-    writes: Vec<(usize, Write)>,
+/// What makes the page's fields write: the editor each field that writes hands its edits to.
+struct Wiring {
+    editor: InstrumentEditor,
+    /// Each field that writes, with what it writes, for the tests to find it by.
+    #[cfg(test)]
+    wired: Vec<(Write, Field)>,
 }
 
-impl Ids {
-    fn next(&mut self) -> usize {
-        self.last += 1;
-        self.last
+impl Wiring {
+    fn of(editor: &InstrumentEditor) -> Wiring {
+        Wiring {
+            editor: editor.clone(),
+            #[cfg(test)]
+            wired: Vec::new(),
+        }
     }
 
-    fn at(&mut self, write: Write) -> usize {
-        let id = self.next();
-        self.writes.push((id, write));
-        id
-    }
-
-    /// What the field of an id writes, where it writes something.
-    fn write_of(&self, id: usize) -> Option<Write> {
-        let (_, write) = self.writes.iter().find(|(found, _)| *found == id)?;
-        Some(*write)
+    /// A field with handlers writing what it is said to write.
+    fn wired(&mut self, write: Write, field: Field) -> Field {
+        let field = self.editor.handled(field, write);
+        #[cfg(test)]
+        self.wired.push((write, field.clone()));
+        field
     }
 }
 
@@ -289,11 +287,8 @@ struct PartEdit {
 }
 
 impl InstrumentEditor {
-    /// A field the page's table says what it writes, with handlers writing it.
-    fn handled(&self, field: Field, ids: &Ids) -> Field {
-        let Some(write) = ids.write_of(field.id) else {
-            return field;
-        };
+    /// A field with handlers writing what it is said to write.
+    fn handled(&self, field: Field, write: Write) -> Field {
         let editor = self.clone();
         let handled = with_edit_handlers(
             field,
@@ -566,12 +561,12 @@ impl InstrumentEditor {
         app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }
 
-    fn built(&self, app: &App) -> (Vec<Node>, Ids) {
+    fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
         let Some(instrument) = self.instrument(app) else {
-            return (Vec::new(), Ids::default());
+            return (Vec::new(), Wiring::of(self));
         };
         let sound = Sound::of(instrument);
-        let mut ids = Ids::default();
+        let mut wiring = Wiring::of(self);
         let velocity = instrument.get_default_velocity();
         let accent = instrument.get_accent();
         let percent = instrument
@@ -584,37 +579,43 @@ impl InstrumentEditor {
         let in_effect = velocity.unwrap_or(DEFAULT_VELOCITY);
         // The instrument's own settings, its Name among them, are the first tab, so that the tabs have the page's height.
         let settings = vec![
-            Field::name(NAME, &self.name),
-            Field::number(NumberField {
-                id: ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
-                label: labels::MSG_DEFAULT_VELOCITY_LABEL,
-                number: Some(in_effect),
-                lowest: Some(MIN_VELOCITY),
-                highest: Some(MAX_VELOCITY),
-                start: DEFAULT_VELOCITY,
-                ..NumberField::default()
-            })
-            .with_clear(&DEFAULT_VELOCITY.to_string()),
-            Field::number(NumberField {
-                id: ids.at(Write::Setting(InstrumentSetting::ACCENT)),
-                label: labels::MSG_ACCENT_LABEL,
-                number: Some(accent),
-                lowest: Some(0),
-                highest: Some(MOST_INSTRUMENT_ACCENT),
-                start: DEFAULT_ACCENT,
-                shown: Some(accent_shown(accent)),
-            })
-            .with_clear(&accent_shown(DEFAULT_ACCENT)),
-            Field::number(NumberField {
-                id: ids.at(Write::Setting(InstrumentSetting::VELOCITY)),
-                label: labels::MSG_VELOCITY_PERCENT_LABEL,
-                number: percent,
-                lowest: Some(MIN_VELOCITY_PERCENT),
-                highest: Some(MAX_VELOCITY_PERCENT),
-                start: UNCHANGED_PERCENT,
-                shown: Some(percent_shown(percent.unwrap_or(UNCHANGED_PERCENT))),
-            })
-            .with_clear(&percent_shown(UNCHANGED_PERCENT)),
+            Field::name(&self.name),
+            wiring.wired(
+                Write::Setting(InstrumentSetting::DEFAULT_VELOCITY),
+                Field::number(NumberField {
+                    label: labels::MSG_DEFAULT_VELOCITY_LABEL,
+                    number: Some(in_effect),
+                    lowest: Some(MIN_VELOCITY),
+                    highest: Some(MAX_VELOCITY),
+                    start: DEFAULT_VELOCITY,
+                    ..NumberField::default()
+                })
+                .with_clear(&DEFAULT_VELOCITY.to_string()),
+            ),
+            wiring.wired(
+                Write::Setting(InstrumentSetting::ACCENT),
+                Field::number(NumberField {
+                    label: labels::MSG_ACCENT_LABEL,
+                    number: Some(accent),
+                    lowest: Some(0),
+                    highest: Some(MOST_INSTRUMENT_ACCENT),
+                    start: DEFAULT_ACCENT,
+                    shown: Some(accent_shown(accent)),
+                })
+                .with_clear(&accent_shown(DEFAULT_ACCENT)),
+            ),
+            wiring.wired(
+                Write::Setting(InstrumentSetting::VELOCITY),
+                Field::number(NumberField {
+                    label: labels::MSG_VELOCITY_PERCENT_LABEL,
+                    number: percent,
+                    lowest: Some(MIN_VELOCITY_PERCENT),
+                    highest: Some(MAX_VELOCITY_PERCENT),
+                    start: UNCHANGED_PERCENT,
+                    shown: Some(percent_shown(percent.unwrap_or(UNCHANGED_PERCENT))),
+                })
+                .with_clear(&percent_shown(UNCHANGED_PERCENT)),
+            ),
         ];
         let mut nodes = Vec::new();
         let settings_tab = Tab::new(
@@ -630,18 +631,18 @@ impl InstrumentEditor {
                     instrument,
                     sound: &sound,
                 },
-                &mut ids,
+                &mut wiring,
             ),
         ];
         if Self::engine_of(instrument) == words::LLAMASYNTH {
             tabs.extend([
-                Self::oscillators_tab(&sound, &mut ids),
-                Self::envelopes_tab(&sound, &mut ids),
-                Self::lfos_tab(&sound, &mut ids),
-                Self::filter_tab(&sound, &mut ids),
-                Self::amp_tab(&sound, &mut ids),
-                Self::effects_tab(&sound, &mut ids),
-                Self::matrix_tab(&sound, &mut ids),
+                Self::oscillators_tab(&sound, &mut wiring),
+                Self::envelopes_tab(&sound, &mut wiring),
+                Self::lfos_tab(&sound, &mut wiring),
+                Self::filter_tab(&sound, &mut wiring),
+                Self::amp_tab(&sound, &mut wiring),
+                Self::effects_tab(&sound, &mut wiring),
+                Self::matrix_tab(&sound, &mut wiring),
             ]);
         }
         nodes.push(Node::TabBox(TabBox {
@@ -649,43 +650,37 @@ impl InstrumentEditor {
             tabs,
         }));
         nodes.extend(
-            self.buttons(app, &mut ids)
+            self.buttons(app)
                 .into_iter()
                 .map(|field| Node::Field(Box::new(field))),
         );
-        (nodes, ids)
+        (nodes, wiring)
     }
 
     /// The page's buttons, each pressing what it says: the preview pattern, the keyswitch map, and listening.
-    fn buttons(&self, app: &App, ids: &mut Ids) -> Vec<Field> {
+    fn buttons(&self, app: &App) -> Vec<Field> {
         vec![
+            Field::button(synths::MSG_PREVIEW_PATTERN_LABEL, "", legends::What::EDIT)
+                .on_press(self.event(InstrumentEditor::open_preview)),
             Field::button(
-                ids.next(),
-                synths::MSG_PREVIEW_PATTERN_LABEL,
-                "",
-                legends::What::EDIT,
-            )
-            .on_press(self.event(InstrumentEditor::open_preview)),
-            Field::button(
-                ids.next(),
                 synths::MSG_KEYSWITCH_MAP_LABEL,
                 Keys::KEYSWITCH_MAP.name,
                 Keys::KEYSWITCH_MAP.what,
             )
             .on_press(self.event(InstrumentEditor::open_keyswitch_map)),
-            self.listen_button(app, ids.next())
+            self.listen_button(app)
                 .on_press(self.event(InstrumentEditor::listen_or_stop)),
         ]
     }
 
     /// The Listen button, which listens to the instrument, or stops it while it plays.
-    fn listen_button(&self, app: &App, id: usize) -> Field {
+    fn listen_button(&self, app: &App) -> Field {
         let key = if self.is_listening(app) {
             ListenKey::Stop
         } else {
             ListenKey::Listen
         };
-        crate::pages::listening::listen_button(id, key)
+        crate::pages::listening::listen_button(key)
     }
 
     /// Whether the instrument's preview pattern is being listened to.
@@ -860,8 +855,8 @@ impl Form for InstrumentEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        let (nodes, ids) = self.built(app);
-        map_fields(nodes, &|field| self.handled(field, &ids))
+        let (nodes, _) = self.built(app);
+        nodes
     }
 
     fn offers(&self) -> &'static [OwnOffer<Self>] {
@@ -929,7 +924,7 @@ fn gm_sound_shown(sound: i64) -> String {
 }
 
 /// A part's Arpeggio: its steps in a row, or none, edited in their own editor.
-fn arpeggio_field(id: usize, value: &Data) -> Field {
+fn arpeggio_field(value: &Data) -> Field {
     let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
         steps
             .iter()
@@ -941,22 +936,9 @@ fn arpeggio_field(id: usize, value: &Data) -> Field {
     } else {
         steps.join(synths::MSG_ARPEGGIO_SEPARATOR)
     };
-    Field::custom(id, synths::MSG_ARPEGGIO_LABEL, &shown)
+    Field::custom(synths::MSG_ARPEGGIO_LABEL, &shown)
         .with_enter(legends::What::EDIT)
         .with_clear(marks::MSG_NONE_SHOWN)
-}
-
-/// The field at an id, wherever it stands, in a tab box or not.
-#[cfg(test)]
-fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
-    nodes.iter().find_map(|node| match node {
-        Node::Field(field) => field.find(id).cloned(),
-        Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
-            tab.every_field()
-                .into_iter()
-                .find_map(|field| field.find(id).cloned())
-        }),
-    })
 }
 
 /// The CC a Mod Matrix slot's Source or Via is made to read by an edit: the slot, which of the two, and the CC.

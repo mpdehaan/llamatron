@@ -15,7 +15,7 @@ use crate::dialogs::typed_integer;
 use crate::dialogs::{Answer, GridChoiceDialog, PickManyDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::handlers::Unhandled;
-use crate::forms::nodes::{find_field, Edit, Field, Kind};
+use crate::forms::nodes::{Edit, Field, Kind};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
@@ -133,18 +133,13 @@ pub trait Form: Identity + 'static {
         &[]
     }
 
-    /// Whether Space types into a field as ENTER does, on a field whose ENTER types and where Space has nothing else to do.
-    fn types_with_space(&self, _field: &Field) -> bool {
-        false
-    }
-
     /// Whether the page is carrying one of its rows in Move mode, when only its own keys work.
     fn carrying(&self) -> bool {
         false
     }
 
-    /// The field, by its id, that the cursor goes to after the page's own key, such as a row carried, once asked.
-    fn cursor_wanted(&self) -> Option<usize> {
+    /// The step the cursor takes after the page's own key, with the row it carried, once asked.
+    fn cursor_follows(&self) -> Option<Step> {
         None
     }
 
@@ -156,11 +151,6 @@ pub trait Form: Identity + 'static {
     /// The page's keys that step the cell under the cursor in a row of cells that step, less then more, where it has such rows.
     fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         None
-    }
-
-    /// Whether a field is the last row of a list among the settings, which leaves a blank line after it.
-    fn ends_a_list(&self, _field: &Field) -> bool {
-        false
     }
 }
 
@@ -222,8 +212,16 @@ struct SettingsAt<'a> {
 pub struct FieldPage<F: Form> {
     pub form: F,
     state: FormState,
-    /// The field a dialog the page opened is asking for, by its id, and what its answer means.
-    asking: Option<(usize, Asking)>,
+    /// Where the cursor was when the page opened a dialog, which is the field the dialog asks for, and what its
+    /// answer means.
+    asking: Option<(Cursor, Asking)>,
+}
+
+/// Where the cursor is: the row, and the cell along it where the row is a row of cells.
+#[derive(Clone, Copy)]
+struct Cursor {
+    row: usize,
+    cell: Option<usize>,
 }
 
 /// What a dialog's answer means to the field that opened it: a place among its choices, a number between its bounds, or
@@ -317,6 +315,8 @@ pub struct OwnKey<'a> {
     pub item: &'a KeyItem,
     pub key: &'a str,
     pub row: Option<&'a Field>,
+    /// The cursor's place among the fields shown.
+    pub place: usize,
 }
 
 /// A key as pressed on a field: the field, the key's binding and the key's own name.
@@ -427,9 +427,11 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         match self.edit_of(field, item) {
-            Some(Edit::Enter) if field.kind == Kind::Name => self.rename_from_field(app, field.id),
+            Some(Edit::Enter) if field.kind == Kind::Name => {
+                self.rename_from_field(app, Some(self.cursor(shown)));
+            }
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
-            Some(edit) => self.ask_or_apply(app, field.id, edit),
+            Some(edit) => self.ask_or_apply(app, self.cursor(shown), edit),
             None => self.press_page_key(app, self.own_key(shown, item, key)),
         }
     }
@@ -442,38 +444,54 @@ impl<F: Form> FieldPage<F> {
         if let Some(offer) = offer.filter(|offer| (offer.on)(&self.form, app, pressed.row)) {
             (offer.act)(&mut self.form, app, &pressed);
         }
-        self.ask_for_row(app, pressed.row);
-        if let Some(wanted) = self.form.cursor_wanted() {
-            let now = self.shown(app);
-            if let Some(place) = now.fields.iter().position(|field| field.id == wanted) {
-                self.state.cursor.set(place);
-            }
+        self.ask_for_row(app, pressed.place);
+        if let Some(step) = self.form.cursor_follows() {
+            let place = self.state.cursor.get();
+            let followed = place.checked_add_signed(step.offset() as isize);
+            self.state.cursor.set(followed.unwrap_or(place));
         }
     }
 
     /// One of the page's own keys as pressed, on the row under the cursor.
     fn own_key<'a>(&self, shown: &'a Shown, item: &'a KeyItem, key: &'a str) -> OwnKey<'a> {
+        let place = self.place(shown);
         OwnKey {
             item,
             key,
-            row: shown.fields.get(self.place(shown)),
+            row: shown.fields.get(place),
+            place,
         }
     }
 
-    /// Ask what a page's own key left to ask, for the row it was pressed on, where it was on one.
-    fn ask_for_row(&mut self, app: &mut App, row: Option<&Field>) {
-        let asked = app.asking.take();
-        let Some(row) = row else {
+    /// Ask what a page's own key left to ask, for the row it was pressed on.
+    fn ask_for_row(&mut self, app: &mut App, row: usize) {
+        let Some(asked) = app.asking.take() else {
             return;
         };
-        let Some(asked) = asked else {
-            return;
-        };
-        self.ask_or_apply(app, row.id, asked);
+        self.ask_or_apply(app, Cursor { row, cell: None }, asked);
+    }
+
+    /// Where the cursor is among the fields shown.
+    fn cursor(&self, shown: &Shown) -> Cursor {
+        let row = self.place(shown);
+        let cells = shown.fields.get(row).filter(|field| field.is_cells());
+        let cell = cells
+            .filter(|field| !field.cells.is_empty())
+            .map(|field| self.cell_place(field));
+        Cursor { row, cell }
+    }
+
+    /// The field at a place the cursor was: the row, or the cell of it.
+    fn field_at(shown: &Shown, at: Cursor) -> Option<&Field> {
+        let row = shown.fields.get(at.row)?;
+        match at.cell {
+            Some(cell) => row.cells.get(cell),
+            None => Some(row),
+        }
     }
 
     /// Open the dialog an edit asks for, remembering which field asked, or apply the edit where it asks nothing.
-    fn ask_or_apply(&mut self, app: &mut App, id: usize, edit: Edit) {
+    fn ask_or_apply(&mut self, app: &mut App, at: Cursor, edit: Edit) {
         use crate::dialogs::{ChoiceDialog, PromptDialog};
         match edit {
             Edit::AskChoice {
@@ -482,7 +500,7 @@ impl<F: Form> FieldPage<F> {
                 current,
                 choices,
             } => {
-                self.asking = Some((id, Asking::Choice(choices)));
+                self.asking = Some((at, Asking::Choice(choices)));
                 app.show_dialog(Box::new(ChoiceDialog::new(&title, options, current)));
             }
             Edit::AskGrouped {
@@ -492,7 +510,7 @@ impl<F: Form> FieldPage<F> {
                 choices,
                 headings,
             } => {
-                self.asking = Some((id, Asking::Choice(choices)));
+                self.asking = Some((at, Asking::Choice(choices)));
                 let mut dialog = ChoiceDialog::new(&title, options, current);
                 dialog.list.headings = headings;
                 app.show_dialog(Box::new(dialog));
@@ -505,7 +523,7 @@ impl<F: Form> FieldPage<F> {
                 pages,
                 details,
             } => {
-                self.asking = Some((id, Asking::Choice(choices)));
+                self.asking = Some((at, Asking::Choice(choices)));
                 let grid = GridChoices::new(options, pages, current);
                 let dialog = GridChoiceDialog::new(&title, grid, details);
                 app.show_dialog(Box::new(dialog));
@@ -524,7 +542,7 @@ impl<F: Form> FieldPage<F> {
                     .max()
                     .unwrap_or(0);
                 self.asking = Some((
-                    id,
+                    at,
                     Asking::Choice((0..=most).map(|value| value.to_string()).collect()),
                 ));
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
@@ -535,11 +553,11 @@ impl<F: Form> FieldPage<F> {
                 lowest,
                 highest,
             } => {
-                self.asking = Some((id, Asking::Number(lowest, highest)));
+                self.asking = Some((at, Asking::Number(lowest, highest)));
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
             }
             Edit::AskText { title, value } => {
-                self.asking = Some((id, Asking::Text));
+                self.asking = Some((at, Asking::Text));
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
             }
             Edit::AskMany {
@@ -548,7 +566,7 @@ impl<F: Form> FieldPage<F> {
                 names,
                 picked,
             } => {
-                self.asking = Some((id, Asking::Many));
+                self.asking = Some((at, Asking::Many));
                 let list = PickList {
                     options,
                     names,
@@ -557,22 +575,22 @@ impl<F: Form> FieldPage<F> {
                 };
                 app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
             }
-            edit => self.apply_edit(app, id, edit),
+            edit => self.apply_edit(app, at, edit),
         }
     }
 
     /// Hand an edit to its control's handler, or, where the control declares none and names the setting it writes, store
     /// it through the page; then open the picker or prompt a handler asked for by leaving the edit that would open it.
-    fn apply_edit(&mut self, app: &mut App, id: usize, edit: Edit) {
+    fn apply_edit(&mut self, app: &mut App, at: Cursor, edit: Edit) {
         let shown = self.shown(app);
-        let Some(field) = find_field(&shown.fields, id) else {
+        let Some(field) = Self::field_at(&shown, at) else {
             return;
         };
         if let Err(Unhandled(edit)) = field.handlers.handle(app, &field.kind, edit) {
             self.store_written(app, field, &edit);
         }
         if let Some(asked) = app.asking.take() {
-            self.ask_or_apply(app, id, asked);
+            self.ask_or_apply(app, at, asked);
         }
     }
 
@@ -1079,7 +1097,7 @@ impl<F: Form> FieldPage<F> {
         {
             return true;
         }
-        self.form.ends_a_list(field)
+        field.ends_a_list
     }
 
     /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
@@ -1112,9 +1130,12 @@ impl<F: Form> FieldPage<F> {
 
     /// Rename what the page shows from its Name field, or hand ENTER to the field's own handlers where the page renames
     /// another way.
-    fn rename_from_field(&mut self, app: &mut App, id: usize) {
-        if self.form.rename(app).is_none() {
-            self.apply_edit(app, id, Edit::Enter);
+    fn rename_from_field(&mut self, app: &mut App, name_at: Option<Cursor>) {
+        if self.form.rename(app).is_some() {
+            return;
+        }
+        if let Some(at) = name_at {
+            self.apply_edit(app, at, Edit::Enter);
         }
     }
 
@@ -1138,14 +1159,14 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn answered(&mut self, app: &mut App, answer: Answer) {
-        let Some((id, asking)) = self.asking.take() else {
+        let Some((at, asking)) = self.asking.take() else {
             return;
         };
         let Some(edit) = asking.edit_of(app, answer) else {
             return;
         };
         // An answer may ask again, as a picker's choice of a number to type does.
-        self.ask_or_apply(app, id, edit);
+        self.ask_or_apply(app, at, edit);
     }
 
     fn name(&self) -> &'static str {
@@ -1195,7 +1216,7 @@ impl<F: Form> Keyed for FieldPage<F> {
                 result.push(KeyItem::of(&TreeKeys::CLASS, opens));
             } else if field.enters && field.is_toggle() {
                 result.push(self.bind(&Keys::TOGGLE));
-            } else if field.enters && self.form.types_with_space(field) {
+            } else if field.enters && field.types_with_space {
                 let space_too = self
                     .bind(&Keys::ENTER)
                     .saying(&field.enter_what)
@@ -1262,9 +1283,11 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::SECTION) {
             self.jump_section(&shown, step);
         } else if item.is(&Keys::RENAME) {
-            if let Some(name) = shown.every_field().find(|each| each.kind == Kind::Name) {
-                let id = name.id;
-                self.rename_from_field(app, id);
+            let named = |field: &Field| field.kind == Kind::Name;
+            if shown.every_field().any(named) {
+                let row = shown.fields.iter().position(named);
+                let name_at = row.map(|row| Cursor { row, cell: None });
+                self.rename_from_field(app, name_at);
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
             let pressed = PressedKey {

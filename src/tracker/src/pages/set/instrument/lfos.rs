@@ -7,34 +7,36 @@ use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::Layout;
 
 use super::{
-    chosen, fill, labels, named, named_in, spec, synths, text, Field, Ids, InstrumentEditor, Slot,
-    Sound, Tab, TabColumn, Write, LFO_COUNT,
+    chosen, fill, labels, named, named_in, spec, synths, text, Field, InstrumentEditor, Slot,
+    Sound, Tab, TabColumn, Wiring, Write, LFO_COUNT,
 };
 
 impl InstrumentEditor {
     /// A Modulators slot's Type: what the slot holds, each type its modulators' registry names.
-    pub(super) fn slot_type_field(sound: &Sound, ids: &mut Ids, number: usize) -> Field {
+    pub(super) fn slot_type_field(sound: &Sound, wiring: &mut Wiring, number: usize) -> Field {
         let label = named(synths::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
         let types: Vec<&str> = modulators::REGISTRY.iter().map(|part| part.name).collect();
         let names: Vec<String> = modulators::REGISTRY
             .iter()
             .map(|part| part.shown_name.to_string())
             .collect();
-        chosen(
-            ids.at(Write::Item(spec::LFOS, number, spec::TYPE)),
-            &label,
-            &types,
-            &names,
-            &text(&sound.lfo_setting(number, spec::TYPE)),
+        wiring.wired(
+            Write::Item(spec::LFOS, number, spec::TYPE),
+            chosen(
+                &label,
+                &types,
+                &names,
+                &text(&sound.lfo_setting(number, spec::TYPE)),
+            )
+            .with_shown_label(&named_in(
+                labels::MSG_LFO_SHOWN_LABELS,
+                synths::MSG_LFO_TYPE_LABEL,
+            )),
         )
-        .with_shown_label(&named_in(
-            labels::MSG_LFO_SHOWN_LABELS,
-            synths::MSG_LFO_TYPE_LABEL,
-        ))
     }
 
     /// The Modulators tab: a boxed column for each slot, its Type, then the fields its type's description lays out.
-    pub(super) fn lfos_tab(sound: &Sound, ids: &mut Ids) -> Tab {
+    pub(super) fn lfos_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
             let slot = Slot {
@@ -42,15 +44,15 @@ impl InstrumentEditor {
                 number,
                 value: Sound::lfo_setting,
             };
-            let mut fields = vec![Self::slot_type_field(sound, ids, number)];
+            let mut fields = vec![Self::slot_type_field(sound, wiring, number)];
             let kind = text(&sound.lfo_setting(number, spec::TYPE));
             if let Some(part) = modulators::modulator(&kind) {
                 let own = match part.layout {
-                    Layout::Items(items) => Self::laid_out_fields(items, sound, slot, ids),
-                    Layout::InOrder => Self::described_fields(part, sound, slot, ids),
+                    Layout::Items(items) => Self::laid_out_fields(items, sound, slot, wiring),
+                    Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
                     Layout::Columns(columns) => columns
                         .iter()
-                        .flat_map(|column| Self::laid_out_fields(column.items, sound, slot, ids))
+                        .flat_map(|column| Self::laid_out_fields(column.items, sound, slot, wiring))
                         .collect(),
                     // A list lays out a part's own items; no slot holds one.
                     Layout::List(_) => Vec::new(),

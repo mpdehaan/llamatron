@@ -30,9 +30,6 @@ use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-const NAME: usize = 0;
-const ROOT: usize = 1;
-const KIND: usize = 2;
 /// The octave a scale's notes are spelled in.
 pub(crate) const SPELLING_OCTAVE: i64 = 4;
 
@@ -166,7 +163,7 @@ impl Form for ScalePage {
     fn form(&self, app: &App) -> Vec<Node> {
         let (root, kind) = self.root_and_kind(app);
         let fields = vec![
-            Field::name(NAME, &self.name),
+            Field::name(&self.name),
             root_field(&self.name, &root),
             kind_field(&self.name, &kind),
         ];
@@ -222,7 +219,7 @@ fn root_field(scale: &str, root: &str) -> Field {
     let changed = scale.to_string();
     let stepped = scale.to_string();
     let opened = scale.to_string();
-    Field::custom(ROOT, labels::MSG_ROOT_LABEL, root)
+    Field::custom(labels::MSG_ROOT_LABEL, root)
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_root(app, &changed, change))
@@ -235,7 +232,7 @@ fn kind_field(scale: &str, kind: &str) -> Field {
     let changed = scale.to_string();
     let stepped = scale.to_string();
     let opened = scale.to_string();
-    Field::custom(KIND, labels::MSG_KIND_LABEL, &as_words(kind))
+    Field::custom(labels::MSG_KIND_LABEL, &as_words(kind))
         .with_adjust()
         .with_enter(legends::What::CHOOSE)
         .on_change(move |app, change| change_kind(app, &changed, change))

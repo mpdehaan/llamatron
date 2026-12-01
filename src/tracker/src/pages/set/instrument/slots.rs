@@ -10,7 +10,7 @@ use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, 
 use super::controls::ControlPlace;
 use super::fields::RateShown;
 use super::{
-    condition_holds, fill, named, text, Data, Field, Ids, InstrumentEditor, Sound, Write,
+    condition_holds, fill, named, text, Data, Field, InstrumentEditor, Sound, Wiring, Write,
     BLOCK_CELLS,
 };
 
@@ -48,11 +48,11 @@ impl InstrumentEditor {
         part: &Part,
         sound: &Sound,
         slot: Slot,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Vec<Field> {
         part.settings
             .iter()
-            .map(|setting| Self::labeled_field(setting, sound, slot, ids))
+            .map(|setting| Self::labeled_field(setting, sound, slot, wiring))
             .collect()
     }
 
@@ -62,20 +62,20 @@ impl InstrumentEditor {
         items: &[LayoutItem],
         sound: &Sound,
         slot: Slot,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Vec<Field> {
         let mut fields = Vec::new();
         for item in items {
             match item {
                 LayoutItem::Setting(setting) => {
-                    fields.push(Self::labeled_field(setting, sound, slot, ids));
+                    fields.push(Self::labeled_field(setting, sound, slot, wiring));
                 }
                 LayoutItem::When(condition, setting) => {
                     if slot.holds(condition, sound) {
-                        fields.push(Self::labeled_field(setting, sound, slot, ids));
+                        fields.push(Self::labeled_field(setting, sound, slot, wiring));
                     }
                 }
-                LayoutItem::Row(row) => fields.push(Self::row_field(row, sound, slot, ids)),
+                LayoutItem::Row(row) => fields.push(Self::row_field(row, sound, slot, wiring)),
             }
         }
         fields
@@ -86,7 +86,7 @@ impl InstrumentEditor {
         setting: &Setting,
         sound: &Sound,
         slot: Slot,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Field {
         let label = named(setting.label, &[(fill::NUMBER, slot.number.into())]);
         let shown = SlotSetting {
@@ -94,7 +94,7 @@ impl InstrumentEditor {
             label: &label,
             sound,
         };
-        let field = Self::described_field(&shown, slot, ids);
+        let field = Self::described_field(&shown, slot, wiring);
         match setting.shown {
             Some(shown) => field.with_shown_label(shown),
             None => field,
@@ -102,7 +102,7 @@ impl InstrumentEditor {
     }
 
     /// A row of cells under one label, each cell's label filled with the slot's number and the row's place.
-    fn row_field(row: &Row, sound: &Sound, slot: Slot, ids: &mut Ids) -> Field {
+    fn row_field(row: &Row, sound: &Sound, slot: Slot, wiring: &mut Wiring) -> Field {
         let placed = |label: &str| {
             named(
                 label,
@@ -121,11 +121,11 @@ impl InstrumentEditor {
                 label: &label,
                 sound,
             };
-            let field = Self::described_field(&shown, slot, ids);
+            let field = Self::described_field(&shown, slot, wiring);
             cells.push(field.padded_to(width));
         }
         let shown_label = named(row.shown_label, &[(fill::TAP, row.place.into())]);
-        Field::cells(ids.next(), &placed(row.label), cells)
+        Field::cells(&placed(row.label), cells)
             .stepped()
             .with_shown_label(&shown_label)
     }
@@ -152,7 +152,7 @@ impl InstrumentEditor {
     }
 
     /// One setting of a slot as its kind shows it, under its label: a Rate at its Speed, or the field its control shows.
-    fn described_field(shown: &SlotSetting<'_>, slot: Slot, ids: &mut Ids) -> Field {
+    fn described_field(shown: &SlotSetting<'_>, slot: Slot, wiring: &mut Wiring) -> Field {
         let SlotSetting {
             setting,
             label,
@@ -168,7 +168,7 @@ impl InstrumentEditor {
                 speed: &speed,
                 cells: BLOCK_CELLS,
             };
-            return Self::rate_field(&rate, ids.at(write));
+            return wiring.wired(write, Self::rate_field(&rate));
         }
         let place = ControlPlace {
             setting,
@@ -177,6 +177,6 @@ impl InstrumentEditor {
             write,
             cells: BLOCK_CELLS,
         };
-        Self::control_field(&place, ids)
+        Self::control_field(&place, wiring)
     }
 }

@@ -21,8 +21,8 @@ use crate::dialogs::rename::ask_rename;
 use crate::forms::handlers::Change;
 use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
-use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
-use crate::pages::arrange::holder::Holder;
+use crate::kit::owner::Owner;
+use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::settings::{named_in, shown_octave};
@@ -35,7 +35,6 @@ use crate::widgets::controls::from_above::{Above, FromAbove};
 use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 const MOST_TRACK_ACCENT: i64 = 127;
-const CC_FIELDS_FROM: usize = 100;
 const MOST_CLIPS_LISTED: usize = 3;
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_names::units::UNCHANGED_PERCENT;
@@ -43,10 +42,6 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named};
-
-const NAME: usize = 0;
-/// The fields' ids, past the built-in tabs' own.
-const FIRST_OWN: usize = 10_000;
 
 pub struct TrackEditor {
     pub name: String,
@@ -59,8 +54,8 @@ impl TrackEditor {
     }
 
     fn settings_tab(&self, app: &App, track: &Track) -> Tab {
-        let routing = routing_fields(app, track, &self.name, FIRST_OWN + 1);
-        let notes = note_fields(app, track, &self.name, FIRST_OWN + 1 + routing.len());
+        let routing = routing_fields(app, track, &self.name);
+        let notes = note_fields(app, track, &self.name);
         Tab::new(
             labels::MSG_SETTINGS_TAB,
             vec![
@@ -83,7 +78,6 @@ impl TrackEditor {
                     number.to_string()
                 });
                 let field = Field::number(NumberField {
-                    id: FIRST_OWN + CC_FIELDS_FROM + lane,
                     label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
                     number,
                     lowest: Some(MIN_CC_NUMBER),
@@ -100,16 +94,12 @@ impl TrackEditor {
 
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
-        let place = built_in_kinds()
-            .iter()
-            .position(|each| *each == kind)
-            .unwrap_or(0);
         let home = GeneratorHome::BuiltIn {
-            holder: Holder::Track(self.name.clone()),
+            holder: Owner::Track(self.name.clone()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &home, kind, BUILT_IN_IDS * (place + 1))?;
+        let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();
@@ -227,10 +217,10 @@ impl Form for TrackEditor {
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind));
         }
-        let holder = Holder::Track(self.name.clone());
+        let holder = Owner::Track(self.name.clone());
         tabs.push(arrange_tabs::generators_tab(app, &holder, self.crumbs(app)));
         vec![
-            Node::Field(Box::new(Field::name(NAME, &self.name))),
+            Node::Field(Box::new(Field::name(&self.name))),
             Node::TabBox(TabBox {
                 label: labels::MSG_TABS_LABEL.to_string(),
                 tabs,
@@ -263,15 +253,9 @@ fn instruments_of_role(app: &App, role: &str) -> Vec<String> {
     names
 }
 
-/// The track's routing column: its instrument, its kind, which never changes, Mute and its groove, ids from the first
-/// given.
-fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Field> {
+/// The track's routing column: its instrument, its kind, which never changes, Mute and its groove.
+fn routing_fields(app: &App, track: &Track, name: &str) -> Vec<Field> {
     let song = app.document.song();
-    let mut id = first_id - 1;
-    let mut next = || {
-        id += 1;
-        id
-    };
     let instrument = track
         .get_instrument_name()
         .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
@@ -319,14 +303,13 @@ fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<
     };
     vec![
         instrument_handled(
-            Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
+            Field::custom(labels::MSG_INSTRUMENT_LABEL, &instrument)
                 .with_enter(legends::What::CHOOSE),
             name,
             track,
         ),
         // A track is a drum track or a melodic one from when it is made, and never changes.
         Field::custom(
-            next(),
             labels::MSG_KIND_LABEL,
             if drum {
                 labels::MSG_DRUM_TRACK_KIND
@@ -334,10 +317,10 @@ fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<
                 labels::MSG_MELODIC_TRACK_KIND
             },
         ),
-        Field::toggle(next(), labels::MSG_MUTE_LABEL, mute)
+        Field::toggle(labels::MSG_MUTE_LABEL, mute)
             .on_press(move |app| switch_mute(app, &muted, mute)),
         groove_handled(
-            Field::custom(next(), labels::MSG_GROOVE_LABEL, &groove)
+            Field::custom(labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(groove_cleared),
@@ -346,20 +329,15 @@ fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<
     ]
 }
 
-/// The track's notes column: Transpose, its octave range, Default velocity, Accent and Velocity, ids from the first given.
-fn note_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Field> {
+/// The track's notes column: Transpose, its octave range, Default velocity, Accent and Velocity.
+fn note_fields(app: &App, track: &Track, name: &str) -> Vec<Field> {
     let song = app.document.song();
     let setlist = app.document.get_setlist();
     let drum = matches!(
         track.get_written(TrackSetting::DRUM),
         Some(Data::Bool(true))
     );
-    let mut id = first_id - 1;
-    let mut next = || {
-        id += 1;
-        id
-    };
-    let mut transpose = transpose_field(next(), track, drum);
+    let mut transpose = transpose_field(track, drum);
     if !drum {
         transpose = transpose_handled(transpose, name);
     }
@@ -372,33 +350,28 @@ fn note_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Fie
     vec![
         transpose,
         octave_handled(
-            octave_field(setlist, next(), OctaveSide::Lowest, ends),
+            octave_field(setlist, OctaveSide::Lowest, ends),
             name,
             OctaveSide::Lowest,
         ),
         octave_handled(
-            octave_field(setlist, next(), OctaveSide::Highest, ends),
+            octave_field(setlist, OctaveSide::Highest, ends),
             name,
             OctaveSide::Highest,
         ),
         whole_handled(
-            default_velocity_field(app, track, next()),
+            default_velocity_field(app, track),
             name,
             TrackSetting::DEFAULT_VELOCITY,
         ),
-        whole_handled(accent_field(next(), accent), name, TrackSetting::ACCENT),
-        whole_handled(
-            velocity_field(next(), percent),
-            name,
-            TrackSetting::VELOCITY,
-        ),
+        whole_handled(accent_field(accent), name, TrackSetting::ACCENT),
+        whole_handled(velocity_field(percent), name, TrackSetting::VELOCITY),
     ]
 }
 
 /// The track's Accent, how much louder an accented note plays.
-fn accent_field(id: usize, accent: i64) -> Field {
+fn accent_field(accent: i64) -> Field {
     Field::number(NumberField {
-        id,
         label: labels::MSG_ACCENT_LABEL,
         number: Some(accent),
         lowest: Some(0),
@@ -416,9 +389,8 @@ fn accent_field(id: usize, accent: i64) -> Field {
 }
 
 /// The track's Velocity, a percent its notes' velocities are scaled by.
-fn velocity_field(id: usize, percent: i64) -> Field {
+fn velocity_field(percent: i64) -> Field {
     Field::number(NumberField {
-        id,
         label: labels::MSG_VELOCITY_PERCENT_LABEL,
         number: Some(percent),
         lowest: Some(MIN_VELOCITY_PERCENT),
@@ -437,7 +409,7 @@ fn velocity_field(id: usize, percent: i64) -> Field {
 
 /// A track's Default velocity under an id: its own, or its instrument's where it sets none, shown as from the
 /// instrument, which Bksp gives back; a track with no instrument falls back to the highest velocity.
-fn default_velocity_field(app: &App, track: &Track, id: usize) -> Field {
+fn default_velocity_field(app: &App, track: &Track) -> Field {
     let song = app.document.song();
     let setlist = app.document.get_setlist();
     let velocity_above = song.default_velocity_of(track, setlist);
@@ -460,7 +432,6 @@ fn default_velocity_field(app: &App, track: &Track, id: usize) -> Field {
         MAX_VELOCITY.to_string()
     };
     Field::number(NumberField {
-        id,
         label: labels::MSG_DEFAULT_VELOCITY_LABEL,
         number: Some(velocity_above),
         lowest: Some(MIN_VELOCITY),
@@ -472,9 +443,9 @@ fn default_velocity_field(app: &App, track: &Track, id: usize) -> Field {
 }
 
 /// A track's Transpose: half steps up or down, shown with their sign; a drum track's notes are drums and do not move.
-fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
+fn transpose_field(track: &Track, drum: bool) -> Field {
     if drum {
-        Field::custom(id, labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN)
+        Field::custom(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN)
     } else {
         let number = track
             .get_written(TrackSetting::TRANSPOSE)
@@ -486,7 +457,6 @@ fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
             format!("{number:+}")
         };
         Field::number(NumberField {
-            id,
             label: labels::MSG_TRANSPOSE_LABEL,
             number: Some(number),
             lowest: Some(-MAX_TRANSPOSE),
@@ -529,12 +499,12 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
 
 /// Write a setting of a track by its name, or take it out of the file with None.
 fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
-    Holder::Track(track.to_string()).write(app, setting, value);
+    Owner::Track(track.to_string()).write(app, setting, value);
 }
 
 /// A setting of a track by its name, as written, a null as none.
 fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
-    Holder::Track(track.to_string())
+    Owner::Track(track.to_string())
         .written(app.document.song(), setting)
         .filter(|value| !value.is_null())
         .cloned()
@@ -651,12 +621,11 @@ fn octave_ends(track: &Track) -> (i64, i64) {
 
 /// An end of the track's octaves as a number in the set's octave labels, stepped and typed within its range there, and
 /// Bksp giving back the end of the octaves it stands at.
-fn octave_field(setlist: &Setlist, id: usize, side: OctaveSide, ends: (i64, i64)) -> Field {
+fn octave_field(setlist: &Setlist, side: OctaveSide, ends: (i64, i64)) -> Field {
     let shown = |octave| shown_octave(setlist, octave);
     let (lowest, highest) = side.range(ends);
     let default = shown(side.default());
     Field::number(NumberField {
-        id,
         label: side.label(),
         number: Some(shown(side.of(ends))),
         lowest: Some(shown(lowest)),

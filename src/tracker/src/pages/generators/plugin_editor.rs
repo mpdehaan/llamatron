@@ -55,7 +55,6 @@ const FIFTH_STEPS: i64 = 4;
 const MOST_DENSITY_PERCENT: i64 = 100;
 const MOST_SWELL_PERCENT: i64 = 200;
 
-const NAME: usize = 0;
 /// How many steps an arpeggiator's offsets start with when its Offsets field first opens them.
 const NEW_OFFSET_STEPS: usize = 8;
 
@@ -286,17 +285,9 @@ pub struct Made<'a> {
     kind: &'static str,
     view: &'static GeneratorView,
     app: &'a App,
-    next_id: usize,
-    /// Each field's id with the view it shows, for an edit to find its setting by.
-    views: Vec<(usize, &'static SettingView)>,
 }
 
 impl<'a> Made<'a> {
-    fn id(&mut self) -> usize {
-        self.next_id += 1;
-        self.next_id
-    }
-
     fn written(&self, setting: &str) -> Option<&'a Data> {
         self.data.get(setting).filter(|value| !value.is_null())
     }
@@ -317,8 +308,6 @@ impl<'a> Made<'a> {
             kind,
             view,
             app,
-            next_id: NAME,
-            views: Vec::new(),
         })
     }
 
@@ -331,31 +320,17 @@ impl<'a> Made<'a> {
             kind: VIEWS[0].0,
             view: VIEWS[0].1,
             app,
-            next_id: NAME,
-            views: Vec::new(),
         }
     }
 
-    /// A shape's section, its heading taking the next id.
+    /// A shape's section.
     pub fn shape_section(&mut self, shape: &str) -> Vec<Field> {
-        let id = self.id();
-        self.shape_fields(id, shape)
+        self.shape_fields(shape)
     }
 
     /// The generator's mode, as its view's mode setting chooses it, where its view has one.
     pub fn mode(&self) -> Option<String> {
         self.view.mode.map(|mode| self.chosen(mode))
-    }
-
-    /// Each field made so far by its id, with the view it shows.
-    pub fn views(&self) -> &[(usize, &'static SettingView)] {
-        &self.views
-    }
-
-    /// The same, its fields' ids counting on from an id, so that several generators' fields on one page stay apart.
-    pub fn counting_from(mut self, id: usize) -> Made<'a> {
-        self.next_id = id;
-        self
     }
 
     pub fn is_enabled(&self) -> bool {
@@ -491,21 +466,20 @@ impl<'a> Made<'a> {
             let mut cells = Vec::new();
             for version in [file_format::DriftVersion::A, file_format::Accidental::FLAT] {
                 let setting = format!("{version}_{value}");
-                let cell_id = self.id();
                 let cell = if value == file_format::SongSetting::SCALE
                     || value == file_format::ScaleSetting::ROOT
                 {
                     let current = self
                         .written(&setting)
                         .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
-                    Field::custom(cell_id, &label, &current)
+                    Field::custom(&label, &current)
                         .with_adjust()
                         .with_enter(legends::What::CHOOSE)
                         .with_clear(legends::What::CLEAR)
                         .writing(&setting)
                 } else {
                     let number = self.written(&setting).and_then(Data::as_whole).unwrap_or(0);
-                    Field::custom(cell_id, &label, &number.to_string())
+                    Field::custom(&label, &number.to_string())
                         .with_adjust()
                         .with_enter(legends::What::EDIT)
                         .with_clear(legends::What::CLEAR)
@@ -513,8 +487,7 @@ impl<'a> Made<'a> {
                 };
                 cells.push(cell);
             }
-            let row_id = self.id();
-            rows.push(Field::cells(row_id, &label, cells).stepped());
+            rows.push(Field::cells(&label, cells).stepped());
         }
         rows
     }
@@ -567,32 +540,25 @@ impl<'a> Made<'a> {
         let mut rows = Vec::new();
         for (place, kind) in kinds.iter().enumerate() {
             let on = own(kind, plays.0).is_none_or(|value| value.is_true());
-            let toggle_id = self.id();
-            let mut cells = vec![Field::toggle(toggle_id, plays.1, on)];
-            let played_id = self.id();
+            let mut cells = vec![Field::toggle(plays.1, on)];
             if on {
                 let current =
                     own(kind, played.0).map_or(words::WHOLE.to_string(), |value| data_text(&value));
                 cells.push(
-                    Field::custom(played_id, played.1, &current)
+                    Field::custom(played.1, &current)
                         .with_adjust()
                         .with_enter(legends::What::CHOOSE),
                 );
             } else {
-                cells.push(Field::custom(
-                    played_id,
-                    played.1,
-                    marks::MSG_SITS_OUT_SHOWN,
-                ));
+                cells.push(Field::custom(played.1, marks::MSG_SITS_OUT_SHOWN));
             }
-            let row_id = self.id();
             let caption = (place == 0).then(|| {
                 (
                     caption.to_string(),
                     vec![plays.1.to_string(), played.1.to_string()],
                 )
             });
-            rows.push(Field::cells(row_id, kind, cells).table_row(widths.clone(), caption));
+            rows.push(Field::cells(kind, cells).table_row(widths.clone(), caption));
         }
         rows
     }
@@ -657,7 +623,7 @@ impl<'a> Made<'a> {
     }
 
     /// A shape's section: its heading, then its start and end, each a percentage, how long it takes, and what it does then.
-    fn shape_fields(&mut self, id: usize, shape: &str) -> Vec<Field> {
+    fn shape_fields(&mut self, shape: &str) -> Vec<Field> {
         let (lowest, highest) = match shape {
             file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),
             file_format::Shape::SWELL => (0, MOST_SWELL_PERCENT),
@@ -675,7 +641,7 @@ impl<'a> Made<'a> {
         let is_set = SHAPE_PARTS
             .iter()
             .any(|part| self.written(&setting(part)).is_some());
-        let mut fields = vec![Field::heading(id, &name, is_set)];
+        let mut fields = vec![Field::heading(&name, is_set)];
         for part in [file_format::RampPart::START, file_format::RampPart::END] {
             let written = self.written(&setting(part)).and_then(Data::as_i64);
             let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
@@ -684,10 +650,8 @@ impl<'a> Made<'a> {
                     &[(fill::PERCENT, percent.into())],
                 )
             });
-            let field_id = self.id();
             fields.push(
                 Field::number(NumberField {
-                    id: field_id,
                     label: &label(part),
                     number: written,
                     lowest: Some(lowest),
@@ -700,9 +664,7 @@ impl<'a> Made<'a> {
                 .writing(&setting(part)),
             );
         }
-        let over_id = self.id();
         let over = self.time_field(
-            over_id,
             &label(file_format::RampPart::OVER),
             &setting(file_format::RampPart::OVER),
             labels::MSG_WHOLE_SPAN,
@@ -714,10 +676,8 @@ impl<'a> Made<'a> {
         let then = self
             .written(&setting(file_format::ShapePart::THEN))
             .map_or(SHAPE_THENS[0].to_string(), data_text);
-        let then_id = self.id();
         fields.push(
             Field::choice(ChoiceField {
-                id: then_id,
                 label: &label(file_format::ShapePart::THEN),
                 choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
                 current: &then,
@@ -730,7 +690,7 @@ impl<'a> Made<'a> {
     }
 
     /// A length of time chosen from the plain lengths, the first choice standing for none of its own.
-    fn time_field(&mut self, id: usize, label: &str, setting: &str, first: &str) -> Field {
+    fn time_field(&mut self, label: &str, setting: &str, first: &str) -> Field {
         let mut times: Vec<String> = TIME_CHOICES
             .iter()
             .filter(|time| **time != first)
@@ -745,7 +705,6 @@ impl<'a> Made<'a> {
         let name = |choice: &str| named_in(labels::MSG_TIME_NAMES, choice);
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
         let mut field = Field::choice(ChoiceField {
-            id,
             label,
             choices,
             current: &current,
@@ -759,8 +718,7 @@ impl<'a> Made<'a> {
     /// Whether the generator is on, switched where its home is known.
     fn enabled_field(&mut self) -> Field {
         let on = self.is_enabled();
-        let id = self.id();
-        let field = Field::toggle(id, labels::MSG_ENABLED_LABEL, on);
+        let field = Field::toggle(labels::MSG_ENABLED_LABEL, on);
         let Some(home) = self.home.clone() else {
             return field;
         };
@@ -770,61 +728,59 @@ impl<'a> Made<'a> {
     /// The fields a view shows, the one the view itself shows answering its events through the generator's home,
     /// where it is known.
     fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
-        let id = self.id();
-        self.views.push((id, setting));
-        let fields = self.view_fields(id, setting);
+        let fields = self.view_fields(setting);
         let Some(home) = self.home.clone() else {
             return fields;
         };
-        let mut handled = Vec::new();
-        for field in fields {
-            if field.id != id {
-                handled.push(field);
-                continue;
-            }
-            let view_edit = ViewEdit {
-                home: home.clone(),
-                kind: self.kind,
-                view: setting,
-            };
-            handled.push(with_view_handlers(field, view_edit));
+        if !shows_a_field_of_its_own(setting) {
+            return fields;
         }
+        let mut fields = fields.into_iter();
+        let Some(first) = fields.next() else {
+            return Vec::new();
+        };
+        let view_edit = ViewEdit {
+            home,
+            kind: self.kind,
+            view: setting,
+        };
+        let mut handled = vec![with_view_handlers(first, view_edit)];
+        handled.extend(fields);
         handled
     }
 
-    /// The fields a view shows, the first of them taking an id.
-    fn view_fields(&mut self, id: usize, setting: &'static SettingView) -> Vec<Field> {
+    /// The fields a view shows, the first of them the view's own.
+    fn view_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
         match setting {
-            SettingView::Choice(view) => self.choice_field(id, view),
-            SettingView::Number(view) => self.number_field(id, view),
-            SettingView::Toggle(view) => self.toggle_field(id, view),
-            SettingView::Octave { .. } => self.octave_field(id, setting),
-            SettingView::Track { setting, label } => self.track_field(id, setting, label),
-            SettingView::Offsets { setting, label } => self.offsets_field(id, setting, label),
+            SettingView::Choice(view) => self.choice_field(view),
+            SettingView::Number(view) => self.number_field(view),
+            SettingView::Toggle(view) => self.toggle_field(view),
+            SettingView::Octave { .. } => self.octave_field(setting),
+            SettingView::Track { setting, label } => self.track_field(setting, label),
+            SettingView::Offsets { setting, label } => self.offsets_field(setting, label),
             SettingView::Time {
                 setting,
                 label,
                 first,
             } => vec![self.time_field(
-                id,
                 label,
                 setting,
                 first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN),
             )],
             SettingView::Steps { label, .. } => {
-                vec![Field::custom(id, label, marks::MSG_CONFIGURE_STEPS)
+                vec![Field::custom(label, marks::MSG_CONFIGURE_STEPS)
                     .with_enter(legends::What::EDIT)]
             }
-            SettingView::Restart => self.restart_field(id),
-            SettingView::Gauge(view) => self.gauge_field(id, view),
+            SettingView::Restart => self.restart_field(),
+            SettingView::Gauge(view) => self.gauge_field(view),
             SettingView::When { view, when } => {
                 if !self.holds(when) {
                     return Vec::new();
                 }
                 self.fields_of(view)
             }
-            SettingView::Progression { label } => self.progression_field(id, label),
-            SettingView::Shape { shape } => self.shape_fields(id, shape),
+            SettingView::Progression { label } => self.progression_field(label),
+            SettingView::Shape { shape } => self.shape_fields(shape),
             SettingView::DriftValues => self.drift_rows(),
             SettingView::Sections {
                 caption,
@@ -840,18 +796,16 @@ impl<'a> Made<'a> {
                 played: (played, played_label),
                 choices: played_choices,
             }),
-            SettingView::InheritedChoice(view) => self.inherited_choice_field(id, view),
+            SettingView::InheritedChoice(view) => self.inherited_choice_field(view),
             SettingView::GuitarBar { label } => {
-                vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)]
+                vec![Field::custom(label, &self.bar_shown()).with_enter(legends::What::EDIT)]
             }
-            SettingView::Section { heading, settings } => {
-                self.section_fields(id, heading, settings)
-            }
+            SettingView::Section { heading, settings } => self.section_fields(heading, settings),
         }
     }
 
     /// A choice of a setting's values, each shown by its name where the view names it.
-    fn choice_field(&mut self, id: usize, view: &ChoiceView) -> Vec<Field> {
+    fn choice_field(&mut self, view: &ChoiceView) -> Vec<Field> {
         let ChoiceView {
             setting,
             label,
@@ -870,7 +824,6 @@ impl<'a> Made<'a> {
                 .map_or(current.clone(), |(_, name)| name.to_string())
         });
         let mut field = Field::choice(ChoiceField {
-            id,
             label,
             choices: choices.clone(),
             current: &current,
@@ -892,7 +845,7 @@ impl<'a> Made<'a> {
     }
 
     /// A number within its setting's bounds, shown as the view words it, and cleared to its default.
-    fn number_field(&mut self, id: usize, view: &NumberView) -> Vec<Field> {
+    fn number_field(&mut self, view: &NumberView) -> Vec<Field> {
         let NumberView {
             setting,
             label,
@@ -925,7 +878,6 @@ impl<'a> Made<'a> {
             number_shown(default).unwrap_or_else(|| default.to_string())
         });
         vec![Field::number(NumberField {
-            id,
             label,
             number: value,
             lowest,
@@ -937,7 +889,7 @@ impl<'a> Made<'a> {
     }
 
     /// An on or off setting, its default the mode's where the view gives one by mode.
-    fn toggle_field(&mut self, id: usize, view: &ToggleView) -> Vec<Field> {
+    fn toggle_field(&mut self, view: &ToggleView) -> Vec<Field> {
         let ToggleView {
             setting,
             label,
@@ -956,13 +908,13 @@ impl<'a> Made<'a> {
         let on = self
             .written(setting)
             .map_or(toggle_default, |value| value.is_true());
-        vec![Field::toggle(id, label, on)]
+        vec![Field::toggle(label, on)]
     }
 
     /// An octave, as the set numbers octaves.
     /// An end of a range of octaves as a number in the set's octave labels, typed and stepped within the ends its
     /// description and the other end leave, Bksp giving back its default.
-    fn octave_field(&mut self, id: usize, view: &'static SettingView) -> Vec<Field> {
+    fn octave_field(&mut self, view: &'static SettingView) -> Vec<Field> {
         let Some(end) = octave_end(self.kind, view) else {
             return Vec::new();
         };
@@ -973,7 +925,6 @@ impl<'a> Made<'a> {
         let shown = |octave| shown_octave(setlist, octave);
         let default = shown(end.default);
         let field = Field::number(NumberField {
-            id,
             label: end.label,
             number: Some(shown(octave)),
             lowest: Some(shown(lowest)),
@@ -987,7 +938,7 @@ impl<'a> Made<'a> {
     }
 
     /// A track of the song chosen by name, or none.
-    fn track_field(&mut self, id: usize, setting: &str, label: &str) -> Vec<Field> {
+    fn track_field(&mut self, setting: &str, label: &str) -> Vec<Field> {
         let named_track = self
             .written(setting)
             .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
@@ -1005,7 +956,6 @@ impl<'a> Made<'a> {
         let mut choices = vec![marks::MSG_NONE_SHOWN.to_string()];
         choices.extend(crate::settings::sorted_names(&tracks));
         vec![Field::choice(ChoiceField {
-            id,
             label,
             choices,
             current: &named_track,
@@ -1015,7 +965,7 @@ impl<'a> Made<'a> {
     }
 
     /// A row of offsets, each a number or a step left out, edited in their own editor.
-    fn offsets_field(&mut self, id: usize, setting: &str, label: &str) -> Vec<Field> {
+    fn offsets_field(&mut self, setting: &str, label: &str) -> Vec<Field> {
         let shown = self.written(setting).and_then(Data::as_list).map_or(
             marks::MSG_NONE_SHOWN.to_string(),
             |offsets| {
@@ -1032,13 +982,13 @@ impl<'a> Made<'a> {
                     .join(marks::MSG_NUMBER_ROW_GAP)
             },
         );
-        vec![Field::custom(id, label, &shown)
+        vec![Field::custom(label, &shown)
             .with_enter(legends::What::EDIT)
             .with_clear(marks::MSG_NONE_SHOWN)]
     }
 
     /// When the generator starts again, each choice shown by its name.
-    fn restart_field(&mut self, id: usize) -> Vec<Field> {
+    fn restart_field(&mut self) -> Vec<Field> {
         let current = self
             .written(GENERATOR_RESTART)
             .map_or(RESTARTS[0].to_string(), data_text);
@@ -1048,7 +998,6 @@ impl<'a> Made<'a> {
             .map(|choice| named_in(labels::MSG_RESTART_NAMES, choice))
             .collect();
         let mut field = Field::choice(ChoiceField {
-            id,
             label: labels::MSG_RESTART_LABEL,
             choices,
             current: &current,
@@ -1059,7 +1008,7 @@ impl<'a> Made<'a> {
     }
 
     /// A number drawn as a gauge from its lowest to its highest.
-    fn gauge_field(&mut self, id: usize, view: &GaugeView) -> Vec<Field> {
+    fn gauge_field(&mut self, view: &GaugeView) -> Vec<Field> {
         let GaugeView {
             setting,
             label,
@@ -1081,7 +1030,6 @@ impl<'a> Made<'a> {
         };
         let shown = gauge.shown();
         vec![Field::number(NumberField {
-            id,
             label,
             number: Some(number),
             lowest: Some(*lowest),
@@ -1092,7 +1040,7 @@ impl<'a> Made<'a> {
     }
 
     /// A chord progression, shown as roman numerals in the song's scale, edited in its own editor.
-    fn progression_field(&mut self, id: usize, label: &str) -> Vec<Field> {
+    fn progression_field(&mut self, label: &str) -> Vec<Field> {
         let song = self.app.document.song();
         let shape = song
             .get_scale_name()
@@ -1132,13 +1080,13 @@ impl<'a> Made<'a> {
             })
             .collect();
         vec![
-            Field::custom(id, label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR))
+            Field::custom(label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR))
                 .with_enter(legends::What::EDIT),
         ]
     }
 
     /// A choice whose first entry takes the value from above, shown with what it takes.
-    fn inherited_choice_field(&mut self, id: usize, view: &InheritedChoiceView) -> Vec<Field> {
+    fn inherited_choice_field(&mut self, view: &InheritedChoiceView) -> Vec<Field> {
         let InheritedChoiceView {
             setting,
             label,
@@ -1159,7 +1107,6 @@ impl<'a> Made<'a> {
         let mut offered = vec![inherited_choice.to_string()];
         offered.extend(choices.iter().map(plain_text));
         vec![Field::choice(ChoiceField {
-            id,
             label,
             choices: offered,
             current: &current,
@@ -1169,16 +1116,11 @@ impl<'a> Made<'a> {
     }
 
     /// A section's heading, marked where a setting inside it is written, and its settings' fields.
-    fn section_fields(
-        &mut self,
-        id: usize,
-        heading: &str,
-        settings: &'static [SettingView],
-    ) -> Vec<Field> {
+    fn section_fields(&mut self, heading: &str, settings: &'static [SettingView]) -> Vec<Field> {
         let is_set = settings
             .iter()
             .any(|inside| setting_name(inside).is_some_and(|name| self.written(name).is_some()));
-        let mut fields = vec![Field::heading(id, heading, is_set)];
+        let mut fields = vec![Field::heading(heading, is_set)];
         for inside in settings.iter() {
             fields.extend(self.fields_of(inside));
         }
@@ -1252,9 +1194,19 @@ fn setting_name(view: &SettingView) -> Option<&'static str> {
     }
 }
 
-/// A cell of a generator's table, which no view shows: its field's id and the setting it writes.
+/// Whether a view shows a field of its own, the first it makes, which answers the view's events: a view that only
+/// lays out other views, or a table of cells, shows none.
+fn shows_a_field_of_its_own(view: &SettingView) -> bool {
+    let lays_out_others = matches!(
+        view,
+        SettingView::When { .. } | SettingView::DriftValues | SettingView::Sections { .. }
+    );
+    !lays_out_others
+}
+
+/// A cell of a generator's table, which no view shows: the field it is made as and the setting it writes.
 struct Cell {
-    id: usize,
+    field: Field,
     setting: String,
 }
 
@@ -1272,7 +1224,7 @@ impl PluginEditor {
         let label = field.label.clone();
         let asked = setting.clone();
         let cell = Cell {
-            id: field.id,
+            field: field.clone(),
             setting,
         };
         with_edit_handlers(
@@ -1385,7 +1337,6 @@ impl Form for PluginEditor {
     fn form(&self, app: &App) -> Vec<Node> {
         let nodes = self
             .made(app)
-            .0
             .into_iter()
             .map(|field| Node::Field(Box::new(field)))
             .collect();
@@ -1530,33 +1481,28 @@ impl PluginEditor {
                 );
             }
             edit => {
-                let field = self
-                    .made(app)
-                    .0
-                    .iter()
-                    .find_map(|field| field.find(cell.id).cloned());
-                if let Some(value) = field.and_then(|field| field.written(&edit)) {
+                if let Some(value) = cell.field.written(&edit) {
                     self.write(app, setting, value);
                 }
             }
         }
     }
 
-    /// The page's fields, each with the view it shows by its id.
-    fn made(&self, app: &App) -> (Vec<Field>, Vec<(usize, &'static SettingView)>) {
+    /// The page's fields.
+    fn made(&self, app: &App) -> Vec<Field> {
         let Some(settings) = app
             .document
             .get_setlist()
             .get_generator(self.section(), &self.name)
         else {
-            return (Vec::new(), Vec::new());
+            return Vec::new();
         };
         let data = settings.written_data();
         let Some(mut made) = Made::of(app, self.kind, data, &self.home()) else {
-            return (Vec::new(), Vec::new());
+            return Vec::new();
         };
         let view = made.view;
-        let mut fields = vec![Field::name(NAME, &self.name), made.enabled_field()];
+        let mut fields = vec![Field::name(&self.name), made.enabled_field()];
         let mode = view.mode.map(|mode| made.chosen(mode));
         if let Some(mode_view) = view.mode {
             fields.extend(made.fields_of(mode_view));
@@ -1574,7 +1520,7 @@ impl PluginEditor {
                 fields.extend(made.fields_of(setting));
             }
         }
-        (fields, made.views)
+        fields
     }
 }
 

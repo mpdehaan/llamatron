@@ -4,13 +4,13 @@
 //! The Amp tab: the volume and the amp's settings.
 
 use super::{
-    gauge, spec, synths, Field, Growth, HorizontalGauge, Ids, InstrumentEditor, Sound, Tab,
-    TabColumn, Write, GAUGE_CELLS, MAX_VOLUME_PERCENT,
+    gauge, spec, synths, Field, Growth, HorizontalGauge, InstrumentEditor, Sound, Tab, TabColumn,
+    Wiring, Write, GAUGE_CELLS, MAX_VOLUME_PERCENT,
 };
 
 impl InstrumentEditor {
     /// The instrument's Volume, a gauge dimming everything it plays, after its effects.
-    pub(super) fn volume_field(sound: &Sound, ids: &mut Ids) -> Field {
+    pub(super) fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         let volume = HorizontalGauge {
             number: sound.value(spec::VOLUME).as_i64().unwrap_or(0),
             lowest: 0,
@@ -20,18 +20,17 @@ impl InstrumentEditor {
             growth: Growth::Even,
             divisor: 1,
         };
-        gauge(
-            ids.at(Write::Sound(spec::VOLUME)),
-            synths::MSG_VOLUME_LABEL,
-            &volume,
+        wiring.wired(
+            Write::Sound(spec::VOLUME),
+            gauge(synths::MSG_VOLUME_LABEL, &volume),
         )
     }
 
     /// The Amp tab: its type, then the instrument's Volume, then the Amp's own settings.
-    pub(super) fn amp_tab(sound: &Sound, ids: &mut Ids) -> Tab {
-        let top = vec![Self::type_field(sound, spec::AMP, ids)];
-        let mut fields = vec![Self::volume_field(sound, ids)];
-        fields.extend(Self::setting_fields(sound, spec::AMP, ids));
+    pub(super) fn amp_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+        let top = vec![Self::type_field(sound, spec::AMP, wiring)];
+        let mut fields = vec![Self::volume_field(sound, wiring)];
+        fields.extend(Self::setting_fields(sound, spec::AMP, wiring));
         let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab
