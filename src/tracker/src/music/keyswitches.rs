@@ -11,9 +11,9 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};
 
+use crate::document::uses::clip_slots_naming;
 use crate::settings::shown_octave;
 use crate::ui::app::App;
-use crate::uses::clip_slots_naming;
 
 /// How wide a slot's note is written, such as C0 (24).
 pub const KEYSWITCH_NOTE_WIDTH: usize = 12;

@@ -13,7 +13,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,

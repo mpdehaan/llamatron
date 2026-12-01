@@ -16,7 +16,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::set::grooves_page::is_factory;

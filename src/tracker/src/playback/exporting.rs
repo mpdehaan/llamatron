@@ -15,11 +15,11 @@ use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
+use crate::document::uses::scene_label;
 use crate::document::Document;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
 use crate::ui::app::App;
 use crate::ui::everywhere::save_as;
-use crate::uses::scene_label;
 use crate::widgets::panels::dialog::Asks;
 
 /// The digits a stem's number is written with.

@@ -17,12 +17,12 @@ use super::{
     Write, CONTROL_PREFIX, DEFAULT_CC,
 };
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
+use crate::document::uses::tracks_naming;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, ENGINES_OF_ROLE};
 use crate::ui::app::App;
-use crate::uses::tracks_naming;
 use crate::widgets::panels::dialog::Asks;
 
 /// What a field writes, and the value it writes, or None to leave the setting out.

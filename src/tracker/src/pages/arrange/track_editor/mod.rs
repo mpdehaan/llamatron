@@ -15,12 +15,12 @@ use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};
 
+use crate::document::history::Renames;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::handlers::Change;
 use crate::fields::owner::{Holder, Owner, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Column, Layout, Name, SettingsPage};
-use crate::history::Renames;
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::generators::generator_home::GeneratorHome;

@@ -52,23 +52,34 @@ fn names(value: Option<&Data>, name: &str) -> bool {
     }
 }
 
-/// Whether an object names an item by its references, and by its list of chains where it has one.
-fn names_item(
-    get: &dyn Fn(&str) -> Option<Data>,
-    references: &[(&str, &[&str])],
-    chains: Option<&str>,
-    section: &str,
-    name: &str,
-) -> bool {
-    let by_reference = references
-        .iter()
-        .filter(|(found, _)| *found == section)
-        .flat_map(|(_, settings)| settings.iter())
-        .any(|setting| names(get(setting).as_ref(), name));
-    by_reference
-        || chains.is_some_and(|setting| {
-            is_generator_section(section) && names(get(setting).as_ref(), name)
-        })
+/// An object asked what it names: how one of its settings is read, which of its settings name things of each section,
+/// and the setting that lists its chains, where it has one.
+struct Naming<'a> {
+    get: &'a dyn Fn(&str) -> Option<Data>,
+    references: &'a [(&'a str, &'a [&'a str])],
+    chains: Option<&'a str>,
+}
+
+impl Naming<'_> {
+    /// Whether one of the object's settings names a name.
+    fn setting_names(&self, setting: &str, name: &str) -> bool {
+        names((self.get)(setting).as_ref(), name)
+    }
+
+    /// Whether the object names an item by its references, and by its list of chains where it has one.
+    fn names_item(&self, section: &str, name: &str) -> bool {
+        for (found, settings) in self.references {
+            let mut settings = settings.iter();
+            if *found == section && settings.any(|setting| self.setting_names(setting, name)) {
+                return true;
+            }
+        }
+        let by_chains = is_generator_section(section);
+        by_chains
+            && self
+                .chains
+                .is_some_and(|setting| self.setting_names(setting, name))
+    }
 }
 
 fn song_names(song: &Song, section: &str, name: &str) -> bool {
@@ -79,33 +90,30 @@ fn song_names(song: &Song, section: &str, name: &str) -> bool {
             .unwrap_or(defaults::DEFAULT_GROOVE);
         return groove == name;
     }
-    names_item(
-        &|setting| song.get_written(setting).cloned(),
-        SONG_REFERENCES,
-        None,
-        section,
-        name,
-    )
+    let song = Naming {
+        get: &|setting| song.get_written(setting).cloned(),
+        references: SONG_REFERENCES,
+        chains: None,
+    };
+    song.names_item(section, name)
 }
 
 fn scene_names(scene: &Scene, section: &str, name: &str) -> bool {
-    names_item(
-        &|setting| scene.get_written(setting).cloned(),
-        SCENE_REFERENCES,
-        Some(SceneSetting::CHAINS),
-        section,
-        name,
-    )
+    let scene = Naming {
+        get: &|setting| scene.get_written(setting).cloned(),
+        references: SCENE_REFERENCES,
+        chains: Some(SceneSetting::CHAINS),
+    };
+    scene.names_item(section, name)
 }
 
 fn track_names(track: &Track, section: &str, name: &str) -> bool {
-    names_item(
-        &|setting| track.get_written(setting).cloned(),
-        TRACK_REFERENCES,
-        Some(TrackSetting::CHAINS),
-        section,
-        name,
-    )
+    let track = Naming {
+        get: &|setting| track.get_written(setting).cloned(),
+        references: TRACK_REFERENCES,
+        chains: Some(TrackSetting::CHAINS),
+    };
+    track.names_item(section, name)
 }
 
 fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
@@ -120,13 +128,12 @@ fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
         }
         clip.get_written(setting).cloned()
     };
-    names_item(
-        &get,
-        CLIP_REFERENCES,
-        Some(ClipSlotSetting::CHAINS),
-        section,
-        name,
-    )
+    let clip = Naming {
+        get: &get,
+        references: CLIP_REFERENCES,
+        chains: Some(ClipSlotSetting::CHAINS),
+    };
+    clip.names_item(section, name)
 }
 
 /// How a scene is named in a use: its number and its name, if it has one.
@@ -192,6 +199,18 @@ pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(Strin
     found
 }
 
+/// The tracks whose clips in a scene name an item.
+fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
+    let mut tracks = Vec::new();
+    for (track, clip) in scene.clip_slots() {
+        if clip_names(clip, section, name) {
+            tracks.push(track.clone());
+        }
+    }
+    tracks
+}
+
+/// Every clip of the set that names an item: its song, its scene's number, its scene and its track.
 pub fn clip_slots_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
@@ -203,10 +222,8 @@ pub fn clip_slots_naming<'a>(
             continue;
         };
         for (place, scene) in song.scenes().iter().enumerate() {
-            for (track, clip) in scene.clip_slots() {
-                if clip_names(clip, section, name) {
-                    found.push((song_name.to_string(), place + 1, scene, track.clone()));
-                }
+            for track in tracks_naming_in(scene, section, name) {
+                found.push((song_name.to_string(), place + 1, scene, track));
             }
         }
     }

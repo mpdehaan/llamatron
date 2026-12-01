@@ -28,7 +28,7 @@ use llamatron_names::{fill, words};
 use llamatron_strings::{labels, messages, named};
 
 use self::cursor::{RollCursor, RowsCursor};
-use crate::history::Renames;
+use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, slot_name, slot_rows};

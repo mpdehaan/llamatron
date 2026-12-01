@@ -11,8 +11,8 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
+use crate::document::history::Renames;
 use crate::fields::field::stepped;
-use crate::history::Renames;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
