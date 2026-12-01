@@ -277,18 +277,17 @@ impl PatternEditor {
     }
 
     fn insert_step_here(&self, app: &mut App) {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
             pattern.insert_step(step).map_err(|problem| problem.message)
         });
     }
 
     fn remove_step_here(&self, app: &mut App) {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
             pattern.remove_step(step).map_err(|problem| problem.message)
         });
-        self.keep_step(app);
     }
 
     /// Do what a key of the roll does at the cursor's place.
