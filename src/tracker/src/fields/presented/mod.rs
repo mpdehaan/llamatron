@@ -5,6 +5,7 @@
 
 pub mod clip;
 pub mod scale;
+pub mod scale_pickers;
 pub mod scene;
 pub mod set;
 pub mod song;

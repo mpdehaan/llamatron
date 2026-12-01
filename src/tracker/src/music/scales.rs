@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scale's notes, spelled from its root.
+//! A scale's notes, spelled from its root, and a kind of scale's name as it is shown.
 
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_strings::marks;
+use llamatron_strings::spoken::as_words;
+use llamatron_strings::{labels, marks};
+
+use crate::settings::named_in;
 
 /// The octave a scale's notes are spelled in.
 pub(crate) const SPELLING_OCTAVE: i64 = 4;
@@ -25,4 +28,14 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
         names.extend(note.map(|note| note.get_name()));
     }
     names.join(marks::MSG_SCALE_NOTES_GAP)
+}
+
+/// A kind of scale as the picker shows it, shortened where the long name wouldn't fit.
+pub fn scale_label(kind: &str) -> String {
+    let short = named_in(labels::MSG_SHORT_SCALE_NAMES, kind);
+    if short == kind {
+        as_words(kind)
+    } else {
+        short
+    }
 }

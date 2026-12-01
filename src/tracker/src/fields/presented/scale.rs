@@ -13,8 +13,8 @@ use llamatron_strings::{labels, legends};
 use crate::fields::field::{Field, Steps};
 use crate::fields::owner::ScaleRef;
 use crate::fields::presentation::Presentation;
+use crate::fields::presented::scale_pickers::{kind_picker, root_and_kind, root_picker};
 use crate::fields::question::Question;
-use crate::pages::set::scale_page::{kind_picker, root_and_kind, root_picker};
 use crate::ui::app::App;
 
 pub static SETTINGS: &[Presentation<ScaleRef>] = &[
