@@ -9,6 +9,7 @@ use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::words;
 use llamatron_strings::{legends, marks};
 
+use crate::fields::drawing::table_row::Caption;
 use crate::fields::field::Field;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
@@ -81,6 +82,14 @@ impl SectionsView {
         let how_much = Field::custom(self.played_label, &current).with_adjust();
         vec![toggle, how_much.with_enter(legends::What::CHOOSE)]
     }
+
+    /// The table's caption over its columns' headings.
+    fn captioned(&self, headings: &[String]) -> Caption {
+        Caption {
+            text: self.caption.to_string(),
+            headings: headings.to_vec(),
+        }
+    }
 }
 
 impl View for SectionsView {
@@ -90,7 +99,7 @@ impl View for SectionsView {
         let headings = vec![self.plays_label.to_string(), self.played_label.to_string()];
         let mut rows = Vec::new();
         for (place, kind) in self.kinds(made).into_iter().enumerate() {
-            let caption = (place == 0).then(|| (self.caption.to_string(), headings.clone()));
+            let caption = (place == 0).then(|| self.captioned(&headings));
             let row = Field::cells(kind, self.cells(made, kind));
             rows.push(row.table_row(widths.clone(), caption));
         }

@@ -15,6 +15,13 @@ use llamatron_strings::{labels, legends, marks};
 
 pub(crate) use self::keys::KeysAt;
 use crate::dialogs::MessageDialog;
+use crate::fields::drawing::button::ButtonLook;
+use crate::fields::drawing::cells::CellsLook;
+use crate::fields::drawing::heading::HeadingLook;
+use crate::fields::drawing::setting::SettingLook;
+use crate::fields::drawing::tab_row::TabRowLook;
+use crate::fields::drawing::table_row::{Caption, TableRowLook};
+use crate::fields::drawing::RowLook;
 use crate::fields::handlers::{Change, Handlers};
 use crate::fields::question::{Made, Question};
 use crate::keybindings::ValueField as ValueKeys;
@@ -27,35 +34,6 @@ use crate::widgets::controls::number_field::{Number, Strides, STEPS_OF_ONE};
 use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
 use crate::widgets::controls::text_field::TypedText;
 use crate::widgets::controls::toggle::Toggle;
-
-/// The line of a strip's six its values stand on, under its top edge, numbers and rule.
-const STRIP_VALUES_LINE: usize = 4;
-
-/// How the tracker draws a field.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Drawn {
-    SettingLine,
-    Button,
-    Heading,
-    Cells,
-    TableRow {
-        widths: Vec<usize>,
-    },
-    CaptionedTableRow {
-        widths: Vec<usize>,
-        caption: String,
-        headings: Vec<String>,
-    },
-    Strip {
-        lit: Option<usize>,
-    },
-    TabRow,
-    /// A line of a table of statements, the first drawing the grid's top edge and the last its bottom edge.
-    StatementRow {
-        first: bool,
-        last: bool,
-    },
-}
 
 /// What a field's value is, the widget that says what its keys do.
 #[derive(Clone, Debug, PartialEq)]
@@ -139,7 +117,8 @@ pub struct Field {
     pub shown_label: Option<String>,
     value: String,
     pub kind: Kind,
-    pub drawn: Drawn,
+    /// How the field's row is drawn.
+    pub(crate) look: Rc<dyn RowLook>,
     pub adjusts: bool,
     pub enters: bool,
     pub enter_what: String,
@@ -239,7 +218,7 @@ impl Field {
             shown_label: None,
             value: value.to_string(),
             kind,
-            drawn: Drawn::SettingLine,
+            look: Rc::new(SettingLook),
             adjusts: false,
             enters: false,
             enter_what: legends::What::EDIT.to_string(),
@@ -409,7 +388,7 @@ impl Field {
     /// A row that acts on ENTER, showing the key it stands for.
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
         let mut field = Field::plain(label, "", Kind::Button);
-        field.drawn = Drawn::Button;
+        field.look = Rc::new(ButtonLook);
         field.enters = true;
         field.key_name = key_name.to_string();
         field.enter_what = enter_what.to_string();
@@ -437,7 +416,7 @@ impl Field {
             said: None,
         };
         let mut field = Field::plain(label, "", Kind::Heading(heading));
-        field.drawn = Drawn::Heading;
+        field.look = Rc::new(HeadingLook);
         field.enters = true;
         field
     }
@@ -445,7 +424,7 @@ impl Field {
     /// The row of tabs, where the cursor stops.
     pub fn tab_row(label: &str) -> Field {
         let mut field = Field::plain(label, "", Kind::Custom);
-        field.drawn = Drawn::TabRow;
+        field.look = Rc::new(TabRowLook);
         field
     }
 
@@ -457,7 +436,7 @@ impl Field {
             .collect::<Vec<_>>()
             .join(marks::MSG_CELLS_GAP);
         let mut field = Field::plain(label, &value, Kind::Custom);
-        field.drawn = Drawn::Cells;
+        field.look = Rc::new(CellsLook);
         field.cells = cells;
         field
     }
@@ -475,20 +454,15 @@ impl Field {
     }
 
     /// A row of a table of settings, each cell as wide as its column, and the table's first row with its caption above.
-    pub fn table_row(
-        mut self,
-        widths: Vec<usize>,
-        caption: Option<(String, Vec<String>)>,
-    ) -> Field {
+    pub fn table_row(mut self, widths: Vec<usize>, caption: Option<Caption>) -> Field {
         self.stepped_cells = true;
-        self.drawn = match caption {
-            None => Drawn::TableRow { widths },
-            Some((caption, headings)) => Drawn::CaptionedTableRow {
-                widths,
-                caption,
-                headings,
-            },
-        };
+        self.look = Rc::new(TableRowLook { widths, caption });
+        self
+    }
+
+    /// The field drawn with a look of its page's own, as the Draws page's strip of slots is.
+    pub(crate) fn drawn_as(mut self, look: impl RowLook + 'static) -> Field {
+        self.look = Rc::new(look);
         self
     }
 
@@ -500,10 +474,7 @@ impl Field {
 
     /// Whether the field is a row of a table of settings.
     pub fn is_table_row(&self) -> bool {
-        matches!(
-            self.drawn,
-            Drawn::TableRow { .. } | Drawn::CaptionedTableRow { .. }
-        )
+        self.look.is_table_row()
     }
 
     pub fn with_clear(mut self, what: &str) -> Field {
@@ -573,18 +544,11 @@ impl Field {
     }
 
     pub fn is_tab_row(&self) -> bool {
-        self.drawn == Drawn::TabRow
+        self.look.is_tab_row()
     }
 
     pub fn is_cells(&self) -> bool {
-        !self.cells.is_empty()
-            || matches!(
-                self.drawn,
-                Drawn::Cells
-                    | Drawn::TableRow { .. }
-                    | Drawn::CaptionedTableRow { .. }
-                    | Drawn::Strip { .. }
-            )
+        !self.cells.is_empty() || self.look.is_cells()
     }
 
     pub fn is_toggle(&self) -> bool {
@@ -603,26 +567,12 @@ impl Field {
 
     /// Which of the lines the field draws holds the cursor.
     pub fn selected_line(&self) -> usize {
-        match self.drawn {
-            Drawn::Button => 1,
-            Drawn::CaptionedTableRow { .. } => 1,
-            Drawn::Strip { .. } => STRIP_VALUES_LINE,
-            Drawn::StatementRow { first: true, .. } => 1,
-            _ => 0,
-        }
+        self.look.cursor_line()
     }
 
     /// Whether a blank line may follow the field.
     pub fn may_leave_a_gap(&self) -> bool {
-        !matches!(
-            self.drawn,
-            Drawn::Heading
-                | Drawn::Cells
-                | Drawn::TableRow { .. }
-                | Drawn::CaptionedTableRow { .. }
-                | Drawn::Strip { .. }
-                | Drawn::StatementRow { .. }
-        )
+        self.look.may_leave_a_gap()
     }
 
     /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.

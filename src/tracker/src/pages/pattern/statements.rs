@@ -1,45 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The statements about the draws that the pattern editor's When rows hold: how wide
-//! each part is drawn, so that nothing moves as a line changes, and how a statement is started and changed part by part.
+//! The statements about the draws that the pattern editor's When rows hold: how a statement is started and changed
+//! part by part.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
-    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, OPERATORS, PARITY_OPERATORS,
-    RESULT_COMPARISONS, VALUE_NAMES,
+    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, PARITY_OPERATORS,
 };
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
-use llamatron_strings::labels;
-
-use crate::ui::text::cell_width;
-
-/// The parts of a statement: its register, its operator, a value, a comparison and what is compared with.
-pub const STATEMENT_PARTS: usize = 5;
-
-/// The widths of a statement's parts: its register, its operator, a value, a comparison and what is compared with.
-pub fn part_widths() -> [usize; STATEMENT_PARTS] {
-    let register = cell_width(labels::MSG_STATEMENT_IGNORED);
-    let operator = OPERATORS
-        .iter()
-        .map(|each| cell_width(each))
-        .max()
-        .unwrap_or(0);
-    let number = cell_width(&format!("{}", -MAX_STATEMENT_NUMBER));
-    let value = VALUE_NAMES
-        .iter()
-        .map(|each| cell_width(each))
-        .max()
-        .unwrap_or(0)
-        .max(number);
-    let comparison = RESULT_COMPARISONS
-        .iter()
-        .map(|each| cell_width(each))
-        .max()
-        .unwrap_or(0);
-    [register, operator, value, comparison, value]
-}
 
 /// The parts a statement holds after its operator, in order: none for odd and even, a value for a comparison, and a value,
 /// a comparison and what to compare with for a sum.

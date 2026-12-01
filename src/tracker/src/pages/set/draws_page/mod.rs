@@ -13,7 +13,8 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::fields::field::{ChoiceField, Drawn, Field, NumberField};
+use crate::fields::drawing::strip::StripLook;
+use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::handlers::Change;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
@@ -311,13 +312,13 @@ impl DrawsPage {
             highest: shown.highest,
         };
         let cells = slot_cells(&fields, &shown.slots);
-        let mut strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
         // The slot this draw last took its value from lights while the song plays.
         let lit = app
             .transport
             .draw_places()
             .and_then(|places| places.get(place).copied().flatten());
-        strip.drawn = Drawn::Strip { lit };
+        let strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
+        let strip = strip.drawn_as(StripLook { lit });
         vec![
             direction_field(&fields, &shown.direction),
             slot_count_field(&fields, shown.slots.len()),
@@ -400,7 +401,7 @@ static OWN_KEYS: &[OwnOffer<DrawsPage>] = &[OwnOffer {
 
 /// Whether a row is a strip with slots to type into.
 fn is_a_strip_of_slots(row: &Field) -> bool {
-    matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty()
+    !row.cells.is_empty()
 }
 
 #[cfg(test)]

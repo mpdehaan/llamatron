@@ -1,0 +1,96 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A row of a table of settings: its label in its column, then each cell as wide as its column, the cell under the
+//! cursor reversed; the table's first row draws the table's caption and its columns' headings above itself.
+
+use llamatron_strings::legends;
+
+use crate::fields::drawing::{
+    cell_style, cell_under_cursor, label_style, FieldPlace, Looks, RowLook, TABLE_CELL_GAP,
+};
+use crate::fields::field::Field;
+use crate::ui::drawing::{cursor_text, Style, SPACE};
+use crate::ui::text::{cell_width, padded, Text};
+use crate::widgets::panels::table::picker_suffix;
+
+/// What stands above a table's first row: the table's caption, over the rows' labels, and each column's heading.
+#[derive(Clone, Debug)]
+pub struct Caption {
+    pub text: String,
+    pub headings: Vec<String>,
+}
+
+#[derive(Debug)]
+pub(crate) struct TableRowLook {
+    /// Each column's width in cells.
+    pub(crate) widths: Vec<usize>,
+    /// The caption the row draws above itself, where it is the table's first.
+    pub(crate) caption: Option<Caption>,
+}
+
+impl TableRowLook {
+    /// The line above the table's first row: its caption, then each column's heading as wide as its column.
+    fn caption_line(&self, caption: &Caption, label_width: usize) -> Text {
+        let selected = false;
+        let mut line = Text::default();
+        line.append_text(&cursor_text(selected));
+        line.append(&padded(&caption.text, label_width), Style::BOLD);
+        for (at, heading) in caption.headings.iter().enumerate() {
+            let room = self.widths.get(at).copied().unwrap_or(0);
+            line.append(&padded(heading, room), Style::BOLD);
+            line.append(TABLE_CELL_GAP, Style::PLAIN);
+        }
+        line
+    }
+
+    /// The row itself: the cursor's mark, its label in its column, then each cell as wide as its column.
+    fn row_line(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Text {
+        let open = false;
+        let label = padded(&row.drawn_label(open), place.label_width);
+        let mut line = Text::default();
+        line.append_text(&cursor_text(place.here));
+        line.append(&label, label_style(place.here));
+        let cell_here = cell_under_cursor(row, looks, place.here);
+        for (at, cell) in row.cells.iter().enumerate() {
+            line.append(cell.value(), cell_style(cell_here == Some(at)));
+            let mut used = cell_width(cell.value());
+            if cell.enter_what == legends::What::CHOOSE {
+                let mark = picker_suffix();
+                line.append(&mark, Style::DIM);
+                used += cell_width(&mark);
+            }
+            let room = self.widths.get(at).copied().unwrap_or(used);
+            line.append(&SPACE.repeat(room.saturating_sub(used)), Style::PLAIN);
+            line.append(TABLE_CELL_GAP, Style::PLAIN);
+        }
+        line
+    }
+}
+
+impl RowLook for TableRowLook {
+    fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+        let mut lines = Vec::new();
+        if let Some(caption) = &self.caption {
+            lines.push(self.caption_line(caption, place.label_width));
+        }
+        lines.push(self.row_line(row, looks, place));
+        lines
+    }
+
+    fn cursor_line(&self) -> usize {
+        usize::from(self.caption.is_some())
+    }
+
+    fn may_leave_a_gap(&self) -> bool {
+        false
+    }
+
+    fn is_cells(&self) -> bool {
+        true
+    }
+
+    fn is_table_row(&self) -> bool {
+        true
+    }
+}
