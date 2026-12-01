@@ -65,6 +65,22 @@ pub trait Listing: Identity + 'static {
         }
     }
 
+    /// What kind of place a row is, as a walk of the program tells one row from another: the current item's row, or any
+    /// other.
+    fn row_place(&self, app: &App, row: &str) -> String {
+        if self.is_current(app, row) {
+            words::CURRENT_ROW
+        } else {
+            words::ROW
+        }
+        .to_string()
+    }
+
+    /// The row the cursor goes to when the page is next laid out, taken once, such as a thing a dialog just made.
+    fn going_to(&self) -> Option<String> {
+        None
+    }
+
     /// Add a new thing, from `A` or ENTER on the + row, saying the row the cursor goes to after, where it moves.
     fn add_new(&mut self, _app: &mut App) -> Option<String> {
         None
@@ -185,12 +201,7 @@ impl<L: Listing> ListPage<L> {
         let Some(row) = self.current(app) else {
             return words::NEW_ROW_PLACE.to_string();
         };
-        if self.listing.is_current(app, &row) {
-            words::CURRENT_ROW
-        } else {
-            words::ROW
-        }
-        .to_string()
+        self.listing.row_place(app, &row)
     }
 
     pub fn new(listing: L) -> ListPage<L> {
@@ -472,6 +483,9 @@ impl<L: Listing> ListPage<L> {
 impl<L: Listing> Keyed for ListPage<L> {
     /// The cursor kept on the list as rows go.
     fn lay_out(&mut self, app: &App, _screen: Size) {
+        if let Some(row) = self.listing.going_to() {
+            self.put_cursor_on(app, &row);
+        }
         let count = self.rows_with_plus(app).len();
         self.list.kept_within(count);
     }
