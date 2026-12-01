@@ -240,48 +240,6 @@ pub(super) static PICKING: Offers<ArrangePage> = Offers {
     ],
 };
 
-/// The keys while Scene View is open over the grid.
-pub(super) static SCENE_VIEW: Offers<ArrangePage> = Offers {
-    class: &Keys::CLASS,
-    table: &[
-        Offer {
-            binding: &Keys::ESCAPE_INSET,
-            when: always,
-            act: |page, _, _, _| page.inset = None,
-        },
-        Offer {
-            binding: &Keys::INSET_MOVE,
-            when: always,
-            act: |page, app, _, key| page.move_in_scene_view(app, key),
-        },
-        Offer {
-            binding: &Keys::INSET_BARS,
-            when: always,
-            act: |page, app, item, key| page.jump_scene_view_bar(app, item.step_of(key)),
-        },
-        Offer {
-            binding: &Keys::TO_PLAYED,
-            when: |page, _| page.scene_view_shows_written() == Some(true),
-            act: |page, app, _, _| page.switch_scene_view(app),
-        },
-        Offer {
-            binding: &Keys::TO_WRITTEN,
-            when: |page, _| page.scene_view_shows_written() == Some(false),
-            act: |page, app, _, _| page.switch_scene_view(app),
-        },
-        Offer {
-            binding: &Keys::INSET_ZOOM,
-            when: always,
-            act: |page, _, item, key| page.zoom_scene_view(item.step_of(key)),
-        },
-        Offer {
-            binding: &Keys::INSET_SCROLL,
-            when: always,
-            act: |page, _, item, key| page.scroll_scene_view(item.step_of(key)),
-        },
-    ],
-};
-
 /// The keys while a visualizer shows over the clips.
 pub(super) static VISUALIZER: Offers<ArrangePage> = Offers {
     class: &Keys::CLASS,
@@ -316,8 +274,6 @@ impl ArrangePage {
     pub(super) fn offers(&self, app: &App) -> &'static Offers<ArrangePage> {
         if self.shows_visualizer() {
             &VISUALIZER
-        } else if self.inset.is_some() {
-            &SCENE_VIEW
         } else if self.picking(app) {
             &PICKING
         } else {
@@ -418,11 +374,6 @@ impl ArrangePage {
         }
         self.picked_target(app).map(|target| target.kind)
     }
-
-    /// Whether Scene View shows the written clips rather than the played ones, where it is open.
-    fn scene_view_shows_written(&self) -> Option<bool> {
-        self.inset.as_ref().map(|inset| inset.is_written())
-    }
 }
 
 /// What each key does, where no other part of Arrange does it already.
@@ -505,35 +456,5 @@ impl ArrangePage {
 
     fn hide_visualizer(&self) {
         *self.visualizer.borrow_mut() = None;
-    }
-
-    fn move_in_scene_view(&mut self, app: &App, key: &str) {
-        if let Some(inset) = &mut self.inset {
-            inset.move_cursor(app, key);
-        }
-    }
-
-    fn jump_scene_view_bar(&mut self, app: &App, step: crate::ui::stepping::Step) {
-        if let Some(inset) = &mut self.inset {
-            inset.jump_bar(app, step);
-        }
-    }
-
-    fn switch_scene_view(&mut self, app: &App) {
-        if let Some(inset) = &mut self.inset {
-            inset.switch(app);
-        }
-    }
-
-    fn zoom_scene_view(&mut self, step: crate::ui::stepping::Step) {
-        if let Some(inset) = &mut self.inset {
-            inset.zoom_by(step);
-        }
-    }
-
-    fn scroll_scene_view(&mut self, step: crate::ui::stepping::Step) {
-        if let Some(inset) = &mut self.inset {
-            inset.scroll_sidebar(step);
-        }
     }
 }
