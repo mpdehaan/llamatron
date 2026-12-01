@@ -16,6 +16,7 @@ use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
@@ -137,10 +138,6 @@ impl KeyswitchDialog {
         lines.extend(ButtonRow::named(labels::MSG_OK_CANCEL_BUTTONS, Some(OK)).boxed_lines());
         lines
     }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 impl Keyed for KeyswitchDialog {
@@ -152,33 +149,13 @@ impl Keyed for KeyswitchDialog {
         &Keys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE),
-            Self::bind(&Keys::FLIP),
-            Self::bind(&Keys::DONE),
-            Self::bind(&Keys::TOGGLE_SLOT),
-        ]
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::CANCEL) {
-            app.go_back();
-        } else if item.is(&Keys::MOVE) {
-            self.cursor = stepped_place(self.cursor, self.names.len(), arrow_step(key));
-        } else if item.is(&Keys::FLIP) {
-            self.flip(self.cursor);
-        } else if item.is(&Keys::TOGGLE_SLOT) {
-            if let Ok(slot) = key.parse::<usize>() {
-                self.cursor = slot.min(self.names.len().saturating_sub(1));
-                self.flip(self.cursor);
-            }
-        } else if item.is(&Keys::DONE) {
-            app.go_back();
-            let mut picked = self.picked.clone();
-            picked.sort_unstable();
-            (self.then)(app, picked);
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
     }
 }
@@ -194,5 +171,61 @@ impl Dialog for KeyswitchDialog {
             &keys,
         )
         .drawn(width)
+    }
+}
+
+/// The dialog's keys: ESC, the arrows along the slots, Space to switch the cursor's, a digit to switch its slot, and
+/// ENTER to answer.
+static KEYS: Offers<KeyswitchDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &Keys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_cursor(key),
+        },
+        Offer {
+            binding: &Keys::FLIP,
+            when: always,
+            act: |dialog, _, _, _| dialog.flip(dialog.cursor),
+        },
+        Offer {
+            binding: &Keys::DONE,
+            when: always,
+            act: |dialog, app, _, _| dialog.done(app),
+        },
+        Offer {
+            binding: &Keys::TOGGLE_SLOT,
+            when: always,
+            act: |dialog, _, _, key| dialog.flip_typed(key),
+        },
+    ],
+};
+
+impl KeyswitchDialog {
+    /// The cursor on the slot above or below.
+    fn move_cursor(&mut self, key: &str) {
+        self.cursor = stepped_place(self.cursor, self.names.len(), arrow_step(key));
+    }
+
+    /// A digit: the cursor on its slot, and that slot switched.
+    fn flip_typed(&mut self, key: &str) {
+        if let Ok(slot) = key.parse::<usize>() {
+            self.cursor = slot.min(self.names.len().saturating_sub(1));
+            self.flip(self.cursor);
+        }
+    }
+
+    /// ENTER: the dialog closed with the slots picked, in order.
+    fn done(&mut self, app: &mut App) {
+        app.go_back();
+        let mut picked = self.picked.clone();
+        picked.sort_unstable();
+        (self.then)(app, picked);
     }
 }

@@ -11,6 +11,7 @@ use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
@@ -56,22 +57,6 @@ impl ExportDialog {
             flyout_open: false,
             flyout_place: 0,
             then,
-        }
-    }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&ExportKeys::CLASS, binding)
-    }
-
-    /// A key while the MIDI kinds' flyout is open: Up and Down among them, ENTER exporting one, ESC closing it.
-    fn press_in_flyout(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&ExportKeys::CLOSE_FLYOUT) {
-            self.flyout_open = false;
-        } else if item.is(&ExportKeys::MOVE) {
-            self.flyout_place = stepped_place(self.flyout_place, MIDI_KINDS.len(), arrow_step(key));
-        } else if item.is(&ExportKeys::EXPORT) {
-            let choice = MIDI_KINDS[self.flyout_place];
-            self.answer(app, choice);
         }
     }
 
@@ -127,18 +112,16 @@ impl Keyed for ExportDialog {
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.flyout_open {
-            return vec![
-                Self::bind(&ExportKeys::CLOSE_FLYOUT),
-                Self::bind(&ExportKeys::MOVE),
-                Self::bind(&ExportKeys::EXPORT),
-            ];
+            return FLYOUT.keys(self, app);
         }
         self.list.keys(app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if self.flyout_open {
-            self.press_in_flyout(app, item, key);
+            if let Some(act) = FLYOUT.act_of(item) {
+                act(self, app, item, key);
+            }
         } else if item.is(&ExportKeys::CHOOSE) {
             self.choose(app);
         } else {
@@ -172,5 +155,34 @@ impl Dialog for ExportDialog {
         } else {
             0
         }
+    }
+}
+
+/// The keys while the MIDI flyout is open: ESC or Left to close it, the arrows along its kinds, ENTER to export one.
+static FLYOUT: Offers<ExportDialog> = Offers {
+    class: &ExportKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &ExportKeys::CLOSE_FLYOUT,
+            when: always,
+            act: |dialog, _, _, _| dialog.flyout_open = false,
+        },
+        Offer {
+            binding: &ExportKeys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_in_flyout(key),
+        },
+        Offer {
+            binding: &ExportKeys::EXPORT,
+            when: always,
+            act: |dialog, app, _, _| dialog.answer(app, MIDI_KINDS[dialog.flyout_place]),
+        },
+    ],
+};
+
+impl ExportDialog {
+    /// The kind beside the one the flyout's cursor is on.
+    fn move_in_flyout(&mut self, key: &str) {
+        self.flyout_place = stepped_place(self.flyout_place, MIDI_KINDS.len(), arrow_step(key));
     }
 }
