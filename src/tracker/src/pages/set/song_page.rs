@@ -20,7 +20,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField, Steps};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::grooves_page::groove_names;
@@ -135,6 +135,7 @@ impl Form for SongPage {
             .with_adjust()
             .with_enter(legends::What::EDIT)
             .on_change(change_time_signature)
+            .steps_through(time_signature_steps)
             .asks(time_signature_asked),
             Field::custom(ENTRY_SIZE, labels::MSG_ENTRY_SIZE_LABEL, &entry_size)
                 .with_adjust()
@@ -148,6 +149,7 @@ impl Form for SongPage {
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_NONE_SHOWN)
                 .on_change(change_scale)
+                .steps_through(scale_steps)
                 .asks_unless(scale_asked)
                 .on_clear(|app| write_song(app, SongSetting::SCALE, None)),
             Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
@@ -299,28 +301,25 @@ fn item_names(app: &App, section: &str) -> Vec<String> {
     sorted_names(&names)
 }
 
-/// A step along a list of choices from the current one, stopping at both ends.
-fn along(values: &[Option<String>], current: &Option<String>, offset: i64) -> Option<String> {
-    let place = values
+/// The time signatures `[` and `]` step through, from the song's, or from the default where the song's is none of them.
+fn time_signature_steps(app: &App) -> Steps {
+    let choices: Vec<String> = TIME_SIGNATURE_CHOICES
         .iter()
-        .position(|value| value == current)
-        .unwrap_or(0) as i64;
-    values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
+        .map(|choice| choice.to_string())
+        .collect();
+    let mut current = app.document.song().get_time_signature().to_text();
+    if !choices.contains(&current) {
+        current = defaults::DEFAULT_TIME_SIGNATURE.to_string();
+    }
+    Steps::from(choices, &current)
 }
 
-/// A list of choices with None first, for a setting that may be left out.
-fn none_first(names: Vec<String>) -> Vec<Option<String>> {
-    let mut values = vec![None];
-    values.extend(names.into_iter().map(Some));
-    values
-}
-
-/// The time signatures `[` and `]` step through.
-fn time_signature_choices() -> Vec<Option<String>> {
-    TIME_SIGNATURE_CHOICES
-        .iter()
-        .map(|choice| Some(choice.to_string()))
-        .collect()
+/// The scales `[` and `]` step through: none, the empty choice, then the set's scales.
+fn scale_steps(app: &App) -> Steps {
+    let mut choices = vec![String::new()];
+    choices.extend(item_names(app, Section::SCALES));
+    let current = app.document.song().get_scale_name().unwrap_or_default();
+    Steps::from(choices, &current)
 }
 
 /// The entry sizes a song may have, in the order its picker lists them.
@@ -344,20 +343,14 @@ fn change_tempo(app: &mut App, change: &Change) {
     }
 }
 
-/// The Time Signature stepped along the usual ones, from the default where the song's is none of them, or typed.
+/// The Time Signature stepped along the usual ones, or typed.
 fn change_time_signature(app: &mut App, change: &Change) {
     match change {
-        Change::Stepped(offset) => {
-            let choices = time_signature_choices();
-            let mut current = Some(app.document.song().get_time_signature().to_text());
-            if !choices.contains(&current) {
-                current = Some(defaults::DEFAULT_TIME_SIGNATURE.to_string());
-            }
-            let stepped = along(&choices, &current, *offset);
-            write_song(app, SongSetting::TIME_SIGNATURE, stepped.map(Data::Text));
+        Change::Chosen(chosen) => {
+            write_song(app, SongSetting::TIME_SIGNATURE, Some(Data::text(chosen)));
         }
         Change::Typed(text) => write_typed_time_signature(app, text),
-        Change::Number(_) | Change::Chosen(_) | Change::Picked(_) => {}
+        Change::Stepped(_) | Change::Number(_) | Change::Picked(_) => {}
     }
 }
 
@@ -409,17 +402,12 @@ fn entry_size_asked(app: &App) -> Edit {
     Edit::choice_on(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
 }
 
-/// The Scale stepped along the set's scales, none first, or chosen.
+/// The Scale chosen, or stepped along the set's scales, none first.
 fn change_scale(app: &mut App, change: &Change) {
-    let scale = match change {
-        Change::Stepped(offset) => {
-            let names = none_first(item_names(app, Section::SCALES));
-            along(&names, &app.document.song().get_scale_name(), *offset)
-        }
-        Change::Chosen(chosen) => Some(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_song(app, SongSetting::SCALE, scale.map(Data::Text));
+    if let Change::Chosen(chosen) = change {
+        let scale = unless_empty(chosen.clone());
+        write_song(app, SongSetting::SCALE, scale.map(Data::Text));
+    }
 }
 
 /// ENTER on the Scale: a picker of the set's scales, refused where the set has none.
