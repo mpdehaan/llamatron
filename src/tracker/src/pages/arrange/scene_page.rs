@@ -533,7 +533,7 @@ fn change_scene_groove(app: &mut App, scene: usize, change: &Change) {
             let current = scene_written(app, scene, SceneSetting::GROOVE);
             arrange_tabs::groove_choice_after(app, current.as_ref(), *offset)
         }
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_scene(app, scene, SceneSetting::GROOVE, value);
 }

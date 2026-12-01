@@ -650,7 +650,7 @@ fn change_track_groove(app: &mut App, track: &str, change: &Change) {
             let current = track_written(app, track, TrackSetting::GROOVE);
             stepped_groove(app, current.as_ref(), *offset)
         }
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_track(app, track, TrackSetting::GROOVE, value);
 }
@@ -715,7 +715,7 @@ fn change_track_octave(app: &mut App, track: &str, side: OctaveSide, change: &Ch
     let edit = match change {
         Change::Stepped(offset) => Edit::Adjust(*offset),
         Change::Number(number) => Edit::Number(*number),
-        Change::Typed(_) | Change::Chosen(_) => return,
+        Change::Typed(_) | Change::Chosen(_) | Change::Picked(_) => return,
     };
     edit_track_octave(app, track, side, &edit);
 }

@@ -122,6 +122,16 @@ pub enum Edit {
         groups: Vec<(String, Vec<(String, usize)>)>,
         current: usize,
     },
+    /// Several choices to pick together, each on or off: the values, the names they are shown by, and the values
+    /// picked when it opens.
+    AskMany {
+        title: String,
+        options: Vec<String>,
+        names: Vec<String>,
+        picked: Vec<String>,
+    },
+    /// The values picked together, in the options' order.
+    Picked(Vec<String>),
     /// A choice to pick from groups under headings: the headings' places among the options are never chosen.
     AskGrouped {
         title: String,

@@ -18,10 +18,8 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::dialogs::PickManyDialog;
-use crate::dialogs::PickedThen;
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::notes_page::NotesPage;
@@ -35,7 +33,6 @@ use crate::ui::everywhere::shown_path;
 use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 /// The fields, by id.
@@ -145,28 +142,30 @@ fn save_as_with_config(app: &mut App) {
     save_config(app);
 }
 
-/// Ask which modes the visualizer key leaves out, in a list where each can be on or off.
-fn ask_hidden_visualizers(app: &mut App) {
+/// The picker of the modes the visualizer key leaves out, in a list where each can be on or off.
+fn hidden_visualizers_asked(app: &App) -> Edit {
     let names: Vec<String> = VISUALIZER_NAMES
         .iter()
         .map(|name| mode_name(name))
         .collect();
-    let picked = hidden_visualizers(app.document.get_setlist());
-    let then: PickedThen = Box::new(|app: &mut App, picked: Vec<String>| {
-        let value = (!picked.is_empty())
-            .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
-        app.document.change_set(|setlist| {
-            setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
-        });
-    });
-    let list = PickList {
+    Edit::AskMany {
+        title: labels::MSG_HIDE_VISUALIZERS_LABEL.to_string(),
         options: strings(VISUALIZER_NAMES),
         names,
-        picked,
-        cursor: 0,
+        picked: hidden_visualizers(app.document.get_setlist()),
+    }
+}
+
+/// The modes the visualizer key leaves out, picked together, none leaving the setting out of the file.
+fn change_hidden_visualizers(app: &mut App, change: &Change) {
+    let Change::Picked(picked) = change else {
+        return;
     };
-    let dialog = PickManyDialog::new(labels::MSG_HIDE_VISUALIZERS_LABEL, list, then);
-    app.show_dialog(Box::new(dialog));
+    let names = picked.iter().map(|name| Data::text(name)).collect();
+    let value = (!picked.is_empty()).then_some(Data::List(names));
+    app.document.change_set(|setlist| {
+        setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
+    });
 }
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -451,7 +450,8 @@ impl FilePage {
             visualizer,
             Field::custom(HIDDEN, labels::MSG_HIDE_VISUALIZERS_LABEL, &hidden_shown)
                 .with_enter(legends::What::CHOOSE)
-                .on_open(ask_hidden_visualizers),
+                .asks(hidden_visualizers_asked)
+                .on_change(change_hidden_visualizers),
         ]
     }
 
@@ -632,6 +632,41 @@ mod tests {
             tracker.app.preferences.track_instrument_default(true),
             TrackInstrumentDefault::ExternalMidi
         );
+    }
+
+    /// Hide visualizers picks the modes the visualizer key leaves out together, and picking none leaves the setting out
+    /// of the file.
+    #[test]
+    fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
+        use crate::keybindings::{FieldPage as FieldKeys, PickManyDialog as PickKeys};
+        use crate::pages::field_page::FieldPage;
+        use crate::testing::screen_reader::{move_cursor_to, Screen};
+        use crate::ui::keys::first_key;
+        let mut tracker = crate::ui::app::Tracker::new(new_set().document);
+        tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
+        tracker.settle();
+        let label = labels::MSG_HIDE_VISUALIZERS_LABEL;
+        let hidden_mode = VISUALIZER_NAMES[1];
+        let shown_mode = mode_name(hidden_mode);
+        let flip_the_mode = |tracker: &mut crate::ui::app::Tracker| {
+            assert!(move_cursor_to(tracker, &[label]));
+            tracker.press(first_key(&FieldKeys::ENTER));
+            assert_eq!(Screen::of(tracker).dialog_title().as_deref(), Some(label));
+            assert!(move_cursor_to(tracker, &[&shown_mode]));
+            tracker.press(first_key(&PickKeys::FLIP));
+            tracker.press(first_key(&PickKeys::DONE));
+        };
+        flip_the_mode(&mut tracker);
+        let hidden = hidden_visualizers(tracker.app.document.get_setlist());
+        assert_eq!(hidden, vec![hidden_mode.to_string()]);
+        assert!(Screen::of(&tracker)
+            .value_at_cursor(label)
+            .is_some_and(|shown| shown.starts_with(&shown_mode)));
+        flip_the_mode(&mut tracker);
+        let setlist = tracker.app.document.get_setlist();
+        assert!(setlist
+            .get_written(SetlistSetting::HIDDEN_VISUALIZERS)
+            .is_none());
     }
 
     /// The New button asks first where the set has unsaved changes, and on YES starts a new set in its place.
