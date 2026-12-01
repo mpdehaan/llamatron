@@ -105,7 +105,7 @@ pub fn new_track_instrument(
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::setlist::Instrument;
+    use llamatron_model::objects::instrument::Instrument;
 
     use super::*;
 

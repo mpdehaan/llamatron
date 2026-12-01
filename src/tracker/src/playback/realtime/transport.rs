@@ -15,7 +15,8 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::{Instrument, Item};
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{

@@ -6,7 +6,7 @@
 #![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Instrument;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting};
 use llamatron_names::scenario;
 
