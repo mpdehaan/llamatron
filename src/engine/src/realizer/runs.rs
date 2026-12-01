@@ -1,0 +1,77 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A generator's run across the scenes: where it starts, as its Restart says, how far into it a scene is, and how
+//! long it lasts.
+
+use llamatron_math::Rational;
+use llamatron_model::schema::tables::file_format::Restart;
+
+use crate::error::Rendered;
+use crate::realizer::{SongRealizer, WrittenScene};
+
+impl<'a> SongRealizer<'a> {
+    /// Where a written-out scene starts from the song's top: the scenes before it laid end to end.
+    pub(super) fn scene_start(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
+        let mut start = Rational::ZERO;
+        for written in &self.scenes[..(scene.number - 1) as usize] {
+            start = start + self.scene_length(written)?;
+        }
+        Ok(start)
+    }
+
+    /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
+    /// play of this scene, or the song's first.
+    pub(super) fn run_start(&self, scene: &WrittenScene<'_>, restart: Option<&str>) -> usize {
+        let here = (scene.number - 1) as usize;
+        match restart {
+            Some(Restart::WHOLE_SONG) => 0,
+            Some(Restart::ON_NEW_SCENE) => {
+                let mut place = here;
+                while place > 0 && !self.scenes[place].first_play {
+                    place -= 1;
+                }
+                place
+            }
+            _ => here,
+        }
+    }
+
+    /// How far into its run a generator is as a written-out scene starts.
+    pub fn run_offset(
+        &self,
+        scene: &WrittenScene<'a>,
+        restart: Option<&str>,
+    ) -> Rendered<Rational> {
+        let start = self.run_start(scene, restart);
+        let mut offset = Rational::ZERO;
+        for written in &self.scenes[start..(scene.number - 1) as usize] {
+            offset = offset + self.scene_length(written)?;
+        }
+        Ok(offset)
+    }
+
+    /// How long a generator's whole run lasts: the clip, every play of the scene in a row, or the whole song.
+    pub fn run_span(
+        &self,
+        scene: &WrittenScene<'a>,
+        restart: Option<&str>,
+        clip_length: Rational,
+    ) -> Rendered<Rational> {
+        if restart.is_none_or(|restart| restart == Restart::EVERY_CLIP) {
+            return Ok(clip_length);
+        }
+        let start = self.run_start(scene, restart);
+        let mut end = start + 1;
+        while end < self.scenes.len()
+            && (restart == Some(Restart::WHOLE_SONG) || !self.scenes[end].first_play)
+        {
+            end += 1;
+        }
+        let mut length = Rational::ZERO;
+        for written in &self.scenes[start..end] {
+            length = length + self.scene_length(written)?;
+        }
+        Ok(length)
+    }
+}

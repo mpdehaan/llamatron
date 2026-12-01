@@ -1,0 +1,36 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a render hands back: the grid of every written-out scene's finished clips, a column a track.
+
+use llamatron_math::Rational;
+
+use crate::clip::Clip;
+
+/// A song rendered: its tracks, and each written-out scene's name and clips by track.
+pub struct Grid {
+    pub tracks: Vec<String>,
+    pub columns: Vec<GridColumn>,
+    pub rows: Vec<GridRow>,
+    /// The song's tempo, and its time signature.
+    pub tempo: f64,
+    pub time_signature: llamatron_model::values::time_signature::TimeSignature,
+}
+
+/// A track as the exports write it: its name, whether it is muted or plays drums, its instrument's General MIDI sound, and
+/// the pan CC's value its instrument's Pan gives, where set.
+pub struct GridColumn {
+    pub name: String,
+    pub mute: bool,
+    pub drum: bool,
+    pub gm_sound: Option<i64>,
+    pub pan: Option<i64>,
+}
+
+pub struct GridRow {
+    pub name: String,
+    pub tempo: Option<f64>,
+    /// The changes of tempo inside the row after its start, where its scene ramps, each with its time from the row's start.
+    pub tempo_changes: Vec<(Rational, f64)>,
+    pub clips: Vec<(String, Clip)>,
+}

@@ -12,7 +12,7 @@ use std::process::Command;
 use llamatron_backend::daemon::{render, Output};
 use llamatron_backend::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::{Grid, GridColumn};
+use llamatron_engine::realizer::grid::{Grid, GridColumn};
 use llamatron_exporters::midi::{song_file_of, song_seconds, timed_track, TimedTrack};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;

@@ -11,7 +11,7 @@
 
 use llamatron_engine::clip::Clip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::{Grid, GridColumn, GridRow};
+use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;

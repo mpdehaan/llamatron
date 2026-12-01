@@ -31,7 +31,8 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer};
-use crate::realizer::{ChainStep, ClipAt, GeneratorKey, SongRealizer, WrittenScene};
+use crate::realizer::chains::{ChainStep, GeneratorKey};
+use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
     shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, PLACED_SHAPES,
