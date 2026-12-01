@@ -27,11 +27,11 @@ use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
-use crate::pages::generators::octave_edit::{edit_octave, octave_end};
+use crate::pages::generators::view_edit::{switch_enabled, with_view_handlers, ViewEdit};
 use crate::settings::{named_in, shown_octave};
 use crate::tables::generator_views::{
-    ChoiceView, GaugeView, GeneratorView, InheritedChoiceView, NumberView, SettingView, ToggleView,
-    VIEWS,
+    view_of, ChoiceView, GaugeView, GeneratorView, InheritedChoiceView, NumberView, SettingView,
+    ToggleView, VIEWS,
 };
 use crate::ui::app::App;
 use crate::ui::page::Identity;
@@ -52,8 +52,6 @@ const MOST_DENSITY_PERCENT: i64 = 100;
 const MOST_SWELL_PERCENT: i64 = 200;
 
 const NAME: usize = 0;
-/// The id of the generator's Enabled toggle, the first field made after its name.
-const ENABLED: usize = NAME + 1;
 /// How many steps an arpeggiator's offsets start with when its Offsets field first opens them.
 const NEW_OFFSET_STEPS: usize = 8;
 
@@ -277,7 +275,10 @@ fn data_text(value: &Data) -> String {
 pub struct Made<'a> {
     data: &'a Data,
     table: &'static [llamatron_model::schema::tables::settings::Setting],
-    built_in: bool,
+    /// Where the generator lives, which answers its fields' events; none for the shapes a scene or a clip holds.
+    home: Option<GeneratorHome>,
+    /// The generator's kind, as its view is named.
+    kind: &'static str,
     view: &'static GeneratorView,
     app: &'a App,
     next_id: usize,
@@ -296,16 +297,19 @@ impl<'a> Made<'a> {
     }
 
     /// The fields made from a generator's data, its kind naming its view and its table of settings.
-    pub fn of(app: &'a App, kind: &str, data: &'a Data, built_in: bool) -> Option<Made<'a>> {
-        let view = VIEWS
-            .iter()
-            .find(|(name, _)| *name == kind)
-            .map(|(_, view)| *view)?;
+    pub fn of(
+        app: &'a App,
+        kind: &'static str,
+        data: &'a Data,
+        home: &GeneratorHome,
+    ) -> Option<Made<'a>> {
+        let view = view_of(kind)?;
         let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
         Some(Made {
             data,
             table,
-            built_in,
+            home: Some(home.clone()),
+            kind,
             view,
             app,
             next_id: NAME,
@@ -318,7 +322,8 @@ impl<'a> Made<'a> {
         Made {
             data,
             table: &[],
-            built_in: false,
+            home: None,
+            kind: VIEWS[0].0,
             view: VIEWS[0].1,
             app,
             next_id: NAME,
@@ -351,7 +356,7 @@ impl<'a> Made<'a> {
     pub fn is_enabled(&self) -> bool {
         match self.written(GENERATOR_ENABLED) {
             Some(value) => value.is_true(),
-            None => !self.built_in,
+            None => !self.home.as_ref().is_some_and(GeneratorHome::is_built_in),
         }
     }
 
@@ -746,15 +751,44 @@ impl<'a> Made<'a> {
         field
     }
 
+    /// Whether the generator is on, switched where its home is known.
     fn enabled_field(&mut self) -> Field {
         let on = self.is_enabled();
         let id = self.id();
-        Field::toggle(id, labels::MSG_ENABLED_LABEL, on)
+        let field = Field::toggle(id, labels::MSG_ENABLED_LABEL, on);
+        let Some(home) = self.home.clone() else {
+            return field;
+        };
+        field.on_press(move |app| switch_enabled(app, &home, on))
     }
 
+    /// The fields a view shows, the one the view itself shows answering its events through the generator's home,
+    /// where it is known.
     fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
         let id = self.id();
         self.views.push((id, setting));
+        let fields = self.view_fields(id, setting);
+        let Some(home) = self.home.clone() else {
+            return fields;
+        };
+        let mut handled = Vec::new();
+        for field in fields {
+            if field.id != id {
+                handled.push(field);
+                continue;
+            }
+            let view_edit = ViewEdit {
+                home: home.clone(),
+                kind: self.kind,
+                view: setting,
+            };
+            handled.push(with_view_handlers(field, view_edit));
+        }
+        handled
+    }
+
+    /// The fields a view shows, the first of them taking an id.
+    fn view_fields(&mut self, id: usize, setting: &'static SettingView) -> Vec<Field> {
         match setting {
             SettingView::Choice(view) => self.choice_field(id, view),
             SettingView::Number(view) => self.number_field(id, view),
@@ -1215,15 +1249,6 @@ impl PluginEditor {
             .and_then(|field| field.writes.clone())
     }
 
-    /// The generator's mode, as its mode view chooses it, where its kind has one.
-    fn mode(&self, app: &App) -> Option<String> {
-        let settings = app
-            .document
-            .get_setlist()
-            .get_generator(self.section(), &self.name)?;
-        Made::of(app, self.kind, settings.written_data(), false)?.mode()
-    }
-
     /// Write one of the generator's settings, or take it out of the file with None.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         let (section, name) = (self.section(), self.name.clone());
@@ -1232,6 +1257,14 @@ impl PluginEditor {
                 settings.set_written(setting, value);
             }
         });
+    }
+
+    /// Where the generator lives: the set's section of its kind, by its name.
+    fn home(&self) -> GeneratorHome {
+        GeneratorHome::Named {
+            section: self.section(),
+            name: self.name.clone(),
+        }
     }
 
     fn section(&self) -> &'static str {
@@ -1328,51 +1361,10 @@ impl Form for PluginEditor {
         Vec::new()
     }
 
+    /// A cell of a table, which no view shows, the one kind of field that does not answer its own events yet.
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let views = self.made(app).1;
-        let view = views
-            .iter()
-            .find(|(found, _)| *found == id)
-            .map(|(_, view)| *view);
-        let home = GeneratorHome::Named {
-            section: self.section(),
-            name: self.name.clone(),
-        };
-        let end = view.and_then(|view| octave_end(self.kind, view));
-        if end.is_some_and(|end| edit_octave(app, &home, &end, &edit)) {
-            return;
-        }
-        match view {
-            Some(view) => self.apply_to_view(app, view, &edit),
-            None => self.apply_to_cell(app, id, edit),
-        }
-    }
-}
-
-impl PluginEditor {
-    /// An edit of a field its kind's description shows: ENTER opens the editor it opens, where it opens one; anything
-    /// else writes what the view makes of it.
-    fn apply_to_view(&self, app: &mut App, view: &SettingView, edit: &Edit) {
-        if *edit == Edit::Enter && self.opens_editor(app, view) {
-            return;
-        }
-        let mode = self.mode(app);
-        if let Some((setting, value)) = view_write(view, edit, mode.as_deref()) {
-            self.write(app, setting, value);
-        }
-    }
-
-    /// An edit of a field no view shows: a cell of a table, or the Enabled toggle.
-    fn apply_to_cell(&self, app: &mut App, id: usize, edit: Edit) {
         if let Some(setting) = self.cell_writes(app, id) {
             self.edit_cell(app, id, &setting, edit);
-            return;
-        }
-        let Edit::Toggle(on) = edit else {
-            return;
-        };
-        if id == ENABLED {
-            self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)));
         }
     }
 }
@@ -1437,15 +1429,6 @@ fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
 }
 
 impl PluginEditor {
-    /// Open the editor a view's ENTER opens on this named generator, saying whether it had one.
-    fn opens_editor(&self, app: &mut App, view: &SettingView) -> bool {
-        let home = GeneratorHome::Named {
-            section: self.section(),
-            name: self.name.clone(),
-        };
-        open_row_editor(app, view, self.kind, home)
-    }
-
     /// The label of the field at an id.
     fn label_of(&self, app: &App, id: usize) -> String {
         self.made(app)
@@ -1561,7 +1544,7 @@ impl PluginEditor {
             return (Vec::new(), Vec::new());
         };
         let data = settings.written_data();
-        let Some(mut made) = Made::of(app, self.kind, data, false) else {
+        let Some(mut made) = Made::of(app, self.kind, data, &self.home()) else {
             return (Vec::new(), Vec::new());
         };
         let view = made.view;

@@ -13,3 +13,4 @@ pub mod octave_edit;
 pub mod offsets_editor;
 pub mod plugin_editor;
 pub mod step_row_editor;
+pub(crate) mod view_edit;
