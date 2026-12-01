@@ -5,12 +5,11 @@
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
 use llamatron_model::schema::tables::file_format::{ScaleSetting, Section};
-use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, messages, named};
 
 use crate::dialogs::grouped_grid;
 use crate::fields::field::GridCell;
@@ -18,6 +17,7 @@ use crate::fields::owner::ScaleRef;
 use crate::fields::question::Question;
 use crate::fields::{layout, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
+use crate::music::scales::scale_notes;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, INDENT};
@@ -28,9 +28,6 @@ use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, song
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
-
-/// The octave a scale's notes are spelled in.
-pub(crate) const SPELLING_OCTAVE: i64 = 4;
 
 /// The kind of scale a file names.
 pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
@@ -45,22 +42,6 @@ pub fn scale_label(kind: &str) -> String {
     } else {
         short
     }
-}
-
-/// A scale's notes as one line, like D E F G A B C.
-pub fn scale_notes(root: &str, kind: &str) -> String {
-    let Some(kind) = scale_kind_name(kind) else {
-        return String::new();
-    };
-    let Ok(start) = Note::new(root, SPELLING_OCTAVE, None, None, false) else {
-        return String::new();
-    };
-    kind.get_shape()
-        .iter()
-        .filter_map(|step| start.half_step(*step).ok())
-        .map(|note| note.get_name())
-        .collect::<Vec<_>>()
-        .join(marks::MSG_SCALE_NOTES_GAP)
 }
 
 pub struct ScalePage {
