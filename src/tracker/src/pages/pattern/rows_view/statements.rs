@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{errors, labels, marks, messages, named};
 
 use super::edits::{RowAsking, RowEdit};
 use super::keys::RowPlace;
@@ -107,9 +107,7 @@ impl StatementChange {
                     && value == Data::Whole(0)
                 {
                     return RowEdit {
-                        refusal: Some(
-                            llamatron_strings::errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string(),
-                        ),
+                        refusal: Some(errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string()),
                         ..RowEdit::default()
                     };
                 }
@@ -211,7 +209,7 @@ impl<'a> Rows<'a> {
             label
         } else {
             named(
-                llamatron_strings::messages::MSG_NUMBER_PROMPT,
+                messages::MSG_NUMBER_PROMPT,
                 &[
                     (fill::ROW, label.as_str().into()),
                     (fill::LOW, (-MAX_STATEMENT_NUMBER).into()),

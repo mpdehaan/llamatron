@@ -5,7 +5,9 @@
 //! tracks, and adding, pasting and deleting clips, a blank pattern made for an empty cell.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::edits::{new_clip, NewTrack};
 use llamatron_model::objects::naming::new_name;
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section};
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
@@ -123,7 +125,7 @@ impl ArrangePage {
         };
         let name = Self::new_track_name(app, drum);
         let instrument = for_new_track(&app.preferences, app.fluidsynth_installed, drum);
-        let track = llamatron_model::objects::edits::NewTrack {
+        let track = NewTrack {
             name: &name,
             place,
             drum,
@@ -340,7 +342,9 @@ impl ArrangePage {
                 .get_setlist()
                 .items(Section::PATTERNS)
                 .iter()
-                .filter(|(_, item)| matches!(item, llamatron_model::objects::setlist::Item::Pattern(pattern) if pattern.is_drum() == drum))
+                .filter(
+                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.is_drum() == drum),
+                )
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
         );
@@ -360,7 +364,7 @@ impl ArrangePage {
                     blank_pattern(app, row, &track, crumbs.clone());
                     return;
                 };
-                let clip = llamatron_model::objects::edits::new_clip(pattern);
+                let clip = new_clip(pattern);
                 ArrangePage::edited(app, |document| document.put_clip(row, &track, &clip));
             },
         );
@@ -507,11 +511,7 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
         return;
     }
     if !ArrangePage::edited(app, |document| {
-        document.put_clip(
-            row,
-            track,
-            &llamatron_model::objects::edits::new_clip(&name),
-        )
+        document.put_clip(row, track, &new_clip(&name))
     }) {
         return;
     }

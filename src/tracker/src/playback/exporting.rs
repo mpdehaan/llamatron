@@ -7,6 +7,9 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_engine::error::RenderError;
+use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
+use llamatron_exporters::midi::{clip_tree, song_file, stems};
 use llamatron_names::file_format::{InstrumentKind, Row};
 use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{errors, messages, named, names};
@@ -188,31 +191,27 @@ pub fn export_song(
         std::fs::remove_file(&earlier)
             .map_err(|error| format!("{}: {error}", earlier.display()))?;
     }
-    let refused = |error: llamatron_engine::error::RenderError| match error {
-        llamatron_engine::error::RenderError::Refused(problem) => problem,
+    let refused = |error: RenderError| match error {
+        RenderError::Refused(problem) => problem,
     };
     let files: Vec<(String, Vec<u8>)> = match kind {
         words::ABLETON => {
-            let xml = llamatron_exporters::live::live_set(
-                &grid,
-                template.unwrap_or(llamatron_exporters::live::DEFAULT_TEMPLATE),
-            )
-            .map_err(refused)?;
+            let xml = live_set(&grid, template.unwrap_or(DEFAULT_TEMPLATE)).map_err(refused)?;
             vec![(
                 named(
                     name_templates::LIVE_SET_FILE,
                     &[(fill::NAME, (name).to_string().into())],
                 ),
-                llamatron_exporters::live::zipped(&xml).map_err(|error| error.to_string())?,
+                zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
-        words::STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,
+        words::STEMS => stems(&grid, &name).map_err(refused)?,
         InstrumentKind::MIDI => {
-            vec![llamatron_exporters::midi::song_file(&grid, &name, false).map_err(refused)?]
+            vec![song_file(&grid, &name, false).map_err(refused)?]
         }
-        words::CLIPTREE => llamatron_exporters::midi::clip_tree(&grid, &name).map_err(refused)?,
+        words::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,
         words::GM => {
-            vec![llamatron_exporters::midi::song_file(&grid, &name, true).map_err(refused)?]
+            vec![song_file(&grid, &name, true).map_err(refused)?]
         }
         _ => {
             crate::playback::wav::export(

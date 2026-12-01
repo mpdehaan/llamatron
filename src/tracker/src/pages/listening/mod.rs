@@ -9,6 +9,7 @@
 //! off, the clip plays through General MIDI in FluidSynth instead.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::schema::tables::file_format::{Section, TrackSetting};
 use llamatron_names::fill;
 #[cfg(test)]
@@ -50,9 +51,7 @@ pub fn listen_button(key: ListenKey) -> Field {
 /// The key that listens to a pattern, or stops it while it is the one playing, or none when nothing could sound: the
 /// song names no Preview instrument and FluidSynth is not installed.
 pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
-    if let Some(instrument) =
-        llamatron_model::objects::instrument_previews::preview_instrument(pattern)
-    {
+    if let Some(instrument) = preview_instrument(pattern) {
         // An instrument's preview pattern is listened to through its instrument.
         return Some(instrument_listen_key(app, instrument));
     }
@@ -66,9 +65,7 @@ pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
 
 /// Play a pattern at once, again and again, beside whatever the song plays, and say the scale it plays in.
 pub fn listen_to_pattern(app: &mut App, pattern: &str) {
-    if let Some(instrument) =
-        llamatron_model::objects::instrument_previews::preview_instrument(pattern)
-    {
+    if let Some(instrument) = preview_instrument(pattern) {
         let instrument = instrument.to_string();
         listen_to_instrument(app, &instrument);
         return;

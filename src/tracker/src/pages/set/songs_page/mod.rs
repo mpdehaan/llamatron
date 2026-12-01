@@ -6,8 +6,10 @@
 //! settings.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::is_taken;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks};
+use llamatron_strings::{errors, labels, legends, marks, messages};
 
 use crate::dialogs::{Answer, PromptDialog};
 use crate::fields::field_page::FieldPage;
@@ -124,14 +126,14 @@ impl Listing for SongsPage {
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: file_format::Section::SONGS,
-            rename_prompt: llamatron_strings::messages::MSG_RENAME_SONG_PROMPT,
-            what: llamatron_strings::legends::MSG_SONG_WHAT,
+            rename_prompt: messages::MSG_RENAME_SONG_PROMPT,
+            what: legends::MSG_SONG_WHAT,
         })
     }
 
     fn delete_refusal(&self, app: &App) -> Option<&'static str> {
         (app.document.names_of(file_format::Section::SONGS).len() <= 1)
-            .then_some(llamatron_strings::errors::ERR_LAST_SONG_SHOWN)
+            .then_some(errors::ERR_LAST_SONG_SHOWN)
     }
 
     fn offers(&self) -> &'static [RowOffer<Self>] {
@@ -147,8 +149,8 @@ impl Listing for SongsPage {
 /// Ask for a new song's name, which cannot be empty or another's, and add the song, making it current.
 fn ask_new_song(app: &mut App) {
     let taken = app.document.names_of(file_format::Section::SONGS);
-    let mut prompt = PromptDialog::new(llamatron_strings::messages::MSG_NEW_SONG_PROMPT, "");
-    prompt.max_length = Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
+    let mut prompt = PromptDialog::new(messages::MSG_NEW_SONG_PROMPT, "");
+    prompt.max_length = Some(MAX_NAME_LENGTH as usize);
     let prompt = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
         add_new_song(app, answer, &taken);
     }));
@@ -162,12 +164,12 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
     };
     let text = typed.trim();
     if text.is_empty() {
-        app.refuse(llamatron_strings::errors::ERR_EMPTY_NAME);
+        app.refuse(errors::ERR_EMPTY_NAME);
         return;
     }
-    if llamatron_model::objects::naming::is_taken(text, taken) {
+    if is_taken(text, taken) {
         app.refuse(&llamatron_strings::named(
-            llamatron_strings::errors::ERR_NAME_IN_USE,
+            errors::ERR_NAME_IN_USE,
             &[(fill::NAME, text.into())],
         ));
         return;

@@ -11,7 +11,9 @@
 //! pattern, or the song's. It sounds through the song's Preview instrument, or General MIDI's piano through FluidSynth
 //! where the song names none, and a drum pattern through General MIDI's drum kit.
 
+use llamatron_engine::order::walk_order;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_previews::starting_preview;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::{Instrument, Setlist};
 use llamatron_model::schema::tables::file_format::{
@@ -487,7 +489,7 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
             let drum = is_built_in(held)
                 && sound.part_type(file_format::SoundSetting::OSCILLATORS)
                     == file_format::TrackSetting::DRUM;
-            llamatron_model::objects::instrument_previews::starting_preview(drum)
+            starting_preview(drum)
         }
     };
     one_clip_copy(document, &pattern, TRIAL_PASSES, Some(name))
@@ -766,7 +768,7 @@ fn device_route(device: String, channel: Option<i128>) -> Route {
 
 /// How many passes of a pattern a direction takes to come back to where it started.
 fn passes_to_come_round(steps: usize, direction: &str) -> i64 {
-    let Some(order) = llamatron_engine::order::walk_order(steps, direction) else {
+    let Some(order) = walk_order(steps, direction) else {
         return ONE_PASS;
     };
     if steps == 0 {

@@ -5,6 +5,7 @@
 //! and a sharp or flat in the scale the pattern plays under: the piano roll draws them as thin lines, and voice leading
 //! measures chords by them.
 
+use llamatron_engine::tables::fixed_chord;
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::fundamentals::tables::chord_shapes;
@@ -230,7 +231,7 @@ fn tones_above(
         );
     }
     let scale = scale?;
-    let half_steps = llamatron_engine::tables::fixed_chord(symbol)?;
+    let half_steps = fixed_chord(symbol)?;
     let root = ScaleNote {
         degree,
         octave,

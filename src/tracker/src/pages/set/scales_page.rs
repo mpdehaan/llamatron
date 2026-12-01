@@ -8,7 +8,7 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
@@ -113,8 +113,8 @@ impl Listing for ScalesPage {
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: Section::SCALES,
-            rename_prompt: llamatron_strings::messages::MSG_RENAME_SCALE_PROMPT,
-            what: llamatron_strings::legends::MSG_SCALE_WHAT,
+            rename_prompt: messages::MSG_RENAME_SCALE_PROMPT,
+            what: legends::MSG_SCALE_WHAT,
         })
     }
 
@@ -130,7 +130,7 @@ impl Listing for ScalesPage {
 /// A new scale, C major, named by its number as every new thing is, opened on its page to be changed; its name, or None
 /// where the set refused it.
 fn add_scale(app: &mut App) -> Option<String> {
-    let word = llamatron_strings::names::MSG_NEW_SCALE_WORD;
+    let word = names::MSG_NEW_SCALE_WORD;
     let name = app.document.new_name(Section::SCALES, word);
     if let Err(problem) = app.document.add_scale(&name) {
         app.refuse(&problem);

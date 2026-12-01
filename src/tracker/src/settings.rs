@@ -4,10 +4,15 @@
 //! The set's own settings as the pages read them, each with its default where the file leaves it out.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
+use llamatron_model::schema::tables::file_format::{
+    SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES,
+};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::fill::shortest_float;
 
 use crate::tables::choices::VISUALIZER_MODE_NAMES;
 
@@ -68,7 +73,7 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
         .iter()
         .filter_map(|name| name.as_str().map(str::to_string))
         .collect();
-    llamatron_model::schema::tables::file_format::VISUALIZER_NAMES
+    VISUALIZER_NAMES
         .iter()
         .filter(|name| hidden.iter().any(|each| each == *name))
         .map(|name| name.to_string())
@@ -97,7 +102,7 @@ pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
 pub fn number_text(value: &Data) -> String {
     match llamatron_model::schema::checking::number(value) {
         Ok(rational) if rational.denominator() == 1 => rational.numerator().to_string(),
-        Ok(rational) => llamatron_strings::fill::shortest_float(rational.to_float()),
+        Ok(rational) => shortest_float(rational.to_float()),
         Err(_) => String::new(),
     }
 }
@@ -105,12 +110,12 @@ pub fn number_text(value: &Data) -> String {
 /// Names in the order a picker shows them: by name ignoring case, a number at a name's end read as a number.
 pub fn sorted_names(names: &[String]) -> Vec<String> {
     let mut sorted = names.to_vec();
-    sorted.sort_by_key(|name| llamatron_model::objects::naming::name_order(name));
+    sorted.sort_by_key(|name| name_order(name));
     sorted
 }
 
 /// A song's own setting, or None where the file leaves it out.
-pub fn song_text(song: &llamatron_model::objects::song::Song, name: &str) -> Option<String> {
+pub fn song_text(song: &Song, name: &str) -> Option<String> {
     song.get_written(name)
         .and_then(Data::as_str)
         .map(str::to_string)

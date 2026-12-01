@@ -8,7 +8,7 @@
 //! again where the device is, and the Instrument page can choose another.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::FLUIDSYNTH_DEVICE;
+use llamatron_model::schema::tables::file_format::{Section, FLUIDSYNTH_DEVICE};
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::words;
@@ -34,8 +34,7 @@ fn instruments_played(setlist: &Setlist) -> Vec<String> {
             }
         }
     }
-    let instruments =
-        setlist.items(llamatron_model::schema::tables::file_format::Section::INSTRUMENTS);
+    let instruments = setlist.items(Section::INSTRUMENTS);
     instruments
         .iter()
         .map(|(name, _)| name.clone())

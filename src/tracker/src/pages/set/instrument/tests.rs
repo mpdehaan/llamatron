@@ -3,11 +3,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The instrument page's tests.
 
+use llamatron_backend::parts::effects::bax::names::BASS;
+use llamatron_backend::parts::effects::multitap::names::{NAME, TAP2_ON};
+use llamatron_backend::parts::effects::multitap::texts::{
+    MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
+};
+use llamatron_backend::parts::effects::multitap::MULTITAP;
+use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
+use llamatron_backend::parts::effects::REGISTRY;
+use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
+use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
 use llamatron_backend::parts::{Condition, Layout, LayoutItem};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting,
 };
+use llamatron_strings::errors;
 
 use super::matrix::{MatrixOffers, SourceCell};
 use super::*;
@@ -106,10 +118,7 @@ fn a_filter_cutoff_shows_in_hertz() {
     let mut wiring = Wiring::of(&InstrumentEditor {
         name: spec::FISH.to_string(),
     });
-    let cutoff_label = part_label(
-        spec::FILTER,
-        llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF,
-    );
+    let cutoff_label = part_label(spec::FILTER, MSG_CUTOFF);
     let fields = InstrumentEditor::setting_fields(&sound, spec::FILTER, &mut wiring);
     let field = fields
         .into_iter()
@@ -202,10 +211,7 @@ fn the_filter_sharing_shows_only_with_more_than_one_voice() {
 #[test]
 fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let fields_of = |more: &[(&str, Data)]| {
-        let mut effect = vec![(
-            spec::EFFECT,
-            Data::text(llamatron_backend::parts::effects::multitap::names::NAME),
-        )];
+        let mut effect = vec![(spec::EFFECT, Data::text(NAME))];
         effect.extend(more.iter().cloned());
         let instrument = instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
@@ -239,18 +245,9 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, first_tap_level.into())]
     )));
-    assert_eq!(
-        taps[0].label,
-        tapped(
-            llamatron_backend::parts::effects::multitap::texts::MSG_EFFECT_TAP_LABEL,
-            1
-        )
-    );
+    assert_eq!(taps[0].label, tapped(MSG_EFFECT_TAP_LABEL, 1));
     let mix = synced.last().expect("a Mix last");
-    assert_eq!(
-        mix.label,
-        numbered(llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL)
-    );
+    assert_eq!(mix.label, numbered(MSG_EFFECT_MIX_LABEL));
     assert!(
         mix.value().ends_with(&named(
             synths::MSG_SOUND_PERCENT_SHOWN,
@@ -272,10 +269,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
             &[(fill::NUMBER, first_tap_milliseconds.into())]
         )
     );
-    let second_off = fields_of(&[(
-        llamatron_backend::parts::effects::multitap::names::TAP2_ON,
-        Data::Bool(false),
-    )]);
+    let second_off = fields_of(&[(TAP2_ON, Data::Bool(false))]);
     let switches: Vec<bool> = second_off
         .iter()
         .filter(|field| field.is_cells())
@@ -300,12 +294,9 @@ fn engine_app(instrument: Data, played: Played) -> App {
         map(&pairs)
     };
     let track = if played == Played::ByATrack {
-        named_map(
-            llamatron_backend::parts::effects::bax::names::BASS,
-            &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))],
-        )
+        named_map(BASS, &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))])
     } else {
-        named_map(llamatron_backend::parts::effects::bax::names::BASS, &[])
+        named_map(BASS, &[])
     };
     let set = map(&[
         (
@@ -334,8 +325,7 @@ fn engine_app(instrument: Data, played: Played) -> App {
             )]),
         ),
     ]);
-    let setlist = llamatron_model::objects::setlist::Setlist::read_data(set)
-        .expect("the scenario's set is valid");
+    let setlist = Setlist::read_data(set).expect("the scenario's set is valid");
     App::new(Document::new(setlist, None))
 }
 
@@ -602,10 +592,7 @@ fn choosing_an_engine_sets_kind_and_device() {
 /// from the third, shows the device's five gauges and hides Time change, which the device's one clock settles.
 #[test]
 fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
-    let multitap = map(&[(
-        spec::EFFECT,
-        Data::text(llamatron_backend::parts::effects::multitap::names::NAME),
-    )]);
+    let multitap = map(&[(spec::EFFECT, Data::text(NAME))]);
     let mut app = engine_app(
         built_in_fish(sound_of(
             spec::ASHEVILLE,
@@ -628,7 +615,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         _ => panic!("the instrument"),
     };
     let sound = Sound::of(&instrument);
-    let described = &llamatron_backend::parts::effects::multitap::MULTITAP;
+    let described = &MULTITAP;
     let analog = described
         .changes
         .iter()
@@ -659,10 +646,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     for label in analog_only {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
-    assert!(!shown.contains(
-        &numbered(llamatron_backend::parts::effects::multitap::texts::MSG_EFFECT_TIME_CHANGE_LABEL)
-            .as_str()
-    ));
+    assert!(!shown.contains(&numbered(MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
 }
 
 /// Percussion changes only while no track plays the instrument, after a question starting on NO: a track playing
@@ -680,13 +664,10 @@ fn percussion_changes_only_while_unused_after_asking() {
     let toggle = Write::Percussion;
     edit_field(&editor, &mut played, toggle, Edit::Toggle(on));
     let refused = named(
-        llamatron_strings::errors::ERR_PERCUSSION_IN_USE,
+        errors::ERR_PERCUSSION_IN_USE,
         &[
             (spec::NAME, spec::FISH.into()),
-            (
-                spec::TRACK,
-                llamatron_backend::parts::effects::bax::names::BASS.into(),
-            ),
+            (spec::TRACK, BASS.into()),
             (spec::SONG, spec::SONG.into()),
         ],
     );
@@ -806,11 +787,8 @@ fn no_field_shows_an_unfilled_placeholder() {
     let engines = ENGINES_OF_ROLE
         .iter()
         .flat_map(|(_, engines)| engines.iter().copied());
-    let pairs = engines.flat_map(|engine| {
-        llamatron_backend::parts::effects::REGISTRY
-            .iter()
-            .map(move |entry| (engine, entry.part.name))
-    });
+    let pairs =
+        engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.part.name)));
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
         let app = engine_app(
@@ -880,7 +858,7 @@ fn basics_tab_shows_its_one_oscillator_alone() {
 fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
     let names = |engine: &str| -> Vec<String> {
         let field = InstrumentEditor::destination_field(
-            llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
+            MSG_DESTINATION,
             spec::NONE,
             &matrix_offers(engine, &[]),
         );
@@ -905,13 +883,13 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
     for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
         let offers = matrix_offers(spec::BASIC, &slots);
         let cell = SourceCell {
-            label: llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
+            label: MSG_SOURCE,
             current: spec::NONE,
             via: false,
         };
         let sources = choices(InstrumentEditor::source_field(&cell, &offers));
         let destinations = choices(InstrumentEditor::destination_field(
-            llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
+            MSG_DESTINATION,
             spec::NONE,
             &offers,
         ));
@@ -946,7 +924,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     let listed = |field: &Field| field.names();
     let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
     let cell = SourceCell {
-        label: llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
+        label: MSG_SOURCE,
         current: spec::LFO1_SLOW_X,
         via: false,
     };
@@ -965,11 +943,7 @@ fn the_matrix_pickers_name_each_slots_type() {
         "{sources:?}"
     );
     assert_eq!(source.value(), snail_output);
-    let destination = InstrumentEditor::destination_field(
-        llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
-        spec::NONE,
-        &offers,
-    );
+    let destination = InstrumentEditor::destination_field(MSG_DESTINATION, spec::NONE, &offers);
     let snail_input = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
     let typed_input = snail_slot + &after_slot(&snail_input);
     let destinations = listed(&destination);
@@ -983,7 +957,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     let (as_source, as_via) = (false, true);
     let names_of = |engine: &str, via: bool| -> Vec<String> {
         let cell = SourceCell {
-            label: llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
+            label: MSG_SOURCE,
             current: spec::NONE,
             via,
         };

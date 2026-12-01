@@ -11,6 +11,7 @@ use llamatron_engine::clip::Clip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
+use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
 use llamatron_names::midi;
 use llamatron_names::wire::{self, control, TEMPO_PART};
@@ -97,7 +98,7 @@ impl Playing {
 
 /// A row's clock, from its tempo and the changes inside it.
 pub fn clock_of(grid: &Grid, row: &GridRow) -> RowClock {
-    RowClock::new(&llamatron_exporters::midi::tempos_in(grid, row))
+    RowClock::new(&tempos_in(grid, row))
 }
 
 /// How long a row lasts in whole notes: as long as its longest clip.
@@ -112,7 +113,7 @@ pub fn row_length(row: &GridRow) -> Rendered<Rational> {
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
 /// or a muted one is left out.
 pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
-    let starts = llamatron_exporters::midi::row_starts(grid)?;
+    let starts = row_starts(grid)?;
     let mut events = Vec::new();
     let mut scene_seconds = 0.0;
     for (place, row) in grid.rows.iter().enumerate() {
@@ -236,7 +237,7 @@ pub fn clip_timeline(
             events.push(at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY));
         }
     }
-    for (time, number, value) in llamatron_exporters::midi::control_events(clip, clip_length) {
+    for (time, number, value) in control_events(clip, clip_length) {
         events.push(at(time, CONTROL_CHANGE, number, value));
     }
     Ok(events)

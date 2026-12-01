@@ -9,6 +9,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::file_format::{Section, DIRECTIONS};
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
@@ -225,9 +226,7 @@ fn ask_time_signature(app: &mut App, name: &str) {
             let text = text.trim();
             let value = if text.is_empty() {
                 None
-            } else if llamatron_model::values::time_signature::TimeSignature::from_text(text)
-                .is_ok()
-            {
+            } else if TimeSignature::from_text(text).is_ok() {
                 Some(Data::text(text))
             } else {
                 use llamatron_model::values::tables::time_signature::{

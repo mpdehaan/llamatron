@@ -271,7 +271,7 @@ pub fn clock(seconds: Option<f64>) -> String {
 }
 
 /// An exact length of time in seconds as minutes and seconds, rounded half to even as Python rounds a fraction.
-pub fn clock_exact(seconds: llamatron_math::Rational) -> String {
+pub fn clock_exact(seconds: Rational) -> String {
     // A fraction rounds half to even, as Python rounds one.
     let total = seconds.round();
     named(
@@ -428,6 +428,7 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 }
 
 pub use drawing::cursor_mark;
+use llamatron_math::Rational;
 use llamatron_names::units::SECONDS_A_MINUTE;
 
 /// A page's caption of what it edits: the kind of thing, in capitals, and its name.

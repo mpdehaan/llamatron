@@ -7,7 +7,9 @@ use std::cell::RefCell;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::schema::checking::{listed, InvalidValue};
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::{file_format, fill};
@@ -164,7 +166,7 @@ fn munge_groups() -> Vec<(&'static str, Vec<usize>)> {
 fn munged(
     app: &mut App,
     name: &str,
-    change: impl FnOnce(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue>,
+    change: impl FnOnce(&mut Pattern) -> Result<(), InvalidValue>,
 ) {
     change_pattern(app, name, |pattern| {
         change(pattern).map_err(|problem| problem.message)
@@ -409,7 +411,7 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
 /// Ask how many steps each new pattern has, make new patterns of the pattern's steps, so many each, and say which were
 /// made; the pattern itself is left as it is.
 fn ask_split(app: &mut App, place: &Place) {
-    if llamatron_model::objects::instrument_previews::is_preview(&place.name) {
+    if is_preview(&place.name) {
         // An instrument's preview pattern makes no patterns of the set's.
         app.refuse(errors::ERR_PREVIEW_KEEPS_ITS_NAME);
         return;
@@ -439,9 +441,7 @@ fn ask_split(app: &mut App, place: &Place) {
                 Ok(made) => made,
                 Err(problem) => return app.refuse(&problem),
             };
-            let shown = llamatron_model::schema::checking::listed(
-                &made[..made.len().min(SPLIT_NAMES_SHOWN)],
-            );
+            let shown = listed(&made[..made.len().min(SPLIT_NAMES_SHOWN)]);
             let said = if made.len() > SPLIT_NAMES_SHOWN {
                 named(
                     messages::MSG_SPLIT_CREATED_MANY,
@@ -542,8 +542,7 @@ fn ask_number(
     app: &mut App,
     name: &str,
     asked: NumberAsked,
-    way: impl Fn(&mut Pattern, i64) -> Result<(), llamatron_model::schema::checking::InvalidValue>
-        + 'static,
+    way: impl Fn(&mut Pattern, i64) -> Result<(), InvalidValue> + 'static,
 ) {
     let NumberAsked { title, low, high } = asked;
     let name = name.to_string();

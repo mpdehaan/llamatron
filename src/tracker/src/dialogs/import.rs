@@ -16,6 +16,8 @@ use std::rc::Rc;
 use llamatron_importers::import::{ImportChoices, Imported, MidiImport, LONGEST_PATTERN_CHOICES};
 use llamatron_importers::writing::default_scale_name;
 use llamatron_math::Rational;
+use llamatron_model::objects::naming::copy_name;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_strings::texts::importing;
 use llamatron_strings::{marks, named};
@@ -91,7 +93,7 @@ impl ImportDialog {
     pub fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
         let taken: Vec<&str> = app.document.get_setlist().song_names();
         let name = if taken.contains(&song_name) {
-            llamatron_model::objects::naming::copy_name(song_name, &taken)
+            copy_name(song_name, &taken)
         } else {
             song_name.to_string()
         };
@@ -510,7 +512,7 @@ impl ImportDialog {
     fn ask_song_name(&self, app: &mut App) {
         let mut prompt =
             PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
-        prompt.max_length = Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
+        prompt.max_length = Some(MAX_NAME_LENGTH as usize);
         app.show_dialog(Box::new(prompt));
     }
 

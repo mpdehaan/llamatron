@@ -8,7 +8,7 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{characters, fill, spec, words};
-use llamatron_strings::{labels, messages, named, names};
+use llamatron_strings::{errors, labels, legends, messages, named, names};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
@@ -94,7 +94,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
         ..
     } = *generator;
     let what = named(
-        llamatron_strings::legends::MSG_GENERATOR_WHAT,
+        legends::MSG_GENERATOR_WHAT,
         &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
     );
     let lines = uses_said(&uses_of(app.document.get_setlist(), section, name));
@@ -123,7 +123,7 @@ fn uses_said(uses: &[String]) -> Vec<String> {
     lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
     if uses.len() > MOST_USES_SHOWN {
         lines.push(named(
-            llamatron_strings::errors::ERR_AND_MORE,
+            errors::ERR_AND_MORE,
             &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
         ));
     }

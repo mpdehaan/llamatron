@@ -9,7 +9,7 @@ use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_strings::{labels, marks, names};
+use llamatron_strings::{labels, legends, marks, messages, names};
 
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
@@ -132,8 +132,8 @@ impl Listing for GroovesPage {
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: Section::GROOVES,
-            rename_prompt: llamatron_strings::messages::MSG_RENAME_GROOVE_PROMPT,
-            what: llamatron_strings::legends::MSG_GROOVE_WHAT,
+            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT,
+            what: legends::MSG_GROOVE_WHAT,
         })
     }
 

@@ -13,7 +13,7 @@ use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, marks, messages, named, names};
 
 use crate::fields::field::{Field, NumberField};
 use crate::fields::handlers::Change;
@@ -94,7 +94,7 @@ impl TrackEditor {
             if on {
                 let name = scene.get_name().unwrap_or_else(|| {
                     named(
-                        llamatron_strings::names::MSG_NEW_SCENE_NAME,
+                        names::MSG_NEW_SCENE_NAME,
                         &[(fill::NUMBER, (index + 1).into())],
                     )
                 });

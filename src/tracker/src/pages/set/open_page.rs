@@ -7,9 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_importers::import::MidiImport;
 use llamatron_model::file::corrections::Correction;
 use llamatron_names::{environment, fill, words};
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{errors, labels, marks, messages, named};
 
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
@@ -97,9 +98,7 @@ impl OpenPage {
             .unwrap_or_default();
         let read = std::fs::read(path)
             .map_err(|problem| problem.to_string())
-            .and_then(|bytes| {
-                llamatron_importers::import::MidiImport::new(&bytes).map_err(|problem| problem.0)
-            });
+            .and_then(|bytes| MidiImport::new(&bytes).map_err(|problem| problem.0));
         match read {
             Ok(import) => {
                 let song = path
@@ -111,16 +110,13 @@ impl OpenPage {
             }
             Err(problem) => {
                 let said = named(
-                    llamatron_strings::errors::ERR_CANT_READ_MIDI,
+                    errors::ERR_CANT_READ_MIDI,
                     &[
                         (fill::FILE, file.as_str().into()),
                         (fill::PROBLEM, problem.as_str().into()),
                     ],
                 );
-                let told = MessageDialog::new(
-                    llamatron_strings::errors::ERR_CANT_IMPORT_TITLE,
-                    vec![said],
-                );
+                let told = MessageDialog::new(errors::ERR_CANT_IMPORT_TITLE, vec![said]);
                 app.show_dialog(Box::new(told));
             }
         }
@@ -164,8 +160,7 @@ impl OpenPage {
                 offer_corrected(app, opened);
             }
             Err(error) => {
-                let told =
-                    MessageDialog::new(llamatron_strings::errors::ERR_CANT_OPEN_TITLE, vec![error]);
+                let told = MessageDialog::new(errors::ERR_CANT_OPEN_TITLE, vec![error]);
                 app.show_dialog(Box::new(told));
             }
         }

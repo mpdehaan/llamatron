@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Listening to an instrument from its page: its Listen button, and the preview page it opens.
 
+use llamatron_model::objects::instrument_previews::preview_key;
 use llamatron_names::spec;
 
 use super::{change_instrument, InstrumentEditor};
@@ -51,7 +52,7 @@ impl InstrumentEditor {
                 instrument.make_preview(drum);
             });
         }
-        let key = llamatron_model::objects::instrument_previews::preview_key(&self.name);
+        let key = preview_key(&self.name);
         let crumbs = Identity::crumbs(self, app);
         app.show_page(open_preview_pattern(&key, crumbs));
     }

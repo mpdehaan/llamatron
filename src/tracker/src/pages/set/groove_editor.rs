@@ -6,6 +6,7 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::Groove;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::{
@@ -88,7 +89,7 @@ impl GrooveEditor {
                     None => pairs.insert(0, (Data::text(file_format::GrooveSetting::CELLS), cells)),
                 }
             }
-            if let Ok(changed) = llamatron_model::objects::named::Groove::from_data(&data) {
+            if let Ok(changed) = Groove::from_data(&data) {
                 *groove = changed;
             }
         });

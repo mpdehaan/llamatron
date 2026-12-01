@@ -4,6 +4,7 @@
 //! The tabs a scene's page and a clip's page share: how loud it plays and its ramps, its shapes, the draws it resets and its other generators.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::file_format::{
     DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
@@ -291,10 +292,7 @@ fn open_generators(app: &mut App, holder: &Holder, opener_crumbs: &[String]) {
 }
 
 /// A generator of a list as a page shows it, its kind before its name, as Chain (fills).
-pub fn listed_generator(
-    setlist: &llamatron_model::objects::setlist::Setlist,
-    name: &str,
-) -> String {
+pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let kind = PLUGINS
         .iter()
         .find(|plugin| setlist.get_item(plugin.section, name).is_some())
