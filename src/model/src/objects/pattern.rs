@@ -44,14 +44,6 @@ const FIRST_STEP_NUMBER: i64 = 1;
 const INTERLEAVED: i128 = 2;
 const ROUNDING: f64 = 0.5;
 
-/// Whether a value is what Python takes as true.
-fn truthy(value: &Data) -> bool {
-    !matches!(value, Data::Null | Data::Bool(false))
-        && *value != Data::Whole(0)
-        && *value != Data::Float(0.0)
-        && *value != Data::text("")
-}
-
 /// A step's chosen set as a pattern keeps it: the chosen in the choices' order, or nothing where none is chosen.
 fn in_order(chosen: &Data, choices: &[Plain]) -> Data {
     let items = chosen.as_list().unwrap_or(&[]);
@@ -109,7 +101,7 @@ fn written_row(row: &str, values: &[Data]) -> Vec<Data> {
     match kind_of(row) {
         RowKind::Toggle => values
             .iter()
-            .map(|value| Data::Bool(truthy(value)))
+            .map(|value| Data::Bool(value.is_truthy()))
             .collect(),
         _ => values.to_vec(),
     }
@@ -156,7 +148,9 @@ impl Pattern {
             )));
         };
         let settings = Holder::read(PATTERN, &data, None, &[])?;
-        let drum = settings.get(PatternSetting::DRUM).is_some_and(truthy);
+        let drum = settings
+            .get(PatternSetting::DRUM)
+            .is_some_and(Data::is_truthy);
         let mut rows = Vec::with_capacity(PATTERN_ROWS.len());
         for row in PATTERN_ROWS {
             let values = match data.get(row) {
@@ -195,7 +189,7 @@ impl Pattern {
             return Ok(());
         };
         for (step, tie) in ties.iter().enumerate() {
-            if truthy(tie) && self.has_sound(step) {
+            if tie.is_truthy() && self.has_sound(step) {
                 let shown = step as i64 + FIRST_STEP_NUMBER;
                 return Err(InvalidValue::new(named(
                     errors::ERR_TIE_ON_A_NOTE,
@@ -211,7 +205,9 @@ impl Pattern {
     }
 
     pub fn is_drum(&self) -> bool {
-        self.settings.get(PatternSetting::DRUM).is_some_and(truthy)
+        self.settings
+            .get(PatternSetting::DRUM)
+            .is_some_and(Data::is_truthy)
     }
 
     pub fn get_written(&self, name: &str) -> Option<&Data> {
@@ -415,7 +411,7 @@ impl Pattern {
         }
         if let Some(Some(ties)) = Self::place_of(Row::TIE).map(|place| &mut self.rows[place]) {
             let mut later = step + 1;
-            while later < ties.len() && truthy(&ties[later]) {
+            while later < ties.len() && ties[later].is_truthy() {
                 ties[later] = blank(Row::TIE);
                 later += 1;
             }

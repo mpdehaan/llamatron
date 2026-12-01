@@ -48,7 +48,7 @@ impl Pattern {
 
     /// Whether a step's value on a row is on, as Python reads a value as true.
     fn is_on(&self, row: &str, step: usize) -> bool {
-        super::truthy(&self.held(row, step))
+        self.held(row, step).is_truthy()
     }
 
     /// The rows that make a step's note, which a rest holds none of.

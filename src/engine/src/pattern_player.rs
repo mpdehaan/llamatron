@@ -279,16 +279,6 @@ impl StepValues {
     }
 }
 
-fn truthy(value: &Data) -> bool {
-    match value {
-        Data::Null | Data::Bool(false) => false,
-        Data::Whole(number) => *number != 0,
-        Data::Text(text) => !text.is_empty(),
-        Data::List(items) => !items.is_empty(),
-        _ => true,
-    }
-}
-
 fn text(value: &Data) -> Option<String> {
     (!value.is_null()).then(|| value.as_written())
 }
@@ -340,10 +330,10 @@ impl StepValues {
             Row::OCTAVE => self.octave = value.as_i64(),
             Row::CHORD => self.chord = text(value),
             Row::VELOCITY => self.velocity = value.as_i64(),
-            Row::ACCENT => self.accent = truthy(value),
+            Row::ACCENT => self.accent = value.is_truthy(),
             Row::PROBABILITY => self.probability = value.as_i64(),
-            Row::GLIDE => self.glide = truthy(value),
-            Row::TIE => self.tie = truthy(value),
+            Row::GLIDE => self.glide = value.is_truthy(),
+            Row::TIE => self.tie = value.is_truthy(),
             Row::RATCHET => self.ratchet = value.as_i64(),
             Row::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
             Row::TENSION => {
@@ -358,7 +348,7 @@ impl StepValues {
             Row::INVERSION => self.inversion = value.as_i64(),
             Row::DOUBLE => self.double = text(value).filter(|double| !double.is_empty()),
             Row::BASS => self.bass = text(value).filter(|bass| !bass.is_empty()),
-            Row::BASS_OCTAVE => self.bass_octave = truthy(value),
+            Row::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
             Row::KEYSWITCH => {
                 self.keyswitch = value
                     .as_list()
@@ -368,8 +358,8 @@ impl StepValues {
                     .collect();
             }
             Row::CHORD_SCALE => self.chord_scale = text(value).filter(|kind| !kind.is_empty()),
-            Row::SLIDE => self.slide = truthy(value),
-            Row::GRAB => self.grab = truthy(value),
+            Row::SLIDE => self.slide = value.is_truthy(),
+            Row::GRAB => self.grab = value.is_truthy(),
             lane => {
                 self.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] = value.as_i64();
             }
@@ -381,7 +371,7 @@ impl StepValues {
         match kind {
             DrawRow::Note => self.note_adds[name] = value.as_i64().unwrap_or(0),
             DrawRow::Velocity => self.velocity_adds[name] = value.as_i64().unwrap_or(0),
-            DrawRow::Reset => self.resets[name] = truthy(value),
+            DrawRow::Reset => self.resets[name] = value.is_truthy(),
         }
     }
 }
@@ -425,7 +415,7 @@ fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
 /// Give every step its statement of one kind, where any step of the pattern names the kind's register.
 fn take_statements(pattern: &Pattern, kind: usize, rows: &[&str], steps: &mut [StepValues]) {
     let held = pattern.row(rows[0]);
-    if !held.is_some_and(|values| values.iter().any(truthy)) {
+    if !held.is_some_and(|values| values.iter().any(Data::is_truthy)) {
         return;
     }
     let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();

@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -102,11 +102,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   touches the exporters. Size: medium to large.
 
 ## Model
-
-- OTH-105.19 **One truth test.** The two local `truthy` functions give way to methods of `Data`, each rule under its own
-  name where the rules differ. Files: `src/engine/src/pattern_player.rs`, `src/model/src/objects/pattern.rs`,
-  `src/model/src/file/data.rs`. Output: unchanged provided each site keeps its own rule; a scratch test compares
-  old and new over every kind of value. Speed: neutral. Risk: low. Size: small.
 
 - OTH-105.20 **Getters that lend.** The song's and the set's getters hand back borrowed values where they now copy, and
   parsed values (step size, time signature) are parsed once where the engine reads them per pass. Files:
