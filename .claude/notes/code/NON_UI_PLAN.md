@@ -34,11 +34,11 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 ## Engine
 
-- OTH-105.4 **One body for each doubled loop.** `one_pass_length` and `played_once`; the passes' adding up in `play_passes`
-  and `play_patterns`; the search for a circle in `grab_source` and `followed_clip`; the scene's tempo through
-  `tempo_in`; a track's place through one function; one "cannot be played" refusal. Files: `realizer.rs`,
-  `clip_player.rs`. Output: the same arithmetic in the same order, shown by the comparisons. Speed: neutral.
-  Risk: low. Size: about 100 lines removed.
+- OTH-105.4 **One body for the passes' adding up.** `play_passes` and `play_patterns` each add a pass to what was
+  played so far, its ties held on, its controls and keyswitches moved to where it starts; one function does it.
+  Both are large functions of the render's path, brought up to the rules first in a commit of their own. File:
+  `src/engine/src/clip_player.rs`. Output: the same arithmetic in the same order, shown by the comparisons.
+  Speed: neutral, measured by the render's time. Risk: medium. Size: about 40 lines removed.
 
 - OTH-105.5 **The step values of a pattern, worked out once a render.** `every_step_values` is kept for each pattern in
   the render's memory and shared, in place of being rebuilt for every pass. Files: `src/engine/src/memory.rs`,

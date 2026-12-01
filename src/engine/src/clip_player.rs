@@ -38,7 +38,6 @@ use crate::shapes::{
     SHAPES,
 };
 use crate::sound::Sound;
-use crate::units::DEFAULT_TEMPO;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
 const DIRECTION_SEED: &str = "{seed}/{scene}/{track}/direction";
@@ -520,13 +519,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The scene's tempo, or the song's where the scene sets none.
     fn tempo(&self) -> llamatron_math::Number {
-        if let Some(tempo) = self.scene.tempo {
-            return llamatron_math::Number::Exact(tempo);
-        }
-        let song_tempo =
-            llamatron_model::schema::checking::number(&self.realizer.song().get_tempo())
-                .unwrap_or(Rational::whole(DEFAULT_TEMPO));
-        llamatron_math::Number::Exact(song_tempo)
+        llamatron_math::Number::Exact(self.realizer.scene_tempo(self.scene))
     }
 
     /// The step size of the pattern the clip plays.
