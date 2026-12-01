@@ -17,7 +17,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::fields::owner::Owner;
+use crate::fields::owner::Holder;
 pub use crate::fields::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
@@ -212,7 +212,7 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
 
 /// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts,
 /// pressing it switching that draw's reset.
-pub fn reset_draws_tab(song: &Song, holder: &Owner) -> Tab {
+pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
     let setting = holder.reset_setting();
     let reset = setting.and_then(|setting| holder.written(song, setting).cloned());
     let resets: Vec<&str> = reset
@@ -248,7 +248,7 @@ pub fn reset_draws_tab(song: &Song, holder: &Owner) -> Tab {
 /// One draw's toggle on the Reset Draws tab: what holds the resets, the setting they are written in, the draws reset
 /// now, the draw, and whether it is reset.
 struct ResetToggle {
-    holder: Owner,
+    holder: Holder,
     setting: Option<&'static str>,
     reset: Option<Data>,
     draw: &'static str,
@@ -266,7 +266,7 @@ impl ResetToggle {
 }
 
 /// The tab of other generators: one field listing each, its kind before its name, ENTER opening the list of them.
-pub fn generators_tab(app: &App, holder: &Owner, opener_crumbs: Vec<String>) -> Tab {
+pub fn generators_tab(app: &App, holder: &Holder, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.get_setlist();
     let chains = holder.written(app.document.song(), holder.chains_setting());
     let listed: Vec<String> = chain_names(chains)
@@ -292,7 +292,7 @@ pub fn generators_tab(app: &App, holder: &Owner, opener_crumbs: Vec<String>) -> 
 }
 
 /// The list of what a holder's generators are, opened from its page.
-fn open_generators(app: &mut App, holder: &Owner, opener_crumbs: &[String]) {
+fn open_generators(app: &mut App, holder: &Holder, opener_crumbs: &[String]) {
     let page = GeneratorListPage {
         holder: holder.clone(),
         opener_crumbs: opener_crumbs.to_vec(),

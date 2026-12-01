@@ -18,11 +18,14 @@ use crate::ui::text::Text;
 
 /// What a settings page says of itself, besides what names and places it.
 pub trait SettingsPage: Identity + Sized + 'static {
+    /// The kind of owner whose settings the page shows.
+    type Owner: Owner;
+
     /// The owner whose settings the page shows.
-    fn owner(&self) -> Owner;
+    fn owner(&self) -> Self::Owner;
 
     /// What the page shows, top to bottom.
-    fn layout(&self, app: &App) -> Layout;
+    fn layout(&self, app: &App) -> Layout<Self::Owner>;
 
     /// The lines under the settings and buttons.
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {

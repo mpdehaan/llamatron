@@ -24,7 +24,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, names};
 use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::handlers::Change;
-use crate::fields::owner::Owner;
+use crate::fields::owner::{Holder, Owner, SceneRef};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled, percent_shown, AS_WRITTEN};
@@ -377,13 +377,14 @@ impl Form for ScenePage {
         let data = scene.to_data();
         let own = |name: &str| scene.get_written(name).and_then(Data::as_i64);
         let above = |_: &str| None;
+        let holder = Holder::Scene(SceneRef { index: self.index });
         let tabs = vec![
             self.settings_tab(app, scene),
             arrange_tabs::velocity_tab(&own, &above),
             self.tempo_ramps_tab(app, scene),
             arrange_tabs::shapes_tab(app, &data),
-            arrange_tabs::reset_draws_tab(app.document.song(), &Owner::Scene(self.index)),
-            arrange_tabs::generators_tab(app, &Owner::Scene(self.index), self.crumbs(app)),
+            arrange_tabs::reset_draws_tab(app.document.song(), &holder),
+            arrange_tabs::generators_tab(app, &holder, self.crumbs(app)),
         ];
         let name = scene.get_name().unwrap_or_default();
         vec![
@@ -438,12 +439,12 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
 
 /// Write a setting of the scene at a place, or take it out of the file with None.
 fn write_scene(app: &mut App, scene: usize, setting: &str, value: Option<Data>) {
-    Owner::Scene(scene).write(app, setting, value);
+    SceneRef { index: scene }.write(app, setting, value);
 }
 
 /// A setting of the scene at a place, as written.
 fn scene_written(app: &App, scene: usize, setting: &str) -> Option<Data> {
-    Owner::Scene(scene)
+    SceneRef { index: scene }
         .written(app.document.song(), setting)
         .cloned()
 }

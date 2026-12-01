@@ -81,7 +81,7 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
 fn bksp_on_generators_takes_them_off_the_scene() {
     let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
     let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
-    let holder = Owner::Scene(0);
+    let holder = Holder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(words::FILLS)]);
     holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
     tracker

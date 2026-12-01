@@ -39,11 +39,18 @@ impl Names {
 }
 
 /// Where a setting's value comes from where its owner has none of its own, and what that value is.
-#[derive(Clone, Copy)]
-pub struct Inherited {
+pub struct Inherited<O> {
     pub above: Above,
-    pub value: fn(&App, &Owner) -> String,
+    pub value: fn(&App, &O) -> String,
 }
+
+impl<O> Clone for Inherited<O> {
+    fn clone(&self) -> Inherited<O> {
+        *self
+    }
+}
+
+impl<O> Copy for Inherited<O> {}
 
 /// What Bksp gives back: the words the legend says it by, the picker's first row, which gives it back too, and what
 /// that row is said to do, where the picker says what each row does.
@@ -55,8 +62,7 @@ pub struct GivenBack {
 }
 
 /// One setting as its owner's pages show it.
-#[derive(Clone, Copy)]
-pub struct Presentation {
+pub struct Presentation<O> {
     pub setting: &'static str,
     pub label: &'static str,
     /// The title of its picker or prompt, where that is not its label.
@@ -66,25 +72,33 @@ pub struct Presentation {
     pub descriptions: Option<&'static [(&'static str, &'static str)]>,
     /// The value left out of the file, where the schema names none.
     pub left_out: Option<Plain>,
-    pub inherited: Option<Inherited>,
+    pub inherited: Option<Inherited<O>>,
     /// What it shows in place of the value from above, where it has something else to say.
-    pub absent: Option<fn(&App, &Owner) -> Option<String>>,
+    pub absent: Option<fn(&App, &O) -> Option<String>>,
     pub given_back: Option<GivenBack>,
     /// The names it is chosen among, where it names something of the set.
-    pub offered: Option<fn(&App, &Owner) -> Vec<String>>,
+    pub offered: Option<fn(&App, &O) -> Vec<String>>,
     /// Why nothing can be chosen where nothing is offered.
     pub nothing_offered: Option<Explained>,
     /// What `[` and `]` do at the ends of its choices.
     pub ends: AtTheEnds,
     /// What storing it does, where that is more than writing it.
-    pub storing: Option<fn(&mut App, &Owner, Option<Data>)>,
+    pub storing: Option<fn(&mut App, &O, Option<Data>)>,
     /// The most characters it takes, where it is typed.
     pub longest: usize,
 }
 
-impl Presentation {
+impl<O> Clone for Presentation<O> {
+    fn clone(&self) -> Presentation<O> {
+        *self
+    }
+}
+
+impl<O> Copy for Presentation<O> {}
+
+impl<O: Owner> Presentation<O> {
     /// A setting shown by its label, with nothing more to say of it than the schema does.
-    pub const fn of(setting: &'static str, label: &'static str) -> Presentation {
+    pub const fn of(setting: &'static str, label: &'static str) -> Presentation<O> {
         Presentation {
             setting,
             label,
@@ -104,7 +118,7 @@ impl Presentation {
     }
 
     /// Store a value of the setting for an owner, or take it out of the file with None.
-    pub fn store(&self, app: &mut App, owner: &Owner, value: Option<Data>) {
+    pub fn store(&self, app: &mut App, owner: &O, value: Option<Data>) {
         match self.storing {
             Some(storing) => storing(app, owner, value),
             None => owner.write(app, self.setting, value),

@@ -22,7 +22,6 @@ use crate::fields::name_list;
 use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_or_above_asked, FROM_ABOVE};
 use crate::fields::presentation::{GivenBack, Presentation};
-use crate::fields::presented;
 use crate::pages::field_page::Node;
 use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
@@ -31,20 +30,20 @@ use crate::widgets::controls::from_above::FromAbove;
 use crate::widgets::panels::tab_box::{self, TabBox, TabColumn};
 
 /// Where a layout is built: the app it reads, and the owner whose settings it shows.
-pub(crate) struct At<'a> {
+pub(crate) struct At<'a, O> {
     pub(crate) app: &'a App,
-    pub(crate) owner: &'a Owner,
+    pub(crate) owner: &'a O,
 }
 
 /// A setting of an owner as it is stored: the value left out of the file, and what storing does.
 #[derive(Clone)]
-struct Stored {
-    owner: Owner,
-    presentation: Presentation,
+struct Stored<O> {
+    owner: O,
+    presentation: Presentation<O>,
     left_out: Option<Data>,
 }
 
-impl Stored {
+impl<O: Owner> Stored<O> {
     fn write(&self, app: &mut App, value: Option<Data>) {
         self.presentation.store(app, &self.owner, value);
     }
@@ -78,9 +77,9 @@ impl Stored {
 
 /// A setting of an owner as it stands now: where it is built, how it is stored, what the schema
 /// says of it, and the value its owner has written.
-struct Bound<'a> {
-    at: &'a At<'a>,
-    stored: Stored,
+struct Bound<'a, O> {
+    at: &'a At<'a, O>,
+    stored: Stored<O>,
     described: Option<&'static Described>,
     written: Option<Data>,
 }
@@ -114,9 +113,9 @@ fn written_choices(choices: &[Plain]) -> Vec<String> {
     written
 }
 
-impl<'a> Bound<'a> {
-    fn of(field: &Field, at: &'a At<'a>) -> Bound<'a> {
-        let presentation = presented::of(at.owner, field.setting);
+impl<'a, O: Owner> Bound<'a, O> {
+    fn of(field: &Field, at: &'a At<'a, O>) -> Bound<'a, O> {
+        let presentation = at.owner.presentation(field.setting);
         let described = at.owner.described(field.setting);
         let default = presentation.left_out.or(schema_default(described));
         let stored = Stored {
@@ -133,7 +132,7 @@ impl<'a> Bound<'a> {
         }
     }
 
-    fn presentation(&self) -> Presentation {
+    fn presentation(&self) -> Presentation<O> {
         self.stored.presentation
     }
 
@@ -289,7 +288,7 @@ impl<'a> Bound<'a> {
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
     /// nothing is offered and the presentation says why, ENTER says so in a dialog.
-    fn named_field(&self, offered: fn(&App, &Owner) -> Vec<String>) -> field::Field {
+    fn named_field(&self, offered: fn(&App, &O) -> Vec<String>) -> field::Field {
         let presentation = self.presentation();
         let own = self.written_text();
         let shown = own.clone().unwrap_or_else(|| self.absent_shown());
@@ -356,16 +355,16 @@ impl<'a> Bound<'a> {
 
 /// A new name asked for the page's owner: the prompt's title, the name shown now, the most characters a name takes,
 /// and how it is stored.
-pub(crate) struct NameAsked {
+pub(crate) struct NameAsked<O> {
     prompt: &'static str,
     name: String,
     most: usize,
-    stored: Stored,
+    stored: Stored<O>,
 }
 
-impl NameAsked {
+impl<O: Owner> NameAsked<O> {
     /// What ENTER on a layout's Name field asks, where the layout has one.
-    pub(crate) fn of(layout: &Layout, at: &At<'_>) -> Option<NameAsked> {
+    pub(crate) fn of(layout: &Layout<O>, at: &At<'_, O>) -> Option<NameAsked<O>> {
         let name = layout.name.as_ref()?;
         let bound = Bound::of(name, at);
         Some(NameAsked {
@@ -390,7 +389,7 @@ impl NameAsked {
     }
 }
 
-fn built_column(column: &Column, at: &At<'_>) -> TabColumn {
+fn built_column<O: Owner>(column: &Column, at: &At<'_, O>) -> TabColumn {
     let mut fields = Vec::new();
     for field in &column.fields {
         fields.push(Bound::of(field, at).field());
@@ -398,7 +397,7 @@ fn built_column(column: &Column, at: &At<'_>) -> TabColumn {
     TabColumn::new(column.heading, fields)
 }
 
-fn built_tab(tab: Tab, at: &At<'_>) -> tab_box::Tab {
+fn built_tab<O: Owner>(tab: Tab, at: &At<'_, O>) -> tab_box::Tab {
     match tab {
         Tab::Made(made) => made,
         Tab::Columns { label, columns } => {
@@ -411,7 +410,7 @@ fn built_tab(tab: Tab, at: &At<'_>) -> tab_box::Tab {
     }
 }
 
-fn built_button(button: Button, at: &At<'_>) -> field::Field {
+fn built_button<O: Owner>(button: Button<O>, at: &At<'_, O>) -> field::Field {
     let Button { mut face, press } = button;
     let owner = at.owner.clone();
     face.handlers.press = Some(Rc::new(move |app| press(app, &owner)));
@@ -423,7 +422,7 @@ fn node(field: field::Field) -> Node {
 }
 
 /// A layout as the settings framework's nodes: the name, the list's rows, the tab box, then the buttons.
-pub(crate) fn nodes(layout: Layout, at: &At<'_>) -> Vec<Node> {
+pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     let mut nodes = Vec::new();
     if let Some(name) = &layout.name {
         nodes.push(node(Bound::of(name, at).field()));
