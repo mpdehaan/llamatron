@@ -19,7 +19,8 @@ use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
     write_names,
 };
-use crate::fields::presented::clip::{clip_of, patterns_of_the_clips_kind};
+use crate::fields::owner::{ClipRef, Holder};
+use crate::fields::presented::clip::patterns_of_the_clips_kind;
 use crate::fields::{Button, Column, Field, Layout, Moving, NameList, Owner, SettingsPage, Tab};
 use crate::history::Renames;
 use crate::keybindings::{ClipPage as Keys, KeyClass};
@@ -63,7 +64,7 @@ impl ClipPage {
 
 /// The clip's patterns: ENTER opens one, Bksp takes it out of the list, and the last one stays, since a clip plays
 /// something.
-const PATTERNS: NameList = NameList {
+const PATTERNS: NameList<ClipRef> = NameList {
     setting: ClipSlotSetting::PATTERNS,
     label: labels::MSG_PATTERNS_LABEL,
     add: ask_to_add,
@@ -72,31 +73,39 @@ const PATTERNS: NameList = NameList {
 };
 
 impl SettingsPage for ClipPage {
-    fn owner(&self) -> Owner {
-        Owner::Clip(self.index, self.track.clone())
+    type Owner = ClipRef;
+
+    fn owner(&self) -> ClipRef {
+        ClipRef {
+            scene: self.index,
+            track: self.track.clone(),
+        }
     }
 
-    fn layout(&self, app: &App) -> Layout {
+    fn layout(&self, app: &App) -> Layout<ClipRef> {
         let owner = self.owner();
-        let Some(clip) = clip_of(app, &owner) else {
+        let song = app.document.song();
+        let Some(clip) = owner.clip_in(song) else {
             return Layout::default();
         };
+        let holder = Holder::Clip(owner.clone());
         let settings = Tab::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![order_column(clip), playing_column()],
         };
-        let song = app.document.song();
         let mut tabs = vec![
             settings,
             Tab::Made(velocity_tab(app, &owner)),
             Tab::Made(arrange_tabs::shapes_tab(app, &clip.to_data())),
-            Tab::Made(arrange_tabs::reset_draws_tab(song, &owner)),
+            Tab::Made(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind).map(Tab::Made));
         }
         let crumbs = self.crumbs(app);
-        tabs.push(Tab::Made(arrange_tabs::generators_tab(app, &owner, crumbs)));
+        tabs.push(Tab::Made(arrange_tabs::generators_tab(
+            app, &holder, crumbs,
+        )));
         Layout {
             name: Some(Field::of(ClipSlotSetting::NAME)),
             list: Some(PATTERNS),
@@ -106,7 +115,7 @@ impl SettingsPage for ClipPage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let Some(clip) = clip_of(app, &self.owner()) else {
+        let Some(clip) = self.owner().clip_in(app.document.song()) else {
             return Vec::new();
         };
         let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
@@ -218,13 +227,10 @@ fn playing_column() -> Column {
 }
 
 /// The Velocity tab, a ramp the clip does not set shown as its scene's.
-fn velocity_tab(app: &App, owner: &Owner) -> tab_box::Tab {
-    let Owner::Clip(index, _) = owner else {
-        return tab_box::Tab::default();
-    };
+fn velocity_tab(app: &App, clip: &ClipRef) -> tab_box::Tab {
     let song = app.document.song();
-    let scene = Owner::Scene(*index);
-    let own = |name: &str| owner.written(song, name).and_then(Data::as_i64);
+    let scene = clip.scene_ref();
+    let own = |name: &str| clip.written(song, name).and_then(Data::as_i64);
     let above = |name: &str| scene.written(song, name).and_then(Data::as_i64);
     arrange_tabs::velocity_tab(&own, &above)
 }
@@ -238,14 +244,15 @@ impl ClipPage {
     /// A built-in generator's tab, saying so where the clip's own switched on overrides the track's.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
         let home = GeneratorHome::BuiltIn {
-            holder: self.owner(),
+            holder: Holder::Clip(self.owner()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
         let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
         let song = app.document.song();
         let own = self.owner().written(song, ClipSlotSetting::BUILT_IN);
-        let tracks = Owner::Track(self.track.clone()).written(song, TrackSetting::BUILT_IN);
+        let track = self.owner().track_ref();
+        let tracks = track.written(song, TrackSetting::BUILT_IN);
         if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(
@@ -257,7 +264,7 @@ impl ClipPage {
     }
 
     /// The Listen button, which does what `L` does: Listen, or Stop while the clip plays.
-    fn listen_button(&self, app: &App) -> Button {
+    fn listen_button(&self, app: &App) -> Button<ClipRef> {
         let key = if self.is_playing(app) {
             ListenKey::Stop
         } else {
@@ -299,17 +306,14 @@ fn scene_name(app: &App, index: usize) -> String {
     })
 }
 
-/// The crumbs of the page of a clip that owns settings.
-fn crumbs_of(app: &App, owner: &Owner) -> Vec<String> {
-    let Owner::Clip(index, track) = owner else {
-        return Vec::new();
-    };
-    let scene = scene_name(app, *index);
+/// The crumbs of a clip's page.
+fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
+    let scene = scene_name(app, clip.scene);
     let crumb = named(
         labels::MSG_CLIP_CRUMB,
         &[
             (fill::SCENE, scene.as_str().into()),
-            (fill::TRACK, track.as_str().into()),
+            (fill::TRACK, clip.track.as_str().into()),
         ],
     );
     vec![labels::Crumb::ARRANGE.to_string(), crumb]
@@ -367,35 +371,29 @@ impl Identity for ClipPage {
 }
 
 /// Listen to the clip, again and again, or stop it while it plays on its own.
-fn listen_or_stop(app: &mut App, owner: &Owner) {
-    let Owner::Clip(index, track) = owner else {
-        return;
-    };
-    if is_listening(app, *index, track) {
+fn listen_or_stop(app: &mut App, clip: &ClipRef) {
+    if is_listening(app, clip.scene, &clip.track) {
         stop_listening(app);
         return;
     }
-    let clip = clip_of(app, owner);
-    let name = clip.map(ClipSlot::display_name).unwrap_or_default();
-    listen(app, *index, track, &name);
+    let slot = clip.clip_in(app.document.song());
+    let name = slot.map(ClipSlot::display_name).unwrap_or_default();
+    listen(app, clip.scene, &clip.track, &name);
 }
 
 /// Open the pattern editor on one pattern of the clip's list, with this page's crumbs before the pattern's.
-fn open_pattern(app: &mut App, owner: &Owner, place: usize) {
-    let Owner::Clip(_, track) = owner else {
-        return;
-    };
-    let names = listed_names(app, owner, ClipSlotSetting::PATTERNS);
+fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
+    let names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
     let Some(name) = names.get(place) else {
         return;
     };
-    let crumbs = crumbs_of(app, owner);
-    app.show_page(open_clip_pattern(name, crumbs, track));
+    let crumbs = crumbs_of(app, clip);
+    app.show_page(open_clip_pattern(name, crumbs, &clip.track));
 }
 
 /// Open the pattern under the cursor, or the clip's first where the cursor is on none.
-fn open_pattern_under(app: &mut App, owner: &Owner, place: Option<usize>) {
-    open_pattern(app, owner, place.unwrap_or(0));
+fn open_pattern_under(app: &mut App, clip: &ClipRef, place: Option<usize>) {
+    open_pattern(app, clip, place.unwrap_or(0));
 }
 
 /// Which pattern the Add Pattern picker adds: one the set has, or a new one.
@@ -409,77 +407,72 @@ enum Added {
 const ADDED: [Added; 2] = [Added::Existing, Added::New];
 
 /// ENTER on the + row or `A`: whether to add a pattern the set has or a new one, to the end of the clip's list.
-fn ask_to_add(app: &mut App, owner: &Owner) {
+fn ask_to_add(app: &mut App, clip: &ClipRef) {
     let mut picks = Vec::new();
     for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(ADDED) {
         picks.push(Pick::of(shown, added));
     }
-    let owner = owner.clone();
+    let clip = clip.clone();
     let first = 0;
     let dialog = ChoiceDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
         picks,
         first,
         move |app: &mut App, added: &Added| match added {
-            Added::Existing => ask_existing(app, &owner),
-            Added::New => ask_new_name(app, &owner),
+            Added::Existing => ask_existing(app, &clip),
+            Added::New => ask_new_name(app, &clip),
         },
     );
     app.show_dialog(Box::new(dialog));
 }
 
 /// Ask which of the set's patterns of the clip's kind to add.
-fn ask_existing(app: &mut App, owner: &Owner) {
-    let names = sorted_names(&patterns_of_the_clips_kind(app, owner));
+fn ask_existing(app: &mut App, clip: &ClipRef) {
+    let names = sorted_names(&patterns_of_the_clips_kind(app, clip));
     let first = 0;
-    let owner = owner.clone();
+    let clip = clip.clone();
     let dialog = ChoiceDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
         Pick::names(&names),
         first,
-        move |app: &mut App, name: &String| add_named(app, &owner, name),
+        move |app: &mut App, name: &String| add_named(app, &clip, name),
     );
     app.show_dialog(Box::new(dialog));
 }
 
 /// Ask the new pattern's name, suggesting one for the clip's track.
-fn ask_new_name(app: &mut App, owner: &Owner) {
-    let Owner::Clip(_, track) = owner else {
-        return;
-    };
-    let suggested = app.document.new_name(Section::PATTERNS, track);
-    let owner = owner.clone();
+fn ask_new_name(app: &mut App, clip: &ClipRef) {
+    let suggested = app.document.new_name(Section::PATTERNS, &clip.track);
+    let clip = clip.clone();
     let prompt = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested);
     let dialog = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
-        add_new_typed(app, &owner, answer);
+        add_new_typed(app, &clip, answer);
     }));
     app.show_dialog(Box::new(dialog));
 }
 
 /// Add a new pattern named as typed.
-fn add_new_typed(app: &mut App, owner: &Owner, answer: &Answer) {
+fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &Answer) {
     if let Answer::Typed(text) = answer {
-        add_new(app, owner, text.trim());
+        add_new(app, clip, text.trim());
     }
 }
 
 /// Put a pattern at the end of the clip's list.
-fn add_named(app: &mut App, owner: &Owner, name: &str) {
-    let mut names = listed_names(app, owner, ClipSlotSetting::PATTERNS);
+fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
+    let mut names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
     names.push(name.to_string());
-    write_names(app, owner, ClipSlotSetting::PATTERNS, &names);
+    write_names(app, clip, ClipSlotSetting::PATTERNS, &names);
 }
 
 /// Make a blank pattern of the clip's kind, named as typed, and put it at the end of the clip's list; a name taken is
 /// refused.
-fn add_new(app: &mut App, owner: &Owner, name: &str) {
-    let Owner::Clip(_, track) = owner else {
-        return;
-    };
+fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
     if name.is_empty() {
         return;
     }
-    let names = listed_names(app, owner, ClipSlotSetting::PATTERNS);
+    let track = clip.track.as_str();
+    let names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
     let setlist = app.document.get_setlist();
     let first = names.first().and_then(|first| setlist.get_pattern(first));
     let Some(first) = first.cloned() else {
@@ -496,7 +489,7 @@ fn add_new(app: &mut App, owner: &Owner, name: &str) {
         return;
     }
     app.document.continue_edit();
-    add_named(app, owner, name);
+    add_named(app, clip, name);
 }
 
 #[cfg(test)]

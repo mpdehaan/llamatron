@@ -6,7 +6,6 @@
 
 use crate::fields::field;
 use crate::fields::name_list::NameList;
-use crate::fields::owner::Owner;
 use crate::ui::app::App;
 use crate::widgets::panels::tab_box;
 
@@ -38,16 +37,26 @@ pub enum Tab {
 }
 
 /// A button under the settings: how it looks, and what pressing it does.
-pub struct Button {
+pub struct Button<O> {
     pub face: field::Field,
-    pub press: fn(&mut App, &Owner),
+    pub press: fn(&mut App, &O),
 }
 
-/// A settings page, top to bottom.
-#[derive(Default)]
-pub struct Layout {
+/// A settings page of an owner, top to bottom.
+pub struct Layout<O> {
     pub name: Option<Field>,
-    pub list: Option<NameList>,
+    pub list: Option<NameList<O>>,
     pub tabs: Vec<Tab>,
-    pub buttons: Vec<Button>,
+    pub buttons: Vec<Button<O>>,
+}
+
+impl<O> Default for Layout<O> {
+    fn default() -> Layout<O> {
+        Layout {
+            name: None,
+            list: None,
+            tabs: Vec::new(),
+            buttons: Vec::new(),
+        }
+    }
 }

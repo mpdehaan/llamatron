@@ -20,7 +20,7 @@ use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELO
 use crate::dialogs::rename::ask_rename;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::handlers::Change;
-use crate::fields::owner::Owner;
+use crate::fields::owner::{Holder, Owner, TrackRef};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::field_page::{Form, Node};
@@ -95,7 +95,7 @@ impl TrackEditor {
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
         let home = GeneratorHome::BuiltIn {
-            holder: Owner::Track(self.name.clone()),
+            holder: Holder::Track(TrackRef::named(&self.name)),
             kind,
             opener_crumbs: self.crumbs(app),
         };
@@ -217,7 +217,7 @@ impl Form for TrackEditor {
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind));
         }
-        let holder = Owner::Track(self.name.clone());
+        let holder = Holder::Track(TrackRef::named(&self.name));
         tabs.push(arrange_tabs::generators_tab(app, &holder, self.crumbs(app)));
         vec![
             Node::Field(Box::new(Field::name(&self.name))),
@@ -499,12 +499,12 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
 
 /// Write a setting of a track by its name, or take it out of the file with None.
 fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
-    Owner::Track(track.to_string()).write(app, setting, value);
+    TrackRef::named(track).write(app, setting, value);
 }
 
 /// A setting of a track by its name, as written, a null as none.
 fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
-    Owner::Track(track.to_string())
+    TrackRef::named(track)
         .written(app.document.song(), setting)
         .filter(|value| !value.is_null())
         .cloned()
