@@ -892,9 +892,19 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
     positions
 }
 
-/// How a Guitarify in Strum mode strums a clip's chords: its direction, its spread in milliseconds, fade and loose timing, and
-/// how many top strings an upstroke catches, None for every string; or None for one in Guitar mode.
-pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i64>)> {
+/// How a Guitarify in Strum mode strums a clip's chords, as its settings say.
+pub struct StrumValues {
+    pub direction: String,
+    /// How long a strum takes from its first string to its last, in milliseconds.
+    pub spread: i64,
+    pub fade: i64,
+    pub loose_timing: i64,
+    /// How many top strings an upstroke catches, None for every string.
+    pub upstroke_count: Option<i64>,
+}
+
+/// How a Guitarify in Strum mode strums a clip's chords, or None for one in Guitar mode.
+pub fn strum_values(settings: &Data) -> Option<StrumValues> {
     let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
     if written(GuitarifySetting::MODE)
         .map(Data::as_written)
@@ -909,11 +919,11 @@ pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i6
         .filter(|direction| !direction.is_empty())
         .unwrap_or(file_format::StrumDirection::BY_THE_BEAT.to_string());
     let upstroke = whole(GuitarifySetting::UPSTROKE, DEFAULT_UPSTROKE);
-    Some((
+    Some(StrumValues {
         direction,
-        whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD),
-        whole(GuitarifySetting::FADE, DEFAULT_FADE),
-        whole(GuitarifySetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
-        (upstroke != 0).then_some(upstroke),
-    ))
+        spread: whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD),
+        fade: whole(GuitarifySetting::FADE, DEFAULT_FADE),
+        loose_timing: whole(GuitarifySetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
+        upstroke_count: (upstroke != 0).then_some(upstroke),
+    })
 }

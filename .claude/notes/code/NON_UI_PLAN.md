@@ -90,10 +90,9 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   order is kept draw for draw, and the comparisons of every set that drifts show it. Speed: faster. Risk: medium.
   Size: medium.
 
-- OTH-105.15 **Named results.** The five strum values, the three doubled-note values and a placed shape become structs; the
-  tuple parameters of `morphed` become named ones, and its `#[expect]` goes. Files: `realizer.rs`,
-  `clip_player.rs`, `src/engine/src/generators/guitarify.rs`, `src/engine/src/shapes.rs`, `tables.rs`. Output:
-  cannot change. Speed: neutral. Risk: low. Size: small.
+- OTH-105.15 **The morph's named parameters.** The tuple parameter of `morphed` and its other values become one
+  struct, and its `#[expect]` goes; done with OTH-105.4, whose function calls it. File:
+  `src/engine/src/clip_player.rs`. Output: cannot change. Speed: neutral, measured. Risk: low. Size: small.
 
 - OTH-105.16 **The Realizer as a folder.** Its six subjects become files, as the review lays out; then the pattern player's
   four. Moves only. Output and speed: neutral. Risk: low. Size: large as a diff, nothing changed.

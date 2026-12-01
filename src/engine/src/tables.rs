@@ -62,16 +62,28 @@ pub fn gate_modifier(symbol: &str) -> Option<Rational> {
     }
 }
 
-/// The notes a Double row plays again, as a slice of the notes by pitch from first to last (None for to the end), and the
-/// octaves away it plays them.
-pub fn doubled_notes(symbol: &str) -> Option<(isize, Option<isize>, i64)> {
-    match symbol {
-        file_format::Doubling::LOW_UP => Some((0, Some(1), 1)),
-        file_format::Doubling::ALL_UP => Some((0, None, 1)),
-        file_format::Doubling::ALL_DOWN => Some((0, None, -1)),
-        file_format::Doubling::TOP_DOWN => Some((-1, None, -1)),
-        _ => None,
-    }
+/// The notes a Double row plays again: a slice of the notes by pitch, from first, counted back from the top where it is
+/// below zero, to last, None for to the end; and the octaves away it plays them.
+pub struct DoubledNotes {
+    pub first: isize,
+    pub last: Option<isize>,
+    pub octaves: i64,
+}
+
+/// The notes a Double row's symbol plays again, or None for a symbol that is none of a Double row's.
+pub fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
+    let (first, last, octaves) = match symbol {
+        file_format::Doubling::LOW_UP => (0, Some(1), 1),
+        file_format::Doubling::ALL_UP => (0, None, 1),
+        file_format::Doubling::ALL_DOWN => (0, None, -1),
+        file_format::Doubling::TOP_DOWN => (-1, None, -1),
+        _ => return None,
+    };
+    Some(DoubledNotes {
+        first,
+        last,
+        octaves,
+    })
 }
 
 pub fn fixed_chord(symbol: &str) -> Option<&'static [i64]> {

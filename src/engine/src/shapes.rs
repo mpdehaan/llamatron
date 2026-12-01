@@ -48,7 +48,28 @@ pub struct ShapeValues {
 }
 
 /// A shape where it runs: its values, the span its whole ramp covers, and how far into that span the clip starts.
-pub type PlacedShape = (ShapeValues, Rational, Rational);
+pub struct PlacedShape {
+    pub values: ShapeValues,
+    pub span: Rational,
+    pub offset: Rational,
+}
+
+impl PlacedShape {
+    /// A shape running over a span from the span's start.
+    pub fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
+        PlacedShape {
+            values,
+            span,
+            offset: Rational::ZERO,
+        }
+    }
+
+    /// The shape's percentage at a time of the clip.
+    #[inline]
+    fn percent_at(&self, time: Rational) -> Rational {
+        percent_at(&self.values, time + self.offset, self.span)
+    }
+}
 
 fn percent(value: Option<&Data>) -> Option<Rational> {
     match value? {
@@ -296,31 +317,28 @@ impl Reshaping {
             }
             let time = starts[place];
             let level = strength(time, self.bar, self.beat);
-            if let Some((values, span, offset)) = &self.density {
-                if !plays_at(percent_at(values, time + *offset, *span), level) {
+            if let Some(density) = &self.density {
+                if !plays_at(density.percent_at(time), level) {
                     result.push(Sound::Rest(sound.place()));
                     continue;
                 }
             }
             let mut sound = sound.clone();
-            if let Some((values, span, offset)) = &self.swell {
-                let mut scale = percent_at(values, time + *offset, *span);
+            if let Some(swell) = &self.swell {
+                let mut scale = swell.percent_at(time);
                 if level <= ACCENTED {
                     scale = scale
-                        + Rational::whole(values.accent as i128) * scale / Rational::whole(FULL);
+                        + Rational::whole(swell.values.accent as i128) * scale
+                            / Rational::whole(FULL);
                 }
                 sound = with_velocity(&sound, scale);
             }
             if let Some(velocity) = &self.velocity {
                 sound = with_velocity(&sound, velocity_percent_at(velocity, time));
             }
-            if let Some((values, span, offset)) = &self.articulate {
+            if let Some(articulate) = &self.articulate {
                 let room = following[place] - starts[place];
-                result.extend(with_length(
-                    &sound,
-                    percent_at(values, time + *offset, *span),
-                    room,
-                ));
+                result.extend(with_length(&sound, articulate.percent_at(time), room));
                 continue;
             }
             result.push(sound);
