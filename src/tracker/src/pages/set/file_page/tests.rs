@@ -33,8 +33,8 @@ fn new_set() -> App {
 /// the choice made in its picker.
 #[test]
 fn track_inst_default_offers_fluidsynth_only_where_installed() {
+    use crate::fields::field_page::FieldPage;
     use crate::keybindings::{ChoiceDialog as PickerKeys, FieldPage as FieldKeys};
-    use crate::pages::field_page::FieldPage;
     use crate::testing::screen_reader::{move_cursor_to, press_until_shown, Screen};
     use crate::ui::keys::first_key;
     use llamatron_names::keys;
@@ -75,8 +75,8 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
 /// offered on it.
 #[test]
 fn default_octave_steps_to_the_highest_octave_and_stops() {
+    use crate::fields::field_page::FieldPage;
     use crate::keybindings::FieldPage as FieldKeys;
-    use crate::pages::field_page::FieldPage;
     use crate::testing::screen_reader::{move_cursor_to, move_right_to, Screen};
     use crate::ui::keys::first_key;
     let mut tracker = crate::ui::app::Tracker::new(new_set().document);
@@ -99,8 +99,8 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
 /// of the file.
 #[test]
 fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
+    use crate::fields::field_page::FieldPage;
     use crate::keybindings::{FieldPage as FieldKeys, PickManyDialog as PickKeys};
-    use crate::pages::field_page::FieldPage;
     use crate::testing::screen_reader::{move_cursor_to, Screen};
     use crate::ui::keys::first_key;
     let mut tracker = crate::ui::app::Tracker::new(new_set().document);
@@ -133,8 +133,8 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
 /// The New button asks first where the set has unsaved changes, and on YES starts a new set in its place.
 #[test]
 fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
+    use crate::fields::field_page::FieldPage;
     use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
-    use crate::pages::field_page::FieldPage;
     use crate::testing::screen_reader::{move_cursor_to, Screen};
     use crate::ui::keys::first_key;
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

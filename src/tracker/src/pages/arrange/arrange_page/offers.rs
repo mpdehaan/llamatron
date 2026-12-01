@@ -412,7 +412,7 @@ impl ArrangePage {
         let page = crate::pages::arrange::scene_page::ScenePage {
             index: self.scene_index(),
         };
-        app.show_page(Box::new(crate::pages::field_page::FieldPage::new(page)));
+        app.show_page(Box::new(crate::fields::field_page::FieldPage::new(page)));
     }
 
     fn open_scene_view(&mut self, app: &mut App) {

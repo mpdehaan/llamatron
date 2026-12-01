@@ -14,8 +14,8 @@ use llamatron_strings::{legends, marks, messages, named};
 use crate::fields::built::At;
 use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::Field;
+use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
-use crate::pages::field_page::OwnKey;
 use crate::ui::app::App;
 use crate::ui::stepping::Step;
 

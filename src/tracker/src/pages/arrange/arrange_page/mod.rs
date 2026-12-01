@@ -26,6 +26,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named, names};
 pub use playing::play_through;
 
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::clip_page::ClipPage;
@@ -34,7 +35,6 @@ use crate::pages::arrange::details::{
 };
 use crate::pages::arrange::scene_view::{self, InsetDrawn, SceneView};
 use crate::pages::arrange::track_editor::TrackEditor;
-use crate::pages::field_page::FieldPage;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};

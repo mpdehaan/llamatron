@@ -4,7 +4,6 @@
 //! The pages, in folders by what they edit.
 
 pub mod arrange;
-pub mod field_page;
 pub mod generators;
 pub mod list_page;
 pub mod listening;
