@@ -136,7 +136,7 @@ impl Owner for SceneRef {
     }
 
     fn presented(&self) -> &'static [Presentation<SceneRef>] {
-        &[]
+        presented::scene::SETTINGS
     }
 
     fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {

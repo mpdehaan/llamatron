@@ -222,15 +222,20 @@ impl<'a, O: Owner> Bound<'a, O> {
         let shown = match &own {
             Some(own) => presentation.names.shown(own),
             None if presentation.inherited.is_some() => self.absent_shown(),
-            None => presentation.names.shown(&self.default_text()),
+            None => self.left_out_shown(),
         };
         let current = own
             .or_else(|| self.inherited_value())
             .unwrap_or_else(|| self.default_text());
-        let names = choices
-            .iter()
-            .map(|choice| presentation.names.shown(choice))
-            .collect();
+        let mut names = Vec::new();
+        for choice in &choices {
+            names.push(presentation.names.shown(choice));
+        }
+        let mut choices = choices;
+        if let Some(none) = presentation.none_shown {
+            choices.insert(0, FROM_ABOVE.to_string());
+            names.insert(0, none.to_string());
+        }
         let made = field::Field::choice(ChoiceField {
             label: presentation.label,
             choices,
@@ -240,6 +245,16 @@ impl<'a, O: Owner> Bound<'a, O> {
         let mut field = made.with_names(names);
         field.handlers.change = Some(self.stored.on_change());
         field
+    }
+
+    /// What a choice shows where its owner has written none: the choice that leaves it out, or the value the file
+    /// leaves out.
+    fn left_out_shown(&self) -> String {
+        let presentation = self.presentation();
+        match presentation.none_shown {
+            Some(none) => none.to_string(),
+            None => presentation.names.shown(&self.default_text()),
+        }
     }
 
     /// The value the file leaves out, as text.
@@ -330,6 +345,9 @@ impl<'a, O: Owner> Bound<'a, O> {
     /// The field of the setting's kind.
     fn field(&self) -> field::Field {
         let presentation = self.presentation();
+        if let Some(made) = presentation.made {
+            return made(self.at.app, self.at.owner);
+        }
         if let Some(offered) = presentation.offered {
             return self.named_field(offered);
         }
@@ -360,6 +378,7 @@ pub(crate) struct NameAsked<O> {
     prompt: &'static str,
     name: String,
     most: usize,
+    taken: Vec<String>,
     stored: Stored<O>,
 }
 
@@ -368,10 +387,14 @@ impl<O: Owner> NameAsked<O> {
     pub(crate) fn of(layout: &Layout<O>, at: &At<'_, O>) -> Option<NameAsked<O>> {
         let name = layout.name.as_ref()?;
         let bound = Bound::of(name, at);
+        let presentation = bound.presentation();
+        let typed_over = presentation.typed_over;
+        let taken = presentation.taken;
         Some(NameAsked {
-            prompt: bound.presentation().title(),
-            name: bound.name_shown(),
-            most: bound.presentation().longest,
+            prompt: presentation.title(),
+            name: typed_over.map_or_else(|| bound.name_shown(), |name| name(at.app, at.owner)),
+            most: presentation.longest,
+            taken: taken.map_or(Vec::new(), |taken| taken(at.app, at.owner)),
             stored: bound.stored,
         })
     }
@@ -383,7 +406,7 @@ impl<O: Owner> NameAsked<O> {
             prompt: self.prompt,
             name: &self.name,
             most: self.most,
-            taken: Vec::new(),
+            taken: self.taken,
             store: Box::new(move |app, new| stored.write(app, Some(Data::text(new)))),
         };
         ask_song_name(app, rename);
@@ -426,7 +449,7 @@ fn node(field: field::Field) -> Node {
 pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     let mut nodes = Vec::new();
     if let Some(name) = &layout.name {
-        nodes.push(node(Bound::of(name, at).field()));
+        nodes.push(node(Bound::of(name, at).name_field()));
     }
     if let Some(list) = &layout.list {
         nodes.extend(name_list::rows(list, at).into_iter().map(node));
