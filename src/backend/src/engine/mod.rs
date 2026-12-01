@@ -32,7 +32,7 @@ use safety::OutputGuard;
 
 pub use self::events::{Bin, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
-use crate::instrument::patch::{Patch, Voice, Worked};
+use crate::instrument::patch::{Patch, Struck, Voice, Worked};
 
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;

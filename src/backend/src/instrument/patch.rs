@@ -56,6 +56,17 @@ pub const LONGEST_RING_SECONDS: f64 = 30.0;
 const RECIPES_TUNED_AT: f64 = 60.0;
 pub const VELOCITY_STEP: i64 = 8;
 
+/// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
+/// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
+pub struct Struck {
+    pub id: u64,
+    pub instrument: usize,
+    pub pitch: f64,
+    pub start: i64,
+    pub level: f64,
+    pub hit: Option<Hit>,
+}
+
 /// A sounding note.
 pub struct Voice {
     pub id: u64,
@@ -121,14 +132,15 @@ impl Voice {
         }
     }
 
-    pub fn new(
-        id: u64,
-        instrument: usize,
-        pitch: f64,
-        start: i64,
-        level: f64,
-        hit: Option<Hit>,
-    ) -> Voice {
+    pub fn new(struck: Struck) -> Voice {
+        let Struck {
+            id,
+            instrument,
+            pitch,
+            start,
+            level,
+            hit,
+        } = struck;
         Voice {
             id,
             instrument,
@@ -929,8 +941,9 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     }
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
-    let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, false);
-    let env1_to_amp = !truth(spec, spec::DISCONNECT_AMP, false);
+    let (connected, per_note) = (false, true);
+    let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, connected);
+    let env1_to_amp = !truth(spec, spec::DISCONNECT_AMP, connected);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
     let envelopes = [
@@ -947,7 +960,7 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         oscillator,
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
-        own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, true),
+        own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, per_note),
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
         env2_to_filter,
         env1_to_amp,

@@ -8,7 +8,7 @@
 
 use llamatron_backend::drums::{render_hit, DrumNote};
 use llamatron_backend::dsp::MAX_VELOCITY;
-use llamatron_backend::instrument::patch::{Patch, Voice};
+use llamatron_backend::instrument::patch::{Patch, Struck, Voice};
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -31,6 +31,18 @@ mod support;
 const RATE: f64 = 48000.0;
 const PITCH: f64 = 45.0;
 const VELOCITY: f64 = 0.9;
+
+/// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
+fn first_note() -> Struck {
+    Struck {
+        id: 1,
+        instrument: 0,
+        pitch: PITCH,
+        start: 0,
+        level: VELOCITY,
+        hit: None,
+    }
+}
 const HELD_SECONDS: f64 = 0.5;
 const RINGING_SECONDS: f64 = 0.5;
 const CHUNK: usize = 256;
@@ -161,7 +173,12 @@ fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
     let mut out = Vec::new();
     for (number, pitch) in pitches.iter().enumerate() {
         let begins = number as i64 * note_samples;
-        let mut voice = Voice::new(number as u64 + 1, 0, *pitch, begins, VELOCITY, None);
+        let mut voice = Voice::new(Struck {
+            id: number as u64 + 1,
+            pitch: *pitch,
+            start: begins,
+            ..first_note()
+        });
         patch.begin(&mut voice);
         let mut start = begins;
         while start < begins + note_samples {
@@ -826,7 +843,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let at = |number: usize, control: f64| {
         let mut patch = Patch::compiled(&value, RATE);
         patch.set_control(number, control);
-        let mut voice = Voice::new(1, 0, PITCH, 0, VELOCITY, None);
+        let mut voice = Voice::new(first_note());
         patch.begin(&mut voice);
         let mut out = Vec::new();
         let chunks = (HELD_SECONDS * RATE) as usize / CHUNK;
@@ -1125,7 +1142,7 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
     let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
     patch.set_control(control, highest);
-    let mut voice = Voice::new(1, 0, PITCH, 0, VELOCITY, None);
+    let mut voice = Voice::new(first_note());
     patch.begin(&mut voice);
     let mut path = Vec::new();
     for chunk in 0..(heard_seconds * RATE / frames as f64) as usize {
