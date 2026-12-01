@@ -183,9 +183,9 @@ pub enum Nearest {
 pub static CHAIN: &[Setting] = &[];
 
 pub static CLIP_SLOT: &[Setting] = &[
-    Setting::checked(file_format::FileLayout::NAME, Check::Name),
-    Setting::checked_in_song(file_format::Section::PATTERNS, Check::PatternNames),
-    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::checked(file_format::ClipSlotSetting::NAME, Check::Name),
+    Setting::checked_in_song(file_format::ClipSlotSetting::PATTERNS, Check::PatternNames),
+    Setting::checked_in_song(file_format::ClipSlotSetting::CHAINS, Check::ChainNames),
     Setting::flag(
         file_format::ClipSlotSetting::LOOP,
         errors::ERR_LOOP_NOT_TRUE_OR_FALSE,
@@ -194,20 +194,20 @@ pub static CLIP_SLOT: &[Setting] = &[
         name: file_format::ClipSlotSetting::PATTERN_ORDER,
         described: Described::Choice {
             choices: &[
-                Plain::Text(file_format::Direction::FORWARD),
-                Plain::Text(file_format::Direction::REVERSE_A),
-                Plain::Text(file_format::Direction::REVERSE_B),
-                Plain::Text(file_format::Direction::ALTERNATE),
-                Plain::Text(file_format::Direction::PENDULUM),
-                Plain::Text(file_format::Direction::RANDOM),
+                Plain::Text(file_format::PatternOrder::FORWARD),
+                Plain::Text(file_format::PatternOrder::REVERSE_A),
+                Plain::Text(file_format::PatternOrder::REVERSE_B),
+                Plain::Text(file_format::PatternOrder::ALTERNATE),
+                Plain::Text(file_format::PatternOrder::PENDULUM),
+                Plain::Text(file_format::PatternOrder::RANDOM),
                 Plain::Text(file_format::PatternOrder::FIRST_THEN_RANDOM),
             ],
-            default: Some(Plain::Text(file_format::Direction::FORWARD)),
+            default: Some(Plain::Text(file_format::PatternOrder::FORWARD)),
             error: errors::ERR_BAD_PATTERN_ORDER,
         },
     },
     Setting::whole(
-        file_format::SceneSetting::REPEAT,
+        file_format::ClipSlotSetting::REPEAT,
         1,
         limits::MAX_CLIP_REPEAT,
         errors::ERR_BAD_REPEAT,
@@ -248,11 +248,11 @@ pub static CLIP_SLOT: &[Setting] = &[
         &[
             Plain::Text(file_format::FollowAction::WITH_SCENE),
             Plain::Text(file_format::FollowAction::NEXT),
-            Plain::Text(file_format::InstrumentKind::OFF),
+            Plain::Text(file_format::FollowAction::OFF),
         ],
         errors::ERR_BAD_FOLLOW_ACTION,
     ),
-    Setting::checked_in_song(file_format::SongSetting::SCALE, Check::ClipScaleName),
+    Setting::checked_in_song(file_format::ClipSlotSetting::SCALE, Check::ClipScaleName),
     Setting::whole(
         file_format::TrackSetting::VELOCITY,
         limits::MIN_VELOCITY_PERCENT,
@@ -296,59 +296,62 @@ pub static CLIP_SLOT: &[Setting] = &[
         errors::ERR_BAD_RAMP_BARS,
     ),
     Setting::whole(
-        file_format::SceneSetting::DENSITY_START,
+        file_format::ClipSlotSetting::DENSITY_START,
         0,
         limits::MAX_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::SceneSetting::DENSITY_END,
+        file_format::ClipSlotSetting::DENSITY_END,
         0,
         limits::MAX_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked(file_format::SceneSetting::DENSITY_OVER, Check::TimeLength),
+    Setting::checked(
+        file_format::ClipSlotSetting::DENSITY_OVER,
+        Check::TimeLength,
+    ),
     Setting::choice(
-        file_format::SceneSetting::DENSITY_THEN,
+        file_format::ClipSlotSetting::DENSITY_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::whole(
-        file_format::SceneSetting::ARTICULATE_START,
+        file_format::ClipSlotSetting::ARTICULATE_START,
         limits::MIN_ARTICULATE,
         limits::MAX_ARTICULATE,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::SceneSetting::ARTICULATE_END,
+        file_format::ClipSlotSetting::ARTICULATE_END,
         limits::MIN_ARTICULATE,
         limits::MAX_ARTICULATE,
         errors::ERR_BAD_VALUE,
     ),
     Setting::checked(
-        file_format::SceneSetting::ARTICULATE_OVER,
+        file_format::ClipSlotSetting::ARTICULATE_OVER,
         Check::TimeLength,
     ),
     Setting::choice(
-        file_format::SceneSetting::ARTICULATE_THEN,
+        file_format::ClipSlotSetting::ARTICULATE_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
-    Setting::checked(file_format::TrackSetting::BUILT_IN, Check::BuiltIns),
-    Setting::checked(file_format::SceneSetting::RESET_DRAWS, Check::ResetDraws),
+    Setting::checked(file_format::ClipSlotSetting::BUILT_IN, Check::BuiltIns),
+    Setting::checked(file_format::ClipSlotSetting::RESET_DRAWS, Check::ResetDraws),
 ];
 
 pub static DRAW: &[Setting] = &[
     Setting::choice(
-        file_format::ClipSlotSetting::DIRECTION,
+        file_format::DrawSetting::DIRECTION,
         &[
             Plain::Text(file_format::Direction::FORWARD),
             Plain::Text(file_format::Direction::REVERSE_A),
@@ -435,29 +438,29 @@ pub static INSTRUMENT: &[Setting] = &[
         errors::ERR_BAD_KEYSWITCH_LEAD,
     ),
     Setting::whole(
-        file_format::TrackSetting::DEFAULT_VELOCITY,
+        file_format::InstrumentSetting::DEFAULT_VELOCITY,
         midi::MIN_VELOCITY,
         midi::MAX_VELOCITY,
         errors::ERR_BAD_DEFAULT_VELOCITY,
     ),
     Setting::whole(
-        file_format::TrackSetting::ACCENT,
+        file_format::InstrumentSetting::ACCENT,
         0,
         midi::MAX_VELOCITY,
         errors::ERR_BAD_ACCENT,
     ),
     Setting::whole(
-        file_format::TrackSetting::VELOCITY,
+        file_format::InstrumentSetting::VELOCITY,
         limits::MIN_VELOCITY_PERCENT,
         limits::MAX_VELOCITY_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
     Setting::choice(
-        file_format::FileLayout::KIND,
+        file_format::InstrumentSetting::KIND,
         &[
             Plain::Text(file_format::InstrumentKind::OFF),
             Plain::Text(file_format::InstrumentKind::MIDI),
-            Plain::Text(file_format::TrackSetting::BUILT_IN),
+            Plain::Text(file_format::InstrumentKind::BUILT_IN),
         ],
         errors::ERR_BAD_INSTRUMENT_KIND,
     ),
@@ -489,29 +492,29 @@ pub static NAMED_SCALE: &[Setting] = &[
 
 pub static PATTERN: &[Setting] = &[
     Setting {
-        name: file_format::SetlistSetting::STEP_SIZE,
+        name: file_format::PatternSetting::STEP_SIZE,
         described: Described::TimeLength {
             most: (4, 1),
             blank_allowed: false,
         },
     },
     Setting::checked(
-        file_format::SongSetting::TIME_SIGNATURE,
+        file_format::PatternSetting::TIME_SIGNATURE,
         Check::TimeSignature,
     ),
     Setting {
-        name: file_format::SongSetting::ENTRY_SIZE,
+        name: file_format::PatternSetting::ENTRY_SIZE,
         described: Described::TimeLength {
             most: (4, 1),
             blank_allowed: false,
         },
     },
     Setting::flag(
-        file_format::TrackSetting::DRUM,
+        file_format::PatternSetting::DRUM,
         errors::ERR_DRUM_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::ClipSlotSetting::DIRECTION,
+        file_format::PatternSetting::DIRECTION,
         &[
             Plain::Text(file_format::Direction::FORWARD),
             Plain::Text(file_format::Direction::REVERSE_A),
@@ -534,21 +537,21 @@ pub static PATTERN: &[Setting] = &[
 ];
 
 pub static SCENE: &[Setting] = &[
-    Setting::checked(file_format::FileLayout::NAME, Check::SceneName),
+    Setting::checked(file_format::SceneSetting::NAME, Check::SceneName),
     Setting::choice(
         file_format::SceneSetting::SECTION,
         &[
             Plain::Text(file_format::SectionKind::INTRO),
             Plain::Text(file_format::SectionKind::VERSE),
-            Plain::Text("pre-chorus"),
+            Plain::Text(file_format::SectionKind::PRE_CHORUS),
             Plain::Text(file_format::SectionKind::CHORUS),
-            Plain::Text("post-chorus"),
+            Plain::Text(file_format::SectionKind::POST_CHORUS),
             Plain::Text(file_format::SectionKind::BRIDGE),
-            Plain::Text(file_format::TrackSetting::SOLO),
+            Plain::Text(file_format::SectionKind::SOLO),
             Plain::Text(file_format::SectionKind::BREAKDOWN),
             Plain::Text(file_format::SectionKind::BUILD),
             Plain::Text(file_format::SectionKind::DROP),
-            Plain::Text(file_format::SongSetting::GROOVE),
+            Plain::Text(file_format::SectionKind::GROOVE),
             Plain::Text(file_format::SectionKind::INTERLUDE),
             Plain::Text(file_format::SectionKind::THEME),
             Plain::Text(file_format::SectionKind::VARIATION),
@@ -563,9 +566,9 @@ pub static SCENE: &[Setting] = &[
         limits::MAX_SCENE_REPEAT,
         errors::ERR_BAD_REPEAT,
     ),
-    Setting::checked_in_song(file_format::SongSetting::SCALE, Check::SceneScaleName),
+    Setting::checked_in_song(file_format::SceneSetting::SCALE, Check::SceneScaleName),
     Setting {
-        name: file_format::SongSetting::TEMPO,
+        name: file_format::SceneSetting::TEMPO,
         described: Described::Checked {
             check: Check::TempoPercent,
             arguments: &[],
@@ -622,12 +625,12 @@ pub static SCENE: &[Setting] = &[
         errors::ERR_BAD_RAMP_BARS,
     ),
     Setting::checked(file_format::SceneSetting::RESET_DRAWS, Check::ResetDraws),
-    Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::GrooveChoice),
+    Setting::checked_in_song(file_format::SceneSetting::GROOVE, Check::GrooveChoice),
     Setting::flag(
         file_format::SceneSetting::LAUNCH_TOGETHER,
         errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE,
     ),
-    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::checked_in_song(file_format::SceneSetting::CHAINS, Check::ChainNames),
     Setting::whole(
         file_format::TrackSetting::VELOCITY,
         limits::MIN_VELOCITY_PERCENT,
@@ -686,8 +689,8 @@ pub static SCENE: &[Setting] = &[
     Setting::choice(
         file_format::SceneSetting::DENSITY_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -711,8 +714,8 @@ pub static SCENE: &[Setting] = &[
     Setting::choice(
         file_format::SceneSetting::ARTICULATE_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -760,7 +763,7 @@ pub static SETLIST: &[Setting] = &[
         &[
             Plain::Text(file_format::FollowAction::WITH_SCENE),
             Plain::Text(file_format::FollowAction::NEXT),
-            Plain::Text(file_format::InstrumentKind::OFF),
+            Plain::Text(file_format::FollowAction::OFF),
         ],
         errors::ERR_BAD_DEFAULT_FOLLOW_ACTION,
     ),
@@ -810,7 +813,7 @@ pub static SONG: &[Setting] = &[
         ],
         errors::ERR_BAD_LIVE_RESPONSIVENESS,
     ),
-    Setting::checked(file_format::SetlistSetting::VISUALIZER, Check::Anything),
+    Setting::checked(file_format::SongSetting::VISUALIZER, Check::Anything),
     Setting::checked_in_song(
         file_format::SongSetting::PREVIEW_INSTRUMENT,
         Check::PreviewInstrument,
@@ -850,7 +853,7 @@ pub static TRACK: &[Setting] = &[
         errors::ERR_BAD_VALUE,
     ),
     Setting::checked(file_format::TrackSetting::CC, Check::CcNumbers),
-    Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::GrooveChoice),
+    Setting::checked_in_song(file_format::TrackSetting::GROOVE, Check::GrooveChoice),
     Setting::checked_in_song(file_format::TrackSetting::INSTRUMENT, Check::InstrumentName),
     Setting::whole(
         file_format::TrackSetting::DEFAULT_VELOCITY,
@@ -870,7 +873,7 @@ pub static TRACK: &[Setting] = &[
         limits::MAX_VELOCITY_PERCENT,
         errors::ERR_BAD_VALUE,
     ),
-    Setting::checked_in_song(file_format::Section::CHAINS, Check::ChainNames),
+    Setting::checked_in_song(file_format::TrackSetting::CHAINS, Check::ChainNames),
     Setting::checked(file_format::TrackSetting::BUILT_IN, Check::BuiltIns),
 ];
 
@@ -915,7 +918,7 @@ pub static ARP_PLUGIN: &[Setting] = &[
         },
     },
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -947,7 +950,10 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
         described: Described::Checked {
             check: Check::ProgressionRow,
             arguments: &[
-                Plain::List(&[Plain::Text("#"), Plain::Text(file_format::Accidental::FLAT)]),
+                Plain::List(&[
+                    Plain::Text(file_format::Accidental::SHARP),
+                    Plain::Text(file_format::Accidental::FLAT),
+                ]),
                 Plain::Text(words::ACCIDENTALS),
             ],
             needs_song: false,
@@ -973,7 +979,7 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
             arguments: &[
                 Plain::List(&[
                     Plain::Text(file_format::ScaleKind::ALTERED),
-                    Plain::Text(file_format::Quality::AUGMENTED),
+                    Plain::Text(file_format::ScaleKind::AUGMENTED),
                     Plain::Text(file_format::ScaleKind::BEBOP_DOMINANT),
                     Plain::Text(file_format::ScaleKind::BEBOP_MAJOR),
                     Plain::Text(file_format::ScaleKind::BLUES),
@@ -997,15 +1003,15 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
                     Plain::Text(file_format::ScaleKind::LYDIAN),
                     Plain::Text(file_format::ScaleKind::LYDIAN_AUGMENTED),
                     Plain::Text(file_format::ScaleKind::LYDIAN_DOMINANT),
-                    Plain::Text(file_format::Quality::MAJOR),
-                    Plain::Text(file_format::Quality::MAJOR),
+                    Plain::Text(file_format::ScaleKind::MAJOR),
+                    Plain::Text(file_format::ScaleKind::MAJOR),
                     Plain::Text(file_format::ScaleKind::MAJOR_BLUES),
                     Plain::Text(file_format::ScaleKind::MAJOR_PENTATONIC),
                     Plain::Text(file_format::ScaleKind::MARWA),
                     Plain::Text(file_format::ScaleKind::MELODIC_MINOR),
-                    Plain::Text(file_format::NamedProgression::MINOR),
-                    Plain::Text(file_format::NamedProgression::MINOR),
-                    Plain::Text(file_format::NamedProgression::MINOR),
+                    Plain::Text(file_format::ScaleKind::MINOR),
+                    Plain::Text(file_format::ScaleKind::MINOR),
+                    Plain::Text(file_format::ScaleKind::MINOR),
                     Plain::Text(file_format::ScaleKind::MINOR_PENTATONIC),
                     Plain::Text(file_format::ScaleKind::MIXOLYDIAN),
                     Plain::Text(file_format::ScaleKind::MIXOLYDIAN_FLAT6),
@@ -1035,34 +1041,34 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
             check: Check::ProgressionRow,
             arguments: &[
                 Plain::List(&[
-                    Plain::Text("M"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR),
                     Plain::Text(file_format::ChordSymbol::MINOR),
                     Plain::Text(file_format::ChordSymbol::SUS2),
                     Plain::Text(file_format::ChordSymbol::SUS4),
                     Plain::Text(file_format::ChordSymbol::DIMINISHED),
                     Plain::Text(file_format::ChordSymbol::AUGMENTED),
                     Plain::Text(file_format::ChordSymbol::POWER),
-                    Plain::Text("M6"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR6),
                     Plain::Text(file_format::ChordSymbol::MINOR6),
                     Plain::Text(file_format::ChordSymbol::DOMINANT7),
-                    Plain::Text("M7"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR7),
                     Plain::Text(file_format::ChordSymbol::MINOR7),
-                    Plain::Text("mM7"),
+                    Plain::Text(file_format::ChordSymbol::MINOR_MAJOR7),
                     Plain::Text(file_format::ChordSymbol::DIMINISHED7),
                     Plain::Text(file_format::ChordSymbol::HALF_DIMINISHED7),
                     Plain::Text(file_format::ChordSymbol::AUGMENTED7),
-                    Plain::Text("augM7"),
-                    Plain::Text("7sus4"),
+                    Plain::Text(file_format::ChordSymbol::AUGMENTED_MAJOR7),
+                    Plain::Text(file_format::ChordSymbol::DOMINANT7_SUS4),
                     Plain::Text(file_format::ChordSymbol::ADD9),
                     Plain::Text(file_format::ChordSymbol::MINOR_ADD9),
                     Plain::Text(file_format::ChordSymbol::DOMINANT9),
-                    Plain::Text("M9"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR9),
                     Plain::Text(file_format::ChordSymbol::MINOR9),
                     Plain::Text(file_format::ChordSymbol::DOMINANT11),
-                    Plain::Text("M11"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR11),
                     Plain::Text(file_format::ChordSymbol::MINOR11),
                     Plain::Text(file_format::ChordSymbol::DOMINANT13),
-                    Plain::Text("M13"),
+                    Plain::Text(file_format::ChordSymbol::MAJOR13),
                     Plain::Text(file_format::ChordSymbol::MINOR13),
                 ]),
                 Plain::Text(words::QUALITIES),
@@ -1110,7 +1116,7 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
         errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -1135,10 +1141,10 @@ pub static DRIFT_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::ClipSlotSetting::DIRECTION,
         &[
-            Plain::Text(file_format::Direction::FORWARD),
-            Plain::Text(file_format::ClipSlotSetting::LOOP),
-            Plain::Text(file_format::Direction::PENDULUM),
-            Plain::Text(file_format::Direction::BROWNIAN),
+            Plain::Text(file_format::DriftDirection::FORWARD),
+            Plain::Text(file_format::DriftDirection::LOOP),
+            Plain::Text(file_format::DriftDirection::PENDULUM),
+            Plain::Text(file_format::DriftDirection::BROWNIAN),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1219,7 +1225,7 @@ pub static DRIFT_PLUGIN: &[Setting] = &[
         errors::ERR_BAD_VALUE,
     ),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -1235,26 +1241,26 @@ pub static GUITARIFY_PLUGIN: &[Setting] = &[
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::PartSetting::MODE,
+        file_format::GuitarifySetting::MODE,
         &[Plain::Text(words::GUITAR), Plain::Text(words::STRUM)],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::ClipSlotSetting::DIRECTION,
+        file_format::GuitarifySetting::DIRECTION,
         &[
             Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
-            Plain::Text(file_format::ChipDirection::DOWN),
-            Plain::Text(file_format::ChipDirection::UP),
+            Plain::Text(file_format::StrumDirection::DOWN),
+            Plain::Text(file_format::StrumDirection::UP),
             Plain::Text(file_format::StrumDirection::DOWN_UP),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::flag(
-        file_format::LfoSetting::SHAPE,
+        file_format::GuitarifySetting::SHAPE,
         errors::ERR_SHAPE_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::PartSetting::TUNING,
+        file_format::GuitarifySetting::TUNING,
         &[
             Plain::Text(file_format::Tuning::STANDARD),
             Plain::Text(file_format::Tuning::DROP_D),
@@ -1288,7 +1294,7 @@ pub static GUITARIFY_PLUGIN: &[Setting] = &[
             Plain::Text(file_format::SingleNotes::LEAVE),
             Plain::Text(file_format::SingleNotes::POWER_CHORD),
             Plain::Text(file_format::SingleNotes::SCALE_CHORD),
-            Plain::Text(file_format::Row::OCTAVE),
+            Plain::Text(file_format::SingleNotes::OCTAVE),
             Plain::Text(file_format::SingleNotes::THIRD_ABOVE),
             Plain::Text(file_format::SingleNotes::DOUBLE_STOP),
         ],
@@ -1343,14 +1349,14 @@ pub static GUITARIFY_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GuitarifySetting::APPROACH,
         &[
-            Plain::Text(file_format::InstrumentKind::OFF),
+            Plain::Text(file_format::Approach::OFF),
             Plain::Text(file_format::Approach::FROM_BELOW),
             Plain::Text(file_format::Approach::FROM_ABOVE),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GuitarifySetting::RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -1367,7 +1373,7 @@ pub static HOCKET_PLUGIN: &[Setting] = &[
     ),
     Setting::text(file_format::MatrixSetting::SOURCE, errors::ERR_NOT_TEXT),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -1385,20 +1391,20 @@ pub static MUSICIAN_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::TrackSetting::INSTRUMENT,
         &[
-            Plain::Text("rhythm guitarist"),
+            Plain::Text(words::RHYTHM_GUITARIST),
             Plain::Text(words::BASSIST),
             Plain::Text(words::DRUMMER),
-            Plain::Text("backing piano"),
-            Plain::Text("backing organ"),
-            Plain::Text("backing synth"),
-            Plain::Text("lead guitarist"),
-            Plain::Text("lead organ"),
-            Plain::Text("lead piano"),
-            Plain::Text("lead synth"),
-            Plain::Text("answering player"),
-            Plain::Text("backup singers"),
-            Plain::Text("horn section"),
-            Plain::Text("string section"),
+            Plain::Text(words::BACKING_PIANO),
+            Plain::Text(words::BACKING_ORGAN),
+            Plain::Text(words::BACKING_SYNTH),
+            Plain::Text(words::LEAD_GUITARIST),
+            Plain::Text(words::LEAD_ORGAN),
+            Plain::Text(words::LEAD_PIANO),
+            Plain::Text(words::LEAD_SYNTH),
+            Plain::Text(words::ANSWERING_PLAYER),
+            Plain::Text(words::BACKUP_SINGERS),
+            Plain::Text(words::HORN_SECTION),
+            Plain::Text(words::STRING_SECTION),
             Plain::Text(words::PERCUSSIONIST),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -1410,9 +1416,9 @@ pub static MUSICIAN_PLUGIN: &[Setting] = &[
         &[
             Plain::Text(words::SPARSE),
             Plain::Text(words::LIGHT),
-            Plain::Text("as written"),
+            Plain::Text(words::AS_WRITTEN),
             Plain::Text(words::BUSY),
-            Plain::Text("very busy"),
+            Plain::Text(words::VERY_BUSY),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1431,10 +1437,10 @@ pub static MUSICIAN_PLUGIN: &[Setting] = &[
     Setting::choice(
         words::GIVES_WAY,
         &[
-            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(words::NONE),
             Plain::Text(words::SOME),
             Plain::Text(words::OFTEN),
-            Plain::Text("plays in the gaps"),
+            Plain::Text(words::PLAYS_IN_THE_GAPS),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1451,18 +1457,18 @@ pub static MUSICIAN_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::SetlistSetting::NOTES,
         &[
-            Plain::Text("as written"),
-            Plain::Text(file_format::ReadyBar::HELD),
-            Plain::Text(file_format::Noise::SHORT),
+            Plain::Text(words::AS_WRITTEN),
+            Plain::Text(words::HELD),
+            Plain::Text(words::SHORT),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
         spec::RANGE,
         &[
-            Plain::Text(file_format::FilterMode::LOW),
-            Plain::Text("as written"),
-            Plain::Text(file_format::FilterMode::HIGH),
+            Plain::Text(words::LOW),
+            Plain::Text(words::AS_WRITTEN),
+            Plain::Text(words::HIGH),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1482,7 +1488,7 @@ pub static PHRASING_PLUGIN: &[Setting] = &[
     Setting::choice(
         words::BREATH,
         &[
-            Plain::Text(file_format::MatrixSource::NONE),
+            Plain::Text(words::NONE),
             Plain::Text(words::QUICK),
             Plain::Text(words::DEEP),
         ],
@@ -1491,9 +1497,9 @@ pub static PHRASING_PLUGIN: &[Setting] = &[
     Setting::choice(
         words::RISE_AND_FALL,
         &[
-            Plain::Text(file_format::MatrixSource::NONE),
-            Plain::Text("a little"),
-            Plain::Text("a lot"),
+            Plain::Text(words::NONE),
+            Plain::Text(words::A_LITTLE),
+            Plain::Text(words::A_LOT),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1501,7 +1507,7 @@ pub static PHRASING_PLUGIN: &[Setting] = &[
         file_format::SetlistSetting::NOTES,
         &[
             Plain::Text(words::CHOPPY),
-            Plain::Text("as written"),
+            Plain::Text(words::AS_WRITTEN),
             Plain::Text(words::FLOWING),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -1529,8 +1535,8 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::SceneSetting::DENSITY_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -1551,8 +1557,8 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
     Setting::choice(
         words::SWELL_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -1576,8 +1582,8 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::SceneSetting::ARTICULATE_THEN,
         &[
-            Plain::Text(file_format::PartSetting::HOLD),
-            Plain::Text(file_format::SceneSetting::REPEAT),
+            Plain::Text(file_format::ShapeThen::HOLD),
+            Plain::Text(file_format::ShapeThen::REPEAT),
             Plain::Text(file_format::ShapeThen::BOUNCE),
         ],
         errors::ERR_NOT_A_CHOICE,
@@ -1589,7 +1595,7 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
         errors::ERR_BAD_VALUE,
     ),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
@@ -1632,7 +1638,7 @@ pub static TIMING_PLUGIN: &[Setting] = &[
     Setting::checked(words::GLIDE_STEP, Check::TimeLength),
     Setting::checked(words::GLIDE_AMOUNT, Check::Glide),
     Setting::choice(
-        file_format::LfoSetting::RESTART,
+        file_format::GENERATOR_RESTART,
         &[
             Plain::Text(file_format::Restart::EVERY_CLIP),
             Plain::Text(file_format::Restart::ON_NEW_SCENE),
