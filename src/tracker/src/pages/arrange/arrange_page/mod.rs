@@ -7,15 +7,19 @@
 //!
 //! The Arrange grid widget draws the grid; the page says what each line's pieces hold.
 
+mod clip_cells;
 mod clipboard;
 mod cursor;
 mod drawing;
 mod edits;
 mod fitting;
+mod headings;
 mod mute_solo;
 mod offers;
 mod picking;
 mod playing;
+mod scene_edits;
+mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
