@@ -155,10 +155,10 @@ impl Keyed for KeyswitchDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         vec![
             Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE).wanting_key(),
+            Self::bind(&Keys::MOVE),
             Self::bind(&Keys::FLIP),
             Self::bind(&Keys::DONE),
-            Self::bind(&Keys::TOGGLE_SLOT).wanting_key(),
+            Self::bind(&Keys::TOGGLE_SLOT),
         ]
     }
 

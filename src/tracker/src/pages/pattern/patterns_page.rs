@@ -440,10 +440,7 @@ impl Keyed for PatternsPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![
-            self.bind(&Keys::BACK),
-            self.bind(&Keys::SELECT).wanting_key(),
-        ];
+        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT)];
         if self.on_tabs {
             keys.extend(self.tab_row_keys(app));
             keys.push(self.bind(&Keys::TAB_PAGES));

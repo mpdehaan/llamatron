@@ -372,9 +372,9 @@ impl Keyed for SoundDialog {
         if let Some(typed) = &self.typed {
             let mut keys = vec![
                 Self::bind(&SoundKeys::CLOSE),
-                Self::bind(&SoundKeys::MOVE).wanting_key(),
+                Self::bind(&SoundKeys::MOVE),
                 Self::bind(&SoundKeys::FIND),
-                Self::bind(&SoundKeys::TYPE).wanting_key(),
+                Self::bind(&SoundKeys::TYPE),
             ];
             if !typed.is_empty() {
                 keys.push(Self::bind(&SoundKeys::ERASE));
@@ -385,17 +385,14 @@ impl Keyed for SoundDialog {
         if self.flyout.is_some() {
             let mut keys = vec![
                 Self::bind(&SoundKeys::CLOSE),
-                Self::bind(&SoundKeys::MOVE_IN_FLYOUT).wanting_key(),
+                Self::bind(&SoundKeys::MOVE_IN_FLYOUT),
                 Self::bind(&SoundKeys::CHOOSE),
             ];
             keys.extend(self.trial_keys(app));
             return keys;
         }
         let on_group = self.cursor >= self.top.len();
-        let mut keys = vec![
-            Self::bind(&SoundKeys::CANCEL),
-            Self::bind(&SoundKeys::MOVE).wanting_key(),
-        ];
+        let mut keys = vec![Self::bind(&SoundKeys::CANCEL), Self::bind(&SoundKeys::MOVE)];
         keys.push(if on_group {
             Self::bind(&SoundKeys::OPEN)
         } else {

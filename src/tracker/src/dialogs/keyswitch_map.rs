@@ -306,20 +306,14 @@ impl Keyed for KeyswitchMapDialog {
         if self.picking.is_some() {
             return vec![
                 Self::bind(&Keys::CLOSE_PICKER),
-                Self::bind(&Keys::PICK_NOTE).wanting_key(),
-                Self::bind(&Keys::PICK_OCTAVE).wanting_key(),
+                Self::bind(&Keys::PICK_NOTE),
+                Self::bind(&Keys::PICK_OCTAVE),
                 Self::bind(&Keys::TAKE_NOTE),
             ];
         }
-        let mut keys = vec![
-            Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE).wanting_key(),
-        ];
+        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::MOVE)];
         if self.on_buttons() {
-            keys.extend([
-                Self::bind(&Keys::ALONG_BUTTONS).wanting_key(),
-                Self::bind(&Keys::PRESS),
-            ]);
+            keys.extend([Self::bind(&Keys::ALONG_BUTTONS), Self::bind(&Keys::PRESS)]);
             return keys;
         }
         keys.push(Self::bind(if self.cell == NAME_CELL {

@@ -295,7 +295,7 @@ impl Widget for GridChoices {
     /// The arrows and ENTER, and Tab and Shift+Tab where the grid has pages.
     fn keys(&self) -> Vec<KeyItem> {
         let bind = |binding| KeyItem::of(&GridKeys::CLASS, binding);
-        let mut keys = vec![bind(&GridKeys::MOVE).wanting_key(), bind(&GridKeys::CHOOSE)];
+        let mut keys = vec![bind(&GridKeys::MOVE), bind(&GridKeys::CHOOSE)];
         if self.pages.len() > 1 {
             keys.push(bind(&GridKeys::OTHER_PAGE));
         }

@@ -1363,7 +1363,7 @@ impl Keyed for ArrangePage {
             };
             return vec![
                 Self::bind(&Keys::ESCAPE_INSET),
-                Self::bind(&Keys::INSET_MOVE).wanting_key(),
+                Self::bind(&Keys::INSET_MOVE),
                 Self::bind(&Keys::INSET_BARS),
                 Self::bind(switch),
                 Self::bind(&Keys::INSET_ZOOM),
@@ -1376,7 +1376,7 @@ impl Keyed for ArrangePage {
                 Self::bind(&Keys::OUT_OF_DETAILS),
             ];
             if !self.pickable(app).is_empty() {
-                keys.push(Self::bind(&Keys::PICK_DETAIL).wanting_key());
+                keys.push(Self::bind(&Keys::PICK_DETAIL));
                 let target = self.picked_target(app);
                 if target
                     .as_ref()
@@ -1396,10 +1396,7 @@ impl Keyed for ArrangePage {
             keys.push(Self::bind(&Keys::CLOSE_DETAILS));
             return keys;
         }
-        let mut keys = vec![
-            Self::bind(&Keys::BACK),
-            Self::bind(&Keys::MOVE).wanting_key(),
-        ];
+        let mut keys = vec![Self::bind(&Keys::BACK), Self::bind(&Keys::MOVE)];
         if self.on_header() {
             keys.extend(self.header_keys(app));
         } else {

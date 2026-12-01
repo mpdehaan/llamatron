@@ -406,10 +406,7 @@ impl Keyed for GeneratorsPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![
-            self.bind(&Keys::BACK),
-            self.bind(&Keys::SELECT).wanting_key(),
-        ];
+        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT)];
         match self.listed(app) {
             Listed::Generator(..) => keys.extend(
                 [
