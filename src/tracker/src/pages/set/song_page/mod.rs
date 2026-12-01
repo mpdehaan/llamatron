@@ -5,55 +5,20 @@
 //! time signature, entry size, scale, groove, style, how soon an edit is heard, the instrument a pattern is heard through
 //! and its visualizer, then the Export button.
 
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
-    Section, SongSetting, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
-    VISUALIZER_NAMES,
-};
-use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES, VARIANTS};
-use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_names::{characters, fill};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_model::schema::tables::file_format::{Section, SongSetting};
+use llamatron_names::fill;
+use llamatron_strings::{labels, messages, named};
 
-use crate::dialogs::rename::ask_rename;
-use crate::fields::field::{ChoiceField, Field, NumberField, Steps};
-use crate::fields::handlers::Change;
-use crate::fields::question::Question;
+use crate::fields::owner::CurrentSong;
+use crate::fields::{field, Button, Field, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, SongPage as Keys};
-use crate::pages::field_page::{Form, Node};
-use crate::pages::set::grooves_page::groove_names;
-use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
+use crate::playback::exporting::export;
+use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{Duration, Identity, Named};
 use crate::ui::themes::{self, Color};
 
-/// Which of the song's style settings a field holds.
-#[derive(Clone, Copy)]
-enum Style {
-    Genre,
-    Subgenre,
-    Variant,
-}
-
 pub struct SongPage;
-
-/// A field for the song's genre, subgenre or variant: one of the choices, or (none).
-fn style_field(style: Style, label: &str, choices: &[&str], current: Option<String>) -> Field {
-    let mut offered = vec![marks::MSG_NONE_SHOWN.to_string()];
-    offered.extend(choices.iter().map(|choice| choice.to_string()));
-    let current = current.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-    Field::choice(ChoiceField {
-        label,
-        choices: offered,
-        current: &current,
-        ..ChoiceField::default()
-    })
-    .with_clear(marks::MSG_NONE_SHOWN)
-    .on_change(move |app, change| change_style(app, style, change))
-    .on_clear(move |app| write_style(app, style, None))
-}
 
 impl Named for SongPage {
     fn name(&self) -> &'static str {
@@ -97,433 +62,48 @@ impl Identity for SongPage {
     }
 }
 
-impl Form for SongPage {
-    /// ENTER on the Name field and F2 ask for a new name for the current song, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        let song = app.document.get_current_song_name().to_string();
-        ask_rename(app, Section::SONGS, &song, messages::MSG_RENAME_SONG_PROMPT);
-        Some(())
+impl SettingsPage for SongPage {
+    type Owner = CurrentSong;
+
+    fn owner(&self) -> CurrentSong {
+        CurrentSong
     }
 
-    fn form(&self, app: &App) -> Vec<Node> {
-        let song = app.document.song();
-        let entry_size = song_text(song, SongSetting::ENTRY_SIZE)
-            .unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
-        let scale = song
-            .get_scale_name()
-            .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-        let groove = song_text(song, SongSetting::GROOVE)
-            .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string());
-        let genre = song_text(song, SongSetting::GENRE);
-        let subgenre = song_text(song, SongSetting::SUBGENRE);
-        let (subgenres, variants) = style_choices(genre.as_deref(), subgenre.as_deref());
-        let preview = song_text(song, SongSetting::PREVIEW_INSTRUMENT)
-            .unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
+    fn layout(&self, app: &App) -> Layout<CurrentSong> {
+        let name = Name::Listed {
+            section: Section::SONGS,
+            name: app.document.get_current_song_name().to_string(),
+            prompt: messages::MSG_RENAME_SONG_PROMPT,
+        };
         let fields = vec![
-            Field::name(app.document.get_current_song_name()),
-            tempo_field(song),
-            Field::custom(
-                labels::MSG_TIME_SIGNATURE_LABEL,
-                &song.get_time_signature().to_text(),
-            )
-            .with_adjust()
-            .with_enter(legends::What::EDIT)
-            .on_change(change_time_signature)
-            .steps_through(time_signature_steps)
-            .asks(time_signature_asked),
-            Field::custom(labels::MSG_ENTRY_SIZE_LABEL, &entry_size)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(marks::MSG_ONE_STEP_SHOWN)
-                .on_change(change_entry_size)
-                .asks_and_steps(entry_size_asked)
-                .on_clear(|app| write_song(app, SongSetting::ENTRY_SIZE, None)),
-            Field::custom(labels::MSG_SCALE_LABEL, &scale)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(marks::MSG_NONE_SHOWN)
-                .on_change(change_scale)
-                .steps_through(scale_steps)
-                .asks_unless(scale_asked)
-                .on_clear(|app| write_song(app, SongSetting::SCALE, None)),
-            Field::custom(labels::MSG_GROOVE_LABEL, &groove)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .on_change(change_groove)
-                .asks_and_steps(groove_asked),
-            style_field(Style::Genre, labels::MSG_GENRE_LABEL, GENRES, genre.clone()),
-            style_field(
-                Style::Subgenre,
-                labels::MSG_SUBGENRE_LABEL,
-                subgenres,
-                subgenre.clone(),
-            ),
-            style_field(
-                Style::Variant,
-                labels::MSG_VARIANT_LABEL,
-                variants,
-                song_text(song, SongSetting::VARIANT),
-            ),
-            response_field(song),
-            Field::custom(labels::MSG_PREVIEW_INSTRUMENT_LABEL, &preview)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
-                .on_change(change_preview)
-                .asks_and_steps(preview_asked)
-                .on_clear(|app| write_song(app, SongSetting::PREVIEW_INSTRUMENT, None)),
-            visualizer_field(song),
-            // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
-            Field::button(
+            Field::of(SongSetting::TEMPO),
+            Field::of(SongSetting::TIME_SIGNATURE),
+            Field::of(SongSetting::ENTRY_SIZE),
+            Field::of(SongSetting::SCALE),
+            Field::of(SongSetting::GROOVE),
+            Field::of(SongSetting::GENRE),
+            Field::of(SongSetting::SUBGENRE),
+            Field::of(SongSetting::VARIANT),
+            Field::of(SongSetting::LIVE_RESPONSIVENESS),
+            Field::of(SongSetting::PREVIEW_INSTRUMENT),
+            Field::of(SongSetting::VISUALIZER),
+        ];
+        // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
+        let export_button = Button {
+            face: field::Field::button(
                 labels::PageName::EXPORT,
                 Keys::EXPORT.name,
                 Keys::EXPORT.what,
-            )
-            .on_press(crate::playback::exporting::export),
-        ];
-        fields
-            .into_iter()
-            .map(|field| Node::Field(Box::new(field)))
-            .collect()
-    }
-}
-
-/// The song's Tempo, in beats a minute.
-fn tempo_field(song: &Song) -> Field {
-    let tempo = number_text(&song.get_tempo());
-    let tempo_number = tempo
-        .split(characters::DECIMAL_POINT)
-        .next()
-        .and_then(|whole| whole.parse().ok());
-    Field::number(NumberField {
-        label: labels::MSG_TEMPO_LABEL,
-        number: tempo_number,
-        lowest: Some(MIN_TEMPO),
-        highest: Some(MAX_TEMPO),
-        shown: Some(named(
-            marks::MSG_TEMPO_SHOWN,
-            &[(fill::TEMPO, tempo.as_str().into())],
-        )),
-        ..NumberField::default()
-    })
-    .on_change(change_tempo)
-}
-
-/// The subgenres a genre offers and the variants a subgenre offers, none for a style not chosen.
-fn style_choices(
-    genre: Option<&str>,
-    subgenre: Option<&str>,
-) -> (&'static [&'static str], &'static [&'static str]) {
-    let subgenres: &[&str] = genre
-        .and_then(|genre| SUBGENRES.iter().find(|(found, _)| *found == genre))
-        .map_or(&[], |(_, found)| found);
-    let variants: &[&str] = VARIANTS
-        .iter()
-        .find(|(found, _)| Some(*found) == genre)
-        .and_then(|(_, by_subgenre)| {
-            by_subgenre
-                .iter()
-                .find(|(found, _)| Some(*found) == subgenre)
-        })
-        .map_or(&[], |(_, found)| found);
-    (subgenres, variants)
-}
-
-/// How soon an edit is heard while the song plays, each choice shown by its name.
-fn response_field(song: &Song) -> Field {
-    let response = song_text(song, SongSetting::LIVE_RESPONSIVENESS)
-        .unwrap_or_else(|| defaults::DEFAULT_LIVE_RESPONSIVENESS.to_string());
-    let response_names = LIVE_RESPONSIVENESSES
-        .iter()
-        .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
-        .collect();
-    Field::choice(ChoiceField {
-        label: labels::MSG_LIVE_RESPONSIVENESS_LABEL,
-        choices: LIVE_RESPONSIVENESSES
-            .iter()
-            .map(|each| each.to_string())
-            .collect(),
-        current: &response,
-        shown: Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
-    })
-    .with_names(response_names)
-    .on_change(change_response)
-}
-
-/// The song's visualizer, the set's first, each mode shown by its name.
-fn visualizer_field(song: &Song) -> Field {
-    let visualizer = song_text(song, SongSetting::VISUALIZER);
-    let first = labels::MSG_SETS_VISUALIZER_CHOICE;
-    let mut choices = vec![first.to_string()];
-    choices.extend(VISUALIZER_NAMES.iter().map(|name| name.to_string()));
-    let mut names = vec![first.to_string()];
-    names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
-    let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
-    Field::choice(ChoiceField {
-        label: labels::MSG_VISUALIZER_LABEL,
-        choices,
-        current: visualizer.as_deref().unwrap_or(first),
-        shown: Some(shown),
-    })
-    .with_names(names)
-    .on_change(change_visualizer)
-}
-
-/// Write one setting of the current song, or take it out of the file with None.
-fn write_song(app: &mut App, setting: &'static str, value: Option<Data>) {
-    let name = app.document.get_current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(&name) {
-            song.set_written(setting, value);
+            ),
+            press: |app, _| export(app),
+        };
+        Layout {
+            name: Some(name),
+            fields,
+            buttons: vec![export_button],
+            ..Layout::default()
         }
-    });
-}
-
-/// The names of a section's items, sorted as a picker lists them.
-fn item_names(app: &App, section: &str) -> Vec<String> {
-    let names: Vec<String> = app
-        .document
-        .get_setlist()
-        .items(section)
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect();
-    sorted_names(&names)
-}
-
-/// The time signatures `[` and `]` step through, from the song's, or from the default where the song's is none of them.
-fn time_signature_steps(app: &App) -> Steps {
-    let choices: Vec<String> = TIME_SIGNATURE_CHOICES
-        .iter()
-        .map(|choice| choice.to_string())
-        .collect();
-    let mut current = app.document.song().get_time_signature().to_text();
-    if !choices.contains(&current) {
-        current = defaults::DEFAULT_TIME_SIGNATURE.to_string();
     }
-    Steps::from(choices, &current)
-}
-
-/// The scales `[` and `]` step through: none, the empty choice, then the set's scales.
-fn scale_steps(app: &App) -> Steps {
-    let mut choices = vec![String::new()];
-    choices.extend(item_names(app, Section::SCALES));
-    let current = app.document.song().get_scale_name().unwrap_or_default();
-    Steps::from(choices, &current)
-}
-
-/// The entry sizes a song may have, in the order its picker lists them.
-fn entry_sizes() -> Vec<String> {
-    STEP_SIZE_CHOICES
-        .iter()
-        .map(|choice| choice.to_string())
-        .collect()
-}
-
-/// A choice that may be left out: the empty choice, which the picker shows by the field's word for nothing, leaves it
-/// out.
-fn unless_empty(chosen: String) -> Option<String> {
-    (!chosen.is_empty()).then_some(chosen)
-}
-
-/// The Tempo typed or stepped.
-fn change_tempo(app: &mut App, change: &Change) {
-    if let Change::Number(tempo) = change {
-        write_song(app, SongSetting::TEMPO, Some(Data::whole(*tempo)));
-    }
-}
-
-/// The Time Signature stepped along the usual ones, or typed.
-fn change_time_signature(app: &mut App, change: &Change) {
-    match change {
-        Change::Chosen(chosen) => {
-            write_song(app, SongSetting::TIME_SIGNATURE, Some(Data::text(chosen)));
-        }
-        Change::Typed(text) => write_typed_time_signature(app, text),
-        Change::Stepped(_) | Change::Number(_) | Change::Picked(_) => {}
-    }
-}
-
-/// ENTER on the Time Signature: the song's typed anew.
-fn time_signature_asked(app: &App) -> Question {
-    let current = app.document.song().get_time_signature().to_text();
-    Question::Text {
-        title: messages::MSG_SONG_TIME_SIGNATURE_PROMPT.to_string(),
-        value: current,
-    }
-}
-
-/// A typed time signature written, or refused with what it must be where it is none.
-fn write_typed_time_signature(app: &mut App, text: &str) {
-    use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
-    let text = text.trim().to_string();
-    if llamatron_model::values::time_signature::TimeSignature::from_text(&text).is_ok() {
-        write_song(app, SongSetting::TIME_SIGNATURE, Some(Data::Text(text)));
-        return;
-    }
-    let words = [
-        (fill::TEXT, text.as_str().into()),
-        (fill::LOWEST, MIN_BEATS.into()),
-        (fill::HIGHEST, MAX_BEATS.into()),
-        (fill::UNITS, UNITS_LISTED.into()),
-    ];
-    app.refuse(&named(
-        llamatron_strings::errors::ERR_TYPED_NOT_A_TIME_SIGNATURE,
-        &words,
-    ));
-}
-
-/// The Entry Size chosen in its picker or stepped through it, one step first.
-fn change_entry_size(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        let size = unless_empty(chosen.clone());
-        write_song(app, SongSetting::ENTRY_SIZE, size.map(Data::Text));
-    }
-}
-
-/// ENTER on the Entry Size: a picker of the sizes, one step first.
-fn entry_size_asked(app: &App) -> Question {
-    let sizes = entry_sizes();
-    let mut options = vec![marks::MSG_ONE_STEP_SHOWN.to_string()];
-    options.extend(sizes.iter().cloned());
-    let mut choices = vec![String::new()];
-    choices.extend(sizes);
-    let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE).unwrap_or_default();
-    Question::choice_on(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
-}
-
-/// The Scale chosen, or stepped along the set's scales, none first.
-fn change_scale(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        let scale = unless_empty(chosen.clone());
-        write_song(app, SongSetting::SCALE, scale.map(Data::Text));
-    }
-}
-
-/// ENTER on the Scale: a picker of the set's scales, refused where the set has none.
-fn scale_asked(app: &App) -> Result<Question, &'static str> {
-    let names = item_names(app, Section::SCALES);
-    if names.is_empty() {
-        return Err(llamatron_strings::errors::ERR_ADD_A_SCALE_FIRST);
-    }
-    let current = app.document.song().get_scale_name().unwrap_or_default();
-    Ok(Question::choice_on(
-        messages::MSG_SONG_SCALE_TITLE,
-        names.clone(),
-        names,
-        &current,
-    ))
-}
-
-/// The song's groove, the default where it names none.
-fn current_groove(app: &App) -> String {
-    song_text(app.document.song(), SongSetting::GROOVE)
-        .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string())
-}
-
-/// The Groove chosen in its picker or stepped through it.
-fn change_groove(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        write_song(app, SongSetting::GROOVE, Some(Data::text(chosen)));
-    }
-}
-
-/// ENTER on the Groove: a picker of the grooves.
-fn groove_asked(app: &App) -> Question {
-    let names = sorted_names(&groove_names(app));
-    let current = current_groove(app);
-    Question::choice_on(
-        messages::MSG_SONG_GROOVE_TITLE,
-        names.clone(),
-        names,
-        &current,
-    )
-}
-
-/// The Preview Instrument chosen in its picker or stepped through it, none first.
-fn change_preview(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        let instrument = unless_empty(chosen.clone());
-        write_song(
-            app,
-            SongSetting::PREVIEW_INSTRUMENT,
-            instrument.map(Data::Text),
-        );
-    }
-}
-
-/// ENTER on the Preview Instrument: a picker of the set's instruments, none first.
-fn preview_asked(app: &App) -> Question {
-    let names = item_names(app, Section::INSTRUMENTS);
-    let mut options = vec![labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string()];
-    options.extend(names.iter().cloned());
-    let mut choices = vec![String::new()];
-    choices.extend(names);
-    let current =
-        song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT).unwrap_or_default();
-    Question::choice_on(
-        messages::MSG_PREVIEW_INSTRUMENT_TITLE,
-        options,
-        choices,
-        &current,
-    )
-}
-
-/// How soon an edit is heard, chosen.
-fn change_response(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        write_song(
-            app,
-            SongSetting::LIVE_RESPONSIVENESS,
-            Some(Data::Text(chosen.clone())),
-        );
-    }
-}
-
-/// The Visualizer chosen, the set's choice leaving it out.
-fn change_visualizer(app: &mut App, change: &Change) {
-    let Change::Chosen(chosen) = change else {
-        return;
-    };
-    let value =
-        (chosen != labels::MSG_SETS_VISUALIZER_CHOICE).then_some(Data::Text(chosen.clone()));
-    let visualizer = llamatron_model::objects::song::sensible_visualizer(value);
-    write_song(app, SongSetting::VISUALIZER, visualizer);
-}
-
-/// The genre, subgenre or variant chosen, (none) leaving it out.
-fn change_style(app: &mut App, style: Style, change: &Change) {
-    if let Change::Chosen(chosen) = change {
-        let chosen = (chosen != marks::MSG_NONE_SHOWN).then_some(Data::Text(chosen.clone()));
-        write_style(app, style, chosen);
-    }
-}
-
-/// Write the song's genre, subgenre or variant, the other two as they are, each kept only where it fits the ones
-/// before it.
-fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
-    let song = app.document.song();
-    let written = |name: &str| {
-        song.get_written(name)
-            .and_then(Data::as_str)
-            .map(|text| Data::Text(text.to_string()))
-    };
-    let (mut genre, mut subgenre, mut variant) = (
-        written(SongSetting::GENRE),
-        written(SongSetting::SUBGENRE),
-        written(SongSetting::VARIANT),
-    );
-    match style {
-        Style::Genre => genre = chosen,
-        Style::Subgenre => subgenre = chosen,
-        Style::Variant => variant = chosen,
-    }
-    let name = app.document.get_current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(&name) {
-            song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
-        }
-    });
 }
 
 #[cfg(test)]

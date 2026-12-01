@@ -113,6 +113,7 @@ impl SettingsPage for ClipPage {
             list: Some(PATTERNS),
             tabs,
             buttons: vec![self.listen_button(app)],
+            ..Layout::default()
         }
     }
 
