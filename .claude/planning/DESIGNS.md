@@ -44,7 +44,7 @@ declared once with what happens on each of its events. Built in this order.
   Arrange; the piano roll and the rows view two views behind one interface.
 - OTH-29.9 Scroll and cursor are worked out in a layout step before drawing and before each key; drawing changes
   nothing.
-- OTH-29.10 Every settings page but the Song page moves from its `apply` to its controls' handlers, one page at a time,
+- OTH-29.10 Every settings page but the Song and Scale pages moves from its `apply` to its controls' handlers, one page at a time,
   and `Form::apply` goes once none is left. The control decides how ENTER becomes a prompt or a picker, how `[` and `]`
   step and stop at the range, and what its legend says for each event, so that a handler is handed the value alone.
 
