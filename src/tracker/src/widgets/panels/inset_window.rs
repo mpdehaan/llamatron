@@ -70,12 +70,15 @@ pub struct InsetWindow<'a> {
 impl InsetWindow<'_> {
     /// The room the window's lines have inside it, or none where the screen is too small for it.
     pub fn view_size(&self) -> Option<Size> {
+        Self::view_of(self.size)
+    }
+
+    /// The room inside a window over a screen of a size, its border, padding and title taken away, or None where none
+    /// is left.
+    pub fn view_of(screen: Size) -> Option<Size> {
         let edge = INSET + BORDER + PADDING;
-        let width = self.size.width.saturating_sub(BOX_SIDES * edge);
-        let height = self
-            .size
-            .height
-            .saturating_sub(BOX_SIDES * edge + TITLE_LINES);
+        let width = screen.width.saturating_sub(BOX_SIDES * edge);
+        let height = screen.height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
         (width > 0 && height > 0).then_some(Size { width, height })
     }
 
