@@ -38,8 +38,9 @@ declared once with what happens on each of its events. Built in this order.
   settings and list frameworks share one set of identity methods.
 - OTH-29.6 The kind of place the cursor is on is read from the map a page draws, each widget reporting it with the
   cursor's area, rather than asked of the page.
-- OTH-29.7 Every other page and dialog that tests each key in turn pairs its keys with their actions in tables of
-  offers, as Arrange and the pattern editor do, the main screen's table among them.
+- OTH-29.7 The pattern editor's rows view pairs each kind of row's keys with their edits in a table of offers, as the
+  list pages, the one-row editors and the dialogs do; the Patterns and Generators pages take the list page's row offers
+  as they are rebuilt on it, and the settings page's moves go to the tab box.
 - OTH-29.10 The control decides how ENTER becomes a prompt or a picker, how `[` and `]` step and stop at the range,
   and what its legend says for each event, so that a handler is handed the value alone, never asking a picker or a
   prompt itself.
