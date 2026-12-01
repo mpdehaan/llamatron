@@ -4,14 +4,16 @@
 //! The Generators page: every generator of the set in one list sorted by name, each with its kind and how often it is used,
 //! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::names;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::Answer;
@@ -21,23 +23,14 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::pages::field_page::FieldPage;
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::plugin_editor::PluginEditor;
-use crate::pages::list_page::ListPage;
-use crate::pages::list_page::HEADING_LINES;
-use crate::pages::list_page::MOST_USES_SHOWN;
+use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};
 use crate::ui::app::App;
-use crate::ui::drawing::{Align, Style};
-use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{Drawn, Keyed, Page};
-use crate::ui::text::Text;
+use crate::ui::drawing::Align;
+use crate::ui::page::{Identity, Page};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
-use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::list::{ListColumn, ListTable};
-use crate::widgets::viewport::Window;
-use crate::widgets::Pressed;
+use crate::widgets::panels::list::ListColumn;
 
 /// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;
@@ -58,13 +51,6 @@ const COLUMNS: [ListColumn; 3] = [
         align: Align::Right,
     },
 ];
-
-/// What a row is: a generator, by its kind and name, or + (New).
-#[derive(Clone, Debug, PartialEq)]
-enum Listed {
-    Generator(String, String),
-    New,
-}
 
 /// A generator plugin's label, the word its pages call it by.
 pub fn label_of(kind: &str) -> &'static str {
@@ -158,13 +144,6 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
     kinds
 }
 
-pub struct GeneratorsPage {
-    /// The row the cursor is on, and the search.
-    list: ListCursor,
-    /// The generator, by kind and name, that the cursor goes to when the page is next drawn, such as one just renamed.
-    going_to: std::rc::Rc<std::cell::RefCell<Option<(String, String)>>>,
-}
-
 /// The editor of a generator of a kind: a chain's list of steps, or a plugin's settings page.
 pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match PLUGINS.iter().find(|plugin| plugin.name == kind) {
@@ -212,22 +191,36 @@ pub fn new_generator(
     app.show_dialog(Box::new(dialog));
 }
 
-impl GeneratorsPage {
-    /// The + row, or a generator by its kind, so that each kind's editor is reached.
-    fn cursor_place(&self, app: &App) -> String {
-        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.list.is_searching() {
-            return words::SEARCHING.to_string();
-        }
-        match self.listed(app) {
-            Listed::Generator(kind, _) => named(
-                names::MSG_GENERATOR_KIND_ROW,
-                &[(fill::KIND, (kind).into())],
-            ),
-            Listed::New => words::NEW_ROW_PLACE.to_string(),
+/// The Generators page's listing: every generator of the set in one list sorted by name, each with its kind and how
+/// often it is used, then + (New).
+#[derive(Default)]
+pub struct GeneratorsPage {
+    /// The generator the cursor goes to when the page is next laid out, such as one a dialog just made or renamed.
+    going_to: Rc<RefCell<Option<String>>>,
+}
+
+/// A generator of the set by its name, with its kind, its section and its kind's label; a set's generators and chains
+/// share one list of names, so a name finds one.
+fn generator_named<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
+    let setlist = app.document.get_setlist();
+    for (kind, section, label) in listed_kinds() {
+        if setlist
+            .items(section)
+            .iter()
+            .any(|(found, _)| found == name)
+        {
+            return Some(ListedGenerator {
+                kind,
+                name,
+                section,
+                label,
+            });
         }
     }
+    None
+}
 
+impl GeneratorsPage {
     /// Ask which type of generator to make, make one, put the cursor on it and open it.
     fn add(&self, app: &mut App) {
         // Which generator the cursor goes to is known only once the dialog has made it.
@@ -236,295 +229,83 @@ impl GeneratorsPage {
             app,
             listed_kinds(),
             Box::new(move |app: &mut App, kind: &str, name: &str| {
-                *going_to.borrow_mut() = Some((kind.to_string(), name.to_string()));
+                *going_to.borrow_mut() = Some(name.to_string());
                 app.show_page(editor_of(kind, name));
             }),
         );
     }
 
-    /// Copy a generator, the status line saying what the copy is called and the cursor going to it.
-    fn copy_generator(&self, app: &mut App, generator: &ListedGenerator<'_>) {
+    /// ENTER: the generator under the cursor opened on its own page.
+    fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let generator = generator_named(app, row?)?;
+        app.show_page(editor_of(generator.kind, generator.name));
+        None
+    }
+
+    /// `N`: a prompt for the generator's new name.
+    fn rename(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let generator = generator_named(app, row?)?;
+        rename_generator(app, &generator);
+        None
+    }
+
+    /// `C`: the generator copied, the status line saying what the copy is called and the cursor going to it.
+    fn copy(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let generator = generator_named(app, row?)?;
         match app.document.copy_named(generator.section, generator.name) {
             Ok(new) => {
                 app.say(&named(
                     messages::MSG_COPIED_TO,
                     &[(fill::NAME, new.as_str().into())],
                 ));
-                *self.going_to.borrow_mut() = Some((generator.kind.to_string(), new));
+                Some(new)
             }
-            Err(problem) => app.refuse(&problem),
-        }
-    }
-
-    pub fn new(app: &App) -> GeneratorsPage {
-        let mut page = GeneratorsPage {
-            list: ListCursor::default(),
-            going_to: std::rc::Rc::new(std::cell::RefCell::new(None)),
-        };
-        let first = page
-            .rows(app)
-            .iter()
-            .position(|(listed, _)| matches!(listed, Listed::Generator(..)))
-            .unwrap_or(0);
-        page.list.set_place(first);
-        page
-    }
-
-    /// Every generator of the set, sorted by name, then the + row.
-    fn rows(&self, app: &App) -> Vec<(Listed, Vec<String>)> {
-        let setlist = app.document.get_setlist();
-        let mut generators: Vec<(&str, &str, &str, String)> = Vec::new();
-        for (kind, section, label) in listed_kinds() {
-            for (name, _) in setlist.items(section) {
-                generators.push((kind, section, label, name.clone()));
+            Err(problem) => {
+                app.refuse(&problem);
+                None
             }
         }
-        generators.sort_by_key(|(.., name)| name_order(name));
-        let mut rows: Vec<(Listed, Vec<String>)> = generators
-            .into_iter()
-            .map(|(kind, section, label, name)| {
-                let uses = uses_of(setlist, section, &name).len();
-                let cells = vec![name.clone(), label.to_string(), uses.to_string()];
-                (Listed::Generator(kind.to_string(), name), cells)
-            })
-            .collect();
-        rows.push((
-            Listed::New,
-            vec![marks::MSG_NEW_ROW.to_string(), String::new(), String::new()],
-        ));
-        rows
     }
 
-    fn place(&self, _app: &App) -> usize {
-        self.list.place()
-    }
-
-    /// The cursor put on the generator a dialog's answer asked for, then kept on the list as rows go.
-    fn settle_place(&mut self, app: &App) {
-        let rows = self.rows(app);
-        if let Some((kind, name)) = self.going_to.borrow_mut().take() {
-            let wanted = Listed::Generator(kind, name);
-            if let Some(found) = rows.iter().position(|(listed, _)| *listed == wanted) {
-                self.list.set_place(found);
-            }
-        }
-        self.list.kept_within(rows.len());
-    }
-
-    fn listed(&self, app: &App) -> Listed {
-        let rows = self.rows(app);
-        rows[self.place(app)].0.clone()
-    }
-
-    /// The rows by their names, as the list's cursor and its search read them.
-    fn named_rows(&self, app: &App) -> Vec<String> {
-        self.rows(app)
-            .into_iter()
-            .map(|(_, cells)| cells.into_iter().next().unwrap_or_default())
-            .collect()
-    }
-
-    fn matches(&self, app: &App) -> Vec<usize> {
-        let names = self.named_rows(app);
-        self.list.matches(ListRows {
-            names: &names,
-            count: names.len(),
-        })
-    }
-
-    /// Say on the status line what the search has typed, while searching.
-    fn show_search(&self, app: &mut App) {
-        if self.list.is_searching() {
-            app.say(&named(
-                messages::MSG_SEARCH_STATUS,
-                &[(fill::TEXT, self.list.typed().into())],
-            ));
-        }
-    }
-
-    /// A key the list's cursor answers alike on every list, its search's among them; whether it was one.
-    fn press_list(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        let names = self.named_rows(app);
-        let rows = ListRows {
-            names: &names,
-            count: names.len(),
-        };
-        if matches!(self.list.press(item, key, rows), Pressed::Passed) {
-            return false;
-        }
-        self.settle_place(app);
-        self.show_search(app);
-        true
-    }
-
-    fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
-
-    /// End a search, the generator found staying under the cursor once every row shows again.
-    fn keep_search(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let found = self.listed(app);
-        self.press_list(app, item, key);
-        if let Listed::Generator(kind, name) = found {
-            *self.going_to.borrow_mut() = Some((kind, name));
-            self.settle_place(app);
-        }
-    }
-
-    /// Rename, copy or delete the generator under the cursor, as the key asks.
-    fn edit_listed(&mut self, app: &mut App, item: &KeyItem) {
-        let Listed::Generator(kind, name) = self.listed(app) else {
-            return;
-        };
-        let Some(&(_, section, label)) = listed_kinds().iter().find(|(found, _, _)| *found == kind)
-        else {
-            return;
-        };
-        let generator = ListedGenerator {
-            kind: &kind,
-            name: &name,
-            section,
-            label,
-        };
-        if item.is(&Keys::RENAME) {
-            rename_generator(app, &generator);
-        } else if item.is(&Keys::COPY) {
-            self.copy_generator(app, &generator);
-        } else {
-            ask_delete_generator(app, &generator);
-        }
-    }
-
-    /// Open the generator under the cursor on its own page.
-    fn open_listed(&self, app: &mut App) {
-        if let Listed::Generator(kind, name) = self.listed(app) {
-            app.show_page(editor_of(&kind, &name));
-        }
+    /// Bksp: a question whether to delete the generator, saying what it is taken out of.
+    fn delete(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let generator = generator_named(app, row?)?;
+        ask_delete_generator(app, &generator);
+        None
     }
 }
 
-impl Keyed for GeneratorsPage {
-    fn lay_out(&mut self, app: &App, _screen: Size) {
-        self.settle_place(app);
-    }
+/// The Generators page's own keys: ENTER opens a generator, and `N`, `C` and Bksp rename, copy and delete it.
+static OFFERS: &[RowOffer<GeneratorsPage>] = &[
+    RowOffer {
+        binding: &Keys::EDIT,
+        on: on_a_thing,
+        act: GeneratorsPage::open,
+    },
+    RowOffer {
+        binding: &Keys::RENAME,
+        on: on_a_thing,
+        act: GeneratorsPage::rename,
+    },
+    RowOffer {
+        binding: &Keys::COPY,
+        on: on_a_thing,
+        act: GeneratorsPage::copy,
+    },
+    RowOffer {
+        binding: &Keys::DELETE,
+        on: on_a_thing,
+        act: GeneratorsPage::delete,
+    },
+];
 
+impl Identity for GeneratorsPage {
     fn name(&self) -> &'static str {
         "GeneratorsPage"
     }
 
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
-    }
-
-    fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT)];
-        match self.listed(app) {
-            Listed::Generator(..) => keys.extend(
-                [
-                    &Keys::EDIT,
-                    &Keys::ADD,
-                    &Keys::RENAME,
-                    &Keys::COPY,
-                    &Keys::DELETE,
-                ]
-                .into_iter()
-                .map(|binding| self.bind(binding)),
-            ),
-            Listed::New => keys.extend([self.bind(&Keys::ADD_HERE), self.bind(&Keys::ADD)]),
-        }
-        keys
-    }
-
-    fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        if self.list.is_searching() {
-            return in_order(&Keys::CLASS, self.list.keys(&Keys::CLASS));
-        }
-        let mut table = in_order(&Keys::CLASS, self.keys(app));
-        table.push(self.bind(&Keys::SEARCH));
-        in_order(&Keys::CLASS, table)
-    }
-
-    fn takes_text(&self) -> bool {
-        self.list.is_searching()
-    }
-
-    /// A character typed into the search, which keeps the rows holding what was typed.
-    fn type_text(&mut self, app: &mut App, character: char) {
-        let names = self.named_rows(app);
-        let rows = ListRows {
-            names: &names,
-            count: names.len(),
-        };
-        self.list.type_character(character, rows);
-        self.show_search(app);
-    }
-
-    fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::BACK) {
-            app.go_back();
-        } else if item.is(&Keys::SEARCH_KEEP) {
-            self.keep_search(app, item, key);
-        } else if self.press_list(app, item, key) {
-        } else if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            self.add(app);
-        } else if item.is(&Keys::RENAME) || item.is(&Keys::COPY) || item.is(&Keys::DELETE) {
-            self.edit_listed(app, item);
-        } else if item.is(&Keys::EDIT) {
-            self.open_listed(app);
-        }
-    }
-}
-
-impl GeneratorsPage {
-    /// The lines between the header and the status line.
-    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let place = self.place(app);
-        let table = ListTable::across(&COLUMNS, Some(MAX_NAME_LENGTH as usize), width);
-        let mut lines = table.heading_lines();
-        let rows = self.rows(app);
-        let matches = self.matches(app);
-        if matches.is_empty() {
-            return lines;
-        }
-        let at = matches.iter().position(|each| *each == place).unwrap_or(0);
-        for index in Window::centered_on(
-            matches.len(),
-            at,
-            height.saturating_sub(HEADING_LINES).max(1),
-        ) {
-            let row = matches[index];
-            let (_, cells) = &rows[row];
-            let selected = row == place;
-            lines.push(table.row(cells, Style::PLAIN, selected));
-        }
-        lines
-    }
-}
-
-impl Page for GeneratorsPage {
-    /// After a rename made here, the cursor goes to the generator under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        if !renames.made_here {
-            return;
-        }
-        for (section, _, new) in &renames.named {
-            if let Some((kind, _, _)) = listed_kinds()
-                .into_iter()
-                .find(|(_, found, _)| found == section)
-            {
-                *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
-            }
-        }
-    }
-
-    /// The body's lines; the page reports nothing it drew, so the map is empty.
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        let mut map = Map::default();
-        map.mark_place(&self.cursor_place(app));
-        Drawn {
-            lines: self.body_lines(app, width, height),
-            map,
-        }
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -534,41 +315,116 @@ impl Page for GeneratorsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+
+    /// After a rename made here, the cursor goes to the generator under its new name.
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        if !renames.made_here {
+            return;
+        }
+        let kinds = listed_kinds();
+        for (section, _, new) in &renames.named {
+            if kinds.iter().any(|(_, found, _)| found == section) {
+                *self.going_to.borrow_mut() = Some(new.clone());
+            }
+        }
+    }
+}
+
+impl Listing for GeneratorsPage {
+    fn columns(&self) -> &[ListColumn] {
+        &COLUMNS
+    }
+
+    /// Every generator of the set, sorted by name.
+    fn rows(&self, app: &App) -> Vec<Row> {
+        let setlist = app.document.get_setlist();
+        let mut generators: Vec<(&str, &str, String)> = Vec::new();
+        for (_, section, label) in listed_kinds() {
+            for (name, _) in setlist.items(section) {
+                generators.push((section, label, name.clone()));
+            }
+        }
+        generators.sort_by_key(|(.., name)| name_order(name));
+        let mut rows = Vec::new();
+        for (section, label, name) in generators {
+            let uses = uses_of(setlist, section, &name).len();
+            let cells = vec![name.clone(), label.to_string(), uses.to_string()];
+            rows.push((name, cells));
+        }
+        rows
+    }
+
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        self.add(app);
+        None
+    }
+
+    /// A generator by its kind, so that each kind's editor is reached.
+    fn row_place(&self, app: &App, row: &str) -> String {
+        let kind = generator_named(app, row).map_or("", |generator| generator.kind);
+        named(names::MSG_GENERATOR_KIND_ROW, &[(fill::KIND, kind.into())])
+    }
+
+    fn going_to(&self) -> Option<String> {
+        self.going_to.borrow_mut().take()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use llamatron_model::objects::setlist::Setlist;
+    use llamatron_strings::marks;
 
     use super::*;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
 
     /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
     const MIXED_KINDS_SET: &str =
         include_str!("../../../../../src/tracker/tests/data/mixed_kinds_set.yml");
 
-    fn mixed_kinds_app() -> App {
+    /// The Generators page open on the set of mixed kinds.
+    fn mixed_kinds_page() -> Tracker {
         let setlist = Setlist::read_text(MIXED_KINDS_SET).expect("the scenario's set is valid");
-        App::new(crate::document::Document::new(setlist, None))
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        tracker
+            .app
+            .show_page(Box::new(ListPage::new(GeneratorsPage::default())));
+        tracker.settle();
+        tracker
     }
 
     /// Every generator is in one list by name, ignoring case, whatever its kind, each row naming its kind, then the + row.
     #[test]
     fn the_page_lists_every_generator_by_name_with_its_kind() {
-        let app = mixed_kinds_app();
-        let page = GeneratorsPage::new(&app);
-        let rows = page.rows(&app);
-        let shown: Vec<(&str, &str)> = rows
-            .iter()
-            .map(|(_, cells)| (cells[0].as_str(), cells[1].as_str()))
-            .collect();
+        let tracker = mixed_kinds_page();
+        let screen = Screen::of(&tracker);
         let arpeggiator = label_of(words::ARP);
-        let expected = vec![
+        let expected = [
             (words::ALPHA, labels::MSG_CHAIN_LABEL),
             ("Bounce", arpeggiator),
             (words::CLIMB, label_of(spec::DRIFT)),
             (words::ZIP, arpeggiator),
-            (marks::MSG_NEW_ROW, ""),
         ];
-        assert_eq!(shown, expected);
+        let mut line_above = None;
+        for (name, kind) in expected {
+            let row = screen.row_with(name).expect("each generator has a row");
+            assert!(
+                row.contains(kind),
+                "the row of {name} names its kind, {kind}"
+            );
+            let line = screen.place_of(name).map(|(line, _)| line);
+            assert!(
+                line > line_above,
+                "{name} comes after the generator before it"
+            );
+            line_above = line;
+        }
+        let new_row = screen.place_of(marks::MSG_NEW_ROW).map(|(line, _)| line);
+        assert!(new_row > line_above, "the + row comes last");
     }
 }

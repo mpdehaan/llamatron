@@ -221,8 +221,7 @@ fn open_patterns(app: &mut App) {
 }
 
 fn open_generators(app: &mut App) {
-    let page = GeneratorsPage::new(app);
-    app.show_page(Box::new(page));
+    app.show_page(Box::new(ListPage::new(GeneratorsPage::default())));
 }
 
 fn open_scales(app: &mut App) {
