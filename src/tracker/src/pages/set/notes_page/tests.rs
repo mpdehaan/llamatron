@@ -6,6 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
@@ -17,7 +18,7 @@ fn clearing_the_notes_asks_first() {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/grab_into_a_circle.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let mut tracker = Tracker::new(crate::document::Document::new(
+    let mut tracker = Tracker::new(Document::new(
         Setlist::read_text(&text).expect(words::VALID),
         None,
     ));

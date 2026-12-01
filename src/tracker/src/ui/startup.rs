@@ -10,9 +10,14 @@ use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
 use crate::document::Document;
+use crate::keybindings::MainPage;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
 use crate::pages::set::open_page::offer_corrected;
+use crate::playback::silent_instruments::warn_of_silent_instruments;
+use crate::preferences::Preferences;
+use crate::track_instrument::for_new_track;
 use crate::ui::app::Tracker;
+use crate::ui::keys::first_key;
 use crate::ui::launch::{Launch, Running};
 use crate::ui::terminal;
 
@@ -22,13 +27,11 @@ pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 /// Open the tracker on a set's file, or on a new set where none is named, do what the launch asks, and run it until it
 /// quits.
 pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
-    let preferences = crate::preferences::Preferences::config_path()
-        .map(|config| crate::preferences::Preferences::read(&config))
+    let preferences = Preferences::config_path()
+        .map(|config| Preferences::read(&config))
         .unwrap_or_default();
     let fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
-    let instrument = |drum: bool| {
-        crate::track_instrument::for_new_track(&preferences, fluidsynth_installed, drum)
-    };
+    let instrument = |drum: bool| for_new_track(&preferences, fluidsynth_installed, drum);
     let (melodic, drum) = (false, true);
     let opened = match path {
         Some(path) => Some(
@@ -64,7 +67,7 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
         Some(opened) => offer_corrected(&mut tracker.app, opened),
         // A tracker playing on its own is never stopped by the warning's dialog.
         None if path.is_some() && !launch.opens_arrange() => {
-            crate::playback::silent_instruments::warn_of_silent_instruments(&mut tracker.app);
+            warn_of_silent_instruments(&mut tracker.app);
         }
         None => {}
     }
@@ -119,9 +122,7 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
     }
     if tracker.top().name() != ARRANGE_PAGE {
         tracker.app.session.shows_arrange_details = launch.details;
-        tracker.press(crate::ui::keys::first_key(
-            &crate::keybindings::MainPage::ARRANGE,
-        ));
+        tracker.press(first_key(&MainPage::ARRANGE));
         if let Some(mode) = &launch.visualizer {
             if let Some(page) = tracker.top_page() {
                 page.launch_visualizer(&tracker.app, mode);

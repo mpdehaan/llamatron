@@ -8,7 +8,7 @@
 use llamatron_names::characters;
 use llamatron_strings::marks;
 
-use crate::ui::drawing::{BoxCharacters as Box, Canvas, FULL_BLOCK};
+use crate::ui::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::geometry::{Area, Size};
@@ -199,9 +199,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             room,
         } => {
             let text = match room {
-                Some(room) if cell_width(text) > *room => {
-                    crate::ui::drawing::fit(text, *room).trim_end().to_string()
-                }
+                Some(room) if cell_width(text) > *room => fit(text, *room).trim_end().to_string(),
                 _ => text.clone(),
             };
             canvas.write(*column as i64, &text, style);

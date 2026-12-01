@@ -21,6 +21,7 @@ use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::fields::field::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
+use crate::playback::realtime::transport::{device_of, is_built_in};
 use crate::ui::app::App;
 
 /// What a pattern's Listen key does now: listen, or stop the pattern playing.
@@ -180,10 +181,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     let has_device = instrument
         .as_deref()
         .and_then(|name| crate::playback::realtime::transport::instrument(&app.document, name))
-        .is_some_and(|held| {
-            crate::playback::realtime::transport::device_of(held).is_some()
-                || crate::playback::realtime::transport::is_built_in(held)
-        });
+        .is_some_and(|held| device_of(held).is_some() || is_built_in(held));
     if listens_through_drum_kit(app, track) {
         match app.preview.play_clip_of_song(&app.document, index, track) {
             Ok(()) => app.say(&named(

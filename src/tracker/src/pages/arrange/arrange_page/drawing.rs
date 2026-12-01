@@ -25,6 +25,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{fit, fit_aligned, Align, Style};
 use crate::ui::page::clock;
 use crate::ui::text::{cell_width, Text};
+use crate::ui::themes::text_style;
 use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, LengthBar, Piece};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -178,10 +179,9 @@ impl ArrangePage {
             None
         };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
-            let style = detail.color().map_or_else(
-                || detail.kind.style().to_string(),
-                crate::ui::themes::text_style,
-            );
+            let style = detail
+                .color()
+                .map_or_else(|| detail.kind.style().to_string(), text_style);
             line.push(Piece::Detail {
                 column,
                 text: detail.text.clone(),

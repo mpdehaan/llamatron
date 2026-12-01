@@ -10,7 +10,7 @@ use super::{WhenChosen, TITLE_GAP};
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
@@ -144,7 +144,7 @@ impl Keyed for GridChoiceDialog {
 
 impl Dialog for GridChoiceDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let dialog = DialogFrame {
             heading: Heading::Made(&|inner| self.heading(inner)),
             lines: &|inner| self.lines(inner),

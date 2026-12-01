@@ -15,6 +15,7 @@ use llamatron_strings::{labels, marks, named};
 use super::edits::{RowAsking, RowEdit};
 use super::keys::RowPlace;
 use super::{data_text, Rows};
+use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 use crate::settings::named_in;
 
 /// The choices a statement's part steps through and its picker lists, in order: the draw it tests (none first), its
@@ -89,17 +90,12 @@ impl StatementChange {
         let stored = match (part, self.statement.clone(), chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,
             (file_format::StatementPart::REGISTER, None, Some(register)) => {
-                Some(crate::pages::pattern::statements::new_statement(
-                    register.as_str().unwrap_or_default(),
-                ))
+                Some(new_statement(register.as_str().unwrap_or_default()))
             }
             (_, None, _) => return RowEdit::default(),
-            (file_format::StatementPart::OPERATOR, Some(statement), Some(operator)) => {
-                Some(crate::pages::pattern::statements::with_operator(
-                    &statement,
-                    operator.as_str().unwrap_or_default(),
-                ))
-            }
+            (file_format::StatementPart::OPERATOR, Some(statement), Some(operator)) => Some(
+                with_operator(&statement, operator.as_str().unwrap_or_default()),
+            ),
             (_, Some(statement), None) => Some(statement),
             (part, Some(statement), Some(value)) => {
                 let operator = statement
@@ -117,9 +113,7 @@ impl StatementChange {
                         ..RowEdit::default()
                     };
                 }
-                Some(crate::pages::pattern::statements::with_part(
-                    &statement, part, value,
-                ))
+                Some(with_part(&statement, part, value))
             }
         };
         RowEdit {

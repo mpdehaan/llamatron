@@ -14,7 +14,7 @@ use llamatron_strings::{labels, marks, messages};
 
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
@@ -166,7 +166,7 @@ impl Keyed for NewPatternDialog {
 
 impl Dialog for NewPatternDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             messages::MSG_NEW_PATTERN_TITLE,
             Asks::ToConfirm,

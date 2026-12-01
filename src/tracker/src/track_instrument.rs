@@ -12,7 +12,9 @@ use llamatron_names::file_format::{
     DrumMachine, InstrumentKind, InstrumentRole, PartSetting, SoundSetting, TrackSetting,
 };
 
-use crate::preferences::TrackInstrumentDefault;
+use crate::playback::realtime::backend::device_port_names;
+use crate::preferences::{Preferences, TrackInstrumentDefault};
+use crate::tables::sounds::first_engine;
 
 /// General MIDI's first sound, the Acoustic Grand Piano, and the first MIDI channel.
 const GRAND_PIANO: i128 = 1;
@@ -20,16 +22,10 @@ const FIRST_CHANNEL: i128 = 1;
 
 /// The instrument a new track of a kind gets of its own, by the config file's Track Inst. Default: the first MIDI device
 /// found is looked for only where it plays through one.
-pub fn for_new_track(
-    preferences: &crate::preferences::Preferences,
-    fluidsynth_installed: bool,
-    drum: bool,
-) -> Data {
+pub fn for_new_track(preferences: &Preferences, fluidsynth_installed: bool, drum: bool) -> Data {
     let default = preferences.track_instrument_default(fluidsynth_installed);
     let first_device = if default == TrackInstrumentDefault::ExternalMidi {
-        crate::playback::realtime::backend::device_port_names()
-            .into_iter()
-            .next()
+        device_port_names().into_iter().next()
     } else {
         None
     };
@@ -69,9 +65,7 @@ pub fn new_track_instrument(
                 vec![
                     (
                         Data::text(SoundSetting::ENGINE),
-                        Data::text(crate::tables::sounds::first_engine(
-                            InstrumentRole::PERCUSSION,
-                        )),
+                        Data::text(first_engine(InstrumentRole::PERCUSSION)),
                     ),
                     (
                         Data::text(PartSetting::MACHINE),
@@ -81,7 +75,7 @@ pub fn new_track_instrument(
             } else {
                 vec![(
                     Data::text(SoundSetting::ENGINE),
-                    Data::text(crate::tables::sounds::first_engine(InstrumentRole::NORMAL)),
+                    Data::text(first_engine(InstrumentRole::NORMAL)),
                 )]
             };
             settings.push((
@@ -145,9 +139,7 @@ mod tests {
         let sound = setting(&kick, InstrumentSetting::SOUND).expect("a sound");
         assert_eq!(
             sound.get(SoundSetting::ENGINE),
-            Some(&Data::text(crate::tables::sounds::first_engine(
-                InstrumentRole::PERCUSSION
-            )))
+            Some(&Data::text(first_engine(InstrumentRole::PERCUSSION)))
         );
         assert_eq!(
             sound.get(PartSetting::MACHINE),

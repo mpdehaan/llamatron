@@ -8,6 +8,7 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_names::file_format;
 
+use crate::settings::sorted_names;
 use crate::ui::app::App;
 
 pub(super) fn plain_text(value: &Plain) -> String {
@@ -44,7 +45,7 @@ pub(super) fn drift_choices(app: &App, setting: &str) -> Vec<String> {
             .iter()
             .map(|(name, _)| name.clone())
             .collect();
-        return crate::settings::sorted_names(&names);
+        return sorted_names(&names);
     }
     llamatron_model::values::tables::note::ROOT_NAMES
         .iter()

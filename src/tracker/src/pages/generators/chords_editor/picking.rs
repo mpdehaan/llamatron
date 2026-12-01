@@ -11,6 +11,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
 use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP_WRITTEN, TENSION_ROW};
+use crate::music::chord_text::shape_of;
 use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
 use crate::ui::app::App;
 use crate::widgets::panels::grid_picker::GridChoices;
@@ -160,7 +161,7 @@ impl ChordsEditor {
     /// Fill the chords with a progression as written, matched to the song's scale, every other row left blank, and
     /// put the cursor on the first chord.
     fn fill_with(&self, app: &mut App, written: &str) {
-        let shape = crate::music::chord_text::shape_of(Self::scale(app).as_ref());
+        let shape = shape_of(Self::scale(app).as_ref());
         let (chords, accidentals) = matched_to(&shape, written);
         let count = chords.len();
         let rows = Rows {

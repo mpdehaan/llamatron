@@ -9,7 +9,9 @@ use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::tables::sounds::{Preset, ENGINE_PRESETS, SOUND_DEFAULTS};
+use crate::tables::sounds::{
+    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, VOICE_PARTS,
+};
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
@@ -157,7 +159,7 @@ impl Sound {
                 return value.clone();
             }
         }
-        crate::tables::sounds::type_default(&kind, name).map_or(Data::Null, Preset::to_data)
+        type_default(&kind, name).map_or(Data::Null, Preset::to_data)
     }
 
     /// One setting of an item of one of the sound's lists, the LFOs, the effects or the matrix, by its number from 1.
@@ -260,8 +262,8 @@ impl Sound {
         if let Some(own) = self.own(key) {
             return own.is_true();
         }
-        crate::tables::sounds::VOICE_PARTS.iter().any(|part| {
-            crate::tables::sounds::described(&self.part_type(part))
+        VOICE_PARTS.iter().any(|part| {
+            described(&self.part_type(part))
                 .is_some_and(|described| described.unhooks.contains(&key))
         })
     }

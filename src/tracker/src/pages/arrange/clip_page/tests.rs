@@ -9,8 +9,11 @@ use llamatron_names::{spec, words};
 use llamatron_strings::marks;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
-use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
+use crate::keybindings::{
+    ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page, PromptDialog as PromptKeys,
+};
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_tab, Screen,
 };
@@ -34,7 +37,7 @@ fn clip_name(tracker: &Tracker) -> Option<String> {
 #[test]
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let setlist = Setlist::read_text(ONE_CLIP_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
         0,
         words::LEAD.to_string(),
@@ -100,7 +103,7 @@ fn grab_into_a_circle() -> Tracker {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/grab_into_a_circle.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    Tracker::new(crate::document::Document::new(
+    Tracker::new(Document::new(
         Setlist::read_text(&text).expect("the scenario's set is valid"),
         None,
     ))
@@ -121,7 +124,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
         &mut tracker,
         &[llamatron_names::scenario::BASS]
     ));
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
     let screen = Screen::of(&tracker);
     let circle = [
         llamatron_names::scenario::LEAD,
@@ -148,7 +151,7 @@ fn clip_of_two_patterns() -> Tracker {
         .join("tests/data/clip_of_two_patterns.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
         0,
         words::LEAD.to_string(),
@@ -203,7 +206,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
         cursor.contains(spec::TUNE),
         "the cursor goes with the pattern"
     );
-    tracker.press(first_key(&crate::keybindings::Page::UNDO));
+    tracker.press(first_key(&Page::UNDO));
     assert_eq!(clip_patterns(&tracker), [spec::TUNE, words::HOOK]);
 }
 
@@ -213,7 +216,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
 fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     let mut tracker = clip_of_two_patterns();
     tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
     let screen = Screen::of(&tracker);
     assert!(
         screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(words::BEAT),
@@ -223,14 +226,14 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     for letter in file_format::SectionKind::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
     assert_eq!(
         clip_patterns(&tracker),
         [spec::TUNE, words::HOOK, file_format::SectionKind::BRIDGE]
     );
     tracker.press(first_key(&Keys::ADD_PATTERN));
     tracker.press(llamatron_names::keys::DOWN);
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
     tracker.press(first_key(&PromptKeys::DONE));
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(words::LEAD), "{added}");
@@ -249,7 +252,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     let mut tracker = clip_of_two_patterns();
     let before = clip_patterns(&tracker);
     tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CANCEL));
+    tracker.press(first_key(&ChoiceDialog::CANCEL));
     assert!(move_cursor_to(
         &mut tracker,
         &[labels::MSG_PATTERN_ORDER_LABEL]
@@ -309,7 +312,7 @@ const REPEATING_CLIP_SET: &str =
 #[test]
 fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     let setlist = Setlist::read_text(REPEATING_CLIP_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     let page = ClipPage::new(0, words::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
@@ -325,7 +328,7 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
         Some(morph_to)
     );
     assert!(move_cursor_to(&mut tracker, &[other]));
-    tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
     // A field that opens a picker shows its mark after the choice.
     let shows = |tracker: &Tracker, label: &str, choice: &str| {
         let value = Screen::of(tracker).value_at_cursor(label);
@@ -380,7 +383,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         offsets.as_list()?.first().cloned()
     };
     assert_eq!(first(&tracker), Some(Data::whole(0)));
-    tracker.press(first_key(&crate::keybindings::OffsetsEditor::MORE));
+    tracker.press(first_key(&OffsetsEditor::MORE));
     assert_eq!(first(&tracker), Some(Data::whole(1)));
 }
 

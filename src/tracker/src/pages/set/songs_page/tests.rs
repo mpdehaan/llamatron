@@ -6,6 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::pages::list_page::ListPage;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 use crate::ui::app::Tracker;
@@ -20,7 +21,7 @@ const TWO_SONGS_SET: &str =
 #[test]
 fn space_is_offered_on_every_song_but_the_current_one() {
     let setlist = Setlist::read_text(TWO_SONGS_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(ListPage::new(SongsPage)));
     tracker.settle();
     let (first, second) = ("first", "second");

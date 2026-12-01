@@ -11,6 +11,7 @@ use llamatron_strings::{labels, messages};
 use crate::fields::owner::CurrentSong;
 use crate::fields::{field, Button, Field, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, SongPage as Keys};
+use crate::music::lengths::Lengths;
 use crate::playback::exporting::export;
 use crate::settings::named_in;
 use crate::ui::app::App;
@@ -48,10 +49,7 @@ impl Identity for SongPage {
 
     fn duration(&self, app: &App) -> Duration {
         let document = &app.document;
-        Duration::Seconds(
-            crate::music::lengths::Lengths::of(document.get_setlist(), document.song())
-                .song_seconds(),
-        )
+        Duration::Seconds(Lengths::of(document.get_setlist(), document.song()).song_seconds())
     }
 }
 

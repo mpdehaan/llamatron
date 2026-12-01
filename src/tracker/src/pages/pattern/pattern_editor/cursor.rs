@@ -11,6 +11,7 @@ use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
 use crate::music::patterns::{self};
 use crate::pages::pattern::rows_view::{RowName, Rows};
 use crate::ui::app::App;
+use crate::ui::page::header_lines;
 use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
@@ -159,7 +160,7 @@ impl PatternEditor {
         let screen_height = app.screen.height;
         rows.fit_gauge(
             screen_height,
-            crate::ui::page::header_lines(self, screen_height),
+            header_lines(self, screen_height),
             LEGEND_LINES,
         );
         self.rows.gauge_rows = rows.gauge_rows;

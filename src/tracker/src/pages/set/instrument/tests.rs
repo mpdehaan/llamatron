@@ -11,11 +11,14 @@ use llamatron_names::file_format::{
 
 use super::matrix::{MatrixOffers, SourceCell};
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::fields::handlers::Handled;
 use crate::pages::set::instruments_page::plays_through;
 use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
+use crate::ui::app::Tracker;
+use crate::ui::drawing::BoxCharacters;
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
 /// field's own handlers.
@@ -333,7 +336,7 @@ fn engine_app(instrument: Data, played: Played) -> App {
     ]);
     let setlist = llamatron_model::objects::setlist::Setlist::read_data(set)
         .expect("the scenario's set is valid");
-    App::new(crate::document::Document::new(setlist, None))
+    App::new(Document::new(setlist, None))
 }
 
 /// An instrument called fish with the settings given.
@@ -689,7 +692,7 @@ fn percussion_changes_only_while_unused_after_asking() {
     );
     assert_eq!(played.status.text(), refused);
     let unused = engine_app(synth, Played::ByNoTrack);
-    let mut tracker = crate::ui::app::Tracker::new(unused.document);
+    let mut tracker = Tracker::new(unused.document);
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
@@ -1027,7 +1030,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         built_in_fish(sound_of(spec::BASIC, &[(spec::MATRIX, lanes)])),
         Played::ByNoTrack,
     );
-    let mut tracker = crate::ui::app::Tracker::new(app.document);
+    let mut tracker = Tracker::new(app.document);
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
@@ -1089,10 +1092,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         .iter()
         .find(|line| line.contains(&said))
         .expect("the lane's route said");
-    assert!(
-        edge.starts_with(crate::ui::drawing::BoxCharacters::BOTTOM_LEFT),
-        "{edge}"
-    );
+    assert!(edge.starts_with(BoxCharacters::BOTTOM_LEFT), "{edge}");
 }
 
 /// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.

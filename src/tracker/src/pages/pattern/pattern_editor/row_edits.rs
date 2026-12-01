@@ -11,7 +11,8 @@ use llamatron_strings::{errors, labels, named};
 
 use super::PatternEditor;
 use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
-use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName};
+use crate::keybindings::SectionRow;
+use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementAsking};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -70,8 +71,8 @@ impl PatternEditor {
 
     /// Do what a key of the row under the cursor does: open or close a section, or edit the cursor's step.
     pub(super) fn press_cursor_row(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let opens = item.is(&crate::keybindings::SectionRow::OPEN);
-        let closes = item.is(&crate::keybindings::SectionRow::CLOSE);
+        let opens = item.is(&SectionRow::OPEN);
+        let closes = item.is(&SectionRow::CLOSE);
         if !opens && !closes {
             self.press_row(app, item, key);
             return;
@@ -231,12 +232,7 @@ impl PatternEditor {
 
     /// Ask for a statement's part: a picker of its choices on the one held now, or a prompt for its number within the
     /// statements' bounds; the answer is given to the step's statement as stepping the part would give it.
-    fn ask_statement(
-        &self,
-        app: &mut App,
-        step: usize,
-        asking: &crate::pages::pattern::rows_view::StatementAsking,
-    ) {
+    fn ask_statement(&self, app: &mut App, step: usize, asking: &StatementAsking) {
         let name = self.name.clone();
         let change = asking.change.clone();
         let Some(choices) = asking.choices.clone() else {

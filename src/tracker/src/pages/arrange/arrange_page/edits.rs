@@ -14,8 +14,11 @@ use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn, Pick};
+use crate::document::Document;
+use crate::music::patterns::{pattern_scale, scale_half_steps};
 use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
+use crate::track_instrument::for_new_track;
 use crate::ui::app::App;
 use crate::ui::page::Identity;
 use crate::widgets::panels::dialog::Asks;
@@ -54,10 +57,7 @@ impl ArrangePage {
     }
 
     /// Make an edit of the set, refusing with why where it could not be made, and say whether it was made.
-    fn edited(
-        app: &mut App,
-        edit: impl FnOnce(&mut crate::document::Document) -> Result<(), String>,
-    ) -> bool {
+    fn edited(app: &mut App, edit: impl FnOnce(&mut Document) -> Result<(), String>) -> bool {
         match edit(&mut app.document) {
             Ok(()) => true,
             Err(problem) => {
@@ -122,11 +122,7 @@ impl ArrangePage {
             (None, None) => return,
         };
         let name = Self::new_track_name(app, drum);
-        let instrument = crate::track_instrument::for_new_track(
-            &app.preferences,
-            app.fluidsynth_installed,
-            drum,
-        );
+        let instrument = for_new_track(&app.preferences, app.fluidsynth_installed, drum);
         let track = llamatron_model::objects::edits::NewTrack {
             name: &name,
             place,
@@ -522,8 +518,8 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     if !drum {
         // The pattern is written for a scale as large as the one its clip plays under.
         let setlist = app.document.get_setlist();
-        let length = crate::music::patterns::pattern_scale(setlist, app.document.song(), &name)
-            .map(|scale| crate::music::patterns::scale_half_steps(setlist, &scale).len() as i64)
+        let length = pattern_scale(setlist, app.document.song(), &name)
+            .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
             .filter(|size| (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(size));
         if let Some(length) = length {
             let pattern = name.clone();

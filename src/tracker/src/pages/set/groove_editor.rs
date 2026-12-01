@@ -15,13 +15,14 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
+use crate::history::Renames;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
+use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
@@ -123,13 +124,13 @@ impl Named for GrooveEditor {
 }
 
 impl Identity for GrooveEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = Section::GROOVES;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, Section::GROOVES, &self.name)
+        named_exists(app, Section::GROOVES, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

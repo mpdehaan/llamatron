@@ -11,6 +11,8 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{messages, named};
 
+use crate::settings::named_in;
+
 /// How many steps back the history keeps.
 pub const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
@@ -138,7 +140,7 @@ fn changed_word(section: &str) -> String {
         Some(words::PHRASING) => phrasing::MSG_CHANGED_WORD,
         Some(words::SHAPES) => shapes::MSG_CHANGED_WORD,
         Some(words::TIMING) => timing::MSG_CHANGED_WORD,
-        _ => return crate::settings::named_in(messages::MSG_CHANGED_WORDS, section),
+        _ => return named_in(messages::MSG_CHANGED_WORDS, section),
     };
     word.to_string()
 }
@@ -172,7 +174,7 @@ fn differing_name(section: &str, leaving: &Data, arriving: &Data) -> Option<Stri
 
 fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
     let (Some(leaving), Some(arriving)) = (leaving, arriving) else {
-        return crate::settings::named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS);
+        return named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS);
     };
     for section in SONG_SECTIONS {
         if let Some(name) = differing_name(section, leaving, arriving) {
@@ -205,10 +207,10 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
     }
     for setting in SETTINGS_OF_A_SONG {
         if leaving.get(setting) != arriving.get(setting) {
-            return crate::settings::named_in(messages::MSG_CHANGED_WORDS, setting);
+            return named_in(messages::MSG_CHANGED_WORDS, setting);
         }
     }
-    crate::settings::named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS)
+    named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS)
 }
 
 /// The words for what a step of the history changes, from the set it leaves to the set it arrives at.
@@ -242,7 +244,7 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     }
     for setting in SETTINGS_OF_THE_SET {
         if leaving.data.get(setting) != arriving.data.get(setting) {
-            return crate::settings::named_in(messages::MSG_CHANGED_WORDS, setting);
+            return named_in(messages::MSG_CHANGED_WORDS, setting);
         }
     }
     messages::MSG_CHANGED_THE_SET.to_string()

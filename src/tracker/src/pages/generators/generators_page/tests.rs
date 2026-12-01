@@ -7,6 +7,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::marks;
 
 use super::*;
+use crate::document::Document;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
@@ -19,7 +20,7 @@ const MIXED_KINDS_SET: &str =
 /// The Generators page open on the set of mixed kinds.
 fn mixed_kinds_page() -> Tracker {
     let setlist = Setlist::read_text(MIXED_KINDS_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(Box::new(ListPage::new(GeneratorsPage::default())));

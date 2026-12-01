@@ -15,6 +15,7 @@ use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::song_page::SongPage;
 use crate::settings::number_text;
+use crate::track_instrument::for_new_track;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::page::{Identity, Named};
@@ -186,7 +187,7 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
 
 /// The instrument a new track gets, a drum track's or another's.
 fn new_track_instrument(app: &App, drum: bool) -> Data {
-    crate::track_instrument::for_new_track(&app.preferences, app.fluidsynth_installed, drum)
+    for_new_track(&app.preferences, app.fluidsynth_installed, drum)
 }
 
 /// The Songs page's own keys: Space makes a song current, where it is not already (`UX.md`'s `G2`), and ENTER opens its
