@@ -102,3 +102,7 @@ pub const MAX_TIMING_AMOUNT: i64 = 50;
 pub const MIN_SHORTEN: i64 = 10;
 /// The most of a note's length a timing generator leaves, as a percent.
 pub const MAX_SHORTEN: i64 = 95;
+/// The most notes a ratchet plays in a step.
+pub const MAX_RATCHET: i64 = 16;
+/// The most semitones each note of a ratchet steps from the one before, either way.
+pub const MAX_RATCHET_OFFSET: i64 = 24;
