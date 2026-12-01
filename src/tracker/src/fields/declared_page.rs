@@ -51,7 +51,7 @@ pub trait SettingsPage: Identity + Sized + 'static {
 impl<P: SettingsPage> Form for P {
     fn form(&self, app: &App) -> Vec<Node> {
         let owner = self.owner();
-        if !owner.exists(app.document.song()) {
+        if !owner.exists(&app.document) {
             return Vec::new();
         }
         let at = At { app, owner: &owner };

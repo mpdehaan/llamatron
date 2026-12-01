@@ -31,7 +31,7 @@ pub struct NameList<O> {
 
 /// The names an owner lists in a setting, in the list's order.
 pub fn listed_names<O: Owner>(app: &App, owner: &O, setting: &str) -> Vec<String> {
-    let written = owner.written(app.document.song(), setting);
+    let written = owner.written(&app.document, setting);
     let names = written.and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
 }
