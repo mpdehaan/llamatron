@@ -29,7 +29,7 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -154,6 +154,16 @@ impl TrackEditor {
     }
 }
 
+impl Named for TrackEditor {
+    fn name(&self) -> &'static str {
+        "TrackEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for TrackEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::TRACKS;
@@ -162,14 +172,6 @@ impl Identity for TrackEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, Section::TRACKS, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "TrackEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

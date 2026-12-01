@@ -12,7 +12,7 @@ use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -174,7 +174,7 @@ impl GroupedChoiceDialog {
     }
 }
 
-impl Keyed for GroupedChoiceDialog {
+impl Named for GroupedChoiceDialog {
     fn name(&self) -> &'static str {
         "GroupedChoiceDialog"
     }
@@ -182,7 +182,9 @@ impl Keyed for GroupedChoiceDialog {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for GroupedChoiceDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.searching() {
             return self

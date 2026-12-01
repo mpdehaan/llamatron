@@ -19,6 +19,7 @@ use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::settings::named_in;
 use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
 use crate::ui::app::App;
+use crate::ui::page::{Identity, Named};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
@@ -156,7 +157,17 @@ impl GuitarBarEditor {
     }
 }
 
-impl OneRow for GuitarBarEditor {
+impl Named for GuitarBarEditor {
+    fn name(&self) -> &'static str {
+        "GuitarBarEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Identity for GuitarBarEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         self.home.follow_renames(renames);
     }
@@ -165,26 +176,20 @@ impl OneRow for GuitarBarEditor {
         self.home.still_exists(app)
     }
 
-    fn name(&self) -> &'static str {
-        "GuitarBarEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
-    }
-
     fn crumbs(&self, _app: &App) -> Vec<String> {
         self.home.crumbs(labels::Crumb::STROKES)
     }
 
-    fn caption(&self, app: &App) -> String {
-        self.home.caption(app, caption_word(words::GUITARIFY))
+    fn caption(&self, app: &App) -> Option<String> {
+        Some(self.home.caption(app, caption_word(words::GUITARIFY)))
     }
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl OneRow for GuitarBarEditor {
     fn cell_width(&self) -> usize {
         CELL_WIDTH
     }

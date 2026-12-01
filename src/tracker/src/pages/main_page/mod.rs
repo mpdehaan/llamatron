@@ -29,7 +29,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Drawn, Duration, Keyed, Page};
+use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_direction, Direction};
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::Text;
@@ -422,7 +422,7 @@ impl MainPage {
     }
 }
 
-impl Keyed for MainPage {
+impl Named for MainPage {
     fn name(&self) -> &'static str {
         "MainPage"
     }
@@ -430,7 +430,9 @@ impl Keyed for MainPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for MainPage {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         KEYS.keys(self, app)
     }
@@ -472,6 +474,30 @@ const FOOTER: [&Binding; 4] = [
     &Keys::FOOTER_ABOUT,
 ];
 
+impl Identity for MainPage {
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        vec![labels::Crumb::MAIN_SCREEN.to_string()]
+    }
+
+    fn theme(&self) -> Option<Color> {
+        Some(themes::MAIN_SCREEN)
+    }
+
+    fn caption(&self, _app: &App) -> Option<String> {
+        Some(String::new())
+    }
+
+    fn duration(&self, app: &App) -> Duration {
+        if let Some(playing) = app.transport.playing_clock() {
+            return Duration::Clock(playing);
+        }
+        let document = &app.document;
+        Duration::Seconds(
+            SongRealizer::new(document.get_setlist(), document.song(), None).song_seconds(),
+        )
+    }
+}
+
 impl Page for MainPage {
     /// The footer: the cursor's keys, since the buttons show their own, then help and about.
     fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
@@ -486,26 +512,12 @@ impl Page for MainPage {
         Drawn::unmapped(self.body_lines(app, width, height))
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![labels::Crumb::MAIN_SCREEN.to_string()]
+    fn identity(&self) -> &dyn Identity {
+        self
     }
 
-    fn theme(&self) -> Option<Color> {
-        Some(themes::MAIN_SCREEN)
-    }
-
-    fn caption(&self, _app: &App) -> String {
-        String::new()
-    }
-
-    fn duration(&self, app: &App) -> Duration {
-        if let Some(playing) = app.transport.playing_clock() {
-            return Duration::Clock(playing);
-        }
-        let document = &app.document;
-        Duration::Seconds(
-            SongRealizer::new(document.get_setlist(), document.song(), None).song_seconds(),
-        )
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
     }
 }
 

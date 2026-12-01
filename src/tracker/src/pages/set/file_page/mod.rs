@@ -30,7 +30,7 @@ use crate::settings::{
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::everywhere::shown_path;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
@@ -428,7 +428,7 @@ fn save_config(app: &mut App) {
     }
 }
 
-impl Identity for FilePage {
+impl Named for FilePage {
     fn name(&self) -> &'static str {
         "FilePage"
     }
@@ -436,7 +436,9 @@ impl Identity for FilePage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for FilePage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::FILE.to_string()]
     }

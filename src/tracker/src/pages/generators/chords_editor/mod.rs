@@ -23,6 +23,7 @@ use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
+use crate::ui::page::{Identity, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -212,7 +213,17 @@ impl ChordsEditor {
     }
 }
 
-impl OneRow for ChordsEditor {
+impl Named for ChordsEditor {
+    fn name(&self) -> &'static str {
+        "ChordsEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Identity for ChordsEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = self.section;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -220,14 +231,6 @@ impl OneRow for ChordsEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, self.section, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "ChordsEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -241,21 +244,23 @@ impl OneRow for ChordsEditor {
         ]
     }
 
-    fn caption(&self, _app: &App) -> String {
+    fn caption(&self, _app: &App) -> Option<String> {
         let what = caption_word(words::CHORDS).to_uppercase();
-        named(
+        Some(named(
             labels::MSG_EDITING_CAPTION,
             &[
                 (fill::WHAT, what.as_str().into()),
                 (fill::NAME, self.name.as_str().into()),
             ],
-        )
+        ))
     }
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl OneRow for ChordsEditor {
     fn cell_width(&self) -> usize {
         CELL_WIDTH
     }

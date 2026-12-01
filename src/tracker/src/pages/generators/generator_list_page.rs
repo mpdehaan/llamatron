@@ -19,7 +19,7 @@ use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_a_thing, Listing, Row, RowOffer, SharedKey};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -116,7 +116,7 @@ fn generators_to_add(setlist: &Setlist) -> Vec<String> {
     found.into_iter().map(|(_, name)| name).collect()
 }
 
-impl Identity for GeneratorListPage {
+impl Named for GeneratorListPage {
     fn name(&self) -> &'static str {
         "GeneratorListPage"
     }
@@ -124,7 +124,9 @@ impl Identity for GeneratorListPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for GeneratorListPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         let mut crumbs = self.opener_crumbs.clone();
         crumbs.push(labels::Crumb::GENERATORS.to_string());

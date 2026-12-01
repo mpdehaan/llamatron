@@ -18,7 +18,7 @@ use crate::fields::handlers::Change;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node, OwnOffer};
 use crate::ui::app::App;
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
@@ -341,7 +341,7 @@ impl DrawsPage {
     }
 }
 
-impl Identity for DrawsPage {
+impl Named for DrawsPage {
     fn name(&self) -> &'static str {
         "DrawsPage"
     }
@@ -349,7 +349,9 @@ impl Identity for DrawsPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for DrawsPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::DRAWS.to_string()]
     }

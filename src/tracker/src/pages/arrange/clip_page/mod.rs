@@ -34,7 +34,7 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{clock, follow_name, Duration, Identity};
+use crate::ui::page::{clock, follow_name, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::tab_box;
@@ -323,6 +323,16 @@ fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
     vec![labels::Crumb::ARRANGE.to_string(), crumb]
 }
 
+impl Named for ClipPage {
+    fn name(&self) -> &'static str {
+        "ClipPage"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &Renames) {
         follow_name(&mut self.track, Section::TRACKS, renames);
@@ -331,14 +341,6 @@ impl Identity for ClipPage {
     /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
     fn still_exists(&self, app: &App) -> bool {
         self.owner().exists(app.document.song())
-    }
-
-    fn name(&self) -> &'static str {
-        "ClipPage"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

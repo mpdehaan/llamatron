@@ -22,6 +22,7 @@ use crate::pages::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
+use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -111,7 +112,17 @@ impl GrooveEditor {
     }
 }
 
-impl OneRow for GrooveEditor {
+impl Named for GrooveEditor {
+    fn name(&self) -> &'static str {
+        "GrooveEditor"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
+impl Identity for GrooveEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::GROOVES;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -119,14 +130,6 @@ impl OneRow for GrooveEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, Section::GROOVES, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "GrooveEditor"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -139,21 +142,23 @@ impl OneRow for GrooveEditor {
         ]
     }
 
-    fn caption(&self, _app: &App) -> String {
+    fn caption(&self, _app: &App) -> Option<String> {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::GROOVES).to_uppercase();
-        named(
+        Some(named(
             labels::MSG_EDITING_CAPTION,
             &[
                 (fill::WHAT, what.as_str().into()),
                 (fill::NAME, self.name.as_str().into()),
             ],
-        )
+        ))
     }
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GROOVES)
     }
+}
 
+impl OneRow for GrooveEditor {
     fn cell_width(&self) -> usize {
         CELL_WIDTH
     }

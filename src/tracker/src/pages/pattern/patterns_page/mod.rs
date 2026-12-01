@@ -28,7 +28,7 @@ use crate::pages::listening::{
 use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
-use crate::ui::page::{clock_exact, Identity};
+use crate::ui::page::{clock_exact, Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::table::TableColumn;
@@ -342,7 +342,7 @@ static TAB_OFFERS: &[RowOffer<PatternsPage>] = &[
     },
 ];
 
-impl Identity for PatternsPage {
+impl Named for PatternsPage {
     fn name(&self) -> &'static str {
         Keys::CLASS.name
     }
@@ -350,7 +350,9 @@ impl Identity for PatternsPage {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Identity for PatternsPage {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![labels::Crumb::PATTERNS.to_string()]
     }

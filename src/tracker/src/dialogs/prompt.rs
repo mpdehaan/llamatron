@@ -14,7 +14,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -68,7 +68,7 @@ impl PromptDialog {
     }
 }
 
-impl Keyed for PromptDialog {
+impl Named for PromptDialog {
     fn name(&self) -> &'static str {
         "PromptDialog"
     }
@@ -76,7 +76,9 @@ impl Keyed for PromptDialog {
     fn class(&self) -> &'static KeyClass {
         &PromptKeys::CLASS
     }
+}
 
+impl Keyed for PromptDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         KEYS.keys(self, app)
     }

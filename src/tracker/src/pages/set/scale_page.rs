@@ -22,7 +22,7 @@ use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, INDENT};
-use crate::ui::page::Identity;
+use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
@@ -104,6 +104,16 @@ impl ScalePage {
     }
 }
 
+impl Named for ScalePage {
+    fn name(&self) -> &'static str {
+        "ScalePage"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+}
+
 impl Identity for ScalePage {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::SCALES;
@@ -112,14 +122,6 @@ impl Identity for ScalePage {
 
     fn still_exists(&self, app: &App) -> bool {
         crate::ui::page::named_exists(app, Section::SCALES, &self.name)
-    }
-
-    fn name(&self) -> &'static str {
-        "ScalePage"
-    }
-
-    fn class(&self) -> &'static KeyClass {
-        &Keys::CLASS
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

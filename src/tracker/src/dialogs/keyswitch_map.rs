@@ -24,7 +24,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::page::{Dialog, Keyed};
+use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
@@ -276,7 +276,7 @@ impl KeyswitchMapDialog {
     }
 }
 
-impl Keyed for KeyswitchMapDialog {
+impl Named for KeyswitchMapDialog {
     fn name(&self) -> &'static str {
         "KeyswitchMapDialog"
     }
@@ -284,7 +284,9 @@ impl Keyed for KeyswitchMapDialog {
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
+}
 
+impl Keyed for KeyswitchMapDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.offers().keys(self, app)
     }
