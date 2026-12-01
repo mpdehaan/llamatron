@@ -41,7 +41,7 @@ use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
 use crate::memory::PatternMemory;
 use crate::order::{DrawnWhenAsked, StepOrder};
-use crate::pattern_player::chords::{ScaleAsked, ScalePlace};
+use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
 use crate::pattern_player::step_values::{every_step_values, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence, tied};
 use crate::registers::{holds, Registers};
@@ -148,8 +148,10 @@ pub struct PatternPlayer<'a> {
     clip_scale: Option<Scale>,
     // What the clip's grab steps take notes from, or None for a clip that grabs nothing.
     grab: Option<GrabSource>,
-    // The drifts the clip hears, or None, and what they do to the step being played.
+    // The drifts the clip hears, or None.
     hearing: Option<Hearing>,
+    // The scales the clip's steps asked for so far, each rooted at an octave.
+    rooted: RefCell<Vec<RootedScale>>,
     // Which of the song's draws a statement reading them draws from.
     redrawing: [bool; DRAW_COUNT],
     // What the render keeps of its patterns.
@@ -268,6 +270,7 @@ impl<'a> PatternPlayer<'a> {
             clip_scale: None,
             grab: None,
             hearing: None,
+            rooted: RefCell::new(Vec::new()),
             redrawing: [false; DRAW_COUNT],
             kept,
             setlist,
