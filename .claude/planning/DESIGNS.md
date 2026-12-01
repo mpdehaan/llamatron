@@ -40,9 +40,9 @@ declared once with what happens on each of its events. Built in this order.
 - OTH-29.7 The pattern editor's rows view pairs each kind of row's keys with their edits in a table of offers, as the
   list pages, the one-row editors and the dialogs do; the settings page's moves and the list page's row of tabs go to
   the tab box and the tab bar.
-- OTH-29.10 The control decides how `[` and `]` step through its values and stop at the range, and what its legend
-  says for each event, so that a handler is handed the value alone, never working out a step itself: the groove,
-  direction, scale and name fields that step their choices in their change handlers.
+- OTH-29.10 A number control shows and takes its value shifted, as the set's octave labels shift an octave, and steps
+  it within a range worked out as the step is taken, so that the octave fields (the track page's ends, the File page's
+  default octaves, a generator's ends) are handed the value alone, never working out a step or a clamp themselves.
 
 ## SYN-3 Presets on the Instrument page
 
