@@ -4,6 +4,7 @@
 //! The file format's tables whose values the generated constants cannot hold, written by hand.
 
 use llamatron_math::Rational;
+use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_names::file_format;
 
 /// What a dotted and a triplet gate are multiplied by, as numerator and denominator: half as long again, and two
@@ -13,44 +14,83 @@ const TRIPLET: (i128, i128) = (2, 3);
 
 /// Each fixed chord symbol with the half steps its notes stand above the root.
 pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
-    (file_format::ChordSymbol::MAJOR, &[4, 7]),
-    (file_format::ChordSymbol::MINOR, &[3, 7]),
-    (file_format::ChordSymbol::SUS2, &[2, 7]),
-    (file_format::ChordSymbol::SUS4, &[5, 7]),
-    (file_format::ChordSymbol::DIMINISHED, &[3, 6]),
-    (file_format::ChordSymbol::AUGMENTED, &[4, 8]),
-    (file_format::ChordSymbol::POWER, &[7]),
-    (file_format::ChordSymbol::MAJOR6, &[4, 7, 9]),
-    (file_format::ChordSymbol::MINOR6, &[3, 7, 9]),
-    (file_format::ChordSymbol::DOMINANT7, &[4, 7, 10]),
-    (file_format::ChordSymbol::MAJOR7, &[4, 7, 11]),
-    (file_format::ChordSymbol::MINOR7, &[3, 7, 10]),
-    (file_format::ChordSymbol::MINOR_MAJOR7, &[3, 7, 11]),
-    (file_format::ChordSymbol::DIMINISHED7, &[3, 6, 9]),
-    (file_format::ChordSymbol::HALF_DIMINISHED7, &[3, 6, 10]),
-    (file_format::ChordSymbol::AUGMENTED7, &[4, 8, 10]),
-    (file_format::ChordSymbol::AUGMENTED_MAJOR7, &[4, 8, 11]),
-    (file_format::ChordSymbol::DOMINANT7_SUS4, &[5, 7, 10]),
-    (file_format::ChordSymbol::ADD9, &[4, 7, 14]),
-    (file_format::ChordSymbol::MINOR_ADD9, &[3, 7, 14]),
-    (file_format::ChordSymbol::DOMINANT9, &[4, 7, 10, 14]),
-    (file_format::ChordSymbol::MAJOR9, &[4, 7, 11, 14]),
-    (file_format::ChordSymbol::MINOR9, &[3, 7, 10, 14]),
-    (file_format::ChordSymbol::DOMINANT11, &[4, 7, 10, 14, 17]),
-    (file_format::ChordSymbol::MAJOR11, &[4, 7, 11, 14, 17]),
-    (file_format::ChordSymbol::MINOR11, &[3, 7, 10, 14, 17]),
+    (file_format::ChordSymbol::MAJOR, chord_shapes::MAJOR),
+    (file_format::ChordSymbol::MINOR, chord_shapes::MINOR),
+    (file_format::ChordSymbol::SUS2, chord_shapes::SUS2),
+    (file_format::ChordSymbol::SUS4, chord_shapes::SUS4),
+    (
+        file_format::ChordSymbol::DIMINISHED,
+        chord_shapes::DIMINISHED,
+    ),
+    (file_format::ChordSymbol::AUGMENTED, chord_shapes::AUGMENTED),
+    (file_format::ChordSymbol::POWER, chord_shapes::POWER),
+    (file_format::ChordSymbol::MAJOR6, chord_shapes::MAJOR6),
+    (file_format::ChordSymbol::MINOR6, chord_shapes::MINOR6),
+    (file_format::ChordSymbol::DOMINANT7, chord_shapes::DOMINANT7),
+    (file_format::ChordSymbol::MAJOR7, chord_shapes::MAJOR7),
+    (file_format::ChordSymbol::MINOR7, chord_shapes::MINOR7),
+    (
+        file_format::ChordSymbol::MINOR_MAJOR7,
+        chord_shapes::MINOR_MAJOR7,
+    ),
+    (
+        file_format::ChordSymbol::DIMINISHED7,
+        chord_shapes::DIMINISHED7,
+    ),
+    (
+        file_format::ChordSymbol::HALF_DIMINISHED7,
+        chord_shapes::HALF_DIMINISHED7,
+    ),
+    (
+        file_format::ChordSymbol::AUGMENTED7,
+        chord_shapes::AUGMENTED7,
+    ),
+    (
+        file_format::ChordSymbol::AUGMENTED_MAJOR7,
+        chord_shapes::AUGMENTED_MAJOR7,
+    ),
+    (
+        file_format::ChordSymbol::DOMINANT7_SUS4,
+        chord_shapes::DOMINANT7_SUS4,
+    ),
+    (file_format::ChordSymbol::ADD9, chord_shapes::ADD9),
+    (
+        file_format::ChordSymbol::MINOR_ADD9,
+        chord_shapes::MINOR_ADD9,
+    ),
+    (file_format::ChordSymbol::DOMINANT9, chord_shapes::DOMINANT9),
+    (file_format::ChordSymbol::MAJOR9, chord_shapes::MAJOR9),
+    (file_format::ChordSymbol::MINOR9, chord_shapes::MINOR9),
+    (
+        file_format::ChordSymbol::DOMINANT11,
+        chord_shapes::DOMINANT11,
+    ),
+    (file_format::ChordSymbol::MAJOR11, chord_shapes::MAJOR11),
+    (file_format::ChordSymbol::MINOR11, chord_shapes::MINOR11),
     (
         file_format::ChordSymbol::DOMINANT13,
-        &[4, 7, 10, 14, 17, 21],
+        chord_shapes::DOMINANT13,
     ),
-    (file_format::ChordSymbol::MAJOR13, &[4, 7, 11, 14, 17, 21]),
-    (file_format::ChordSymbol::MINOR13, &[3, 7, 10, 14, 17, 21]),
-    (file_format::ChordSymbol::OCTAVE, &[12]),
-    (file_format::ChordSymbol::MINOR_THIRD, &[3]),
-    (file_format::ChordSymbol::MAJOR_THIRD, &[4]),
-    (file_format::ChordSymbol::FOURTH, &[5]),
-    (file_format::ChordSymbol::MINOR_SIXTH, &[8]),
-    (file_format::ChordSymbol::MAJOR_SIXTH, &[9]),
+    (file_format::ChordSymbol::MAJOR13, chord_shapes::MAJOR13),
+    (file_format::ChordSymbol::MINOR13, chord_shapes::MINOR13),
+    (file_format::ChordSymbol::OCTAVE, chord_shapes::OCTAVE),
+    (
+        file_format::ChordSymbol::MINOR_THIRD,
+        chord_shapes::MINOR_THIRD,
+    ),
+    (
+        file_format::ChordSymbol::MAJOR_THIRD,
+        chord_shapes::MAJOR_THIRD,
+    ),
+    (file_format::ChordSymbol::FOURTH, chord_shapes::FOURTH),
+    (
+        file_format::ChordSymbol::MINOR_SIXTH,
+        chord_shapes::MINOR_SIXTH,
+    ),
+    (
+        file_format::ChordSymbol::MAJOR_SIXTH,
+        chord_shapes::MAJOR_SIXTH,
+    ),
 ];
 
 /// What a step's Dot row makes of its gate: dotted or a triplet.
