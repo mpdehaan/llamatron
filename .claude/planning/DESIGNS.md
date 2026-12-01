@@ -87,8 +87,7 @@ converted once.
   still whole are the tab box's drawing, the settings page and the field record, and the Instrument page and its Mod
   Matrix.
   The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
-- OTH-29.36 Rules of the set that a page holds move into the document: a repeat of one dropping the morph, the refusal
-  of a grab into a circle, adding and removing a clip's pattern.
+- OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
 - OTH-29.37 Texts filled in more than one place get a typed helper beside their template: still filled in three or
   four places each are a percentage, a number of hertz, a repeat's mark, a scene's name by its number, the pattern
   editor's scale heading and a chosen flyout row.

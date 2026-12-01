@@ -305,34 +305,50 @@ fn grab_track_with_no_other_track_says_to_add_one() {
 const REPEATING_CLIP_SET: &str =
     include_str!("../../../../../../src/tracker/tests/data/repeating_clip_and_another_pattern.yml");
 
-/// On a repeating clip, ENTER on Morph to lists the set's other pattern, choosing it shows it and brings Morph
-/// direction, and `]` there steps the direction from its first to the next.
-#[test]
-fn morph_to_chooses_a_pattern_and_its_direction_steps() {
+/// The repeating clip's repeats as its Repeat field shows them.
+const FOUR_REPEATS: &str = "4";
+
+/// The clip page of the repeating clip.
+fn repeating_clip() -> Tracker {
     let setlist = Setlist::read_text(REPEATING_CLIP_SET).expect("the scenario's set is valid");
     let mut tracker = Tracker::new(Document::new(setlist, None));
     let page = ClipPage::new(0, label_keys::LEAD.to_string());
     tracker.app.show_page(Box::new(FieldPage::new(page)));
     tracker.settle();
-    let (morph_to, direction, other) = (
-        labels::MSG_MORPH_TO_LABEL,
-        labels::MSG_MORPH_DIRECTION_LABEL,
-        "other",
-    );
-    assert!(move_cursor_to(&mut tracker, &[morph_to]));
+    tracker
+}
+
+/// Choose the set's other pattern in the Morph to field's list, leaving the cursor on the field.
+fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
+    let morph_to = labels::MSG_MORPH_TO_LABEL;
+    assert!(move_cursor_to(tracker, &[morph_to]));
     tracker.press(first_key(&FieldKeys::ENTER));
     assert_eq!(
-        Screen::of(&tracker).dialog_title().as_deref(),
+        Screen::of(tracker).dialog_title().as_deref(),
         Some(morph_to)
     );
-    assert!(move_cursor_to(&mut tracker, &[other]));
+    assert!(move_cursor_to(tracker, &[scenario::OTHER]));
     tracker.press(first_key(&ChoiceDialog::CHOOSE));
-    // A field that opens a picker shows its mark after the choice.
-    let shows = |tracker: &Tracker, label: &str, choice: &str| {
-        let value = Screen::of(tracker).value_at_cursor(label);
-        value.is_some_and(|shown| shown.starts_with(choice))
-    };
-    assert!(shows(&tracker, morph_to, other));
+}
+
+/// Whether the field under the cursor has a label and shows a value, before any mark of its kind.
+fn field_shows(tracker: &Tracker, label: &str, choice: &str) -> bool {
+    let value = Screen::of(tracker).value_at_cursor(label);
+    value.is_some_and(|shown| shown.starts_with(choice))
+}
+
+/// On a repeating clip, ENTER on Morph to lists the set's other pattern, choosing it shows it and brings Morph
+/// direction, and `]` there steps the direction from its first to the next.
+#[test]
+fn morph_to_chooses_a_pattern_and_its_direction_steps() {
+    let mut tracker = repeating_clip();
+    let (morph_to, direction) = (
+        labels::MSG_MORPH_TO_LABEL,
+        labels::MSG_MORPH_DIRECTION_LABEL,
+    );
+    choose_the_other_pattern_to_morph_to(&mut tracker);
+    let shows = field_shows;
+    assert!(shows(&tracker, morph_to, scenario::OTHER));
     assert!(move_cursor_to(&mut tracker, &[direction]));
     let [first, second, ..] = MORPH_STYLE_CHOICES else {
         panic!("the morph has directions to step through");
@@ -340,6 +356,44 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     assert!(shows(&tracker, direction, first));
     tracker.press(first_key(&FieldKeys::MORE));
     assert!(shows(&tracker, direction, second));
+}
+
+/// A clip given a pattern to morph to, its Morph direction never touched or cleared with Bksp, is a set that reads
+/// back as a saved file would.
+#[test]
+fn a_clip_given_a_morph_is_a_set_that_reads_back() {
+    let mut tracker = repeating_clip();
+    choose_the_other_pattern_to_morph_to(&mut tracker);
+    let reads_back = |tracker: &Tracker| {
+        let written = tracker.app.document.get_setlist().to_data();
+        Setlist::from_data(&written).map(|_| ())
+    };
+    assert_eq!(reads_back(&tracker), Ok(()));
+    assert!(move_cursor_to(
+        &mut tracker,
+        &[labels::MSG_MORPH_DIRECTION_LABEL]
+    ));
+    tracker.press(first_key(&FieldKeys::CLEAR));
+    assert_eq!(reads_back(&tracker), Ok(()));
+}
+
+/// A morphing clip stepped down to one repeat loses its morph, whose fields leave the page, and one undo brings the
+/// last repeat and the morph back together.
+#[test]
+fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
+    let mut tracker = repeating_clip();
+    let (repeat, morph_to) = (labels::MSG_REPEAT_LABEL, labels::MSG_MORPH_TO_LABEL);
+    choose_the_other_pattern_to_morph_to(&mut tracker);
+    assert!(move_cursor_to(&mut tracker, &[repeat]));
+    assert!(field_shows(&tracker, repeat, FOUR_REPEATS));
+    let steps_down_to_one_repeat = 3;
+    for _ in 0..steps_down_to_one_repeat {
+        tracker.press(first_key(&FieldKeys::LESS));
+    }
+    assert!(!Screen::of(&tracker).shows(morph_to));
+    tracker.press(first_key(&Page::UNDO));
+    assert!(move_cursor_to(&mut tracker, &[morph_to]));
+    assert!(field_shows(&tracker, morph_to, scenario::OTHER));
 }
 
 /// On the clip page's Arp tab, ENTER on Offsets opens the offsets editor over the clip's own arpeggiator, titled by
