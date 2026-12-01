@@ -12,6 +12,7 @@ use llamatron_names::fill;
 use llamatron_strings::{legends, marks, messages, named};
 
 use crate::fields::built::At;
+use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::Field;
 use crate::fields::field_page::OwnKey;
@@ -68,8 +69,7 @@ impl<O: Owner> Removed<O> {
 /// One name's row: ENTER opens it, Bksp takes it out of the list; the first row carries the list's label.
 fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
-    let mut field = Field::custom(label, name);
-    field.list_place = Some(place);
+    let mut field = Field::custom(label, name).drawn_as(ListedControl::Name(place));
     field.enters = true;
     field.enter_what = legends::What::EDIT.to_string();
     field.clears = true;
@@ -89,8 +89,7 @@ fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Fie
 
 /// The + row, where ENTER adds to the list.
 fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
-    let mut field = Field::custom("", marks::MSG_NEW_ROW);
-    field.ends_a_list = true;
+    let mut field = Field::custom("", marks::MSG_NEW_ROW).drawn_as(ListedControl::Add);
     field.enters = true;
     field.enter_what = legends::What::ADD.to_string();
     let add = list.add;
@@ -112,7 +111,7 @@ pub(crate) fn rows<O: Owner>(list: &NameList<O>, at: &At<'_, O>) -> Vec<Field> {
 
 /// The place in the list of the row under the cursor, where it is one of the list's names.
 pub fn listed_place(row: Option<&Field>) -> Option<usize> {
-    row?.list_place
+    row?.list_place()
 }
 
 /// The row Move mode carries, by its place in the list, and whether it has moved, so that every carry of one move is

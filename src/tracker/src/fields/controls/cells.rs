@@ -17,7 +17,10 @@ use crate::ui::text::Text;
 const CELL_GAP: &str = "  ";
 
 #[derive(Clone, Debug)]
-pub(crate) struct CellsControl;
+pub(crate) struct CellsControl {
+    /// Whether `[` and `]` step the cell under the cursor, as a drift's two versions of a value do.
+    pub(crate) stepped: bool,
+}
 
 impl Control for CellsControl {
     fn cloned(&self) -> Box<dyn Control> {
@@ -47,6 +50,10 @@ impl Control for CellsControl {
 
     fn is_cells(&self) -> bool {
         true
+    }
+
+    fn steps_cells(&self) -> bool {
+        self.stepped
     }
 
     fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
