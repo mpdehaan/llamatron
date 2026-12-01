@@ -29,7 +29,7 @@ use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;
-use crate::clip::Clip;
+use crate::clip::{Clip, ClipTiming, FinishedClip};
 use crate::clip_player::ClipSlotPlayer;
 use crate::drift::DriftPlay;
 use crate::error::{refused, RenderError, Rendered};
@@ -452,6 +452,7 @@ impl<'a> SongRealizer<'a> {
         let Some(clip) = self.realized_clip(scene, source)? else {
             return Ok(Vec::new());
         };
+        let clip = FinishedClip::untimed(clip);
         let (mut notes, _) = crate::timing::timed_events(&clip, clip.scale.as_ref())?;
         notes.sort_by_key(|note| (note.start, note.end, note.midi_number, note.velocity));
         let mut turns: Vec<(Rational, Vec<NoteEvent>)> = Vec::new();
@@ -549,23 +550,34 @@ impl<'a> SongRealizer<'a> {
 
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
     /// track plays nothing there.
-    fn finished_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
-        let Some(realized) = self.realized_clip(scene, track)? else {
+    fn finished_clip(
+        &self,
+        scene: &WrittenScene<'a>,
+        track: &str,
+    ) -> Rendered<Option<FinishedClip>> {
+        let Some(clip) = self.realized_clip(scene, track)? else {
             return Ok(None);
         };
-        // The finished clip is its own copy, so that what other clips read of the realized one stays as it was.
-        let mut clip = Clip::clone(&realized);
-        // The groove goes on last, so that generators, grabs and lengths never see it.
-        clip.groove = self.groove_at(scene, track)?;
-        clip.strum = self.strum_plan(scene, track)?;
+        // The timing stands beside the clip, never on it, so that generators, grabs and lengths never see it.
+        let groove = self.groove_at(scene, track)?;
+        let strum = self.strum_plan(scene, track)?;
         self.kept
             .keep_chord_count(scene.number, track, chords_in(&clip));
-        clip.nudge = self.nudge_plan(scene, track)?;
-        clip.handed = self.handed_notes(scene, track)?;
-        if !clip.keyswitches.is_empty() {
-            clip.keyswitch_lead = self.keyswitch_lead(scene, track)?;
-        }
-        Ok(Some(clip))
+        let nudge = self.nudge_plan(scene, track)?;
+        let handed = self.handed_notes(scene, track)?;
+        let keyswitch_lead = if clip.keyswitches.is_empty() {
+            None
+        } else {
+            self.keyswitch_lead(scene, track)?
+        };
+        let timing = ClipTiming {
+            groove,
+            nudge,
+            strum,
+            handed,
+            keyswitch_lead,
+        };
+        Ok(Some(FinishedClip::timed(clip, timing)))
     }
 
     /// A track's clip in a scene after its chains, played once a render and shared by every clip that reads it.
