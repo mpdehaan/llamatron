@@ -38,16 +38,12 @@ use crate::ui::themes::{self, Color};
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
 /// and a scale's third and fifth, two and four steps above a degree.
 const LEAST_SHAPE_PERCENT: i64 = 10;
-
 const MOST_SHAPE_PERCENT: i64 = 200;
-
 const THIRD_STEPS: i64 = 2;
-
 const FIFTH_STEPS: i64 = 4;
 
 /// The highest a shape's start or end may be, in percent, for Density and for Swell.
 const MOST_DENSITY_PERCENT: i64 = 100;
-
 const MOST_SWELL_PERCENT: i64 = 200;
 
 /// How many steps an arpeggiator's offsets start with when its Offsets field first opens them.
