@@ -96,6 +96,14 @@ impl Rational {
         }
     }
 
+    /// The fraction with a whole number added, which leaves it in lowest terms on its own denominator.
+    fn with_wholes_added(self, wholes: i128) -> Rational {
+        Rational {
+            numerator: self.numerator + wholes * self.denominator,
+            denominator: self.denominator,
+        }
+    }
+
     /// A whole number as a fraction, over one.
     pub fn whole(value: i128) -> Rational {
         Rational {
@@ -297,6 +305,13 @@ impl Add for Rational {
         if self.numerator == 0 {
             return other;
         }
+        // A whole number added to a fraction in lowest terms leaves it in lowest terms, on the same denominator.
+        if other.denominator == 1 {
+            return self.with_wholes_added(other.numerator);
+        }
+        if self.denominator == 1 {
+            return other.with_wholes_added(self.numerator);
+        }
         if self.denominator == other.denominator {
             return Rational::new(self.numerator + other.numerator, self.denominator);
         }
@@ -429,5 +444,10 @@ mod tests {
         );
         assert_eq!(small_third + Rational::ZERO, small_third);
         assert_eq!(Rational::ZERO + small_third, small_third);
+        // A whole number added on either side, held to the long way round: the sum made over one denominator.
+        let wholes = 5;
+        let summed = Rational::new(small + wholes * three, three);
+        assert_eq!(small_third + Rational::whole(wholes), summed);
+        assert_eq!(Rational::whole(wholes) + small_third, summed);
     }
 }
