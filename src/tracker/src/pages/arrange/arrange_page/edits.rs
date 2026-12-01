@@ -14,11 +14,9 @@ use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
-use crate::keybindings::ArrangePage as Keys;
 use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::widgets::panels::dialog::Asks;
 
@@ -36,38 +34,8 @@ pub(super) fn cursor_row(row: i64, column: usize) -> String {
 }
 
 impl ArrangePage {
-    /// Do what a key that edits the song does, and say whether the key was one.
-    pub(super) fn press_edit(&mut self, app: &mut App, item: &KeyItem) -> bool {
-        if item.is(&Keys::INSERT_SCENE) {
-            self.insert_scene(app);
-        } else if item.is(&Keys::COPY_SCENE) {
-            self.copy_scene(app);
-        } else if item.is(&Keys::DELETE_SCENE) {
-            self.delete_scene(app);
-        } else if item.is(&Keys::INSERT_TRACK) {
-            self.insert_track(app);
-        } else if item.is(&Keys::COPY_TRACK) {
-            self.copy_track(app);
-        } else if item.is(&Keys::DELETE_TRACK) {
-            self.delete_track(app);
-        } else if item.is(&Keys::ADD_CLIP) {
-            self.add_clip(app);
-        } else if item.is(&Keys::BLANK_PATTERN) {
-            self.blank_pattern_here(app);
-        } else if item.is(&Keys::PASTE) {
-            self.paste_clip(app);
-        } else if item.is(&Keys::DELETE_CLIP) {
-            self.delete_clip(app);
-        } else if item.is(&Keys::FRACTURE) {
-            ask_fracture(app);
-        } else {
-            return false;
-        }
-        true
-    }
-
     /// A blank pattern in the cursor's cell, made and opened.
-    fn blank_pattern_here(&self, app: &mut App) {
+    pub(super) fn blank_pattern_here(&self, app: &mut App) {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
@@ -129,7 +97,7 @@ impl ArrangePage {
     }
 
     /// Insert a scene after the cursor's, and move onto its name.
-    fn insert_scene(&mut self, app: &mut App) {
+    pub(super) fn insert_scene(&mut self, app: &mut App) {
         let index = (self.row.get() + 1).max(0) as usize;
         let name = Self::new_scene_name(app);
         if Self::edited(app, |document| document.add_scene(index, &name)) {
@@ -140,7 +108,7 @@ impl ArrangePage {
 
     /// Insert a track of the cursor's track's kind after it, or a group's first track from its +, with an instrument of its
     /// own, and move onto its name.
-    fn insert_track(&mut self, app: &mut App) {
+    pub(super) fn insert_track(&mut self, app: &mut App) {
         let (drum, place) = match (self.plus_here(app), self.cursor_track(app)) {
             (Some(drum), _) => (drum, None),
             (None, Some(track)) => {
@@ -179,7 +147,7 @@ impl ArrangePage {
 
     /// Ask whether a copy of the cursor's scene shares its patterns or gets copies of them, then put the copy right below
     /// it and move onto it.
-    fn copy_scene(&self, app: &mut App) {
+    pub(super) fn copy_scene(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
         let name = super::scene_name(&app.document.song().scenes()[row], row);
         let title = named(
@@ -208,7 +176,7 @@ impl ArrangePage {
     }
 
     /// Delete the cursor's scene after asking, never the song's last.
-    fn delete_scene(&self, app: &mut App) {
+    pub(super) fn delete_scene(&self, app: &mut App) {
         if Self::scene_count(app) <= 1 {
             let lines = vec![errors::ERR_LAST_SCENE_SHOWN.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(
@@ -252,7 +220,7 @@ impl ArrangePage {
 
     /// Ask whether a copy of the cursor's track shares its patterns or gets copies of them, then put the copy to its right
     /// with its clips and move onto it.
-    fn copy_track(&self, app: &mut App) {
+    pub(super) fn copy_track(&self, app: &mut App) {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
@@ -292,7 +260,7 @@ impl ArrangePage {
 
     /// Delete the cursor's track after asking, saying how many clips go with it and how many clips grabbing from it stop;
     /// never the last main track or the last drum track.
-    fn delete_track(&self, app: &mut App) {
+    pub(super) fn delete_track(&self, app: &mut App) {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
@@ -366,7 +334,7 @@ impl ArrangePage {
     }
 
     /// Ask what the empty cell's clip plays: a new blank pattern first, or one of the set's patterns.
-    fn add_clip(&self, app: &mut App) {
+    pub(super) fn add_clip(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
             return;
@@ -406,7 +374,7 @@ impl ArrangePage {
 
     /// Put the clip copied with C on the cursor's cell; one that would grab from its own track or round in a circle keeps
     /// its own notes, and says so.
-    fn paste_clip(&self, app: &mut App) {
+    pub(super) fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
         let row = self.row.get().max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
@@ -447,7 +415,7 @@ impl ArrangePage {
     }
 
     /// Delete the cursor's clip after asking.
-    fn delete_clip(&self, app: &mut App) {
+    pub(super) fn delete_clip(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
             return;
@@ -516,7 +484,7 @@ pub fn new_pattern_steps(app: &App) -> i64 {
 }
 
 /// Ask before fracturing the song, giving each clip that shares a pattern a copy of its own, and say how many were made.
-fn ask_fracture(app: &mut App) {
+pub(super) fn ask_fracture(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_FRACTURE_TITLE,
         Vec::new(),

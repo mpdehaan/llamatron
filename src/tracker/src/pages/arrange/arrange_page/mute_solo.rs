@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Mute and solo on Arrange, for the cursor's track.
 
-use super::{App, ArrangePage, Data, KeyItem, Keys, TrackSetting};
+use super::{App, ArrangePage, Data, TrackSetting};
 
 impl ArrangePage {
     /// Whether a track is a drum track.
@@ -56,23 +56,5 @@ impl ArrangePage {
                 song.set_track_written(name, TrackSetting::SOLO, on.then_some(Data::Bool(true)));
             }
         });
-    }
-
-    /// The mute and solo keys for the track of the cursor's column, saying what each would do.
-    pub(super) fn mute_keys(&self, app: &App) -> Vec<KeyItem> {
-        let Some(track) = self.column_track(app) else {
-            return Vec::new();
-        };
-        let mute = if Self::track_flag(app, &track, TrackSetting::MUTE) {
-            &Keys::UNMUTE_TRACK
-        } else {
-            &Keys::MUTE_TRACK
-        };
-        let solo = if Self::track_flag(app, &track, TrackSetting::SOLO) {
-            &Keys::UNSOLO_TRACK
-        } else {
-            &Keys::SOLO_TRACK
-        };
-        vec![Self::bind(mute), Self::bind(solo)]
     }
 }
