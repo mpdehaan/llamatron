@@ -13,9 +13,9 @@ use llamatron_strings::{labels, legends, marks, named};
 
 use crate::dialogs::typed_integer;
 use crate::dialogs::{Answer, GridChoiceDialog, Pick, PickManyDialog, SoundDialog, WhenChosen};
-use crate::forms::drawing::{field_lines, FieldPlace, Looks};
-use crate::forms::handlers::{Handled, Unhandled};
-use crate::forms::nodes::{Edit, Field, Kind};
+use crate::fields::drawing::{field_lines, FieldPlace, Looks};
+use crate::fields::field::{Edit, Field, Kind};
+use crate::fields::handlers::{Handled, Unhandled};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;

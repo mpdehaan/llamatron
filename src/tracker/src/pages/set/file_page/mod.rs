@@ -19,8 +19,8 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::handlers::Change;
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::notes_page::NotesPage;

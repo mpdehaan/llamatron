@@ -4,7 +4,7 @@
 //! A choice field: one of a fixed list of choices, which `[` and `]` step through in the list's order, stopping at both
 //! ends, and ENTER opens the picker of, on the choice it holds.
 
-use crate::forms::nodes::{stepped, Edit};
+use crate::fields::field::{stepped, Edit};
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;

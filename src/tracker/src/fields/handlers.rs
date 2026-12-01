@@ -9,7 +9,7 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::forms::nodes::{Edit, Field, Kind};
+use crate::fields::field::{Edit, Field, Kind};
 use crate::ui::app::App;
 
 /// The value a control's change gives: stepped by `[` or `]`, typed, chosen, or several picked together.

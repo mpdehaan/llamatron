@@ -10,9 +10,9 @@ use llamatron_strings::{legends, marks, named};
 
 use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
-use crate::forms::drawing::TABLE_CELL_GAP;
-use crate::forms::drawing::{field_lines, FieldPlace, Looks};
-use crate::forms::nodes::Field;
+use crate::fields::drawing::TABLE_CELL_GAP;
+use crate::fields::drawing::{field_lines, FieldPlace, Looks};
+use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
@@ -558,7 +558,7 @@ fn column_lines(
 /// stands beside it never moves as the value changes.
 fn widest_value(field: &Field) -> usize {
     let shown = match &field.kind {
-        crate::forms::nodes::Kind::Choice(Choice {
+        crate::fields::field::Kind::Choice(Choice {
             names: Some(names), ..
         }) => names.iter().map(|name| cell_width(name)).max(),
         _ => None,

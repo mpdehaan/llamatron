@@ -1,0 +1,25 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Everything that makes a settings page's fields. A page names its owner and lays out fields, each a setting of that
+//! owner (`layout`, `declared_page`, `owner`); each is built from its setting's schema and how it is presented
+//! (`built`, `presentation`, `presented`), with a list of names and the pickers of a name among them; a field is a
+//! record of what it shows and what its keys do (`field`, `handlers`), drawn by `drawing` and `gauges`.
+
+pub(crate) mod built;
+pub mod declared_page;
+pub mod drawing;
+pub mod field;
+pub mod gauges;
+pub(crate) mod handlers;
+pub mod layout;
+pub mod name_list;
+pub mod owner;
+pub mod pickers;
+pub mod presentation;
+pub mod presented;
+
+pub use crate::fields::declared_page::SettingsPage;
+pub use crate::fields::layout::{Button, Column, Field, Layout, Tab};
+pub use crate::fields::name_list::{Moving, NameList};
+pub use crate::fields::owner::Owner;

@@ -13,8 +13,8 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Drawn, Field, NumberField};
+use crate::fields::field::{ChoiceField, Drawn, Field, NumberField};
+use crate::fields::handlers::Change;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node, OwnOffer};
 use crate::ui::app::App;

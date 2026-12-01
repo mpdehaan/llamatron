@@ -12,10 +12,10 @@ use llamatron_model::file::data::Data;
 use llamatron_names::fill;
 use llamatron_strings::{legends, marks, messages, named};
 
-use crate::forms::nodes::Field;
-use crate::kit::built::At;
-use crate::kit::owner::Owner;
-use crate::kit::settings_page::SettingsPage;
+use crate::fields::built::At;
+use crate::fields::declared_page::SettingsPage;
+use crate::fields::field::Field;
+use crate::fields::owner::Owner;
 use crate::pages::field_page::OwnKey;
 use crate::ui::app::App;
 use crate::ui::stepping::Step;

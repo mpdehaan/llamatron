@@ -7,6 +7,7 @@ use super::{
     details_layout, App, ArrangePage, CellPlace, ClipSlotSetting, Data, DetailLine, DetailsLayout,
     SceneSetting, Target, ROOMS,
 };
+use crate::fields::presented::clip::grab_circle;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::field_page::FieldPage;
 use crate::pages::generators::chain_editor::ChainEditor;
@@ -15,7 +16,6 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::pages::set::scale_page::ScalePage;
-use crate::presented::clip::grab_circle;
 
 impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
@@ -65,7 +65,7 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::kit::owner::Owner;
+        use crate::fields::owner::Owner;
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;

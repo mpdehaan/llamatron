@@ -8,7 +8,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
-use crate::forms::nodes::{Drawn, Field, Kind};
+use crate::fields::field::{Drawn, Field, Kind};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;

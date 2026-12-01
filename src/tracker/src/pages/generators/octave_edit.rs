@@ -8,7 +8,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::TrackSetting;
 
-use crate::forms::nodes::Edit;
+use crate::fields::field::Edit;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::octave_limits;
 use crate::settings::shown_octave;
