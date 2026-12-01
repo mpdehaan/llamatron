@@ -21,6 +21,6 @@ pub mod presented;
 pub mod question;
 
 pub use crate::fields::declared_page::SettingsPage;
-pub use crate::fields::layout::{Button, Column, Field, Layout, Tab};
+pub use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 pub use crate::fields::name_list::{Moving, NameList};
 pub use crate::fields::owner::Owner;

@@ -6,7 +6,7 @@
 
 use llamatron_model::file::data::Data;
 
-use crate::fields::built::{self, At, NameAsked};
+use crate::fields::built::{self, At, Renamed};
 use crate::fields::layout::Layout;
 use crate::fields::name_list::Moving;
 use crate::fields::owner::Owner;
@@ -71,7 +71,7 @@ impl<P: SettingsPage> Form for P {
     fn rename(&self, app: &mut App) -> Option<()> {
         let owner = self.owner();
         let at = At { app, owner: &owner };
-        let asked = NameAsked::of(&self.layout(app), &at)?;
+        let asked = Renamed::of(self.layout(app), &at)?;
         asked.ask(app);
         Some(())
     }

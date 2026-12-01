@@ -7,7 +7,7 @@
 //! generators whichever it is.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{ClipSlot, Scene, Song};
+use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::settings::{Described, Setting, CLIP_SLOT, SCENE, TRACK};
 
@@ -82,6 +82,11 @@ impl TrackRef {
             name: name.to_string(),
         }
     }
+
+    /// The track in a song, where it is still there.
+    pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
+        song.get_track(&self.name)
+    }
 }
 
 impl SceneRef {
@@ -114,7 +119,7 @@ impl Owner for TrackRef {
     }
 
     fn presented(&self) -> &'static [Presentation<TrackRef>] {
-        &[]
+        presented::track::SETTINGS
     }
 
     fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {

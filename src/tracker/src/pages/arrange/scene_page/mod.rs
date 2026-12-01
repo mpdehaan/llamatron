@@ -23,7 +23,7 @@ use crate::fields::owner::{Holder, SceneRef};
 use crate::fields::presented::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
-use crate::fields::{Column, Field, Layout, SettingsPage, Tab};
+use crate::fields::{Column, Field, Layout, Name, SettingsPage, Tab};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled, percent_shown, AS_WRITTEN};
@@ -194,7 +194,7 @@ impl SettingsPage for ScenePage {
             Tab::Made(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];
         Layout {
-            name: Some(Field::of(SceneSetting::NAME)),
+            name: Some(Name::Setting(SceneSetting::NAME)),
             tabs,
             ..Layout::default()
         }

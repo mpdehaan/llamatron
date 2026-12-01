@@ -29,6 +29,13 @@ pub fn name_or_above_asked(
     Question::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
 }
 
+/// The picker of a name among some, with nothing from above to take, as a track's instrument, which is changed but
+/// never taken away: it opens on the current name, or on the first where there is none.
+pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
+    let first = names.first().cloned().unwrap_or_default();
+    Question::choice_on(title, names.clone(), names, current.unwrap_or(&first))
+}
+
 /// The value a picker's answer stores: the name chosen, or None for the first row.
 pub fn chosen_name(chosen: &str) -> Option<Data> {
     (chosen != FROM_ABOVE).then(|| Data::text(chosen))

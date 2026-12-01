@@ -4,9 +4,12 @@
 //! Tests of `track_editor`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::file_format::SongSetting;
+use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::keys;
 
 use super::*;
+use crate::fields::presented::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
 use crate::pages::field_page::FieldPage;
 use crate::pages::set::grooves_page::groove_names;

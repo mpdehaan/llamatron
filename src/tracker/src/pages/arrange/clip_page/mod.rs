@@ -21,7 +21,9 @@ use crate::fields::name_list::{
 };
 use crate::fields::owner::{ClipRef, Holder};
 use crate::fields::presented::clip::patterns_of_the_clips_kind;
-use crate::fields::{Button, Column, Field, Layout, Moving, NameList, Owner, SettingsPage, Tab};
+use crate::fields::{
+    Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
+};
 use crate::history::Renames;
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
@@ -107,7 +109,7 @@ impl SettingsPage for ClipPage {
             app, &holder, crumbs,
         )));
         Layout {
-            name: Some(Field::of(ClipSlotSetting::NAME)),
+            name: Some(Name::Setting(ClipSlotSetting::NAME)),
             list: Some(PATTERNS),
             tabs,
             buttons: vec![self.listen_button(app)],
