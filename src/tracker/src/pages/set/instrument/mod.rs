@@ -18,6 +18,8 @@ mod slots;
 #[cfg(test)]
 mod tests;
 
+use std::rc::Rc;
+
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::synth::speeds as lfo_speed;
@@ -52,13 +54,14 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::Answer;
 use crate::dialogs::{ConfirmDialog, OpensOn};
 use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
+use crate::forms::handlers::with_edit_handlers;
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::ask_name_or_above;
 use crate::pages::arrange::arrange_tabs::chosen_name;
-use crate::pages::field_page::{Form, Node, OwnKey};
+use crate::pages::field_page::{map_fields, Form, Node, OwnKey};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
 use crate::pages::listening::ListenKey;
@@ -108,6 +111,7 @@ fn control_number(source: &str) -> Option<i64> {
 /// The sources a route may read but never scale another by.
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 
+#[derive(Clone)]
 pub struct InstrumentEditor {
     pub name: String,
 }
@@ -259,6 +263,12 @@ impl Ids {
         self.writes.push((id, write));
         id
     }
+
+    /// What the field of an id writes, where it writes something.
+    fn write_of(&self, id: usize) -> Option<Write> {
+        let (_, write) = self.writes.iter().find(|(found, _)| *found == id)?;
+        Some(*write)
+    }
 }
 
 /// The instrument the page shows, and its sound.
@@ -280,23 +290,62 @@ struct PartEdit {
 }
 
 impl InstrumentEditor {
-    /// Press the button at an id, the Keyswitch Map, the preview pattern or Listen, saying whether there was one.
-    fn press_button(&mut self, app: &mut App, id: usize) -> bool {
-        let label = self.built(app).0.iter().find_map(|node| match node {
-            Node::Field(field) if field.id == id && field.is_button() => {
-                Some(field.label.trim().to_string())
-            }
-            _ => None,
-        });
-        match label.as_deref() {
-            Some(synths::MSG_KEYSWITCH_MAP_LABEL) => self.open_keyswitch_map(app),
-            Some(synths::MSG_PREVIEW_PATTERN_LABEL) => self.open_preview(app),
-            Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => {
-                self.listen_or_stop(app);
-            }
-            _ => return false,
+    /// A field the page's table says what it writes, with handlers writing it.
+    fn handled(&self, field: Field, ids: &Ids) -> Field {
+        let Some(write) = ids.write_of(field.id) else {
+            return field;
+        };
+        let editor = self.clone();
+        with_edit_handlers(
+            field,
+            Rc::new(move |app: &mut App, edit: &Edit| editor.edit_write(app, write, edit)),
+        )
+    }
+
+    /// One of the editor's methods as a handler of an event that gives no value, holding the editor.
+    fn event(&self, act: fn(&InstrumentEditor, &mut App)) -> impl Fn(&mut App) + 'static {
+        let editor = self.clone();
+        move |app| act(&editor, app)
+    }
+
+    /// Do what an edit of a field does to what the field writes: the General MIDI sound or the device picked, a
+    /// part's arpeggio, a Mod Matrix lane given to a CC, or the value the field makes of the edit.
+    fn edit_write(&self, app: &mut App, write: Write, edit: &Edit) {
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
+        let sound = Sound::of(instrument);
+        if write == Write::GmSound && matches!(edit, Edit::Enter | Edit::Choice(_)) {
+            self.choose_gm_sound(app, edit.clone());
+            return;
         }
-        true
+        if write == Write::Setting(InstrumentSetting::DEVICE) {
+            self.choose_device(app, edit.clone());
+            return;
+        }
+        if let Write::Part(part, spec::ARPEGGIO) = write {
+            let part_edit = PartEdit {
+                part,
+                edit: edit.clone(),
+            };
+            self.edit_arpeggio(app, &sound, part_edit);
+            return;
+        }
+        if let Some(read) = controlled_by_cc(write, edit, &sound) {
+            let control = read.control.clamp(0, MAX_CC_NUMBER);
+            let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
+            let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
+            self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
+            return;
+        }
+        let gm_sound = instrument
+            .get_written(InstrumentSetting::GM_SOUND)
+            .and_then(Data::as_i64)
+            .unwrap_or(0);
+        let Some(value) = value_of(edit.clone(), write, gm_sound) else {
+            return;
+        };
+        self.write_value(app, &sound, FieldWrite { write, value });
     }
 
     /// Write one of the instrument's settings, or take it out of the file with None.
@@ -663,27 +712,34 @@ impl InstrumentEditor {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs,
         }));
-        let buttons = [
+        nodes.extend(
+            self.buttons(app, &mut ids)
+                .into_iter()
+                .map(|field| Node::Field(Box::new(field))),
+        );
+        (nodes, ids)
+    }
+
+    /// The page's buttons, each pressing what it says: the preview pattern, the keyswitch map, and listening.
+    fn buttons(&self, app: &App, ids: &mut Ids) -> Vec<Field> {
+        vec![
             Field::button(
                 ids.next(),
                 synths::MSG_PREVIEW_PATTERN_LABEL,
                 "",
                 legends::What::EDIT,
-            ),
+            )
+            .on_press(self.event(InstrumentEditor::open_preview)),
             Field::button(
                 ids.next(),
                 synths::MSG_KEYSWITCH_MAP_LABEL,
                 Keys::KEYSWITCH_MAP.name,
                 Keys::KEYSWITCH_MAP.what,
-            ),
-            self.listen_button(app, ids.next()),
-        ];
-        nodes.extend(
-            buttons
-                .into_iter()
-                .map(|field| Node::Field(Box::new(field))),
-        );
-        (nodes, ids)
+            )
+            .on_press(self.event(InstrumentEditor::open_keyswitch_map)),
+            self.listen_button(app, ids.next())
+                .on_press(self.event(InstrumentEditor::listen_or_stop)),
+        ]
     }
 
     /// The Listen button, which listens to the instrument, or stops it while it plays.
@@ -868,7 +924,8 @@ impl Form for InstrumentEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        self.built(app).0
+        let (nodes, ids) = self.built(app);
+        map_fields(nodes, &|field| self.handled(field, &ids))
     }
 
     fn page_keys(&self, app: &App, _row: Option<&Field>) -> Vec<KeyItem> {
@@ -890,50 +947,6 @@ impl Form for InstrumentEditor {
         } else if item.is(&Keys::LISTEN) || item.is(&Keys::STOP_LISTENING) {
             self.listen_or_stop(app);
         }
-    }
-
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        if self.instrument(app).is_none() {
-            return;
-        }
-        if matches!(edit, Edit::Enter) && self.press_button(app, id) {
-            return;
-        }
-        let (_, ids) = self.built(app);
-        let Some((_, write)) = ids.writes.iter().find(|(found, _)| *found == id).copied() else {
-            return;
-        };
-        let Some(instrument) = self.instrument(app) else {
-            return;
-        };
-        let sound = Sound::of(instrument);
-        if write == Write::GmSound && matches!(edit, Edit::Enter | Edit::Choice(_)) {
-            self.choose_gm_sound(app, edit);
-            return;
-        }
-        if write == Write::Setting(InstrumentSetting::DEVICE) {
-            self.choose_device(app, edit);
-            return;
-        }
-        if let Write::Part(part, spec::ARPEGGIO) = write {
-            self.edit_arpeggio(app, &sound, PartEdit { part, edit });
-            return;
-        }
-        if let Some(read) = controlled_by_cc(write, &edit, &sound) {
-            let control = read.control.clamp(0, MAX_CC_NUMBER);
-            let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
-            let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
-            self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
-            return;
-        }
-        let gm_sound = instrument
-            .get_written(InstrumentSetting::GM_SOUND)
-            .and_then(Data::as_i64)
-            .unwrap_or(0);
-        let Some(value) = value_of(edit, write, gm_sound) else {
-            return;
-        };
-        self.write_value(app, &sound, FieldWrite { write, value });
     }
 }
 
