@@ -16,13 +16,12 @@ use crate::dialogs::Answer;
 use crate::dialogs::ChoiceDialog;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::pages::field_page::FieldPage;
-use crate::pages::list_page::{named_item_keys, Listing, NamedWords, Row};
+use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
@@ -134,10 +133,6 @@ impl Listing for InstrumentsPage {
         rows
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        named_item_keys(&Keys::CLASS, &Keys::EDIT)
-    }
-
     /// ENTER opens the instrument's page; adding asks its role, then makes it, off, and opens its page.
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
@@ -147,20 +142,12 @@ impl Listing for InstrumentsPage {
         })
     }
 
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            ask_new_instrument(app);
-        } else if item.is(&Keys::EDIT) {
-            if let Some(name) = row {
-                open_instrument(app, name);
-            }
-        }
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        ask_new_instrument(app);
         None
     }
 }
@@ -217,4 +204,19 @@ fn open_instrument(app: &mut App, name: &str) {
         name: name.to_string(),
     };
     app.show_page(Box::new(FieldPage::new(page)));
+}
+
+/// The Instruments page's own key: ENTER opens the instrument under the cursor.
+static OFFERS: &[RowOffer<InstrumentsPage>] = &[RowOffer {
+    binding: &Keys::EDIT,
+    on: on_a_thing,
+    act: InstrumentsPage::edit,
+}];
+
+impl InstrumentsPage {
+    /// ENTER: the instrument under the cursor opened.
+    fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        open_instrument(app, row?);
+        None
+    }
 }

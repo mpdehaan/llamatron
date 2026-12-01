@@ -35,7 +35,7 @@ pub(crate) const HEADING_LINES: usize = 2;
 pub type Row = (String, Vec<String>);
 
 /// What a list page says of itself, besides what names and places it.
-pub trait Listing: Identity {
+pub trait Listing: Identity + 'static {
     fn columns(&self) -> &[ListColumn];
     fn rows(&self, app: &App) -> Vec<Row>;
 
@@ -44,34 +44,29 @@ pub trait Listing: Identity {
         true
     }
 
-    /// The keys for the selected row, which only a row that is something has.
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        Vec::new()
-    }
-
     /// Whether a row is the list's current item, such as the current song, a kind of place of its own.
     fn is_current(&self, _app: &App, _row: &str) -> bool {
         false
     }
 
-    /// The keys for a row that has keys of its own in place of item_keys, such as a factory groove's, or None.
-    fn row_keys(&self, _app: &App, _row: &str) -> Option<Vec<KeyItem>> {
-        None
+    /// The page's own keys, each with the rows it is offered on and what it does there.
+    fn offers(&self) -> &'static [RowOffer<Self>]
+    where
+        Self: Sized;
+
+    /// Which of the keys every list of named things shares the row under the cursor offers: all of them on a section's
+    /// named thing, none on a list of anything else.
+    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
+        if self.named().is_some() {
+            &EVERY_SHARED_KEY
+        } else {
+            &[]
+        }
     }
 
-    /// Do what a key of the page's own does to the row of a key, or to the + row, and say the row of the key the cursor goes
-    /// to after, where it moves.
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        key: &str,
-        row: Option<&str>,
-    ) -> Option<String>;
-
-    /// The keys the page has wherever its cursor is, after its rows' own.
-    fn always_keys(&self, _app: &App) -> Vec<KeyItem> {
-        Vec::new()
+    /// Add a new thing, from `A` or ENTER on the + row, saying the row the cursor goes to after, where it moves.
+    fn add_new(&mut self, _app: &mut App) -> Option<String> {
+        None
     }
 
     fn row_style(&self, _app: &App, _row: &str) -> &'static str {
@@ -120,21 +115,54 @@ pub struct NamedWords {
 /// How many of the things that still use an item the refusal to delete it lists.
 pub const MOST_USES_SHOWN: usize = 5;
 
-/// The keys a list of a section's named things has for its selected row: ENTER opens it, then rename, copy, delete, move and
-/// sort.
-pub fn named_item_keys(class: &'static KeyClass, enter: &'static Binding) -> Vec<KeyItem> {
-    [
-        enter,
-        &Keys::RENAME,
-        &Keys::COPY,
-        &Keys::DELETE,
-        &Keys::MOVE,
-        &Keys::SORT,
-    ]
-    .into_iter()
-    .map(|binding| KeyItem::of(class, binding))
-    .collect()
+/// One of a list page's own keys: its binding, the rows it is offered on, and what it does to the row under the cursor,
+/// None on the + row, saying the row the cursor goes to after, where it moves.
+pub struct RowOffer<L: 'static> {
+    pub binding: &'static Binding,
+    pub on: fn(&L, &App, Option<&str>) -> bool,
+    pub act: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
 }
+
+/// A key offered on every row that is something, never on the + row.
+pub fn on_a_thing<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
+    row.is_some()
+}
+
+/// A key offered wherever the cursor is.
+pub fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
+    true
+}
+
+/// A key every list of named things shares, which the list page does itself to the row under the cursor.
+#[derive(Clone, Copy)]
+pub enum SharedKey {
+    Rename,
+    Copy,
+    Delete,
+    Move,
+    Sort,
+}
+
+impl SharedKey {
+    fn binding(self) -> &'static Binding {
+        match self {
+            SharedKey::Rename => &Keys::RENAME,
+            SharedKey::Copy => &Keys::COPY,
+            SharedKey::Delete => &Keys::DELETE,
+            SharedKey::Move => &Keys::MOVE,
+            SharedKey::Sort => &Keys::SORT,
+        }
+    }
+}
+
+/// The keys a section's named thing offers: rename, copy, delete, move and sort.
+pub const EVERY_SHARED_KEY: [SharedKey; 5] = [
+    SharedKey::Rename,
+    SharedKey::Copy,
+    SharedKey::Delete,
+    SharedKey::Move,
+    SharedKey::Sort,
+];
 
 pub struct ListPage<L: Listing> {
     pub listing: L,
@@ -199,16 +227,31 @@ impl<L: Listing> ListPage<L> {
         })
     }
 
-    /// A key of the listing's own, the cursor following the row it names afterwards.
-    fn press_listing_key(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+    /// A key of the listing's own, or `A` or ENTER on the + row adding, the cursor following the row it names afterwards.
+    fn press_listing_key(&mut self, app: &mut App, item: &KeyItem) {
         let current = self.current(app);
-        let Some(row) = self.listing.press_row(app, item, key, current.as_deref()) else {
+        let moved_to = if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
+            self.listing.add_new(app)
+        } else {
+            self.act_own(app, item, current.as_deref())
+        };
+        let Some(row) = moved_to else {
             return;
         };
         let rows = self.listing.rows(app);
         if let Some(place) = rows.iter().position(|(found, _)| *found == row) {
             self.list.set_place(place);
         }
+    }
+
+    /// Do what the listing's own key does where the row under the cursor offers it, saying the row the cursor goes to.
+    fn act_own(&mut self, app: &mut App, item: &KeyItem, current: Option<&str>) -> Option<String> {
+        let offers = self.listing.offers();
+        let offer = offers.iter().find(|offer| item.is(offer.binding))?;
+        if !(offer.on)(&self.listing, app, current) {
+            return None;
+        }
+        (offer.act)(&mut self.listing, app, current)
     }
 
     /// The status line's `/ba` while searching, saying what is typed.
@@ -228,48 +271,55 @@ impl<L: Listing> ListPage<L> {
         if self.listing.can_add() {
             keys.push(self.bind(&Keys::ADD));
         }
-        if let Some(row) = self.current(app) {
-            keys.extend(
-                self.listing
-                    .row_keys(app, &row)
-                    .unwrap_or_else(|| self.listing.item_keys(app)),
-            );
+        let current = self.current(app);
+        for offer in self.listing.offers() {
+            if (offer.on)(&self.listing, app, current.as_deref()) {
+                keys.push(self.bind(offer.binding));
+            }
         }
-        keys.extend(self.listing.always_keys(app));
+        if let Some(row) = &current {
+            for shared in self.listing.shared_keys(app, row) {
+                keys.push(self.bind(shared.binding()));
+            }
+        }
         keys
     }
 
-    /// Do what the keys every list of named things has do, and say whether the key was one: Move mode's drop and carry, then
-    /// rename, copy, delete, move and sort for the selected thing.
-    fn press_named(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+    /// Do what Move mode's keys do, or a key every list of named things shares where the row under the cursor offers it,
+    /// and say whether the key was one.
+    fn press_shared(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if self.moving {
             self.press_moving(app, item, key);
             return true;
         }
-        if item.is(&Keys::MOVE) && self.listing.carries_rows() && self.current(app).is_some() {
-            self.pick_up(app);
-            return true;
-        }
-        let Some(words) = self.listing.named() else {
-            return false;
-        };
         let Some(name) = self.current(app) else {
             return false;
         };
-        if item.is(&Keys::RENAME) {
-            self.rename(app, &words, &name);
-        } else if item.is(&Keys::COPY) {
-            self.copy(app, &words, &name);
-        } else if item.is(&Keys::DELETE) {
-            self.delete(app, &words, &name);
-        } else if item.is(&Keys::MOVE) {
-            self.pick_up(app);
-        } else if item.is(&Keys::SORT) {
-            self.sort(app, &words, &name);
-        } else {
+        let offered = self.listing.shared_keys(app, &name);
+        let Some(shared) = offered.iter().find(|shared| item.is(shared.binding())) else {
             return false;
-        }
+        };
+        self.act_shared(app, *shared, &name);
         true
+    }
+
+    /// Do what a shared key does to the named row: Move mode picks up any row, and the rest act on a section's named
+    /// thing.
+    fn act_shared(&mut self, app: &mut App, shared: SharedKey, name: &str) {
+        if let SharedKey::Move = shared {
+            self.pick_up(app);
+            return;
+        }
+        let Some(words) = self.listing.named() else {
+            return;
+        };
+        match shared {
+            SharedKey::Rename => self.rename(app, &words, name),
+            SharedKey::Copy => self.copy(app, &words, name),
+            SharedKey::Delete => self.delete(app, &words, name),
+            SharedKey::Sort => self.sort(app, &words, name),
+            SharedKey::Move => {}
+        }
     }
 
     /// A key in Move mode: ENTER, ESC or M drops the row carried, and the arrows carry it.
@@ -471,7 +521,7 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if self.press_named(app, item, key) {
+        if self.press_shared(app, item, key) {
             return;
         }
         if item.is(&Keys::BACK) {
@@ -485,7 +535,7 @@ impl<L: Listing> Keyed for ListPage<L> {
             count,
         };
         match self.list.press(item, key, rows) {
-            Pressed::Passed => self.press_listing_key(app, item, key),
+            Pressed::Passed => self.press_listing_key(app, item),
             _ => self.show_search(app),
         }
     }

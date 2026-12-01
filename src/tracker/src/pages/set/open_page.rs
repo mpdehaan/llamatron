@@ -18,11 +18,10 @@ use crate::dialogs::MessageDialog;
 use crate::dialogs::{ConfirmDialog, OpensOn};
 use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
-use crate::pages::list_page::{ListPage, Listing, Row};
+use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{Duration, Identity};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
@@ -301,10 +300,6 @@ impl Listing for OpenPage {
         rows
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![KeyItem::of(&Keys::CLASS, &Keys::OPEN)]
-    }
-
     fn lines_above(&self, _app: &App) -> Vec<Text> {
         vec![
             Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM),
@@ -312,18 +307,22 @@ impl Listing for OpenPage {
         ]
     }
 
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        let row = row?;
-        if !item.is(&Keys::OPEN) {
-            return None;
-        }
-        let path = self.path_of(row);
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+}
+
+/// The Open page's own key: ENTER opens the folder or the file under the cursor.
+static OFFERS: &[RowOffer<OpenPage>] = &[RowOffer {
+    binding: &Keys::OPEN,
+    on: on_a_thing,
+    act: OpenPage::open_row,
+}];
+
+impl OpenPage {
+    /// ENTER: a folder shown, the cursor on its way back up, or a file opened or offered to import.
+    fn open_row(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let path = self.path_of(row?);
         if path.is_dir() {
             self.folder = path;
             self.remember_folder(app);

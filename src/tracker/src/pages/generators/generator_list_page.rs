@@ -16,10 +16,9 @@ use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::arrange::holder::Holder;
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{Listing, Row};
+use crate::pages::list_page::{on_a_thing, Listing, Row, RowOffer, SharedKey};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
@@ -148,13 +147,6 @@ impl Listing for GeneratorListPage {
             .collect()
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        [&Keys::REMOVE, &Keys::MOVE]
-            .into_iter()
-            .map(|binding| KeyItem::of(&Keys::CLASS, binding))
-            .collect()
-    }
-
     fn can_add(&self) -> bool {
         true
     }
@@ -175,23 +167,36 @@ impl Listing for GeneratorListPage {
         true
     }
 
-    /// A adds a generator, and Bksp takes the selected one out of the list.
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            self.add(app);
-        } else if item.is(&Keys::REMOVE) {
-            let place: usize = row?.parse().ok()?;
-            let mut names = self.names(app);
-            if place < names.len() {
-                names.remove(place);
-                self.store(app, names);
-            }
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        self.add(app);
+        None
+    }
+
+    /// The list's rows are moved, though they are not a section's named things.
+    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
+        &[SharedKey::Move]
+    }
+}
+
+/// The list's own key: Bksp takes the generator under the cursor off the list.
+static OFFERS: &[RowOffer<GeneratorListPage>] = &[RowOffer {
+    binding: &Keys::REMOVE,
+    on: on_a_thing,
+    act: GeneratorListPage::remove,
+}];
+
+impl GeneratorListPage {
+    /// Bksp: the generator under the cursor taken off the list.
+    fn remove(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let place: usize = row?.parse().ok()?;
+        let mut names = self.names(app);
+        if place < names.len() {
+            names.remove(place);
+            self.store(app, names);
         }
         None
     }

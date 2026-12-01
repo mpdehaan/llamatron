@@ -12,11 +12,10 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::pages::field_page::FieldPage;
-use crate::pages::list_page::{named_item_keys, Listing, NamedWords, Row};
+use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
@@ -105,10 +104,6 @@ impl Listing for ScalesPage {
         rows
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        named_item_keys(&Keys::CLASS, &Keys::EDIT)
-    }
-
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: Section::SCALES,
@@ -117,22 +112,12 @@ impl Listing for ScalesPage {
         })
     }
 
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            return add_scale(app);
-        }
-        if item.is(&Keys::EDIT) {
-            if let Some(name) = row {
-                open_scale(app, name);
-            }
-        }
-        None
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        add_scale(app)
     }
 }
 
@@ -155,4 +140,19 @@ fn open_scale(app: &mut App, name: &str) {
         name: name.to_string(),
     };
     app.show_page(Box::new(FieldPage::new(page)));
+}
+
+/// The Scales page's own key: ENTER opens the scale under the cursor.
+static OFFERS: &[RowOffer<ScalesPage>] = &[RowOffer {
+    binding: &Keys::EDIT,
+    on: on_a_thing,
+    act: ScalesPage::edit,
+}];
+
+impl ScalesPage {
+    /// ENTER: the scale under the cursor opened.
+    fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        open_scale(app, row?);
+        None
+    }
 }
