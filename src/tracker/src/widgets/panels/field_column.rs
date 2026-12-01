@@ -73,8 +73,8 @@ mod tests {
         let long_label = "Scale type";
         let short_value = "C";
         let long_value = "minor";
-        let short = Field::custom(0, short_label, short_value);
-        let long = Field::custom(1, long_label, long_value);
+        let short = Field::custom(short_label, short_value);
+        let long = Field::custom(long_label, long_value);
         let fields = [short, long];
         let open = |_: &Field| false;
         let looks = Looks {

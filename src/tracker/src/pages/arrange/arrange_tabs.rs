@@ -17,7 +17,8 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::forms::nodes::{Edit, Field, NumberField};
-use crate::pages::arrange::holder::Holder;
+use crate::kit::owner::Owner;
+pub use crate::kit::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
@@ -34,13 +35,6 @@ const OVER_PLACE: usize = 2;
 
 /// A velocity as written, which a level or a ramp leaves alone.
 pub const AS_WRITTEN: i64 = 100;
-
-/// Where each tab's fields take their ids from, so that no two tabs' fields share one.
-pub const VELOCITY_IDS: usize = 100;
-pub const TEMPO_RAMP_IDS: usize = 200;
-pub const SHAPE_IDS: usize = 300;
-pub const RESET_IDS: usize = 400;
-pub const GENERATORS: usize = 500;
 
 /// A percentage as a field shows it.
 pub fn percent_shown(percent: i64) -> String {
@@ -77,7 +71,6 @@ fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
 pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> Option<i64>) -> Tab {
     let level = own(file_format::TrackSetting::VELOCITY);
     let level_field = Field::number(NumberField {
-        id: VELOCITY_IDS,
         label: labels::MSG_VELOCITY_PERCENT_LABEL,
         number: level,
         lowest: Some(MIN_VELOCITY_PERCENT),
@@ -88,7 +81,6 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
     .with_clear(&percent_shown(AS_WRITTEN))
     .writing(file_format::TrackSetting::VELOCITY);
     let mut fields = Vec::new();
-    let mut id = VELOCITY_IDS;
     let read = RampReading { own, above };
     for way in RAMP_WAYS {
         let names: Vec<&str> = [
@@ -99,19 +91,16 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         .iter()
         .map(|part| velocity_ramp_setting(way, part))
         .collect();
-        id += 1;
         let is_set = names.iter().any(|name| own(name).is_some());
         let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
-        fields.push(Field::heading(id, &heading, is_set));
+        fields.push(Field::heading(&heading, is_set));
         for (part, name) in [file_format::RampPart::START, file_format::RampPart::END]
             .iter()
             .zip(&names)
         {
-            id += 1;
-            fields.push(ramp_end_field(id, (way, part), name, &read));
+            fields.push(ramp_end_field((way, part), name, &read));
         }
-        id += 1;
-        fields.push(ramp_over_field(id, way, names[OVER_PLACE], &read));
+        fields.push(ramp_over_field(way, names[OVER_PLACE], &read));
     }
     let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
     tab.top = vec![level_field];
@@ -126,12 +115,7 @@ struct RampReading<'a> {
 }
 
 /// A velocity ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
-fn ramp_end_field(
-    id: usize,
-    (way, part): (&str, &str),
-    name: &str,
-    read: &RampReading<'_>,
-) -> Field {
+fn ramp_end_field((way, part): (&str, &str), name: &str, read: &RampReading<'_>) -> Field {
     let RampReading { own, above } = *read;
     let taken = above(name);
     let shown = match (own(name), taken) {
@@ -149,7 +133,6 @@ fn ramp_end_field(
         percent_shown(AS_WRITTEN)
     };
     Field::number(NumberField {
-        id,
         label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
         number: own(name),
         lowest: Some(MIN_VELOCITY_PERCENT),
@@ -163,7 +146,7 @@ fn ramp_end_field(
 }
 
 /// How many bars a velocity ramp takes: its own, the scene's where a clip takes it from there, or none.
-fn ramp_over_field(id: usize, way: &str, over: &str, read: &RampReading<'_>) -> Field {
+fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
     let RampReading { own, above } = *read;
     let taken = above(over);
     let shown = match (own(over), taken) {
@@ -181,7 +164,6 @@ fn ramp_over_field(id: usize, way: &str, over: &str, read: &RampReading<'_>) -> 
         marks::MSG_NONE_SHOWN
     };
     Field::number(NumberField {
-        id,
         label: labeled(
             labels::MSG_VELOCITY_RAMP_LABELS,
             way,
@@ -203,7 +185,7 @@ fn ramp_over_field(id: usize, way: &str, over: &str, read: &RampReading<'_>) -> 
 
 /// The Shapes tab: a column for each shape a scene or a clip places on its notes.
 pub fn shapes_tab(app: &App, data: &Data) -> Tab {
-    let mut made = Made::over(app, data).counting_from(SHAPE_IDS);
+    let mut made = Made::over(app, data);
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES {
         fields.extend(made.shape_section(shape));
@@ -230,7 +212,7 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
 
 /// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts,
 /// pressing it switching that draw's reset.
-pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
+pub fn reset_draws_tab(song: &Song, holder: &Owner) -> Tab {
     let setting = holder.reset_setting();
     let reset = setting.and_then(|setting| holder.written(song, setting).cloned());
     let resets: Vec<&str> = reset
@@ -241,7 +223,7 @@ pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
         });
     let names = draws_with_values(song);
     let mut toggles = Vec::new();
-    for (place, name) in names.iter().enumerate() {
+    for name in &names {
         let on = resets.contains(name);
         let toggle = ResetToggle {
             holder: holder.clone(),
@@ -251,9 +233,7 @@ pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
             on,
         };
         let label = named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
-        toggles.push(
-            Field::toggle(RESET_IDS + place, &label, on).on_press(move |app| toggle.press(app)),
-        );
+        toggles.push(Field::toggle(&label, on).on_press(move |app| toggle.press(app)));
     }
     let mut tab = Tab::new(
         labels::MSG_RESET_DRAWS_TAB,
@@ -268,7 +248,7 @@ pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
 /// One draw's toggle on the Reset Draws tab: what holds the resets, the setting they are written in, the draws reset
 /// now, the draw, and whether it is reset.
 struct ResetToggle {
-    holder: Holder,
+    holder: Owner,
     setting: Option<&'static str>,
     reset: Option<Data>,
     draw: &'static str,
@@ -286,7 +266,7 @@ impl ResetToggle {
 }
 
 /// The tab of other generators: one field listing each, its kind before its name, ENTER opening the list of them.
-pub fn generators_tab(app: &App, holder: &Holder, opener_crumbs: Vec<String>) -> Tab {
+pub fn generators_tab(app: &App, holder: &Owner, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.get_setlist();
     let chains = holder.written(app.document.song(), holder.chains_setting());
     let listed: Vec<String> = chain_names(chains)
@@ -300,7 +280,7 @@ pub fn generators_tab(app: &App, holder: &Holder, opener_crumbs: Vec<String>) ->
     };
     let opened = holder.clone();
     let cleared = holder.clone();
-    let field = Field::custom(GENERATORS, labels::MSG_GENERATORS_FIELD_LABEL, &shown)
+    let field = Field::custom(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_enter(legends::What::EDIT)
         .with_clear(marks::MSG_NONE_SHOWN)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
@@ -312,7 +292,7 @@ pub fn generators_tab(app: &App, holder: &Holder, opener_crumbs: Vec<String>) ->
 }
 
 /// The list of what a holder's generators are, opened from its page.
-fn open_generators(app: &mut App, holder: &Holder, opener_crumbs: &[String]) {
+fn open_generators(app: &mut App, holder: &Owner, opener_crumbs: &[String]) {
     let page = GeneratorListPage {
         holder: holder.clone(),
         opener_crumbs: opener_crumbs.to_vec(),
@@ -351,22 +331,13 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
         .is_some_and(|value| value.is_true())
 }
 
-/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from
-/// first_id and answering their own events through where the generator lives; None for a kind no view describes.
-pub fn built_in_tab(
-    app: &App,
-    home: &GeneratorHome,
-    kind: &'static str,
-    first_id: usize,
-) -> Option<Tab> {
+/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields
+/// answering their own events through where the generator lives; None for a kind no view describes.
+pub fn built_in_tab(app: &App, home: &GeneratorHome, kind: &'static str) -> Option<Tab> {
     let data = home.data(app);
-    let mut made = Made::of(app, kind, &data, home)?.counting_from(first_id);
+    let mut made = Made::of(app, kind, &data, home)?;
     Some(made.tab(&tab_label_of(kind)))
 }
-
-/// How many ids each built-in generator's tab's fields have to themselves on a track's or a clip's page, past the
-/// shared tabs' own.
-pub const BUILT_IN_IDS: usize = 1000;
 
 /// A track's or a clip's built-in generators with one setting of one kind written, or taken out with None; None where none
 /// is left.
@@ -433,49 +404,14 @@ pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
     });
 }
 
-/// The field of an id among a page's nodes, a cell of a row among them.
-pub fn field_of(nodes: &[crate::pages::field_page::Node], id: usize) -> Option<Field> {
-    use crate::pages::field_page::Node;
-    nodes.iter().find_map(|node| match node {
-        Node::Field(field) => field.find(id).cloned(),
-        Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
-            tab.every_field()
-                .into_iter()
-                .find_map(|field| field.find(id).cloned())
-        }),
-    })
-}
-
-/// The answer a picker gives for its first choice, the value taken from above or none.
-pub const FROM_ABOVE: &str = "";
 /// The answer a groove picker gives for playing straight, which no groove's name can be.
 const GROOVE_OFF: &str = "\0off";
-
-/// The picker of a value taken from above, shown first as `above`, or one of a list of names, opening on the current
-/// one.
-pub fn name_or_above_asked(
-    title: &str,
-    above: &str,
-    names: Vec<String>,
-    current: Option<&str>,
-) -> Edit {
-    let mut options = vec![above.to_string()];
-    options.extend(names.iter().cloned());
-    let mut choices = vec![FROM_ABOVE.to_string()];
-    choices.extend(names);
-    Edit::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
-}
 
 /// The picker of a name among some, with nothing from above to take: a track's instrument, which is changed but never
 /// taken away.
 pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Edit {
     let first = names.first().cloned().unwrap_or_default();
     Edit::choice_on(title, names.clone(), names, current.unwrap_or(&first))
-}
-
-/// The value a picker's answer stores: the name chosen, or None for the first choice.
-pub fn chosen_name(chosen: &str) -> Option<Data> {
-    (chosen != FROM_ABOVE).then(|| Data::text(chosen))
 }
 
 /// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.

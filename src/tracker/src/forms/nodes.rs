@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields a settings page is made of: a Field is a label, the text of its value, and what
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
-//! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
+//! is handed that as an Edit to store, so that a setting's behavior is said once, in its kind.
 
 use std::rc::Rc;
 
@@ -56,7 +56,7 @@ pub enum Drawn {
 /// What a field's value is, the widget that says what its keys do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
-    /// What the page says of each key, its own actions by the field's id.
+    /// What the page says of each key.
     Custom,
     Toggle(Toggle),
     Name,
@@ -144,14 +144,15 @@ pub enum Edit {
 }
 
 /// Why ENTER on a control asks nothing, told in a dialog: its title, and the line under it saying what to do.
-pub(crate) struct Explained {
-    pub(crate) title: &'static str,
-    pub(crate) line: &'static str,
+#[derive(Clone, Copy)]
+pub struct Explained {
+    pub title: &'static str,
+    pub line: &'static str,
 }
 
 impl Explained {
     /// Show the dialog explaining it.
-    fn show(&self, app: &mut App) {
+    pub(crate) fn show(&self, app: &mut App) {
         let lines = vec![self.line.to_string()];
         app.show_dialog(Box::new(MessageDialog::new(self.title, lines)));
     }
@@ -179,11 +180,10 @@ impl Edit {
     }
 }
 
-/// What a number field is made of, each value named where the field is made: its id and label, the number it holds,
+/// What a number field is made of, each value named where the field is made: its label, the number it holds,
 /// its ends, the number it starts from where it holds none, and its text where that is not the number.
 #[derive(Clone, Debug, Default)]
 pub struct NumberField<'a> {
-    pub id: usize,
     pub label: &'a str,
     pub number: Option<i64>,
     pub lowest: Option<i64>,
@@ -192,11 +192,10 @@ pub struct NumberField<'a> {
     pub shown: Option<String>,
 }
 
-/// What a choice field is made of, each value named where the field is made: its id and label, its choices, the one
+/// What a choice field is made of, each value named where the field is made: its label, its choices, the one
 /// chosen, and its text where that is not the choice itself.
 #[derive(Clone, Debug, Default)]
 pub struct ChoiceField<'a> {
-    pub id: usize,
     pub label: &'a str,
     pub choices: Vec<String>,
     pub current: &'a str,
@@ -205,7 +204,6 @@ pub struct ChoiceField<'a> {
 
 #[derive(Clone, Debug)]
 pub struct Field {
-    pub id: usize,
     pub label: String,
     pub shown_label: Option<String>,
     value: String,
@@ -226,27 +224,20 @@ pub struct Field {
     pub title: Option<String>,
     /// What a row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
     pub remark: Option<String>,
+    /// Whether Space types into it as ENTER does, Space having nothing else to do there.
+    pub types_with_space: bool,
+    /// Its place in a list of names, where it is one of the list's rows.
+    pub list_place: Option<usize>,
+    /// Whether it is the last row of a list among the settings, which leaves a blank line after it.
+    pub ends_a_list: bool,
     /// What the control does on each of its events.
     pub(crate) handlers: Handlers,
-}
-
-/// The field of an id among fields, or among the cells of a row of them.
-pub(crate) fn find_field(fields: &[Field], id: usize) -> Option<&Field> {
-    for field in fields {
-        if field.id == id {
-            return Some(field);
-        }
-        if let Some(cell) = field.cells.iter().find(|cell| cell.id == id) {
-            return Some(cell);
-        }
-    }
-    None
 }
 
 /// What a step does at either end of a list of choices: stops there, or goes round to the other end, as a short fixed
 /// cycle may.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum AtTheEnds {
+pub enum AtTheEnds {
     Stop,
     GoRound,
 }
@@ -274,7 +265,7 @@ impl Steps {
 
     /// The choices a picker of choices offers, from the one it opens on, stopping at both ends; none for an edit that is
     /// no picker of choices.
-    fn of_picker(asked: Edit) -> Option<Steps> {
+    pub(crate) fn of_picker(asked: Edit) -> Option<Steps> {
         let Edit::AskChoice {
             current, choices, ..
         } = asked
@@ -289,7 +280,7 @@ impl Steps {
     }
 
     /// The choice a signed count of places from the current one; none where there are no choices.
-    fn stepped(&self, offset: i64) -> Option<String> {
+    pub(crate) fn stepped(&self, offset: i64) -> Option<String> {
         let count = self.choices.len();
         let place = match self.ends {
             AtTheEnds::Stop => offset_place(self.current, count, offset),
@@ -311,9 +302,8 @@ pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
 }
 
 impl Field {
-    fn plain(id: usize, label: &str, value: &str, kind: Kind) -> Field {
+    fn plain(label: &str, value: &str, kind: Kind) -> Field {
         Field {
-            id,
             label: label.to_string(),
             shown_label: None,
             value: value.to_string(),
@@ -330,6 +320,9 @@ impl Field {
             writes: None,
             title: None,
             remark: None,
+            types_with_space: false,
+            list_place: None,
+            ends_a_list: false,
             handlers: Handlers::default(),
         }
     }
@@ -395,33 +388,21 @@ impl Field {
         })
     }
 
-    /// The control with what ENTER asks for, or the dialog explaining why nothing can be asked where that must not be
-    /// missed, such as a picker of the song's other tracks in a song of one track.
-    pub(crate) fn asks_or_explains(
-        self,
-        asked: impl Fn(&App) -> Result<Edit, Explained> + 'static,
-    ) -> Field {
-        self.on_open(move |app| match asked(app) {
-            Ok(edit) => app.asking = Some(edit),
-            Err(explained) => explained.show(app),
-        })
+    /// A field whose keys the page says itself.
+    pub fn custom(label: &str, value: &str) -> Field {
+        Field::plain(label, value, Kind::Custom)
     }
 
-    /// A field whose keys the page says itself, by its id.
-    pub fn custom(id: usize, label: &str, value: &str) -> Field {
-        Field::plain(id, label, value, Kind::Custom)
-    }
-
-    pub fn toggle(id: usize, label: &str, on: bool) -> Field {
+    pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
-        let mut field = Field::plain(id, label, toggle.shown(), Kind::Toggle(toggle));
+        let mut field = Field::plain(label, toggle.shown(), Kind::Toggle(toggle));
         field.enters = true;
         field.enter_what = legends::What::TOGGLE.to_string();
         field
     }
 
-    pub fn name(id: usize, value: &str) -> Field {
-        let mut field = Field::plain(id, labels::MSG_NAME_LABEL, value, Kind::Name);
+    pub fn name(value: &str) -> Field {
+        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Kind::Name);
         field.enters = true;
         field.enter_what = legends::What::RENAME.to_string();
         field
@@ -430,7 +411,6 @@ impl Field {
     /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
     pub fn number(made: NumberField<'_>) -> Field {
         let NumberField {
-            id,
             label,
             number,
             lowest,
@@ -446,7 +426,7 @@ impl Field {
             strides: STEPS_OF_ONE,
         };
         let value = shown.unwrap_or_else(|| held.shown());
-        let mut field = Field::plain(id, label, &value, Kind::Number(held));
+        let mut field = Field::plain(label, &value, Kind::Number(held));
         field.adjusts = true;
         field.enters = true;
         field
@@ -463,7 +443,6 @@ impl Field {
     /// One of a fixed list of choices, shown as its text where given.
     pub fn choice(made: ChoiceField<'_>) -> Field {
         let ChoiceField {
-            id,
             label,
             choices,
             current,
@@ -476,7 +455,7 @@ impl Field {
             names: None,
             picked: None,
         };
-        let mut field = Field::plain(id, label, &value, Kind::Choice(choice));
+        let mut field = Field::plain(label, &value, Kind::Choice(choice));
         field.adjusts = true;
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
@@ -484,13 +463,13 @@ impl Field {
     }
 
     /// A line of text; a blank one shows (none), and Bksp blanks it.
-    pub fn text(id: usize, label: &str, current: &str, blank: &str) -> Field {
+    pub fn text(label: &str, current: &str, blank: &str) -> Field {
         let typed = TypedText {
             current: current.to_string(),
             blank: blank.to_string(),
         };
         let value = typed.shown().to_string();
-        let mut field = Field::plain(id, label, &value, Kind::Text(typed));
+        let mut field = Field::plain(label, &value, Kind::Text(typed));
         field.enters = true;
         field.clears = true;
         field.clear_what = marks::MSG_NONE_SHOWN.to_string();
@@ -498,8 +477,8 @@ impl Field {
     }
 
     /// A row that acts on ENTER, showing the key it stands for.
-    pub fn button(id: usize, label: &str, key_name: &str, enter_what: &str) -> Field {
-        let mut field = Field::plain(id, label, "", Kind::Button);
+    pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
+        let mut field = Field::plain(label, "", Kind::Button);
         field.drawn = Drawn::Button;
         field.enters = true;
         field.key_name = key_name.to_string();
@@ -509,19 +488,14 @@ impl Field {
 
     /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
     /// its width as it changes its name.
-    pub fn button_of_two_faces(
-        id: usize,
-        key_name: &str,
-        shown: &ButtonFace,
-        other: &ButtonFace,
-    ) -> Field {
+    pub fn button_of_two_faces(key_name: &str, shown: &ButtonFace, other: &ButtonFace) -> Field {
         let room = cell_width(shown.name).max(cell_width(other.name));
         let label = centered_in(shown.name, room);
-        Field::button(id, &label, key_name, shown.enter_what)
+        Field::button(&label, key_name, shown.enter_what)
     }
 
     /// A section's heading, closed until opened, marked where a value inside is set.
-    pub fn heading(id: usize, label: &str, is_set: bool) -> Field {
+    pub fn heading(label: &str, is_set: bool) -> Field {
         let heading = SectionHeading {
             name: label.to_string(),
             starts_open: StartsOpen::No,
@@ -532,7 +506,7 @@ impl Field {
             },
             said: None,
         };
-        let mut field = Field::plain(id, label, "", Kind::Heading(heading));
+        let mut field = Field::plain(label, "", Kind::Heading(heading));
         field.drawn = Drawn::Heading;
         field.enters = true;
         field
@@ -540,19 +514,19 @@ impl Field {
 
     /// The row of tabs, where the cursor stops.
     pub fn tab_row(label: &str) -> Field {
-        let mut field = Field::plain(usize::MAX, label, "", Kind::Custom);
+        let mut field = Field::plain(label, "", Kind::Custom);
         field.drawn = Drawn::TabRow;
         field
     }
 
     /// A row of settings side by side under one label.
-    pub fn cells(id: usize, label: &str, cells: Vec<Field>) -> Field {
+    pub fn cells(label: &str, cells: Vec<Field>) -> Field {
         let value = cells
             .iter()
             .map(|cell| cell.value.clone())
             .collect::<Vec<_>>()
             .join(marks::MSG_CELLS_GAP);
-        let mut field = Field::plain(id, label, &value, Kind::Custom);
+        let mut field = Field::plain(label, &value, Kind::Custom);
         field.drawn = Drawn::Cells;
         field.cells = cells;
         field
@@ -653,14 +627,6 @@ impl Field {
             (Edit::Clear, _) => Some(None),
             _ => None,
         }
-    }
-
-    /// The field of an id, this one or one of its cells.
-    pub fn find(&self, id: usize) -> Option<&Field> {
-        if self.id == id {
-            return Some(self);
-        }
-        self.cells.iter().find_map(|cell| cell.find(id))
     }
 
     pub fn with_shown_label(mut self, label: &str) -> Field {
@@ -825,9 +791,8 @@ mod tests {
 
     #[test]
     fn a_button_of_two_faces_keeps_its_width_whichever_it_shows() {
-        let id = 0;
-        let short = Field::button_of_two_faces(id, legends::KeyName::L, &SHORT, &LONG);
-        let long = Field::button_of_two_faces(id, legends::KeyName::L, &LONG, &SHORT);
+        let short = Field::button_of_two_faces(legends::KeyName::L, &SHORT, &LONG);
+        let long = Field::button_of_two_faces(legends::KeyName::L, &LONG, &SHORT);
         assert_eq!(cell_width(&short.label), cell_width(&long.label));
         assert_eq!(short.label.trim(), SHORT.name);
         assert_eq!(short.enter_what, SHORT.enter_what);

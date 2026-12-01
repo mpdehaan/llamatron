@@ -8,8 +8,8 @@ use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
 use super::{
     arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, lfo_speed, named, names_in,
-    rate_shown, synths, text, Bounded, Breadth, Data, Field, Growth, HorizontalGauge, Ids,
-    InstrumentEditor, NumberField, Strides, WordedGauge, Write, BLOCK_CELLS, HERTZ_STRIDES,
+    rate_shown, synths, text, Bounded, Breadth, Data, Field, Growth, HorizontalGauge,
+    InstrumentEditor, NumberField, Strides, Wiring, WordedGauge, Write, BLOCK_CELLS, HERTZ_STRIDES,
     MAX_PERCENT, MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
 };
 
@@ -26,7 +26,7 @@ pub(super) struct ControlPlace<'a> {
 
 impl InstrumentEditor {
     /// A setting's field as its control shows it, under its label, its gauges as wide as the tab's cells.
-    pub(super) fn control_field(place: &ControlPlace<'_>, ids: &mut Ids) -> Field {
+    pub(super) fn control_field(place: &ControlPlace<'_>, wiring: &mut Wiring) -> Field {
         let ControlPlace {
             label,
             value,
@@ -36,25 +36,30 @@ impl InstrumentEditor {
         let control = place.setting.control;
         match control {
             Control::Number { .. } | Control::Milliseconds { .. } => {
-                Self::number_field(control, label, value, write, ids)
+                Self::number_field(place, wiring)
             }
-            Control::Gauge { .. } | Control::NarrowPercent { .. } => Self::gauge_field(place, ids),
-            Control::Bounded { .. } => Self::bounded_field(control, label, value, ids.at(write)),
+            Control::Gauge { .. } | Control::NarrowPercent { .. } => {
+                Self::gauge_field(place, wiring)
+            }
+            Control::Bounded { .. } => {
+                wiring.wired(write, Self::bounded_field(control, label, value))
+            }
             Control::SidTime { times, .. } => {
-                Self::sid_time_field(times, label, value, ids.at(write))
+                wiring.wired(write, Self::sid_time_field(times, label, value))
             }
-            Control::Shelf { most } => {
-                Self::shelf_field(ids.at(write), label, value.as_i64().unwrap_or(0), most)
-            }
-            Control::Toggle => Field::toggle(ids.at(write), label, flag(value)),
+            Control::Shelf { most } => wiring.wired(
+                write,
+                Self::shelf_field(label, value.as_i64().unwrap_or(0), most),
+            ),
+            Control::Toggle => wiring.wired(write, Field::toggle(label, flag(value))),
             Control::Choice { choices, names } => {
                 let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
-                chosen(ids.at(write), label, choices, &names, &text(value))
+                wiring.wired(write, chosen(label, choices, &names, &text(value)))
             }
             Control::Named { .. }
             | Control::Division { .. }
             | Control::SampleRate { .. }
-            | Control::Part => Self::choice_field(control, label, value, write, ids),
+            | Control::Part => Self::choice_field(place, wiring),
             // A Rate drawn where its part's Speed is not read shows its percent alone; a part's tab draws it with
             // the hertz its Speed gives (fields.rs).
             Control::Rate { .. } => {
@@ -70,24 +75,26 @@ impl InstrumentEditor {
                     highest: most,
                     value: &shown,
                 };
-                bounded_gauge(ids.at(write), label, &rate)
+                wiring.wired(write, bounded_gauge(label, &rate))
             }
-            Control::Arpeggio => arpeggio_field(ids.at(write), value),
+            Control::Arpeggio => wiring.wired(write, arpeggio_field(value)),
             // Never drawn as one field: its tab draws fields of its own for it.
-            Control::ByTab | Control::Gauges { .. } => Field::number(NumberField {
-                id: ids.at(write),
-                label,
-                start: 1,
-                ..NumberField::default()
-            }),
-            Control::Scaled { .. } => Self::scaled_field(place, ids.at(write)),
-            Control::TimeOrOff { .. } => Self::time_or_off_field(place, ids.at(write)),
+            Control::ByTab | Control::Gauges { .. } => wiring.wired(
+                write,
+                Field::number(NumberField {
+                    label,
+                    start: 1,
+                    ..NumberField::default()
+                }),
+            ),
+            Control::Scaled { .. } => wiring.wired(write, Self::scaled_field(place)),
+            Control::TimeOrOff { .. } => wiring.wired(write, Self::time_or_off_field(place)),
         }
     }
 
     /// A number with ends drawn as a horizontal gauge, stepped and typed (UX_DRAWING.md, "Settings pages"), shown in its unit
     /// or by its word at zero.
-    fn bounded_field(control: Control, label: &str, value: &Data, id: usize) -> Field {
+    fn bounded_field(control: Control, label: &str, value: &Data) -> Field {
         let Control::Bounded {
             lowest,
             highest,
@@ -96,7 +103,6 @@ impl InstrumentEditor {
         } = control
         else {
             return Field::number(NumberField {
-                id,
                 label,
                 ..NumberField::default()
             });
@@ -112,11 +118,11 @@ impl InstrumentEditor {
             highest,
             value: &value_shown,
         };
-        bounded_gauge(id, label, &bounded)
+        bounded_gauge(label, &bounded)
     }
 
     /// A rate of the SID chip's envelope, shown with the milliseconds it takes, a number of times the chip's attack.
-    fn sid_time_field(times: i64, label: &str, value: &Data, id: usize) -> Field {
+    fn sid_time_field(times: i64, label: &str, value: &Data) -> Field {
         let rate = value.as_i64().unwrap_or(0);
         let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
         let shown = named(
@@ -127,7 +133,6 @@ impl InstrumentEditor {
             ],
         );
         Field::number(NumberField {
-            id,
             label,
             number: Some(rate),
             lowest: Some(0),
@@ -139,7 +144,7 @@ impl InstrumentEditor {
 
     /// A number drawn as a gauge of the tab's cells, shown in its unit once divided by its divisor; typing starts from
     /// the setting's default, such as a weighting's middle.
-    fn scaled_field(place: &ControlPlace<'_>, id: usize) -> Field {
+    fn scaled_field(place: &ControlPlace<'_>) -> Field {
         let label = place.label;
         let Control::Scaled {
             lowest,
@@ -149,7 +154,6 @@ impl InstrumentEditor {
         } = place.setting.control
         else {
             return Field::number(NumberField {
-                id,
                 label,
                 ..NumberField::default()
             });
@@ -169,7 +173,6 @@ impl InstrumentEditor {
             _ => lowest,
         };
         Field::number(NumberField {
-            id,
             label,
             number: Some(number),
             lowest: Some(lowest),
@@ -180,7 +183,7 @@ impl InstrumentEditor {
     }
 
     /// A time in milliseconds up to its highest drawn as a gauge growing finer near none, shown by its word at none.
-    fn time_or_off_field(place: &ControlPlace<'_>, id: usize) -> Field {
+    fn time_or_off_field(place: &ControlPlace<'_>) -> Field {
         let ControlPlace {
             label,
             value,
@@ -189,7 +192,6 @@ impl InstrumentEditor {
         } = *place;
         let Control::TimeOrOff { highest, off } = place.setting.control else {
             return Field::number(NumberField {
-                id,
                 label,
                 ..NumberField::default()
             });
@@ -205,7 +207,7 @@ impl InstrumentEditor {
                 growth: Growth::Logarithmic,
                 divisor: 1,
             };
-            return gauge(id, label, &time);
+            return gauge(label, &time);
         }
         let none = WordedGauge {
             share: 0.0,
@@ -215,7 +217,6 @@ impl InstrumentEditor {
         };
         let shown = none.shown();
         Field::number(NumberField {
-            id,
             label,
             number: Some(0),
             lowest: Some(0),
@@ -227,7 +228,7 @@ impl InstrumentEditor {
 
     /// A shelf: a gauge of decibels from a cut of its most to a lift of its most, halfway at 0 dB, which Bksp brings back,
     /// as wide as the FX blocks' other gauges so that two blocks fit side by side.
-    pub(super) fn shelf_field(id: usize, label: &str, decibels: i64, most: i64) -> Field {
+    pub(super) fn shelf_field(label: &str, decibels: i64, most: i64) -> Field {
         let shown = |decibels: i64| {
             let template = if decibels > 0 {
                 synths::MSG_LIFT_DB_SHOWN
@@ -246,7 +247,6 @@ impl InstrumentEditor {
         };
         let value = shelf.shown();
         Field::number(NumberField {
-            id,
             label,
             number: Some(decibels),
             lowest: Some(-most),
@@ -258,13 +258,14 @@ impl InstrumentEditor {
     }
 
     /// A whole number between its ends, typed or stepped: plain, or milliseconds stepped coarser as they grow.
-    pub(super) fn number_field(
-        control: Control,
-        label: &str,
-        value: &Data,
-        write: Write,
-        ids: &mut Ids,
-    ) -> Field {
+    pub(super) fn number_field(place: &ControlPlace<'_>, wiring: &mut Wiring) -> Field {
+        let ControlPlace {
+            label,
+            value,
+            write,
+            ..
+        } = *place;
+        let control = place.setting.control;
         let number = value.as_i64().unwrap_or(0);
         match control {
             Control::Milliseconds { lowest, highest } => {
@@ -272,37 +273,43 @@ impl InstrumentEditor {
                     synths::MSG_MILLISECONDS_SHOWN,
                     &[(fill::NUMBER, number.into())],
                 );
+                wiring.wired(
+                    write,
+                    Field::number(NumberField {
+                        label,
+                        number: Some(number),
+                        lowest: Some(lowest),
+                        highest: Some(highest),
+                        start: lowest,
+                        shown: Some(shown),
+                    })
+                    .with_strides(TIME_STRIDES),
+                )
+            }
+            Control::Number { lowest, highest } => wiring.wired(
+                write,
                 Field::number(NumberField {
-                    id: ids.at(write),
                     label,
                     number: Some(number),
                     lowest: Some(lowest),
                     highest: Some(highest),
                     start: lowest,
-                    shown: Some(shown),
-                })
-                .with_strides(TIME_STRIDES)
-            }
-            Control::Number { lowest, highest } => Field::number(NumberField {
-                id: ids.at(write),
-                label,
-                number: Some(number),
-                lowest: Some(lowest),
-                highest: Some(highest),
-                start: lowest,
-                ..NumberField::default()
-            }),
-            _ => Field::number(NumberField {
-                id: ids.at(write),
-                label,
-                number: Some(number),
-                ..NumberField::default()
-            }),
+                    ..NumberField::default()
+                }),
+            ),
+            _ => wiring.wired(
+                write,
+                Field::number(NumberField {
+                    label,
+                    number: Some(number),
+                    ..NumberField::default()
+                }),
+            ),
         }
     }
 
     /// A gauge: a number in its unit between its ends, or a narrow share in a row.
-    fn gauge_field(place: &ControlPlace<'_>, ids: &mut Ids) -> Field {
+    fn gauge_field(place: &ControlPlace<'_>, wiring: &mut Wiring) -> Field {
         let ControlPlace {
             label,
             value,
@@ -324,15 +331,17 @@ impl InstrumentEditor {
                     breadth: Breadth::InARow,
                 };
                 let shown = narrow.shown();
-                Field::number(NumberField {
-                    id: ids.at(write),
-                    label,
-                    number: Some(number),
-                    lowest: Some(0),
-                    highest: Some(MAX_PERCENT),
-                    shown: Some(shown),
-                    ..NumberField::default()
-                })
+                wiring.wired(
+                    write,
+                    Field::number(NumberField {
+                        label,
+                        number: Some(number),
+                        lowest: Some(0),
+                        highest: Some(MAX_PERCENT),
+                        shown: Some(shown),
+                        ..NumberField::default()
+                    }),
+                )
             }
             Control::Gauge {
                 lowest,
@@ -349,47 +358,52 @@ impl InstrumentEditor {
                     growth: shown.growth,
                     divisor: shown.divisor,
                 };
-                gauge(ids.at(write), label, &measured).with_strides(gauge_strides(unit))
+                wiring.wired(
+                    write,
+                    gauge(label, &measured).with_strides(gauge_strides(unit)),
+                )
             }
-            _ => Field::number(NumberField {
-                id: ids.at(write),
-                label,
-                number: Some(number),
-                ..NumberField::default()
-            }),
+            _ => wiring.wired(
+                write,
+                Field::number(NumberField {
+                    label,
+                    number: Some(number),
+                    ..NumberField::default()
+                }),
+            ),
         }
     }
 
     /// A choice: of names, the first where the one written is none of them; of the beat's divisions; or of sample
     /// rates.
-    pub(super) fn choice_field(
-        control: Control,
-        label: &str,
-        value: &Data,
-        write: Write,
-        ids: &mut Ids,
-    ) -> Field {
+    pub(super) fn choice_field(place: &ControlPlace<'_>, wiring: &mut Wiring) -> Field {
+        let ControlPlace {
+            label,
+            value,
+            write,
+            ..
+        } = *place;
+        let control = place.setting.control;
         match control {
             Control::Division { divisions, shown } => {
                 let choices: Vec<&str> = divisions.iter().map(|(name, _)| *name).collect();
-                chosen(
-                    ids.at(write),
-                    label,
-                    &choices,
-                    &names_in(shown, &choices),
-                    &text(value),
+                wiring.wired(
+                    write,
+                    chosen(label, &choices, &names_in(shown, &choices), &text(value)),
                 )
             }
             Control::SampleRate { rates } => {
                 let written: Vec<String> = rates.iter().map(|rate| rate.to_string()).collect();
                 let names: Vec<String> = rates.iter().map(|rate| rate_shown(*rate)).collect();
                 let choices: Vec<&str> = written.iter().map(String::as_str).collect();
-                chosen(
-                    ids.at(write),
-                    label,
-                    &choices,
-                    &names,
-                    &value.as_i64().unwrap_or(0).to_string(),
+                wiring.wired(
+                    write,
+                    chosen(
+                        label,
+                        &choices,
+                        &names,
+                        &value.as_i64().unwrap_or(0).to_string(),
+                    ),
                 )
             }
             Control::Named { choices, shown } => {
@@ -399,15 +413,12 @@ impl InstrumentEditor {
                 } else {
                     choices[0].to_string()
                 };
-                chosen(
-                    ids.at(write),
-                    label,
-                    choices,
-                    &names_in(shown, choices),
-                    &current,
+                wiring.wired(
+                    write,
+                    chosen(label, choices, &names_in(shown, choices), &current),
                 )
             }
-            _ => chosen(ids.at(write), label, &[], &[], &text(value)),
+            _ => wiring.wired(write, chosen(label, &[], &[], &text(value))),
         }
     }
 }

@@ -15,34 +15,13 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::pages::set::scale_page::ScalePage;
+use crate::presented::clip::grab_circle;
 
 impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
     /// grabbing, on and on, from the track itself.
     pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
-        Self::grab_circle(app, index, track, other).is_some()
-    }
-
-    /// The circle a clip on a track of a scene grabbing from another track would make, the tracks in order from the track
-    /// itself back to it, or None where the grabs end without coming back.
-    pub fn grab_circle(app: &App, index: usize, track: &str, other: &str) -> Option<Vec<String>> {
-        let mut circle = vec![track.to_string(), other.to_string()];
-        let mut current = other.to_string();
-        while let Some(next) = Self::clip(app, index, &current)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
-            .and_then(Data::as_str)
-        {
-            if next == track {
-                circle.push(track.to_string());
-                return Some(circle);
-            }
-            if circle.iter().any(|each| each == next) {
-                return None;
-            }
-            circle.push(next.to_string());
-            current = next.to_string();
-        }
-        None
+        grab_circle(app, index, track, other).is_some()
     }
 
     pub(super) fn start_picking(&mut self, app: &App) {
@@ -86,15 +65,15 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::pages::arrange::holder::Holder;
+        use crate::kit::owner::Owner;
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         let holder = match cell {
-            CellPlace::Track(name) => Holder::Track(name),
-            CellPlace::Scene(index) => Holder::Scene(index),
-            CellPlace::Clip(index, track) => Holder::Clip(index, track),
+            CellPlace::Track(name) => Owner::Track(name),
+            CellPlace::Scene(index) => Owner::Scene(index),
+            CellPlace::Clip(index, track) => Owner::Clip(index, track),
         };
         // Arrange's details stay where they are: the cursor is not put on the generator added.
         let puts_cursor = false;

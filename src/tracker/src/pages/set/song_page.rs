@@ -29,37 +29,30 @@ use crate::ui::app::App;
 use crate::ui::page::{Duration, Identity};
 use crate::ui::themes::{self, Color};
 
-const NAME: usize = 0;
-const TEMPO: usize = 1;
-const TIME_SIGNATURE: usize = 2;
-const ENTRY_SIZE: usize = 3;
-const SCALE: usize = 4;
-const GROOVE: usize = 5;
-const GENRE: usize = 6;
-const SUBGENRE: usize = 7;
-const VARIANT: usize = 8;
-const LIVE_RESPONSE: usize = 9;
-const PREVIEW: usize = 10;
-const VISUALIZER: usize = 11;
-const EXPORT: usize = 12;
+/// Which of the song's style settings a field holds.
+#[derive(Clone, Copy)]
+enum Style {
+    Genre,
+    Subgenre,
+    Variant,
+}
 
 pub struct SongPage;
 
 /// A field for the song's genre, subgenre or variant: one of the choices, or (none).
-fn style_field(id: usize, label: &str, choices: &[&str], current: Option<String>) -> Field {
+fn style_field(style: Style, label: &str, choices: &[&str], current: Option<String>) -> Field {
     let mut offered = vec![marks::MSG_NONE_SHOWN.to_string()];
     offered.extend(choices.iter().map(|choice| choice.to_string()));
     let current = current.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     Field::choice(ChoiceField {
-        id,
         label,
         choices: offered,
         current: &current,
         ..ChoiceField::default()
     })
     .with_clear(marks::MSG_NONE_SHOWN)
-    .on_change(move |app, change| change_style(app, id, change))
-    .on_clear(move |app| write_style(app, id, None))
+    .on_change(move |app, change| change_style(app, style, change))
+    .on_clear(move |app| write_style(app, style, None))
 }
 
 impl Identity for SongPage {
@@ -125,10 +118,9 @@ impl Form for SongPage {
         let preview = song_text(song, SongSetting::PREVIEW_INSTRUMENT)
             .unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
         let fields = vec![
-            Field::name(NAME, app.document.get_current_song_name()),
+            Field::name(app.document.get_current_song_name()),
             tempo_field(song),
             Field::custom(
-                TIME_SIGNATURE,
                 labels::MSG_TIME_SIGNATURE_LABEL,
                 &song.get_time_signature().to_text(),
             )
@@ -137,14 +129,14 @@ impl Form for SongPage {
             .on_change(change_time_signature)
             .steps_through(time_signature_steps)
             .asks(time_signature_asked),
-            Field::custom(ENTRY_SIZE, labels::MSG_ENTRY_SIZE_LABEL, &entry_size)
+            Field::custom(labels::MSG_ENTRY_SIZE_LABEL, &entry_size)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_ONE_STEP_SHOWN)
                 .on_change(change_entry_size)
                 .asks_and_steps(entry_size_asked)
                 .on_clear(|app| write_song(app, SongSetting::ENTRY_SIZE, None)),
-            Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
+            Field::custom(labels::MSG_SCALE_LABEL, &scale)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_NONE_SHOWN)
@@ -152,26 +144,26 @@ impl Form for SongPage {
                 .steps_through(scale_steps)
                 .asks_unless(scale_asked)
                 .on_clear(|app| write_song(app, SongSetting::SCALE, None)),
-            Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
+            Field::custom(labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .on_change(change_groove)
                 .asks_and_steps(groove_asked),
-            style_field(GENRE, labels::MSG_GENRE_LABEL, GENRES, genre.clone()),
+            style_field(Style::Genre, labels::MSG_GENRE_LABEL, GENRES, genre.clone()),
             style_field(
-                SUBGENRE,
+                Style::Subgenre,
                 labels::MSG_SUBGENRE_LABEL,
                 subgenres,
                 subgenre.clone(),
             ),
             style_field(
-                VARIANT,
+                Style::Variant,
                 labels::MSG_VARIANT_LABEL,
                 variants,
                 song_text(song, SongSetting::VARIANT),
             ),
             response_field(song),
-            Field::custom(PREVIEW, labels::MSG_PREVIEW_INSTRUMENT_LABEL, &preview)
+            Field::custom(labels::MSG_PREVIEW_INSTRUMENT_LABEL, &preview)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
@@ -181,7 +173,6 @@ impl Form for SongPage {
             visualizer_field(song),
             // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
             Field::button(
-                EXPORT,
                 labels::PageName::EXPORT,
                 Keys::EXPORT.name,
                 Keys::EXPORT.what,
@@ -203,7 +194,6 @@ fn tempo_field(song: &Song) -> Field {
         .next()
         .and_then(|whole| whole.parse().ok());
     Field::number(NumberField {
-        id: TEMPO,
         label: labels::MSG_TEMPO_LABEL,
         number: tempo_number,
         lowest: Some(MIN_TEMPO),
@@ -246,7 +236,6 @@ fn response_field(song: &Song) -> Field {
         .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
         .collect();
     Field::choice(ChoiceField {
-        id: LIVE_RESPONSE,
         label: labels::MSG_LIVE_RESPONSIVENESS_LABEL,
         choices: LIVE_RESPONSIVENESSES
             .iter()
@@ -269,7 +258,6 @@ fn visualizer_field(song: &Song) -> Field {
     names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
     let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
     Field::choice(ChoiceField {
-        id: VISUALIZER,
         label: labels::MSG_VISUALIZER_LABEL,
         choices,
         current: visualizer.as_deref().unwrap_or(first),
@@ -502,31 +490,31 @@ fn change_visualizer(app: &mut App, change: &Change) {
 }
 
 /// The genre, subgenre or variant chosen, (none) leaving it out.
-fn change_style(app: &mut App, id: usize, change: &Change) {
+fn change_style(app: &mut App, style: Style, change: &Change) {
     if let Change::Chosen(chosen) = change {
         let chosen = (chosen != marks::MSG_NONE_SHOWN).then_some(Data::Text(chosen.clone()));
-        write_style(app, id, chosen);
+        write_style(app, style, chosen);
     }
 }
 
 /// Write the song's genre, subgenre or variant, the other two as they are, each kept only where it fits the ones
 /// before it.
-fn write_style(app: &mut App, id: usize, chosen: Option<Data>) {
+fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
     let song = app.document.song();
-    let style = |name: &str| {
+    let written = |name: &str| {
         song.get_written(name)
             .and_then(Data::as_str)
             .map(|text| Data::Text(text.to_string()))
     };
     let (mut genre, mut subgenre, mut variant) = (
-        style(SongSetting::GENRE),
-        style(SongSetting::SUBGENRE),
-        style(SongSetting::VARIANT),
+        written(SongSetting::GENRE),
+        written(SongSetting::SUBGENRE),
+        written(SongSetting::VARIANT),
     );
-    match id {
-        GENRE => genre = chosen,
-        SUBGENRE => subgenre = chosen,
-        _ => variant = chosen,
+    match style {
+        Style::Genre => genre = chosen,
+        Style::Subgenre => subgenre = chosen,
+        Style::Variant => variant = chosen,
     }
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {

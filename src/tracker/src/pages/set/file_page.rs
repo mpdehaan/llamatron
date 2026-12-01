@@ -36,25 +36,6 @@ use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
-/// The fields, by id.
-const TITLE: usize = 0;
-const AUTHOR: usize = 1;
-const DESCRIPTION: usize = 2;
-const NOTES: usize = 3;
-const FOLLOW: usize = 4;
-const PROTECTED: usize = 5;
-const DRUM_OCTAVE: usize = 6;
-const OCTAVE: usize = 7;
-const OCTAVE_LABELS: usize = 8;
-const STEP_SIZE: usize = 9;
-const VISUALIZER: usize = 10;
-const HIDDEN: usize = 11;
-const NEW: usize = 12;
-const OPEN: usize = 13;
-const SAVE: usize = 14;
-const SAVE_AS: usize = 15;
-const TRACK_INSTRUMENT_DEFAULT: usize = 16;
-
 pub struct FilePage;
 
 /// Write one setting of the set, or take it out of the file with None.
@@ -87,11 +68,10 @@ struct OctaveSetting {
 
 impl OctaveSetting {
     /// The default octave as a number in the set's octave labels, stepped within the octaves and never typed.
-    fn field(self, setlist: &Setlist, id: usize, label: &str) -> Field {
+    fn field(self, setlist: &Setlist, label: &str) -> Field {
         let shown = |octave| shown_octave(setlist, octave);
         let held = whole_of(setlist, self.setting, self.default);
         Field::number(NumberField {
-            id,
             label,
             number: Some(shown(held)),
             lowest: Some(shown(MIN_OCTAVE)),
@@ -208,46 +188,96 @@ fn exports_note(document: &crate::document::Document) -> String {
     )
 }
 
+/// The set's default follow action, which a clip takes unless it sets its own.
+fn follow_field(setlist: &Setlist) -> Field {
+    let follow = choice_of(
+        setlist,
+        SetlistSetting::DEFAULT_FOLLOW_ACTION,
+        defaults::DEFAULT_FOLLOW_ACTION,
+    );
+    let mut follow_field = Field::choice(ChoiceField {
+        label: labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
+        choices: strings(FOLLOW_ACTION_CHOICES),
+        current: &follow,
+        shown: Some(named_in(labels::MSG_FOLLOW_ACTION_NAMES, &follow)),
+    });
+    follow_field = follow_field.with_names(
+        FOLLOW_ACTION_CHOICES
+            .iter()
+            .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
+            .collect(),
+    );
+    follow_field = follow_field.on_change(|app, change| {
+        change_choice(app, SetlistSetting::DEFAULT_FOLLOW_ACTION, change);
+    });
+    follow_field
+}
+
+/// How the set labels its octaves.
+fn octave_labels_field(setlist: &Setlist) -> Field {
+    let labels_now = octave_labels(setlist);
+    let mut octave_labels_field = Field::choice(ChoiceField {
+        label: labels::MSG_OCTAVE_LABELS_LABEL,
+        choices: strings(OCTAVE_LABEL_CHOICES),
+        current: &labels_now,
+        shown: Some(named_in(labels::MSG_OCTAVE_LABEL_NAMES, &labels_now)),
+    });
+    octave_labels_field = octave_labels_field.with_names(
+        OCTAVE_LABEL_CHOICES
+            .iter()
+            .map(|choice| named_in(labels::MSG_OCTAVE_LABEL_NAMES, choice))
+            .collect(),
+    );
+    octave_labels_field = octave_labels_field
+        .on_change(|app, change| change_choice(app, SetlistSetting::OCTAVE_LABELS, change));
+    octave_labels_field
+}
+
+/// The set's default octaves and step size.
+fn octaves_and_step_fields(setlist: &Setlist) -> Vec<Field> {
+    let drum_octave = OctaveSetting {
+        setting: SetlistSetting::DEFAULT_DRUM_OCTAVE,
+        default: defaults::DEFAULT_DRUM_OCTAVE,
+    };
+    let melodic_octave = OctaveSetting {
+        setting: SetlistSetting::DEFAULT_OCTAVE,
+        default: defaults::DEFAULT_OCTAVE,
+    };
+    let step_size = choice_of(
+        setlist,
+        SetlistSetting::STEP_SIZE,
+        defaults::DEFAULT_STEP_SIZE,
+    );
+    vec![
+        drum_octave.field(setlist, labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL),
+        melodic_octave.field(setlist, labels::MSG_DEFAULT_OCTAVE_LABEL),
+        Field::choice(ChoiceField {
+            label: labels::MSG_STEP_SIZE_LABEL,
+            choices: strings(STEP_SIZE_CHOICES),
+            current: &step_size,
+            ..ChoiceField::default()
+        })
+        .on_change(|app, change| change_choice(app, SetlistSetting::STEP_SIZE, change)),
+    ]
+}
+
 impl FilePage {
     /// The File tab's General column: what the set is, and how it shows.
     fn general_fields(&self, app: &App) -> Vec<Field> {
+        let setlist = app.document.get_setlist();
         let mut fields = self.settings_fields(app);
-        let defaults = self.notes_and_octaves_fields(app);
         // Octave labels say how the set's notes show, so they stand with the set's other ways of showing.
-        fields.extend(
-            defaults
-                .into_iter()
-                .filter(|field| field.id == OCTAVE_LABELS),
-        );
+        fields.push(octave_labels_field(setlist));
         fields.extend(self.visualizer_fields(app));
         fields
     }
 
     /// The File tab's Defaults column: what a new clip, note or step takes unless it sets its own.
     fn defaults_fields(&self, app: &App) -> Vec<Field> {
-        let mut fields: Vec<Field> = self.settings_fields_of(app, &[FOLLOW]);
-        fields.extend(
-            self.notes_and_octaves_fields(app)
-                .into_iter()
-                .filter(|field| field.id != OCTAVE_LABELS),
-        );
+        let setlist = app.document.get_setlist();
+        let mut fields = vec![follow_field(setlist)];
+        fields.extend(octaves_and_step_fields(setlist));
         fields
-    }
-
-    /// The set's own settings of some ids.
-    fn settings_fields_of(&self, app: &App, ids: &[usize]) -> Vec<Field> {
-        self.all_settings_fields(app)
-            .into_iter()
-            .filter(|field| ids.contains(&field.id))
-            .collect()
-    }
-
-    /// The settings of what the set is, without the follow action, which is a default.
-    fn settings_fields(&self, app: &App) -> Vec<Field> {
-        self.all_settings_fields(app)
-            .into_iter()
-            .filter(|field| field.id != FOLLOW)
-            .collect()
     }
 
     /// The Global tab's fields: the config file's settings.
@@ -269,7 +299,6 @@ impl FilePage {
             .track_instrument_default(app.fluidsynth_installed)
             .word();
         let mut field = Field::choice(ChoiceField {
-            id: TRACK_INSTRUMENT_DEFAULT,
             label: labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
             choices: words.clone(),
             current,
@@ -287,29 +316,9 @@ impl FilePage {
         vec![field.on_change(change_track_instrument_default)]
     }
 
-    fn all_settings_fields(&self, app: &App) -> Vec<Field> {
+    /// The settings of what the set is.
+    fn settings_fields(&self, app: &App) -> Vec<Field> {
         let setlist = app.document.get_setlist();
-        let follow = choice_of(
-            setlist,
-            SetlistSetting::DEFAULT_FOLLOW_ACTION,
-            defaults::DEFAULT_FOLLOW_ACTION,
-        );
-        let mut follow_field = Field::choice(ChoiceField {
-            id: FOLLOW,
-            label: labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
-            choices: strings(FOLLOW_ACTION_CHOICES),
-            current: &follow,
-            shown: Some(named_in(labels::MSG_FOLLOW_ACTION_NAMES, &follow)),
-        });
-        follow_field = follow_field.with_names(
-            FOLLOW_ACTION_CHOICES
-                .iter()
-                .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
-                .collect(),
-        );
-        follow_field = follow_field.on_change(|app, change| {
-            change_choice(app, SetlistSetting::DEFAULT_FOLLOW_ACTION, change);
-        });
         let protected = bool_of(
             setlist,
             SetlistSetting::PROTECTED,
@@ -325,28 +334,24 @@ impl FilePage {
             .to_string();
         vec![
             Field::text(
-                TITLE,
                 labels::MSG_TITLE_LABEL,
                 &text_of(setlist, SetlistSetting::TITLE),
                 "",
             )
             .on_change(|app, change| change_text(app, SetlistSetting::TITLE, change)),
             Field::text(
-                AUTHOR,
                 labels::MSG_AUTHOR_LABEL,
                 &text_of(setlist, SetlistSetting::AUTHOR),
                 "",
             )
             .on_change(|app, change| change_text(app, SetlistSetting::AUTHOR, change)),
             Field::text(
-                DESCRIPTION,
                 labels::MSG_DESCRIPTION_LABEL,
                 &text_of(setlist, SetlistSetting::DESCRIPTION),
                 "",
             )
             .on_change(|app, change| change_text(app, SetlistSetting::DESCRIPTION, change)),
             Field::custom(
-                NOTES,
                 labels::MSG_NOTES_LABEL,
                 if first.is_empty() {
                     marks::MSG_NONE_SHOWN
@@ -356,55 +361,8 @@ impl FilePage {
             )
             .with_enter(legends::What::EDIT)
             .on_open(open_notes),
-            follow_field,
-            Field::toggle(PROTECTED, labels::MSG_PROTECTED_LABEL, protected)
+            Field::toggle(labels::MSG_PROTECTED_LABEL, protected)
                 .on_press(move |app| write_setting(app, SetlistSetting::PROTECTED, turned.clone())),
-        ]
-    }
-
-    fn notes_and_octaves_fields(&self, app: &App) -> Vec<Field> {
-        let setlist = app.document.get_setlist();
-        let labels_now = octave_labels(setlist);
-        let mut octave_labels_field = Field::choice(ChoiceField {
-            id: OCTAVE_LABELS,
-            label: labels::MSG_OCTAVE_LABELS_LABEL,
-            choices: strings(OCTAVE_LABEL_CHOICES),
-            current: &labels_now,
-            shown: Some(named_in(labels::MSG_OCTAVE_LABEL_NAMES, &labels_now)),
-        });
-        octave_labels_field = octave_labels_field.with_names(
-            OCTAVE_LABEL_CHOICES
-                .iter()
-                .map(|choice| named_in(labels::MSG_OCTAVE_LABEL_NAMES, choice))
-                .collect(),
-        );
-        octave_labels_field = octave_labels_field
-            .on_change(|app, change| change_choice(app, SetlistSetting::OCTAVE_LABELS, change));
-        let drum_octave = OctaveSetting {
-            setting: SetlistSetting::DEFAULT_DRUM_OCTAVE,
-            default: defaults::DEFAULT_DRUM_OCTAVE,
-        };
-        let melodic_octave = OctaveSetting {
-            setting: SetlistSetting::DEFAULT_OCTAVE,
-            default: defaults::DEFAULT_OCTAVE,
-        };
-        let step_size = choice_of(
-            setlist,
-            SetlistSetting::STEP_SIZE,
-            defaults::DEFAULT_STEP_SIZE,
-        );
-        vec![
-            drum_octave.field(setlist, DRUM_OCTAVE, labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL),
-            melodic_octave.field(setlist, OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL),
-            octave_labels_field,
-            Field::choice(ChoiceField {
-                id: STEP_SIZE,
-                label: labels::MSG_STEP_SIZE_LABEL,
-                choices: strings(STEP_SIZE_CHOICES),
-                current: &step_size,
-                ..ChoiceField::default()
-            })
-            .on_change(|app, change| change_choice(app, SetlistSetting::STEP_SIZE, change)),
         ]
     }
 
@@ -421,7 +379,6 @@ impl FilePage {
         names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
         let shown = current.as_deref().map_or(first.to_string(), mode_name);
         let mut visualizer = Field::choice(ChoiceField {
-            id: VISUALIZER,
             label: labels::MSG_VISUALIZER_LABEL,
             choices,
             current: current.as_deref().unwrap_or(first),
@@ -440,7 +397,7 @@ impl FilePage {
         };
         vec![
             visualizer,
-            Field::custom(HIDDEN, labels::MSG_HIDE_VISUALIZERS_LABEL, &hidden_shown)
+            Field::custom(labels::MSG_HIDE_VISUALIZERS_LABEL, &hidden_shown)
                 .with_enter(legends::What::CHOOSE)
                 .asks(hidden_visualizers_asked)
                 .on_change(change_hidden_visualizers),
@@ -449,29 +406,18 @@ impl FilePage {
 
     fn buttons(&self) -> Vec<Field> {
         vec![
-            Field::button(NEW, labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT)
+            Field::button(labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT)
                 .on_press(App::new_set),
             Field::button(
-                OPEN,
                 labels::PageName::OPEN,
                 Keys::OPEN_SET.name,
                 Keys::OPEN_SET.what,
             )
             .on_press(App::open_set),
-            Field::button(
-                SAVE,
-                labels::PageName::SAVE,
-                Keys::SAVE.name,
-                Keys::SAVE.what,
-            )
-            .on_press(save_with_config),
-            Field::button(
-                SAVE_AS,
-                labels::MSG_SAVE_AS_BUTTON,
-                "",
-                legends::MSG_SAVE_AS_WHAT,
-            )
-            .on_press(save_as_with_config),
+            Field::button(labels::PageName::SAVE, Keys::SAVE.name, Keys::SAVE.what)
+                .on_press(save_with_config),
+            Field::button(labels::MSG_SAVE_AS_BUTTON, "", legends::MSG_SAVE_AS_WHAT)
+                .on_press(save_as_with_config),
         ]
     }
 }

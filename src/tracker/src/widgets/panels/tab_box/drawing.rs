@@ -673,7 +673,7 @@ mod tests {
     fn tall_box(fields: usize) -> TabBox {
         let off = false;
         let toggles = (0..fields)
-            .map(|place| Field::toggle(place, &format!("Field {place}"), off))
+            .map(|place| Field::toggle(&format!("Field {place}"), off))
             .collect();
         let label = "Many";
         TabBox {
@@ -750,7 +750,7 @@ mod tests {
     #[test]
     fn a_boxed_column_dims_its_edges_but_not_its_fields() {
         let label = "LFO 1";
-        let mut column = TabColumn::new(None, vec![Field::toggle(1, label, false)]);
+        let mut column = TabColumn::new(None, vec![Field::toggle(label, false)]);
         column.boxed = true;
         let tab = Tab::new("LFOs", vec![column]);
         let looks = Looks {

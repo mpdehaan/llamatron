@@ -10,7 +10,7 @@ use super::controls::ControlPlace;
 use super::{
     arpeggio_field, chosen, fill, flag_or_on, gauge, glides_on, hertz_shown, labels, lfo_speed,
     listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text, Breadth,
-    Data, Field, Growth, HorizontalGauge, Ids, InstrumentEditor, NumberField, Sound, TabColumn,
+    Data, Field, Growth, HorizontalGauge, InstrumentEditor, NumberField, Sound, TabColumn, Wiring,
     WordedGauge, Write, FILTER_SHARINGS, GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
 };
 use crate::tables::sounds::Control;
@@ -26,26 +26,27 @@ pub(super) struct RateShown<'a> {
 }
 
 impl InstrumentEditor {
-    pub(super) fn type_field(sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
+    pub(super) fn type_field(sound: &Sound, part: &'static str, wiring: &mut Wiring) -> Field {
         let label = part_label(part, synths::MSG_PART_TYPE_LABEL);
         let types = listed_types(part);
         let kinds: Vec<&str> = types.iter().map(|(kind, _)| *kind).collect();
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
-        chosen(
-            ids.at(Write::PartType(part)),
-            &label,
-            &kinds,
-            &names,
-            &sound.part_type(part),
+        wiring.wired(
+            Write::PartType(part),
+            chosen(&label, &kinds, &names, &sound.part_type(part))
+                .with_shown_label(synths::MSG_PART_TYPE_LABEL),
         )
-        .with_shown_label(synths::MSG_PART_TYPE_LABEL)
     }
 
-    pub(super) fn setting_fields(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<Field> {
+    pub(super) fn setting_fields(
+        sound: &Sound,
+        part: &'static str,
+        wiring: &mut Wiring,
+    ) -> Vec<Field> {
         let kind = sound.part_type(part);
         // A type of no description, such as no filter, has no settings.
         crate::tables::sounds::described(&kind).map_or_else(Vec::new, |described| {
-            Self::described_part_fields(described, sound, part, ids)
+            Self::described_part_fields(described, sound, part, wiring)
         })
     }
 
@@ -56,19 +57,19 @@ impl InstrumentEditor {
         described: &Part,
         sound: &Sound,
         part: &'static str,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Vec<Field> {
         match described.layout {
             Layout::InOrder => described
                 .settings
                 .iter()
                 .filter(|setting| setting.control != Control::ByTab)
-                .flat_map(|setting| Self::part_fields(setting, sound, part, ids))
+                .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
                 .collect(),
-            Layout::Items(items) => Self::items_fields(items, sound, part, ids),
+            Layout::Items(items) => Self::items_fields(items, sound, part, wiring),
             Layout::Columns(columns) => columns
                 .iter()
-                .flat_map(|column| Self::items_fields(column.items, sound, part, ids))
+                .flat_map(|column| Self::items_fields(column.items, sound, part, wiring))
                 .collect(),
             // A list's items are columns of their own (list_columns).
             Layout::List(_) => Vec::new(),
@@ -77,7 +78,11 @@ impl InstrumentEditor {
 
     /// A column for each item of a part's list, where its type is laid out as one: each under its heading filled with
     /// its number, its settings by their labels filled with the same number.
-    pub(super) fn list_columns(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<TabColumn> {
+    pub(super) fn list_columns(
+        sound: &Sound,
+        part: &'static str,
+        wiring: &mut Wiring,
+    ) -> Vec<TabColumn> {
         let Some(described) = crate::tables::sounds::described(&sound.part_type(part)) else {
             return Vec::new();
         };
@@ -108,7 +113,7 @@ impl InstrumentEditor {
                         write,
                         cells: GAUGE_CELLS,
                     };
-                    let field = Self::control_field(&place, ids);
+                    let field = Self::control_field(&place, wiring);
                     field.with_shown_label(setting.shown.unwrap_or(setting.label))
                 })
                 .collect();
@@ -122,7 +127,7 @@ impl InstrumentEditor {
     pub(super) fn described_columns(
         sound: &Sound,
         part: &'static str,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Option<Vec<TabColumn>> {
         let kind = sound.part_type(part);
         let described = crate::tables::sounds::described(&kind)?;
@@ -133,7 +138,7 @@ impl InstrumentEditor {
         let laid_out = columns
             .iter()
             .map(|column| {
-                let fields = Self::items_fields(column.items, sound, part, ids);
+                let fields = Self::items_fields(column.items, sound, part, wiring);
                 TabColumn::new(Some(column.heading.unwrap_or(&part_heading)), fields)
             })
             .collect();
@@ -145,7 +150,7 @@ impl InstrumentEditor {
         items: &[LayoutItem],
         sound: &Sound,
         part: &'static str,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Vec<Field> {
         items
             .iter()
@@ -156,7 +161,7 @@ impl InstrumentEditor {
                 }
                 LayoutItem::Row(_) => None,
             })
-            .flat_map(|setting| Self::part_fields(setting, sound, part, ids))
+            .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
             .collect()
     }
 
@@ -166,10 +171,10 @@ impl InstrumentEditor {
         setting: &Setting,
         sound: &Sound,
         part: &'static str,
-        ids: &mut Ids,
+        wiring: &mut Wiring,
     ) -> Vec<Field> {
         let Control::Gauges { highest, labels } = setting.control else {
-            return vec![Self::part_field(setting, sound, part, ids)];
+            return vec![Self::part_field(setting, sound, part, wiring)];
         };
         let numbers = sound.part_value(part, setting.key);
         labels
@@ -190,10 +195,9 @@ impl InstrumentEditor {
                     growth: Growth::Even,
                     divisor: 1,
                 };
-                gauge(
-                    ids.at(Write::ListEntry(part, setting.key, place)),
-                    label,
-                    &entry,
+                wiring.wired(
+                    Write::ListEntry(part, setting.key, place),
+                    gauge(label, &entry),
                 )
             })
             .collect()
@@ -201,7 +205,12 @@ impl InstrumentEditor {
 
     /// A described setting's field: a Rate shown with the hertz its Speed gives, an arpeggio's steps, or the field its
     /// control shows, under its label, with its short label beside it where it has one.
-    fn part_field(setting: &Setting, sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
+    fn part_field(
+        setting: &Setting,
+        sound: &Sound,
+        part: &'static str,
+        wiring: &mut Wiring,
+    ) -> Field {
         let label = part_label(part, setting.label);
         let value = sound.part_value(part, setting.key);
         let write = Write::Part(part, setting.key);
@@ -214,9 +223,9 @@ impl InstrumentEditor {
                     speed: &speed,
                     cells: GAUGE_CELLS,
                 };
-                Self::rate_field(&rate, ids.at(write))
+                wiring.wired(write, Self::rate_field(&rate))
             }
-            Control::Arpeggio => return arpeggio_field(ids.at(write), &value),
+            Control::Arpeggio => return wiring.wired(write, arpeggio_field(&value)),
             _ => {
                 let place = ControlPlace {
                     setting,
@@ -225,7 +234,7 @@ impl InstrumentEditor {
                     write,
                     cells: GAUGE_CELLS,
                 };
-                Self::control_field(&place, ids)
+                Self::control_field(&place, wiring)
             }
         };
         field.with_shown_label(setting.shown.unwrap_or(setting.label))
@@ -233,7 +242,7 @@ impl InstrumentEditor {
 
     /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there, under
     /// an id.
-    pub(super) fn rate_field(rate: &RateShown<'_>, id: usize) -> Field {
+    pub(super) fn rate_field(rate: &RateShown<'_>) -> Field {
         let RateShown {
             label,
             value,
@@ -258,7 +267,6 @@ impl InstrumentEditor {
         };
         let shown = worded.shown();
         Field::number(NumberField {
-            id,
             label,
             number: Some(percent),
             lowest: Some(0),
@@ -268,7 +276,7 @@ impl InstrumentEditor {
         })
     }
 
-    pub(super) fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {
+    pub(super) fn voice_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
         let sharing = text(&sound.value(spec::FILTER_SHARING));
         let glide_time = HorizontalGauge {
             number: sound.value(spec::GLIDE).as_i64().unwrap_or(0),
@@ -280,23 +288,22 @@ impl InstrumentEditor {
             divisor: 1,
         };
         let mut fields = vec![
-            Field::toggle(
-                ids.at(Write::Sound(spec::GLIDES)),
-                synths::MSG_GLIDE_LABEL,
-                glides_on(sound),
+            wiring.wired(
+                Write::Sound(spec::GLIDES),
+                Field::toggle(synths::MSG_GLIDE_LABEL, glides_on(sound)),
             ),
-            gauge(
-                ids.at(Write::Sound(spec::GLIDE)),
-                synths::MSG_GLIDE_TIME_LABEL,
-                &glide_time,
-            )
-            .with_strides(TIME_STRIDES),
-            chosen(
-                ids.at(Write::Sound(spec::FILTER_SHARING)),
-                synths::MSG_FILTER_SHARING_LABEL,
-                FILTER_SHARINGS,
-                &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
-                &sharing,
+            wiring.wired(
+                Write::Sound(spec::GLIDE),
+                gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time).with_strides(TIME_STRIDES),
+            ),
+            wiring.wired(
+                Write::Sound(spec::FILTER_SHARING),
+                chosen(
+                    synths::MSG_FILTER_SHARING_LABEL,
+                    FILTER_SHARINGS,
+                    &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
+                    &sharing,
+                ),
             ),
         ];
         // A note's own filter or a shared one differ only while two notes sound at once, which one voice never does.
@@ -308,20 +315,22 @@ impl InstrumentEditor {
 
     /// Voices, how many notes sound at once, beside the oscillators that play them, from 1 to 8, the Type's own unless
     /// set; none for a drum, whose hits are its own.
-    pub(super) fn voices_field(sound: &Sound, ids: &mut Ids) -> Option<Field> {
+    pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
         let kind = sound.part_type(spec::OSCILLATORS);
         if oscillator_types::plays(&kind) == oscillator_types::Plays::Hits {
             return None;
         }
-        Some(Field::number(NumberField {
-            id: ids.at(Write::Sound(spec::VOICES)),
-            label: synths::MSG_VOICES_LABEL,
-            number: Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
-            lowest: Some(1),
-            highest: Some(MAX_VOICES),
-            start: 1,
-            ..NumberField::default()
-        }))
+        Some(wiring.wired(
+            Write::Sound(spec::VOICES),
+            Field::number(NumberField {
+                label: synths::MSG_VOICES_LABEL,
+                number: Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
+                lowest: Some(1),
+                highest: Some(MAX_VOICES),
+                start: 1,
+                ..NumberField::default()
+            }),
+        ))
     }
 }
 

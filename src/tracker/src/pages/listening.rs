@@ -31,7 +31,7 @@ pub enum ListenKey {
 }
 
 /// The Listen button of the clip page and the instrument editor, which does what L does: Listen, or Stop while it plays.
-pub fn listen_button(id: usize, key: ListenKey) -> Field {
+pub fn listen_button(key: ListenKey) -> Field {
     let listen = ButtonFace {
         name: labels::MSG_LISTEN_LABEL,
         enter_what: legends::MSG_LISTEN_WHAT,
@@ -41,8 +41,8 @@ pub fn listen_button(id: usize, key: ListenKey) -> Field {
         enter_what: legends::MSG_STOP_LISTENING_WHAT,
     };
     match key {
-        ListenKey::Listen => Field::button_of_two_faces(id, legends::KeyName::L, &listen, &stop),
-        ListenKey::Stop => Field::button_of_two_faces(id, legends::KeyName::L, &stop, &listen),
+        ListenKey::Listen => Field::button_of_two_faces(legends::KeyName::L, &listen, &stop),
+        ListenKey::Stop => Field::button_of_two_faces(legends::KeyName::L, &stop, &listen),
     }
 }
 

@@ -10,7 +10,7 @@ use llamatron_names::words;
 
 use super::{
     chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
-    text, ChoiceField, Data, Field, Ids, InstrumentEditor, NumberField, Sound, Tab, TabColumn,
+    text, ChoiceField, Data, Field, InstrumentEditor, NumberField, Sound, Tab, TabColumn, Wiring,
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
@@ -180,10 +180,9 @@ fn every_name(offers: llamatron_backend::parts::Offers) -> Vec<String> {
         .collect()
 }
 
-/// A Mod Matrix slot's Source or Via cell: its field's id, its label, the source it holds, and whether it is the Via,
+/// A Mod Matrix slot's Source or Via cell: its label, the source it holds, and whether it is the Via,
 /// which offers no source that is a Source only.
 pub(super) struct SourceCell<'a> {
-    pub id: usize,
     pub label: &'a str,
     pub current: &'a str,
     pub via: bool,
@@ -195,7 +194,6 @@ impl InstrumentEditor {
     /// note, is a source and never a Via.
     pub(super) fn source_field(cell: &SourceCell<'_>, offers: &MatrixOffers) -> Field {
         let SourceCell {
-            id,
             label,
             current,
             via,
@@ -218,17 +216,12 @@ impl InstrumentEditor {
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         let listed = offers.picker_names(&choices, &names);
-        chosen(id, label, &choices, &names, current).with_names(listed)
+        chosen(label, &choices, &names, current).with_names(listed)
     }
 
     /// A Mod Matrix slot's Destination: every destination, those the oscillators and each Modulators slot give as their
     /// types offer them.
-    pub(super) fn destination_field(
-        id: usize,
-        label: &str,
-        current: &str,
-        offers: &MatrixOffers,
-    ) -> Field {
+    pub(super) fn destination_field(label: &str, current: &str, offers: &MatrixOffers) -> Field {
         let destinations: Vec<&str> = MATRIX_DESTINATIONS
             .iter()
             .copied()
@@ -237,7 +230,7 @@ impl InstrumentEditor {
             .collect();
         let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
         let listed = offers.picker_names(&destinations, &names);
-        chosen(id, label, &destinations, &names, current).with_names(listed)
+        chosen(label, &destinations, &names, current).with_names(listed)
     }
 
     /// A CC as a Source or Via cell shows it: "CC 74".
@@ -265,7 +258,7 @@ impl InstrumentEditor {
 
     /// The Mod Matrix tab: a table of its lanes, one a row, each cell a setting of its slot, and under the table what the
     /// cursor's lane does.
-    pub(super) fn matrix_tab(sound: &Sound, ids: &mut Ids) -> Tab {
+    pub(super) fn matrix_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let offers = MatrixOffers::of(sound);
         let widths = MatrixColumn::widths();
         let columns = matrix_columns();
@@ -278,7 +271,7 @@ impl InstrumentEditor {
             };
             let cells = columns
                 .iter()
-                .map(|column| (column.cell)(&lane, ids))
+                .map(|column| (column.cell)(&lane, wiring))
                 .collect();
             let remark = Self::lane_remark(sound, number);
             let caption = (number == 1).then(|| (String::new(), MatrixColumn::headings()));
@@ -286,11 +279,11 @@ impl InstrumentEditor {
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
             );
-            let row = Field::cells(ids.next(), &label, cells)
+            let row = Field::cells(&label, cells)
                 .table_row(widths.clone(), caption)
                 .with_remark(&remark);
             rows.push(row);
-            if let Some(cc_row) = Self::cc_row(sound, number, &widths, ids) {
+            if let Some(cc_row) = Self::cc_row(sound, number, &widths, wiring) {
                 rows.push(cc_row.with_remark(&remark));
             }
         }
@@ -345,7 +338,12 @@ impl InstrumentEditor {
 
     /// The row under a lane whose Source or Via reads a MIDI CC: the CC's number in the column of what reads it, and
     /// an empty cell under a Source that reads none; None where neither reads a CC.
-    fn cc_row(sound: &Sound, number: usize, widths: &[usize], ids: &mut Ids) -> Option<Field> {
+    fn cc_row(
+        sound: &Sound,
+        number: usize,
+        widths: &[usize],
+        wiring: &mut Wiring,
+    ) -> Option<Field> {
         let read = |name: &str| control_number(&text(&sound.matrix_setting(number, name)));
         let (source, via) = (read(spec::SOURCE), read(spec::VIA));
         if source.is_none() && via.is_none() {
@@ -354,29 +352,26 @@ impl InstrumentEditor {
         let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
         let source_label = numbered(synths::MSG_SLOT_SOURCE_CC_LABEL);
         let source_cell = match source {
-            Some(control) => Self::cc_cell(
-                ids.at(Write::Item(spec::MATRIX, number, spec::SOURCE_CC)),
-                &source_label,
-                control,
+            Some(control) => wiring.wired(
+                Write::Item(spec::MATRIX, number, spec::SOURCE_CC),
+                Self::cc_cell(&source_label, control),
             ),
-            None => Field::custom(ids.next(), &source_label, ""),
+            None => Field::custom(&source_label, ""),
         };
         let mut cells = vec![source_cell];
         if let Some(control) = via {
-            cells.push(Self::cc_cell(
-                ids.at(Write::Item(spec::MATRIX, number, spec::VIA_CC)),
-                &numbered(synths::MSG_SLOT_VIA_CC_LABEL),
-                control,
+            cells.push(wiring.wired(
+                Write::Item(spec::MATRIX, number, spec::VIA_CC),
+                Self::cc_cell(&numbered(synths::MSG_SLOT_VIA_CC_LABEL), control),
             ));
         }
-        let row = Field::cells(ids.next(), "", cells).table_row(widths.to_vec(), None);
+        let row = Field::cells("", cells).table_row(widths.to_vec(), None);
         Some(row)
     }
 
     /// A CC's number on the row under its lane, "CC 74", typed or stepped from 0 to 127, and cleared to 74.
-    fn cc_cell(id: usize, label: &str, control: i64) -> Field {
+    fn cc_cell(label: &str, control: i64) -> Field {
         let mut cell = Field::number(NumberField {
-            id,
             label,
             number: Some(control),
             lowest: Some(0),
@@ -396,7 +391,7 @@ struct MatrixColumn {
     heading: &'static str,
     values: fn() -> Vec<String>,
     picker: bool,
-    cell: fn(&Lane<'_>, &mut Ids) -> Field,
+    cell: fn(&Lane<'_>, &mut Wiring) -> Field,
 }
 
 /// The Mod Matrix table's columns, in their order: Source, Via, Moves, the polarity's mark and Amount.
@@ -406,31 +401,31 @@ fn matrix_columns() -> Vec<MatrixColumn> {
             heading: shown_name(&slot::SOURCE),
             values: every_source_shown,
             picker: true,
-            cell: |lane, ids| lane.source_cell(ids),
+            cell: |lane, wiring| lane.source_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::VIA),
             values: every_source_shown,
             picker: true,
-            cell: |lane, ids| lane.via_cell(ids),
+            cell: |lane, wiring| lane.via_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::DESTINATION),
             values: every_destination_shown,
             picker: true,
-            cell: |lane, ids| lane.destination_cell(ids),
+            cell: |lane, wiring| lane.destination_cell(wiring),
         },
         MatrixColumn {
             heading: matrix::texts::MSG_POLARITY_HEADING,
             values: every_polarity_shown,
             picker: true,
-            cell: |lane, ids| lane.polarity_cell(ids),
+            cell: |lane, wiring| lane.polarity_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::AMOUNT),
             values: every_amount_shown,
             picker: false,
-            cell: |lane, ids| lane.amount_cell(ids),
+            cell: |lane, wiring| lane.amount_cell(wiring),
         },
     ]
 }
@@ -516,74 +511,80 @@ impl Lane<'_> {
     }
 
     /// The lane's Source cell.
-    fn source_cell(&self, ids: &mut Ids) -> Field {
+    fn source_cell(&self, wiring: &mut Wiring) -> Field {
         let cell = SourceCell {
-            id: ids.at(self.write(spec::SOURCE)),
             label: &self.label(slot::SOURCE.label),
             current: &text(&self.value(spec::SOURCE)),
             via: false,
         };
-        InstrumentEditor::source_field(&cell, self.offers)
+        let field = InstrumentEditor::source_field(&cell, self.offers);
+        wiring.wired(self.write(spec::SOURCE), field)
     }
 
     /// The lane's Via cell, which offers no source that is a Source only.
-    fn via_cell(&self, ids: &mut Ids) -> Field {
+    fn via_cell(&self, wiring: &mut Wiring) -> Field {
         let cell = SourceCell {
-            id: ids.at(self.write(spec::VIA)),
             label: &self.label(slot::VIA.label),
             current: &text(&self.value(spec::VIA)),
             via: true,
         };
-        InstrumentEditor::source_field(&cell, self.offers)
+        let field = InstrumentEditor::source_field(&cell, self.offers);
+        wiring.wired(self.write(spec::VIA), field)
     }
 
     /// The lane's Moves cell.
-    fn destination_cell(&self, ids: &mut Ids) -> Field {
-        InstrumentEditor::destination_field(
-            ids.at(self.write(spec::DESTINATION)),
-            &self.label(slot::DESTINATION.label),
-            &text(&self.value(spec::DESTINATION)),
-            self.offers,
+    fn destination_cell(&self, wiring: &mut Wiring) -> Field {
+        wiring.wired(
+            self.write(spec::DESTINATION),
+            InstrumentEditor::destination_field(
+                &self.label(slot::DESTINATION.label),
+                &text(&self.value(spec::DESTINATION)),
+                self.offers,
+            ),
         )
     }
 
     /// The lane's polarity cell, shown as its mark.
-    fn polarity_cell(&self, ids: &mut Ids) -> Field {
+    fn polarity_cell(&self, wiring: &mut Wiring) -> Field {
         let polarity = text(&self.value(spec::POLARITY));
         let place = MATRIX_POLARITIES
             .iter()
             .position(|each| *each == polarity)
             .unwrap_or(0);
         let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
-        Field::choice(ChoiceField {
-            id: ids.at(self.write(spec::POLARITY)),
-            label: &self.label(slot::POLARITY.label),
-            choices: MATRIX_POLARITIES
-                .iter()
-                .map(|each| each.to_string())
-                .collect(),
-            current: &polarity,
-            shown: Some(mark),
-        })
-        .with_names(
-            matrix::texts::MSG_POLARITY_NAMES
-                .map(str::to_string)
-                .to_vec(),
+        wiring.wired(
+            self.write(spec::POLARITY),
+            Field::choice(ChoiceField {
+                label: &self.label(slot::POLARITY.label),
+                choices: MATRIX_POLARITIES
+                    .iter()
+                    .map(|each| each.to_string())
+                    .collect(),
+                current: &polarity,
+                shown: Some(mark),
+            })
+            .with_names(
+                matrix::texts::MSG_POLARITY_NAMES
+                    .map(str::to_string)
+                    .to_vec(),
+            ),
         )
     }
 
     /// The lane's Amount cell, stepped between the most either way.
-    fn amount_cell(&self, ids: &mut Ids) -> Field {
+    fn amount_cell(&self, wiring: &mut Wiring) -> Field {
         let amount = self.value(spec::AMOUNT).as_i64().unwrap_or(0);
         let highest = slot::MOST_AMOUNT;
-        Field::number(NumberField {
-            id: ids.at(self.write(spec::AMOUNT)),
-            label: &self.label(slot::AMOUNT.label),
-            number: Some(amount),
-            lowest: Some(-highest),
-            highest: Some(highest),
-            start: slot::AMOUNT.default.whole().unwrap_or(0),
-            shown: Some(InstrumentEditor::amount_shown(amount)),
-        })
+        wiring.wired(
+            self.write(spec::AMOUNT),
+            Field::number(NumberField {
+                label: &self.label(slot::AMOUNT.label),
+                number: Some(amount),
+                lowest: Some(-highest),
+                highest: Some(highest),
+                start: slot::AMOUNT.default.whole().unwrap_or(0),
+                shown: Some(InstrumentEditor::amount_shown(amount)),
+            }),
+        )
     }
 }

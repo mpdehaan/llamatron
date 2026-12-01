@@ -43,7 +43,7 @@ pub(crate) struct Bounded<'a> {
 
 /// A gauge field of an id and a label for a whole number with ends, its bar filled from the lowest and its value shown
 /// as given.
-pub(crate) fn bounded_gauge(id: usize, label: &str, bounded: &Bounded<'_>) -> Field {
+pub(crate) fn bounded_gauge(label: &str, bounded: &Bounded<'_>) -> Field {
     let Bounded {
         number,
         lowest,
@@ -57,7 +57,6 @@ pub(crate) fn bounded_gauge(id: usize, label: &str, bounded: &Bounded<'_>) -> Fi
         breadth: Breadth::Field,
     };
     Field::number(NumberField {
-        id,
         label,
         number: Some(number),
         lowest: Some(lowest),
@@ -68,9 +67,8 @@ pub(crate) fn bounded_gauge(id: usize, label: &str, bounded: &Bounded<'_>) -> Fi
 }
 
 /// A field of an id and a label drawn as a gauge, which steps and is typed as its number between the gauge's ends.
-pub(crate) fn gauge(id: usize, label: &str, gauge: &HorizontalGauge<'_>) -> Field {
+pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
     Field::number(NumberField {
-        id,
         label,
         number: Some(gauge.number),
         lowest: Some(gauge.lowest),

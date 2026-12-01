@@ -22,25 +22,15 @@ use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
-/// How many ids each draw's fields have to themselves.
-const IDS_PER_DRAW: usize = 100;
-const DIRECTION: usize = 1;
-const SLOTS: usize = 2;
-const VALUE_MIN: usize = 3;
-const VALUE_MAX: usize = 4;
-const CONDITIONS_REDRAW: usize = 5;
-const STRIP: usize = 6;
-const FIRST_SLOT: usize = 10;
 
 pub struct DrawsPage;
 
 /// A change to a draw's settings, as the pairs of its data.
 type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
 
-/// A draw's fields: the draw, where their ids start, and the values its slots take.
+/// A draw's fields: the draw, and the values its slots take.
 struct DrawFields<'a> {
     draw: &'a str,
-    base: usize,
     lowest: i64,
     highest: i64,
 }
@@ -59,15 +49,13 @@ fn slot_cells(strip: &DrawFields<'_>, slots: &[Option<i64>]) -> Vec<Field> {
 fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     let DrawFields {
         draw,
-        base,
         lowest,
         highest,
     } = *strip;
     let shown = value.is_none().then(String::new);
     let changed = draw.to_string();
     let cleared = draw.to_string();
-    Field::number(NumberField {
-        id: base + FIRST_SLOT + slot,
+    let mut cell = Field::number(NumberField {
         label: labels::MSG_DRAW_STRIP_LABEL,
         number: value,
         lowest: Some(lowest),
@@ -86,7 +74,9 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
         ],
     ))
     .on_change(move |app, change| change_slot(app, &changed, slot, change))
-    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null))
+    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null));
+    cell.types_with_space = true;
+    cell
 }
 
 /// Change a draw of the current song, refusing with why where it could not be changed.
@@ -257,7 +247,6 @@ fn draw_shown(app: &App, name: &str) -> DrawShown {
 fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
     let draw = fields.draw.to_string();
     Field::choice(ChoiceField {
-        id: fields.base + DIRECTION,
         label: labels::MSG_DRAW_DIRECTION_LABEL,
         choices: DRAW_DIRECTIONS
             .iter()
@@ -273,7 +262,6 @@ fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
 fn slot_count_field(fields: &DrawFields<'_>, count: usize) -> Field {
     let draw = fields.draw.to_string();
     Field::number(NumberField {
-        id: fields.base + SLOTS,
         label: labels::MSG_DRAW_SLOTS_LABEL,
         number: Some(count as i64),
         lowest: Some(MIN_DRAW_SLOTS),
@@ -285,14 +273,13 @@ fn slot_count_field(fields: &DrawFields<'_>, count: usize) -> Field {
 
 /// The lowest or the highest value the draw's slots take, Bksp bringing back its default.
 fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
-    let (id, label) = match bound {
-        Bound::Lowest => (VALUE_MIN, labels::MSG_DRAW_VALUE_MIN_LABEL),
-        Bound::Highest => (VALUE_MAX, labels::MSG_DRAW_VALUE_MAX_LABEL),
+    let label = match bound {
+        Bound::Lowest => labels::MSG_DRAW_VALUE_MIN_LABEL,
+        Bound::Highest => labels::MSG_DRAW_VALUE_MAX_LABEL,
     };
     let changed = fields.draw.to_string();
     let cleared = fields.draw.to_string();
     Field::number(NumberField {
-        id: fields.base + id,
         label,
         number: Some(value),
         lowest: Some(MIN_DRAW_VALUE),
@@ -308,12 +295,9 @@ fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
 fn redraw_field(fields: &DrawFields<'_>, redraws: bool) -> Field {
     let draw = fields.draw.to_string();
     let turned = (!redraws).then_some(Data::Bool(true));
-    Field::toggle(
-        fields.base + CONDITIONS_REDRAW,
-        labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL,
-        redraws,
-    )
-    .on_press(move |app| write_setting(app, &draw, DrawSetting::CONDITIONS_REDRAW, turned.clone()))
+    Field::toggle(labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, redraws).on_press(move |app| {
+        write_setting(app, &draw, DrawSetting::CONDITIONS_REDRAW, turned.clone());
+    })
 }
 
 impl DrawsPage {
@@ -323,13 +307,11 @@ impl DrawsPage {
         let shown = draw_shown(app, name);
         let fields = DrawFields {
             draw: name,
-            base: IDS_PER_DRAW * (place + 1),
             lowest: shown.lowest,
             highest: shown.highest,
         };
         let cells = slot_cells(&fields, &shown.slots);
-        let mut strip =
-            Field::cells(fields.base + STRIP, labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
+        let mut strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
         // The slot this draw last took its value from lights while the song plays.
         let lit = app
             .transport
@@ -382,7 +364,7 @@ impl Form for DrawsPage {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {
             let is_set = Self::is_set(app, name);
-            let heading = Field::heading(IDS_PER_DRAW * (place + 1), name, is_set);
+            let heading = Field::heading(name, is_set);
             nodes.push(Node::Field(Box::new(heading)));
             nodes.extend(
                 Self::draw_fields(app, place, name)
@@ -399,11 +381,6 @@ impl Form for DrawsPage {
 
     fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
-    }
-
-    /// A slot of the strip types with Space as with ENTER, Space having nothing else to do there.
-    fn types_with_space(&self, field: &Field) -> bool {
-        field.id % IDS_PER_DRAW >= FIRST_SLOT
     }
 
     fn offers(&self) -> &'static [OwnOffer<Self>] {

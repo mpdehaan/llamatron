@@ -25,11 +25,9 @@ use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::forms::handlers::Change;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
+use crate::kit::owner::Owner;
 use crate::music::lengths::Lengths;
-use crate::pages::arrange::arrange_tabs::{
-    self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
-};
-use crate::pages::arrange::holder::Holder;
+use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled, percent_shown, AS_WRITTEN};
 use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::ui::app::App;
@@ -39,14 +37,6 @@ use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
 use crate::widgets::panels::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
-
-const NAME: usize = 0;
-const SECTION: usize = 1;
-const REPEAT: usize = 2;
-const LAUNCH_TOGETHER: usize = 3;
-const SCALE: usize = 4;
-const GROOVE: usize = 5;
-const TEMPO: usize = 6;
 
 pub struct ScenePage {
     pub index: usize,
@@ -148,7 +138,6 @@ impl ScenePage {
         let index = self.index;
         let playing = vec![
             Field::choice(ChoiceField {
-                id: SECTION,
                 label: labels::MSG_SCENE_SECTION_LABEL,
                 choices: sections,
                 current: &section,
@@ -156,7 +145,6 @@ impl ScenePage {
             })
             .on_change(move |app, change| change_section(app, index, change)),
             Field::number(NumberField {
-                id: REPEAT,
                 label: labels::MSG_REPEAT_LABEL,
                 number: Some(repeat),
                 lowest: Some(1),
@@ -165,15 +153,15 @@ impl ScenePage {
                 ..NumberField::default()
             })
             .on_change(move |app, change| change_repeat(app, index, change)),
-            Field::toggle(LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, together)
+            Field::toggle(labels::MSG_LAUNCH_TOGETHER_LABEL, together)
                 .on_press(move |app| switch_together(app, index, together)),
-            Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
+            Field::custom(labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT)
                 .asks(move |app| scene_scale_asked(app, index))
                 .on_change(move |app, change| change_scene_scale(app, index, change))
                 .on_clear(move |app| write_scene(app, index, SceneSetting::SCALE, None)),
-            Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
+            Field::custom(labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT)
@@ -219,7 +207,6 @@ impl ScenePage {
         };
         let tempo_number = percent.map(|percent| percent.to_float().round() as i64);
         Field::number(NumberField {
-            id: TEMPO,
             label: labels::MSG_TEMPO_LABEL,
             number: tempo_number,
             lowest: Some(MIN_TEMPO_PERCENT),
@@ -240,7 +227,6 @@ impl ScenePage {
             ],
         );
         let mut fields = Vec::new();
-        let mut id = TEMPO_RAMP_IDS;
         for way in RAMP_WAYS {
             let setting = |part: &str| labeled(TEMPO_RAMP_SETTINGS, way, part);
             let over = scene
@@ -250,11 +236,9 @@ impl ScenePage {
                 && [file_format::RampPart::START, file_format::RampPart::END]
                     .iter()
                     .any(|part| rational(scene.get_written(setting(part))).is_some());
-            id += 1;
             let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
-            fields.push(Field::heading(id, &heading, ramps));
+            fields.push(Field::heading(&heading, ramps));
             for part in [file_format::RampPart::START, file_format::RampPart::END] {
-                id += 1;
                 let number = rational(scene.get_written(setting(part)));
                 let shown = match number {
                     None => blank.clone(),
@@ -271,7 +255,6 @@ impl ScenePage {
                 };
                 fields.push(
                     Field::number(NumberField {
-                        id,
                         label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
                         number: number.map(|percent| percent.to_float().round() as i64),
                         lowest: Some(MIN_TEMPO_PERCENT),
@@ -284,11 +267,9 @@ impl ScenePage {
                     .writing(setting(part)),
                 );
             }
-            id += 1;
             let shown = over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_shown);
             fields.push(
                 Field::number(NumberField {
-                    id,
                     label: labeled(
                         labels::MSG_TEMPO_RAMP_LABELS,
                         way,
@@ -401,12 +382,12 @@ impl Form for ScenePage {
             arrange_tabs::velocity_tab(&own, &above),
             self.tempo_ramps_tab(app, scene),
             arrange_tabs::shapes_tab(app, &data),
-            arrange_tabs::reset_draws_tab(app.document.song(), &Holder::Scene(self.index)),
-            arrange_tabs::generators_tab(app, &Holder::Scene(self.index), self.crumbs(app)),
+            arrange_tabs::reset_draws_tab(app.document.song(), &Owner::Scene(self.index)),
+            arrange_tabs::generators_tab(app, &Owner::Scene(self.index), self.crumbs(app)),
         ];
         let name = scene.get_name().unwrap_or_default();
         vec![
-            Node::Field(Box::new(Field::name(NAME, &name))),
+            Node::Field(Box::new(Field::name(&name))),
             Node::TabBox(TabBox {
                 label: labels::MSG_TABS_LABEL.to_string(),
                 tabs,
@@ -457,12 +438,12 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
 
 /// Write a setting of the scene at a place, or take it out of the file with None.
 fn write_scene(app: &mut App, scene: usize, setting: &str, value: Option<Data>) {
-    Holder::Scene(scene).write(app, setting, value);
+    Owner::Scene(scene).write(app, setting, value);
 }
 
 /// A setting of the scene at a place, as written.
 fn scene_written(app: &App, scene: usize, setting: &str) -> Option<Data> {
-    Holder::Scene(scene)
+    Owner::Scene(scene)
         .written(app.document.song(), setting)
         .cloned()
 }
@@ -620,7 +601,7 @@ mod tests {
     fn bksp_on_generators_takes_them_off_the_scene() {
         let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
-        let holder = Holder::Scene(0);
+        let holder = Owner::Scene(0);
         let listed = Data::List(vec![Data::text(words::FILLS)]);
         holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
         tracker
