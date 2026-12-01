@@ -27,7 +27,7 @@ use crate::pages::list_page::MOST_USES_SHOWN;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{Keyed, Page};
+use crate::ui::page::{Drawn, Keyed, Page};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
@@ -467,23 +467,9 @@ impl Keyed for GeneratorsPage {
     }
 }
 
-impl Page for GeneratorsPage {
-    /// After a rename made here, the cursor goes to the generator under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        if !renames.made_here {
-            return;
-        }
-        for (section, _, new) in &renames.named {
-            if let Some((kind, _, _)) = listed_kinds()
-                .into_iter()
-                .find(|(_, found, _)| found == section)
-            {
-                *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
-            }
-        }
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+impl GeneratorsPage {
+    /// The lines between the header and the status line.
+    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let place = self.place(app);
         let table = ListTable::across(&COLUMNS, Some(MAX_NAME_LENGTH as usize), width);
         let mut lines = table.heading_lines();
@@ -504,6 +490,28 @@ impl Page for GeneratorsPage {
             lines.push(table.row(cells, Style::PLAIN, selected));
         }
         lines
+    }
+}
+
+impl Page for GeneratorsPage {
+    /// After a rename made here, the cursor goes to the generator under its new name.
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        if !renames.made_here {
+            return;
+        }
+        for (section, _, new) in &renames.named {
+            if let Some((kind, _, _)) = listed_kinds()
+                .into_iter()
+                .find(|(_, found, _)| found == section)
+            {
+                *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
+            }
+        }
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

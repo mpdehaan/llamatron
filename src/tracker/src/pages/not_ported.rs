@@ -4,14 +4,14 @@
 //! A page the Rust tracker has not ported yet: it shows its name and takes no keys, so that the screen tour, following the
 //! Python's pages past it, goes on to the pages after it, counting its stops apart from real differences.
 
-use crate::keybindings::Page as PageKeys;
+use crate::keybindings::{KeyClass, Page as PageKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Keyed, Page};
+use crate::ui::page::{Drawn, Keyed, Page};
 use crate::ui::text::Text;
 
 pub struct NotPorted {
-    /// The page's name, as the frozen screens' tour records it.
+    /// The name of the page it stands for, as the frozen screens' tour records it.
     pub name: String,
 }
 
@@ -23,7 +23,7 @@ impl Keyed for NotPorted {
         NOT_PORTED
     }
 
-    fn class(&self) -> &'static crate::keybindings::KeyClass {
+    fn class(&self) -> &'static KeyClass {
         &PageKeys::CLASS
     }
 
@@ -35,16 +35,9 @@ impl Keyed for NotPorted {
 }
 
 impl Page for NotPorted {
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        vec![Text::plain(&self.name)]
-    }
-
-    fn stack_name(&self) -> &str {
-        &self.name
-    }
-
-    fn is_ported(&self) -> bool {
-        false
+    /// The name of the page it stands for, alone.
+    fn drawn(&self, _app: &App, _width: usize, _height: usize) -> Drawn {
+        Drawn::unmapped(vec![Text::plain(&self.name)])
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

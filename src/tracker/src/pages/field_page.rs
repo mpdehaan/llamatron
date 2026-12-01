@@ -15,11 +15,10 @@ use crate::dialogs::{GridChoiceDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
-use crate::pages::not_ported::NOT_PORTED;
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Duration, Identity, Keyed, Page};
+use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -112,11 +111,6 @@ pub trait Form: Identity {
         None
     }
 
-    /// Whether every part of the page is ported, which a page made from declarations, as a generator's is, may not be yet.
-    fn is_ported(&self, _app: &App) -> bool {
-        true
-    }
-
     /// Whether a field is the last row of a list among the settings, which leaves a blank line after it.
     fn ends_a_list(&self, _field: &Field) -> bool {
         false
@@ -138,8 +132,6 @@ pub struct FormState {
 pub struct FieldPage<F: Form> {
     pub form: F,
     state: FormState,
-    /// Whether the page was wholly ported when it last answered, which names it for the screen tour.
-    ported: Cell<bool>,
     /// The field a dialog the page opened is asking for, by its id, and what its answer means.
     asking: Option<(usize, Asking)>,
 }
@@ -216,7 +208,6 @@ impl<F: Form> FieldPage<F> {
         FieldPage {
             form,
             state,
-            ported: Cell::new(true),
             asking: None,
         }
     }
@@ -871,11 +862,7 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn name(&self) -> &'static str {
-        if self.ported.get() {
-            self.form.name()
-        } else {
-            NOT_PORTED
-        }
+        self.form.name()
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -1014,13 +1001,9 @@ impl<F: Form> Page for FieldPage<F> {
         self.form.still_exists(app)
     }
 
-    fn stack_name(&self) -> &str {
-        self.form.name()
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        self.ported.set(self.form.is_ported(app));
-        self.draw(app, width, height)
+    /// The settings, the buttons and the remarks; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.draw(app, width, height))
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

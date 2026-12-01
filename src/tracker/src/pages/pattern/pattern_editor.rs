@@ -1589,10 +1589,6 @@ impl Page for PatternEditor {
         crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
     }
 
-    fn stack_name(&self) -> &str {
-        "PatternEditor"
-    }
-
     /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
     /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
     fn resting_status(&self, app: &App) -> String {
@@ -1649,10 +1645,6 @@ impl Page for PatternEditor {
             messages::MSG_RESTING_STEP,
             &[(fill::STEP, (step + 1).into())],
         ))
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        self.drawn(app, width, height).lines
     }
 
     /// The rows view or the piano roll, with the map of the grid drawn, the cursor's cell among it.

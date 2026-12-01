@@ -27,7 +27,7 @@ use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{clock_exact, Keyed, Page};
+use crate::ui::page::{clock_exact, Drawn, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
@@ -514,26 +514,9 @@ impl Keyed for PatternsPage {
     }
 }
 
-impl Page for PatternsPage {
-    fn go_to_row(&mut self, app: &App, row: &str) {
-        self.put_cursor_at(app, row);
-    }
-
-    /// After a rename made here, the cursor goes to the pattern under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        if !renames.made_here {
-            return;
-        }
-        if let Some((_, _, new)) = renames
-            .named
-            .iter()
-            .find(|(section, _, _)| section == Section::PATTERNS)
-        {
-            *self.going_to.borrow_mut() = Some(new.clone());
-        }
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+impl PatternsPage {
+    /// The lines between the header and the status line.
+    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let inner = inner_width(width);
         let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
         let table = ListTable::across(&COLUMNS, Some(MAX_NAME_LENGTH as usize), inner);
@@ -577,6 +560,31 @@ impl Page for PatternsPage {
             here: self.on_tabs,
         };
         boxed_tabs(bar, width, &lines)
+    }
+}
+
+impl Page for PatternsPage {
+    fn go_to_row(&mut self, app: &App, row: &str) {
+        self.put_cursor_at(app, row);
+    }
+
+    /// After a rename made here, the cursor goes to the pattern under its new name.
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        if !renames.made_here {
+            return;
+        }
+        if let Some((_, _, new)) = renames
+            .named
+            .iter()
+            .find(|(section, _, _)| section == Section::PATTERNS)
+        {
+            *self.going_to.borrow_mut() = Some(new.clone());
+        }
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
