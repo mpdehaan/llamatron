@@ -17,7 +17,7 @@ use llamatron_model::objects::named::{
 };
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::tables::file_format::{
-    ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
+    Restart, ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
 };
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::file_format::PartSetting;
@@ -85,10 +85,9 @@ impl<'a> ChordsSettings<'a> {
             .unwrap_or(generator_names::VOICING.to_string())
     }
 
-    pub fn get_restart(&self) -> Option<String> {
-        self.written(GENERATOR_RESTART)
-            .map(Data::as_written)
-            .filter(|restart| !restart.is_empty())
+    pub fn get_restart(&self) -> Option<Restart> {
+        let written = self.written(GENERATOR_RESTART).map(Data::as_written)?;
+        Restart::named(&written)
     }
 
     pub fn get_chords_from(&self) -> Option<String> {

@@ -22,7 +22,7 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{Scene, Song, Track};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, GeneratorKind, SceneSetting, SongSetting, TrackSetting, GENERATOR_RESTART,
+    ClipSlotSetting, GeneratorKind, SceneSetting, SongSetting, TrackSetting,
 };
 use llamatron_names::{file_format, fill, generator_names, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
@@ -346,8 +346,7 @@ impl<'a> SongRealizer<'a> {
         let mut origins = Vec::new();
         for step in self.chains_of(scene, track)?.iter() {
             if step.kind == GeneratorKind::Drift {
-                let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
-                let start = self.run_start(scene, restart.as_deref());
+                let start = self.run_start(scene, step.restart());
                 origins.push((step.name.clone(), self.scene_start(&self.scenes[start])?));
                 names.push(step.name.clone());
             }
@@ -397,12 +396,12 @@ impl<'a> SongRealizer<'a> {
             .filter(|source| !source.is_null())
             .map(Data::as_written)
             .unwrap_or_default();
-        let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
+        let restart = step.restart();
         let mut dealt: Dealt = Vec::new();
         let pool = self.pool(scene, &step.name, &source)?;
         if !pool.is_empty() && self.plays_source(scene, &source) {
             let mut turn = 0;
-            let start = self.run_start(scene, restart.as_deref());
+            let start = self.run_start(scene, restart);
             for written in &self.scenes[start..(scene.number - 1) as usize] {
                 if !self.pool(written, &step.name, &source)?.is_empty()
                     && self.plays_source(written, &source)
@@ -471,10 +470,7 @@ impl<'a> SongRealizer<'a> {
         for step in self.chains_of(scene, track)?.iter() {
             if step.kind == GeneratorKind::Guitarify {
                 if let Some(values) = strum_values(&step.settings) {
-                    found = Some((
-                        values,
-                        step.settings.get(GENERATOR_RESTART).map(Data::as_written),
-                    ));
+                    found = Some((values, step.restart()));
                 }
             }
         }
@@ -483,7 +479,7 @@ impl<'a> SongRealizer<'a> {
         };
         let tempo = self.scene_tempo(scene);
         let gap = milliseconds_as_whole_notes(strum.spread, tempo);
-        let start = self.run_start(scene, restart.as_deref());
+        let start = self.run_start(scene, restart);
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
             .iter()
             .map(|written| self.kept.chord_count(written.number, track))
@@ -496,7 +492,7 @@ impl<'a> SongRealizer<'a> {
             upstroke_count: strum.upstroke_count,
             beat: self.song.get_time_signature().beat_length(),
             seed: self.strum_seed(scene, track),
-            offset: self.run_offset(scene, restart.as_deref())?,
+            offset: self.run_offset(scene, restart)?,
             chords_before,
         }))
     }
@@ -545,8 +541,7 @@ impl<'a> SongRealizer<'a> {
             let pattern_step = pattern
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
                 .unwrap_or(self.setlist.get_step_size());
-            let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
-            let offset = self.run_offset(scene, restart.as_deref())?;
+            let offset = self.run_offset(scene, step.restart())?;
             rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }
         Ok((!rows.is_empty()).then_some(NudgePlan { rows }))

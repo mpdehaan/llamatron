@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, GeneratorKind, SceneSetting, TrackSetting, GENERATOR_ENABLED,
+    ClipSlotSetting, GeneratorKind, Restart, SceneSetting, TrackSetting, GENERATOR_ENABLED,
+    GENERATOR_RESTART,
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
@@ -39,6 +40,19 @@ pub struct ChainStep {
     pub kind: GeneratorKind,
     pub name: String,
     pub settings: Data,
+}
+
+impl ChainStep {
+    /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
+    pub fn restart(&self) -> Option<Restart> {
+        restart_of(&self.settings)
+    }
+}
+
+/// When a generator starts its run over, as its settings say, or None where they say nothing or name no Restart.
+pub(crate) fn restart_of(settings: &Data) -> Option<Restart> {
+    let written = settings.get(GENERATOR_RESTART).map(Data::as_written)?;
+    Restart::named(&written)
 }
 
 /// A chain step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no
@@ -173,7 +187,7 @@ impl<'a> SongRealizer<'a> {
         &self,
         clip: ClipAt<'_, 'a>,
         key: &GeneratorKey,
-        restart: Option<&str>,
+        restart: Option<Restart>,
     ) -> Rendered<Continuation> {
         let offset = self.run_offset(clip.scene, restart)?;
         let start = self.run_start(clip.scene, restart);
