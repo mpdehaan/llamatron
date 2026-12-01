@@ -82,8 +82,8 @@ converted once.
   settings, a new track's instrument).
 - OTH-29.35 A file holds one subject a person can keep in mind: the tests still standing in a page's or a widget's own
   file move to a file beside it, and a large file splits by its subjects (a cursor, a view, its keys, its dialogs):
-  still whole are the pattern editor's drawing, the Arrange page's drawing and edits, the tab box's drawing, the
-  settings page and the field record, the Instrument page and its Mod Matrix, the Sound dialog and the Import dialog.
+  still whole are the tab box's drawing, the settings page and the field record, and the Instrument page and its Mod
+  Matrix.
   The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: a repeat of one dropping the morph, the refusal
   of a grab into a circle, adding and removing a clip's pattern.
