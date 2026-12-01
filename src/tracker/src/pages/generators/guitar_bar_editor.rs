@@ -18,7 +18,7 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::settings::named_in;
-use crate::tables::choices::guitar_bars::{DEFAULT_READY_BAR, READY_BARS};
+use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
 use crate::ui::stepping::Step;
@@ -33,55 +33,72 @@ const MOST_CELLS: usize = 32;
 const CELL_LENGTHS: [&str; 5] = ["1/4", "1/8", "1/16", "1/12", "1/32"];
 
 /// A bar of strokes: a stroke a cell, whether each is accented, and how long a cell lasts.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct GuitarBar {
     pub strokes: Vec<String>,
     pub accents: Vec<bool>,
     pub cell: String,
 }
 
+/// A written value as text.
 fn text_of(value: &Data) -> String {
     value
         .as_str()
         .map_or_else(|| format!("{value:?}"), str::to_string)
 }
 
+/// Whether each of a bar's strokes is accented, from the accents written: a stroke they do not reach is not.
+fn accents_of(written: Option<&[Data]>, strokes: usize) -> Vec<bool> {
+    let written = written.unwrap_or(&[]);
+    let mut accents = Vec::new();
+    for place in 0..strokes {
+        accents.push(written.get(place).is_some_and(Data::is_true));
+    }
+    accents
+}
+
 impl GuitarBar {
+    /// A ready-made bar.
+    pub fn ready(ready: &ReadyBar) -> GuitarBar {
+        let mut strokes = Vec::new();
+        for stroke in ready.strokes {
+            strokes.push(stroke.to_string());
+        }
+        GuitarBar {
+            strokes,
+            accents: ready.accents.to_vec(),
+            cell: ready.cell.to_string(),
+        }
+    }
+
     /// A Guitarify's bar as its settings hold it, the default ready-made bar where they leave it out.
     pub fn of(written: &dyn Fn(&str) -> Option<Data>) -> GuitarBar {
-        let (_, default_cell, default_strokes, default_accents) = DEFAULT_READY_BAR;
+        let default = GuitarBar::ready(&DEFAULT_READY_BAR);
         let bar = written(file_format::GuitarifySetting::BAR);
-        let strokes: Vec<String> = bar
-            .as_ref()
-            .and_then(Data::as_list)
-            .map(|strokes| strokes.iter().map(text_of).collect())
-            .unwrap_or_else(|| {
-                default_strokes
-                    .iter()
-                    .map(|stroke| stroke.to_string())
-                    .collect()
-            });
-        let accents_written = written(file_format::GuitarifySetting::ACCENTS);
-        let accents = if bar.is_none() && accents_written.is_none() {
-            default_accents.to_vec()
-        } else {
-            let listed: Vec<bool> = accents_written
-                .as_ref()
-                .and_then(Data::as_list)
-                .map_or(Vec::new(), |items| {
-                    items.iter().map(|item| item.is_true()).collect()
-                });
-            (0..strokes.len())
-                .map(|place| listed.get(place).copied().unwrap_or(false))
-                .collect()
+        let accents = written(file_format::GuitarifySetting::ACCENTS);
+        let nothing_written = bar.is_none() && accents.is_none();
+        let strokes = match bar.as_ref().and_then(Data::as_list) {
+            Some(strokes) => strokes.iter().map(text_of).collect(),
+            None => default.strokes,
         };
-        let cell = written(file_format::GuitarifySetting::CELL)
-            .map_or(default_cell.to_string(), |cell| text_of(&cell));
+        let accents = if nothing_written {
+            default.accents
+        } else {
+            accents_of(accents.as_ref().and_then(Data::as_list), strokes.len())
+        };
+        let cell = written(file_format::GuitarifySetting::CELL);
         GuitarBar {
             strokes,
             accents,
-            cell,
+            cell: cell.map_or(default.cell, |cell| text_of(&cell)),
         }
+    }
+
+    /// The name of the ready-made bar the bar is, where it is one.
+    pub fn ready_name(&self) -> Option<&'static str> {
+        let mut ready_bars = READY_BARS.iter();
+        let found = ready_bars.find(|ready| GuitarBar::ready(ready) == *self)?;
+        Some(found.name)
     }
 }
 
@@ -118,35 +135,18 @@ impl GuitarBarEditor {
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {
         let options: Vec<String> = READY_BARS
             .iter()
-            .map(|(name, _, _, _)| {
-                labels::MSG_READY_BAR_NAMES
-                    .iter()
-                    .find(|(each, _)| each == name)
-                    .map_or(name.to_string(), |(_, shown)| shown.to_string())
-            })
+            .map(|ready| named_in(labels::MSG_READY_BAR_NAMES, ready.name))
             .collect();
         let current = READY_BARS
             .iter()
-            .position(|(_, cell, strokes, accents)| {
-                *cell == bar.cell
-                    && strokes
-                        .iter()
-                        .copied()
-                        .eq(bar.strokes.iter().map(String::as_str))
-                    && accents.to_vec() == bar.accents
-            })
+            .position(|ready| GuitarBar::ready(ready) == *bar)
             .unwrap_or(0);
         let page = GuitarBarEditor {
             home: self.home.clone(),
         };
         let mut picks = Vec::new();
-        for (shown, (_, cell, strokes, accents)) in options.iter().zip(READY_BARS) {
-            let ready = GuitarBar {
-                strokes: strokes.iter().map(|stroke| stroke.to_string()).collect(),
-                accents: accents.to_vec(),
-                cell: cell.to_string(),
-            };
-            picks.push(Pick::of(shown, ready));
+        for (shown, ready) in options.iter().zip(READY_BARS) {
+            picks.push(Pick::of(shown, GuitarBar::ready(ready)));
         }
         let dialog = ChoiceDialog::running(
             labels::MSG_READY_BARS_TITLE,

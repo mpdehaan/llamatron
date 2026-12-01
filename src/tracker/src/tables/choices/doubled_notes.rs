@@ -5,11 +5,47 @@
 
 use llamatron_names::file_format;
 
-/// What each value of a step's Double row plays again an octave away: the notes from a place to a place (None for the
+/// What a value of a step's Double row plays again an octave away: the notes from a place to a place (None for the
 /// end), lowest first, moved by so many octaves.
-pub static DOUBLED_NOTES: &[(&str, i64, Option<i64>, i64)] = &[
-    (file_format::Doubling::LOW_UP, 0, Some(1), 1),
-    (file_format::Doubling::ALL_UP, 0, None, 1),
-    (file_format::Doubling::ALL_DOWN, 0, None, -1),
-    (file_format::Doubling::TOP_DOWN, -1, None, -1),
+#[derive(Clone, Copy, Debug)]
+pub struct DoubledNotes {
+    pub name: &'static str,
+    pub first: i64,
+    pub last: Option<i64>,
+    pub octaves: i64,
+}
+
+/// What a value of a step's Double row plays again, where the row has such a value.
+pub fn doubled_notes(doubling: &str) -> Option<&'static DoubledNotes> {
+    DOUBLED_NOTES
+        .iter()
+        .find(|doubled| doubled.name == doubling)
+}
+
+/// What each value of a step's Double row plays again an octave away.
+pub static DOUBLED_NOTES: &[DoubledNotes] = &[
+    DoubledNotes {
+        name: file_format::Doubling::LOW_UP,
+        first: 0,
+        last: Some(1),
+        octaves: 1,
+    },
+    DoubledNotes {
+        name: file_format::Doubling::ALL_UP,
+        first: 0,
+        last: None,
+        octaves: 1,
+    },
+    DoubledNotes {
+        name: file_format::Doubling::ALL_DOWN,
+        first: 0,
+        last: None,
+        octaves: -1,
+    },
+    DoubledNotes {
+        name: file_format::Doubling::TOP_DOWN,
+        first: -1,
+        last: None,
+        octaves: -1,
+    },
 ];

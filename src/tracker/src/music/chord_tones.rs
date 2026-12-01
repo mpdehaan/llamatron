@@ -18,7 +18,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::{borrowed, chord_half_steps, ChordScale};
 use crate::music::patterns::value;
-use crate::tables::choices::doubled_notes::DOUBLED_NOTES;
+use crate::tables::choices::doubled_notes::{doubled_notes, DoubledNotes};
 
 /// A note as the roll places one: its degree, its octave and its sharp or flat.
 pub type Tone = (i64, i64, Option<String>);
@@ -329,8 +329,12 @@ fn doubled_tones(
     inverted: bool,
     doubling: Option<&str>,
 ) -> Vec<Tone> {
-    let Some(&(_, first, last, octaves)) =
-        doubling.and_then(|doubling| DOUBLED_NOTES.iter().find(|(name, ..)| *name == doubling))
+    let Some(&DoubledNotes {
+        first,
+        last,
+        octaves,
+        ..
+    }) = doubling.and_then(doubled_notes)
     else {
         return tones;
     };

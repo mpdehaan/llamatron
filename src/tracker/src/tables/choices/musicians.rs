@@ -6,63 +6,108 @@
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, spec, words};
 
-/// Each kind of musician: whether it plays pitches, and how it gives way and holds its notes unless told.
-pub static MUSICIAN_KINDS: &[(&str, bool, &str, &str)] = &[
-    ("rhythm guitarist", true, words::SOME, "as written"),
-    (
-        words::BASSIST,
-        true,
-        file_format::MatrixSource::NONE,
-        "as written",
-    ),
-    (
-        words::DRUMMER,
-        false,
-        file_format::MatrixSource::NONE,
-        "as written",
-    ),
-    ("backing piano", true, words::SOME, "as written"),
-    (
-        "backing organ",
-        true,
-        words::SOME,
-        file_format::ReadyBar::HELD,
-    ),
-    (
-        "backing synth",
-        true,
-        words::SOME,
-        file_format::ReadyBar::HELD,
-    ),
-    ("lead guitarist", true, "plays in the gaps", "as written"),
-    (
-        "lead organ",
-        true,
-        "plays in the gaps",
-        file_format::ReadyBar::HELD,
-    ),
-    ("lead piano", true, "plays in the gaps", "as written"),
-    ("lead synth", true, "plays in the gaps", "as written"),
-    ("answering player", true, "plays in the gaps", "as written"),
-    (
-        "backup singers",
-        true,
-        words::SOME,
-        file_format::ReadyBar::HELD,
-    ),
-    ("horn section", true, words::SOME, file_format::Noise::SHORT),
-    (
-        "string section",
-        true,
-        words::SOME,
-        file_format::ReadyBar::HELD,
-    ),
-    (
-        words::PERCUSSIONIST,
-        false,
-        file_format::MatrixSource::NONE,
-        "as written",
-    ),
+/// A kind of musician, by the instrument it plays: whether it plays pitches, and how it gives way and holds its notes
+/// unless told.
+#[derive(Clone, Copy, Debug)]
+pub struct MusicianKind {
+    pub instrument: &'static str,
+    pub plays_pitches: bool,
+    pub gives_way: &'static str,
+    pub notes: &'static str,
+}
+
+/// Each kind of musician, the first the one a musician is where its instrument names none.
+pub static MUSICIAN_KINDS: &[MusicianKind] = &[
+    MusicianKind {
+        instrument: "rhythm guitarist",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: words::BASSIST,
+        plays_pitches: true,
+        gives_way: file_format::MatrixSource::NONE,
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: words::DRUMMER,
+        plays_pitches: false,
+        gives_way: file_format::MatrixSource::NONE,
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "backing piano",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "backing organ",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: file_format::ReadyBar::HELD,
+    },
+    MusicianKind {
+        instrument: "backing synth",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: file_format::ReadyBar::HELD,
+    },
+    MusicianKind {
+        instrument: "lead guitarist",
+        plays_pitches: true,
+        gives_way: "plays in the gaps",
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "lead organ",
+        plays_pitches: true,
+        gives_way: "plays in the gaps",
+        notes: file_format::ReadyBar::HELD,
+    },
+    MusicianKind {
+        instrument: "lead piano",
+        plays_pitches: true,
+        gives_way: "plays in the gaps",
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "lead synth",
+        plays_pitches: true,
+        gives_way: "plays in the gaps",
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "answering player",
+        plays_pitches: true,
+        gives_way: "plays in the gaps",
+        notes: "as written",
+    },
+    MusicianKind {
+        instrument: "backup singers",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: file_format::ReadyBar::HELD,
+    },
+    MusicianKind {
+        instrument: "horn section",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: file_format::Noise::SHORT,
+    },
+    MusicianKind {
+        instrument: "string section",
+        plays_pitches: true,
+        gives_way: words::SOME,
+        notes: file_format::ReadyBar::HELD,
+    },
+    MusicianKind {
+        instrument: words::PERCUSSIONIST,
+        plays_pitches: false,
+        gives_way: file_format::MatrixSource::NONE,
+        notes: "as written",
+    },
 ];
 
 /// What a musician does with a setting left out, and with a section's own setting left out.

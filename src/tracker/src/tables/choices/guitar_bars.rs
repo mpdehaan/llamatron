@@ -6,18 +6,19 @@
 use llamatron_names::file_format;
 
 /// A ready-made bar: its name, its cell, its strokes and its accents.
-pub type ReadyBar = (
-    &'static str,
-    &'static str,
-    &'static [&'static str],
-    &'static [bool],
-);
+#[derive(Clone, Copy, Debug)]
+pub struct ReadyBar {
+    pub name: &'static str,
+    pub cell: &'static str,
+    pub strokes: &'static [&'static str],
+    pub accents: &'static [bool],
+}
 
 /// The bar a new Guitarify plays, and the one a bar left out of its settings takes.
-pub const DEFAULT_READY_BAR: ReadyBar = (
-    file_format::ReadyBar::FOLK_STRUM,
-    "1/8",
-    &[
+pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
+    name: file_format::ReadyBar::FOLK_STRUM,
+    cell: "1/8",
+    strokes: &[
         file_format::ChipDirection::DOWN,
         file_format::Stroke::NOTHING,
         file_format::ChipDirection::DOWN,
@@ -27,16 +28,16 @@ pub const DEFAULT_READY_BAR: ReadyBar = (
         file_format::ChipDirection::DOWN,
         file_format::ChipDirection::UP,
     ],
-    &[true, false, false, false, false, false, true, false],
-);
+    accents: &[true, false, false, false, false, false, true, false],
+};
 
 /// Each ready-made bar of strokes a Guitarify offers, by its name: its cell, its strokes and its accents.
 pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
-    (
-        file_format::ReadyBar::BOOM_CHICK,
-        "1/8",
-        &[
+    ReadyBar {
+        name: file_format::ReadyBar::BOOM_CHICK,
+        cell: "1/8",
+        strokes: &[
             file_format::Row::BASS,
             file_format::Stroke::NOTHING,
             file_format::ChipDirection::DOWN,
@@ -46,12 +47,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::NOTHING,
         ],
-        &[true, false, false, false, true, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::TRAVIS_PICK,
-        "1/8",
-        &[
+        accents: &[true, false, false, false, true, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::TRAVIS_PICK,
+        cell: "1/8",
+        strokes: &[
             file_format::Row::BASS,
             file_format::Stroke::STRING_2,
             file_format::Stroke::ALT_BASS,
@@ -61,12 +62,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::ALT_BASS,
             file_format::Stroke::STRING_2,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::CROSSPICK,
-        "1/8",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::CROSSPICK,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::STRING_3,
             file_format::Stroke::STRING_2,
             file_format::Stroke::STRING_1,
@@ -76,23 +77,23 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::STRING_3,
             file_format::Stroke::STRING_2,
         ],
-        &[true, false, false, true, false, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::FOUR_TO_THE_BAR,
-        "1/4",
-        &[
+        accents: &[true, false, false, true, false, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::FOUR_TO_THE_BAR,
+        cell: "1/4",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
         ],
-        &[false, true, false, true],
-    ),
-    (
-        file_format::ReadyBar::BACKBEAT,
-        "1/8",
-        &[
+        accents: &[false, true, false, true],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::BACKBEAT,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
             file_format::Stroke::STAB,
@@ -102,12 +103,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::STAB,
             file_format::Stroke::NOTHING,
         ],
-        &[false, false, true, false, false, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::BOOGIE,
-        "1/8",
-        &[
+        accents: &[false, false, true, false, false, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::BOOGIE,
+        cell: "1/8",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
@@ -117,12 +118,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
         ],
-        &[false, false, true, false, false, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::SHUFFLE,
-        "1/12",
-        &[
+        accents: &[false, false, true, false, false, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::SHUFFLE,
+        cell: "1/12",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::NOTHING,
             file_format::ChipDirection::DOWN,
@@ -136,14 +137,14 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::ChipDirection::DOWN,
         ],
-        &[
+        accents: &[
             false, false, false, true, false, false, false, false, false, true, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::SCRATCH,
-        "1/16",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::SCRATCH,
+        cell: "1/16",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::TrackSetting::MUTE,
             file_format::TrackSetting::MUTE,
@@ -161,15 +162,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::TrackSetting::MUTE,
             file_format::TrackSetting::MUTE,
         ],
-        &[
+        accents: &[
             true, false, false, false, false, false, true, false, false, false, true, false, false,
             false, false, false,
         ],
-    ),
-    (
-        file_format::Doubling::ALL_DOWN,
-        "1/8",
-        &[
+    },
+    ReadyBar {
+        name: file_format::Doubling::ALL_DOWN,
+        cell: "1/8",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
@@ -179,12 +180,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::ARENA,
-        "1/8",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::ARENA,
+        cell: "1/8",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
@@ -194,12 +195,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
         ],
-        &[true, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::CHUG,
-        "1/8",
-        &[
+        accents: &[true, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::CHUG,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
             file_format::ChipDirection::DOWN,
@@ -209,12 +210,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::MUTED_BASS,
         ],
-        &[false, false, true, false, false, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::GALLOP,
-        "1/16",
-        &[
+        accents: &[false, false, true, false, false, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::GALLOP,
+        cell: "1/16",
+        strokes: &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::NOTHING,
             file_format::Stroke::MUTED_BASS,
@@ -232,15 +233,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
         ],
-        &[
+        accents: &[
             true, false, false, false, true, false, false, false, true, false, false, false, true,
             false, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::THRASH,
-        "1/16",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::THRASH,
+        cell: "1/16",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
@@ -258,15 +259,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
         ],
-        &[
+        accents: &[
             true, false, false, false, false, false, true, false, false, false, true, false, false,
             false, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::TREMOLO,
-        "1/16",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::TREMOLO,
+        cell: "1/16",
+        strokes: &[
             file_format::Stroke::STRING_1,
             file_format::Stroke::STRING_1,
             file_format::Stroke::STRING_1,
@@ -284,15 +285,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::STRING_1,
             file_format::Stroke::STRING_1,
         ],
-        &[
+        accents: &[
             true, false, false, false, true, false, false, false, true, false, false, false, true,
             false, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::CHIME,
-        "1/8",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::CHIME,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::STRING_4,
             file_format::Stroke::STRING_2,
             file_format::Stroke::STRING_1,
@@ -302,12 +303,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::STRING_3,
             file_format::Stroke::STRING_2,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::ROLL_UP,
-        "1/8",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::ROLL_UP,
+        cell: "1/8",
+        strokes: &[
             file_format::Row::BASS,
             file_format::Stroke::STRING_4,
             file_format::Stroke::STRING_3,
@@ -317,12 +318,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::ROLL_DOWN,
-        "1/8",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::ROLL_DOWN,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::STRING_1,
             file_format::Stroke::STRING_2,
             file_format::Stroke::STRING_3,
@@ -332,23 +333,23 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::HELD,
-        "1/4",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::HELD,
+        cell: "1/4",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
         ],
-        &[false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::SKANK,
-        "1/8",
-        &[
+        accents: &[false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::SKANK,
+        cell: "1/8",
+        strokes: &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::STAB,
             file_format::Stroke::NOTHING,
@@ -358,12 +359,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::STAB,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::DISCO,
-        "1/16",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::DISCO,
+        cell: "1/16",
+        strokes: &[
             file_format::TrackSetting::MUTE,
             file_format::TrackSetting::MUTE,
             file_format::Stroke::STAB,
@@ -381,15 +382,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::TrackSetting::MUTE,
             file_format::TrackSetting::MUTE,
         ],
-        &[
+        accents: &[
             false, false, true, false, false, false, false, true, false, false, true, false, false,
             false, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::PEDAL_RIFF,
-        "1/8",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::PEDAL_RIFF,
+        cell: "1/8",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
@@ -399,12 +400,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::MUTED_BASS,
         ],
-        &[true, false, false, true, false, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::FIVE_BEAT,
-        "1/16",
-        &[
+        accents: &[true, false, false, true, false, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::FIVE_BEAT,
+        cell: "1/16",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
@@ -422,15 +423,15 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
         ],
-        &[
+        accents: &[
             false, false, false, false, false, false, false, false, false, false, false, false,
             false, false, false, false,
         ],
-    ),
-    (
-        file_format::ReadyBar::STRUM_AND_CLICK,
-        "1/8",
-        &[
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::STRUM_AND_CLICK,
+        cell: "1/8",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::TrackSetting::MUTE,
             file_format::ChipDirection::UP,
@@ -440,12 +441,12 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::ChipDirection::UP,
             file_format::TrackSetting::MUTE,
         ],
-        &[true, false, false, false, true, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::SLOW_PICK,
-        "1/8",
-        &[
+        accents: &[true, false, false, false, true, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::SLOW_PICK,
+        cell: "1/8",
+        strokes: &[
             file_format::Row::BASS,
             file_format::Stroke::STRING_3,
             file_format::Stroke::STRING_2,
@@ -455,23 +456,23 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::STRING_2,
             file_format::Stroke::STRING_3,
         ],
-        &[false, false, false, false, false, false, false, false],
-    ),
-    (
-        file_format::ReadyBar::FOUR_STOMPS,
-        "1/4",
-        &[
+        accents: &[false, false, false, false, false, false, false, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::FOUR_STOMPS,
+        cell: "1/4",
+        strokes: &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::DOWN,
         ],
-        &[true, false, true, false],
-    ),
-    (
-        file_format::ReadyBar::POWER_GROOVE,
-        "1/16",
-        &[
+        accents: &[true, false, true, false],
+    },
+    ReadyBar {
+        name: file_format::ReadyBar::POWER_GROOVE,
+        cell: "1/16",
+        strokes: &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::NOTHING,
             file_format::Stroke::NOTHING,
@@ -505,12 +506,10 @@ pub static READY_BARS: &[ReadyBar] = &[
             file_format::Stroke::MUTED_BASS,
             file_format::Stroke::MUTED_BASS,
         ],
-        &[
+        accents: &[
             false, false, false, false, false, false, true, false, false, false, false, false,
             false, false, false, true, false, false, false, false, false, false, false, true,
             false, false, false, false, true, false, false, false,
         ],
-    ),
+    },
 ];
-
-pub const DEFAULT_BAR: &str = DEFAULT_READY_BAR.0;
