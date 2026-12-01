@@ -11,7 +11,8 @@
 use std::collections::HashMap;
 
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::{Grid, SongRealizer};
+use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;

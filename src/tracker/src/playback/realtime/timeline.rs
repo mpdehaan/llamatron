@@ -9,7 +9,7 @@
 
 use llamatron_engine::clip::Clip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::{Grid, GridRow};
+use llamatron_engine::realizer::grid::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;

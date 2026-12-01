@@ -15,7 +15,8 @@ pub mod uses;
 use std::path::{Path, PathBuf};
 
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::{Grid, SongRealizer};
+use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::data::Data;
 use llamatron_model::file::layout::as_file_layout;

@@ -10,7 +10,7 @@ use llamatron_backend::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
 };
 use llamatron_engine::order::walk_order;
-use llamatron_engine::realizer::tempo_in;
+use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;

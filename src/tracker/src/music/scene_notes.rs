@@ -5,7 +5,8 @@
 //! with its repeats laid end to end from the scene's start; and the tempo, scale and groove the scene plays with in the end
 //! and where each comes from.
 
-use llamatron_engine::realizer::{ramps_tempo, tempo_in, SongRealizer};
+use llamatron_engine::realizer::tempo::{ramps_tempo, tempo_in};
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;

@@ -7,7 +7,8 @@
 //! time to a MIDI port, and left out of the General MIDI file.
 #![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
-use llamatron_engine::realizer::{Grid, SongRealizer};
+use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::song_file;

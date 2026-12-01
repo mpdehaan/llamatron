@@ -12,7 +12,7 @@ use std::rc::Rc;
 use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
-use crate::realizer::{EndState, GeneratorKey};
+use crate::realizer::chains::{EndState, GeneratorKey};
 use crate::registers::{Change, DrawPlay, Timeline, Values};
 use crate::timing::NoteEvent;
 

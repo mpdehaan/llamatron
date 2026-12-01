@@ -94,8 +94,9 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   struct, and its `#[expect]` goes; done with OTH-105.4, whose function calls it. File:
   `src/engine/src/clip_player.rs`. Output: cannot change. Speed: neutral, measured. Risk: low. Size: small.
 
-- OTH-105.16 **The Realizer as a folder.** Its six subjects become files, as the review lays out; then the pattern player's
-  four. Moves only. Output and speed: neutral. Risk: low. Size: large as a diff, nothing changed.
+- OTH-105.16 **The pattern player as a folder.** Its four subjects become files, as the review lays out, its three
+  functions of more than four parameters brought up first. Moves only. Output and speed: neutral, the render
+  timed. Risk: low. Size: large as a diff, nothing changed.
 
 - OTH-105.17 **A finished clip apart from a working one.** Two types where `Clip` is now both. Files: `clip.rs`,
   `realizer.rs`, `clip_player.rs`, both exporters. Output: cannot change. Speed: neutral. Risk: medium, since it
