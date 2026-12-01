@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
+use llamatron_names::{spec, words};
 
 /// A generator plugin as the model knows it: its name, its section of a set, and where its built-in one runs, or None.
-use llamatron_names::{spec, words};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plugin {
     pub name: &'static str,

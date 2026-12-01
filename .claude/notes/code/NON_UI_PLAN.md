@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.3, .1, .2, .4, .15, .18, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.1, .2, .4, .15, .18, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -43,12 +43,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   `src/strings/src/texts/errors.rs`. Files: `src/engine/src/clip_player.rs`, `src/engine/src/clip.rs`,
   `src/exporters/src/xml.rs`, `src/importers/src/reading.rs`. Output: none of these texts is in an export. Speed:
   neutral. Risk: low. Size: small.
-
-- OTH-105.3 **Comments back on their items.** The stacked and stranded documentation comments go to the functions they
-  describe, and comments naming files that are gone are corrected. Files: `src/engine/src/realizer.rs`,
-  `src/model/src/objects/pattern.rs`, `src/model/src/schema/tables/settings.rs`,
-  `src/model/src/schema/tables/plugins.rs`, `src/backend/src/parts/synth/filters/mod.rs`. Output and speed:
-  comments only. Risk: none. Size: small.
 
 - OTH-105.4 **One body for each doubled loop.** `one_pass_length` and `played_once`; the passes' adding up in `play_passes`
   and `play_patterns`; the search for a circle in `grab_source` and `followed_clip`; the scene's tempo through
@@ -174,7 +168,9 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   and `FilterState` become enums. The arithmetic moves word for word. Output: could change only if an operation
   were reordered; shown by the backend's tests and the WAV exports byte for byte. Speed: neutral or faster, a
   smaller voice; measured by the headroom tool. `SY9`'s test of every filter and the safety checks are
-  untouched. Risk: medium to high; it is the hot path. Size: large; a commit a circuit.
+  untouched. Each of the Ladder's, the Diode filter's and the Sallen-Key's functions, as it is brought up, has
+  its comment name its circuit's folder in place of a file that is gone. Risk: medium to high; it is the hot
+  path. Size: large; a commit a circuit.
 
 - OTH-105.29 **Parts seed themselves.** The patch asks the filter and the oscillator to seed their own parts. Files:
   `src/backend/src/instrument/patch.rs` and the two kinds' `mod.rs`. Output: unchanged provided the seeds are
