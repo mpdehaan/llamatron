@@ -20,7 +20,7 @@ use self::bax::Bax;
 use self::bitcrush::Bitcrush;
 use self::drive::{Curve, Drive};
 use self::multitap::MultiTap;
-use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Registered};
 
@@ -128,27 +128,17 @@ pub fn effect(name: &str) -> Option<&'static Part> {
 pub const EFFECT_BLOCKS: i64 = 4;
 
 /// The setting every block has first, its effect.
-pub static EFFECT: Setting = Setting {
-    key: spec::EFFECT,
-    label: texts::MSG_EFFECT_BLOCK_LABEL,
-    shown: None,
-    control: Control::Part,
-    default: Preset::Text(spec::NONE),
-    read: Read::AsWritten,
-};
+pub static EFFECT: Setting = Setting::new(
+    spec::EFFECT,
+    texts::MSG_EFFECT_BLOCK_LABEL,
+    Control::Part,
+    Preset::Text(spec::NONE),
+);
 
 /// The setting every effect has last, how much of it is mixed in.
 pub static MIX: Setting = Setting {
-    key: spec::MIX,
-    label: texts::MSG_EFFECT_MIX_LABEL,
     shown: Some(texts::MSG_EFFECT_MIX_SHOWN),
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(100),
-    read: Read::Fraction,
+    ..Setting::percent(spec::MIX, texts::MSG_EFFECT_MIX_LABEL, 100)
 };
 
 /// Every setting an effect's block may hold, once each: its effect, every effect's own settings in their order, then

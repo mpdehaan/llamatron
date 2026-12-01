@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -126,11 +126,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.25 **Three bytes without the heap.** `Sent::data` answers a small array and a length. Files:
   `src/backend/src/sender/engine.rs`. Output: the same bytes. Speed: faster on the sender's thread, an
   allocation fewer an event. Risk: low. Size: small.
-
-- OTH-105.27 **Constructors for settings.** A part's setting is written through a small constructor named for its kind.
-  Files: every `mod.rs` under `src/backend/src/parts/`. Output: unchanged; a scratch test compares every
-  setting's description field for field before and after. Speed: neutral, the statics are still built at compile
-  time. Risk: low. Size: 1,000 lines or more removed; a commit a kind of part.
 
 - OTH-105.28 **The filter as an enum of circuits.** Each circuit's settings and memory move into its folder; `FilterPart`
   and `FilterState` become enums. The arithmetic moves word for word. Output: could change only if an operation

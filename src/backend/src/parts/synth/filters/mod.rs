@@ -68,71 +68,28 @@ pub enum Slot {
     Empty,
 }
 
-pub static CUTOFF: Setting = Setting {
-    key: spec::CUTOFF,
-    label: texts::MSG_CUTOFF,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 20,
-        highest: 18000,
-        unit: Unit::Hertz,
-    },
-    default: Preset::Whole(1200),
-    read: Read::AsWritten,
-};
+pub static CUTOFF: Setting = Setting::new(
+    spec::CUTOFF,
+    texts::MSG_CUTOFF,
+    Control::gauge(20, 18000, Unit::Hertz),
+    Preset::Whole(1200),
+);
 
-pub static RESONANCE: Setting = Setting {
-    key: spec::RESONANCE,
-    label: texts::MSG_RESONANCE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(25),
-    read: Read::Fraction,
-};
+pub static RESONANCE: Setting = Setting::percent(spec::RESONANCE, texts::MSG_RESONANCE, 25);
 
 pub static ENV_AMOUNT: Setting = Setting {
-    key: spec::ENV_AMOUNT,
-    label: texts::MSG_ENV_AMOUNT,
-    shown: None,
-    control: Control::Bounded {
-        lowest: -100,
-        highest: 100,
-        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(50),
     read: Read::Fraction,
+    ..Setting::new(
+        spec::ENV_AMOUNT,
+        texts::MSG_ENV_AMOUNT,
+        Control::bounded(-100, 100, synths::MSG_SIGNED_PERCENT_SHOWN),
+        Preset::Whole(50),
+    )
 };
 
-pub static KEY_TRACK: Setting = Setting {
-    key: spec::KEY_TRACK,
-    label: texts::MSG_KEY_TRACK,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(50),
-    read: Read::Fraction,
-};
+pub static KEY_TRACK: Setting = Setting::percent(spec::KEY_TRACK, texts::MSG_KEY_TRACK, 50);
 
-pub static DRIVE: Setting = Setting {
-    key: spec::DRIVE,
-    label: texts::MSG_DRIVE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
+pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {

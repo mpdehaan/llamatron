@@ -34,7 +34,7 @@ use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
-use crate::parts::{Control, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Offers, Part, Preset, Setting, Unit};
 use crate::protocol::values::{list, number, numbers, truth, word};
 use crate::registry::{self, Registered};
 
@@ -197,31 +197,18 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 /// How an oscillator type is built: from its spec, at a sample rate.
 pub type Build = fn(&Value, f64) -> OscillatorPart;
 
-pub static DETUNE: Setting = Setting {
-    key: spec::DETUNE,
-    label: texts::MSG_DETUNE,
-    shown: None,
-    control: Control::Bounded {
-        lowest: -100,
-        highest: 100,
-        unit: texts::MSG_DETUNE_UNIT,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
-pub static FINE: Setting = Setting {
-    key: spec::FINE,
-    label: texts::MSG_FINE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: -100,
-        highest: 100,
-        unit: Unit::TenthCents,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
+pub static DETUNE: Setting = Setting::new(
+    spec::DETUNE,
+    texts::MSG_DETUNE,
+    Control::bounded(-100, 100, texts::MSG_DETUNE_UNIT),
+    Preset::Whole(0),
+);
+pub static FINE: Setting = Setting::new(
+    spec::FINE,
+    texts::MSG_FINE,
+    Control::gauge(-100, 100, Unit::TenthCents),
+    Preset::Whole(0),
+);
 
 /// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
 /// detune and fine to move.

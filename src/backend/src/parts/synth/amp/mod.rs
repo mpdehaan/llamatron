@@ -17,7 +17,7 @@ use llamatron_names::spec;
 
 use crate::dsp::saturation::soft_limit;
 use crate::parts::synth::low_pass_gate;
-use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Part, Setting};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Registered};
 
@@ -64,30 +64,8 @@ impl Default for AmpPart {
     }
 }
 
-pub static RESPONSE: Setting = Setting {
-    key: spec::RESPONSE,
-    label: texts::MSG_RESPONSE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static DRIVE: Setting = Setting {
-    key: spec::DRIVE,
-    label: texts::MSG_DRIVE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(25),
-    read: Read::Fraction,
-};
+pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, texts::MSG_RESPONSE, 0);
+pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 25);
 
 /// One Amp type as the program knows it: its name, its description, and the circuit it is.
 pub struct Entry {

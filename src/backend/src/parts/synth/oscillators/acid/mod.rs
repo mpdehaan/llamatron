@@ -10,32 +10,20 @@ use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::{texts, DETUNE, FINE};
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Part, Preset, Setting};
 
-pub static ACID_WAVE: Setting = Setting {
-    key: spec::ACID_WAVE,
-    label: texts::MSG_ACID_WAVE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::SAW, spec::SQUARE],
-        names: &texts::MSG_ACID_ACID_WAVE_NAMES,
-    },
-    default: Preset::Text(spec::SAW),
-    read: Read::AsWritten,
-};
-pub static TUNING: Setting = Setting {
-    key: spec::TUNING,
-    label: texts::MSG_TUNING,
-    shown: None,
-    control: Control::Bounded {
-        lowest: -12,
-        highest: 12,
-        unit: marks::MSG_SEMITONES_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
+pub static ACID_WAVE: Setting = Setting::new(
+    spec::ACID_WAVE,
+    texts::MSG_ACID_WAVE,
+    Control::choice(&[spec::SAW, spec::SQUARE], &texts::MSG_ACID_ACID_WAVE_NAMES),
+    Preset::Text(spec::SAW),
+);
+pub static TUNING: Setting = Setting::new(
+    spec::TUNING,
+    texts::MSG_TUNING,
+    Control::bounded(-12, 12, marks::MSG_SEMITONES_SHOWN),
+    Preset::Whole(0),
+);
 
 pub static ACID: Part = Part {
     name: spec::ACID,

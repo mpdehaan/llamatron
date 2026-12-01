@@ -14,89 +14,50 @@ use crate::parts::{
     Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
 };
 
-pub static CIRCUIT: Setting = Setting {
-    key: words::CIRCUIT,
-    label: texts::MSG_CIRCUIT,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::STOCK, words::MODDED],
-        names: &texts::MSG_ACID_GATE_CIRCUIT_NAMES,
-    },
-    default: Preset::Text(spec::STOCK),
-    read: Read::AsWritten,
-};
-pub static ACCENT: Setting = Setting {
-    key: spec::ACCENT,
-    label: texts::MSG_ACCENT,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(60),
-    read: Read::Fraction,
-};
-pub static ACCENT_THRESHOLD: Setting = Setting {
-    key: spec::ACCENT_THRESHOLD,
-    label: texts::MSG_ACCENT_THRESHOLD,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 1,
-        highest: 127,
-        unit: texts::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT,
-        zero: None,
-    },
-    default: Preset::Whole(110),
-    read: Read::AsWritten,
-};
-pub static ACCENT_SWEEP: Setting = Setting {
-    key: spec::ACCENT_SWEEP,
-    label: texts::MSG_ACCENT_SWEEP,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(50),
-    read: Read::Fraction,
-};
+pub static CIRCUIT: Setting = Setting::new(
+    words::CIRCUIT,
+    texts::MSG_CIRCUIT,
+    Control::choice(
+        &[spec::STOCK, words::MODDED],
+        &texts::MSG_ACID_GATE_CIRCUIT_NAMES,
+    ),
+    Preset::Text(spec::STOCK),
+);
+pub static ACCENT: Setting = Setting::percent(spec::ACCENT, texts::MSG_ACCENT, 60);
+pub static ACCENT_THRESHOLD: Setting = Setting::new(
+    spec::ACCENT_THRESHOLD,
+    texts::MSG_ACCENT_THRESHOLD,
+    Control::bounded(1, 127, texts::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT),
+    Preset::Whole(110),
+);
+pub static ACCENT_SWEEP: Setting =
+    Setting::percent(spec::ACCENT_SWEEP, texts::MSG_ACCENT_SWEEP, 50);
 pub static ACCENT_DECAY: Setting = Setting {
-    key: spec::ACCENT_DECAY,
-    label: texts::MSG_ACCENT_DECAY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 30,
-        highest: 1000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(200),
     read: Read::Seconds,
+    ..Setting::new(
+        spec::ACCENT_DECAY,
+        texts::MSG_ACCENT_DECAY,
+        Control::gauge(30, 1000, Unit::Milliseconds),
+        Preset::Whole(200),
+    )
 };
 pub static AMP_DECAY: Setting = Setting {
-    key: spec::AMP_DECAY,
-    label: texts::MSG_AMP_DECAY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 200,
-        highest: 8000,
-        unit: Unit::Milliseconds,
-    },
-    default: Preset::Whole(1500),
     read: Read::Seconds,
+    ..Setting::new(
+        spec::AMP_DECAY,
+        texts::MSG_AMP_DECAY,
+        Control::gauge(200, 8000, Unit::Milliseconds),
+        Preset::Whole(1500),
+    )
 };
 pub static SOFT_ATTACK: Setting = Setting {
-    key: spec::SOFT_ATTACK,
-    label: texts::MSG_SOFT_ATTACK,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 3,
-        highest: 300,
-        unit: Unit::TenthMilliseconds,
-    },
-    default: Preset::Whole(30),
     read: Read::SecondsFromTenths,
+    ..Setting::new(
+        spec::SOFT_ATTACK,
+        texts::MSG_SOFT_ATTACK,
+        Control::gauge(3, 300, Unit::TenthMilliseconds),
+        Preset::Whole(30),
+    )
 };
 
 pub static ACID_GATE: Part = Part {

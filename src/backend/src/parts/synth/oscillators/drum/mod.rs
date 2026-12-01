@@ -8,14 +8,13 @@ use llamatron_names::spec;
 use llamatron_strings::synths;
 
 use super::texts;
-use crate::parts::{Control, Layout, LayoutItem, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, LayoutItem, Part, Preset, Setting};
 
-pub static MACHINE: Setting = Setting {
-    key: spec::MACHINE,
-    label: texts::MSG_MACHINE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[
+pub static MACHINE: Setting = Setting::new(
+    spec::MACHINE,
+    texts::MSG_MACHINE,
+    Control::choice(
+        &[
             spec::KICK,
             spec::HARD_KICK,
             spec::SYNTH_KICK,
@@ -27,51 +26,39 @@ pub static MACHINE: Setting = Setting {
             spec::ACOUSTIC_TOM,
             spec::KARPLUS_DRUM,
         ],
-        names: &texts::MSG_DRUM_MACHINE_NAMES,
-    },
-    default: Preset::Text(spec::KICK),
-    read: Read::AsWritten,
-};
-pub static CHOKE: Setting = Setting {
-    key: spec::CHOKE,
-    label: texts::MSG_CHOKE,
-    shown: None,
-    control: Control::Bounded {
+        &texts::MSG_DRUM_MACHINE_NAMES,
+    ),
+    Preset::Text(spec::KICK),
+);
+pub static CHOKE: Setting = Setting::new(
+    spec::CHOKE,
+    texts::MSG_CHOKE,
+    Control::Bounded {
         lowest: 0,
         highest: 16,
         unit: synths::MSG_NUMBER_SHOWN,
         zero: Some(spec::NONE),
     },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
-pub static OVERLAP: Setting = Setting {
-    key: spec::OVERLAP,
-    label: texts::MSG_OVERLAP,
-    shown: None,
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
+    Preset::Whole(0),
+);
+pub static OVERLAP: Setting = Setting::off(spec::OVERLAP, texts::MSG_OVERLAP);
 
 /// The machine's five knobs, each a gauge.
-pub static KNOBS: Setting = Setting {
-    key: spec::KNOBS,
-    label: texts::MSG_KNOBS,
-    shown: None,
-    control: Control::Gauges {
+pub static KNOBS: Setting = Setting::new(
+    spec::KNOBS,
+    texts::MSG_KNOBS,
+    Control::Gauges {
         highest: MAX_CC_VALUE,
         labels: &texts::MSG_KNOB_LABELS,
     },
-    default: Preset::List(&[
+    Preset::List(&[
         Preset::Whole(64),
         Preset::Whole(64),
         Preset::Whole(64),
         Preset::Whole(64),
         Preset::Whole(64),
     ]),
-    read: Read::AsWritten,
-};
+);
 
 pub static DRUM: Part = Part {
     name: spec::DRUM,
