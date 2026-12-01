@@ -16,7 +16,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - UX-8 **A dialog of buttons only** shows no legend of keys.
 - UX-10 **The keys audit**: Letter clashes, `Bksp`'s words echoing the value it brings back, "move" for every cursor motion.
 - UX-11 **"Notes & Octaves" to "Octaves & Steps"**, and the track's Notes column to "Pitch".
-- UX-12 **The keyswitch map** on the Instruments page: Note and Octave as ordinary rows, no keyboard drawing, no second dialog.
+- UX-12 **The keyswitch map** on the Instruments page: Note and Octave as ordinary rows, no keyboard drawing, no second dialog;
+  each entry shows its type, Note or MIDI CC, and a MIDI CC entry its CC number and value in place of a note (OTH-91).
 - UX-13 **The on-screen keyboard**: `K` on every page opens a keyboard drawn on screen and played from the computer's keys,
   sounding the instrument of the page, or of the track or pattern under the cursor. `K` (Keyswitch map) on the Instrument
   page and `K` (keyswitch) in the pattern editor move to `W`, one letter for keyswitches on both pages.
