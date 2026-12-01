@@ -22,7 +22,7 @@ use super::DIATONIC_NOTES;
 use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
-use crate::pages::set::scale_page::SPELLING_OCTAVE;
+use crate::music::scales::SPELLING_OCTAVE;
 use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::ui::text::cell_width;
