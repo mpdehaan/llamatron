@@ -53,6 +53,7 @@
 | D5 | Fit | Names and layouts that do not fit are flagged. Where an existing feature already does what is asked, or a new thing should look like an existing one, Claude says so. |
 | D6 | Refactoring | The shape of the code's own names and calls is Claude's, unless it has a major effect on behavior, speed or what a person sees. Moving, splitting and renaming files is always fine; a better layout is a proposal. |
 | D7 | Undo and redo | Questions about them come to the user before anything is built. |
+| D8 | A rule that works against the work | No rule is beyond question. Where a rule seems to work against good code or against the work in hand, Claude brings the user the reason to reconsider it, with what was measured or found, and keeps the rule until the user answers: it neither treats the rule as settled forever nor breaks it unasked. |
 
 ## Building and committing
 
