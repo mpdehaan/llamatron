@@ -4,7 +4,9 @@
 //! The check of import groups (.claude/rules/RUST.md): each module's `use` lines stand in three blocks, in order, std's
 //! first, then every other crate's, the workspace's own among them, then this crate's (`crate`, `self` and `super`),
 //! each block one run of lines and the blocks a blank line apart, so that a file's head reads as a table of what it
-//! uses. rustfmt sorts the lines inside each block; this check holds the blocks, which rustfmt does not.
+//! uses. rustfmt sorts the lines inside each block; this check holds the blocks, which rustfmt does not. Within a run,
+//! a module's names stand on one `use` line, so that a reader finds everything taken from a module in one place; a
+//! line under an attribute stands alone, since its attribute is its own.
 //!
 //! Run with no arguments, it reads every Rust file of `src/`; with files named, each of them. It prints each place a
 //! block stands out of order or out of its run, and fails where it prints any.
@@ -13,17 +15,11 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::every_file;
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
-use llamatron_checks::RUST_SUFFIX;
-use llamatron_checks::SAMPLES;
-use llamatron_checks::UNPARSED;
-use llamatron_checks::UNREADABLE;
+use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
-use syn::{Item, UseTree};
+use syn::{Item, ItemUse, UseTree, Visibility};
 
 /// The crates of the standard library, and the names of this crate's own paths.
 const STANDARD_CRATES: [&str; 3] = [words::STD, words::CORE, words::ALLOC];
@@ -33,6 +29,9 @@ const OUT_OF_ORDER: &str =
     "use stands after a later block: std's first, then other crates', then this crate's";
 const BLOCK_APART: &str = "a block is split by a blank line: its use lines run together, a blank line between blocks only";
 const NOT_APART: &str = "a block starts with no blank line after the block before it";
+const MODULE_TWICE: &str = "a module is named on an earlier use line: its names stand on one line";
+/// What stands between the names of a path.
+const PATH_JOINT: &str = "::";
 /// Two neighboring use lines, which the blocks are read between.
 const PAIR: usize = 2;
 
@@ -61,9 +60,51 @@ fn block_of(tree: &UseTree) -> Block {
     }
 }
 
-/// A `use` line as the check reads it: its block, and the lines it starts and ends on, its attributes included.
+/// Who may use what a `use` line names, which two lines of one module may differ in.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    Private,
+    Public,
+    Restricted,
+}
+
+/// Who may use what a `use` line names.
+fn reach_of(visibility: &Visibility) -> Reach {
+    match visibility {
+        Visibility::Inherited => Reach::Private,
+        Visibility::Public(_) => Reach::Public,
+        Visibility::Restricted(_) => Reach::Restricted,
+    }
+}
+
+/// The module a `use` line takes its names from, by its path up to the names; nothing where it names a crate alone.
+fn module_of(tree: &UseTree) -> Option<String> {
+    let mut names = Vec::new();
+    let mut rest = tree;
+    while let UseTree::Path(path) = rest {
+        names.push(path.ident.to_string());
+        rest = &path.tree;
+    }
+    if names.is_empty() {
+        return None;
+    }
+    Some(names.join(PATH_JOINT))
+}
+
+/// The module a `use` line is held to one line of, with who may use its names; nothing for a line under an attribute.
+fn held_module(used: &ItemUse) -> Option<(Reach, String)> {
+    if !used.attrs.is_empty() {
+        return None;
+    }
+    let module = module_of(&used.tree)?;
+    Some((reach_of(&used.vis), module))
+}
+
+/// A `use` line as the check reads it: its block, the module it is held to one line of, and the lines it starts and
+/// ends on, its attributes included.
 struct UseLine {
     block: Block,
+    module: Option<(Reach, String)>,
     first: usize,
     last: usize,
 }
@@ -83,6 +124,7 @@ fn use_runs(items: &[Item]) -> Vec<Vec<UseLine>> {
             .map_or(used.span(), |attribute| attribute.span());
         let line = UseLine {
             block: block_of(&used.tree),
+            module: held_module(used),
             first: start.start().line,
             last: used.span().end().line,
         };
@@ -120,6 +162,14 @@ fn breaks_in_run(lines: &[UseLine], found: &mut Vec<(usize, &'static str)>) {
         } else if after.block > before.block && !apart {
             found.push((after.first, NOT_APART));
         }
+    }
+    let mut seen: Vec<&(Reach, String)> = Vec::new();
+    for line in lines {
+        let Some(module) = &line.module else { continue };
+        if seen.contains(&module) {
+            found.push((line.first, MODULE_TWICE));
+        }
+        seen.push(module);
     }
 }
 

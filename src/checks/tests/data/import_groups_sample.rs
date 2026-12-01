@@ -35,3 +35,13 @@ mod after_items {
 
     use std::fmt;
 }
+
+/// A module naming one module on two lines; its line under an attribute stands alone, as does the line that others
+/// may use.
+mod one_module_twice {
+    use std::collections::HashMap;
+    use std::collections::HashSet; // flagged
+    #[cfg(test)]
+    use std::collections::BTreeMap;
+    pub use std::collections::BTreeSet;
+}

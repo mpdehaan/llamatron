@@ -17,8 +17,7 @@ use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use crate::dsp::blep::TRIANGLE_SLOPE;
-use crate::dsp::OCTAVE;
-use crate::dsp::{HALF, TWICE};
+use crate::dsp::{HALF, OCTAVE, TWICE};
 
 /// The smallest peak a table is scaled from.
 const SMALLEST_PEAK: f64 = 1e-9;

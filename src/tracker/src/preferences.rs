@@ -9,8 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::data::{dump, load, Data};
-use llamatron_names::environment;
-use llamatron_names::{file_format, words};
+use llamatron_names::{environment, file_format, words};
 
 /// The config file's folder in the home folder, the backend's logs beside it, and the file's name.
 const CONFIG_FOLDER: &str = ".llamatron";

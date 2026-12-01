@@ -13,16 +13,14 @@ use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
-use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::name_templates;
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill};
+use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::{labels, marks, named};
 
 use crate::pages::arrange::arrange_page::shown_name;

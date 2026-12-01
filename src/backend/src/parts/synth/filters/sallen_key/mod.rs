@@ -8,10 +8,9 @@ mod sound;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use super::texts;
 use super::{
-    no_own_settings, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
-    RESONANCE,
+    no_own_settings, texts, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT,
+    KEY_TRACK, RESONANCE,
 };
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 

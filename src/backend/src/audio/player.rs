@@ -17,11 +17,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::units;
-use llamatron_strings::errors;
-use llamatron_strings::named;
+use llamatron_names::{fill, spec, units};
+use llamatron_strings::{errors, named};
 
 use crate::audio::clock;
 use crate::drums::Hit;

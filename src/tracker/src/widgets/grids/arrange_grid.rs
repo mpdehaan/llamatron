@@ -9,15 +9,11 @@ use llamatron_names::characters;
 use llamatron_strings::marks;
 
 use crate::ui::drawing::{BoxCharacters as Box, Canvas, FULL_BLOCK};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
-use crate::widgets::boxes::junction;
-use crate::widgets::boxes::Arms;
-use crate::widgets::boxes::Weight;
+use crate::ui::text::{cell_width, Text};
+use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
-use crate::widgets::panels::frame::Edge;
-use crate::widgets::panels::frame::Frame;
+use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 

@@ -9,8 +9,7 @@ use llamatron_names::{file_format, spec};
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
-use super::texts;
-use super::{DETUNE, FINE};
+use super::{texts, DETUNE, FINE};
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
 
 pub static CHIP_VOICE: Setting = Setting {

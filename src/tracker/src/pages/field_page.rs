@@ -20,20 +20,18 @@ use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
+use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::Color;
-use crate::widgets::controls::button::Button;
-use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::controls::section_heading::StartsOpen;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
-use crate::widgets::panels::tab_box::{BoxCursor, BoxMove, TabBox, TabLayout};
+use crate::widgets::panels::tab_box::{
+    box_rows, drawn_tab_box, spots_of, BoxCursor, BoxMove, BoxView, BoxWindow, TabBox, TabLayout,
+};
 use crate::widgets::panels::tree_view::heading_from;
-use crate::widgets::viewport::Follow;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::{Follow, Window};
 
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;

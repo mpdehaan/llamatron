@@ -12,10 +12,8 @@ use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::controls::button::Button;
-use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::controls::button::{Button, ButtonRow};
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// What the quit dialog answers: quit without saving, or save and then quit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

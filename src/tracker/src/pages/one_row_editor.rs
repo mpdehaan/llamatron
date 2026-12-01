@@ -16,8 +16,7 @@ use crate::ui::themes::Color;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
-use crate::widgets::viewport::Follow;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::{Follow, Window};
 use crate::widgets::Widget;
 
 /// The room kept beside the grid.

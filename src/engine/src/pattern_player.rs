@@ -22,17 +22,14 @@ use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RAT
 use llamatron_model::schema::tables::file_format::{
     Direction, Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
-use llamatron_model::schema::tables::limits::CC_LANES;
-use llamatron_model::schema::tables::limits::MAX_OCTAVE;
-use llamatron_model::schema::tables::limits::MIN_OCTAVE;
-use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
+use llamatron_model::schema::tables::limits::{
+    CC_LANES, MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
+};
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::characters;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::name_templates;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{characters, file_format, fill, name_templates, words};
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;

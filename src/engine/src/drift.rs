@@ -13,8 +13,7 @@ use std::collections::HashMap;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_names::name_templates;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, name_templates, words};
 
 const NUMBERS: &[&str] = &[
     file_format::DriftValue::VELOCITY,

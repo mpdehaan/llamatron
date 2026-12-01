@@ -10,9 +10,8 @@
 //! shape alone for now, as far as the comparisons need.
 
 use llamatron_math::Rational;
-use llamatron_names::characters;
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_names::{fill, spec, words};
+use llamatron_names::{characters, fill, spec, words};
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;

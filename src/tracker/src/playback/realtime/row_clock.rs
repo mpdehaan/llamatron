@@ -5,8 +5,7 @@
 //! row's tempo and every change of tempo inside it. A row with one tempo is one multiplication; a row whose scene ramps
 //! its tempo holds a tempo for each beat of the ramp, and a moment is found among them.
 
-use llamatron_backend::dsp::QUARTERS_A_WHOLE_NOTE;
-use llamatron_backend::dsp::SECONDS_A_MINUTE;
+use llamatron_backend::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
 use llamatron_math::Rational;
 
 /// How long a whole note lasts in seconds at a tempo in quarter notes a minute.

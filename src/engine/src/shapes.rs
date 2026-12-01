@@ -12,15 +12,12 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_names::file_format;
 use llamatron_names::file_format::Shape;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::name_templates;
+use llamatron_names::{file_format, name_templates};
 
 use crate::sound::{NoteSound, Sound};
-use crate::units::HALVES;
-use crate::units::QUARTERS_A_WHOLE_NOTE;
-use crate::units::UNCHANGED_PERCENT;
+use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
 
 const FULL: i128 = 100;
 const BAR_START: i64 = 0;

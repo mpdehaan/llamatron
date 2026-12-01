@@ -221,8 +221,7 @@ pub const MSG_HIDDEN_LEFT: &str = "◀ {count} more";
 pub const MSG_HIDDEN_RIGHT: &str = "{count} more ▶";
 pub const MSG_VELOCITY_AT_SHOWN: &str = "velocity {number}";
 /// A tuning in tenths of a cent, shown as cents to a tenth.
-use llamatron_names::words;
-use llamatron_names::file_format;
+use llamatron_names::{words, file_format};
 pub const MSG_SEMITONES_SHOWN: &str = "{number:+d} st";
 pub const MSG_SIGNED_NUMBER_SHOWN: &str = "{number:+d}";
 pub const MSG_SWEEP_SHOWN: &str = "{number:+d}%/s";

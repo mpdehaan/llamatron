@@ -11,17 +11,16 @@
 /// The Patterns page, which lists the patterns in a tab for each group, always sorted, so it neither moves nor sorts;
 /// `G` sets a pattern's group and the tab bar's keys go between the groups.
 pub mod PatternsPage {
-    pub use crate::tables::keybindings::ListPage::{ADD, ADD_HERE};
-    pub use crate::tables::keybindings::ListPage::{CARRY, COPY, DELETE, DROP, EDIT};
-    pub use crate::tables::keybindings::Page::ABOUT;
-    pub use crate::tables::keybindings::Page::{BACK, EXPORT};
+    pub use crate::tables::keybindings::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT,
+    };
+    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT};
     pub use crate::tables::keybindings::TabBar::{ALONG_TABS, TAB_PAGES};
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static GROUP: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GROUP_WHAT);
     pub use crate::tables::keybindings::ListPage::MOVE;
     pub use crate::tables::keybindings::Page::HELP;
-    pub use crate::tables::keybindings::Shared::INTO_TAB;
-    pub use crate::tables::keybindings::Shared::LISTEN;
+    pub use crate::tables::keybindings::Shared::{INTO_TAB, LISTEN};
     pub static NEW_GROUP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_GROUP_WHAT);
     pub static NEW_PATTERN: Binding =
@@ -30,10 +29,8 @@ pub mod PatternsPage {
         RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
         SELECT, SORT,
     };
-    pub use crate::tables::keybindings::Page::UNDO;
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub use crate::tables::keybindings::Shared::STOP_LISTENING;
-    pub use crate::tables::keybindings::Shared::TO_TABS;
+    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Shared::{STOP_LISTENING, TO_TABS};
     pub static UNGROUP: Binding = Binding::one(
         keys::BACKSPACE,
         KeyName::BACKSPACE,
@@ -175,9 +172,7 @@ pub mod PatternEditor {
 /// The rows view of the pattern editor: the cursor's keys, and the keys that insert and remove a step, which its legend shows.
 pub mod PatternRows {
     pub use crate::tables::keybindings::GridPicker::MOVE;
-    pub use crate::tables::keybindings::Shared::ENDS;
-    pub use crate::tables::keybindings::Shared::INSERT_STEP;
-    pub use crate::tables::keybindings::Shared::REMOVE_STEP;
+    pub use crate::tables::keybindings::Shared::{ENDS, INSERT_STEP, REMOVE_STEP};
     pub use crate::tables::keybindings::TreeView::SECTION;
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&MOVE, &ENDS, &SECTION, &INSERT_STEP, &REMOVE_STEP];
@@ -252,8 +247,7 @@ pub mod PianoRoll {
 
 /// What the rows share: [ and ] step the value under the cursor, with -, + and = working too, as two legend entries, less and more.
 pub mod PatternRow {
-    pub use crate::tables::keybindings::ValueField::LESS;
-    pub use crate::tables::keybindings::ValueField::MORE;
+    pub use crate::tables::keybindings::ValueField::{LESS, MORE};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&LESS, &MORE];
     pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE];
@@ -360,9 +354,7 @@ pub mod GateRow {
 /// A row of numbers, like Velocity: digits type into the cell, and Enter asks for the number.
 pub mod NumberRow {
     pub use crate::tables::keybindings::PatternRow::{LESS, MORE};
-    pub use crate::tables::keybindings::Shared::DEFAULT;
-    pub use crate::tables::keybindings::Shared::TYPE as ASK;
-    pub use crate::tables::keybindings::Shared::TYPE_DIGITS as TYPE;
+    pub use crate::tables::keybindings::Shared::{DEFAULT, TYPE as ASK, TYPE_DIGITS as TYPE};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
@@ -505,8 +497,7 @@ pub mod ChordScaleRow {
 /// A row that's on or off on each step: Space or Enter toggles.
 pub mod ToggleRow {
     pub use crate::tables::keybindings::PatternRow::{LESS, MORE};
-    pub use crate::tables::keybindings::ValueField::CLEAR;
-    pub use crate::tables::keybindings::ValueField::TOGGLE;
+    pub use crate::tables::keybindings::ValueField::{CLEAR, TOGGLE};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];

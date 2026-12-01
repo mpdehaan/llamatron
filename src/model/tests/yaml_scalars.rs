@@ -5,8 +5,7 @@
 //! from PyYAML itself.
 
 use llamatron_model::file::data::{resolved, Data};
-use llamatron_names::characters;
-use llamatron_names::scenario;
+use llamatron_names::{characters, scenario};
 
 const CASES: &str = include_str!("data/yaml_scalar_cases.txt");
 

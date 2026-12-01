@@ -14,8 +14,7 @@ use crate::ui::text::Text;
 use crate::widgets::controls::toggle::Toggle;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::picker::Picker;
-use crate::widgets::panels::picker::PickerRow;
+use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::{Pressed, Widget};
 
 /// How many choices the list shows at once, scrolling to keep the cursor's in view.

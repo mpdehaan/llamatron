@@ -5,8 +5,7 @@
 
 
 /// A generator plugin as the model knows it: its name, its section of a set, and where its built-in one runs, or None.
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{spec, words};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plugin {
     pub name: &'static str,

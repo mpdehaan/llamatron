@@ -18,9 +18,7 @@ use rmpv::Value;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::DELAY_DIVISIONS;
-use crate::dsp::MILLISECONDS_A_SECOND;
-use crate::dsp::SECONDS_A_MINUTE;
-use crate::dsp::{flushed, HIGHEST_SHARE};
+use crate::dsp::{flushed, HIGHEST_SHARE, MILLISECONDS_A_SECOND, SECONDS_A_MINUTE};
 use crate::engine::FIRST_TEMPO;
 use crate::protocol::values::{number, truth, word};
 

@@ -8,8 +8,7 @@ mod sound;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use super::texts;
-use super::ATTACK_CURVE;
+use super::{texts, ATTACK_CURVE};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static ATTACK: Setting = Setting {

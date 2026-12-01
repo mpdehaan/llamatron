@@ -5,13 +5,11 @@
 
 use llamatron_names::spec;
 
-use crate::dsp::PERCENT;
-use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
-use crate::parts::synth::oscillators::MOST_OSCILLATORS;
+use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::parts::synth::oscillators::{
     blep, frequency_of, list, number, word, Moves, OscillatorPart, OscillatorState, Partial, Value,
-    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_STEP, NARROWEST,
-    PULSE_MIDDLE, WIDEST,
+    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
+    NARROWEST, PULSE_MIDDLE, WIDEST,
 };
 use crate::parts::Setting;
 /// The cents of an octave.

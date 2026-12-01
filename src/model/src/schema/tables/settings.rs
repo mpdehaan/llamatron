@@ -83,9 +83,7 @@ pub enum Check {
 }
 
 /// Every function that finds a wrong value's nearest allowed one.
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_names::file_format;
+use llamatron_names::{spec, words, file_format};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Nearest {
     ArpModelNearestOffsets,

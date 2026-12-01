@@ -10,8 +10,7 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::picker::ChoiceList;
 use crate::widgets::{Pressed, Widget};
 

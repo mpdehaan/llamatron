@@ -6,10 +6,9 @@
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
-use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
-use llamatron_backend::dsp::PERCENT;
-use llamatron_backend::dsp::QUARTERS_A_WHOLE_NOTE;
-use llamatron_backend::dsp::SECONDS_A_MINUTE;
+use llamatron_backend::dsp::{
+    MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
+};
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -19,10 +18,9 @@ use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
-use llamatron_names::midi::DRUM_CHANNEL;
-use llamatron_names::midi::MELODIC_CHANNELS;
-use llamatron_names::midi::MIN_CHANNEL;
-use llamatron_names::midi::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
+use llamatron_names::midi::{
+    BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
+};
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};

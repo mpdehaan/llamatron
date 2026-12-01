@@ -20,8 +20,7 @@ use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
-use crate::dsp::Random;
-use crate::dsp::SECONDS_A_MINUTE;
+use crate::dsp::{Random, SECONDS_A_MINUTE};
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES};
 use crate::parts::synth::matrix::{BankSource, RateRoute, WeightRoute};
 use crate::parts::synth::speeds as speed;

@@ -4,9 +4,8 @@
 //! What every screen draws with: the styles, the box characters, and the helpers
 //! that fit text to a width.
 
-use llamatron_names::characters;
 use llamatron_names::units::HALVES;
-use llamatron_names::words;
+use llamatron_names::{characters, words};
 
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::{cell_width, Text};

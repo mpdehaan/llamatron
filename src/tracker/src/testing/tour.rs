@@ -5,19 +5,12 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
-use llamatron_names::characters;
-use llamatron_names::environment;
-use llamatron_names::fill;
-use llamatron_names::keys;
-use llamatron_names::name_templates;
-use llamatron_names::words;
-use llamatron_strings::cli;
-use llamatron_strings::named;
+use llamatron_names::{characters, environment, fill, keys, name_templates, words};
+use llamatron_strings::{cli, named};
 
 use crate::keybindings::ListCursor as SearchKeys;
 use crate::ui::app::Tracker;
-use crate::ui::keys::pressed_key;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{pressed_key, KeyItem};
 use crate::ui::style::Style;
 use crate::ui::text::Text;
 use crate::widgets::geometry::{Area, Size};

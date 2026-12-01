@@ -13,8 +13,7 @@
 
 use std::process::{Command, ExitCode};
 
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
+use llamatron_checks::{FAILED, REPORTED};
 use llamatron_names::words;
 use toml_edit::DocumentMut;
 

@@ -90,9 +90,9 @@ pub mod ImportedDialog {
 pub mod ImportDialog {
     pub use crate::tables::keybindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::tables::keybindings::Dialog::CANCEL;
-    pub use crate::tables::keybindings::Shared::LESS_OR_LEFT as LESS;
-    pub use crate::tables::keybindings::Shared::MORE_OR_RIGHT as MORE;
-    pub use crate::tables::keybindings::Shared::PRESS;
+    pub use crate::tables::keybindings::Shared::{
+        LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS,
+    };
     use crate::tables::keybindings::{keys, Binding, KeyClass, KeyName, What};
     pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::RENAME);
     pub use crate::tables::keybindings::Picker::MOVE as SELECT;
@@ -128,8 +128,7 @@ pub mod ImportDialog {
 pub mod NewPatternDialog {
     pub use crate::tables::keybindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::tables::keybindings::Dialog::CANCEL;
-    pub use crate::tables::keybindings::Shared::LESS_OR_LEFT as LESS;
-    pub use crate::tables::keybindings::Shared::MORE_OR_RIGHT as MORE;
+    pub use crate::tables::keybindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE};
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
     pub use crate::tables::keybindings::Picker::MOVE as SELECT;
@@ -167,9 +166,9 @@ pub mod NewRiffDialog {
     pub use crate::tables::keybindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::tables::keybindings::Dialog::CANCEL;
     pub use crate::tables::keybindings::Picker::MOVE as SELECT;
-    pub use crate::tables::keybindings::Shared::LESS_OR_LEFT as LESS;
-    pub use crate::tables::keybindings::Shared::MORE_OR_RIGHT as MORE;
-    pub use crate::tables::keybindings::Shared::PRESS;
+    pub use crate::tables::keybindings::Shared::{
+        LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS,
+    };
     pub use crate::tables::keybindings::ValueField::TOGGLE;
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static WRITE: Binding =
@@ -241,12 +240,10 @@ pub mod PdfExportPage {
     );
     pub use crate::tables::keybindings::GridPicker::MOVE;
     pub use crate::tables::keybindings::Page::{EXPORT, HELP};
-    pub use crate::tables::keybindings::ValueField::LESS;
-    pub use crate::tables::keybindings::ValueField::MORE;
+    pub use crate::tables::keybindings::ValueField::{LESS, MORE};
     pub static NEXT_PART: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_PART_WHAT);
-    pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub use crate::tables::keybindings::Picker::CHOOSE as PICK;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -299,10 +296,7 @@ pub mod ExportDialog {
 
 /// A picker under headings: Space or Enter opens and closes a heading, PgUp and PgDn jump between headings, and typing searches every choice.
 pub mod GroupedChoiceDialog {
-    pub use crate::tables::keybindings::ChoiceDialog::CHOOSE;
-    pub use crate::tables::keybindings::ChoiceDialog::MOVE;
-    pub use crate::tables::keybindings::ChoiceDialog::SEARCH;
-    pub use crate::tables::keybindings::ChoiceDialog::{COMPLETE, ERASE};
+    pub use crate::tables::keybindings::ChoiceDialog::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
     pub use crate::tables::keybindings::Dialog::CANCEL;
     pub use crate::tables::keybindings::TreeView::{CLOSE, OPEN, SECTION};
     use crate::tables::keybindings::{keys, Binding, KeyClass, KeyName, What};
@@ -347,19 +341,12 @@ pub mod SoundDialog {
     pub use crate::tables::keybindings::Dialog::CANCEL;
     pub use crate::tables::keybindings::GridPicker::MOVE as MOVE_IN_FLYOUT;
     pub use crate::tables::keybindings::ListPage::SEARCH;
-    pub use crate::tables::keybindings::Picker::CHOOSE;
-    pub use crate::tables::keybindings::Picker::CHOOSE as TAKE_NOTE;
-    pub use crate::tables::keybindings::Picker::COMPLETE;
-    pub use crate::tables::keybindings::Picker::ERASE;
-    pub use crate::tables::keybindings::Picker::MOVE;
-    pub use crate::tables::keybindings::Picker::SEARCH as TYPE;
-    pub use crate::tables::keybindings::Shared::CLOSE;
-    pub use crate::tables::keybindings::Shared::LISTEN;
-    pub use crate::tables::keybindings::Shared::OPEN as FIND;
-    pub use crate::tables::keybindings::Shared::STOP_LISTENING;
+    pub use crate::tables::keybindings::Picker::{
+        CHOOSE, CHOOSE as TAKE_NOTE, COMPLETE, ERASE, MOVE, SEARCH as TYPE,
+    };
+    pub use crate::tables::keybindings::Shared::{CLOSE, LISTEN, OPEN as FIND, STOP_LISTENING};
     pub use crate::tables::keybindings::TreeView::OPEN;
-    pub use crate::tables::keybindings::ValueField::LESS as NOTE_LESS;
-    pub use crate::tables::keybindings::ValueField::MORE as NOTE_MORE;
+    pub use crate::tables::keybindings::ValueField::{LESS as NOTE_LESS, MORE as NOTE_MORE};
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static TYPE_NOTE: Binding = Binding::many(
         &[
@@ -518,10 +505,9 @@ pub mod RowDialog {
     pub use crate::tables::keybindings::ButtonRow::SELECT as MOVE;
     pub use crate::tables::keybindings::Dialog::CANCEL;
     pub use crate::tables::keybindings::PickMany::DONE;
-    pub use crate::tables::keybindings::Shared::INSERT_CELL;
-    pub use crate::tables::keybindings::Shared::LESS_OR_DOWN as LESS;
-    pub use crate::tables::keybindings::Shared::MORE_OR_UP as MORE;
-    pub use crate::tables::keybindings::Shared::REMOVE_CELL;
+    pub use crate::tables::keybindings::Shared::{
+        INSERT_CELL, LESS_OR_DOWN as LESS, MORE_OR_UP as MORE, REMOVE_CELL,
+    };
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static USUAL: Binding = Binding::one(
         keys::BACKSPACE,
@@ -622,8 +608,7 @@ pub mod ChordDialog {
 }
 
 pub mod GridChoiceDialog {
-    pub use crate::tables::keybindings::ChoiceDialog::SEARCH;
-    pub use crate::tables::keybindings::ChoiceDialog::{COMPLETE, ERASE};
+    pub use crate::tables::keybindings::ChoiceDialog::{COMPLETE, ERASE, SEARCH};
     pub use crate::tables::keybindings::Dialog::CANCEL;
     pub use crate::tables::keybindings::GridPicker::{CHOOSE, MOVE, OTHER_PAGE};
     use crate::tables::keybindings::{Binding, KeyClass};

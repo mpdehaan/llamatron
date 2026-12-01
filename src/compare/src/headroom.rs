@@ -10,8 +10,7 @@
 
 use std::time::Instant;
 
-use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
-use llamatron_backend::dsp::PERCENT;
+use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
@@ -19,9 +18,8 @@ use llamatron_engine::units;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
-use llamatron_names::file_format::SoundSetting;
 use llamatron_names::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting, SoundSetting,
 };
 use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_names::{scenario, spec, words};

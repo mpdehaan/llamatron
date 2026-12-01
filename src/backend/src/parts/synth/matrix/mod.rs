@@ -11,8 +11,7 @@ pub mod texts;
 use llamatron_names::spec;
 use rmpv::Value;
 
-use crate::dsp::HIGHEST_CONTROL;
-use crate::dsp::UNIPOLAR_HALVING;
+use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::parts::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::parts::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::parts::synth::modulators::LFO_COUNT;
