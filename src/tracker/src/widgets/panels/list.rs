@@ -7,23 +7,17 @@
 
 use llamatron_strings::marks;
 
-use crate::ui::drawing::{cursor_mark, cursor_text, fit_aligned, Align, Style};
+use crate::ui::drawing::{cursor_mark, cursor_text, fit_aligned, Style};
 use crate::ui::text::{cell_width, Text};
+use crate::widgets::panels::table::TableColumn;
 
 /// The cursor's mark and the gaps around a list's columns, and the narrowest a name's column becomes.
 const MARK_AND_GAPS: usize = 3;
 const NARROWEST_NAME: usize = 8;
 
-/// A column of a list: its heading, its width, or None for the names' room, and how its values stand in it.
-pub struct ListColumn {
-    pub heading: &'static str,
-    pub width: Option<usize>,
-    pub align: Align,
-}
-
 /// A list's columns laid out across a width.
 pub struct ListTable<'a> {
-    pub columns: &'a [ListColumn],
+    pub columns: &'a [TableColumn<'static>],
     pub sizes: Vec<usize>,
 }
 
@@ -31,7 +25,7 @@ impl<'a> ListTable<'a> {
     /// The columns across a width: each its own width where it has one, and what is left for the names', held to a
     /// name's room where one is given.
     pub fn across(
-        columns: &'a [ListColumn],
+        columns: &'a [TableColumn<'static>],
         name_width: Option<usize>,
         width: usize,
     ) -> ListTable<'a> {
@@ -114,17 +108,20 @@ fn closed_after(shown: &str, size: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::drawing::Align;
 
-    const COLUMNS: [ListColumn; 2] = [
-        ListColumn {
+    const COLUMNS: [TableColumn<'static>; 2] = [
+        TableColumn {
             heading: "NAME",
             width: None,
             align: Align::Left,
+            picks: false,
         },
-        ListColumn {
+        TableColumn {
             heading: "USES",
             width: Some(4),
             align: Align::Right,
+            picks: false,
         },
     ];
 

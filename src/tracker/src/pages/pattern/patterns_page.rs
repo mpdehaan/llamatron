@@ -32,33 +32,38 @@ use crate::ui::drawing::{Align, Style};
 use crate::ui::page::{clock_exact, Identity};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
-const COLUMNS: [ListColumn; 5] = [
-    ListColumn {
+const COLUMNS: [TableColumn<'static>; 5] = [
+    TableColumn {
         heading: labels::Column::SELECT_PATTERN,
         width: None,
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::TYPE,
         width: Some(5),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::STEPS,
         width: Some(5),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::TIME,
         width: Some(6),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::USED,
         width: Some(4),
         align: Align::Right,
+        picks: false,
     },
 ];
 
@@ -371,7 +376,7 @@ impl Identity for PatternsPage {
 }
 
 impl Listing for PatternsPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 

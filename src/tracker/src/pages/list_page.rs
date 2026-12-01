@@ -27,9 +27,10 @@ use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::list::{ListColumn, ListTable};
+use crate::widgets::panels::list::ListTable;
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::panels::tab_box::{inner_width, Tab, TAB_ROW_LINES};
+use crate::widgets::panels::table::TableColumn;
 use crate::widgets::viewport::Window;
 use crate::widgets::Pressed;
 
@@ -41,7 +42,7 @@ pub type Row = (String, Vec<String>);
 
 /// What a list page says of itself, besides what names and places it.
 pub trait Listing: Identity + 'static {
-    fn columns(&self) -> &[ListColumn];
+    fn columns(&self) -> &[TableColumn<'static>];
     fn rows(&self, app: &App) -> Vec<Row>;
 
     /// Whether the page adds, with a + row at the bottom.

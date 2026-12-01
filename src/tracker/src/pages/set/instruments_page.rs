@@ -25,28 +25,32 @@ use crate::ui::drawing::Align;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
-const COLUMNS: [ListColumn; 4] = [
-    ListColumn {
+const COLUMNS: [TableColumn<'static>; 4] = [
+    TableColumn {
         heading: labels::Column::SELECT_INSTRUMENT,
         width: None,
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::DEVICE,
         width: Some(36),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::CHANNEL,
         width: Some(3),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::USED,
         width: Some(4),
         align: Align::Right,
+        picks: false,
     },
 ];
 
@@ -108,7 +112,7 @@ impl Identity for InstrumentsPage {
 }
 
 impl Listing for InstrumentsPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 

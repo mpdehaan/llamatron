@@ -22,12 +22,13 @@ use crate::ui::drawing::Align;
 use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
-const COLUMNS: [ListColumn; 1] = [ListColumn {
+const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
+    picks: false,
 }];
 /// The count a generator that comes again in a chain is first shown with.
 const FIRST_REPEAT: usize = 2;
@@ -205,7 +206,7 @@ impl Identity for ChainEditor {
 }
 
 impl Listing for ChainEditor {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 

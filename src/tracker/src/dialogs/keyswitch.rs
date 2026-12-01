@@ -14,7 +14,7 @@ use llamatron_strings::{labels, marks, named};
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::ui::app::App;
-use crate::ui::drawing::{fit, Style};
+use crate::ui::drawing::{fit, Align, Style};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
@@ -33,11 +33,13 @@ const COLUMNS: [TableColumn<'static>; 2] = [
     TableColumn {
         heading: labels::Column::NAME,
         width: None,
+        align: Align::Left,
         picks: false,
     },
     TableColumn {
         heading: labels::Column::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
+        align: Align::Left,
         picks: false,
     },
 ];

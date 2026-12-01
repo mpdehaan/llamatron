@@ -26,17 +26,18 @@ use crate::ui::page::{Duration, Identity};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";
 const HIDDEN_PREFIX: char = '.';
 const MIDI_SUFFIXES: [&str; 2] = [".mid", ".midi"];
 
-static COLUMNS: [ListColumn; 1] = [ListColumn {
+static COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     heading: labels::Column::SELECT_FILE,
     width: None,
     align: Align::Left,
+    picks: false,
 }];
 
 /// The Open page: a folder's rows, and ENTER going into a folder, or opening a set file, or, as the MIDI import's picker,
@@ -255,7 +256,7 @@ impl Identity for OpenPage {
 }
 
 impl Listing for OpenPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 

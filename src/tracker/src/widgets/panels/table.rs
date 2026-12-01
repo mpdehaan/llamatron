@@ -7,14 +7,15 @@
 
 use llamatron_strings::marks;
 
-use crate::ui::drawing::{cursor_mark, cursor_text, fit, Style, SPACE};
+use crate::ui::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Style, SPACE};
 use crate::ui::text::{cell_width, Text};
 
-/// A column of a table: its heading, its width, or None for the room the other columns leave, and whether ENTER opens
-/// a picker there, which its mark after each value shows.
+/// A column of a table or a list: its heading, its width, or None for the room the other columns leave, how its values
+/// stand in it, and whether ENTER opens a picker there, which its mark after each value shows.
 pub struct TableColumn<'a> {
     pub heading: &'a str,
     pub width: Option<usize>,
+    pub align: Align,
     pub picks: bool,
 }
 
@@ -32,6 +33,7 @@ impl<'a> TableColumn<'a> {
         TableColumn {
             heading,
             width: Some(width),
+            align: Align::Left,
             picks,
         }
     }
@@ -162,7 +164,8 @@ impl Table<'_> {
         };
         // Appended to an empty text, so that the picker's mark takes none of the value's style.
         let mut text = Text::default();
-        text.append(&fit(&cell.text, value_room), cell.style);
+        let align = self.columns[place].align;
+        text.append(&fit_aligned(&cell.text, value_room, align), cell.style);
         if picks {
             text.append(marks::MSG_PICKER_MARK, Style::DIM);
         }
@@ -185,11 +188,13 @@ mod tests {
         TableColumn {
             heading: "NAME",
             width: None,
+            align: Align::Left,
             picks: false,
         },
         TableColumn {
             heading: "NOTE",
             width: Some(NOTE_WIDTH),
+            align: Align::Left,
             picks: true,
         },
     ];

@@ -20,36 +20,41 @@ use crate::ui::drawing::Align;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
 /// How many cells a new groove has: one bar of straight 16ths.
 const GROOVE_CELLS: usize = 16;
 
-const COLUMNS: [ListColumn; 5] = [
-    ListColumn {
+const COLUMNS: [TableColumn<'static>; 5] = [
+    TableColumn {
         heading: labels::Column::SELECT_GROOVE,
         width: None,
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::FROM,
         width: Some(9),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::CELLS,
         width: Some(40),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::CELL,
         width: Some(5),
         align: Align::Right,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::USED,
         width: Some(4),
         align: Align::Right,
+        picks: false,
     },
 ];
 
@@ -108,7 +113,7 @@ impl Identity for GroovesPage {
 }
 
 impl Listing for GroovesPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
