@@ -4,8 +4,6 @@
 //! A row of a table of settings: its label in its column, then each cell as wide as its column, the cell under the
 //! cursor reversed; the table's first row draws the table's caption and its columns' headings above itself.
 
-use llamatron_strings::legends;
-
 use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, Control, FieldPlace, Looks,
     TABLE_CELL_GAP,
@@ -59,7 +57,7 @@ impl TableRowControl {
         for (at, cell) in row.cells.iter().enumerate() {
             line.append(cell.value(), cell_style(cell_here == Some(at)));
             let mut used = cell_width(cell.value());
-            if cell.enter_what == legends::What::CHOOSE {
+            if cell.opens_picker() {
                 let mark = picker_suffix();
                 line.append(&mark, Style::DIM);
                 used += cell_width(&mark);

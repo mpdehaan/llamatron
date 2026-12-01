@@ -150,7 +150,7 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
     let scene = *scene;
     Field::custom(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .with_clear(legends::MSG_FROM_SONG_WHAT)
         .asks_and_steps(move |app| scene_groove_asked(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
