@@ -252,6 +252,24 @@ impl Field {
         self
     }
 
+    /// The control with what ENTER asks for, a picker or a prompt, as the edit that asks it: the page asks it, and the
+    /// answer comes back to the control's change handler.
+    pub(crate) fn asks(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
+        self.on_open(move |app| app.asking = Some(asked(app)))
+    }
+
+    /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list
+    /// the set has nothing in.
+    pub(crate) fn asks_unless(
+        self,
+        asked: impl Fn(&App) -> Result<Edit, &'static str> + 'static,
+    ) -> Field {
+        self.on_open(move |app| match asked(app) {
+            Ok(edit) => app.asking = Some(edit),
+            Err(refusal) => app.refuse(refusal),
+        })
+    }
+
     /// A field whose keys the page says itself, by its id.
     pub fn custom(id: usize, label: &str, value: &str) -> Field {
         Field::plain(id, label, value, Kind::Custom)
