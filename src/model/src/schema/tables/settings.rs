@@ -920,9 +920,9 @@ pub static ARP_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1118,9 +1118,9 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1227,9 +1227,9 @@ pub static DRIFT_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1361,9 +1361,9 @@ pub static GUITARIFY_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GuitarifySetting::RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1378,9 +1378,9 @@ pub static HOCKET_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1600,9 +1600,9 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),
@@ -1643,9 +1643,9 @@ pub static TIMING_PLUGIN: &[Setting] = &[
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[
-            Plain::Text(file_format::Restart::EVERY_CLIP),
-            Plain::Text(file_format::Restart::ON_NEW_SCENE),
-            Plain::Text(file_format::Restart::WHOLE_SONG),
+            Plain::Text(file_format::Restart::EveryClip.word()),
+            Plain::Text(file_format::Restart::OnNewScene.word()),
+            Plain::Text(file_format::Restart::WholeSong.word()),
         ],
         errors::ERR_NOT_A_CHOICE,
     ),

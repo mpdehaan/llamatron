@@ -8,7 +8,7 @@ builds it, so that the file holds only what is still to build.
 ## The order
 
 - Faster, the same output: OTH-105.8, .9, .20, .7.
-- Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
+- Closed sets as types: OTH-105.12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
@@ -46,12 +46,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is
   raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
   render's time. Risk: low. Size: small.
-
-- OTH-105.11 **Restart as an enum.** A generator's Restart knows its word in the file, and the runs of a generator
-  read it in place of a text compared to three words. Files: `src/engine/src/realizer/runs.rs`,
-  `src/engine/src/clip_player.rs`, `src/names/src/file_format/generators.rs`, the schema's tables and the tracker's
-  Restart view, which list its words. Output: unchanged for every set the schema accepts. Speed: neutral. Risk:
-  medium. Size: medium.
 
 - OTH-105.12 **A step's closed choices as enums.** Dot, accidental, omitted notes, doubling, bass note and chord scale are
   resolved where the render's memory builds a pattern's kept step values, and the statement rows' kinds become an enum. Files:

@@ -11,7 +11,6 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, TrackSetting,
-    GENERATOR_RESTART,
 };
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
@@ -32,7 +31,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, Played};
-use crate::realizer::chains::{ChainStep, GeneratorKey};
+use crate::realizer::chains::{restart_of, ChainStep, GeneratorKey};
 use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
@@ -252,9 +251,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             GeneratorKind::Chords => {
                 let settings = ChordsSettings::of(&step.settings)?;
                 let restart = settings.get_restart();
-                let continuation =
-                    self.realizer
-                        .continuation(self.clip_at(), key, restart.as_deref())?;
+                let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
                 let followed = match settings.get_mode().as_str() {
                     generator_names::FOLLOW_PROGRESSION => self.realizer.chords_followed(
                         self.scene,
@@ -384,12 +381,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// Where a step of the clip's chains carries on from, as its Restart setting says.
     fn continuation_of(&self, step: &ChainStep, key: &GeneratorKey) -> Rendered<Continuation> {
-        let restart = step
-            .settings
-            .get(GENERATOR_RESTART)
-            .map(|restart| restart.as_written());
         self.realizer
-            .continuation(self.clip_at(), key, restart.as_deref())
+            .continuation(self.clip_at(), key, step.restart())
     }
 
     /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its chains name, else
@@ -420,11 +413,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                         .unwrap_or(0) as i64,
                     _ => 0,
                 };
-                let restart = settings.get(GENERATOR_RESTART).map(Data::as_written);
-                let span = self
-                    .realizer
-                    .run_span(self.scene, restart.as_deref(), clip_length)?;
-                let offset = self.realizer.run_offset(self.scene, restart.as_deref())?;
+                let restart = restart_of(settings);
+                let span = self.realizer.run_span(self.scene, restart, clip_length)?;
+                let offset = self.realizer.run_offset(self.scene, restart)?;
                 if let Some(values) =
                     shape_values(&|name| settings.get(name).cloned(), shape, accent, bar)
                 {
@@ -502,7 +493,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let before = self
             .realizer
-            .run_offset(self.scene, Some(Restart::ON_NEW_SCENE))?;
+            .run_offset(self.scene, Some(Restart::OnNewScene))?;
         let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
             start: ramp.start,
             end: ramp.end,
@@ -518,7 +509,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             Some(ramp) => {
                 let end = if !ramp.of_clip {
                     self.realizer
-                        .run_span(self.scene, Some(Restart::ON_NEW_SCENE), clip_length)?
+                        .run_span(self.scene, Some(Restart::OnNewScene), clip_length)?
                         - before
                 } else if self.clip_slot.loops() {
                     scene_length
