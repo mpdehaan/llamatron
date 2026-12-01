@@ -41,10 +41,10 @@ test-release:  ## every crate's tests, in the release build the push holds
 check:  ## the commit check: lints, tests, comparisons and the crash sweep
 	internal_tools/check_before_commit.sh
 
-compare:  ## one comparison with the frozen answers, STEP= such as render
+compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python internal_tools/compare_llamatron.py $(STEP)
 
-compare-%:
+compare-%: compare-tool
 	.venv/bin/python internal_tools/compare_llamatron.py $* > /dev/null
 
 compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
