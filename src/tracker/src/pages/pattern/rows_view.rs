@@ -855,23 +855,23 @@ impl<'a> Rows<'a> {
         self.gauge_rows = room.clamp(0, self.full_rows() as i64) as usize;
     }
 
-    /// The scrolled rows that fit under the pinned ones, the window moved so that the cursor's row is on it.
-    pub fn scrolled_shown(
-        &self,
-        height: usize,
-        cursor: usize,
-        first_row: &std::cell::Cell<usize>,
-    ) -> Vec<RowName> {
-        let reachable = self.reachable();
-        let rows = &reachable[PINNED_ROWS..];
+    /// The lines the scrolled rows have under the pinned ones and the gauge.
+    fn scroll_room(&self, height: usize) -> usize {
         let gauge = if self.has_gauge() {
             self.rows_shown()
         } else {
             0
         };
-        let room = (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize;
+        (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize
+    }
+
+    /// The first scrolled row shown, moved from where it was only as far as keeps the cursor's row in sight.
+    pub fn scrolled_first(&self, height: usize, cursor: usize, first: usize) -> usize {
+        let reachable = self.reachable();
+        let rows = &reachable[PINNED_ROWS..];
+        let room = self.scroll_room(height);
         let place = cursor.checked_sub(PINNED_ROWS);
-        let mut first = first_row.get();
+        let mut first = first;
         if let Some(place) = place {
             first = first.min(place);
         }
@@ -883,7 +883,15 @@ impl<'a> Rows<'a> {
                 break;
             }
         }
-        first_row.set(first);
+        first
+    }
+
+    /// The scrolled rows that fit under the pinned ones, from the first shown.
+    pub fn shown_from(&self, height: usize, first: usize) -> Vec<RowName> {
+        let reachable = self.reachable();
+        let rows = &reachable[PINNED_ROWS..];
+        let room = self.scroll_room(height);
+        let first = first.min(rows.len().saturating_sub(1));
         let mut shown: Vec<RowName> = Vec::new();
         for row in &rows[first..] {
             let mut trial = shown.clone();
