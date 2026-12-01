@@ -10,7 +10,8 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_model::schema::tables::file_format::Row;
 use llamatron_strings::errors;
 
-use super::{PatternEditor, RollPlace, View};
+use super::roll_edits::RollPlace;
+use super::{PatternEditor, View};
 use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
