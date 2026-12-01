@@ -42,7 +42,7 @@ use crate::keyswitch::SwitchedSlots;
 use crate::memory::PatternMemory;
 use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
-use crate::pattern_player::step_values::{every_step_values, StepValues};
+use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence, tied};
 use crate::registers::{holds, Registers};
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
@@ -328,14 +328,15 @@ impl<'a> PatternPlayer<'a> {
         })
     }
 
-    /// A pattern's step values: worked out the first time a pass plays the pattern in the render, and shared after.
-    fn step_values(&self, name: &str, pattern: &Pattern) -> Rendered<Rc<Vec<StepValues>>> {
-        if let Some(kept) = self.kept.step_values(name) {
+    /// A pattern's steps as a pass plays them: worked out the first time a pass plays the pattern in the render, and
+    /// shared after.
+    fn pattern_steps(&self, name: &str, pattern: &Pattern) -> Rendered<Rc<PatternSteps>> {
+        if let Some(kept) = self.kept.steps(name) {
             return Ok(kept);
         }
-        let values = Rc::new(every_step_values(pattern)?);
-        self.kept.keep_step_values(name, Rc::clone(&values));
-        Ok(values)
+        let steps = Rc::new(PatternSteps::of(pattern)?);
+        self.kept.keep_steps(name, Rc::clone(&steps));
+        Ok(steps)
     }
 
     /// How long one pass through a pattern lasts.
@@ -392,7 +393,9 @@ impl<'a> PatternPlayer<'a> {
             errors::ERR_WHERE_PATTERN,
             &[(fill::NAME, pattern_name.into())],
         );
-        let values = self.step_values(pattern_name, pattern)?;
+        let kept = self.pattern_steps(pattern_name, pattern)?;
+        let values = &kept.values;
+        let (uses_draws, has_statements) = (kept.uses_draws, kept.has_statements);
         let drum = pattern.is_drum();
         let own_direction = pattern
             .get_direction()
@@ -403,18 +406,12 @@ impl<'a> PatternPlayer<'a> {
             values.len(),
             &direction,
         );
-        let uses_draws = values
-            .iter()
-            .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
-        let has_statements = values
-            .iter()
-            .any(|step| step.statements.iter().any(Option::is_some));
         let draws = changes_registers && uses_draws;
         let uses_registers = has_statements || draws;
         let counting = registers.is_counting();
         // What each step draws: the draws its rows use and those its statements read that redraw in conditions.
         let step_draws: Option<Vec<StepDraws>> = (changes_registers
-            && (uses_draws || self.redraws_in_statements(&values)))
+            && (uses_draws || self.redraws_in_statements(values)))
         .then(|| values.iter().map(|step| self.draws_of(step)).collect());
         // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the pattern over.
         let mut cut_at: Option<usize> = None;
