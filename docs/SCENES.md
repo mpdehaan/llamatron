@@ -8,7 +8,9 @@ the whole section. This page covers the Scene page.
 ## Scene Length
 
 A scene starts all its clips together and has no length of its own: it lasts
-as long as its longest clip that doesn't loop, times the scene's repeats.
+as long as its longest clip that doesn't loop, times the scene's repeats. A
+scene with no clips stops playback, whether the song reaches it or it is
+launched; an export gives it [a bar of silence](EXPORTING.md#export-contents).
 
 ## Scene Settings
 
