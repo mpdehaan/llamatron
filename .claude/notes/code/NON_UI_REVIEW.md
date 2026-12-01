@@ -224,7 +224,7 @@ when playing stops, not while it plays.
 
 | What | Where | Sites | Lines saved, about |
 | --- | --- | --- | --- |
-| Raising a refusal: `out_of_line(|| RenderError::Refused(named(ERR_X, &[(fill::K, v.into())])))` | engine, and once in `src/model/src/file/data.rs` | 35 | 150 to 200, with a `refused(template, fields)` helper |
+| Raising a refusal: `out_of_line(|| RenderError::Refused(named(ERR_X, &[(fill::K, v.into())])))` | engine, and once in `src/model/src/file/data/` | 35 | 150 to 200, with a `refused(template, fields)` helper |
 | A setting read with a default: `get_written(X).and_then(Data::as_i64).unwrap_or(defaults::Y)` | `song.rs`, `setlist.rs` | about 20 | 40 to 60, with `Holder::whole_or` and its like |
 | A getter for each kind of item, matching `Item` | `setlist.rs:359` to 446, 566 to 600 | 14 | 80 to 100, with typed sections |
 | A part's setting written as a twelve-line static | `src/backend/src/parts/` | about 190 statics, 38 in one oscillator's file and 28 in one effect's | 1,000 to 1,500, with small constructors named for the kind of setting (a percent, a time, a choice) |
@@ -271,7 +271,7 @@ when playing stops, not while it plays.
 - The `mod.rs` of the matrix, the modulators and the envelopes are each half tests (the envelopes' tests start at
   line 370 of 777). The project's newest change puts a page's tests in a file beside it; the same would halve these.
 - `src/model/src/objects/setlist.rs` holds the instrument's readers (lines 636 to 712), which want a file of
-  their own; `src/model/src/file/data.rs` holds the `Data` type, the writing of a value the way the frozen answers
+  their own; `src/model/src/file/data/` holds the `Data` type, the writing of a value the way the frozen answers
   write it, and the loading of YAML.
 - `src/checks/src/main.rs` is the named-values check; every other check has its own file under `src/checks/src/`.
 
@@ -292,7 +292,7 @@ where a constant goes when nobody has said what it means.
 | `S14` | A constant of one meaning used for another; lists retyped where the schema holds them. | Kludges 6 and 7 |
 | `S16` | A template filled by replacing text in a local constant. | `clip_player.rs:43` to 46, 578 to 586 |
 | `S5`, `S8` | Tuples standing for parameters; three or more values returned as a tuple. | Kludge 11 |
-| `S28` | Three functions called `truthy` with two sets of rules, beside `Data::is_truthy`. | `pattern_player.rs:284`; `pattern.rs:51`; `src/model/src/file/data.rs:128` |
+| `S28` | Three functions called `truthy` with two sets of rules, beside `Data::is_truthy`. | `pattern_player.rs:284`; `pattern.rs:51`; `src/model/src/file/data/:128` |
 | `S3` | A timing allowance whose comment gives no measurement. | `play_pass` (`pattern_player.rs:558`); `sound_voice` (`patch.rs:534`) |
 | `S21` | The patch names a filter's inner part and an oscillator type to seed them. | `patch.rs:273` to 284 |
 | `RU4` | An `#[expect]` whose reason promises later work; files exempt from the formatter. | `clip_player.rs:670`; the schema tables |

@@ -5,7 +5,7 @@
 
 use llamatron_backend::parts::{effects, Setting};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Instrument;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
