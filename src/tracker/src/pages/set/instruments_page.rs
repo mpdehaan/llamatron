@@ -6,11 +6,12 @@
 
 use llamatron_backend::parts::synth::oscillators;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, INSTRUMENT_ROLES};
 use llamatron_names::{file_format, fill, spec};
-use llamatron_strings::{labels, marks, named, synths};
+use llamatron_strings::{labels, legends, marks, messages, named, names, synths};
 
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::fields::field_page::FieldPage;
@@ -142,8 +143,8 @@ impl Listing for InstrumentsPage {
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: Section::INSTRUMENTS,
-            rename_prompt: llamatron_strings::messages::MSG_RENAME_INSTRUMENT_PROMPT,
-            what: llamatron_strings::legends::MSG_INSTRUMENT_WHAT,
+            rename_prompt: messages::MSG_RENAME_INSTRUMENT_PROMPT,
+            what: legends::MSG_INSTRUMENT_WHAT,
         })
     }
 
@@ -164,7 +165,7 @@ fn ask_new_instrument(app: &mut App) {
         picks.push(Pick::of(&named_in(labels::MSG_ROLE_NAMES, role), *role));
     }
     let dialog = ChoiceDialog::running(
-        llamatron_strings::messages::MSG_NEW_INSTRUMENT_TITLE,
+        messages::MSG_NEW_INSTRUMENT_TITLE,
         picks,
         0,
         |app: &mut App, role: &&'static str| add_instrument(app, role),
@@ -180,8 +181,8 @@ fn add_instrument(app: &mut App, role: &str) {
         .iter()
         .map(|(name, _)| name.clone())
         .collect();
-    let word = llamatron_strings::names::MSG_NEW_INSTRUMENT_WORD;
-    let name = llamatron_model::objects::naming::new_name(word, &taken);
+    let word = names::MSG_NEW_INSTRUMENT_WORD;
+    let name = new_name(word, &taken);
     let data = Data::map_of(vec![
         (
             InstrumentSetting::KIND,

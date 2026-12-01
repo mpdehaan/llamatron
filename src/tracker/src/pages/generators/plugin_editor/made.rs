@@ -5,8 +5,9 @@
 //! each view made the field of its kind.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::plugin_table;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
-use llamatron_model::schema::tables::settings::Described;
+use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::words;
 
 use super::views::acting;
@@ -24,7 +25,7 @@ use crate::ui::app::App;
 /// and whether it is built into a track or a clip, which is off until enabled.
 pub struct Made<'a> {
     data: &'a Data,
-    table: &'static [llamatron_model::schema::tables::settings::Setting],
+    table: &'static [Setting],
     /// Where the generator lives, which answers its fields' events; none for the shapes a scene or a clip holds.
     pub(super) home: Option<GeneratorHome>,
     /// The generator's kind, as its view is named.
@@ -55,7 +56,7 @@ impl<'a> Made<'a> {
         home: &GeneratorHome,
     ) -> Option<Made<'a>> {
         let view = view_of(kind)?;
-        let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
+        let table = plugin_table(kind).unwrap_or(&[]);
         Some(Made {
             data,
             table,

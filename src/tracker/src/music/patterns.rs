@@ -7,16 +7,20 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{ClipSlot, Song};
 use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::tables::file_format::{Row, Section, TrackSetting};
+use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Row, Section, TrackSetting};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::values::scale::ScaleType;
+use llamatron_names::file_format::Accidental;
 use llamatron_names::fill;
+use llamatron_strings::named;
 
 use crate::uses::clip_slots_naming;
 
@@ -59,10 +63,7 @@ pub fn gate_length(pattern: &Pattern, step: usize) -> Option<Rational> {
     let length = written_length(gate, Rational::whole(MAX_GATE as i128)).ok()?;
     match value(pattern, Row::DOT, step).and_then(Data::as_str) {
         None => Some(length),
-        Some(modifier) => Some(
-            length
-                * llamatron_engine::tables::gate_modifier(modifier).unwrap_or(Rational::whole(1)),
-        ),
+        Some(modifier) => Some(length * gate_modifier(modifier).unwrap_or(Rational::whole(1))),
     }
 }
 
@@ -123,6 +124,35 @@ pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Opti
     ))
 }
 
+/// Whether a clip plays a pattern: as one of its own, or as the pattern it morphs to.
+fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
+    let own = clip
+        .get_pattern_names()
+        .iter()
+        .any(|pattern| pattern == name);
+    let morph_to = clip
+        .get_written(ClipSlotSetting::MORPH_TO)
+        .and_then(Data::as_str)
+        == Some(name);
+    own || morph_to
+}
+
+/// The scale each clip of a song that plays a pattern plays it in: the clip's own, else its scene's, else its song's.
+fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    for scene in song.scenes() {
+        for (_, clip) in scene.clip_slots() {
+            if !clip_plays(clip, name) {
+                continue;
+            }
+            let from_song = || song.get_scale_name();
+            let from_above = || scene.get_scale_name().or_else(from_song);
+            names.extend(clip.get_scale_name().or_else(from_above));
+        }
+    }
+    names
+}
+
 /// The scale each clip of the set that plays a pattern plays it in: the clip's own, else its scene's, else its song's.
 pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
     let mut names = Vec::new();
@@ -130,30 +160,7 @@ pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
         let Some(song) = setlist.get_song(song_name) else {
             continue;
         };
-        for scene in song.scenes() {
-            for (_, clip) in scene.clip_slots() {
-                if !clip
-                    .get_pattern_names()
-                    .iter()
-                    .any(|pattern| pattern == name)
-                    && clip
-                        .get_written(
-                            llamatron_model::schema::tables::file_format::ClipSlotSetting::MORPH_TO,
-                        )
-                        .and_then(Data::as_str)
-                        != Some(name)
-                {
-                    continue;
-                }
-                if let Some(scale) = clip
-                    .get_scale_name()
-                    .or_else(|| scene.get_scale_name())
-                    .or_else(|| song.get_scale_name())
-                {
-                    names.push(scale);
-                }
-            }
-        }
+        names.extend(scales_in_song(song, name));
     }
     names
 }
@@ -193,7 +200,7 @@ pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
         Some(scale) => scale
             .get_kind()
             .as_str()
-            .and_then(llamatron_model::values::scale::ScaleType::named)
+            .and_then(ScaleType::named)
             .map_or(Vec::new(), |kind| kind.get_shape().to_vec()),
         _ => Vec::new(),
     }
@@ -256,11 +263,7 @@ const SPLIT_ROWS: [&str; 5] = [
     Row::VELOCITY,
 ];
 /// A note's sharp or flat in the order the roll's key steps it.
-const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [
-    None,
-    Some(llamatron_names::file_format::Accidental::SHARP),
-    Some(llamatron_names::file_format::Accidental::FLAT),
-];
+const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some(Accidental::SHARP), Some(Accidental::FLAT)];
 
 /// What a note edit refuses with, the pattern's own words.
 type Edited = Result<(), String>;
@@ -461,7 +464,7 @@ pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> Edited {
 /// A pattern's name as the pages show it: an instrument's preview pattern by its instrument, `preview (lead)`.
 pub fn shown_pattern_name(name: &str) -> String {
     match instrument_previews::preview_instrument(name) {
-        Some(instrument) => llamatron_strings::named(
+        Some(instrument) => named(
             llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
             &[(fill::INSTRUMENT, instrument.into())],
         ),

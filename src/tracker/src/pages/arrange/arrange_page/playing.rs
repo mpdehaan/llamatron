@@ -4,7 +4,7 @@
 //! Playing from Arrange: the clip under the cursor, a scene, and the song from a scene on.
 
 use llamatron_names::fill;
-use llamatron_strings::{messages, named};
+use llamatron_strings::{errors, messages, named};
 
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
@@ -45,7 +45,7 @@ pub fn play_through(
         )),
         Ok(false) => app.say(said),
         Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
-            llamatron_strings::errors::ERR_CANT_PLAY_TITLE,
+            errors::ERR_CANT_PLAY_TITLE,
             vec![problem],
         ))),
     }

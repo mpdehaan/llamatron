@@ -5,8 +5,9 @@
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
-use llamatron_names::{spec, words};
+use llamatron_names::{scenario, spec, words};
 use llamatron_strings::marks;
+use llamatron_strings::plugin_texts::{arp, chords};
 
 use super::*;
 use crate::document::Document;
@@ -120,17 +121,10 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
     assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
     tracker.press(first_key(&FieldKeys::ENTER));
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[llamatron_names::scenario::BASS]
-    ));
+    assert!(move_cursor_to(&mut tracker, &[scenario::BASS]));
     tracker.press(first_key(&ChoiceDialog::CHOOSE));
     let screen = Screen::of(&tracker);
-    let circle = [
-        llamatron_names::scenario::LEAD,
-        llamatron_names::scenario::BASS,
-    ]
-    .join(marks::MSG_CIRCLE_ARROW);
+    let circle = [scenario::LEAD, scenario::BASS].join(marks::MSG_CIRCLE_ARROW);
     let title = screen.dialog_title().unwrap_or_default();
     assert!(title.contains(errors::ERR_CIRCULAR_GRAB_TITLE), "{title}");
     assert!(
@@ -360,7 +354,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         &[labels::MSG_FOLLOW_ACTION_LABEL]
     ));
     tracker.press(first_key(&FieldKeys::TO_TABS));
-    let arp_tab = llamatron_strings::plugin_texts::arp::MSG_TAB_LABEL;
+    let arp_tab = arp::MSG_TAB_LABEL;
     assert!(press_until_tab(
         &mut tracker,
         llamatron_names::keys::RIGHT,
@@ -399,7 +393,7 @@ fn on_the_clips_lowest_octave() -> Tracker {
         &[labels::MSG_FOLLOW_ACTION_LABEL]
     ));
     tracker.press(first_key(&FieldKeys::TO_TABS));
-    let chords_tab = llamatron_strings::plugin_texts::chords::MSG_TAB_LABEL;
+    let chords_tab = chords::MSG_TAB_LABEL;
     assert!(press_until_tab(
         &mut tracker,
         llamatron_names::keys::RIGHT,
@@ -464,7 +458,7 @@ fn pgdn_turns_past_an_empty_tab() {
     let empty_tab = labels::MSG_RESET_DRAWS_TAB;
     assert!(press_until_tab(&mut tracker, page_down, empty_tab));
     assert!(Screen::of(&tracker).offers(&FieldKeys::TAB_PAGES));
-    let chords_tab = llamatron_strings::plugin_texts::chords::MSG_TAB_LABEL;
+    let chords_tab = chords::MSG_TAB_LABEL;
     tracker.press(page_down);
     let screen = Screen::of(&tracker);
     assert!(screen

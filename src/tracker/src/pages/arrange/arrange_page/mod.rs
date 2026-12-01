@@ -20,8 +20,9 @@ mod visualizer;
 
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::objects::song::{ClipSlot, Scene, Song};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named, names};
 pub use playing::play_through;
@@ -159,7 +160,7 @@ impl Default for ArrangePage {
 /// A clip's name as its cell shows it, with the marks of what it does beyond playing its pattern.
 /// A name as a page shows it: whole, or cut to the most characters a name is shown with and ended with an ellipsis.
 pub fn shown_name(name: &str) -> String {
-    let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
+    let most = MAX_NAME_LENGTH as usize;
     if cell_width(name) <= most {
         return name.to_string();
     }
@@ -292,7 +293,7 @@ impl ArrangePage {
     }
 
     /// Change the current song, as one edit of the set.
-    fn change_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
+    fn change_song(app: &mut App, change: impl FnOnce(&mut Song)) {
         let name = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
             if let Some(song) = setlist.get_song_mut(&name) {
@@ -474,7 +475,7 @@ fn press_in_scene_view(view: &mut SceneView, app: &mut App, item: &KeyItem, key:
 }
 
 /// Move a song's scene from one place to another, a place at a time, as M carries it.
-fn move_scene_to(song: &mut llamatron_model::objects::song::Song, from: usize, to: usize) {
+fn move_scene_to(song: &mut Song, from: usize, to: usize) {
     let mut at = from;
     while at != to {
         let step = if to > at { 1 } else { -1 };

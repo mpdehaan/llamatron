@@ -21,6 +21,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, name_templates};
+use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, marks, named};
 
 use crate::pages::arrange::arrange_page::shown_name;
@@ -306,7 +307,7 @@ fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
     } else {
-        llamatron_strings::fill::shortest_float(tempo.to_float())
+        shortest_float(tempo.to_float())
     }
 }
 

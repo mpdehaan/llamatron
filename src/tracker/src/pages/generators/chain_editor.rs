@@ -4,6 +4,8 @@
 //! A chain's page: its steps in the order they run, each a
 //! generator's kind and name, a generator that comes again counted.
 
+use llamatron_model::objects::named::Chain;
+use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
@@ -73,11 +75,7 @@ impl ChainEditor {
     }
 
     /// Change the chain, as one edit of the set.
-    fn change_chain(
-        &self,
-        app: &mut App,
-        change: impl FnOnce(&mut llamatron_model::objects::named::Chain),
-    ) {
+    fn change_chain(&self, app: &mut App, change: impl FnOnce(&mut Chain)) {
         change_chain(app, &self.name, change);
     }
 
@@ -91,7 +89,7 @@ impl ChainEditor {
                 offered.push((plugin.name.to_string(), name.clone()));
             }
         }
-        offered.sort_by_key(|(_, name)| llamatron_model::objects::naming::name_order(name));
+        offered.sort_by_key(|(_, name)| name_order(name));
         let a_new_one: Option<(String, String)> = None;
         let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, a_new_one)];
         for (kind, name) in offered {
@@ -113,11 +111,7 @@ impl ChainEditor {
 }
 
 /// Change a chain by its name, as one edit of the set.
-fn change_chain(
-    app: &mut App,
-    name: &str,
-    change: impl FnOnce(&mut llamatron_model::objects::named::Chain),
-) {
+fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut Chain)) {
     app.document.change_set(|setlist| {
         if let Some(chain) = setlist.get_chain_mut(name) {
             change(chain);

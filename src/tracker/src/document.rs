@@ -6,11 +6,17 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_engine::error::RenderError;
+use llamatron_engine::realizer::{Grid, SongRealizer};
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::data::Data;
+use llamatron_model::file::layout::as_file_layout;
+use llamatron_model::file::migrations::Conversion;
+use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::words;
+use llamatron_names::{fill, words};
+use llamatron_strings::{errors, messages, named};
 
 use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
 use crate::version::PROGRAM_VERSION;
@@ -80,21 +86,15 @@ impl Document {
                 None => pairs.insert(0, (version, Data::text(PROGRAM_VERSION))),
             }
         }
-        let file = llamatron_model::file::layout::as_file_layout(&data);
-        llamatron_model::file::writing::dump_file_layout(&file)
+        let file = as_file_layout(&data);
+        dump_file_layout(&file)
     }
 
     /// Write the set to a file, making any folders it needs; a protected set's own file is never written over.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
         if self.file_is_protected(Some(path)) {
-            let words = [(
-                llamatron_names::fill::PATH,
-                path.display().to_string().as_str().into(),
-            )];
-            return Err(llamatron_strings::named(
-                llamatron_strings::errors::ERR_FILE_PROTECTED,
-                &words,
-            ));
+            let words = [(fill::PATH, path.display().to_string().as_str().into())];
+            return Err(named(errors::ERR_FILE_PROTECTED, &words));
         }
         if let Some(folder) = path
             .parent()
@@ -396,11 +396,11 @@ impl Document {
     }
 
     /// The current song played into its clips, from its own seed, as an export plays it.
-    pub fn rendered(&self) -> Result<llamatron_engine::realizer::Grid, String> {
-        llamatron_engine::realizer::SongRealizer::new(&self.setlist, self.song(), None)
+    pub fn rendered(&self) -> Result<Grid, String> {
+        SongRealizer::new(&self.setlist, self.song(), None)
             .render()
             .map_err(|error| match error {
-                llamatron_engine::error::RenderError::Refused(problem) => problem,
+                RenderError::Refused(problem) => problem,
             })
     }
 }
@@ -417,16 +417,16 @@ pub struct OpenedSet {
 /// refused.
 fn with_a_song(setlist: Setlist) -> Result<Setlist, String> {
     if setlist.song_names().is_empty() {
-        return Err(llamatron_strings::errors::ERR_LAST_SONG.to_string());
+        return Err(errors::ERR_LAST_SONG.to_string());
     }
     Ok(setlist)
 }
 
 /// What the status line says of a file converted from an older layout, or None for a file read as it is.
-fn conversion_note(conversion: &llamatron_model::file::migrations::Conversion) -> Option<String> {
+fn conversion_note(conversion: &Conversion) -> Option<String> {
     conversion
         .moved
-        .then(|| llamatron_strings::messages::MSG_CONVERTED.to_string())
+        .then(|| messages::MSG_CONVERTED.to_string())
 }
 
 #[cfg(test)]
@@ -444,7 +444,7 @@ mod conversion_tests {
             older
                 .note
                 .as_deref()
-                .is_some_and(|note| note.starts_with(llamatron_strings::messages::MSG_CONVERTED)),
+                .is_some_and(|note| note.starts_with(messages::MSG_CONVERTED)),
             "{:?}",
             older.note
         );

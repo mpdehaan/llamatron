@@ -7,6 +7,7 @@
 
 use llamatron_model::schema::tables::file_format::TrackSetting;
 use llamatron_names::file_format;
+use llamatron_strings::messages;
 
 use super::playing::play_from_scene;
 use super::ArrangePage;
@@ -268,7 +269,7 @@ pub(super) static VISUALIZER: Offers<ArrangePage> = Offers {
 /// Stop everything playing, saying so.
 fn stop_playing(app: &mut App) {
     app.transport.stop_all();
-    app.say(llamatron_strings::messages::MSG_STOPPED);
+    app.say(messages::MSG_STOPPED);
 }
 
 /// Where each key is offered, by what the cursor is on.
@@ -384,7 +385,7 @@ impl ArrangePage {
     /// ESC: lets go of what was cut, nothing moved, or leaves the page.
     fn back(&mut self, app: &mut App) {
         if self.cut.take().is_some() {
-            app.say(llamatron_strings::messages::MSG_CUT_LET_GO);
+            app.say(messages::MSG_CUT_LET_GO);
             return;
         }
         app.go_back();

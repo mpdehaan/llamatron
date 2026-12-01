@@ -17,7 +17,7 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_names::{characters, file_format, fill, keys, name_templates, words};
-use llamatron_strings::named;
+use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
@@ -126,9 +126,8 @@ pub(crate) fn run_keys(
         // An edit made while something plays is heard once it settles; one that cannot be heard says why.
         // A sender that ended by itself is a bug, told once in a dialog; playing again starts it afresh.
         if tracker.app.transport.take_ended() {
-            let lines = vec![llamatron_strings::errors::ERR_PLAYBACK_ENDED.to_string()];
-            let told =
-                MessageDialog::new(llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE, lines);
+            let lines = vec![errors::ERR_PLAYBACK_ENDED.to_string()];
+            let told = MessageDialog::new(errors::ERR_PLAYBACK_ENDED_TITLE, lines);
             tracker.app.show_dialog(Box::new(told));
             changed = true;
         }

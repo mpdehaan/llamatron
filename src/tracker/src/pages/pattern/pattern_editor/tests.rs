@@ -4,6 +4,7 @@
 //! Tests of `pattern_editor`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::keys;
 
 use super::*;
 use crate::document::Document;
@@ -53,7 +54,7 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     let before = Screen::of(&tracker)
         .cursor_area()
         .expect("the cursor is reported");
-    tracker.press(llamatron_names::keys::RIGHT);
+    tracker.press(keys::RIGHT);
     let after = Screen::of(&tracker)
         .cursor_area()
         .expect("the cursor is reported");

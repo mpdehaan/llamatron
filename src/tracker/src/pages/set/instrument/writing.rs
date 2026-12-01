@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, spec, words};
-use llamatron_strings::{messages, named};
+use llamatron_strings::{errors, messages, named};
 
 use super::{
     change_instrument, control_number, flag, part_list, starting_point, text, InstrumentEditor,
@@ -266,7 +266,7 @@ impl InstrumentEditor {
                         (spec::HIGHEST, MAX_INTERVAL.into()),
                         (spec::VALUE, text.as_str().into()),
                     ];
-                    app.refuse(&named(llamatron_strings::errors::ERR_BAD_ARPEGGIO, &words));
+                    app.refuse(&named(errors::ERR_BAD_ARPEGGIO, &words));
                     return;
                 };
                 steps
@@ -310,10 +310,7 @@ impl InstrumentEditor {
                 (spec::TRACK, track.as_str().into()),
                 (spec::SONG, song.as_str().into()),
             ];
-            app.refuse(&named(
-                llamatron_strings::errors::ERR_PERCUSSION_IN_USE,
-                &words,
-            ));
+            app.refuse(&named(errors::ERR_PERCUSSION_IN_USE, &words));
             return;
         }
         let role = if on {

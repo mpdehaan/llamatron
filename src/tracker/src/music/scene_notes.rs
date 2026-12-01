@@ -5,16 +5,18 @@
 //! with its repeats laid end to end from the scene's start; and the tempo, scale and groove the scene plays with in the end
 //! and where each comes from.
 
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{ramps_tempo, tempo_in, SongRealizer};
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE;
 use llamatron_model::schema::tables::file_format::{
     SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW,
 };
 use llamatron_names::{file_format, fill};
+use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{marks, named};
 
 use crate::music::chord_text::ChordScale;
@@ -258,7 +260,7 @@ fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
     } else {
-        llamatron_strings::fill::shortest_float(tempo.to_float())
+        shortest_float(tempo.to_float())
     }
 }
 
@@ -267,13 +269,13 @@ fn tempo_text(tempo: Rational) -> String {
 pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let scene = song.scenes().get(index)?;
     let written = |name: &str| scene.get_written(name).filter(|value| !value.is_null());
-    let mut tempo = tempo_text(llamatron_engine::realizer::tempo_in(scene, song));
+    let mut tempo = tempo_text(tempo_in(scene, song));
     let mut tempo_source = if written(SceneSetting::TEMPO).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
-    if llamatron_engine::realizer::ramps_tempo(scene, song) {
+    if ramps_tempo(scene, song) {
         tempo = named(
             marks::MSG_SCENE_VIEW_TEMPO_RAMPS,
             &[(fill::TEMPO, tempo.as_str().into())],
@@ -293,7 +295,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         None => (
             song.get_written(SongSetting::GROOVE)
                 .and_then(Data::as_str)
-                .unwrap_or(llamatron_model::schema::tables::defaults::DEFAULT_GROOVE)
+                .unwrap_or(DEFAULT_GROOVE)
                 .to_string(),
             marks::MSG_SCENE_VIEW_FROM_SONG,
         ),
