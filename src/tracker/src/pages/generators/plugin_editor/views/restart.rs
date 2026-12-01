@@ -1,19 +1,36 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When the generator starts again.
+//! When the generator starts again, each choice shown by its name.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{GENERATOR_RESTART, RESTARTS};
+use llamatron_strings::labels;
 
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::plugin_editor::views::{View, Written};
+use crate::pages::generators::plugin_editor::writing::data_text;
 use crate::pages::generators::plugin_editor::Made;
+use crate::settings::named_in;
 use crate::tables::generator_views::RestartView;
 
 impl View for RestartView {
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        made.restart_field()
+        let written = made.written(GENERATOR_RESTART);
+        let current = written.map_or(RESTARTS[0].to_string(), data_text);
+        let mut choices = Vec::new();
+        let mut names = Vec::new();
+        for choice in RESTARTS {
+            choices.push(choice.to_string());
+            names.push(named_in(labels::MSG_RESTART_NAMES, choice));
+        }
+        let field = Field::choice(ChoiceField {
+            label: labels::MSG_RESTART_LABEL,
+            choices,
+            current: &current,
+            shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
+        });
+        vec![field.with_names(names)]
     }
 
     /// The first way of starting again leaves the setting out.
