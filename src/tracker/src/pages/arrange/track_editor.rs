@@ -22,8 +22,6 @@ use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
-use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::list_page::ListPage;
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::app::App;
@@ -324,10 +322,6 @@ impl TrackEditor {
         }
         Some(tab)
     }
-
-    fn generators_tab(&self, app: &App, track: &Track) -> Tab {
-        arrange_tabs::generators_tab(app, track.get_written(TrackSetting::CHAINS))
-    }
 }
 
 impl Identity for TrackEditor {
@@ -394,7 +388,8 @@ impl Form for TrackEditor {
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, track, kind));
         }
-        tabs.push(self.generators_tab(app, track));
+        let holder = Holder::Track(self.name.clone());
+        tabs.push(arrange_tabs::generators_tab(app, &holder, self.crumbs(app)));
         vec![
             Node::Field(Box::new(Field::name(NAME, &self.name))),
             Node::TabBox(TabBox {
@@ -412,16 +407,11 @@ impl Form for TrackEditor {
         if arrange_tabs::is_built_in(id) && self.edit_built_in(app, id, &edit) {
             return;
         }
-        // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere it opens a page.
+        // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere a field's own handler
+        // answers it.
         let asks = matches!(id, INSTRUMENT | GROOVE | LOWEST_OCTAVE | HIGHEST_OCTAVE);
-        if (edit != Edit::Enter || asks) && self.write_edit(app, id, &edit) {
-            return;
-        }
-        if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(ListPage::new(GeneratorListPage {
-                holder: Holder::Track(self.name.clone()),
-                opener_crumbs: self.crumbs(app),
-            })));
+        if edit != Edit::Enter || asks {
+            self.write_edit(app, id, &edit);
         }
     }
 }
