@@ -67,7 +67,7 @@ a typed value once, where the file is read.
   remembered state is keyed by a tuple of two texts and a number (`realizer.rs:276`), and a generator's Restart
   setting is compared as text (`realizer.rs:1365` to 1378).
 - A step's closed choices (its dot, accidental, omitted notes, doubling, bass note, chord scale) are kept as text in
-  `StepValues` (`src/engine/src/pattern_player.rs:222`) and looked up in a table at every step (lines 1033, 1339,
+  `StepValues` (`src/engine/src/pattern_player/:222`) and looked up in a table at every step (lines 1033, 1339,
   1358).
 - A scale type is found by putting its name in capitals and searching 49 entries
   (`src/model/src/values/scale.rs:26`), after `scale_at` has already put the same name in capitals
@@ -258,7 +258,7 @@ when playing stops, not while it plays.
   `realize`; the tempo ramps (lines 100 to 219); the grid's types (221 to 247); the chains and the generators'
   state (1212 to 1440); the deciding of Draws (789 to 1065); the runs and their offsets; and the estimates (1470 to
   1583 and 1801 to 1829).
-- `src/engine/src/pattern_player.rs`: the step's values and how a pattern's rows become them (to line 430); the
+- `src/engine/src/pattern_player/`: the step's values and how a pattern's rows become them (to line 430); the
   pass loop; chords and scales at a step (933 to 1084 and 1330 on); ties and sequences.
 - `src/names/src/file_format.rs`: a file an object of the set file (the set, the song, the scene, the track, the
   pattern and its rows, the instrument and its sound, the generators), which is the order the file already has.

@@ -8,134 +8,52 @@
 //! gate. Ties at the very start of a pass are left for whoever joins the passes, who lengthens the note the pass before
 //! ended with.
 
+pub(crate) mod chords;
+pub(crate) mod step_values;
+pub(crate) mod ties;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
-use llamatron_model::schema::tables::file_format::{
-    Direction, Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
-};
+use llamatron_model::schema::tables::file_format::{Direction, ACCIDENTALS, SCALE_CHORDS};
 use llamatron_model::schema::tables::limits::{
-    CC_LANES, MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
+    MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
 };
-use llamatron_model::values::note::Note;
-use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{characters, file_format, fill, name_templates, words};
+use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{errors, named};
 
 use crate::clip::Control;
 use crate::drift::{DriftPlay, StepEffects};
-use crate::error::{refused, RenderError, Rendered};
+use crate::error::{refused, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
 use crate::order::{DrawnWhenAsked, StepOrder};
+use crate::pattern_player::chords::ScalePlace;
+use crate::pattern_player::step_values::{every_step_values, StepValues};
+use crate::pattern_player::ties::{cut_short, in_sequence, tied};
 use crate::registers::{holds, Registers};
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
-use crate::statements::Statement;
-use crate::tables::{doubled_notes, fixed_chord, gate_modifier, DoubledNotes};
-use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
+use crate::tables::{fixed_chord, gate_modifier};
+use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;
 
-/// The rows a pass plays; the draws' rows are read apart.
-const PLAYED_ROWS: &[&str] = &[
-    Row::DEGREE,
-    Row::GATE,
-    Row::DOT,
-    Row::ACCIDENTAL,
-    Row::OCTAVE,
-    Row::CHORD,
-    Row::VELOCITY,
-    Row::ACCENT,
-    Row::PROBABILITY,
-    Row::GLIDE,
-    Row::TIE,
-    Row::RATCHET,
-    Row::RATCHET_OFFSET,
-    Row::TENSION,
-    Row::OMIT,
-    Row::INVERSION,
-    Row::DOUBLE,
-    Row::BASS,
-    Row::KEYSWITCH,
-    Row::BASS_OCTAVE,
-    Row::CHORD_SCALE,
-    Row::CC1,
-    Row::CC2,
-    Row::CC3,
-    Row::CC4,
-    Row::SLIDE,
-    Row::GRAB,
-];
-
-/// A draw's rows, AD first: what a step adds of its value to its note and its velocity, and its Reset.
-const NOTE_ROWS: [&str; 8] = [
-    Row::AD_NOTE,
-    Row::BD_NOTE,
-    Row::CD_NOTE,
-    Row::DD_NOTE,
-    Row::ED_NOTE,
-    Row::FD_NOTE,
-    Row::GD_NOTE,
-    Row::HD_NOTE,
-];
-const VELOCITY_ROWS: [&str; 8] = [
-    Row::AD_VELOCITY,
-    Row::BD_VELOCITY,
-    Row::CD_VELOCITY,
-    Row::DD_VELOCITY,
-    Row::ED_VELOCITY,
-    Row::FD_VELOCITY,
-    Row::GD_VELOCITY,
-    Row::HD_VELOCITY,
-];
-const RESET_ROWS: [&str; 8] = [
-    Row::AD_RESET,
-    Row::BD_RESET,
-    Row::CD_RESET,
-    Row::DD_RESET,
-    Row::ED_RESET,
-    Row::FD_RESET,
-    Row::GD_RESET,
-    Row::HD_RESET,
-];
-/// Each kind of statement's rows, its register first: Stop, Restart and Mute.
-const STATEMENT_ROWS: [[&str; 5]; 3] = [
-    [
-        Row::STOP_C1,
-        Row::STOP_C2,
-        Row::STOP_C3,
-        Row::STOP_C4,
-        Row::STOP_C5,
-    ],
-    [
-        Row::RESTART_C1,
-        Row::RESTART_C2,
-        Row::RESTART_C3,
-        Row::RESTART_C4,
-        Row::RESTART_C5,
-    ],
-    [
-        Row::MUTE_C1,
-        Row::MUTE_C2,
-        Row::MUTE_C3,
-        Row::MUTE_C4,
-        Row::MUTE_C5,
-    ],
-];
 const STOP: usize = 0;
+
 const RESTART: usize = 1;
+
 const MUTE: usize = 2;
 
 /// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it takes.
@@ -212,228 +130,6 @@ struct Slice {
     shift: i64,
 }
 
-/// What one step holds on the rows a pass plays.
-#[derive(Clone, Debug, Default)]
-struct StepValues {
-    degree: Option<Data>,
-    gate: Option<Data>,
-    dot: Option<String>,
-    accidental: Option<String>,
-    octave: Option<i64>,
-    chord: Option<String>,
-    velocity: Option<i64>,
-    accent: bool,
-    probability: Option<i64>,
-    glide: bool,
-    tie: bool,
-    ratchet: Option<i64>,
-    ratchet_offset: Option<i64>,
-    tension: Vec<String>,
-    omit: Option<String>,
-    inversion: Option<i64>,
-    double: Option<String>,
-    bass: Option<String>,
-    bass_octave: bool,
-    keyswitch: Vec<i64>,
-    chord_scale: Option<String>,
-    cc: [Option<i64>; CC_LANES],
-    slide: bool,
-    grab: bool,
-    // What the step adds of each draw's value to its note and its velocity, which draws it resets, and its statements.
-    note_adds: [i64; DRAW_COUNT],
-    velocity_adds: [i64; DRAW_COUNT],
-    resets: [bool; DRAW_COUNT],
-    statements: [Option<Statement>; STATEMENT_KINDS],
-}
-
-/// The kinds of a draw's rows in a pattern: what a step adds of the draw to its note and its velocity, and whether it
-/// resets it.
-#[derive(Clone, Copy)]
-enum DrawRow {
-    Note,
-    Velocity,
-    Reset,
-}
-
-impl StepValues {
-    /// The draws the step's rows use, each once, in the draws' order.
-    fn draws_used(&self) -> Vec<usize> {
-        (0..DRAW_COUNT)
-            .filter(|name| self.note_adds[*name] != 0 || self.velocity_adds[*name] != 0)
-            .collect()
-    }
-
-    fn draws_reset(&self) -> Vec<usize> {
-        (0..DRAW_COUNT).filter(|name| self.resets[*name]).collect()
-    }
-}
-
-impl StepValues {
-    /// Whether the step's chord rows voice its note or chord: tensions, an omission, an inversion, a doubling or a bass.
-    fn is_voiced(&self) -> bool {
-        !self.tension.is_empty()
-            || self.omit.is_some()
-            || self.inversion.is_some_and(|inversion| inversion != 0)
-            || self.double.is_some()
-            || self.bass.is_some()
-    }
-}
-
-fn text(value: &Data) -> Option<String> {
-    (!value.is_null()).then(|| value.as_written())
-}
-/// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages
-/// and keyswitches before it; nothing at all where it was cut at its start. Done says whether the statement ended the
-/// clip rather than only starting the pattern over.
-fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pass> {
-    if end <= Rational::ZERO {
-        return Ok(Pass {
-            sounds: Vec::new(),
-            tied_from_before: Rational::ZERO,
-            length: Rational::ZERO,
-            done,
-            controls: Vec::new(),
-            keyswitches: Vec::new(),
-        });
-    }
-    let cut = crate::clip::Clip::of(played.sounds, None).section(Rational::ZERO, end)?;
-    Ok(Pass {
-        sounds: cut.sounds,
-        tied_from_before: played.tied_from_before.min(end),
-        length: end,
-        done,
-        controls: played
-            .controls
-            .into_iter()
-            .filter(|control| control.time < end)
-            .collect(),
-        keyswitches: played
-            .keyswitches
-            .into_iter()
-            .filter(|slots| slots.start < end)
-            .map(|slots| SwitchedSlots {
-                end: slots.end.min(end),
-                ..slots
-            })
-            .collect(),
-    })
-}
-
-impl StepValues {
-    /// Take the step's value on one of the rows a pass plays.
-    fn take_played(&mut self, row: &str, value: &Data) {
-        match row {
-            Row::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
-            Row::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
-            Row::DOT => self.dot = text(value),
-            Row::ACCIDENTAL => self.accidental = text(value),
-            Row::OCTAVE => self.octave = value.as_i64(),
-            Row::CHORD => self.chord = text(value),
-            Row::VELOCITY => self.velocity = value.as_i64(),
-            Row::ACCENT => self.accent = value.is_truthy(),
-            Row::PROBABILITY => self.probability = value.as_i64(),
-            Row::GLIDE => self.glide = value.is_truthy(),
-            Row::TIE => self.tie = value.is_truthy(),
-            Row::RATCHET => self.ratchet = value.as_i64(),
-            Row::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
-            Row::TENSION => {
-                self.tension = value
-                    .as_list()
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(Data::as_written)
-                    .collect();
-            }
-            Row::OMIT => self.omit = text(value).filter(|omit| !omit.is_empty()),
-            Row::INVERSION => self.inversion = value.as_i64(),
-            Row::DOUBLE => self.double = text(value).filter(|double| !double.is_empty()),
-            Row::BASS => self.bass = text(value).filter(|bass| !bass.is_empty()),
-            Row::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
-            Row::KEYSWITCH => {
-                self.keyswitch = value
-                    .as_list()
-                    .unwrap_or(&[])
-                    .iter()
-                    .filter_map(Data::as_i64)
-                    .collect();
-            }
-            Row::CHORD_SCALE => self.chord_scale = text(value).filter(|kind| !kind.is_empty()),
-            Row::SLIDE => self.slide = value.is_truthy(),
-            Row::GRAB => self.grab = value.is_truthy(),
-            lane => {
-                self.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] = value.as_i64();
-            }
-        }
-    }
-
-    /// Take the step's value on one of a draw's rows: what it adds to its note or its velocity, or whether it resets.
-    fn take_draw(&mut self, kind: DrawRow, name: usize, value: &Data) {
-        match kind {
-            DrawRow::Note => self.note_adds[name] = value.as_i64().unwrap_or(0),
-            DrawRow::Velocity => self.velocity_adds[name] = value.as_i64().unwrap_or(0),
-            DrawRow::Reset => self.resets[name] = value.is_truthy(),
-        }
-    }
-}
-
-/// Every step's values on the rows a pass plays.
-fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
-    let mut steps = vec![StepValues::default(); pattern.get_steps() as usize];
-    for row in PLAYED_ROWS {
-        let Some(values) = pattern.row(row) else {
-            continue;
-        };
-        for (step, value) in steps.iter_mut().zip(values) {
-            step.take_played(row, value);
-        }
-    }
-    for name in 0..DRAW_COUNT {
-        take_draw_rows(pattern, name, &mut steps);
-    }
-    for (kind, rows) in STATEMENT_ROWS.iter().enumerate() {
-        take_statements(pattern, kind, rows, &mut steps);
-    }
-    Ok(steps)
-}
-
-/// Give every step its values on one draw's three rows.
-fn take_draw_rows(pattern: &Pattern, name: usize, steps: &mut [StepValues]) {
-    for (rows, kind) in [
-        (&NOTE_ROWS, DrawRow::Note),
-        (&VELOCITY_ROWS, DrawRow::Velocity),
-        (&RESET_ROWS, DrawRow::Reset),
-    ] {
-        let Some(values) = pattern.row(rows[name]) else {
-            continue;
-        };
-        for (step, value) in steps.iter_mut().zip(values) {
-            step.take_draw(kind, name, value);
-        }
-    }
-}
-
-/// Give every step its statement of one kind, where any step of the pattern names the kind's register.
-fn take_statements(pattern: &Pattern, kind: usize, rows: &[&str], steps: &mut [StepValues]) {
-    let held = pattern.row(rows[0]);
-    if !held.is_some_and(|values| values.iter().any(Data::is_truthy)) {
-        return;
-    }
-    let columns: Vec<Option<&[Data]>> = rows.iter().map(|row| pattern.row(row)).collect();
-    for (place, step) in steps.iter_mut().enumerate() {
-        let parts: Vec<Option<&Data>> = columns
-            .iter()
-            .map(|column| written_at(*column, place))
-            .collect();
-        step.statements[kind] = Statement::of(&parts);
-    }
-}
-
-/// What a row holds at a step, or None where the pattern has no such row or the step is blank on it.
-fn written_at(column: Option<&[Data]>, place: usize) -> Option<&Data> {
-    let value = column?.get(place)?;
-    (!value.is_null()).then_some(value)
-}
-
 /// Plays a track's patterns in one scene, a pass at a time.
 pub struct PatternPlayer<'a> {
     setlist: &'a Setlist,
@@ -474,11 +170,77 @@ pub struct Played<'a, 's> {
     pub scale_name: Option<String>,
 }
 
-/// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
-#[derive(Clone, Copy)]
-struct ScalePlace {
-    octave: i64,
-    shift: i64,
+/// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
+fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, OutOfRange> {
+    let StepPlay {
+        values,
+        length,
+        velocity,
+        ..
+    } = *play;
+    let Slice { glide, shift } = slice;
+    let letter = values
+        .degree
+        .as_ref()
+        .map(Data::as_written)
+        .unwrap_or_default();
+    let name = format!("{letter}{}", values.accidental.as_deref().unwrap_or(""));
+    let note = Sound::named_note(&name, octave, Some(length), Some(velocity), glide)?;
+    if shift == 0 {
+        return Ok(Sound::Note(note));
+    }
+    note.half_step(shift).map(Sound::Note).ok_or_else(|| {
+        llamatron_strings::out_of_line(|| {
+            OutOfRange(named(
+                errors::ERR_SHIFTED_NOTE_LEAVES_MIDI_RANGE,
+                &[
+                    (fill::NAME, (name).to_string().into()),
+                    (fill::SHIFT, (shift).to_string().into()),
+                ],
+            ))
+        })
+    })
+}
+
+/// How long a step's note sounds: its gate, or one step, made dotted or a triplet by its Dot row.
+fn gate_of(values: &StepValues, step_length: Rational) -> Rational {
+    let gate = values
+        .gate
+        .as_ref()
+        .and_then(|gate| written_length(gate, Rational::whole(MAX_GATE as i128)).ok())
+        .map(llamatron_math::Number::Exact)
+        .map(crate::sound::exact_length)
+        .unwrap_or(step_length);
+    match values.dot.as_deref().and_then(gate_modifier) {
+        None => gate,
+        Some(modifier) => gate * modifier,
+    }
+}
+
+/// A step's slices as its probability plays them, each a rest where its roll fails.
+fn played_by_chance(
+    slices: Vec<Sound>,
+    probability: Option<i64>,
+    added: i64,
+    rolls: &mut DrawnWhenAsked,
+) -> Vec<Sound> {
+    let mut probability = probability.unwrap_or(DEFAULT_PROBABILITY);
+    if added != 0 {
+        probability = (probability + added).clamp(MIN_PROBABILITY, MAX_PROBABILITY);
+    }
+    if probability >= MAX_PROBABILITY {
+        return slices;
+    }
+    slices
+        .into_iter()
+        .map(|piece| {
+            if rolls.random() * (MAX_PROBABILITY as f64) < probability as f64 {
+                piece
+            } else {
+                Sound::Rest(piece.place())
+            }
+        })
+        .collect()
 }
 
 impl<'a> PatternPlayer<'a> {
@@ -940,148 +702,6 @@ impl<'a> PatternPlayer<'a> {
         ))
     }
 
-    /// The clip's scale rooted at an octave, or the scale type a step borrows on the same root; the inner error is an octave
-    /// a root cannot be in.
-    /// The scale and root a drift the clip hears overrides it with take its place.
-    fn scale_at(
-        &self,
-        scale_name: &str,
-        octave: i64,
-        kind: Option<&str>,
-    ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
-        let effects = self.effects.borrow();
-        let scale_name = effects.scale.as_deref().unwrap_or(scale_name);
-        let named = self.named_scale(scale_name)?;
-        if let Some(root) = &effects.root {
-            let (length, velocity) = (None, None);
-            let glide = false;
-            let root = match Note::new(root, octave, length, velocity, glide) {
-                Ok(root) => root,
-                Err(problem) => return Ok(Err(problem)),
-            };
-            let kind_name = kind
-                .map(str::to_string)
-                .unwrap_or_else(|| named.get_kind().as_written());
-            let kind = ScaleType::named(
-                &kind_name
-                    .trim()
-                    .to_uppercase()
-                    .replace(characters::SPACE, "_"),
-            )
-            .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind_name)]))?;
-            return Ok(Ok(Scale::new(root, kind)));
-        }
-        let scale = match named.scale_at(octave) {
-            Ok(scale) => scale,
-            Err(problem) => return Ok(Err(problem)),
-        };
-        let Some(kind) = kind else {
-            return Ok(Ok(scale));
-        };
-        let borrowed =
-            ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
-                .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind)]))?;
-        Ok(Ok(Scale::new(*scale.get_root(), borrowed)))
-    }
-
-    /// A step's note or chord as its chord rows voice it, in this order: its tensions added, the notes its Omit row names
-    /// left out, its Inversion, its Double, and last its Bass under it all.
-    fn voiced(&self, sound: Sound, values: &StepValues, place: ScalePlace) -> Rendered<Sound> {
-        let chord_tones = match &sound {
-            Sound::Chord { notes, .. } => notes.len(),
-            _ => 1,
-        };
-        let mut sound = sound;
-        if !values.tension.is_empty() {
-            sound = with_tensions(sound, &values.tension);
-        }
-        if let Some(omission) = &values.omit {
-            sound = omitted(sound, chord_tones, omission);
-        }
-        sound = sound.inverted(values.inversion);
-        if let Some(doubling) = &values.double {
-            sound = doubled(sound, doubling);
-        }
-        if values.bass.is_some() && values.degree.is_some() && self.scale_name.is_some() {
-            sound = self.with_bass(sound, values, place)?;
-        }
-        Ok(sound)
-    }
-
-    /// A step's note or chord with its Bass under it: the scale note some steps above the chord's root, off it by its sharp or
-    /// flat, in the nearest octave below the lowest note, and with Bass Octave the octave below that too; a bass that would
-    /// leave the MIDI range is left out.
-    fn with_bass(&self, sound: Sound, values: &StepValues, place: ScalePlace) -> Rendered<Sound> {
-        let ScalePlace { octave, shift } = place;
-        let notes = match &sound {
-            Sound::Note(note) => vec![*note],
-            Sound::Chord { notes, .. } => notes.clone(),
-            _ => return Ok(sound),
-        };
-        let bass_name = values.bass.as_deref().unwrap_or("");
-        let Some((_, parts)) = BASS_NOTES.iter().find(|(name, _)| *name == bass_name) else {
-            return Ok(sound);
-        };
-        let (steps, half_steps) = (parts[0], parts[1]);
-        let scale_name = self.scale_name.as_deref().unwrap_or("");
-        let scale = self
-            .scale_at(scale_name, octave, values.chord_scale.as_deref())?
-            .map_err(|problem| RenderError::Refused(problem.0))?;
-        let first = notes[0];
-        let glide = false;
-        let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
-        let bass = scale_sound(
-            &scale,
-            degree + steps,
-            shift,
-            half_steps,
-            first.length,
-            first.velocity,
-            glide,
-        )
-        .map_err(|problem| RenderError::Refused(problem.0))?;
-        let lowest = notes
-            .iter()
-            .map(|note| note.midi)
-            .min()
-            .unwrap_or(bass.midi);
-        let Some(bass) = bass.half_step(
-            (lowest - 1 - bass.midi).div_euclid(HALF_STEPS_PER_OCTAVE) * HALF_STEPS_PER_OCTAVE,
-        ) else {
-            return Ok(sound);
-        };
-        let mut under = vec![bass];
-        if values.bass_octave {
-            let Some(below) = bass.half_step(-HALF_STEPS_PER_OCTAVE) else {
-                return Ok(sound);
-            };
-            under.insert(0, below);
-        }
-        under.extend(notes);
-        Ok(Sound::chord(under))
-    }
-
-    /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums.
-    fn notes_per_octave(&self, drum: bool) -> Rendered<i64> {
-        let Some(name) = self.scale_name.as_ref().filter(|_| !drum) else {
-            return Ok(HALF_STEPS_PER_OCTAVE);
-        };
-        let scale = self
-            .named_scale(name)?
-            .scale_at(MIN_OCTAVE)
-            .map_err(|problem| RenderError::Refused(problem.0))?;
-        Ok(scale.get_type().get_shape().len() as i64)
-    }
-
-    fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
-        self.setlist.get_named_scale(name).ok_or_else(|| {
-            refused(
-                errors::ERR_SCENE_NO_SUCH_SCALE,
-                &[(file_format::SongSetting::SCALE, &name)],
-            )
-        })
-    }
-
     /// A step's note or chord of the scale at an octave; the outer error refuses the set, the inner is a note that does
     /// not fit.
     fn degree_sound(
@@ -1148,258 +768,4 @@ impl<'a> PatternPlayer<'a> {
             Some(shape) => Sound::chord_above(root, shape),
         })
     }
-}
-
-/// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
-fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, OutOfRange> {
-    let StepPlay {
-        values,
-        length,
-        velocity,
-        ..
-    } = *play;
-    let Slice { glide, shift } = slice;
-    let letter = values
-        .degree
-        .as_ref()
-        .map(Data::as_written)
-        .unwrap_or_default();
-    let name = format!("{letter}{}", values.accidental.as_deref().unwrap_or(""));
-    let note = Sound::named_note(&name, octave, Some(length), Some(velocity), glide)?;
-    if shift == 0 {
-        return Ok(Sound::Note(note));
-    }
-    note.half_step(shift).map(Sound::Note).ok_or_else(|| {
-        llamatron_strings::out_of_line(|| {
-            OutOfRange(named(
-                errors::ERR_SHIFTED_NOTE_LEAVES_MIDI_RANGE,
-                &[
-                    (fill::NAME, (name).to_string().into()),
-                    (fill::SHIFT, (shift).to_string().into()),
-                ],
-            ))
-        })
-    })
-}
-
-/// How long a step's note sounds: its gate, or one step, made dotted or a triplet by its Dot row.
-fn gate_of(values: &StepValues, step_length: Rational) -> Rational {
-    let gate = values
-        .gate
-        .as_ref()
-        .and_then(|gate| written_length(gate, Rational::whole(MAX_GATE as i128)).ok())
-        .map(llamatron_math::Number::Exact)
-        .map(crate::sound::exact_length)
-        .unwrap_or(step_length);
-    match values.dot.as_deref().and_then(gate_modifier) {
-        None => gate,
-        Some(modifier) => gate * modifier,
-    }
-}
-
-/// A step's slices as its probability plays them, each a rest where its roll fails.
-fn played_by_chance(
-    slices: Vec<Sound>,
-    probability: Option<i64>,
-    added: i64,
-    rolls: &mut DrawnWhenAsked,
-) -> Vec<Sound> {
-    let mut probability = probability.unwrap_or(DEFAULT_PROBABILITY);
-    if added != 0 {
-        probability = (probability + added).clamp(MIN_PROBABILITY, MAX_PROBABILITY);
-    }
-    if probability >= MAX_PROBABILITY {
-        return slices;
-    }
-    slices
-        .into_iter()
-        .map(|piece| {
-            if rolls.random() * (MAX_PROBABILITY as f64) < probability as f64 {
-                piece
-            } else {
-                Sound::Rest(piece.place())
-            }
-        })
-        .collect()
-}
-
-fn total_length(pieces: &[Sound]) -> Rational {
-    pieces
-        .iter()
-        .fold(Rational::ZERO, |total, piece| total + piece.place())
-}
-
-/// What a step sounds, lasting exactly until end, for a tie on the step that ends there: the last piece lengthened, or
-/// where the gate reached past the tie, the pieces sharing the tied span equally, so that a ratchet keeps its count.
-fn tied(sounding: &(Rational, Vec<Sound>), end: Rational) -> (Rational, Vec<Sound>) {
-    let (start, pieces) = sounding;
-    let extra = end - (*start + total_length(pieces));
-    let last = &pieces[pieces.len() - 1];
-    if extra == Rational::ZERO || last.is_rest() {
-        return sounding.clone();
-    }
-    if extra > Rational::ZERO {
-        let mut lengthened = pieces[..pieces.len() - 1].to_vec();
-        lengthened.push(last.lasting(Some(last.place() + extra)));
-        return (*start, lengthened);
-    }
-    let span = (end - *start) / Rational::whole(pieces.len() as i128);
-    (
-        *start,
-        pieces
-            .iter()
-            .map(|piece| piece.lasting(Some(span)))
-            .collect(),
-    )
-}
-
-/// The notes of a pass as a clip's sequence of sounds: a note whose gate reaches exactly to the next is an ordinary position,
-/// a shorter one is followed by rests a step each, and a longer one is held so that the next starts while it sounds.
-fn in_sequence(
-    sounding: &[(Rational, Vec<Sound>)],
-    length: Rational,
-    step_length: Rational,
-) -> Vec<Sound> {
-    let mut positions = Vec::new();
-    let mut now = Rational::ZERO;
-    for (place, (start, played)) in sounding.iter().enumerate() {
-        let following = sounding
-            .get(place + 1)
-            .map(|(start, _)| *start)
-            .unwrap_or(length);
-        if now < *start {
-            positions.extend(rests(now, *start, step_length));
-        }
-        let gate = total_length(played);
-        let gap = following - *start;
-        if gap < gate {
-            if played.len() == 1 && played[0].is_rest() {
-                // Probability dropped the note, so there is nothing to hold over the next note: its steps are silent.
-                positions.extend(rests(*start, following, step_length));
-            } else if played.len() > 1 {
-                positions.push(Sound::phrase(played.clone(), gap));
-            } else {
-                positions.push(Sound::held(played[0].clone(), gap));
-            }
-            now = following;
-        } else {
-            positions.extend(played.iter().cloned());
-            now = *start + gate;
-        }
-    }
-    if now < length {
-        positions.extend(rests(now, length, step_length));
-    }
-    positions
-}
-
-/// The rests from a start to an end, one a step, the first ending at the next step.
-fn rests(start: Rational, end: Rational, step_length: Rational) -> Vec<Sound> {
-    let mut rests = Vec::new();
-    let mut now = start;
-    let mut step_end = step_length * Rational::whole((start / step_length).floor() + 1);
-    while now < end {
-        let piece_end = step_end.min(end);
-        rests.push(Sound::Rest(piece_end - now));
-        now = piece_end;
-        step_end = step_end + step_length;
-    }
-    rests
-}
-
-/// A chord with its tensions added, each its half steps above the chord's first note, the root; a single note has none, and
-/// a tension the chord holds already or that would leave the MIDI range is left out.
-fn with_tensions(sound: Sound, tensions: &[String]) -> Sound {
-    let Sound::Chord { notes, .. } = &sound else {
-        return sound;
-    };
-    let root = notes[0];
-    let held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
-    let mut notes = notes.clone();
-    for tension in tensions {
-        let Some((_, steps)) = TENSIONS.iter().find(|(name, _)| name == tension) else {
-            continue;
-        };
-        if held.contains(&(root.midi + steps)) {
-            continue;
-        }
-        if let Some(added) = root.half_step(*steps) {
-            notes.push(added);
-        }
-    }
-    Sound::chord(notes)
-}
-
-/// A chord with the notes its Omit row names left out by their role among its own first notes, built up from the root; a
-/// tension is never left out, and a chord that would be left with nothing is as it is.
-fn omitted(sound: Sound, chord_tones: usize, omission: &str) -> Sound {
-    let Sound::Chord { notes, .. } = &sound else {
-        return sound;
-    };
-    let Some((_, roles)) = OMITTED_ROLES.iter().find(|(name, _)| *name == omission) else {
-        return sound;
-    };
-    let root = notes[0].midi;
-    let kept: Vec<NoteSound> = notes
-        .iter()
-        .enumerate()
-        .filter(|(place, note)| {
-            *place >= chord_tones
-                || role_of(note.midi - root).is_none_or(|role| !roles.contains(&role))
-        })
-        .map(|(_, note)| *note)
-        .collect();
-    match kept.len() {
-        0 => sound,
-        1 => Sound::Note(kept[0]),
-        _ => Sound::chord(kept),
-    }
-}
-
-/// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
-/// would leave the MIDI range, is left out.
-fn doubled(sound: Sound, doubling: &str) -> Sound {
-    let mut notes = match &sound {
-        Sound::Note(note) => vec![*note],
-        Sound::Chord { notes, .. } => notes.clone(),
-        _ => return sound,
-    };
-    let Some(DoubledNotes {
-        first,
-        last,
-        octaves,
-    }) = doubled_notes(doubling)
-    else {
-        return sound;
-    };
-    let mut by_pitch = notes.clone();
-    by_pitch.sort_by_key(|note| note.midi);
-    let count = by_pitch.len() as isize;
-    let place = |index: isize| {
-        (if index < 0 {
-            (count + index).max(0)
-        } else {
-            index.min(count)
-        }) as usize
-    };
-    let end = last.map(place).unwrap_or(by_pitch.len());
-    let start = place(first);
-    let copied: Vec<NoteSound> = if start < end {
-        by_pitch[start..end].to_vec()
-    } else {
-        Vec::new()
-    };
-    let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
-    let mut held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
-    for note in copied {
-        if held.contains(&(note.midi + half_steps)) {
-            continue;
-        }
-        let Some(again) = note.half_step(half_steps) else {
-            continue;
-        };
-        notes.push(again);
-        held.push(note.midi + half_steps);
-    }
-    Sound::chord(notes)
 }
