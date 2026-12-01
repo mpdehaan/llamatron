@@ -1,0 +1,19 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The row of its owner's name, which ENTER asks a new name for.
+
+use crate::fields::controls::Control;
+
+#[derive(Clone, Debug)]
+pub(crate) struct NameControl;
+
+impl Control for NameControl {
+    fn cloned(&self) -> Box<dyn Control> {
+        Box::new(self.clone())
+    }
+
+    fn is_name(&self) -> bool {
+        true
+    }
+}

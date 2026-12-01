@@ -9,7 +9,7 @@ use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::words;
 use llamatron_strings::{legends, marks};
 
-use crate::fields::drawing::table_row::Caption;
+use crate::fields::controls::table_row::Caption;
 use crate::fields::field::Field;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};

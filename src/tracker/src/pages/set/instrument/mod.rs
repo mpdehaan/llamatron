@@ -48,8 +48,6 @@ use self::fields::condition_holds;
 use self::slots::Slot;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::dialogs::rename::ask_rename;
-#[cfg(test)]
-use crate::fields::field::Kind as FieldKind;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};

@@ -9,20 +9,21 @@ mod keys;
 
 use std::rc::Rc;
 
+use llamatron_model::file::data::Data;
 use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
 pub(crate) use self::keys::KeysAt;
 use crate::dialogs::MessageDialog;
-use crate::fields::drawing::button::ButtonLook;
-use crate::fields::drawing::cells::CellsLook;
-use crate::fields::drawing::heading::HeadingLook;
-use crate::fields::drawing::setting::SettingLook;
-use crate::fields::drawing::tab_row::TabRowLook;
-use crate::fields::drawing::table_row::{Caption, TableRowLook};
-use crate::fields::drawing::RowLook;
-use crate::fields::handlers::{Change, Handlers};
+use crate::fields::controls::button::ButtonControl;
+use crate::fields::controls::cells::CellsControl;
+use crate::fields::controls::name::NameControl;
+use crate::fields::controls::plain::PlainControl;
+use crate::fields::controls::tab_row::TabRowControl;
+use crate::fields::controls::table_row::{Caption, TableRowControl};
+use crate::fields::controls::Control;
+use crate::fields::handlers::{Change, Handled, Handlers, Unhandled};
 use crate::fields::question::{Made, Question};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
@@ -34,20 +35,6 @@ use crate::widgets::controls::number_field::{Number, Strides, STEPS_OF_ONE};
 use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
 use crate::widgets::controls::text_field::TypedText;
 use crate::widgets::controls::toggle::Toggle;
-
-/// What a field's value is, the widget that says what its keys do.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Kind {
-    /// What the page says of each key.
-    Custom,
-    Toggle(Toggle),
-    Name,
-    Number(Number),
-    Choice(Choice),
-    Text(TypedText),
-    Button,
-    Heading(SectionHeading),
-}
 
 /// One place of a grid picker: a choice by its place among the options, a column's heading, or a gap.
 #[derive(Clone, Debug, PartialEq)]
@@ -116,9 +103,8 @@ pub struct Field {
     pub label: String,
     pub shown_label: Option<String>,
     value: String,
-    pub kind: Kind,
-    /// How the field's row is drawn.
-    pub(crate) look: Rc<dyn RowLook>,
+    /// What the field's row is: how it is drawn and what its keys make of it.
+    pub(crate) control: Box<dyn Control>,
     pub adjusts: bool,
     pub enters: bool,
     pub enter_what: String,
@@ -212,13 +198,13 @@ pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
 }
 
 impl Field {
-    fn plain(label: &str, value: &str, kind: Kind) -> Field {
+    /// A field of a control, with a label and a value, that no key does anything to yet.
+    fn plain(label: &str, value: &str, control: Box<dyn Control>) -> Field {
         Field {
             label: label.to_string(),
             shown_label: None,
             value: value.to_string(),
-            kind,
-            look: Rc::new(SettingLook),
+            control,
             adjusts: false,
             enters: false,
             enter_what: legends::What::EDIT.to_string(),
@@ -299,19 +285,19 @@ impl Field {
 
     /// A field whose keys the page says itself.
     pub fn custom(label: &str, value: &str) -> Field {
-        Field::plain(label, value, Kind::Custom)
+        Field::plain(label, value, Box::new(PlainControl))
     }
 
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
-        let mut field = Field::plain(label, toggle.shown(), Kind::Toggle(toggle));
+        let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
         field.enters = true;
         field.enter_what = legends::What::TOGGLE.to_string();
         field
     }
 
     pub fn name(value: &str) -> Field {
-        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Kind::Name);
+        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
         field.enters = true;
         field.enter_what = legends::What::RENAME.to_string();
         field
@@ -335,7 +321,7 @@ impl Field {
             strides: STEPS_OF_ONE,
         };
         let value = shown.unwrap_or_else(|| held.shown());
-        let mut field = Field::plain(label, &value, Kind::Number(held));
+        let mut field = Field::plain(label, &value, Box::new(held));
         field.adjusts = true;
         field.enters = true;
         field
@@ -343,9 +329,7 @@ impl Field {
 
     /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
     pub fn with_strides(mut self, steps: Strides) -> Field {
-        if let Kind::Number(number) = &mut self.kind {
-            number.strides = steps;
-        }
+        self.control.set_strides(steps);
         self
     }
 
@@ -364,7 +348,7 @@ impl Field {
             names: None,
             picked: None,
         };
-        let mut field = Field::plain(label, &value, Kind::Choice(choice));
+        let mut field = Field::plain(label, &value, Box::new(choice));
         field.adjusts = true;
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
@@ -378,7 +362,7 @@ impl Field {
             blank: blank.to_string(),
         };
         let value = typed.shown().to_string();
-        let mut field = Field::plain(label, &value, Kind::Text(typed));
+        let mut field = Field::plain(label, &value, Box::new(typed));
         field.enters = true;
         field.clears = true;
         field.clear_what = marks::MSG_NONE_SHOWN.to_string();
@@ -387,8 +371,7 @@ impl Field {
 
     /// A row that acts on ENTER, showing the key it stands for.
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
-        let mut field = Field::plain(label, "", Kind::Button);
-        field.look = Rc::new(ButtonLook);
+        let mut field = Field::plain(label, "", Box::new(ButtonControl));
         field.enters = true;
         field.key_name = key_name.to_string();
         field.enter_what = enter_what.to_string();
@@ -415,17 +398,14 @@ impl Field {
             },
             said: None,
         };
-        let mut field = Field::plain(label, "", Kind::Heading(heading));
-        field.look = Rc::new(HeadingLook);
+        let mut field = Field::plain(label, "", Box::new(heading));
         field.enters = true;
         field
     }
 
     /// The row of tabs, where the cursor stops.
     pub fn tab_row(label: &str) -> Field {
-        let mut field = Field::plain(label, "", Kind::Custom);
-        field.look = Rc::new(TabRowLook);
-        field
+        Field::plain(label, "", Box::new(TabRowControl))
     }
 
     /// A row of settings side by side under one label.
@@ -435,8 +415,7 @@ impl Field {
             .map(|cell| cell.value.clone())
             .collect::<Vec<_>>()
             .join(marks::MSG_CELLS_GAP);
-        let mut field = Field::plain(label, &value, Kind::Custom);
-        field.look = Rc::new(CellsLook);
+        let mut field = Field::plain(label, &value, Box::new(CellsControl));
         field.cells = cells;
         field
     }
@@ -456,13 +435,13 @@ impl Field {
     /// A row of a table of settings, each cell as wide as its column, and the table's first row with its caption above.
     pub fn table_row(mut self, widths: Vec<usize>, caption: Option<Caption>) -> Field {
         self.stepped_cells = true;
-        self.look = Rc::new(TableRowLook { widths, caption });
+        self.control = Box::new(TableRowControl { widths, caption });
         self
     }
 
-    /// The field drawn with a look of its page's own, as the Draws page's strip of slots is.
-    pub(crate) fn drawn_as(mut self, look: impl RowLook + 'static) -> Field {
-        self.look = Rc::new(look);
+    /// The field with a control of its page's own, as the Draws page's strip of slots is.
+    pub(crate) fn drawn_as(mut self, control: impl Control + 'static) -> Field {
+        self.control = Box::new(control);
         self
     }
 
@@ -474,7 +453,7 @@ impl Field {
 
     /// Whether the field is a row of a table of settings.
     pub fn is_table_row(&self) -> bool {
-        self.look.is_table_row()
+        self.control.is_table_row()
     }
 
     pub fn with_clear(mut self, what: &str) -> Field {
@@ -492,9 +471,7 @@ impl Field {
     /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field
     /// that is no choice is left as it is.
     pub fn with_names(mut self, names: Vec<String>) -> Field {
-        if let Kind::Choice(choice) = &mut self.kind {
-            choice.names = Some(names);
-        }
+        self.control.set_names(names);
         self
     }
 
@@ -517,17 +494,23 @@ impl Field {
     /// The value an edit of a field that names its setting writes, None taking the setting out of the file, or None where
     /// the edit writes nothing so: a number or a toggle as it is, a choice as its text but the first choice, which stands for
     /// the setting left out.
-    pub fn written(&self, edit: &Edit) -> Option<Option<llamatron_model::file::data::Data>> {
-        use llamatron_model::file::data::Data;
-        match (edit, &self.kind) {
-            (Edit::Number(number), _) => Some(Some(Data::whole(*number))),
-            (Edit::Toggle(on), _) => Some(Some(Data::Bool(*on))),
-            (Edit::Choice(chosen), Kind::Choice(choice)) => {
-                Some((choice.choices.first() != Some(chosen)).then(|| Data::text(chosen)))
-            }
-            (Edit::Clear, _) => Some(None),
-            _ => None,
-        }
+    pub fn written(&self, edit: &Edit) -> Option<Option<Data>> {
+        self.control.written(edit)
+    }
+
+    /// The choices the field steps through, where it is a choice.
+    pub fn choices(&self) -> Vec<String> {
+        self.control.choices()
+    }
+
+    /// The names the field's picker shows for its choices, where they are not the choices themselves.
+    pub fn names(&self) -> Vec<String> {
+        self.control.names()
+    }
+
+    /// Hand an edit to the handler for its event, or hand it back where the field has none.
+    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Result<Handled, Unhandled> {
+        self.handlers.handle(app, self.control.as_ref(), edit)
     }
 
     pub fn with_shown_label(mut self, label: &str) -> Field {
@@ -536,23 +519,33 @@ impl Field {
     }
 
     pub fn is_button(&self) -> bool {
-        self.kind == Kind::Button
+        self.control.is_button()
     }
 
     pub fn is_heading(&self) -> bool {
-        matches!(self.kind, Kind::Heading { .. })
+        self.control.is_heading()
+    }
+
+    /// Whether the field is its owner's name, which ENTER renames.
+    pub fn is_name(&self) -> bool {
+        self.control.is_name()
+    }
+
+    /// Whether the field is a heading whose section is open until closed.
+    pub fn starts_open(&self) -> bool {
+        self.control.starts_open()
     }
 
     pub fn is_tab_row(&self) -> bool {
-        self.look.is_tab_row()
+        self.control.is_tab_row()
     }
 
     pub fn is_cells(&self) -> bool {
-        !self.cells.is_empty() || self.look.is_cells()
+        !self.cells.is_empty() || self.control.is_cells()
     }
 
     pub fn is_toggle(&self) -> bool {
-        matches!(self.kind, Kind::Toggle(_) | Kind::Heading(_))
+        self.control.turns_over()
     }
 
     pub fn value(&self) -> &str {
@@ -567,54 +560,33 @@ impl Field {
 
     /// Which of the lines the field draws holds the cursor.
     pub fn selected_line(&self) -> usize {
-        self.look.cursor_line()
+        self.control.cursor_line()
     }
 
     /// Whether a blank line may follow the field.
     pub fn may_leave_a_gap(&self) -> bool {
-        self.look.may_leave_a_gap()
+        self.control.may_leave_a_gap()
     }
 
     /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.
     pub fn drawn_label(&self, open: bool) -> String {
-        if let Kind::Heading(heading) = &self.kind {
-            return heading.drawn_label(open);
-        }
-        self.shown_label
-            .clone()
-            .unwrap_or_else(|| self.label.clone())
+        self.control.label(self, open)
     }
 
     /// What [ or ] makes of the field: its widget's step, or the page's own where it has none.
     pub fn adjusted(&self, offset: i64) -> Edit {
-        match &self.kind {
-            Kind::Number(number) => number.adjusted(offset),
-            Kind::Choice(choice) => choice.adjusted(offset),
-            _ => Edit::Adjust(offset),
-        }
+        self.control.adjusted(offset)
     }
 
     /// What ENTER (or Space on a toggle) makes of the field: its widget's answer, a number's prompt titled by the
     /// field's own title where it has one.
     pub fn entered(&self) -> Made {
-        match &self.kind {
-            Kind::Toggle(toggle) => Made::Edit(toggle.entered()),
-            Kind::Number(number) => {
-                let title = self.title.as_deref().unwrap_or(&self.label);
-                Made::Asks(number.entered(title))
-            }
-            Kind::Choice(choice) => Made::Asks(choice.entered(&self.label)),
-            Kind::Text(typed) => Made::Asks(typed.entered(&self.label)),
-            _ => Made::Edit(Edit::Enter),
-        }
+        self.control.entered(self)
     }
 
     /// What Bksp makes of the field.
     pub fn cleared(&self) -> Edit {
-        match &self.kind {
-            Kind::Text(typed) => typed.cleared(),
-            _ => Edit::Clear,
-        }
+        self.control.cleared()
     }
 
     /// What a value field's key makes of the field, by its binding: [ and ] step it, ENTER, or Space on a toggle, types,
