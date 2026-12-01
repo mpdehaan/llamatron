@@ -17,6 +17,7 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::{characters, fill, live_xml, name_templates, yaml_words};
 use llamatron_strings::{errors, named};
 
+use crate::midi::file_row_starts;
 use crate::xml::{parse, Element};
 
 /// The point between a Live automation tag's name and its number.
@@ -158,7 +159,7 @@ pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
         .and_then(|found| found.get(live_xml::VALUE))
         .and_then(|value| value.parse().ok())
         .unwrap_or(0);
-    let starts = scene_starts(grid)?;
+    let starts = file_row_starts(grid)?;
     set_tempo(grid, live_set, &starts)?;
     set_time_signature(grid, live_set)?;
     build_scenes(grid, live_set)?;
@@ -179,23 +180,6 @@ pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
     encoder.write_all(xml)?;
     encoder.finish()
-}
-
-/// When each scene starts in Arrangement View, an empty one lasting a bar of four beats.
-fn scene_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
-    let mut starts = Vec::new();
-    let mut now = Rational::ZERO;
-    for row in &grid.rows {
-        starts.push(now);
-        let length = row.length()?;
-        now = now
-            + if length == Rational::ZERO {
-                Rational::new(EMPTY_CLIP_BEATS, BEATS_A_WHOLE_NOTE)
-            } else {
-                length
-            };
-    }
-    Ok(starts)
 }
 
 /// A scene's tempo as Live writes it: its own, or the song's where it has none.

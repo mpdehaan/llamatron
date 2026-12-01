@@ -7,8 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- The one change of an export: OTH-105.35.
-- Last, since each ends in a report to the user: OTH-105.38, .39.
+- Each ends in a report to the user: OTH-105.38, .39.
 
 A step whose export or WAV differs, or that measures slower, is set aside and named, never forced through.
 
@@ -28,12 +27,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   commit of its own first.
 
 ## Decided with the user
-
-- OTH-105.35 **An empty scene takes a bar in the MIDI file.** The MIDI export gives a scene with no clips one bar,
-  as the Live set does, so that what follows it starts where it does there. Files: `src/exporters/src/midi.rs`.
-  Output: the MIDI export of a song with an empty scene changes, recorded with
-  `--record-approved-export-change` in its commit; every other export stays byte for byte the same. Speed: neutral.
-  Risk: low. Size: small.
 
 - OTH-105.38 **The Chord Scale row's choices checked.** Whether the doubled and tripled names in the row's list of
   choices leave a scale out or only repeat a text: read and run, nothing changed, and what is found brought to

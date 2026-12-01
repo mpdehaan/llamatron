@@ -21,6 +21,8 @@ use llamatron_strings::named;
 
 const TICKS_PER_BEAT: i128 = 480;
 const BEATS_PER_WHOLE_NOTE: i128 = 4;
+/// The beats a scene with no clips lasts in a file a DAW opens: a bar of four.
+const EMPTY_SCENE_BEATS: i128 = 4;
 const SINGLE_TRACK_FILE: u16 = 0;
 const MULTI_TRACK_FILE: u16 = 1;
 /// The kinds of event, in the order those at one tick are written.
@@ -416,6 +418,31 @@ pub fn row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     Ok(starts)
 }
 
+/// How long a scene with no clips lasts in a file a DAW opens, in whole notes: a bar of four beats, since a scene of
+/// no length would start where the scene after it does.
+pub fn empty_scene_length() -> Rational {
+    Rational::new(EMPTY_SCENE_BEATS, BEATS_PER_WHOLE_NOTE)
+}
+
+/// Where each row starts in a file a DAW opens, and where the last ends: the rows laid end to end, each as long as its
+/// longest clip, and a row with no clips a bar.
+pub fn file_row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
+    let mut starts = Vec::new();
+    let mut now = Rational::ZERO;
+    for row in &grid.rows {
+        starts.push(now);
+        let length = row.length()?;
+        let lasting = if length == Rational::ZERO {
+            empty_scene_length()
+        } else {
+            length
+        };
+        now = now + lasting;
+    }
+    starts.push(now);
+    Ok(starts)
+}
+
 /// A file's name and its bytes.
 pub type MidiExport = (String, Vec<u8>);
 
@@ -528,12 +555,19 @@ fn sounding(grid: &Grid) -> Vec<&GridColumn> {
 
 /// The whole song as one file of type 1: the tempo track named after the song, then a track per unmuted track; with
 /// general_midi, each track on a channel of its own, drums on channel 10, and a program change giving it its sound.
+/// A scene with no clips lasts a bar.
 pub fn song_file(grid: &Grid, name: &str, general_midi: bool) -> Rendered<MidiExport> {
-    song_file_of(grid, name, general_midi, &|_| true)
+    let starts = file_row_starts(grid)?;
+    let file = SongFile {
+        general_midi,
+        kept: &|_| true,
+        starts: &starts,
+    };
+    song_tracks(grid, name, &file)
 }
 
 /// The whole song as song_file writes it, with only the unmuted tracks kept, as the WAV export keeps those that play
-/// through FluidSynth, the channels given among them alone.
+/// through FluidSynth, the channels given among them alone, and its scenes where the tracker plays them.
 pub fn song_file_of(
     grid: &Grid,
     name: &str,
@@ -541,16 +575,39 @@ pub fn song_file_of(
     kept: &dyn Fn(&GridColumn) -> bool,
 ) -> Rendered<MidiExport> {
     let starts = row_starts(grid)?;
+    let file = SongFile {
+        general_midi,
+        kept,
+        starts: &starts,
+    };
+    song_tracks(grid, name, &file)
+}
+
+/// What a song's file holds: whether it is a General MIDI file, which of the unmuted tracks it keeps, and where each
+/// scene starts, with where the last ends.
+struct SongFile<'f> {
+    general_midi: bool,
+    kept: &'f dyn Fn(&GridColumn) -> bool,
+    starts: &'f [Rational],
+}
+
+/// The song as one file of type 1: the tempo track, then a track for each unmuted track the file keeps.
+fn song_tracks(grid: &Grid, name: &str, file: &SongFile<'_>) -> Rendered<MidiExport> {
+    let general_midi = file.general_midi;
+    let starts = file.starts;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks = vec![Track::of(
         name,
-        conductor_events(grid, &starts),
+        conductor_events(grid, starts),
         end,
         0,
         Opening::default(),
     )];
     let mut melodic = 0;
-    for column in sounding(grid).into_iter().filter(|column| kept(column)) {
+    for column in sounding(grid) {
+        if !(file.kept)(column) {
+            continue;
+        }
         // A General MIDI file places each track where its instrument's Pan says, drums included.
         let pan = if general_midi {
             column.pan.map(|pan| pan as u8)
@@ -569,7 +626,7 @@ pub fn song_file_of(
         let opening = Opening { program, pan };
         tracks.push(Track::of(
             &column.name,
-            track_events(grid, column, &starts, !general_midi)?,
+            track_events(grid, column, starts, !general_midi)?,
             end,
             channel,
             opening,
@@ -589,9 +646,11 @@ pub fn song_file_of(
     Ok((filename, midi_file(MULTI_TRACK_FILE, tracks)))
 }
 
-/// A file per unmuted track, each the song's length and carrying its tempo changes.
+/// A file per unmuted track, each the song's length and carrying its tempo changes. A scene with no clips lasts a
+/// bar.
 pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
-    let starts = row_starts(grid)?;
+    let starts = file_row_starts(grid)?;
+    let keyswitches = true;
     let end = ticks(starts[starts.len() - 1]);
     let mut files = Vec::new();
     for (number, column) in sounding(grid).into_iter().enumerate() {
@@ -614,7 +673,7 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
             )
         };
         let mut events = conductor_events(grid, &starts);
-        events.extend(track_events(grid, column, &starts, true)?);
+        events.extend(track_events(grid, column, &starts, keyswitches)?);
         files.push((
             filename,
             midi_file(
