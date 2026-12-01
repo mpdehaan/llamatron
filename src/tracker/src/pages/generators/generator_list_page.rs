@@ -12,8 +12,8 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::fields::owner::Owner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
-use crate::kit::owner::Owner;
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_a_thing, Listing, Row, RowOffer, SharedKey};

@@ -54,11 +54,11 @@ use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::Answer;
 use crate::dialogs::{ConfirmDialog, OpensOn};
-use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
-use crate::forms::handlers::with_edit_handlers;
 #[cfg(test)]
-use crate::forms::nodes::Kind as FieldKind;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::Kind as FieldKind;
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
+use crate::fields::handlers::with_edit_handlers;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::chosen_name;
 use crate::pages::field_page::{on_any_row, Form, Node, OwnOffer};

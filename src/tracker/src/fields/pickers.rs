@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::forms::nodes::Edit;
+use crate::fields::field::Edit;
 use crate::ui::text::{cell_width, padded};
 
 /// The answer a picker gives for its first row, the value taken from above or none.

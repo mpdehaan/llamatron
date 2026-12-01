@@ -5,7 +5,7 @@
 //! changing never moves a column, each choice padded like a key's label and reversed under the cursor, each heading
 //! bold, each gap blank, and every page drawn to the tallest page's height.
 
-use crate::forms::nodes::GridCell;
+use crate::fields::field::GridCell;
 use crate::keybindings::GridPicker as GridKeys;
 use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;

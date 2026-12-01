@@ -24,8 +24,8 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::forms::handlers::with_edit_handlers;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::handlers::with_edit_handlers;
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{map_fields, Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;

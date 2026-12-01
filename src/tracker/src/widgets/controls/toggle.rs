@@ -5,7 +5,7 @@
 
 use llamatron_strings::marks;
 
-use crate::forms::nodes::Edit;
+use crate::fields::field::Edit;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;

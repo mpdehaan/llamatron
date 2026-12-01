@@ -7,7 +7,7 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use super::{WhenChosen, TITLE_GAP};
-use crate::forms::nodes::GridCell;
+use crate::fields::field::GridCell;
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};

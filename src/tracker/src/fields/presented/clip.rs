@@ -16,9 +16,9 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::dialogs::MessageDialog;
-use crate::forms::nodes::{AtTheEnds, Explained};
-use crate::kit::owner::Owner;
-use crate::kit::presentation::{GivenBack, Inherited, Names, Presentation};
+use crate::fields::field::{AtTheEnds, Explained};
+use crate::fields::owner::Owner;
+use crate::fields::presentation::{GivenBack, Inherited, Names, Presentation};
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::Above;
 

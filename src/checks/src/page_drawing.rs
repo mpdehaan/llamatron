@@ -5,7 +5,7 @@
 //! so no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
 //! its own. It reads the pages of `src/tracker/src/pages/` by their syntax trees, and the widgets of
-//! `src/tracker/src/forms/` for character counts alone, since padding text and drawing boxes are a widget's own work.
+//! `src/tracker/src/fields/` for character counts alone, since padding text and drawing boxes are a widget's own work.
 //!
 //! Run with no arguments, it reads every page and widget; with files named, each of them as a page, or, after
 //! `--widgets`, as a widget. It prints each place a page draws for itself, and fails where it prints any.
@@ -29,7 +29,7 @@ use syn::{Expr, ExprMethodCall, Lit, Macro};
 /// The pages read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
 const PAGES_FOLDER: &str = "src/tracker/src/pages";
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
-const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
+const WIDGETS_FOLDER: &str = "src/tracker/src/fields";
 const WIDGETS_FLAG: &str = "--widgets";
 /// The macros whose first text is a format, and the marks of a format's alignment.
 const FORMAT_MACROS: [&str; 4] = [words::FORMAT, words::WRITE, words::WRITELN, words::PRINT];

@@ -18,10 +18,10 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 
 use crate::dialogs::rename::ask_rename;
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{Edit, Field, NumberField};
+use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::handlers::Change;
+use crate::fields::owner::Owner;
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
-use crate::kit::owner::Owner;
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;

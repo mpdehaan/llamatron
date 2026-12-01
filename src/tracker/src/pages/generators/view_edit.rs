@@ -10,8 +10,8 @@ use std::rc::Rc;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 
-use crate::forms::handlers::with_edit_handlers;
-use crate::forms::nodes::{Edit, Field};
+use crate::fields::field::{Edit, Field};
+use crate::fields::handlers::with_edit_handlers;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::{edit_octave, octave_end};
 use crate::pages::generators::plugin_editor::{open_row_editor, view_write};
