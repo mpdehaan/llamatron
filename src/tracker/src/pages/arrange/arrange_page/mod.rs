@@ -46,9 +46,7 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 
 const HEADER_ROW: i64 = -1;
-
 const SCENE_COLUMN: usize = 0;
-
 const FIRST_TRACK_COLUMN: usize = 1;
 
 /// What a column of Arrange after the scene names holds: a track, or the + that adds a track of its kind at the end of its
@@ -60,44 +58,28 @@ enum Place {
 }
 
 const SCENE_WIDTH: usize = 25;
-
 const CELL_WIDTH: usize = 13;
-
 const SCENE_FRAME_RIGHT: usize = SCENE_WIDTH - 2;
-
 const SCENE_LABEL_COLUMN: usize = 1;
-
 const SCENE_LABEL_WIDTH: usize = SCENE_WIDTH - 3;
-
 const SCENE_BAR_COLUMN: usize = 3;
-
 const PLAY_BUTTON_WIDTH: usize = 2;
-
 const SOUNDING_MARK_WIDTH: usize = 2;
 
 /// The room a muted or soloed track's M or S takes at the end of its heading, the letter and a space before the next.
 const MARK_ROOM: usize = 2;
-
 const HEADER_LINES: usize = 4;
-
 const SCENE_LINES: usize = 5;
-
 const LINES_UNDER_A_SCENE: usize = 2;
 
 /// A frame's two sides; the line of a cell its bar and play button stand on; a track's heading's first details line and
 /// the lines under its details; and the lines under the track names in the header.
 const FRAME_SIDES: usize = 2;
-
 const BAR_LINE: usize = 2;
-
 const FIRST_TRACK_DETAIL_LINE: usize = 2;
-
 const LINES_UNDER_A_TRACK: usize = 2;
-
 const LINES_UNDER_THE_NAMES: usize = 3;
-
 const FRAME_ROOM: usize = 2;
-
 const COLUMN_EXTRA: usize = 2 * FRAME_ROOM + 1;
 
 /// In the details view, the room a column keeps beside its text: a space before a clip's name and one after; the indent of a
@@ -111,7 +93,6 @@ const ROOMS: Rooms = Rooms {
 };
 
 const DETAIL_INDENT: usize = 1 + PLAY_BUTTON_WIDTH;
-
 const TRACK_DETAIL_INDENT: usize = 1;
 
 /// The lines of a scene before its details: the frame's room, the name and the bar.
