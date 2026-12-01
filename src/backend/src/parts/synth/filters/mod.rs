@@ -11,7 +11,7 @@
 //!   harder before and soft-clipped after, its floor lowered a little by its Env amount as that circuit's is.
 //! - OTA: the creamier ladder, a softer drive before it.
 //! - Multimode: a state-variable filter, low, band, high or notch, its Q from the resonance.
-//! - Sallen-Key: the resonant two-pole circuit (sallen_key.rs), low or high pass, two poles with a high-pass in its loop, Drive
+//! - Sallen-Key: the resonant two-pole circuit (`sallen_key/`), low or high pass, two poles with a high-pass in its loop, Drive
 //!   pushing the loop's saturation so that it screams, harder near full resonance, stopping short of self-oscillation.
 //!
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix; its
@@ -59,7 +59,7 @@ const OVERSAMPLED_FROM_RESONANCE: f64 = 0.5;
 pub const NO_FILTER: &str = spec::NONE;
 
 /// What a registered filter is: one of the filters this module runs, or the low-pass gate, a part of its own
-/// (`gate.rs`) that is the voice's filter and amp together.
+/// (`low_pass_gate/`) that is the voice's filter and amp together.
 pub enum Slot {
     Filter(FilterKind),
     Gate,
@@ -319,7 +319,7 @@ pub struct FilterState {
     g: f64,
     feedback: f64,
     countdown: usize,
-    /// The Diode filter's own circuit, the acid bass's (acid.rs), made the first time it plays.
+    /// The Diode filter's own circuit, the acid bass's (`diode/`), made the first time it plays.
     acid: Option<AcidFilterState>,
     /// The Sallen-Key's circuit, its coefficients and sections.
     sallen_key: SallenKeyState,
@@ -565,7 +565,7 @@ impl FilterPart {
         state.g = prewarped(cutoff / self.running_rate());
         let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
         state.feedback = match self.kind {
-            // The Ladder runs its own circuit (ladder.rs), never the shared ladder.
+            // The Ladder runs its own circuit (`ladder/`), never the shared ladder.
             FilterKind::Ladder => 0.0,
             // The Diode filter runs its own circuit (acid), never the shared ladder.
             FilterKind::Diode => 0.0,
