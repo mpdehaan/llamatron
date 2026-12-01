@@ -13,7 +13,8 @@ use llamatron_strings::{labels, legends, named};
 use crate::dialogs::typed_integer;
 use crate::dialogs::{GridChoiceDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
-use crate::forms::nodes::{Edit, Field, Kind};
+use crate::forms::handlers::Unhandled;
+use crate::forms::nodes::{find_field, Edit, Field, Kind};
 use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
@@ -315,13 +316,23 @@ impl<F: Form> FieldPage<F> {
                 self.asking = Some((id, Asking::Text));
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
             }
-            edit => {
-                self.form.apply(app, id, edit);
-                // A form asks for a picker or a prompt of its own making by leaving the edit that would open it.
-                if let Some(asked) = app.asking.take() {
-                    self.ask_or_apply(app, id, asked);
-                }
-            }
+            edit => self.apply_edit(app, id, edit),
+        }
+    }
+
+    /// Hand an edit to its control's handler, or, where the control declares none, to the page's apply; then open the
+    /// picker or prompt a handler asked for by leaving the edit that would open it.
+    fn apply_edit(&mut self, app: &mut App, id: usize, edit: Edit) {
+        let shown = self.shown(app);
+        let handled = match find_field(&shown.fields, id) {
+            Some(field) => field.handlers.handle(app, &field.kind, edit),
+            None => Err(Unhandled(Box::new(edit))),
+        };
+        if let Err(Unhandled(edit)) = handled {
+            self.form.apply(app, id, *edit);
+        }
+        if let Some(asked) = app.asking.take() {
+            self.ask_or_apply(app, id, asked);
         }
     }
 

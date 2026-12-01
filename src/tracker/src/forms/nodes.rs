@@ -5,11 +5,15 @@
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
 
+use std::rc::Rc;
+
 use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
+use crate::forms::handlers::{Change, Handlers};
 use crate::keybindings::ValueField as ValueKeys;
+use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, centered_start};
 use crate::widgets::controls::choice_field::Choice;
@@ -174,6 +178,21 @@ pub struct Field {
     pub title: Option<String>,
     /// What a row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
     pub remark: Option<String>,
+    /// What the control does on each of its events.
+    pub(crate) handlers: Handlers,
+}
+
+/// The field of an id among fields, or among the cells of a row of them.
+pub(crate) fn find_field(fields: &[Field], id: usize) -> Option<&Field> {
+    for field in fields {
+        if field.id == id {
+            return Some(field);
+        }
+        if let Some(cell) = field.cells.iter().find(|cell| cell.id == id) {
+            return Some(cell);
+        }
+    }
+    None
 }
 
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
@@ -205,7 +224,32 @@ impl Field {
             writes: None,
             title: None,
             remark: None,
+            handlers: Handlers::default(),
         }
+    }
+
+    /// The control with what ENTER or Space does on it, a button or a toggle.
+    pub(crate) fn on_press(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
+        self.handlers.press = Some(Rc::new(handler));
+        self
+    }
+
+    /// The control with what a value stepped, typed or chosen does.
+    pub(crate) fn on_change(mut self, handler: impl Fn(&mut App, &Change) + 'static) -> Field {
+        self.handlers.change = Some(Rc::new(handler));
+        self
+    }
+
+    /// The control with what Bksp does.
+    pub(crate) fn on_clear(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
+        self.handlers.clear = Some(Rc::new(handler));
+        self
+    }
+
+    /// The control with what ENTER opens: a prompt, a picker or another page.
+    pub(crate) fn on_open(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
+        self.handlers.open = Some(Rc::new(handler));
+        self
     }
 
     /// A field whose keys the page says itself, by its id.
