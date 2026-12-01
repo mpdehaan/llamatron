@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.8 to .10, .13, .20, .7, .25, .36.
+- Faster, the same output: OTH-105.8, .9, .13, .20, .7, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -46,10 +46,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is raised;
   whether a pattern uses Draws is kept with its step values in the render's memory. Files: `pattern_player.rs`. Output: cannot change.
   Speed: faster. Risk: low. Size: small.
-
-- OTH-105.10 **The step's effects as a value handed on.** `effects: RefCell<StepEffects>` becomes a field of what the
-  step's functions are handed. Files: `pattern_player.rs`. Output: cannot change. Speed: neutral or faster.
-  Risk: low. Size: small.
 
 - OTH-105.11 **Generator kinds and Restart as enums.** A `GeneratorKind` knows its word in the file; a chain's step holds
   it; the state's key is a small struct. The arm that builds an Arp for an unknown kind goes. Files:
