@@ -4,7 +4,10 @@
 //! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
 
 use llamatron_names::svg::SCREENSHOT_TITLE;
-use llamatron_names::{command_names, export_kinds, generator_names, problem_keys, screen_names};
+use llamatron_names::{
+    command_names, export_kinds, fill, generator_names, name_templates, problem_keys, screen_names,
+};
+use llamatron_strings::named;
 
 use super::{
     characters, file_format, keys, spec, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
@@ -93,16 +96,35 @@ pub(super) fn turn_to_tab(
     tracker: &mut llamatron_tracker::ui::app::Tracker,
     first_field: &str,
 ) -> Result<(), String> {
+    let mut tried = Vec::new();
     for _ in 0..MOST_TABS {
         press_and_draw(tracker, keys::DOWN);
         let drawn = tracker.screen_drawn();
-        if drawn.map.place().trim() == first_field {
+        let place = drawn.map.place().trim();
+        if is_tabs_field(place, first_field) {
             return Ok(());
         }
+        tried.push(place.to_string());
         press_and_draw(tracker, keys::UP);
         press_and_draw(tracker, keys::RIGHT);
     }
-    Err(format!("no tab starting with the field {first_field}"))
+    Err(format!(
+        "no tab starting with the field {first_field}: the tabs tried start with {tried:?}"
+    ))
+}
+
+/// Whether a place a settings page says its cursor is on is a tab's field of a name: the page names such a field after
+/// its tab, since two tabs may hold fields of one name.
+fn is_tabs_field(place: &str, field: &str) -> bool {
+    let after_any_tab = named(
+        name_templates::PLACE_IN_TAB,
+        &[
+            (fill::KIND, "".into()),
+            (fill::TAB, "".into()),
+            (fill::NAME, field.into()),
+        ],
+    );
+    place.ends_with(after_any_tab.trim())
 }
 
 /// Press a key as a person does, and draw the screen it leaves at the shots' size.
