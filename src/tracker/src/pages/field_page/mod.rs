@@ -9,6 +9,8 @@ mod cursor;
 mod drawing;
 mod nodes;
 
+use std::rc::Rc;
+
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{legends, named};
@@ -121,6 +123,9 @@ struct Settled {
 pub struct FieldPage<F: Form> {
     pub form: F,
     state: FormState,
+    /// What the page shows, built from its form when the page is laid out and before a key or an answer acts, and
+    /// only read between: shared, so that a row of it can be handed to what changes the page.
+    held: Rc<Shown>,
     /// Where the cursor was when the page opened a dialog, which is the field the dialog asks for, and what its
     /// answer means.
     asking: Option<(Cursor, Awaited)>,
@@ -170,6 +175,7 @@ fn toggle_section(app: &mut App, label: &str) {
 }
 
 /// What a settings page shows now: its fields, its box and its chosen tab.
+#[derive(Default)]
 struct Shown {
     nodes: Vec<Node>,
     fields: Vec<Field>,
@@ -215,8 +221,8 @@ impl Shown {
 
 impl<F: Form> FieldPage<F> {
     /// The field or button the cursor is on, by its label, so that every field's keys are tried.
-    fn cursor_place(&self, app: &App) -> String {
-        let shown = self.shown(app);
+    fn cursor_place(&self) -> String {
+        let shown = self.shown();
         let field = shown
             .fields
             .get(self.place(&shown))
@@ -252,6 +258,7 @@ impl<F: Form> FieldPage<F> {
         FieldPage {
             form,
             state,
+            held: Rc::default(),
             asking: None,
         }
     }
@@ -330,7 +337,7 @@ impl<F: Form> FieldPage<F> {
     /// Hand an edit to its control's handler, or, where the control declares none and names the setting it writes, store
     /// it through the page; then ask what the handler asks for, or refuse as it refuses.
     fn apply_edit(&mut self, app: &mut App, at: Cursor, edit: Edit) {
-        let shown = self.shown(app);
+        let shown = self.shown();
         let Some(field) = Self::field_at(&shown, at) else {
             return;
         };
@@ -370,7 +377,17 @@ impl<F: Form> FieldPage<F> {
         )
     }
 
-    fn shown(&self, app: &App) -> Shown {
+    /// What the page shows, as last built.
+    fn shown(&self) -> Rc<Shown> {
+        Rc::clone(&self.held)
+    }
+
+    /// Build what the page shows from its form as the set stands now, and keep it.
+    fn build(&mut self, app: &App) {
+        self.held = Rc::new(self.built(app));
+    }
+
+    fn built(&self, app: &App) -> Shown {
         let nodes = self.form.form(app);
         let mut fields = Vec::new();
         let mut chosen = 0;
@@ -421,7 +438,7 @@ impl<F: Form> FieldPage<F> {
     /// The cursor kept within the fields shown and its row's cells, and what drawing the page settles kept for its keys
     /// and its next drawing.
     fn settle(&mut self, app: &App, width: usize, room: usize) {
-        let shown = self.shown(app);
+        let shown = self.shown();
         let place = self.place(&shown);
         self.state.cursor = place;
         if let Some(field) = shown.fields.get(place) {
@@ -510,11 +527,13 @@ impl<F: Form> Named for FieldPage<F> {
 
 impl<F: Form> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
+        self.build(app);
         let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
         self.settle(app, screen.width, room);
     }
 
     fn answered(&mut self, app: &mut App, answer: Answer) {
+        self.build(app);
         let Some((at, asking)) = self.asking.take() else {
             return;
         };
@@ -526,7 +545,7 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let shown = self.shown(app);
+        let shown = self.shown();
         let place = self.place(&shown);
         let row = shown.fields.get(place);
         // In Move mode only the keys that carry and drop the row work.
@@ -598,7 +617,8 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let shown = self.shown(app);
+        self.build(app);
+        let shown = self.shown();
         let step = item.step_of(key);
         if self.form.carrying() {
             self.press_page_key(app, self.own_key(&shown, item, key));
@@ -651,7 +671,7 @@ impl<F: Form> Page for FieldPage<F> {
     /// The settings, the buttons and the remarks; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
-        map.mark_place(&self.cursor_place(app));
+        map.mark_place(&self.cursor_place());
         Drawn {
             lines: self.draw(app, width, height).lines,
             map,
