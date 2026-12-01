@@ -141,7 +141,7 @@ impl Form for SongPage {
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_ONE_STEP_SHOWN)
                 .on_change(change_entry_size)
-                .asks(entry_size_asked)
+                .asks_and_steps(entry_size_asked)
                 .on_clear(|app| write_song(app, SongSetting::ENTRY_SIZE, None)),
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_adjust()
@@ -154,7 +154,7 @@ impl Form for SongPage {
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .on_change(change_groove)
-                .asks(groove_asked),
+                .asks_and_steps(groove_asked),
             style_field(GENRE, labels::MSG_GENRE_LABEL, GENRES, genre.clone()),
             style_field(
                 SUBGENRE,
@@ -174,7 +174,7 @@ impl Form for SongPage {
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
                 .on_change(change_preview)
-                .asks(preview_asked)
+                .asks_and_steps(preview_asked)
                 .on_clear(|app| write_song(app, SongSetting::PREVIEW_INSTRUMENT, None)),
             visualizer_field(song),
             // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
@@ -390,17 +390,12 @@ fn write_typed_time_signature(app: &mut App, text: &str) {
     ));
 }
 
-/// The Entry Size stepped along the sizes, one step first, or chosen.
+/// The Entry Size chosen in its picker or stepped through it, one step first.
 fn change_entry_size(app: &mut App, change: &Change) {
-    let size = match change {
-        Change::Stepped(offset) => {
-            let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE);
-            along(&none_first(entry_sizes()), &current, *offset)
-        }
-        Change::Chosen(chosen) => unless_empty(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_song(app, SongSetting::ENTRY_SIZE, size.map(Data::Text));
+    if let Change::Chosen(chosen) = change {
+        let size = unless_empty(chosen.clone());
+        write_song(app, SongSetting::ENTRY_SIZE, size.map(Data::Text));
+    }
 }
 
 /// ENTER on the Entry Size: a picker of the sizes, one step first.
@@ -448,17 +443,11 @@ fn current_groove(app: &App) -> String {
         .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string())
 }
 
-/// The Groove stepped along the grooves, or chosen.
+/// The Groove chosen in its picker or stepped through it.
 fn change_groove(app: &mut App, change: &Change) {
-    let groove = match change {
-        Change::Stepped(offset) => {
-            let names = sorted_names(&groove_names(app));
-            crate::forms::nodes::stepped(&names, &current_groove(app), *offset)
-        }
-        Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_song(app, SongSetting::GROOVE, Some(Data::Text(groove)));
+    if let Change::Chosen(chosen) = change {
+        write_song(app, SongSetting::GROOVE, Some(Data::text(chosen)));
+    }
 }
 
 /// ENTER on the Groove: a picker of the grooves.
@@ -473,22 +462,16 @@ fn groove_asked(app: &App) -> Edit {
     )
 }
 
-/// The Preview Instrument stepped along the set's instruments, none first, or chosen.
+/// The Preview Instrument chosen in its picker or stepped through it, none first.
 fn change_preview(app: &mut App, change: &Change) {
-    let instrument = match change {
-        Change::Stepped(offset) => {
-            let names = none_first(item_names(app, Section::INSTRUMENTS));
-            let current = song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT);
-            along(&names, &current, *offset)
-        }
-        Change::Chosen(chosen) => unless_empty(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_song(
-        app,
-        SongSetting::PREVIEW_INSTRUMENT,
-        instrument.map(Data::Text),
-    );
+    if let Change::Chosen(chosen) = change {
+        let instrument = unless_empty(chosen.clone());
+        write_song(
+            app,
+            SongSetting::PREVIEW_INSTRUMENT,
+            instrument.map(Data::Text),
+        );
+    }
 }
 
 /// ENTER on the Preview Instrument: a picker of the set's instruments, none first.

@@ -502,19 +502,6 @@ pub fn groove_answer(chosen: &str) -> Option<Data> {
     }
 }
 
-/// A groove choice a step along: from above first, then off, then each groove by name, stopping at both ends.
-pub fn groove_choice_after(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
-    let names = crate::settings::sorted_names(&groove_names(app));
-    let mut choices = vec![None, Some(Data::Bool(false))];
-    choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
-    let current = current.filter(|value| !value.is_null()).cloned();
-    let place = choices
-        .iter()
-        .position(|choice| *choice == current)
-        .unwrap_or(0) as i64;
-    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
-}
-
 /// The draws a scene or a clip resets with one switched on or off, in the draws' order, or None where it resets none.
 pub fn resets_after(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
     let mut names: Vec<String> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {

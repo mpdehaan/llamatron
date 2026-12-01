@@ -30,6 +30,9 @@ pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;
 /// What a change does with the value it gives.
 pub(crate) type OnChange = Rc<dyn Fn(&mut App, &Change)>;
 
+/// The choice a step of `[` or `]` gives, by its signed count of places, where the control steps through choices.
+pub(crate) type OnStep = Rc<dyn Fn(&App, i64) -> Option<String>>;
+
 /// A control's handlers, each left out where the control has no such event.
 #[derive(Clone, Default)]
 pub(crate) struct Handlers {
@@ -37,17 +40,21 @@ pub(crate) struct Handlers {
     pub(crate) change: Option<OnChange>,
     pub(crate) clear: Option<OnEvent>,
     pub(crate) open: Option<OnEvent>,
+    /// The choice a step gives, handed to the change handler as chosen, where the control steps through its picker's
+    /// choices.
+    pub(crate) step: Option<OnStep>,
 }
 
 impl fmt::Debug for Handlers {
-    /// Whether the control has each handler, in the order press, change, clear and open, since a handler itself has
-    /// nothing to show.
+    /// Whether the control has each handler, in the order press, change, clear, open and step, since a handler itself
+    /// has nothing to show.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let present = [
             self.press.is_some(),
             self.change.is_some(),
             self.clear.is_some(),
             self.open.is_some(),
+            self.step.is_some(),
         ];
         formatter.debug_list().entries(present).finish()
     }
@@ -97,6 +104,7 @@ pub(crate) struct Unhandled(pub(crate) Box<Edit>);
 impl Handlers {
     /// Hand an edit of a control of a kind to the handler for its event, or hand it back where the control has none.
     pub(crate) fn handle(&self, app: &mut App, kind: &Kind, edit: Edit) -> Result<(), Unhandled> {
+        let edit = self.stepped_to_choice(app, edit);
         let Some(call) = self.call_for(kind, &edit) else {
             return Err(Unhandled(Box::new(edit)));
         };
@@ -121,6 +129,20 @@ impl Handlers {
             Edit::Choice(chosen) => self.changed(Change::Chosen(chosen.clone())),
             Edit::Picked(picked) => self.changed(Change::Picked(picked.clone())),
             _ => None,
+        }
+    }
+
+    /// A step of `[` or `]` as the choice it gives, where the control steps through choices; any other edit as it is.
+    fn stepped_to_choice(&self, app: &App, edit: Edit) -> Edit {
+        let Edit::Adjust(offset) = edit else {
+            return edit;
+        };
+        let Some(step) = &self.step else {
+            return edit;
+        };
+        match step(app, offset) {
+            Some(chosen) => Edit::Choice(chosen),
+            None => edit,
         }
     }
 
