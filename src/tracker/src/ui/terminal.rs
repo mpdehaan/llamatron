@@ -117,8 +117,8 @@ pub(crate) fn run_keys(
                 .and_then(|page| page.frame_interval())
                 .is_some_and(|interval| drawn.elapsed() >= interval);
             if changed || lights_due || frame_due {
-                draw(&mut out, tracker, width as usize, height as usize)
-                    .map_err(|error| error.to_string())?;
+                tracker.resize(width as usize, height as usize);
+                draw(&mut out, tracker).map_err(|error| error.to_string())?;
                 changed = false;
                 drawn = std::time::Instant::now();
             }
@@ -192,8 +192,8 @@ pub(crate) fn end_terminal() {
 }
 
 /// Draw the tracker's screen at a size, each piece in its style, in one update so that nothing flickers.
-fn draw(out: &mut impl Write, tracker: &Tracker, width: usize, height: usize) -> io::Result<()> {
-    draw_lines(out, tracker.screen(width, height), height)
+fn draw(out: &mut impl Write, tracker: &Tracker) -> io::Result<()> {
+    draw_lines(out, tracker.screen(), tracker.app.screen.height)
 }
 
 /// Draw lines as the screen, each piece in its style, in one update so that nothing flickers.

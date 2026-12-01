@@ -9,7 +9,7 @@ use llamatron_names::{characters, fill, keys};
 use llamatron_strings::{legends, named};
 
 use crate::tables::keybindings::Binding;
-use crate::ui::app::{Tracker, SMALL_HEIGHT, SMALL_WIDTH};
+use crate::ui::app::Tracker;
 use crate::ui::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::widgets::geometry::Area;
 
@@ -66,12 +66,7 @@ fn column_of(line: &str, text: &str) -> Option<usize> {
 impl Screen {
     /// The tracker's screen at 80x24.
     pub(crate) fn of(tracker: &Tracker) -> Screen {
-        Screen::at(tracker, SMALL_WIDTH, SMALL_HEIGHT)
-    }
-
-    /// The tracker's screen at a size.
-    pub(crate) fn at(tracker: &Tracker, width: usize, height: usize) -> Screen {
-        let drawn = tracker.screen_drawn(width, height);
+        let drawn = tracker.screen_drawn();
         Screen {
             lines: drawn.lines.iter().map(|line| line.text()).collect(),
             cursor: drawn.map.cursor(),

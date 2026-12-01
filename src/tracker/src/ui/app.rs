@@ -132,8 +132,8 @@ pub struct App {
     pub fluidsynth_installed: bool,
     /// The settings kept for every set, in the config file; in memory alone for a tracker made for a test.
     pub preferences: crate::preferences::Preferences,
-    /// The screen's height as last drawn, which a page that fits itself to the whole screen reads.
-    pub screen_height: std::cell::Cell<usize>,
+    /// The screen's size as last laid out, which a page that fits itself to the whole screen reads.
+    pub screen: Size,
     requests: Vec<Request>,
     /// What a settings page's form asked the page to ask in a dialog, for the field whose key the form was handling.
     pub asking: Option<crate::forms::nodes::Edit>,
@@ -153,7 +153,10 @@ impl App {
             session: Session::default(),
             fluidsynth_installed: false,
             preferences: crate::preferences::Preferences::default(),
-            screen_height: std::cell::Cell::new(SMALL_HEIGHT),
+            screen: Size {
+                width: SMALL_WIDTH,
+                height: SMALL_HEIGHT,
+            },
             requests: Vec::new(),
             quitting: false,
             asking: None,
@@ -337,8 +340,12 @@ impl Tracker {
     pub fn press(&mut self, key: &str) {
         let depth = self.pages.count();
         let was_listening = is_previewing(&self.app);
+        // Laid out before the key, so that it acts where the cursor is shown, and after, so that the next drawing
+        // shows where the key left it.
+        self.lay_out();
         self.press_into_top(key);
         self.follow_listening(depth, was_listening);
+        self.lay_out();
     }
 
     /// Note the page a preview started on, and stop the preview once that page is left; a song played from Arrange plays
@@ -541,17 +548,30 @@ impl Tracker {
             let page = NotPorted { name: name.clone() };
             self.pages.open(Layer::NotPorted(page));
         }
+        self.lay_out();
     }
 
-    /// The screen as shown at a size.
-    pub fn screen(&self, width: usize, height: usize) -> Vec<Text> {
-        self.screen_drawn(width, height).lines
+    /// The screen as shown at its size.
+    pub fn screen(&self) -> Vec<Text> {
+        self.screen_drawn().lines
     }
 
-    /// The screen as shown at a size, with the map of what the page's widgets drew where; under a dialog the map is
-    /// empty, since the dialog holds the cursor the keys move.
-    pub fn screen_drawn(&self, width: usize, height: usize) -> Drawn {
-        self.app.screen_height.set(height);
+    /// Give the screen a size, as the terminal does when it opens and whenever it is resized, and lay out what it shows
+    /// at that size.
+    pub fn resize(&mut self, width: usize, height: usize) {
+        self.app.screen = Size { width, height };
+        self.lay_out();
+    }
+
+    /// Lay out the layers the screen shows at its size, which drawing them then only reads.
+    fn lay_out(&mut self) {
+        self.pages.lay_out(&self.app, self.app.screen);
+    }
+
+    /// The screen as shown at its size, as last laid out, with the map of what the page's widgets drew where; under a
+    /// dialog the map is empty, since the dialog holds the cursor the keys move.
+    pub fn screen_drawn(&self) -> Drawn {
+        let Size { width, height } = self.app.screen;
         let (under, page) = self.pages.under_dialogs();
         let Drawn { mut lines, mut map } = page_drawn(page, &self.app, width, height);
         while lines.len() < height {

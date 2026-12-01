@@ -542,7 +542,7 @@ impl ChordDialog {
             + 1
             + self.legend_lines(width).len()
             + DIALOG_BORDERS;
-        app.screen_height.get() >= without + KEYBOARD_GAP + KEYBOARD_LINES
+        app.screen.height >= without + KEYBOARD_GAP + KEYBOARD_LINES
     }
 
     /// What is said of the choice and then, where the scale is known for certain and the console has the room, the

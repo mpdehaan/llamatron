@@ -464,7 +464,7 @@ mod tests {
             )
         };
         let (melodic, drum) = (false, true);
-        let tracker = crate::ui::app::Tracker::new(
+        let mut tracker = crate::ui::app::Tracker::new(
             crate::document::Document::new_set(synth(melodic), synth(drum)).expect("a new set"),
         );
         let pages = [
@@ -481,7 +481,8 @@ mod tests {
             (crate::ui::app::SMALL_WIDTH, crate::ui::app::SMALL_HEIGHT),
             (crate::ui::app::LARGE_WIDTH, crate::ui::app::LARGE_HEIGHT),
         ] {
-            let screen = Screen::at(&tracker, width, height);
+            tracker.resize(width, height);
+            let screen = Screen::of(&tracker);
             for page in pages {
                 let cell = format!(" {page} ");
                 let count = screen

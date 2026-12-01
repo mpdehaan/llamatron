@@ -644,11 +644,8 @@ mod tests {
         tracker.settle();
         let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
         // The remarks stand under every setting, below the bottom of 80x24.
-        let screen = Screen::at(
-            &tracker,
-            crate::ui::app::LARGE_WIDTH,
-            crate::ui::app::LARGE_HEIGHT,
-        );
+        tracker.resize(crate::ui::app::LARGE_WIDTH, crate::ui::app::LARGE_HEIGHT);
+        let screen = Screen::of(&tracker);
         assert!(
             screen
                 .lines()
