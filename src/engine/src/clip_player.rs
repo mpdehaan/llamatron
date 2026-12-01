@@ -30,7 +30,7 @@ use crate::generators::{Generator, GeneratorPlace};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
-use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer};
+use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, Played};
 use crate::realizer::chains::{ChainStep, GeneratorKey};
 use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
@@ -100,13 +100,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             None => None,
         };
-        let player = PatternPlayer::new(
+        let player = PatternPlayer::new(Played {
             setlist,
-            self.realizer.song(),
+            song: self.realizer.song(),
             track,
-            self.scene.number,
-            self.scale_name(),
-        )
+            scene_number: self.scene.number,
+            scale_name: self.scale_name(),
+        })
         .grabbing(scale, grab)
         .hearing(if counting {
             None
