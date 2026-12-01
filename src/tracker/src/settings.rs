@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
 
-use crate::tables::choices::VISUALIZER_MODE_NAMES;
+use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist

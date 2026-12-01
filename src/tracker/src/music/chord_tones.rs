@@ -18,7 +18,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::{borrowed, chord_half_steps, ChordScale};
 use crate::music::patterns::value;
-use crate::tables::choices::DOUBLED_NOTES;
+use crate::tables::choices::doubled_notes::DOUBLED_NOTES;
 
 /// A note as the roll places one: its degree, its octave and its sharp or flat.
 pub type Tone = (i64, i64, Option<String>);

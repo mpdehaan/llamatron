@@ -16,7 +16,7 @@ use crate::pages::generators::plugin_editor::writing::data_text;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::settings::named_in;
-use crate::tables::choices::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
+use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::tables::generator_views::GuitarBarView;
 use crate::ui::app::App;
 use crate::ui::page::Page;

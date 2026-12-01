@@ -11,7 +11,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, units};
 use llamatron_strings::{marks, named};
 
-use crate::tables::choices::DOUBLED_NOTES;
+use crate::tables::choices::doubled_notes::DOUBLED_NOTES;
 use crate::ui::drawing::{fit_aligned, Align};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
