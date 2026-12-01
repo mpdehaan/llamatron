@@ -220,6 +220,7 @@ impl<'a, O: Owner> Bound<'a, O> {
             highest,
             start: default.or(lowest).unwrap_or(0),
             shown: None,
+            ..NumberField::default()
         });
         field.handlers.change = Some(self.stored.on_change());
         field

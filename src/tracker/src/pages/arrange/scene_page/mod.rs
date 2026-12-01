@@ -97,6 +97,7 @@ fn ramp_end_field(scene: &Scene, way: &str, part: &str, played: Rational) -> fie
         highest: Some(MAX_TEMPO_PERCENT),
         start: AS_WRITTEN,
         shown: Some(shown),
+        ..NumberField::default()
     };
     field::Field::number(made)
         .with_clear(&blank)
@@ -114,6 +115,7 @@ fn ramp_bars_field(way: &str, over: Option<i64>) -> field::Field {
         highest: Some(MAX_RAMP_BARS),
         start: MIN_RAMP_BARS,
         shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_shown)),
+        ..NumberField::default()
     };
     field::Field::number(made)
         .with_clear(marks::MSG_NONE_SHOWN)

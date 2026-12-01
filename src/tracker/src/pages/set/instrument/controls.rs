@@ -179,6 +179,7 @@ impl InstrumentEditor {
             highest: Some(highest),
             start,
             shown: Some(scaled.shown()),
+            ..NumberField::default()
         })
     }
 
@@ -282,6 +283,7 @@ impl InstrumentEditor {
                         highest: Some(highest),
                         start: lowest,
                         shown: Some(shown),
+                        ..NumberField::default()
                     })
                     .with_strides(TIME_STRIDES),
                 )

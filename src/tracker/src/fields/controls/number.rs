@@ -4,9 +4,14 @@
 //! A number field: a whole number between two ends, either of which may be open, which `[` and `]` step by a stride
 //! that may grow with the number, and ENTER asks to be typed.
 
+use llamatron_names::{label_keys, page_names};
+use llamatron_strings::legends;
+
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::question::{Made, Question};
+use crate::keybindings::FieldPage as Keys;
+use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -36,8 +41,17 @@ pub fn within(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
     highest.map_or(number, |high| number.min(high))
 }
 
-/// A whole number: the number it holds, if any, its ends, the number it starts from where it holds none, and how far
-/// [ and ] step it from the number it holds, growing as it grows on a gauge of times or hertz.
+/// The keys that ask for a number to be typed: ENTER, or Space too where Space has nothing else to do there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TypedWith {
+    #[default]
+    Enter,
+    SpaceOrEnter,
+}
+
+/// A whole number: the number it holds, if any, its ends, the number it starts from where it holds none, how far
+/// [ and ] step it from the number it holds, growing as it grows on a gauge of times or hertz, what its prompt asks
+/// where that is more than its row's label, and the keys that open the prompt.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Number {
     pub number: Option<i64>,
@@ -45,6 +59,8 @@ pub struct Number {
     pub highest: Option<i64>,
     pub start: i64,
     pub strides: Strides,
+    pub prompt: Option<String>,
+    pub typed_with: TypedWith,
 }
 
 impl Number {
@@ -91,8 +107,17 @@ impl Control for Number {
     }
 
     fn entered(&self, row: &Field) -> Made {
-        let title = row.title.as_deref().unwrap_or(&row.label);
+        let title = self.prompt.as_deref().unwrap_or(&row.label);
         Made::Asks(Number::entered(self, title))
+    }
+
+    fn enter_key(&self, row: &Field, at: &KeysAt) -> KeyItem {
+        let enter = at.bind(&Keys::ENTER).saying(&row.enter_what);
+        if self.typed_with == TypedWith::Enter {
+            return enter;
+        }
+        let space_too = enter.with_keys(vec![label_keys::SPACE, page_names::ENTER]);
+        space_too.named(legends::KeyName::SPACE_ENTER)
     }
 
     fn set_strides(&mut self, strides: Strides) {
@@ -119,6 +144,8 @@ mod tests {
             highest: Some(highest),
             start,
             strides: GROWING,
+            prompt: None,
+            typed_with: TypedWith::Enter,
         };
         let stride_at_held = 5;
         let up = 1;
@@ -127,7 +154,7 @@ mod tests {
         assert_eq!(number.adjusted(down), Edit::Number(held - stride_at_held));
         let empty = Number {
             number: None,
-            ..number
+            ..number.clone()
         };
         assert_eq!(empty.shown(), start.to_string());
         assert_eq!(empty.adjusted(up), Edit::Number(start + 1));
@@ -150,6 +177,8 @@ mod tests {
             highest: Some(highest),
             start: lowest,
             strides: STEPS_OF_ONE,
+            prompt: None,
+            typed_with: TypedWith::Enter,
         };
         assert_eq!(
             number.entered(title),

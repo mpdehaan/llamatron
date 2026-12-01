@@ -9,7 +9,7 @@ use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::generator_names;
 use llamatron_strings::{legends, marks};
 
-use crate::fields::controls::table_row::Caption;
+use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::Field;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
@@ -103,7 +103,11 @@ impl View for SectionsView {
         for (place, kind) in self.kinds(made).into_iter().enumerate() {
             let caption = (place == 0).then(|| self.captioned(&headings));
             let row = Field::cells(kind, self.cells(made, kind));
-            rows.push(row.table_row(widths.clone(), caption));
+            rows.push(row.drawn_as(TableRowControl {
+                widths: widths.clone(),
+                caption,
+                remark: None,
+            }));
         }
         rows
     }

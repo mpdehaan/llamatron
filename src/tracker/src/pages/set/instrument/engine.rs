@@ -102,15 +102,15 @@ impl InstrumentEditor {
                     lowest: Some(MIN_CHANNEL),
                     highest: Some(MAX_CHANNEL),
                     start: 1,
+                    prompt: Some(named(
+                        messages::MSG_CHANNEL_PROMPT,
+                        &[
+                            (fill::LOWEST, MIN_CHANNEL.into()),
+                            (fill::HIGHEST, MAX_CHANNEL.into()),
+                        ],
+                    )),
                     ..NumberField::default()
-                })
-                .titled(&named(
-                    messages::MSG_CHANNEL_PROMPT,
-                    &[
-                        (fill::LOWEST, MIN_CHANNEL.into()),
-                        (fill::HIGHEST, MAX_CHANNEL.into()),
-                    ],
-                )),
+                }),
             )
         }
     }
@@ -175,15 +175,15 @@ impl InstrumentEditor {
                     lowest: Some(MIN_KEYSWITCH_LEAD),
                     highest: Some(MAX_KEYSWITCH_LEAD),
                     shown: Some(milliseconds(lead)),
+                    prompt: Some(named(
+                        messages::MSG_KEYSWITCH_LEAD_PROMPT,
+                        &[
+                            (spec::LOWEST, MIN_KEYSWITCH_LEAD.into()),
+                            (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
+                        ],
+                    )),
                     ..NumberField::default()
-                })
-                .titled(&named(
-                    messages::MSG_KEYSWITCH_LEAD_PROMPT,
-                    &[
-                        (spec::LOWEST, MIN_KEYSWITCH_LEAD.into()),
-                        (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
-                    ],
-                )),
+                }),
             ),
             wiring.wired(
                 Write::Setting(InstrumentSetting::LATENCY),
@@ -193,15 +193,15 @@ impl InstrumentEditor {
                     lowest: Some(MIN_INSTRUMENT_LATENCY),
                     highest: Some(MAX_INSTRUMENT_LATENCY),
                     shown: Some(milliseconds(latency)),
+                    prompt: Some(named(
+                        messages::MSG_LATENCY_PROMPT,
+                        &[
+                            (spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()),
+                            (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into()),
+                        ],
+                    )),
                     ..NumberField::default()
-                })
-                .titled(&named(
-                    messages::MSG_LATENCY_PROMPT,
-                    &[
-                        (spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()),
-                        (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into()),
-                    ],
-                )),
+                }),
             ),
         ];
         // Only FluidSynth is sent the pan, since a device's own pan is its player's to set.

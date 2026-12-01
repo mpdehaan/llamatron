@@ -20,10 +20,9 @@ use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
 use crate::fields::controls::name::NameControl;
-use crate::fields::controls::number::{Number, Strides, STEPS_OF_ONE};
+use crate::fields::controls::number::{Number, Strides, TypedWith, STEPS_OF_ONE};
 use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
-use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
 use crate::fields::controls::Control;
@@ -70,7 +69,8 @@ impl Explained {
 }
 
 /// What a number field is made of, each value named where the field is made: its label, the number it holds,
-/// its ends, the number it starts from where it holds none, and its text where that is not the number.
+/// its ends, the number it starts from where it holds none, its text where that is not the number, what the prompt
+/// for a number typed into it asks where that is more than its label, and whether Space types into it as ENTER does.
 #[derive(Clone, Debug, Default)]
 pub struct NumberField<'a> {
     pub label: &'a str,
@@ -79,6 +79,8 @@ pub struct NumberField<'a> {
     pub highest: Option<i64>,
     pub start: i64,
     pub shown: Option<String>,
+    pub prompt: Option<String>,
+    pub typed_with: TypedWith,
 }
 
 /// What a choice field is made of, each value named where the field is made: its label, its choices, the one
@@ -106,12 +108,6 @@ pub struct Field {
     pub cells: Vec<Field>,
     /// The setting the field writes, where its page stores it by name, as a drift's cells do.
     pub writes: Option<String>,
-    /// What the prompt for a number typed into the field asks, where that is more than its label.
-    pub title: Option<String>,
-    /// What a row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
-    pub remark: Option<String>,
-    /// Whether Space types into it as ENTER does, Space having nothing else to do there.
-    pub types_with_space: bool,
     /// What the control does on each of its events.
     pub(crate) handlers: Handlers,
 }
@@ -198,9 +194,6 @@ impl Field {
             clear_what: legends::What::CLEAR.to_string(),
             cells: Vec::new(),
             writes: None,
-            title: None,
-            remark: None,
-            types_with_space: false,
             handlers: Handlers::default(),
         }
     }
@@ -294,6 +287,8 @@ impl Field {
             highest,
             start,
             shown,
+            prompt,
+            typed_with,
         } = made;
         let held = Number {
             number,
@@ -301,6 +296,8 @@ impl Field {
             highest,
             start,
             strides: STEPS_OF_ONE,
+            prompt,
+            typed_with,
         };
         let value = shown.unwrap_or_else(|| held.shown());
         let mut field = Field::plain(label, &value, Box::new(held));
@@ -416,22 +413,15 @@ impl Field {
         self
     }
 
-    /// A row of a table of settings, each cell as wide as its column, and the table's first row with its caption above.
-    pub fn table_row(mut self, widths: Vec<usize>, caption: Option<Caption>) -> Field {
-        self.control = Box::new(TableRowControl { widths, caption });
-        self
-    }
-
     /// The field with a control of its page's own, as the Draws page's strip of slots is.
     pub(crate) fn drawn_as(mut self, control: impl Control + 'static) -> Field {
         self.control = Box::new(control);
         self
     }
 
-    /// The row with what it says it does, shown under its table while the cursor is on it.
-    pub fn with_remark(mut self, remark: &str) -> Field {
-        self.remark = Some(remark.to_string());
-        self
+    /// What the row says it does, shown under its table while the cursor is on it, where it says anything.
+    pub(crate) fn remark(&self) -> Option<&str> {
+        self.control.remark()
     }
 
     /// The button the field is, where it is one.
@@ -475,12 +465,6 @@ impl Field {
 
     pub fn with_adjust(mut self) -> Field {
         self.adjusts = true;
-        self
-    }
-
-    /// The field with a prompt's title of its own.
-    pub fn titled(mut self, title: &str) -> Field {
-        self.title = Some(title.to_string());
         self
     }
 
