@@ -442,4 +442,17 @@ mod tests {
             assert!(check_step(row, value, *drum).is_err(), "{row} {value:?}");
         }
     }
+
+    /// A step's Chord Scale takes every name a file may write a scale type as, a scale's other names among them, and
+    /// refuses a name that is no scale type's.
+    #[test]
+    fn a_chord_scale_takes_every_name_of_every_scale_type() {
+        let on_drums = false;
+        for name in ScaleType::file_names() {
+            let taken = check_step(Row::CHORD_SCALE, &Data::text(&name), on_drums);
+            assert!(taken.is_ok(), "{name}: {taken:?}");
+        }
+        let unknown = Data::text(test_names::BANANA);
+        assert!(check_step(Row::CHORD_SCALE, &unknown, on_drums).is_err());
+    }
 }
