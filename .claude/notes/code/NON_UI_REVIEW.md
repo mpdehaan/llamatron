@@ -62,7 +62,7 @@ a typed value once, where the file is read.
   rest away.
 - A pattern's row is found by searching the list of row names (`src/model/src/objects/pattern.rs:259`), and the kind
   of a row and its blank value by two more searches of two tables keyed by the same names (lines 37 and 91).
-- A generator's kind is text. `src/engine/src/realizer.rs` asks `step.kind == ...` at lines 471, 502, 601 and 675;
+- A generator's kind is text. `src/engine/src/realizer/` asks `step.kind == ...` at lines 471, 502, 601 and 675;
   `src/engine/src/clip_player.rs` matches the same text twice (lines 205 to 236 and 240 to 320). A generator's
   remembered state is keyed by a tuple of two texts and a number (`realizer.rs:276`), and a generator's Restart
   setting is compared as text (`realizer.rs:1365` to 1378).
@@ -254,7 +254,7 @@ when playing stops, not while it plays.
 
 ### How the largest would be split
 
-- `src/engine/src/realizer.rs` holds six subjects. As a folder named for the Realizer: the Realizer itself and
+- `src/engine/src/realizer/` holds six subjects. As a folder named for the Realizer: the Realizer itself and
   `realize`; the tempo ramps (lines 100 to 219); the grid's types (221 to 247); the chains and the generators'
   state (1212 to 1440); the deciding of Draws (789 to 1065); the runs and their offsets; and the estimates (1470 to
   1583 and 1801 to 1829).

@@ -4,7 +4,8 @@
 //! How long the current song's scenes and clips last in seconds, from the
 //! realizer's estimate of each written-out scene: a scene plays once a repeat, its plays one after another.
 
-use llamatron_engine::realizer::{SceneEstimate, SongRealizer};
+use llamatron_engine::realizer::estimates::SceneEstimate;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::fill;

@@ -170,7 +170,7 @@ to the current layout through the migrations
 ### The Engine
 
 The engine crate makes a song into music. The Realizer
-(`src/engine/src/realizer.rs`) walks each scene and plays each clip's pattern
+(`src/engine/src/realizer/`) walks each scene and plays each clip's pattern
 as many times as it repeats, applying the scale, the track's transpose,
 probability, ratchets, ties, glide, play directions, grabs from other tracks,
 draws and morphs. One clip is played by `src/engine/src/clip_player.rs` and
