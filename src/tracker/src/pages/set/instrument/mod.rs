@@ -14,6 +14,7 @@ mod filter;
 mod lfos;
 mod matrix;
 mod oscillators;
+mod pickers;
 mod slots;
 #[cfg(test)]
 mod tests;
@@ -60,7 +61,6 @@ use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::chosen_name;
-use crate::pages::arrange::arrange_tabs::name_or_above_asked;
 use crate::pages::field_page::{map_fields, on_any_row, Form, Node, OwnOffer};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
@@ -295,10 +295,15 @@ impl InstrumentEditor {
             return field;
         };
         let editor = self.clone();
-        with_edit_handlers(
+        let handled = with_edit_handlers(
             field,
             Rc::new(move |app: &mut App, edit: &Edit| editor.edit_write(app, write, edit)),
-        )
+        );
+        if !pickers::asks_for(write) {
+            return handled;
+        }
+        let asker = self.clone();
+        handled.asks(move |app| pickers::asked(asker.instrument(app), write))
     }
 
     /// One of the editor's methods as a handler of an event that gives no value, holding the editor.
@@ -314,8 +319,12 @@ impl InstrumentEditor {
             return;
         };
         let sound = Sound::of(instrument);
-        if write == Write::GmSound && matches!(edit, Edit::Enter | Edit::Choice(_)) {
-            self.choose_gm_sound(app, edit.clone());
+        let gm_sound_chosen = match edit {
+            Edit::Choice(chosen) if write == Write::GmSound => Some(chosen),
+            _ => None,
+        };
+        if let Some(chosen) = gm_sound_chosen {
+            self.choose_gm_sound(app, chosen);
             return;
         }
         if write == Write::Setting(InstrumentSetting::DEVICE) {
@@ -390,64 +399,21 @@ impl InstrumentEditor {
         }
     }
 
-    /// The GM sound field's ENTER, which picks a sound from General MIDI's families, or none, and its answer.
-    fn choose_gm_sound(&self, app: &mut App, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else {
-            return;
-        };
-        let current = instrument
-            .get_written(InstrumentSetting::GM_SOUND)
-            .and_then(Data::as_whole)
-            .map_or(0, |whole| whole as usize);
-        let sound = match edit {
-            Edit::Enter => {
-                let top = vec![(marks::MSG_NONE_SHOWN.to_string(), 0)];
-                app.asking = Some(Edit::AskSound {
-                    title: messages::MSG_GM_SOUND_TITLE.to_string(),
-                    top,
-                    groups: sound_families(),
-                    current,
-                });
-                return;
-            }
-            Edit::Choice(chosen) => chosen
-                .parse::<i128>()
-                .ok()
-                .filter(|sound| *sound > 0)
-                .map(Data::Whole),
-            _ => return,
-        };
+    /// The GM sound picked, by its number, none taking it out.
+    fn choose_gm_sound(&self, app: &mut App, chosen: &str) {
+        let number = chosen.parse::<i128>().ok();
+        let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
         change_instrument(app, &self.name, |instrument| {
             instrument.set_written(InstrumentSetting::GM_SOUND, sound);
         });
     }
 
-    /// The SID's Arpeggio: ENTER types its semitones apart by spaces, refused on the status line unless whole numbers in
-    /// range and few enough, and Bksp clears it back to none.
+    /// The SID's Arpeggio typed, its semitones apart by spaces, refused on the status line unless whole numbers in range
+    /// and few enough, and Bksp clears it back to none.
     fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part_edit: PartEdit) {
         use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
         let PartEdit { part, edit } = part_edit;
         let steps: Vec<i64> = match edit {
-            Edit::Enter => {
-                let typed: Vec<String> =
-                    sound
-                        .part_value(part, spec::ARPEGGIO)
-                        .as_list()
-                        .map_or(Vec::new(), |steps| {
-                            steps
-                                .iter()
-                                .map(|step| step.as_i64().unwrap_or(0).to_string())
-                                .collect()
-                        });
-                app.asking = Some(Edit::AskText {
-                    title: named(
-                        messages::MSG_ARPEGGIO_PROMPT,
-                        &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())],
-                    ),
-                    value: typed.join(synths::MSG_ARPEGGIO_SEPARATOR),
-                });
-                return;
-            }
             Edit::Clear => Vec::new(),
             Edit::Text(text) => {
                 let parsed: Option<Vec<i64>> = text
@@ -547,37 +513,9 @@ impl InstrumentEditor {
         app.show_dialog(Box::new(dialog));
     }
 
-    /// The Device field's ENTER, which picks a port of this computer, or no device, and its answer.
+    /// The Device picked, a port of this computer, or no device, or taken out with Bksp.
     fn choose_device(&self, app: &mut App, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else {
-            return;
-        };
-        let device = instrument
-            .get_written(InstrumentSetting::DEVICE)
-            .and_then(Data::as_str)
-            .map(str::to_string);
         let value = match edit {
-            Edit::Enter => {
-                // The ports this computer has now, and the instrument's own device among them even when it has gone, so
-                // that it can be seen and kept.
-                let mut ports = crate::playback::realtime::backend::device_port_names();
-                if let Some(device) = device
-                    .as_ref()
-                    .filter(|device| *device != FLUIDSYNTH_DEVICE && !ports.contains(device))
-                {
-                    ports.push(device.clone());
-                }
-                // FluidSynth is an engine of its own on the Engine tab, so it is no device to choose here.
-                ports.retain(|port| port != FLUIDSYNTH_DEVICE);
-                let devices = crate::settings::sorted_names(&ports);
-                app.asking = Some(name_or_above_asked(
-                    messages::MSG_DEVICE_TITLE,
-                    marks::MSG_NONE_SHOWN,
-                    devices,
-                    device.as_deref(),
-                ));
-                return;
-            }
             Edit::Choice(chosen) => chosen_name(&chosen),
             Edit::Clear => None,
             _ => return,

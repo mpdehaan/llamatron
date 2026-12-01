@@ -11,6 +11,7 @@ use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
+use crate::dialogs::MessageDialog;
 use crate::forms::handlers::{Change, Handlers};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
@@ -129,6 +130,20 @@ pub enum Edit {
         choices: Vec<String>,
         headings: Vec<usize>,
     },
+}
+
+/// Why ENTER on a control asks nothing, told in a dialog: its title, and the line under it saying what to do.
+pub(crate) struct Explained {
+    pub(crate) title: &'static str,
+    pub(crate) line: &'static str,
+}
+
+impl Explained {
+    /// Show the dialog explaining it.
+    fn show(&self, app: &mut App) {
+        let lines = vec![self.line.to_string()];
+        app.show_dialog(Box::new(MessageDialog::new(self.title, lines)));
+    }
 }
 
 impl Edit {
@@ -289,6 +304,18 @@ impl Field {
         self.on_open(move |app| match asked(app) {
             Ok(edit) => app.asking = Some(edit),
             Err(refusal) => app.refuse(refusal),
+        })
+    }
+
+    /// The control with what ENTER asks for, or the dialog explaining why nothing can be asked where that must not be
+    /// missed, such as a picker of the song's other tracks in a song of one track.
+    pub(crate) fn asks_or_explains(
+        self,
+        asked: impl Fn(&App) -> Result<Edit, Explained> + 'static,
+    ) -> Field {
+        self.on_open(move |app| match asked(app) {
+            Ok(edit) => app.asking = Some(edit),
+            Err(explained) => explained.show(app),
         })
     }
 

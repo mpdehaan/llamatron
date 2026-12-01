@@ -26,7 +26,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::dialogs::{Answer, ChoiceDialog, MessageDialog, PromptDialog};
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::forms::nodes::{ChoiceField, Edit, Explained, Field, NumberField};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -253,7 +253,7 @@ impl ClipPage {
             .with_adjust()
             .with_enter(legends::What::CHOOSE)
             .with_clear(legends::MSG_FROM_PATTERN_WHAT)
-            .on_open(at.event(Clip::ask_clip_direction))
+            .asks(at.asked(Clip::direction_asked))
             .on_change(at.change(Clip::change_direction))
             .on_clear(at.event(Clip::clear_direction)),
             Field::number(NumberField {
@@ -295,13 +295,13 @@ impl ClipPage {
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SCENE_WHAT)
-                .on_open(at.event(Clip::ask_clip_scale))
+                .asks(at.asked(Clip::scale_asked))
                 .on_change(at.change(Clip::change_scale))
                 .on_clear(at.event(Clip::clear_scale)),
             Field::custom(GRAB_TRACK, labels::MSG_GRAB_TRACK_LABEL, grab)
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(marks::MSG_NONE_SHOWN)
-                .on_open(at.event(Clip::ask_clip_grab))
+                .asks_or_explains(at.explained(Clip::grab_asked))
                 .on_change(at.change(Clip::change_grab))
                 .on_clear(at.event(Clip::clear_grab)),
         ];
@@ -665,7 +665,7 @@ fn morph_fields(clip: &ClipSlot, at: &Clip) -> Vec<Field> {
         )
         .with_enter(legends::What::CHOOSE)
         .with_clear(marks::MSG_NONE_SHOWN)
-        .on_open(at.event(Clip::ask_clip_morph))
+        .asks_or_explains(at.explained(Clip::morph_asked))
         .on_change(at.change(Clip::change_morph))
         .on_clear(at.event(Clip::clear_morph)),
     );
@@ -752,8 +752,8 @@ fn stepped_direction(current: Option<&str>, offset: i64) -> Option<String> {
     options[(place + offset).rem_euclid(options.len() as i64) as usize].clone()
 }
 
-/// Ask which way the clip plays its pattern, or the pattern's own way.
-fn ask_direction(app: &mut App, current: &str) {
+/// The picker of the way the clip plays its pattern, or the pattern's own way, opening on the current one.
+fn play_direction_asked(current: &str) -> Edit {
     use llamatron_model::schema::tables::file_format::DIRECTIONS;
     let mut rows = vec![(
         labels::MSG_PATTERN_DIRECTION_OPTION.to_string(),
@@ -767,12 +767,12 @@ fn ask_direction(app: &mut App, current: &str) {
     }));
     let mut choices = vec![arrange_tabs::FROM_ABOVE.to_string()];
     choices.extend(DIRECTIONS.iter().map(|direction| direction.to_string()));
-    app.asking = Some(Edit::choice_on(
+    Edit::choice_on(
         messages::MSG_PLAY_DIRECTION_TITLE,
         lined_up(&rows),
         choices,
         current,
-    ));
+    )
 }
 
 /// Whether a pattern has a step whose Grab row is on.
@@ -908,9 +908,10 @@ impl Clip {
         }
     }
 
-    /// Ask which track the clip grabs from, among the song's other tracks; with no other track there is nothing to grab
-    /// from, which a dialog says rather than an empty picker.
-    fn ask_grab_track(&self, app: &mut App, current: Option<&str>) {
+    /// The picker of the track the clip grabs from, among the song's other tracks; with no other track there is nothing
+    /// to grab from, which a dialog says rather than an empty picker.
+    fn grab_asked(&self, app: &App) -> Result<Edit, Explained> {
+        let current = self.written_name(app, ClipSlotSetting::GRAB_TRACK);
         let names: Vec<String> = app
             .document
             .song()
@@ -921,24 +922,23 @@ impl Clip {
             .collect();
         let tracks = crate::settings::sorted_names(&names);
         if tracks.is_empty() {
-            let lines = vec![errors::ERR_ADD_ANOTHER_TRACK.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_NO_OTHER_TRACKS_TITLE,
-                lines,
-            )));
-            return;
+            return Err(Explained {
+                title: errors::ERR_NO_OTHER_TRACKS_TITLE,
+                line: errors::ERR_ADD_ANOTHER_TRACK,
+            });
         }
-        app.asking = Some(arrange_tabs::name_or_above_asked(
+        Ok(arrange_tabs::name_or_above_asked(
             labels::MSG_GRAB_TRACK_LABEL,
             marks::MSG_NONE_SHOWN,
             tracks,
-            current,
-        ));
+            current.as_deref(),
+        ))
     }
 
-    /// Ask which pattern the clip morphs to, among the set's patterns of its kind outside its own list, or none; with no
-    /// such pattern there is nothing to morph to, which a dialog says rather than an empty picker.
-    fn ask_morph_to(&self, app: &mut App, current: Option<&str>) {
+    /// The picker of the pattern the clip morphs to, among the set's patterns of its kind outside its own list, or none;
+    /// with no such pattern there is nothing to morph to, which a dialog says rather than an empty picker.
+    fn morph_asked(&self, app: &App) -> Result<Edit, Explained> {
+        let current = self.written_name(app, ClipSlotSetting::MORPH_TO);
         let own = self.pattern_names(app);
         let others: Vec<String> = self
             .same_kind_patterns(app)
@@ -947,19 +947,25 @@ impl Clip {
             .collect();
         let patterns = crate::settings::sorted_names(&others);
         if patterns.is_empty() {
-            let lines = vec![errors::ERR_ADD_ANOTHER_PATTERN.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_NO_OTHER_PATTERNS_TITLE,
-                lines,
-            )));
-            return;
+            return Err(Explained {
+                title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
+                line: errors::ERR_ADD_ANOTHER_PATTERN,
+            });
         }
-        app.asking = Some(arrange_tabs::name_or_above_asked(
+        Ok(arrange_tabs::name_or_above_asked(
             labels::MSG_MORPH_TO_LABEL,
             marks::MSG_NONE_SHOWN,
             patterns,
-            current,
-        ));
+            current.as_deref(),
+        ))
+    }
+
+    /// A name the clip has written for a setting, such as the track it grabs from.
+    fn written_name(&self, app: &App, setting: &str) -> Option<String> {
+        let clip = self.clip_slot(app)?;
+        clip.get_written(setting)
+            .and_then(Data::as_str)
+            .map(str::to_string)
     }
 
     /// Store the track chosen to grab from, or none; a grab that would go round in a circle is refused, in a dialog
@@ -1100,12 +1106,12 @@ impl Clip {
     }
 
     /// ENTER on Direction: a picker of the directions, the pattern's first.
-    fn ask_clip_direction(&self, app: &mut App) {
+    fn direction_asked(&self, app: &App) -> Edit {
         let current = self
             .clip_slot(app)
             .and_then(ClipSlot::get_direction)
             .unwrap_or_default();
-        ask_direction(app, &current);
+        play_direction_asked(&current)
     }
 
     /// Direction stepped round its short cycle from the pattern's, or chosen.
@@ -1132,16 +1138,6 @@ impl Clip {
     fn switch_loop(&self, app: &mut App, looping: bool) {
         let value = (!looping).then_some(Data::Bool(true));
         self.write(app, ClipSlotSetting::LOOP, value);
-    }
-
-    /// ENTER on Morph to: a picker of the set's patterns of the clip's kind outside its list.
-    fn ask_clip_morph(&self, app: &mut App) {
-        let current = self
-            .clip_slot(app)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::MORPH_TO))
-            .and_then(Data::as_str)
-            .map(str::to_string);
-        self.ask_morph_to(app, current.as_deref());
     }
 
     /// Morph to chosen; none chosen takes the morph away with its direction.
@@ -1179,19 +1175,15 @@ impl Clip {
     }
 
     /// ENTER on Scale: a picker of the set's scales, the scene's first.
-    fn ask_clip_scale(&self, app: &mut App) {
+    fn scale_asked(&self, app: &App) -> Edit {
         let scales = arrange_tabs::scale_names(app);
-        let current = self
-            .clip_slot(app)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::SCALE))
-            .and_then(Data::as_str)
-            .map(str::to_string);
-        app.asking = Some(arrange_tabs::name_or_above_asked(
+        let current = self.written_name(app, ClipSlotSetting::SCALE);
+        arrange_tabs::name_or_above_asked(
             messages::MSG_CLIP_SCALE_TITLE,
             labels::MSG_SCENE_OPTION,
             scales,
             current.as_deref(),
-        ));
+        )
     }
 
     /// Scale chosen, the scene's taking it out.
@@ -1203,16 +1195,6 @@ impl Clip {
                 arrange_tabs::chosen_name(chosen),
             );
         }
-    }
-
-    /// ENTER on Grab Track: a picker of the song's other tracks.
-    fn ask_clip_grab(&self, app: &mut App) {
-        let current = self
-            .clip_slot(app)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
-            .and_then(Data::as_str)
-            .map(str::to_string);
-        self.ask_grab_track(app, current.as_deref());
     }
 
     /// Grab Track chosen.
@@ -1235,6 +1217,21 @@ impl Clip {
     fn event(&self, act: fn(&Clip, &mut App)) -> impl Fn(&mut App) + 'static {
         let clip = self.clone();
         move |app| act(&clip, app)
+    }
+
+    /// One of the clip's pickers as what a field's ENTER asks for, holding the clip.
+    fn asked(&self, picker: fn(&Clip, &App) -> Edit) -> impl Fn(&App) -> Edit + 'static {
+        let clip = self.clone();
+        move |app| picker(&clip, app)
+    }
+
+    /// One of the clip's pickers that may have nothing to offer, as what a field's ENTER asks for, holding the clip.
+    fn explained(
+        &self,
+        picker: fn(&Clip, &App) -> Result<Edit, Explained>,
+    ) -> impl Fn(&App) -> Result<Edit, Explained> + 'static {
+        let clip = self.clone();
+        move |app| picker(&clip, app)
     }
 
     /// Bksp on the Name: the clip's own name taken out, its pattern's shown again.
@@ -1279,7 +1276,9 @@ mod tests {
     use super::*;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::pages::field_page::FieldPage;
-    use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
+    use crate::testing::screen_reader::{
+        move_cursor_to, move_down_to, move_right_to, press_until_tab, Screen,
+    };
     use crate::ui::app::Tracker;
     use crate::ui::keys::first_key;
 
@@ -1499,8 +1498,12 @@ mod tests {
     fn grab_track_with_no_other_track_says_to_add_one() {
         let mut tracker = clip_of_two_patterns();
         let page = ClipPage::new(0, words::LEAD.to_string());
-        page.clip.ask_clip_grab(&mut tracker.app);
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
         tracker.settle();
+        // Grab track stands in the column beside Direction's.
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
+        assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
+        tracker.press(first_key(&FieldKeys::ENTER));
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
     }
