@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.7 to .10, .13, .20, .25, .36.
+- Faster, the same output: OTH-105.8 to .10, .13, .20, .7, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -33,11 +33,11 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 ## Engine
 
-- OTH-105.7 **Remembered clips shared, not copied.** The memory hands back a shared clip, and is keyed by the scene and the
-  track's place in place of a new text. `total_length` adds lengths up without copying the sounds. Files:
-  `memory.rs`, `src/engine/src/clip.rs`, `realizer.rs`. Output: cannot change. Speed: faster, in the engine and in
-  both exporters. Risk: low to medium, since a caller that changed its copy must now copy on purpose; the compiler
-  finds each. Size: medium.
+- OTH-105.7 **The memory found by a track's place.** What the render's memory keeps for a scene and a track is found
+  by the scene and the track's place among the song's tracks, in place of a new text made for each look. It follows
+  OTH-105.20, since a track's place is found today through a copied list of the tracks' names. Files:
+  `src/engine/src/memory.rs`, `src/engine/src/realizer/`. Output: cannot change. Speed: faster, measured by the
+  render's time. Risk: low. Size: small.
 
 - OTH-105.8 **Scene starts as running totals.** `scene_start` and `run_offset` read totals kept once. Files: `realizer.rs`.
   Output: exact fractions added in the same order give the same sums. Speed: faster for long songs. Risk: low.

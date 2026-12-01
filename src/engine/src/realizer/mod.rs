@@ -555,9 +555,11 @@ impl<'a> SongRealizer<'a> {
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
     /// track plays nothing there.
     fn finished_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
-        let Some(mut clip) = self.realized_clip(scene, track)? else {
+        let Some(realized) = self.realized_clip(scene, track)? else {
             return Ok(None);
         };
+        // The finished clip is its own copy, so that what other clips read of the realized one stays as it was.
+        let mut clip = Clip::clone(&realized);
         // The groove goes on last, so that generators, grabs and lengths never see it.
         clip.groove = self.groove_at(scene, track)?;
         clip.strum = self.strum_plan(scene, track)?;
@@ -571,7 +573,12 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(clip))
     }
 
-    pub fn realized_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
+    /// A track's clip in a scene after its chains, played once a render and shared by every clip that reads it.
+    pub fn realized_clip(
+        &self,
+        scene: &WrittenScene<'a>,
+        track: &str,
+    ) -> Rendered<Option<Rc<Clip>>> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(None);
         };
@@ -582,8 +589,8 @@ impl<'a> SongRealizer<'a> {
             place: self.track_place(track),
             timeline: self.draw_timeline(scene)?,
         };
-        let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
-        self.kept.keep_clip(scene.number, track, clip.clone());
+        let clip = Rc::new(ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?);
+        self.kept.keep_clip(scene.number, track, Rc::clone(&clip));
         Ok(Some(clip))
     }
 
@@ -646,7 +653,7 @@ impl<'a> SongRealizer<'a> {
         scene: &WrittenScene<'a>,
         track: &str,
         source: Option<&str>,
-    ) -> Rendered<Option<Clip>> {
+    ) -> Rendered<Option<Rc<Clip>>> {
         let Some(source) = source.filter(|source| {
             *source != track
                 && self.song.get_track(source).is_some()

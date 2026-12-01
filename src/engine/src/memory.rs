@@ -174,7 +174,7 @@ impl DrawMemory {
 /// out, how many chords each finished clip holds, and how long each scene lasts; nothing at first.
 #[derive(Default)]
 pub(crate) struct ClipMemory {
-    clips: RefCell<HashMap<Place, Clip>>,
+    clips: RefCell<HashMap<Place, Rc<Clip>>>,
     end_states: RefCell<HashMap<(i64, String, GeneratorKey), EndState>>,
     dealt: RefCell<HashMap<Place, Dealt>>,
     chord_counts: RefCell<HashMap<Place, i64>>,
@@ -184,14 +184,14 @@ pub(crate) struct ClipMemory {
 
 impl ClipMemory {
     /// A track's finished clip in a scene, where played.
-    pub(crate) fn clip(&self, scene: i64, track: &str) -> Option<Clip> {
+    pub(crate) fn clip(&self, scene: i64, track: &str) -> Option<Rc<Clip>> {
         self.clips
             .borrow()
             .get(&(scene, track.to_string()))
             .cloned()
     }
 
-    pub(crate) fn keep_clip(&self, scene: i64, track: &str, clip: Clip) {
+    pub(crate) fn keep_clip(&self, scene: i64, track: &str, clip: Rc<Clip>) {
         self.clips
             .borrow_mut()
             .insert((scene, track.to_string()), clip);

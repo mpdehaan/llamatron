@@ -167,10 +167,49 @@ impl Clip {
             return Ok(length);
         }
         let mut total = Rational::ZERO;
-        for sound in self.resolved_sounds()? {
-            total = total + sound.place();
+        for sound in &self.sounds {
+            total = total + self.filled_place(sound)?;
         }
         Ok(total)
+    }
+
+    /// How long a sound lasts once its missing lengths are filled in, refused where filling it would be, worked out
+    /// without making the filled sound.
+    fn filled_place(&self, sound: &Sound) -> Rendered<Rational> {
+        match sound {
+            Sound::Phrase { length, parts } => {
+                for part in parts {
+                    self.filled_place(part)?;
+                }
+                Ok(*length)
+            }
+            Sound::Held { length, sound } => {
+                self.filled_place(sound)?;
+                Ok(*length)
+            }
+            Sound::Chord {
+                length: None,
+                notes,
+            } => self.longest_filled(notes),
+            other => match other.length() {
+                Some(length) => Ok(length),
+                None => self.missing_length(),
+            },
+        }
+    }
+
+    /// How long a chord lasts once each note with no length takes the clip's note length: as long as its longest
+    /// note, and no time at all with no note.
+    fn longest_filled(&self, notes: &[NoteSound]) -> Rendered<Rational> {
+        let mut longest = Rational::ZERO;
+        for note in notes {
+            let own = match note.length {
+                Some(length) => length,
+                None => self.missing_length()?,
+            };
+            longest = longest.max(own);
+        }
+        Ok(longest)
     }
 
     /// The part of the clip from start to end: a note crossing either edge is cut, and anything past the clip's end is
