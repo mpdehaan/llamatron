@@ -29,15 +29,42 @@ Built: llamatron's own screen baseline, the key tour from its own bindings, and 
 
 ## OTH-29 The declarative widget set
 
-Held to the standard of a widget library such as a desktop toolkit's: a page is a tree of widgets, each control
-declared once with what happens on each of its events. Built in this order.
+Held to the standard of a widget library such as a desktop toolkit's, for the entire UI: every existing page, dialog,
+widget and framework, not only new work. A page says what it shows and names only its exceptions; the library does
+the rest. Every export, screen and key stays the same throughout.
 
-- OTH-29.4 A widget owns its model, its movement and its drawing together, the tab box first: it answers its own
-  arrows, PgUp and PgDn, taking the settings page's moves inside the box and the list page's row of tabs; one table
-  column type, one spot type.
-- OTH-29.6 The widget that draws the cursor marks the kind of place it is on in the map with the cursor's area, in
-  place of the page marking it after drawing: the list's rows, the settings page's fields and buttons, and Arrange's
-  grid.
+- OTH-29.11 One page-facing design, made once: the field, the picker, the refusal and the keys. It is written first as
+  the clip page and the Instrument page in the new design, shown to the user, and built only after the user's yes.
+- OTH-29.12 A field is a setting of an owner (the set, a song, a scene, a track, a clip, an instrument, a generator).
+  The schema gives the field its kind of control, its range, its choices and its default; the field works out what it
+  shows, a value from above included, what every key does there, its legend, and how it is stored, by one function for
+  the whole program. A page writes more only where a field does something other than store its setting, and then as a
+  plain function that captures nothing.
+- OTH-29.13 A field is named by its setting; no page numbers its fields.
+- OTH-29.14 A key produces exactly one of a value, a question or a refusal. A picker is a question with known answers,
+  each a value and its shown name; it answers with one of its values, never a position, and ENTER and `[` and `]` are
+  two uses of the one picker. A prompt is answered by typing. A refusal says why nothing can be done, in a dialog or
+  on the status line. A value changes type at most once between the key and the set.
+- OTH-29.15 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
+  the file and its shown name; a setting is a typed key, not text.
+- OTH-29.16 One key table: a key action is a binding, whether it is offered where the cursor is, and what it does; a
+  page's key actions in legend order give both its legend and its actions, the settings and list frameworks' own keys
+  among them.
+- OTH-29.17 A key class is one ordered list that includes other classes, with a mark on an entry F1 lists and the
+  legend does not; no class repeats the everywhere keys or lists its keys twice.
+- OTH-29.18 Layers run one way: text, style and geometry; the widgets, the settings page's controls among them, under
+  the one widget trait; the pickers; the app, the page stack and the dialog frame; the settings, list and one-row
+  frameworks; the pages, none using a sibling page. One entry point gives a page the library's names. Only the moves
+  that break a cycle come before the pilot; the rest follow the conversion.
+- OTH-29.19 Each page is converted once, to its final text, after the pilot. The library's insides then change under
+  the pages: the field becomes widgets, a widget owns its movement and drawing (the tab box answering its own arrows,
+  PgUp and PgDn), the widget that draws the cursor marks its kind of place in the map, and drawing keeps nothing in a
+  page that the layout step can keep.
+- OTH-29.20 Rules of the set that a page holds move into the document: a repeat of one dropping the morph, the refusal
+  of a grab into a circle, adding and removing a clip's pattern.
+- OTH-29.21 Texts filled in more than one place get a typed helper beside their template.
+- OTH-29.22 The big files split into a page's layout, its keys and its tests; the bespoke screens (Arrange's grid, the
+  pattern editor's) come last, sharing one grid cursor, rule and scroll.
 
 ## SYN-3 Presets on the Instrument page
 
