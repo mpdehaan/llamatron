@@ -17,6 +17,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Drawn, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
@@ -231,9 +232,123 @@ impl NotesPage {
         let selected = self.on_buttons.then_some(self.button);
         ButtonRow::named(labels::MSG_NOTES_BUTTONS, selected).boxed_lines()
     }
+}
 
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
+/// The keys on the buttons under the draft.
+static ON_BUTTONS: Offers<NotesPage> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |page, app, _, _| page.stop_editing(app),
+        },
+        Offer {
+            binding: &Keys::SELECT_BUTTON,
+            when: always,
+            act: |page, _, _, key| page.select_button(key),
+        },
+        Offer {
+            binding: &Keys::PRESS_BUTTON,
+            when: always,
+            act: |page, app, _, _| page.press_button(app),
+        },
+        Offer {
+            binding: &Keys::TO_TEXT,
+            when: always,
+            act: |page, _, _, _| page.on_buttons = false,
+        },
+    ],
+};
+
+/// The keys while the draft is edited.
+static EDITING: Offers<NotesPage> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |page, app, _, _| page.stop_editing(app),
+        },
+        Offer {
+            binding: &Keys::MOVE,
+            when: always,
+            act: |page, app, _, key| page.move_cursor(app, key),
+        },
+        Offer {
+            binding: &Keys::NEW_LINE,
+            when: always,
+            act: |page, app, _, _| page.new_line(app),
+        },
+        Offer {
+            binding: &Keys::ERASE,
+            when: always,
+            act: |page, app, _, _| page.erase(app),
+        },
+        Offer {
+            binding: &Keys::TO_BUTTONS,
+            when: always,
+            act: |page, _, _, _| page.on_buttons = true,
+        },
+    ],
+};
+
+/// The keys while the notes are read.
+static READING: Offers<NotesPage> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::BACK,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &Keys::SCROLL,
+            when: always,
+            act: |page, _, item, key| page.scroll(item.step_of(key)),
+        },
+        Offer {
+            binding: &Keys::EDIT,
+            when: |_, app| !is_protected(app),
+            act: |page, app, _, _| page.edit(app),
+        },
+        Offer {
+            binding: &Keys::CLEAR,
+            when: |_, app| !is_protected(app),
+            act: |_, app, _, _| clear_if_any(app),
+        },
+    ],
+};
+
+/// Ask to clear the notes, where there are any.
+fn clear_if_any(app: &mut App) {
+    if !stored_text(app).is_empty() {
+        ask_clear(app);
+    }
+}
+
+impl NotesPage {
+    /// The keys of what the page is doing: the draft's buttons, the draft, or the notes read.
+    fn offers(&self) -> &'static Offers<NotesPage> {
+        if self.draft.is_none() {
+            &READING
+        } else if self.on_buttons {
+            &ON_BUTTONS
+        } else {
+            &EDITING
+        }
+    }
+
+    /// The next or the previous button under the draft.
+    fn select_button(&mut self, key: &str) {
+        let buttons = labels::MSG_NOTES_BUTTONS.len();
+        self.button = stepped_place(self.button, buttons, arrow_step(key));
+    }
+
+    /// E: the notes opened to edit.
+    fn edit(&mut self, app: &mut App) {
+        self.start_editing(app);
+        app.say(messages::MSG_EDITING);
     }
 }
 
@@ -265,58 +380,12 @@ impl Keyed for NotesPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        if self.draft.is_some() && self.on_buttons {
-            return vec![
-                Self::bind(&Keys::CANCEL),
-                Self::bind(&Keys::SELECT_BUTTON),
-                Self::bind(&Keys::PRESS_BUTTON),
-                Self::bind(&Keys::TO_TEXT),
-            ];
-        }
-        if self.draft.is_some() {
-            return vec![
-                Self::bind(&Keys::CANCEL),
-                Self::bind(&Keys::MOVE),
-                Self::bind(&Keys::NEW_LINE),
-                Self::bind(&Keys::ERASE),
-                Self::bind(&Keys::TO_BUTTONS),
-            ];
-        }
-        let mut keys = vec![Self::bind(&Keys::BACK), Self::bind(&Keys::SCROLL)];
-        if !is_protected(app) {
-            keys.push(Self::bind(&Keys::EDIT));
-            keys.push(Self::bind(&Keys::CLEAR));
-        }
-        keys
+        self.offers().keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::BACK) {
-            app.go_back();
-        } else if item.is(&Keys::CANCEL) {
-            self.stop_editing(app);
-        } else if item.is(&Keys::SELECT_BUTTON) {
-            let buttons = labels::MSG_NOTES_BUTTONS.len();
-            self.button = stepped_place(self.button, buttons, arrow_step(key));
-        } else if item.is(&Keys::PRESS_BUTTON) {
-            self.press_button(app);
-        } else if item.is(&Keys::TO_TEXT) {
-            self.on_buttons = false;
-        } else if item.is(&Keys::TO_BUTTONS) {
-            self.on_buttons = true;
-        } else if item.is(&Keys::MOVE) {
-            self.move_cursor(app, key);
-        } else if item.is(&Keys::NEW_LINE) {
-            self.new_line(app);
-        } else if item.is(&Keys::ERASE) {
-            self.erase(app);
-        } else if item.is(&Keys::SCROLL) {
-            self.scroll(item.step_of(key));
-        } else if item.is(&Keys::EDIT) {
-            self.start_editing(app);
-            app.say(messages::MSG_EDITING);
-        } else if item.is(&Keys::CLEAR) && !stored_text(app).is_empty() {
-            ask_clear(app);
+        if let Some(act) = self.offers().act_of(item) {
+            act(self, app, item, key);
         }
     }
 
