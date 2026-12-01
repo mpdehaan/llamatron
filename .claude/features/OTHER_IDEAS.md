@@ -419,4 +419,8 @@ Each agreed with the user; each proved with every export byte for byte the same 
   the plain cases in one shared arm; designed with the user first, page by page.
 - OTH-104 **Named structs for three returned values**: the functions still returning three or more unnamed values return
   a named struct as each is touched.
+- OTH-105 **The code outside the tracker, clearer and faster**: the engine, the model, the backend, the exporters, the
+  names and the checks mended as `.claude/notes/code/NON_UI_REVIEW.md` found, in the steps of
+  `.claude/notes/code/NON_UI_PLAN.md`, every export and every sound kept byte for byte but where a step says
+  otherwise, and nothing slower.
 
