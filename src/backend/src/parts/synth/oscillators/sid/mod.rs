@@ -10,68 +10,32 @@ use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::{texts, DETUNE, FINE};
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Part, Preset, Setting};
 
-pub static WAVE: Setting = Setting {
-    key: spec::WAVE,
-    label: texts::MSG_WAVE,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::TRIANGLE, spec::SAW, spec::PULSE, spec::NOISE],
-        names: &texts::MSG_SID_WAVE_NAMES,
-    },
-    default: Preset::Text(spec::PULSE),
-    read: Read::AsWritten,
-};
-pub static PULSE_WIDTH: Setting = Setting {
-    key: spec::PULSE_WIDTH,
-    label: texts::MSG_PULSE_WIDTH,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(50),
-    read: Read::Fraction,
-};
-pub static RING_ON: Setting = Setting {
-    key: spec::RING_ON,
-    label: texts::MSG_RING_ON,
-    shown: None,
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
-pub static SYNC_ON: Setting = Setting {
-    key: spec::SYNC_ON,
-    label: texts::MSG_SYNC_ON,
-    shown: None,
-    control: Control::Toggle,
-    default: Preset::Flag(false),
-    read: Read::AsWritten,
-};
-pub static INTERVAL: Setting = Setting {
-    key: spec::INTERVAL,
-    label: texts::MSG_INTERVAL,
-    shown: None,
-    control: Control::Bounded {
-        lowest: -24,
-        highest: 24,
-        unit: marks::MSG_SEMITONES_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(7),
-    read: Read::AsWritten,
-};
-pub static ARPEGGIO: Setting = Setting {
-    key: spec::ARPEGGIO,
-    label: texts::MSG_ARPEGGIO,
-    shown: None,
-    control: Control::Arpeggio,
-    default: Preset::List(&[]),
-    read: Read::AsWritten,
-};
+pub static WAVE: Setting = Setting::new(
+    spec::WAVE,
+    texts::MSG_WAVE,
+    Control::choice(
+        &[spec::TRIANGLE, spec::SAW, spec::PULSE, spec::NOISE],
+        &texts::MSG_SID_WAVE_NAMES,
+    ),
+    Preset::Text(spec::PULSE),
+);
+pub static PULSE_WIDTH: Setting = Setting::percent(spec::PULSE_WIDTH, texts::MSG_PULSE_WIDTH, 50);
+pub static RING_ON: Setting = Setting::off(spec::RING_ON, texts::MSG_RING_ON);
+pub static SYNC_ON: Setting = Setting::off(spec::SYNC_ON, texts::MSG_SYNC_ON);
+pub static INTERVAL: Setting = Setting::new(
+    spec::INTERVAL,
+    texts::MSG_INTERVAL,
+    Control::bounded(-24, 24, marks::MSG_SEMITONES_SHOWN),
+    Preset::Whole(7),
+);
+pub static ARPEGGIO: Setting = Setting::new(
+    spec::ARPEGGIO,
+    texts::MSG_ARPEGGIO,
+    Control::Arpeggio,
+    Preset::List(&[]),
+);
 
 pub static SID: Part = Part {
     name: spec::SID,

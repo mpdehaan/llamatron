@@ -10,54 +10,41 @@ use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 
-pub static ATTACK: Setting = Setting {
-    key: spec::ATTACK,
-    label: texts::MSG_ATTACK,
-    shown: None,
-    control: Control::SidTime {
+pub static ATTACK: Setting = Setting::new(
+    spec::ATTACK,
+    texts::MSG_ATTACK,
+    Control::SidTime {
         highest: 15,
         times: 1,
     },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
-pub static DECAY: Setting = Setting {
-    key: spec::DECAY,
-    label: texts::MSG_DECAY,
-    shown: None,
-    control: Control::SidTime {
+    Preset::Whole(0),
+);
+pub static DECAY: Setting = Setting::new(
+    spec::DECAY,
+    texts::MSG_DECAY,
+    Control::SidTime {
         highest: 15,
         times: 3,
     },
-    default: Preset::Whole(9),
-    read: Read::AsWritten,
-};
-pub static SUSTAIN: Setting = Setting {
-    key: spec::SUSTAIN,
-    label: texts::MSG_SUSTAIN,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 15,
-        unit: marks::MSG_LEVEL_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(10),
-    read: Read::AsWritten,
-};
-pub static RELEASE: Setting = Setting {
-    key: spec::RELEASE,
-    label: texts::MSG_RELEASE,
-    shown: None,
-    control: Control::SidTime {
+    Preset::Whole(9),
+);
+pub static SUSTAIN: Setting = Setting::new(
+    spec::SUSTAIN,
+    texts::MSG_SUSTAIN,
+    Control::bounded(0, 15, marks::MSG_LEVEL_SHOWN),
+    Preset::Whole(10),
+);
+pub static RELEASE: Setting = Setting::new(
+    spec::RELEASE,
+    texts::MSG_RELEASE,
+    Control::SidTime {
         highest: 15,
         times: 3,
     },
-    default: Preset::Whole(9),
-    read: Read::AsWritten,
-};
+    Preset::Whole(9),
+);
 
 pub static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,

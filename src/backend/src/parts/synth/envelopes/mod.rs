@@ -31,7 +31,7 @@ use rmpv::Value;
 
 use crate::dsp::MAX_VELOCITY;
 use crate::parts::synth::photocell::Cell;
-use crate::parts::{Control, Part, Preset, Read, Setting};
+use crate::parts::{Control, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Registered};
 
@@ -182,19 +182,12 @@ pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
 /// How an envelope type is built: from its spec and the filter's resonance.
 pub type Build = fn(&Value, f64) -> EnvelopePart;
 
-pub static ATTACK_CURVE: Setting = Setting {
-    key: spec::ATTACK_CURVE,
-    label: texts::MSG_ATTACK_CURVE,
-    shown: None,
-    control: Control::Bounded {
-        lowest: -100,
-        highest: 100,
-        unit: marks::MSG_SIGNED_NUMBER_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(50),
-    read: Read::AsWritten,
-};
+pub static ATTACK_CURVE: Setting = Setting::new(
+    spec::ATTACK_CURVE,
+    texts::MSG_ATTACK_CURVE,
+    Control::bounded(-100, 100, marks::MSG_SIGNED_NUMBER_SHOWN),
+    Preset::Whole(50),
+);
 
 /// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and how
 /// it is built.

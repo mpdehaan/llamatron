@@ -10,16 +10,14 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Control, Layout, LayoutItem, List, Offers, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, LayoutItem, List, Offers, Part, Preset, Setting, Unit};
 
-pub static OSCILLATORS: Setting = Setting {
-    key: spec::OSCILLATORS,
-    label: texts::MSG_OSCILLATORS,
-    shown: None,
-    control: Control::ByTab,
-    default: Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]),
-    read: Read::AsWritten,
-};
+pub static OSCILLATORS: Setting = Setting::new(
+    spec::OSCILLATORS,
+    texts::MSG_OSCILLATORS,
+    Control::ByTab,
+    Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]),
+);
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
 pub const PLAYED: usize = 1;
@@ -31,55 +29,43 @@ const FULL_LEVEL: i64 = 100;
 
 /// Each oscillator's Wave, none where it is off.
 pub static WAVEFORM: Setting = Setting {
-    key: spec::WAVEFORM,
-    label: texts::MSG_OSCILLATOR_HEADING,
     shown: Some(texts::MSG_SHORT_WAVE),
-    control: Control::Choice {
-        choices: OSCILLATOR_WAVEFORMS,
-        names: &texts::MSG_WAVEFORM_NAMES,
-    },
-    default: Preset::Text(spec::OFF),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::WAVEFORM,
+        texts::MSG_OSCILLATOR_HEADING,
+        Control::choice(OSCILLATOR_WAVEFORMS, &texts::MSG_WAVEFORM_NAMES),
+        Preset::Text(spec::OFF),
+    )
 };
 /// Each oscillator's Detune in cents.
 pub static DETUNE: Setting = Setting {
-    key: spec::DETUNE,
-    label: texts::MSG_OSCILLATOR_DETUNE,
     shown: Some(texts::MSG_SHORT_DETUNE),
-    control: Control::Bounded {
-        lowest: -MOST_DETUNE_CENTS,
-        highest: MOST_DETUNE_CENTS,
-        unit: texts::MSG_CENTS,
-        zero: None,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::DETUNE,
+        texts::MSG_OSCILLATOR_DETUNE,
+        Control::bounded(-MOST_DETUNE_CENTS, MOST_DETUNE_CENTS, texts::MSG_CENTS),
+        Preset::Whole(0),
+    )
 };
 /// Each oscillator's Fine in tenths of a cent.
 pub static FINE: Setting = Setting {
-    key: spec::FINE,
-    label: texts::MSG_OSCILLATOR_FINE,
     shown: Some(texts::MSG_SHORT_FINE),
-    control: Control::Gauge {
-        lowest: -MOST_FINE_TENTHS,
-        highest: MOST_FINE_TENTHS,
-        unit: Unit::TenthCents,
-    },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::FINE,
+        texts::MSG_OSCILLATOR_FINE,
+        Control::gauge(-MOST_FINE_TENTHS, MOST_FINE_TENTHS, Unit::TenthCents),
+        Preset::Whole(0),
+    )
 };
 /// Each oscillator's Level in percent.
 pub static LEVEL: Setting = Setting {
-    key: spec::LEVEL,
-    label: texts::MSG_OSCILLATOR_LEVEL,
     shown: Some(texts::MSG_SHORT_LEVEL),
-    control: Control::Gauge {
-        lowest: 0,
-        highest: FULL_LEVEL,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(FULL_LEVEL),
-    read: Read::AsWritten,
+    ..Setting::new(
+        spec::LEVEL,
+        texts::MSG_OSCILLATOR_LEVEL,
+        Control::gauge(0, FULL_LEVEL, Unit::Percent),
+        Preset::Whole(FULL_LEVEL),
+    )
 };
 
 pub static BASIC: Part = Part {

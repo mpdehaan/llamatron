@@ -10,48 +10,37 @@ use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 
-pub static START_LEVEL: Setting = Setting {
-    key: spec::START_LEVEL,
-    label: texts::MSG_START_LEVEL,
-    shown: None,
-    control: Control::Bounded {
-        lowest: 0,
-        highest: 15,
-        unit: marks::MSG_LEVEL_SHOWN,
-        zero: None,
-    },
-    default: Preset::Whole(15),
-    read: Read::AsWritten,
-};
-pub static LEVEL_PACE: Setting = Setting {
-    key: spec::LEVEL_PACE,
-    label: texts::MSG_LEVEL_PACE,
-    shown: None,
-    control: Control::Bounded {
+pub static START_LEVEL: Setting = Setting::new(
+    spec::START_LEVEL,
+    texts::MSG_START_LEVEL,
+    Control::bounded(0, 15, marks::MSG_LEVEL_SHOWN),
+    Preset::Whole(15),
+);
+pub static LEVEL_PACE: Setting = Setting::new(
+    spec::LEVEL_PACE,
+    texts::MSG_LEVEL_PACE,
+    Control::Bounded {
         lowest: 0,
         highest: 7,
         unit: marks::MSG_PACE_SHOWN,
         zero: Some(file_format::ReadyBar::HELD),
     },
-    default: Preset::Whole(0),
-    read: Read::AsWritten,
-};
-pub static LEVEL_DIRECTION: Setting = Setting {
-    key: spec::LEVEL_DIRECTION,
-    label: texts::MSG_LEVEL_DIRECTION,
-    shown: None,
-    control: Control::Choice {
-        choices: &[
+    Preset::Whole(0),
+);
+pub static LEVEL_DIRECTION: Setting = Setting::new(
+    spec::LEVEL_DIRECTION,
+    texts::MSG_LEVEL_DIRECTION,
+    Control::choice(
+        &[
             file_format::ChipDirection::DOWN,
             file_format::ChipDirection::UP,
         ],
-        names: &texts::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES,
-    },
-    default: Preset::Text(file_format::ChipDirection::DOWN),
-    read: Read::AsWritten,
-};
+        &texts::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES,
+    ),
+    Preset::Text(file_format::ChipDirection::DOWN),
+);
 
 pub static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,

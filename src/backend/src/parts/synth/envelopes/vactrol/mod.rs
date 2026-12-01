@@ -14,77 +14,28 @@ use crate::parts::{
     Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
 };
 
-pub static TRIGGER: Setting = Setting {
-    key: spec::TRIGGER,
-    label: texts::MSG_TRIGGER,
-    shown: None,
-    control: Control::Choice {
-        choices: &[spec::TRIGGER, spec::GATE],
-        names: &texts::MSG_VACTROL_TRIGGER_NAMES,
-    },
-    default: Preset::Text(spec::TRIGGER),
-    read: Read::AsWritten,
-};
+pub static TRIGGER: Setting = Setting::new(
+    spec::TRIGGER,
+    texts::MSG_TRIGGER,
+    Control::choice(
+        &[spec::TRIGGER, spec::GATE],
+        &texts::MSG_VACTROL_TRIGGER_NAMES,
+    ),
+    Preset::Text(spec::TRIGGER),
+);
 pub static TRIGGER_TIME: Setting = Setting {
-    key: spec::TRIGGER_TIME,
-    label: texts::MSG_TRIGGER_TIME,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 5,
-        highest: 500,
-        unit: Unit::TenthMilliseconds,
-    },
-    default: Preset::Whole(20),
     read: Read::SecondsFromTenths,
+    ..Setting::new(
+        spec::TRIGGER_TIME,
+        texts::MSG_TRIGGER_TIME,
+        Control::gauge(5, 500, Unit::TenthMilliseconds),
+        Preset::Whole(20),
+    )
 };
-pub static RESPONSE: Setting = Setting {
-    key: spec::RESPONSE,
-    label: texts::MSG_RESPONSE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(67),
-    read: Read::Fraction,
-};
-pub static MEMORY: Setting = Setting {
-    key: spec::MEMORY,
-    label: texts::MSG_MEMORY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(30),
-    read: Read::Fraction,
-};
-pub static AGE: Setting = Setting {
-    key: spec::AGE,
-    label: texts::MSG_AGE,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(0),
-    read: Read::Fraction,
-};
-pub static STABILITY: Setting = Setting {
-    key: spec::STABILITY,
-    label: texts::MSG_STABILITY,
-    shown: None,
-    control: Control::Gauge {
-        lowest: 0,
-        highest: 100,
-        unit: Unit::Percent,
-    },
-    default: Preset::Whole(100),
-    read: Read::Fraction,
-};
+pub static RESPONSE: Setting = Setting::percent(spec::RESPONSE, texts::MSG_RESPONSE, 67);
+pub static MEMORY: Setting = Setting::percent(spec::MEMORY, texts::MSG_MEMORY, 30);
+pub static AGE: Setting = Setting::percent(spec::AGE, texts::MSG_AGE, 0);
+pub static STABILITY: Setting = Setting::percent(spec::STABILITY, texts::MSG_STABILITY, 100);
 
 pub static VACTROL: Part = Part {
     name: spec::VACTROL,
