@@ -12,12 +12,11 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, marks, names};
 
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
-use crate::pages::list_page::{named_item_keys, Listing, NamedWords, Row};
+use crate::pages::list_page::{Listing, NamedWords, Row, RowOffer, SharedKey, EVERY_SHARED_KEY};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
@@ -138,19 +137,6 @@ impl Listing for GroovesPage {
         rows
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        named_item_keys(&Keys::CLASS, &Keys::EDIT)
-    }
-
-    fn row_keys(&self, _app: &App, row: &str) -> Option<Vec<KeyItem>> {
-        is_factory(row).then(|| {
-            vec![
-                KeyItem::of(&Keys::CLASS, &Keys::VIEW),
-                KeyItem::of(&Keys::CLASS, &Keys::COPY),
-            ]
-        })
-    }
-
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: Section::GROOVES,
@@ -159,22 +145,21 @@ impl Listing for GroovesPage {
         })
     }
 
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            return Some(add_groove(app));
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        Some(add_groove(app))
+    }
+
+    /// A factory groove can only be copied; a groove of the set's has every shared key.
+    fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
+        if is_factory(row) {
+            &[SharedKey::Copy]
+        } else {
+            &EVERY_SHARED_KEY
         }
-        if item.is(&Keys::EDIT) || item.is(&Keys::VIEW) {
-            if let Some(name) = row {
-                open_groove(app, name);
-            }
-        }
-        None
     }
 }
 
@@ -195,4 +180,36 @@ fn open_groove(app: &mut App, name: &str) {
         name: name.to_string(),
     };
     app.show_page(Box::new(OneRowEditor::new(editor)));
+}
+
+/// The Grooves page's own keys: ENTER edits a groove of the set's and views a factory groove.
+static OFFERS: &[RowOffer<GroovesPage>] = &[
+    RowOffer {
+        binding: &Keys::EDIT,
+        on: GroovesPage::on_a_set_groove,
+        act: GroovesPage::open,
+    },
+    RowOffer {
+        binding: &Keys::VIEW,
+        on: GroovesPage::on_a_factory_groove,
+        act: GroovesPage::open,
+    },
+];
+
+impl GroovesPage {
+    /// Whether the cursor is on a groove the set holds.
+    fn on_a_set_groove(&self, _app: &App, row: Option<&str>) -> bool {
+        row.is_some_and(|row| !is_factory(row))
+    }
+
+    /// Whether the cursor is on a factory groove.
+    fn on_a_factory_groove(&self, _app: &App, row: Option<&str>) -> bool {
+        row.is_some_and(is_factory)
+    }
+
+    /// ENTER: the groove under the cursor opened.
+    fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        open_groove(app, row?);
+        None
+    }
 }

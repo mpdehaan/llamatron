@@ -13,12 +13,11 @@ use crate::dialogs::Answer;
 use crate::dialogs::PromptDialog;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::pages::field_page::FieldPage;
-use crate::pages::list_page::{named_item_keys, Listing, NamedWords, Row};
+use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::song_page::SongPage;
 use crate::settings::number_text;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::list::ListColumn;
@@ -110,20 +109,8 @@ impl Listing for SongsPage {
         rows
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![KeyItem::of(&Keys::CLASS, &Keys::CURRENT)];
-        keys.extend(named_item_keys(&Keys::CLASS, &Keys::SETTINGS));
-        keys
-    }
-
     fn is_current(&self, app: &App, row: &str) -> bool {
         app.document.get_current_song_name() == row
-    }
-
-    /// The current song's row offers no Space, since it is current already (`UX.md`'s `G2`).
-    fn row_keys(&self, app: &App, row: &str) -> Option<Vec<KeyItem>> {
-        self.is_current(app, row)
-            .then(|| named_item_keys(&Keys::CLASS, &Keys::SETTINGS))
     }
 
     fn named(&self) -> Option<NamedWords> {
@@ -139,24 +126,12 @@ impl Listing for SongsPage {
             .then_some(llamatron_strings::errors::ERR_LAST_SONG_SHOWN)
     }
 
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            ask_new_song(app);
-            return None;
-        }
-        let name = row?;
-        if item.is(&Keys::CURRENT) {
-            app.document.select_song(name);
-        } else if item.is(&Keys::SETTINGS) {
-            app.document.select_song(name);
-            app.show_page(Box::new(FieldPage::new(SongPage)));
-        }
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        ask_new_song(app);
         None
     }
 }
@@ -205,6 +180,41 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
 /// The instrument a new track gets, a drum track's or another's.
 fn new_track_instrument(app: &App, drum: bool) -> Data {
     crate::track_instrument::for_new_track(&app.preferences, app.fluidsynth_installed, drum)
+}
+
+/// The Songs page's own keys: Space makes a song current, where it is not already (`UX.md`'s `G2`), and ENTER opens its
+/// settings.
+static OFFERS: &[RowOffer<SongsPage>] = &[
+    RowOffer {
+        binding: &Keys::CURRENT,
+        on: SongsPage::on_another_song,
+        act: SongsPage::make_current,
+    },
+    RowOffer {
+        binding: &Keys::SETTINGS,
+        on: on_a_thing,
+        act: SongsPage::open_settings,
+    },
+];
+
+impl SongsPage {
+    /// Whether the cursor is on a song that is not the current one.
+    fn on_another_song(&self, app: &App, row: Option<&str>) -> bool {
+        row.is_some_and(|row| !self.is_current(app, row))
+    }
+
+    /// Space: the song under the cursor made current.
+    fn make_current(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        app.document.select_song(row?);
+        None
+    }
+
+    /// ENTER: the song under the cursor made current, and its settings opened.
+    fn open_settings(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        app.document.select_song(row?);
+        app.show_page(Box::new(FieldPage::new(SongPage)));
+        None
+    }
 }
 
 #[cfg(test)]

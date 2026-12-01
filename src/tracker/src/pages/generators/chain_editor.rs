@@ -15,11 +15,10 @@ use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
-use crate::pages::list_page::{Listing, Row};
+use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, SharedKey};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
@@ -66,10 +65,6 @@ pub fn steps_shown(steps: &[(String, String)]) -> Vec<String> {
 const NEW_GENERATOR_PLACE: usize = 0;
 
 impl ChainEditor {
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
-
     /// The chain's steps, each (kind of generator, its name).
     fn steps(&self, app: &App) -> Vec<(String, String)> {
         match app.document.get_setlist().get_chain(&self.name) {
@@ -225,17 +220,6 @@ impl Listing for ChainEditor {
             .collect()
     }
 
-    fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        [&Keys::CHANGE, &Keys::COPY, &Keys::REMOVE, &Keys::MOVE]
-            .into_iter()
-            .map(Self::bind)
-            .collect()
-    }
-
-    fn always_keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![Self::bind(&Keys::RENAME)]
-    }
-
     fn can_add(&self) -> bool {
         true
     }
@@ -255,32 +239,18 @@ impl Listing for ChainEditor {
         true
     }
 
-    /// A adds a step at the end, ENTER changes the selected one's generator, C runs it again after itself, Bksp takes it
-    /// out, N renames the chain and W opens its statements.
-    fn press_row(
-        &mut self,
-        app: &mut App,
-        item: &KeyItem,
-        _key: &str,
-        row: Option<&str>,
-    ) -> Option<String> {
-        let place: Option<usize> = row.and_then(|row| row.parse().ok());
-        if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            self.add_step(app);
-        } else if item.is(&Keys::CHANGE) {
-            self.change_step(app, place?);
-        } else if item.is(&Keys::COPY) {
-            let place = place?;
-            self.change_chain(app, |chain| chain.copy_step(place));
-            return Some((place + 1).to_string());
-        } else if item.is(&Keys::REMOVE) {
-            let place = place?;
-            self.change_chain(app, |chain| chain.remove_step(place));
-        } else if item.is(&Keys::RENAME) {
-            let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
-            ask_rename(app, Section::CHAINS, &self.name, prompt);
-        }
+    fn offers(&self) -> &'static [RowOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_new(&mut self, app: &mut App) -> Option<String> {
+        self.add_step(app);
         None
+    }
+
+    /// The chain's steps are moved, though they are not a section's named things.
+    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
+        &[SharedKey::Move]
     }
 }
 
@@ -307,5 +277,64 @@ impl ChainEditor {
             change_chain(app, &chain, |held| held.set_step(place, kind, name));
         });
         self.pick_generator(app, messages::MSG_CHANGE_STEP_TITLE, changed);
+    }
+}
+
+/// The chain editor's own keys: ENTER changes the step under the cursor, `C` copies it, Bksp removes it, and `N` renames
+/// the chain wherever the cursor is.
+static OFFERS: &[RowOffer<ChainEditor>] = &[
+    RowOffer {
+        binding: &Keys::CHANGE,
+        on: on_a_thing,
+        act: ChainEditor::change,
+    },
+    RowOffer {
+        binding: &Keys::COPY,
+        on: on_a_thing,
+        act: ChainEditor::copy,
+    },
+    RowOffer {
+        binding: &Keys::REMOVE,
+        on: on_a_thing,
+        act: ChainEditor::remove,
+    },
+    RowOffer {
+        binding: &Keys::RENAME,
+        on: anywhere,
+        act: ChainEditor::rename,
+    },
+];
+
+/// The place in the chain of a step's row.
+fn step_place(row: Option<&str>) -> Option<usize> {
+    row?.parse().ok()
+}
+
+impl ChainEditor {
+    /// ENTER: the step under the cursor changed to another generator.
+    fn change(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        self.change_step(app, step_place(row)?);
+        None
+    }
+
+    /// `C`: the step under the cursor copied after itself, the cursor going to the copy.
+    fn copy(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let place = step_place(row)?;
+        self.change_chain(app, |chain| chain.copy_step(place));
+        Some((place + 1).to_string())
+    }
+
+    /// Bksp: the step under the cursor removed.
+    fn remove(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
+        let place = step_place(row)?;
+        self.change_chain(app, |chain| chain.remove_step(place));
+        None
+    }
+
+    /// `N`: a prompt for the chain's new name.
+    fn rename(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
+        let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
+        ask_rename(app, Section::CHAINS, &self.name, prompt);
+        None
     }
 }
