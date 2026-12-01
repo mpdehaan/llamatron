@@ -4,6 +4,8 @@
 //! The row of its owner's name, which ENTER asks a new name for.
 
 use crate::fields::controls::Control;
+use crate::fields::field::Field;
+use crate::fields::question::Made;
 
 #[derive(Clone, Debug)]
 pub(crate) struct NameControl;
@@ -11,6 +13,10 @@ pub(crate) struct NameControl;
 impl Control for NameControl {
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
+    }
+
+    fn entered(&self, _row: &Field) -> Made {
+        Made::Rename
     }
 
     fn is_name(&self) -> bool {

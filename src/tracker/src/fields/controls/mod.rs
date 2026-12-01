@@ -26,7 +26,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::words;
 use llamatron_strings::legends;
 
-use crate::fields::field::{Edit, Field, KeysAt};
+use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
 use crate::fields::question::Made;
 use crate::keybindings::FieldPage as Keys;
 use crate::ui::drawing::{Style, SPACE};
@@ -148,6 +148,12 @@ pub(crate) trait Control: Debug {
         }
         keys.extend(clear_key(row, at));
         keys
+    }
+
+    /// What a key makes of the control's row: what the keys of a value make, the page's own keys for a slot among
+    /// them, or none where the key is none of the row's.
+    fn made_of(&self, row: &Field, item: &KeyItem, slot_keys: Option<SlotKeys>) -> Option<Made> {
+        row.value_made_of(item, slot_keys)
     }
 
     /// What `[` or `]` makes of the control, by its signed count of steps.

@@ -21,7 +21,7 @@ use crate::dialogs::Answer;
 use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::handlers::{Handled, Unhandled};
 use crate::fields::question::{Awaited, Made, Question};
-use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
+use crate::keybindings::{Binding, FieldPage as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
@@ -266,17 +266,10 @@ impl<F: Form> FieldPage<F> {
     /// or applied, and any other key is the page's.
     fn press_on_field(&mut self, app: &mut App, shown: &Shown, pressed: PressedKey<'_>) {
         let PressedKey { field, item, key } = pressed;
-        let opens_or_closes = item.is(&TreeKeys::OPEN) || item.is(&TreeKeys::CLOSE);
-        if field.is_heading() && opens_or_closes {
-            toggle_section(app, &field.label);
-            return;
-        }
         let at = self.cursor(shown);
         match field.made_of(item, self.form.slot_keys()) {
-            Some(Made::Edit(Edit::Enter)) if field.is_name() => {
-                self.rename_from_field(app, Some(at));
-            }
-            Some(_) if field.is_heading() => toggle_section(app, &field.label),
+            Some(Made::Rename) => self.rename_from_field(app, Some(at)),
+            Some(Made::Section) => toggle_section(app, &field.label),
             Some(Made::Edit(edit)) => self.apply_edit(app, at, edit),
             Some(Made::Asks(question)) => self.ask(app, at, question),
             None => self.press_page_key(app, self.own_key(shown, item, key)),

@@ -63,11 +63,14 @@ pub enum Question {
     },
 }
 
-/// What a key makes of a control: an edit to apply, or a question to ask first, whose answer is the edit.
+/// What a key makes of a control: an edit to apply, a question to ask first, whose answer is the edit, a new name to
+/// ask for the control's owner, or the control's section opened or closed.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Made {
     Edit(Edit),
     Asks(Question),
+    Rename,
+    Section,
 }
 
 /// What the answer to a question asked means: one of its choices, a number between its bounds, its text, or several of
