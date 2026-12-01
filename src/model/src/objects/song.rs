@@ -237,9 +237,7 @@ impl Track {
     }
 
     pub fn is_drum(&self) -> bool {
-        self.settings
-            .get(TrackSetting::DRUM)
-            .is_some_and(Data::is_true)
+        self.settings.is_true(TrackSetting::DRUM)
     }
 
     pub fn get_written(&self, name: &str) -> Option<&Data> {
@@ -866,9 +864,8 @@ impl Song {
 
 impl Scene {
     pub fn get_repeat(&self) -> i64 {
-        self.get_written(SceneSetting::REPEAT)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_REPEAT)
+        self.settings
+            .whole_or(SceneSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
     pub fn get_scale_name(&self) -> Option<String> {
@@ -944,9 +941,8 @@ impl ClipSlot {
     }
 
     pub fn get_repeat(&self) -> i64 {
-        self.get_written(ClipSlotSetting::REPEAT)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_REPEAT)
+        self.settings
+            .whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
     pub fn get_direction(&self) -> Option<String> {
@@ -971,9 +967,8 @@ impl Track {
         if self.is_drum() {
             return defaults::DEFAULT_TRANSPOSE;
         }
-        self.get_written(TrackSetting::TRANSPOSE)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_TRANSPOSE)
+        self.settings
+            .whole_or(TrackSetting::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
     }
 
     pub fn get_default_velocity(&self) -> Option<i64> {
@@ -982,9 +977,8 @@ impl Track {
     }
 
     pub fn get_accent(&self) -> i64 {
-        self.get_written(TrackSetting::ACCENT)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_TRACK_ACCENT)
+        self.settings
+            .whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
     }
 
     pub fn get_instrument_name(&self) -> Option<String> {

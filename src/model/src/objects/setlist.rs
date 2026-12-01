@@ -618,15 +618,15 @@ impl Setlist {
     }
 
     pub fn get_default_octave(&self) -> i64 {
-        self.get_written(SetlistSetting::DEFAULT_OCTAVE)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_OCTAVE)
+        self.settings
+            .whole_or(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE)
     }
 
     pub fn get_default_drum_octave(&self) -> i64 {
-        self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
+        self.settings.whole_or(
+            SetlistSetting::DEFAULT_DRUM_OCTAVE,
+            defaults::DEFAULT_DRUM_OCTAVE,
+        )
     }
 }
 
@@ -637,16 +637,16 @@ impl Instrument {
     }
 
     pub fn get_accent(&self) -> i64 {
-        self.get_written(InstrumentSetting::ACCENT)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT)
+        self.settings.whole_or(
+            InstrumentSetting::ACCENT,
+            defaults::DEFAULT_INSTRUMENT_ACCENT,
+        )
     }
 
     /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
     pub fn get_pan(&self) -> i64 {
-        self.get_written(InstrumentSetting::PAN)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_PAN)
+        self.settings
+            .whole_or(InstrumentSetting::PAN, defaults::DEFAULT_PAN)
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
@@ -673,16 +673,16 @@ impl Instrument {
 
     /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
     pub fn keyswitch_lead(&self) -> i64 {
-        self.get_written(InstrumentSetting::KEYSWITCH_LEAD)
-            .and_then(Data::as_i64)
-            .unwrap_or(defaults::DEFAULT_KEYSWITCH_LEAD)
+        self.settings.whole_or(
+            InstrumentSetting::KEYSWITCH_LEAD,
+            defaults::DEFAULT_KEYSWITCH_LEAD,
+        )
     }
 
     /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
     pub fn get_kind(&self) -> &str {
-        self.get_written(InstrumentSetting::KIND)
-            .and_then(Data::as_str)
-            .unwrap_or(InstrumentKind::MIDI)
+        self.settings
+            .text_or(InstrumentSetting::KIND, InstrumentKind::MIDI)
     }
 
     /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built

@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .18, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -102,11 +102,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   touches the exporters. Size: medium to large.
 
 ## Model
-
-- OTH-105.18 **Setting readers with defaults.** `Holder` gains readers for a whole number, a yes or no and a text with a
-  default, and the twenty or so sites use them. Files: `src/model/src/objects/holder.rs`,
-  `src/model/src/objects/song.rs`, `src/model/src/objects/setlist.rs`. Output: cannot change. Speed: neutral.
-  Risk: low. Size: about 50 lines removed.
 
 - OTH-105.19 **One truth test.** The two local `truthy` functions give way to methods of `Data`, each rule under its own
   name where the rules differ. Files: `src/engine/src/pattern_player.rs`, `src/model/src/objects/pattern.rs`,

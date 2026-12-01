@@ -90,6 +90,21 @@ impl Holder {
         self.values[place].as_ref()
     }
 
+    /// A setting's whole number, or a default where the file leaves the setting out.
+    pub fn whole_or(&self, name: &str, default: i64) -> i64 {
+        self.get(name).and_then(Data::as_i64).unwrap_or(default)
+    }
+
+    /// A setting's text, or a default where the file leaves the setting out.
+    pub fn text_or<'a>(&'a self, name: &str, default: &'a str) -> &'a str {
+        self.get(name).and_then(Data::as_str).unwrap_or(default)
+    }
+
+    /// Whether a setting is written as true.
+    pub fn is_true(&self, name: &str) -> bool {
+        self.get(name).is_some_and(Data::is_true)
+    }
+
     /// Store a value, or nothing to leave the setting out, without checking: the caller has.
     pub fn put(&mut self, name: &str, value: Option<Data>) {
         if let Some(place) = self.table.iter().position(|setting| setting.name == name) {
