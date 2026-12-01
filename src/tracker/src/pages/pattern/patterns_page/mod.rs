@@ -88,7 +88,7 @@ pub struct PatternsPage {
     /// The groups made on the page that hold no pattern yet, shared with the dialogs that make and rename them.
     new_groups: Rc<RefCell<Vec<String>>>,
     /// The pattern the cursor goes to when the page is next laid out, such as one just renamed here.
-    going_to: Rc<RefCell<Option<String>>>,
+    going_to: Option<String>,
 }
 
 fn group_of(item: &Item) -> Option<String> {
@@ -370,7 +370,7 @@ impl Identity for PatternsPage {
             .iter()
             .find(|(section, _, _)| section == Section::PATTERNS);
         if let Some((_, _, new)) = renamed {
-            *self.going_to.borrow_mut() = Some(new.clone());
+            self.going_to = Some(new.clone());
         }
     }
 }
@@ -470,8 +470,8 @@ impl Listing for PatternsPage {
         }
     }
 
-    fn going_to(&self) -> Option<String> {
-        self.going_to.borrow_mut().take()
+    fn going_to(&mut self) -> Option<String> {
+        self.going_to.take()
     }
 }
 

@@ -7,8 +7,10 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::marks;
 
 use super::*;
+use crate::keybindings::ChoiceDialog as ChoiceKeys;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
+use crate::ui::keys::first_key;
 
 /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
 const MIXED_KINDS_SET: &str =
@@ -53,4 +55,27 @@ fn the_page_lists_every_generator_by_name_with_its_kind() {
     }
     let new_row = screen.place_of(marks::MSG_NEW_ROW).map(|(line, _)| line);
     assert!(new_row > line_above, "the + row comes last");
+}
+
+/// A generator made from the page opens on its own page, and ESC from there comes back with the cursor on the new
+/// generator's row, wherever its name sorts it.
+#[test]
+fn the_cursor_is_on_a_generator_made_here_after_coming_back() {
+    let mut tracker = mixed_kinds_page();
+    let (_, section, _) = listed_kinds()[0];
+    let names_before = tracker.app.document.names_of(section);
+    tracker.press(first_key(&Keys::ADD));
+    tracker.press(first_key(&ChoiceKeys::CHOOSE));
+    tracker.press(first_key(&Keys::BACK));
+    let names_after = tracker.app.document.names_of(section);
+    let made = names_after
+        .iter()
+        .find(|name| !names_before.contains(name))
+        .expect("the first kind offered has a new generator");
+    let screen = Screen::of(&tracker);
+    let cursor_row = screen.cursor_row().expect("the list has a cursor");
+    assert!(
+        cursor_row.contains(made.as_str()),
+        "the cursor is on {made}, the generator made: {cursor_row}"
+    );
 }
