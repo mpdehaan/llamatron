@@ -4,8 +4,6 @@
 //! The set's notes: read, or written while editing, as a draft of the page's own that
 //! Save stores in the set as one edit and CANCEL throws away.
 
-use std::cell::Cell;
-
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::characters;
@@ -25,6 +23,7 @@ use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::Asks;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
@@ -42,7 +41,8 @@ pub struct NotesPage {
     button: usize,
     row: usize,
     column: usize,
-    top: Cell<usize>,
+    /// The first line shown, which the layout step keeps in range.
+    top: usize,
 }
 
 fn stored_text(app: &App) -> String {
@@ -113,7 +113,7 @@ impl NotesPage {
             button: SAVE,
             row: 0,
             column: 0,
-            top: Cell::new(0),
+            top: 0,
         };
         if editing && !is_protected(app) {
             page.start_editing(app);
@@ -161,9 +161,9 @@ impl NotesPage {
     }
 
     /// PgUp or PgDn: the notes scrolled a line, never above the first.
-    fn scroll(&self, step: Step) {
-        let top = self.top.get() as i64 + step.offset();
-        self.top.set(top.max(0) as usize);
+    fn scroll(&mut self, step: Step) {
+        let top = self.top as i64 + step.offset();
+        self.top = top.max(0) as usize;
     }
 
     /// An arrow in the text: Up and Down a line, keeping the column where the line allows; Left and Right a character,
@@ -238,6 +238,24 @@ impl NotesPage {
 }
 
 impl Keyed for NotesPage {
+    /// The first line shown kept in range: on the draft, so that the line being edited shows; on the notes as read,
+    /// so that no room is left empty under the last.
+    fn lay_out(&mut self, app: &App, screen: Size) {
+        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height).max(1);
+        self.top = match &self.draft {
+            Some(_) => {
+                let room = self.draft_room(room);
+                self.top
+                    .min(self.row)
+                    .max((self.row + 1).saturating_sub(room))
+            }
+            None => {
+                let count = read_lines(app, screen.width).len();
+                self.top.min(count.saturating_sub(room))
+            }
+        };
+    }
+
     fn name(&self) -> &'static str {
         "NotesPage"
     }
@@ -325,16 +343,9 @@ impl NotesPage {
         let room = height.max(1);
         if let Some(lines) = &self.draft {
             let buttons = self.button_lines();
-            let blank_line = 1;
-            let room = room.saturating_sub(blank_line + buttons.len()).max(1);
-            let top = self
-                .top
-                .get()
-                .min(self.row)
-                .max((self.row + 1).saturating_sub(room));
-            self.top.set(top);
+            let room = self.draft_room(room);
             let mut shown = Vec::new();
-            for (number, line) in lines.iter().enumerate().skip(top).take(room) {
+            for (number, line) in lines.iter().enumerate().skip(self.top).take(room) {
                 if number != self.row {
                     shown.push(Text::plain(&format!("{INDENT}{line}")));
                     continue;
@@ -362,22 +373,36 @@ impl NotesPage {
             };
             return vec![Text::styled(note, Style::DIM)];
         }
-        let mut lines = Vec::new();
-        for line in stored_lines(app) {
-            let parts = wrapped(&line, width.saturating_sub(WRAP_MARGIN));
-            if parts.is_empty() {
-                lines.push(Text::plain(INDENT));
-            }
-            for part in parts {
-                let mut indented = Text::plain(INDENT);
-                indented.append_text(&part);
-                lines.push(indented);
-            }
-        }
-        let top = self.top.get().min(lines.len().saturating_sub(room));
-        self.top.set(top);
-        lines.into_iter().skip(top).take(room).collect()
+        read_lines(app, width)
+            .into_iter()
+            .skip(self.top)
+            .take(room)
+            .collect()
     }
+
+    /// The lines the draft's text has room for, under it the blank line and the buttons.
+    fn draft_room(&self, room: usize) -> usize {
+        let blank_line = 1;
+        room.saturating_sub(blank_line + self.button_lines().len())
+            .max(1)
+    }
+}
+
+/// The notes as read, each stored line wrapped to the width, an empty line kept as an empty one.
+fn read_lines(app: &App, width: usize) -> Vec<Text> {
+    let mut lines = Vec::new();
+    for line in stored_lines(app) {
+        let parts = wrapped(&line, width.saturating_sub(WRAP_MARGIN));
+        if parts.is_empty() {
+            lines.push(Text::plain(INDENT));
+        }
+        for part in parts {
+            let mut indented = Text::plain(INDENT);
+            indented.append_text(&part);
+            lines.push(indented);
+        }
+    }
+    lines
 }
 
 impl Page for NotesPage {
