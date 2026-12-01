@@ -7,6 +7,7 @@
 
 use std::cell::Cell;
 
+use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{labels, legends, named};
 
@@ -67,6 +68,12 @@ pub trait Form: Identity {
 
     /// Store or act on what a key did to the field of an id.
     fn apply(&mut self, _app: &mut App, _id: usize, _edit: Edit) {}
+
+    /// Write a setting that a field names, where the page keeps the settings it edits in one place, None taking it out
+    /// of the file; false where the page keeps none so.
+    fn store(&self, _app: &mut App, _setting: &str, _value: Option<Data>) -> bool {
+        false
+    }
 
     /// Ask for a new name for what the page shows, as ENTER on its Name field and F2 do; None where the page's Name is
     /// renamed some other way, which then reaches apply as ENTER on the Name field.
@@ -368,16 +375,31 @@ impl<F: Form> FieldPage<F> {
     /// picker or prompt a handler asked for by leaving the edit that would open it.
     fn apply_edit(&mut self, app: &mut App, id: usize, edit: Edit) {
         let shown = self.shown(app);
-        let handled = match find_field(&shown.fields, id) {
+        let field = find_field(&shown.fields, id);
+        let handled = match field {
             Some(field) => field.handlers.handle(app, &field.kind, edit),
             None => Err(Unhandled(Box::new(edit))),
         };
         if let Err(Unhandled(edit)) = handled {
-            self.form.apply(app, id, *edit);
+            let stored = field.is_some_and(|field| self.store_written(app, field, &edit));
+            if !stored {
+                self.form.apply(app, id, *edit);
+            }
         }
         if let Some(asked) = app.asking.take() {
             self.ask_or_apply(app, id, asked);
         }
+    }
+
+    /// Write what an edit gives a field that names its setting, where the page stores it; whether it was written.
+    fn store_written(&self, app: &mut App, field: &Field, edit: &Edit) -> bool {
+        let Some(setting) = field.writes.as_deref() else {
+            return false;
+        };
+        let Some(value) = field.written(edit) else {
+            return false;
+        };
+        self.form.store(app, setting, value)
     }
 
     fn is_open(app: &App, field: &Field) -> bool {
