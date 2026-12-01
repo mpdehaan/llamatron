@@ -33,8 +33,7 @@ use crate::pages::arrange::details::{
     detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
     DETAIL_WIDTH,
 };
-use crate::pages::arrange::scene_view::InsetDrawn;
-use crate::pages::arrange::scene_view::SceneView;
+use crate::pages::arrange::scene_view::{self, InsetDrawn, SceneView};
 use crate::pages::arrange::track_editor::TrackEditor;
 use crate::pages::field_page::FieldPage;
 use crate::pages::listening::stop_every_preview;
@@ -1103,11 +1102,19 @@ impl Keyed for ArrangePage {
     /// The keys of the mode Arrange is in, where the cursor is now.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.clamp(app);
+        if let Some(view) = &self.inset {
+            return scene_view::KEYS.keys(view, app);
+        }
         self.offers(app).keys(self, app)
     }
 
     /// Do what the key does in the mode Arrange is in.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        if let Some(view) = &mut self.inset {
+            press_in_scene_view(view, app, item, key);
+            self.inset.take_if(|view| !view.is_open());
+            return;
+        }
         if let Some(act) = self.offers(app).act_of(item) {
             act(self, app, item, key);
         }
@@ -1232,6 +1239,13 @@ impl Page for ArrangePage {
 }
 
 /// Play the song from a scene, by its place, saying which.
+/// Do what a key of Scene View does to the view.
+fn press_in_scene_view(view: &mut SceneView, app: &mut App, item: &KeyItem, key: &str) {
+    if let Some(act) = scene_view::KEYS.act_of(item) {
+        act(view, app, item, key);
+    }
+}
+
 fn play_from_scene(app: &mut App, index: usize) {
     let scene = named(
         messages::MSG_SCENE_NUMBER,
