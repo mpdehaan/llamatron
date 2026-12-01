@@ -67,3 +67,38 @@ pub const MAX_GLIDE_MS: i64 = 2000;
 pub const MAX_SID_RATE: i64 = 15;
 pub const MATRIX_SLOTS: i64 = 6;
 pub const LFO_COUNT: i64 = 4;
+
+/// The most octaves an arpeggio climbs.
+pub const MAX_OCTAVE_RANGE: i64 = 4;
+/// The shortest a shape makes a note, as a percent of its length.
+pub const MIN_ARTICULATE: i64 = 10;
+/// The longest a shape makes a note, as a percent of its length.
+pub const MAX_ARTICULATE: i64 = 200;
+/// The most scale degrees a drift moves a note, either way.
+pub const MAX_DRIFT_DEGREE: i64 = 7;
+/// The most steps a drift takes from its A to its B.
+pub const MAX_DRIFT_STEPS: i64 = 999;
+/// The highest fret a capo or a hand position sits at.
+pub const MAX_FRET: i64 = 12;
+/// The most a strum fades across its strings, as a percent.
+pub const MAX_STRUM_FADE: i64 = 50;
+/// The most a strum's timing loosens, in milliseconds.
+pub const MAX_LOOSE_TIMING: i64 = 50;
+/// The longest a strum takes across its strings, in milliseconds.
+pub const MAX_STRUM_SPREAD: i64 = 60;
+/// The fewest strings a guitar chord is played on.
+pub const MIN_GUITAR_STRINGS: i64 = 3;
+/// The most strings a guitar chord is played on.
+pub const MAX_GUITAR_STRINGS: i64 = 6;
+/// The loosest a musician plays.
+pub const MAX_LOOSENESS: i64 = 3;
+/// The most a musician plays louder or softer.
+pub const MAX_LOUDNESS: i64 = 3;
+/// The most a swell adds on an accent.
+pub const MAX_SWELL_ACCENT: i64 = 50;
+/// The most a timing generator rushes or drags a step, as a percent.
+pub const MAX_TIMING_AMOUNT: i64 = 50;
+/// The least of a note's length a timing generator leaves, as a percent.
+pub const MIN_SHORTEN: i64 = 10;
+/// The most of a note's length a timing generator leaves, as a percent.
+pub const MAX_SHORTEN: i64 = 95;
