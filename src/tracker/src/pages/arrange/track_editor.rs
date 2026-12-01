@@ -24,7 +24,6 @@ use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BU
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
@@ -531,19 +530,6 @@ fn instrument_role(track: &Track) -> &'static str {
     }
 }
 
-/// The groove a step of `[` or `]` gives from the one written: from above first, then off, then the set's grooves by
-/// name, stopping at both ends.
-fn stepped_groove(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
-    let names = crate::settings::sorted_names(&groove_names(app));
-    let mut choices = vec![None, Some(Data::Bool(false))];
-    choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
-    let place = choices
-        .iter()
-        .position(|choice| choice.as_ref() == current)
-        .unwrap_or(0) as i64;
-    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
-}
-
 /// The prompt for the lowest or highest octave, given both as they stand: its value and its range as the set's octave
 /// labels show them, the range running from the end of the octaves to the other end of the track's.
 fn asked_octave(app: &App, side: OctaveSide, (lowest, highest): (i64, i64)) -> Edit {
@@ -642,17 +628,12 @@ fn track_groove_asked(app: &App, track: &str) -> Edit {
     )
 }
 
-/// The Groove chosen, or stepped from above, to off, then along the set's grooves.
+/// The Groove chosen in its picker or stepped through it: from above, off, then the set's grooves.
 fn change_track_groove(app: &mut App, track: &str, change: &Change) {
-    let value = match change {
-        Change::Chosen(chosen) => arrange_tabs::groove_answer(chosen),
-        Change::Stepped(offset) => {
-            let current = track_written(app, track, TrackSetting::GROOVE);
-            stepped_groove(app, current.as_ref(), *offset)
-        }
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_track(app, track, TrackSetting::GROOVE, value);
+    if let Change::Chosen(chosen) = change {
+        let value = arrange_tabs::groove_answer(chosen);
+        write_track(app, track, TrackSetting::GROOVE, value);
+    }
 }
 
 /// Transpose typed or stepped, none taking it out.
@@ -764,7 +745,7 @@ fn groove_handled(field: Field, track: &str) -> Field {
     let changed = track.to_string();
     let cleared = track.to_string();
     field
-        .asks(move |app| track_groove_asked(app, &opened))
+        .asks_and_steps(move |app| track_groove_asked(app, &opened))
         .on_change(move |app, change| change_track_groove(app, &changed, change))
         .on_clear(move |app| write_track(app, &cleared, TrackSetting::GROOVE, None))
 }
@@ -802,6 +783,7 @@ mod tests {
     use super::*;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::pages::field_page::FieldPage;
+    use crate::pages::set::grooves_page::groove_names;
     use crate::testing::screen_reader::Screen;
     use crate::testing::screen_reader::{
         move_cursor_to, move_down_to, move_right_to, press_until_shown,
@@ -822,6 +804,34 @@ mod tests {
         })));
         tracker.settle();
         tracker
+    }
+
+    /// On the track page, `[` and `]` step the Groove through its picker's choices: from above, off, then the set's
+    /// grooves by name, stopping at the first.
+    #[test]
+    fn groove_steps_through_from_above_off_and_the_grooves() {
+        let mut tracker = on_the_bass_track();
+        let label = labels::MSG_GROOVE_LABEL;
+        let groove = |tracker: &Tracker| {
+            track_written(&tracker.app, file_format::Row::BASS, TrackSetting::GROOVE)
+        };
+        let shows = |tracker: &Tracker, value: &str| {
+            let shown = Screen::of(tracker).value_at_cursor(label);
+            shown.is_some_and(|shown| shown.starts_with(value))
+        };
+        let first_groove = crate::settings::sorted_names(&groove_names(&tracker.app))[0].clone();
+        assert!(move_cursor_to(&mut tracker, &[label]));
+        tracker.press(first_key(&FieldKeys::LESS));
+        assert_eq!(groove(&tracker), None, "from above is the first choice");
+        tracker.press(first_key(&FieldKeys::MORE));
+        assert_eq!(groove(&tracker), Some(Data::Bool(false)));
+        assert!(shows(&tracker, marks::MSG_GROOVE_OFF_SHOWN));
+        tracker.press(first_key(&FieldKeys::MORE));
+        assert_eq!(groove(&tracker), Some(Data::text(&first_groove)));
+        assert!(shows(&tracker, &first_groove));
+        tracker.press(first_key(&FieldKeys::LESS));
+        tracker.press(first_key(&FieldKeys::LESS));
+        assert_eq!(groove(&tracker), None);
     }
 
     /// Type a new name into the rename prompt over the old one, and press ENTER.

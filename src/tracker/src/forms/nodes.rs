@@ -16,6 +16,7 @@ use crate::forms::handlers::{Change, Handlers};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::stepping::offset_place;
 use crate::ui::text::{cell_width, centered_start};
 use crate::widgets::controls::choice_field::Choice;
 use crate::widgets::controls::number_field::{Number, Strides, STEPS_OF_ONE};
@@ -242,6 +243,19 @@ pub(crate) fn find_field(fields: &[Field], id: usize) -> Option<&Field> {
     None
 }
 
+/// The choice a picker of choices gives a signed count of places from the one it opens on, stopping at both ends; none
+/// for an edit that is no picker of choices, or one with nothing in it.
+fn stepped_choice(asked: &Edit, offset: i64) -> Option<String> {
+    let Edit::AskChoice {
+        current, choices, ..
+    } = asked
+    else {
+        return None;
+    };
+    let place = offset_place(*current, choices.len(), offset);
+    choices.get(place).cloned()
+}
+
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
 pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
     let place = values
@@ -303,6 +317,18 @@ impl Field {
     /// answer comes back to the control's change handler.
     pub(crate) fn asks(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
         self.on_open(move |app| app.asking = Some(asked(app)))
+    }
+
+    /// The control with a picker of choices as what ENTER asks for, which `[` and `]` also step through, stopping at
+    /// both ends: the answer and each step come back to the control's change handler as the choice.
+    pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
+        let asked = Rc::new(asked);
+        let stepping = asked.clone();
+        let mut field = self.on_open(move |app| app.asking = Some(asked(app)));
+        field.handlers.step = Some(Rc::new(move |app, offset| {
+            stepped_choice(&stepping(app), offset)
+        }));
+        field
     }
 
     /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list
