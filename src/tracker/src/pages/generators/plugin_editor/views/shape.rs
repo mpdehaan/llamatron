@@ -1,0 +1,15 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A shape's fields.
+
+use crate::fields::field::Field;
+use crate::pages::generators::plugin_editor::views::View;
+use crate::pages::generators::plugin_editor::Made;
+use crate::tables::generator_views::ShapeView;
+
+impl View for ShapeView {
+    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+        made.shape_fields(self.shape)
+    }
+}

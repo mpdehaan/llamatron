@@ -58,67 +58,120 @@ pub struct GaugeView {
     pub default: i64,
 }
 
-/// What one setting shows on a generator's page.
+/// An end of a range of octaves: its setting and label, and its default.
+#[derive(Debug)]
+pub struct OctaveView {
+    pub setting: &'static str,
+    pub label: &'static str,
+    pub default: i64,
+}
+
+/// A track of the song chosen by name, or none: its setting and label.
+#[derive(Debug)]
+pub struct TrackView {
+    pub setting: &'static str,
+    pub label: &'static str,
+}
+
+/// A chord progression, edited in its own editor.
+#[derive(Debug)]
+pub struct ProgressionView {
+    pub label: &'static str,
+}
+
+/// A bar of a guitar's strums, edited in its own editor.
+#[derive(Debug)]
+pub struct GuitarBarView {
+    pub label: &'static str,
+}
+
+/// A row of offsets, edited in its own editor: its setting and label.
+#[derive(Debug)]
+pub struct OffsetsView {
+    pub setting: &'static str,
+    pub label: &'static str,
+}
+
+/// A drift's table of values.
+#[derive(Debug)]
+pub struct DriftValuesView;
+
+/// A view shown only when a condition holds.
+#[derive(Debug)]
+pub struct WhenView {
+    pub view: &'static SettingView,
+    pub when: &'static str,
+}
+
+/// A musician's table of the song's kinds of section: whether it plays in each, and how much.
+#[derive(Debug)]
+pub struct SectionsView {
+    pub caption: &'static str,
+    pub plays: &'static str,
+    pub plays_label: &'static str,
+    pub played: &'static str,
+    pub played_label: &'static str,
+    pub played_choices: &'static [Plain],
+    pub defaults: &'static [(&'static str, Plain)],
+}
+
+/// A length of time chosen from the plain lengths: its setting and label, and its first choice, which stands for
+/// none of its own.
+#[derive(Debug)]
+pub struct TimeView {
+    pub setting: &'static str,
+    pub label: &'static str,
+    pub first: Option<&'static str>,
+}
+
+/// A row of steps, edited in its own editor.
+#[derive(Debug)]
+pub struct StepsView {
+    pub setting: &'static str,
+    pub row: &'static str,
+    pub label: &'static str,
+    pub row_name: &'static str,
+    pub note: &'static str,
+}
+
+/// A shape's fields.
+#[derive(Debug)]
+pub struct ShapeView {
+    pub shape: &'static str,
+}
+
+/// When the generator starts again.
+#[derive(Debug)]
+pub struct RestartView;
+
+/// A section of settings under a heading.
+#[derive(Debug)]
+pub struct SectionView {
+    pub heading: &'static str,
+    pub settings: &'static [SettingView],
+}
+
+/// What one setting shows on a generator's page, each kind a type of its own.
 #[derive(Debug)]
 pub enum SettingView {
     Choice(ChoiceView),
     Number(NumberView),
     Toggle(ToggleView),
-    Octave {
-        setting: &'static str,
-        label: &'static str,
-        default: i64,
-    },
-    Track {
-        setting: &'static str,
-        label: &'static str,
-    },
-    Progression {
-        label: &'static str,
-    },
-    GuitarBar {
-        label: &'static str,
-    },
-    Offsets {
-        setting: &'static str,
-        label: &'static str,
-    },
-    DriftValues,
-    When {
-        view: &'static SettingView,
-        when: &'static str,
-    },
+    Octave(OctaveView),
+    Track(TrackView),
+    Progression(ProgressionView),
+    GuitarBar(GuitarBarView),
+    Offsets(OffsetsView),
+    DriftValues(DriftValuesView),
+    When(WhenView),
     InheritedChoice(InheritedChoiceView),
     Gauge(GaugeView),
-    Sections {
-        caption: &'static str,
-        plays: &'static str,
-        plays_label: &'static str,
-        played: &'static str,
-        played_label: &'static str,
-        played_choices: &'static [Plain],
-        defaults: &'static [(&'static str, Plain)],
-    },
-    Time {
-        setting: &'static str,
-        label: &'static str,
-        first: Option<&'static str>,
-    },
-    Steps {
-        setting: &'static str,
-        row: &'static str,
-        label: &'static str,
-        row_name: &'static str,
-        note: &'static str,
-    },
-    Shape {
-        shape: &'static str,
-    },
-    Restart,
-    Section {
-        heading: &'static str,
-        settings: &'static [SettingView],
-    },
+    Sections(SectionsView),
+    Time(TimeView),
+    Steps(StepsView),
+    Shape(ShapeView),
+    Restart(RestartView),
+    Section(SectionView),
 }
 
 /// A column of a generator's page: its heading, its settings, the modes it shows in, and whether it starts a band of its own.
@@ -154,7 +207,7 @@ impl SettingView {
     /// The view itself, or a section's settings where it is one.
     fn with_inside(&'static self) -> Vec<&'static SettingView> {
         match self {
-            SettingView::Section { settings, .. } => settings.iter().collect(),
+            SettingView::Section(SectionView { settings, .. }) => settings.iter().collect(),
             _ => vec![self],
         }
     }
@@ -172,11 +225,11 @@ pub static ARP: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: Some("Notes"),
         settings: &[
-            SettingView::Time {
+            SettingView::Time(TimeView {
                 setting: words::STEP,
                 label: "Step",
                 first: None,
-            },
+            }),
             SettingView::Choice(ChoiceView {
                 setting: words::ORDER,
                 label: "Order",
@@ -210,11 +263,11 @@ pub static ARP: GeneratorView = GeneratorView {
                     (Plain::Text(words::AFTER_EACH_NOTE), "after each note"),
                 ]),
             }),
-            SettingView::Offsets {
+            SettingView::Offsets(OffsetsView {
                 setting: words::OFFSETS,
                 label: "Offsets",
-            },
-            SettingView::Restart,
+            }),
+            SettingView::Restart(RestartView),
         ],
         modes: &[],
         under: false,
@@ -226,22 +279,22 @@ pub static CHORDS: GeneratorView = GeneratorView {
         ColumnView {
             heading: Some("Progression"),
             settings: &[
-                SettingView::Time {
+                SettingView::Time(TimeView {
                     setting: words::EVERY,
                     label: "Every",
                     first: Some("1 bar"),
-                },
-                SettingView::Progression { label: "Chords" },
+                }),
+                SettingView::Progression(ProgressionView { label: "Chords" }),
             ],
             modes: &[Plain::Text(words::PROGRESSION)],
             under: false,
         },
         ColumnView {
             heading: Some("Follow"),
-            settings: &[SettingView::Track {
+            settings: &[SettingView::Track(TrackView {
                 setting: words::CHORDS_FROM,
                 label: "Chords from",
-            }],
+            })],
             modes: &[Plain::Text(words::FOLLOW_PROGRESSION)],
             under: false,
         },
@@ -288,23 +341,23 @@ pub static CHORDS: GeneratorView = GeneratorView {
                     default: false,
                     by_mode: Some(&[(Plain::Text(words::VOICING), true)]),
                 }),
-                SettingView::Octave {
+                SettingView::Octave(OctaveView {
                     setting: file_format::TrackSetting::LOWEST_OCTAVE,
                     label: "Lowest octave",
                     default: 4,
-                },
-                SettingView::Octave {
+                }),
+                SettingView::Octave(OctaveView {
                     setting: file_format::TrackSetting::HIGHEST_OCTAVE,
                     label: "Highest octave",
                     default: 6,
-                },
+                }),
                 SettingView::Toggle(ToggleView {
                     setting: words::ROOT_IN_BASS,
                     label: "Keep the root in the bass",
                     default: false,
                     by_mode: None,
                 }),
-                SettingView::Restart,
+                SettingView::Restart(RestartView),
             ],
             modes: &[],
             under: false,
@@ -332,11 +385,11 @@ pub static DRIFT: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Time {
+            SettingView::Time(TimeView {
                 setting: words::EVERY,
                 label: "Every",
                 first: Some("1 bar"),
-            },
+            }),
             SettingView::Number(NumberView {
                 setting: words::STEPS_TO_B,
                 label: "Steps to B",
@@ -356,8 +409,8 @@ pub static DRIFT: GeneratorView = GeneratorView {
                 default: Plain::Text(file_format::Direction::FORWARD),
                 names: None,
             }),
-            SettingView::Restart,
-            SettingView::DriftValues,
+            SettingView::Restart(RestartView),
+            SettingView::DriftValues(DriftValuesView),
         ],
         modes: &[],
         under: false,
@@ -553,7 +606,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     default: true,
                     by_mode: None,
                 }),
-                SettingView::GuitarBar { label: "Bar" },
+                SettingView::GuitarBar(GuitarBarView { label: "Bar" }),
                 SettingView::Toggle(ToggleView {
                     setting: file_format::GuitarifySetting::LET_RING,
                     label: "Let ring",
@@ -612,7 +665,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
         },
         ColumnView {
             heading: None,
-            settings: &[SettingView::Restart],
+            settings: &[SettingView::Restart(RestartView)],
             modes: &[],
             under: true,
         },
@@ -632,11 +685,11 @@ pub static HOCKET: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Track {
+            SettingView::Track(TrackView {
                 setting: file_format::MatrixSetting::SOURCE,
                 label: "Source track",
-            },
-            SettingView::Restart,
+            }),
+            SettingView::Restart(RestartView),
         ],
         modes: &[],
         under: false,
@@ -671,17 +724,17 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     default: Plain::Text("rhythm guitarist"),
                     names: None,
                 }),
-                SettingView::When {
-                    view: &SettingView::Track {
+                SettingView::When(WhenView {
+                    view: &SettingView::Track(TrackView {
                         setting: words::CHORDS_FROM,
                         label: "Chords from",
-                    },
+                    }),
                     when: words::PLAYS_PITCHES,
-                },
-                SettingView::Track {
+                }),
+                SettingView::Track(TrackView {
                     setting: words::TUNE_FROM,
                     label: "Tune from",
-                },
+                }),
                 SettingView::Choice(ChoiceView {
                     setting: words::ACTIVITY,
                     label: "Activity",
@@ -716,7 +769,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     highest: 3,
                     default: 0,
                 }),
-                SettingView::When {
+                SettingView::When(WhenView {
                     view: &SettingView::InheritedChoice(InheritedChoiceView {
                         setting: words::GIVES_WAY,
                         label: "Gives way",
@@ -731,7 +784,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                         inherited_what: "from instrument",
                     }),
                     when: words::NAMES_A_TUNE,
-                },
+                }),
                 SettingView::Choice(ChoiceView {
                     setting: file_format::GuitarifySetting::ACCENTS,
                     label: "Accents",
@@ -756,7 +809,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     inherited_shown: "{value} (from instrument)",
                     inherited_what: "from instrument",
                 }),
-                SettingView::When {
+                SettingView::When(WhenView {
                     view: &SettingView::Choice(ChoiceView {
                         setting: spec::RANGE,
                         label: "Range",
@@ -769,14 +822,14 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                         names: None,
                     }),
                     when: words::PLAYS_PITCHES,
-                },
+                }),
             ],
             modes: &[],
             under: false,
         },
         ColumnView {
             heading: None,
-            settings: &[SettingView::Sections {
+            settings: &[SettingView::Sections(SectionsView {
                 caption: "Sections",
                 plays: words::PLAYS,
                 plays_label: "Plays",
@@ -794,7 +847,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     (words::PLAYS, Plain::Flag(true)),
                     (words::PLAYED, Plain::Text(words::WHOLE)),
                 ],
-            }],
+            })],
             modes: &[],
             under: false,
         },
@@ -859,12 +912,12 @@ pub static SHAPES: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Shape {
+            SettingView::Shape(ShapeView {
                 shape: file_format::Shape::DENSITY,
-            },
-            SettingView::Shape {
+            }),
+            SettingView::Shape(ShapeView {
                 shape: file_format::Shape::SWELL,
-            },
+            }),
             SettingView::Number(NumberView {
                 setting: words::SWELL_ACCENT,
                 label: "Swell accent",
@@ -872,10 +925,10 @@ pub static SHAPES: GeneratorView = GeneratorView {
                 shown: None,
                 zero_shown: None,
             }),
-            SettingView::Shape {
+            SettingView::Shape(ShapeView {
                 shape: file_format::Shape::ARTICULATE,
-            },
-            SettingView::Restart,
+            }),
+            SettingView::Restart(RestartView),
         ],
         modes: &[],
         under: false,
@@ -886,14 +939,14 @@ pub static TIMING: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Section {
+            SettingView::Section(SectionView {
                 heading: "Rush",
                 settings: &[
-                    SettingView::Time {
+                    SettingView::Time(TimeView {
                         setting: words::RUSH_STEP,
                         label: "Rush step",
                         first: None,
-                    },
+                    }),
                     SettingView::Number(NumberView {
                         setting: words::RUSH_AMOUNT,
                         label: "Rush amount",
@@ -901,23 +954,23 @@ pub static TIMING: GeneratorView = GeneratorView {
                         shown: None,
                         zero_shown: None,
                     }),
-                    SettingView::Steps {
+                    SettingView::Steps(StepsView {
                         setting: words::RUSH_STEPS,
                         row: words::RUSH,
                         label: "Rush steps",
                         row_name: "Rush",
                         note: "a note starting on a step that is on plays early",
-                    },
+                    }),
                 ],
-            },
-            SettingView::Section {
+            }),
+            SettingView::Section(SectionView {
                 heading: "Drag",
                 settings: &[
-                    SettingView::Time {
+                    SettingView::Time(TimeView {
                         setting: words::DRAG_STEP,
                         label: "Drag step",
                         first: None,
-                    },
+                    }),
                     SettingView::Number(NumberView {
                         setting: words::DRAG_AMOUNT,
                         label: "Drag amount",
@@ -925,23 +978,23 @@ pub static TIMING: GeneratorView = GeneratorView {
                         shown: None,
                         zero_shown: None,
                     }),
-                    SettingView::Steps {
+                    SettingView::Steps(StepsView {
                         setting: words::DRAG_STEPS,
                         row: words::DRAG,
                         label: "Drag steps",
                         row_name: "Drag",
                         note: "a note starting on a step that is on plays late",
-                    },
+                    }),
                 ],
-            },
-            SettingView::Section {
+            }),
+            SettingView::Section(SectionView {
                 heading: "Shorten",
                 settings: &[
-                    SettingView::Time {
+                    SettingView::Time(TimeView {
                         setting: words::SHORTEN_STEP,
                         label: "Shorten step",
                         first: None,
-                    },
+                    }),
                     SettingView::Number(NumberView {
                         setting: words::SHORTEN_AMOUNT,
                         label: "Shorten amount",
@@ -949,23 +1002,23 @@ pub static TIMING: GeneratorView = GeneratorView {
                         shown: None,
                         zero_shown: None,
                     }),
-                    SettingView::Steps {
+                    SettingView::Steps(StepsView {
                         setting: words::SHORTEN_STEPS,
                         row: words::SHORTEN,
                         label: "Shorten steps",
                         row_name: "Shorten",
                         note: "a note starting on a step that is on plays short",
-                    },
+                    }),
                 ],
-            },
-            SettingView::Section {
+            }),
+            SettingView::Section(SectionView {
                 heading: "Glide",
                 settings: &[
-                    SettingView::Time {
+                    SettingView::Time(TimeView {
                         setting: words::GLIDE_STEP,
                         label: "Glide step",
                         first: None,
-                    },
+                    }),
                     SettingView::Choice(ChoiceView {
                         setting: words::GLIDE_AMOUNT,
                         label: "Glide amount",
@@ -979,16 +1032,16 @@ pub static TIMING: GeneratorView = GeneratorView {
                         default: Plain::Text("1/128"),
                         names: None,
                     }),
-                    SettingView::Steps {
+                    SettingView::Steps(StepsView {
                         setting: words::GLIDE_STEPS,
                         row: file_format::Row::GLIDE,
                         label: "Glide steps",
                         row_name: "Glide",
                         note: "a note starting on a step that is on glides into the next note",
-                    },
+                    }),
                 ],
-            },
-            SettingView::Restart,
+            }),
+            SettingView::Restart(RestartView),
         ],
         modes: &[],
         under: false,

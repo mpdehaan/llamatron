@@ -7,6 +7,7 @@
 mod made;
 mod tables;
 mod view_fields;
+mod views;
 mod writing;
 
 use std::rc::Rc;
@@ -18,8 +19,8 @@ use llamatron_strings::{labels, marks, messages, named};
 
 pub use self::made::Made;
 pub use self::view_fields::ROMAN_NUMERALS;
+pub(crate) use self::views::acting;
 pub(crate) use self::writing::octave_limits;
-pub use self::writing::view_write;
 use self::writing::{drift_choices, plain_text, setting_limits};
 use crate::dialogs::rename::ask_rename;
 use crate::fields::field::{Edit, Field};
@@ -29,7 +30,6 @@ use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{map_fields, Form, Node};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
-use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
@@ -217,55 +217,6 @@ impl Form for PluginEditor {
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         Vec::new()
     }
-}
-
-/// Open the editor a view's ENTER opens on a generator of a kind wherever it lives, saying whether it had one: its
-/// offsets, a row of its steps or its guitar bar, and a named generator's progression. A generator with no offsets yet
-/// is given a row of them first.
-pub fn open_row_editor(
-    app: &mut App,
-    view: &SettingView,
-    kind: &'static str,
-    home: GeneratorHome,
-) -> bool {
-    use crate::pages::generators::{
-        chords_editor::ChordsEditor, guitar_bar_editor::GuitarBarEditor,
-        offsets_editor::OffsetsEditor, step_row_editor::StepRowEditor,
-    };
-    use crate::pages::one_row_editor::OneRowEditor;
-    let page: Box<dyn crate::ui::page::Page> = match *view {
-        SettingView::Offsets { setting, .. } => {
-            give_offsets(app, &home, setting);
-            Box::new(OneRowEditor::new(OffsetsEditor { home }))
-        }
-        SettingView::Steps {
-            setting,
-            row_name,
-            note,
-            ..
-        } => Box::new(OneRowEditor::new(StepRowEditor {
-            kind,
-            home,
-            setting,
-            row_name,
-            note,
-        })),
-        SettingView::GuitarBar { .. } => Box::new(OneRowEditor::new(GuitarBarEditor { home })),
-        // A progression is a named generator's alone: no track or clip builds one in.
-        SettingView::Progression { .. } => {
-            let GeneratorHome::Named { section, name } = home else {
-                return false;
-            };
-            Box::new(OneRowEditor::new(ChordsEditor {
-                section,
-                name,
-                edited_row: 0,
-            }))
-        }
-        _ => return false,
-    };
-    app.show_page(page);
-    true
 }
 
 /// Give a generator a row of offsets, each moving nothing, where it has none.

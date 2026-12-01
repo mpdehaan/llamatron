@@ -13,8 +13,8 @@ use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::octave_edit::{edit_octave, octave_end};
-use crate::pages::generators::plugin_editor::{open_row_editor, view_write};
+use crate::pages::generators::octave_edit::edit_octave;
+use crate::pages::generators::plugin_editor::acting;
 use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
 
@@ -26,18 +26,30 @@ pub(crate) struct ViewEdit {
 }
 
 impl ViewEdit {
-    /// Do what an edit of the field does.
+    /// Open the editor ENTER opens on the view, saying whether the view has one.
+    fn opens_editor(&self, app: &mut App) -> bool {
+        let view = acting(self.view);
+        let Some(page) = view.editor(app, self.kind, self.home.clone()) else {
+            return false;
+        };
+        app.show_page(page);
+        true
+    }
+
+    /// Do what an edit of the field does: an octave typed or stepped, an editor opened with ENTER, or what the view
+    /// writes of the edit.
     fn edit(&self, app: &mut App, edit: &Edit) {
-        if let Some(end) = octave_end(self.kind, self.view) {
+        let view = acting(self.view);
+        if let Some(end) = view.octave_end(self.kind) {
             if edit_octave(app, &self.home, &end, edit) {
                 return;
             }
         }
-        if *edit == Edit::Enter && open_row_editor(app, self.view, self.kind, self.home.clone()) {
+        if *edit == Edit::Enter && self.opens_editor(app) {
             return;
         }
         let mode = self.home.mode(app, self.kind);
-        if let Some((setting, value)) = view_write(self.view, edit, mode.as_deref()) {
+        if let Some((setting, value)) = view.written(edit, mode.as_deref()) {
             self.home.set_setting(app, setting, value);
         }
     }

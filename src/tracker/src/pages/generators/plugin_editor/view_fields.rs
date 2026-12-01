@@ -17,11 +17,11 @@ use super::made::Made;
 use super::writing::{data_text, plain_text};
 use super::{FIFTH_STEPS, THIRD_STEPS};
 use crate::fields::field::{ChoiceField, Field, NumberField};
-use crate::pages::generators::octave_edit::octave_end;
+use crate::pages::generators::octave_edit::OctaveEnd;
 use crate::pages::generators::view_edit::switch_enabled;
 use crate::settings::{named_in, shown_octave};
 use crate::tables::generator_views::{
-    ChoiceView, GaugeView, InheritedChoiceView, NumberView, SettingView, ToggleView,
+    ChoiceView, GaugeView, InheritedChoiceView, NumberView, ToggleView,
 };
 use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
 
@@ -218,13 +218,9 @@ impl<'a> Made<'a> {
         vec![Field::toggle(label, on)]
     }
 
-    /// An octave, as the set numbers octaves.
     /// An end of a range of octaves as a number in the set's octave labels, typed and stepped within the ends its
     /// description and the other end leave, Bksp giving back its default.
-    pub(super) fn octave_field(&mut self, view: &'static SettingView) -> Vec<Field> {
-        let Some(end) = octave_end(self.kind, view) else {
-            return Vec::new();
-        };
+    pub(super) fn octave_field(&mut self, end: &OctaveEnd) -> Vec<Field> {
         let written = |setting: &str| self.written(setting).and_then(Data::as_i64);
         let octave = written(end.setting).unwrap_or(end.default);
         let (lowest, highest) = end.range(&written);

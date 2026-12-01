@@ -8,18 +8,17 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use llamatron_model::schema::tables::settings::Described;
 use llamatron_names::words;
-use llamatron_strings::{legends, marks};
 
-use super::tables::SectionTable;
+use super::views::acting;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
 use crate::tables::generator_views::{
-    view_of, ChoiceView, GaugeView, GeneratorView, InheritedChoiceView, NumberView, SettingView,
-    ToggleView, VIEWS,
+    view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
 };
 use crate::ui::app::App;
+use crate::widgets::panels::tab_box::{Tab, TabColumn};
 
 /// What a page asks of a generator's settings while its fields are made: its data as written, its table of settings,
 /// and whether it is built into a track or a clip, which is off until enabled.
@@ -34,31 +33,13 @@ pub struct Made<'a> {
     pub(super) app: &'a App,
 }
 
-/// The setting a view shows, where it shows one.
-pub(super) fn setting_name(view: &SettingView) -> Option<&'static str> {
-    match view {
-        SettingView::Choice(ChoiceView { setting, .. })
-        | SettingView::Number(NumberView { setting, .. })
-        | SettingView::Toggle(ToggleView { setting, .. })
-        | SettingView::Octave { setting, .. }
-        | SettingView::Track { setting, .. }
-        | SettingView::Offsets { setting, .. }
-        | SettingView::InheritedChoice(InheritedChoiceView { setting, .. })
-        | SettingView::Gauge(GaugeView { setting, .. })
-        | SettingView::Time { setting, .. }
-        | SettingView::Steps { setting, .. } => Some(setting),
-        _ => None,
+/// Whether a column of a view shows in a mode of the generator: one that names no modes shows in every mode.
+pub(super) fn shows_in(column: &ColumnView, mode: Option<&str>) -> bool {
+    if column.modes.is_empty() {
+        return true;
     }
-}
-
-/// Whether a view shows a field of its own, the first it makes, which answers the view's events: a view that only
-/// lays out other views, or a table of cells, shows none.
-fn shows_a_field_of_its_own(view: &SettingView) -> bool {
-    let lays_out_others = matches!(
-        view,
-        SettingView::When { .. } | SettingView::DriftValues | SettingView::Sections { .. }
-    );
-    !lays_out_others
+    let mut modes = column.modes.iter();
+    modes.any(|each| Some(plain_text(each).as_str()) == mode)
 }
 
 impl<'a> Made<'a> {
@@ -114,46 +95,52 @@ impl<'a> Made<'a> {
         }
     }
 
-    /// The generator as a tab of a track's or a clip's page: whether it is on and its mode across the top, then its columns,
-    /// each section of its view a column of its own.
-    pub fn tab(&mut self, label: &str) -> crate::widgets::panels::tab_box::Tab {
-        use crate::widgets::panels::tab_box::{Tab, TabColumn};
+    /// The fields a view shows in a column of a tab, which heads its columns itself and so shows no heading among
+    /// them.
+    fn unheaded_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
+        let mut fields = self.fields_of(setting);
+        fields.retain(|field| !field.is_heading());
+        fields
+    }
+
+    /// A column of the view as a tab's columns: its own settings under its heading, then each of its sections a
+    /// column of its own.
+    fn tab_columns(&mut self, column: &'static ColumnView) -> Vec<TabColumn> {
+        let mut own = Vec::new();
+        let mut sections = Vec::new();
+        for setting in column.settings {
+            let SettingView::Section(section) = setting else {
+                own.extend(self.unheaded_fields(setting));
+                continue;
+            };
+            let mut fields = Vec::new();
+            for inside in section.settings {
+                fields.extend(self.unheaded_fields(inside));
+            }
+            sections.push(TabColumn::new(Some(section.heading), fields));
+        }
+        let mut columns = Vec::new();
+        if !own.is_empty() {
+            columns.push(TabColumn::new(column.heading, own));
+        }
+        columns.extend(sections);
+        columns
+    }
+
+    /// The generator as a tab of a track's or a clip's page: whether it is on and its mode across the top, then its
+    /// columns, each section of its view a column of its own.
+    pub fn tab(&mut self, label: &str) -> Tab {
         let mut top = vec![self.enabled_field()];
         let view = self.view;
-        let mode = view.mode.map(|mode| self.chosen(mode));
+        let mode = self.mode();
         if let Some(mode_view) = view.mode {
             top.extend(self.fields_of(mode_view));
         }
         let mut columns = Vec::new();
         for column in view.columns {
-            if !column.modes.is_empty()
-                && !column
-                    .modes
-                    .iter()
-                    .any(|each| Some(plain_text(each)) == mode)
-            {
-                continue;
+            if shows_in(column, mode.as_deref()) {
+                columns.extend(self.tab_columns(column));
             }
-            let mut own = Vec::new();
-            let mut sections = Vec::new();
-            for setting in column.settings {
-                if let SettingView::Section { heading, settings } = setting {
-                    let mut fields: Vec<Field> = settings
-                        .iter()
-                        .flat_map(|inside| self.fields_of(inside))
-                        .collect();
-                    fields.retain(|field| !field.is_heading());
-                    sections.push(TabColumn::new(Some(heading), fields));
-                } else {
-                    let mut fields = self.fields_of(setting);
-                    fields.retain(|field| !field.is_heading());
-                    own.extend(fields);
-                }
-            }
-            if !own.is_empty() {
-                columns.push(TabColumn::new(column.heading, own));
-            }
-            columns.extend(sections);
         }
         let mut tab = Tab::new(label, columns);
         tab.top = top;
@@ -187,7 +174,7 @@ impl<'a> Made<'a> {
     }
 
     /// Whether a condition a field shows only when holds: the musician plays pitches, or names a tune.
-    fn holds(&self, condition: &str) -> bool {
+    pub(super) fn holds(&self, condition: &str) -> bool {
         if condition == words::PLAYS_PITCHES {
             return self.musician_kind().1;
         }
@@ -197,11 +184,12 @@ impl<'a> Made<'a> {
     /// The fields a view shows, the one the view itself shows answering its events through the generator's home,
     /// where it is known.
     pub(super) fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
-        let fields = self.view_fields(setting);
+        let view = acting(setting);
+        let fields = view.fields(self);
         let Some(home) = self.home.clone() else {
             return fields;
         };
-        if !shows_a_field_of_its_own(setting) {
+        if !view.answers_its_field() {
             return fields;
         }
         let mut fields = fields.into_iter();
@@ -216,72 +204,5 @@ impl<'a> Made<'a> {
         let mut handled = vec![with_view_handlers(first, view_edit)];
         handled.extend(fields);
         handled
-    }
-
-    /// The fields a view shows, the first of them the view's own.
-    fn view_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
-        match setting {
-            SettingView::Choice(view) => self.choice_field(view),
-            SettingView::Number(view) => self.number_field(view),
-            SettingView::Toggle(view) => self.toggle_field(view),
-            SettingView::Octave { .. } => self.octave_field(setting),
-            SettingView::Track { setting, label } => self.track_field(setting, label),
-            SettingView::Offsets { setting, label } => self.offsets_field(setting, label),
-            SettingView::Time {
-                setting,
-                label,
-                first,
-            } => vec![self.time_field(
-                label,
-                setting,
-                first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN),
-            )],
-            SettingView::Steps { label, .. } => {
-                vec![Field::custom(label, marks::MSG_CONFIGURE_STEPS)
-                    .with_enter(legends::What::EDIT)]
-            }
-            SettingView::Restart => self.restart_field(),
-            SettingView::Gauge(view) => self.gauge_field(view),
-            SettingView::When { view, when } => {
-                if !self.holds(when) {
-                    return Vec::new();
-                }
-                self.fields_of(view)
-            }
-            SettingView::Progression { label } => self.progression_field(label),
-            SettingView::Shape { shape } => self.shape_fields(shape),
-            SettingView::DriftValues => self.drift_rows(),
-            SettingView::Sections {
-                caption,
-                plays,
-                plays_label,
-                played,
-                played_label,
-                played_choices,
-                defaults: _,
-            } => self.section_table(SectionTable {
-                caption,
-                plays: (plays, plays_label),
-                played: (played, played_label),
-                choices: played_choices,
-            }),
-            SettingView::InheritedChoice(view) => self.inherited_choice_field(view),
-            SettingView::GuitarBar { label } => {
-                vec![Field::custom(label, &self.bar_shown()).with_enter(legends::What::EDIT)]
-            }
-            SettingView::Section { heading, settings } => self.section_fields(heading, settings),
-        }
-    }
-
-    /// A section's heading, marked where a setting inside it is written, and its settings' fields.
-    fn section_fields(&mut self, heading: &str, settings: &'static [SettingView]) -> Vec<Field> {
-        let is_set = settings
-            .iter()
-            .any(|inside| setting_name(inside).is_some_and(|name| self.written(name).is_some()));
-        let mut fields = vec![Field::heading(heading, is_set)];
-        for inside in settings.iter() {
-            fields.extend(self.fields_of(inside));
-        }
-        fields
     }
 }
