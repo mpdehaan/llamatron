@@ -4,8 +4,6 @@
 //! What the one-row editors share: a row of numbers either side of zero, one to a step, edited under a cursor that Left and Right move, [ and ]
 //! and Up and Down changing the cursor's number, digits typing one, a row wider than the screen scrolling sideways.
 
-use std::cell::Cell;
-
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
@@ -15,6 +13,7 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::ui::themes::Color;
+use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
 use crate::widgets::viewport::Follow;
@@ -109,8 +108,9 @@ pub trait OneRow {
 
 pub struct OneRowEditor<R: OneRow> {
     pub row: R,
-    step: Cell<usize>,
-    first_step: Cell<usize>,
+    /// The cursor's step and the first step shown, which the layout step keeps in range.
+    step: usize,
+    first_step: usize,
     /// The digits typed into the cursor's cell, so that a second digit makes a number with the first.
     typed: String,
 }
@@ -124,8 +124,8 @@ impl<R: OneRow> OneRowEditor<R> {
     pub fn new(row: R) -> OneRowEditor<R> {
         OneRowEditor {
             row,
-            step: Cell::new(0),
-            first_step: Cell::new(0),
+            step: 0,
+            first_step: 0,
             typed: String::new(),
         }
     }
@@ -189,28 +189,35 @@ impl<R: OneRow> OneRowEditor<R> {
         self.row.set_value(app, step, Some(signed));
     }
 
-    fn keep_step(&self, app: &App) -> usize {
+    fn keep_step(&mut self, app: &App) -> usize {
         let count = self.row.values(app).len();
-        let step = self.step.get().min(count.saturating_sub(1));
-        self.step.set(step);
-        step
+        self.step = self.step.min(count.saturating_sub(1));
+        self.step
     }
 
     fn bind(&self, binding: &'static Binding) -> KeyItem {
         KeyItem::of(self.row.class(), binding)
     }
 
-    /// Move the window of steps so that the cursor's step is in it, and return its first and last steps.
+    /// The first and last steps shown, from the first the layout settled on, the cursor's step among them.
     fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let window = Window {
+        let steps = self.steps_window(count, shown).shown(Follow::LeastScroll);
+        (steps.start, steps.end)
+    }
+
+    /// The window of steps a width shows, from the first step shown, keeping the cursor's step in it.
+    fn steps_window(&self, count: usize, shown: usize) -> Window {
+        Window {
             count,
             room: shown,
-            start: self.first_step.get(),
-            important: self.step.get(),
-        };
-        let steps = window.shown(Follow::LeastScroll);
-        self.first_step.set(steps.start);
-        (steps.start, steps.end)
+            start: self.first_step,
+            important: self.step,
+        }
+    }
+
+    /// How many steps a width has room for beside the row's label.
+    fn steps_room(&self, width: usize) -> usize {
+        ((width.saturating_sub(LABEL_WIDTH + GRID_MARGIN)) / (self.row.cell_width() + 1)).max(1)
     }
 
     fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
@@ -248,8 +255,18 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
         self.row.class()
     }
 
-    fn keys(&self, app: &App) -> Vec<KeyItem> {
+    /// The cursor's step kept on the row as it shrinks, and the steps shown scrolled to keep it in sight.
+    fn lay_out(&mut self, app: &App, screen: Size) {
+        let count = self.row.values(app).len();
         self.keep_step(app);
+        let shown = self.steps_room(screen.width);
+        self.first_step = self
+            .steps_window(count, shown)
+            .shown(Follow::LeastScroll)
+            .start;
+    }
+
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
         let mut keys = vec![self.bind(&Keys::BACK), self.bind(self.row.move_binding())];
         if self.row.can_edit(app) {
             if self.row.steps_values() {
@@ -264,7 +281,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
             if count > self.row.fewest_steps() {
                 keys.push(self.bind(self.row.remove()));
             }
-            keys.extend(self.row.more_keys_at(app, self.step.get()));
+            keys.extend(self.row.more_keys_at(app, self.step));
         }
         keys
     }
@@ -282,8 +299,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
         } else if item.is(self.row.move_binding()) {
             self.typed.clear();
             // A row with no steps left has nowhere to move to.
-            let moved = stepped_place(self.step.get(), count, arrow_step(key));
-            self.step.set(moved);
+            self.step = stepped_place(self.step, count, arrow_step(key));
         } else {
             let step = self.keep_step(app);
             self.row.press_more(app, &RowPress { item, key, step });
@@ -295,7 +311,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
     /// A dialog's answer puts the cursor on a step.
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if let Ok(step) = row.parse() {
-            self.step.set(step);
+            self.step = step;
         }
     }
 
@@ -308,17 +324,14 @@ impl<R: OneRow> Page for OneRowEditor<R> {
     }
 
     fn resting_status(&self, app: &App) -> String {
-        let step = self.keep_step(app);
-        self.row.resting(app, step)
+        self.row.resting(app, self.step)
     }
 
     /// The row's grid, with the map of it, the cursor's cell among it.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        let step = self.keep_step(app);
+        let step = self.step;
         let count = self.row.values(app).len();
-        let shown = ((width.saturating_sub(LABEL_WIDTH + GRID_MARGIN))
-            / (self.row.cell_width() + 1))
-            .max(1);
+        let shown = self.steps_room(width);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_shown = self.steps_shown_text(count, first, last);
         let heading = |text: String, look: HeadingLook| GridLine::Heading {
