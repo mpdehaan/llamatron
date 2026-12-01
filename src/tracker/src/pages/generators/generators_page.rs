@@ -30,25 +30,28 @@ use crate::ui::page::{Identity, Page};
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
 /// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;
-const COLUMNS: [ListColumn; 3] = [
-    ListColumn {
+const COLUMNS: [TableColumn<'static>; 3] = [
+    TableColumn {
         heading: labels::Column::SELECT_ANY_GENERATOR,
         width: None,
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::KIND,
         width: Some(KIND_WIDTH),
         align: Align::Left,
+        picks: false,
     },
-    ListColumn {
+    TableColumn {
         heading: labels::Column::USED,
         width: Some(4),
         align: Align::Right,
+        picks: false,
     },
 ];
 
@@ -331,7 +334,7 @@ impl Identity for GeneratorsPage {
 }
 
 impl Listing for GeneratorsPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 

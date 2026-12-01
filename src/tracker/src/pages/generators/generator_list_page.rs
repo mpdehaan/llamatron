@@ -22,12 +22,13 @@ use crate::ui::drawing::Align;
 use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::list::ListColumn;
+use crate::widgets::panels::table::TableColumn;
 
-const COLUMNS: [ListColumn; 1] = [ListColumn {
+const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
+    picks: false,
 }];
 
 pub struct GeneratorListPage {
@@ -134,7 +135,7 @@ impl Identity for GeneratorListPage {
 }
 
 impl Listing for GeneratorListPage {
-    fn columns(&self) -> &[ListColumn] {
+    fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
