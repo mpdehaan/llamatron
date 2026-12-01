@@ -9,7 +9,7 @@
 //! (The low-pass gate, the fourth type, is the filters' gate standing in the Amp's place.)
 
 pub mod clean;
-pub mod ota;
+pub mod ota_vca;
 pub mod texts;
 pub mod transistor;
 
@@ -19,6 +19,7 @@ use crate::dsp::saturation::soft_limit;
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
+use crate::registry::{self, Registered};
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -95,6 +96,20 @@ pub struct Entry {
     pub kind: AmpKind,
 }
 
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        Some(self.part)
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part.shown_name
+    }
+}
+
 /// Every Amp type, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[Entry] = &[
     Entry {
@@ -108,8 +123,8 @@ pub static REGISTRY: &[Entry] = &[
         kind: AmpKind::Transistor,
     },
     Entry {
-        name: ota::OTA.name,
-        part: &ota::OTA,
+        name: ota_vca::OTA.name,
+        part: &ota_vca::OTA,
         kind: AmpKind::Ota,
     },
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
@@ -123,27 +138,18 @@ pub static REGISTRY: &[Entry] = &[
 
 /// Every Amp type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    REGISTRY
-        .iter()
-        .map(|entry| (entry.name, entry.part.shown_name))
-        .collect()
+    registry::offered(REGISTRY)
 }
 
 /// The description of the Amp type of a name, where one is registered.
 pub fn amp_type(name: &str) -> Option<&'static Part> {
-    REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .map(|entry| entry.part)
+    registry::part(REGISTRY, name)
 }
 
 /// An Amp from its spec: its type, Response, Drive and Bleed as fractions; Clean for none or one it does not know.
 pub fn compiled(spec: &rmpv::Value) -> AmpPart {
     let named = word(spec, spec::TYPE, spec::CLEAN);
-    let kind = REGISTRY
-        .iter()
-        .find(|entry| entry.name == named)
-        .map_or(AmpKind::Clean, |entry| entry.kind);
+    let kind = registry::entry(REGISTRY, named).map_or(AmpKind::Clean, |entry| entry.kind);
     AmpPart {
         kind,
         response: number(spec, spec::RESPONSE, 0.0).clamp(0.0, 1.0),

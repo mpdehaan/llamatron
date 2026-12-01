@@ -36,6 +36,7 @@ use crate::dsp::{
 };
 use crate::parts::{Control, Offers, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{list, number, numbers, truth, word};
+use crate::registry::{self, Registered};
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;
@@ -187,7 +188,7 @@ pub enum ChipVoice {
 /// The oscillators a spec describes, built by their registry's entry; a type no entry holds sounds nothing.
 pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
     let named = word(spec, spec::TYPE, spec::BASIC);
-    match REGISTRY.iter().find(|entry| entry.name == named) {
+    match registry::entry(REGISTRY, named) {
         Some(entry) => (entry.build)(spec, rate),
         None => OscillatorPart::Silent,
     }
@@ -245,12 +246,23 @@ pub struct Entry {
     pub plays: Plays,
 }
 
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        Some(self.part)
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part.shown_name
+    }
+}
+
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Plays {
-    REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .map_or(Plays::Voices, |entry| entry.plays)
+    registry::entry(REGISTRY, name).map_or(Plays::Voices, |entry| entry.plays)
 }
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
@@ -300,18 +312,12 @@ pub static REGISTRY: &[Entry] = &[
 
 /// Every oscillator type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    REGISTRY
-        .iter()
-        .map(|entry| (entry.name, entry.part.shown_name))
-        .collect()
+    registry::offered(REGISTRY)
 }
 
 /// The description of the oscillator type of a name, where one is registered.
 pub fn oscillator(name: &str) -> Option<&'static Part> {
-    REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .map(|entry| entry.part)
+    registry::part(REGISTRY, name)
 }
 
 /// What mixes a note's random number and an oscillator's place into a seed of their own: the golden ratio as a

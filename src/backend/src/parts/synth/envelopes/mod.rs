@@ -33,6 +33,7 @@ use crate::dsp::MAX_VELOCITY;
 use crate::parts::synth::photocell::Cell;
 use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, word};
+use crate::registry::{self, Registered};
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
@@ -172,7 +173,7 @@ pub const OFF: &str = spec::NONE;
 /// capacitor is fed through. A type no entry holds is no envelope.
 pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
     let named = word(spec, spec::TYPE, spec::ADSR);
-    match REGISTRY.iter().find(|entry| entry.name == named) {
+    match registry::entry(REGISTRY, named) {
         Some(entry) => (entry.build)(spec, resonance),
         None => EnvelopePart::Off,
     }
@@ -201,6 +202,21 @@ pub struct Entry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub build: Build,
+}
+
+impl Registered for Entry {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        self.part
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.part
+            .map_or(texts::MSG_OFF_NAME, |part| part.shown_name)
+    }
 }
 
 /// Every envelope type, the one list of them.
@@ -250,25 +266,12 @@ pub static REGISTRY: &[Entry] = &[
 /// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which only Env 2 and
 /// Env 3 may be.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
-    REGISTRY
-        .iter()
-        .map(|entry| {
-            (
-                entry.name,
-                entry
-                    .part
-                    .map_or(texts::MSG_OFF_NAME, |part| part.shown_name),
-            )
-        })
-        .collect()
+    registry::offered(REGISTRY)
 }
 
 /// The description of the envelope type of a name, where one is registered.
 pub fn envelope(name: &str) -> Option<&'static Part> {
-    REGISTRY
-        .iter()
-        .find(|entry| entry.name == name)
-        .and_then(|entry| entry.part)
+    registry::part(REGISTRY, name)
 }
 
 /// A number the spec holds, or None where it holds none.

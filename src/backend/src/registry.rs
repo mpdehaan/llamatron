@@ -5,6 +5,8 @@
 //! built from, by the name a spec gives it. A name no registry holds builds nothing rather than falling through to
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
+use crate::parts::Part;
+
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
 pub struct Entry<Build: 'static> {
     pub name: &'static str,
@@ -27,9 +29,46 @@ pub fn named<Value: Copy>(choices: &'static [Named<Value>], name: &str) -> Optio
         .map(|choice| choice.value)
 }
 
+/// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
+/// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; and its name as a
+/// picker shows it.
+pub trait Registered {
+    fn name(&self) -> &'static str;
+    fn part(&self) -> Option<&'static Part>;
+    fn shown_name(&self) -> &'static str;
+}
+
+impl<Build> Registered for Entry<Build> {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// A component held as a file has no description of its own.
+    fn part(&self) -> Option<&'static Part> {
+        None
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.name
+    }
+}
+
 /// The entry a registry holds under a name, if any.
-pub fn find<Build>(entries: &'static [Entry<Build>], name: &str) -> Option<&'static Entry<Build>> {
-    entries.iter().find(|entry| entry.name == name)
+pub fn entry<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Kind> {
+    entries.iter().find(|entry| entry.name() == name)
+}
+
+/// The description of the part a registry holds under a name, where one is registered and has one.
+pub fn part<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Part> {
+    entry(entries, name).and_then(Registered::part)
+}
+
+/// Every entry of a registry as a picker offers it, in the registry's order: its name and its name shown.
+pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str, &'static str)> {
+    entries
+        .iter()
+        .map(|entry| (entry.name(), entry.shown_name()))
+        .collect()
 }
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
@@ -45,6 +84,39 @@ pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str
             .collect(),
         crate::drums::HELPERS,
     )]
+}
+
+/// The names of the parts a registry holds, but those several kinds share, which have a folder of their own.
+#[cfg(test)]
+fn part_names<Kind: Registered>(entries: &'static [Kind]) -> Vec<&'static str> {
+    entries
+        .iter()
+        .filter_map(Registered::part)
+        .map(|part| part.name)
+        .filter(|name| {
+            crate::parts::synth::SHARED
+                .iter()
+                .all(|shared| shared.name != *name)
+        })
+        .collect()
+}
+
+/// Every kind of part with the folder that holds its parts, a folder a part, and the names its registry holds.
+#[cfg(test)]
+fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
+    use crate::parts::effects;
+    use crate::parts::synth::{amp, envelopes, filters, modulators, oscillators};
+    vec![
+        ("parts/synth/oscillators", part_names(oscillators::REGISTRY)),
+        ("parts/synth/filters", part_names(filters::REGISTRY)),
+        ("parts/synth/envelopes", part_names(envelopes::REGISTRY)),
+        ("parts/synth/amp", part_names(amp::REGISTRY)),
+        ("parts/effects", part_names(effects::REGISTRY)),
+        (
+            "parts/synth/modulators",
+            modulators::REGISTRY.iter().map(|part| part.name).collect(),
+        ),
+    ]
 }
 
 #[cfg(test)]
@@ -81,6 +153,24 @@ mod tests {
                     "{folder}/{file} is registered but missing"
                 );
             }
+        }
+    }
+
+    /// Every folder of a kind's subtree is a registered part's, and every registered part's folder exists, for every
+    /// kind of part: a part added but never registered, or registered but never written, fails here.
+    #[test]
+    fn every_part_folder_is_registered() {
+        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(spec::SRC);
+        for (folder, mut registered) in part_folders() {
+            let mut folders: Vec<String> = std::fs::read_dir(source.join(folder))
+                .unwrap_or_else(|problem| panic!("the {folder} folder: {problem}"))
+                .filter_map(Result::ok)
+                .filter(|entry| entry.path().is_dir())
+                .map(|entry| entry.file_name().to_string_lossy().to_string())
+                .collect();
+            folders.sort();
+            registered.sort_unstable();
+            assert_eq!(folders, registered, "{folder}");
         }
     }
 }
