@@ -1262,7 +1262,7 @@ impl PatternEditor {
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
         let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
-        let screen_height = app.screen_height.get();
+        let screen_height = app.screen.height;
         rows.fit_gauge(
             screen_height,
             crate::ui::page::header_lines(self, screen_height),

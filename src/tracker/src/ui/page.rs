@@ -108,6 +108,10 @@ pub trait Keyed {
 
     /// Take a dialog's answer, which the dialog the layer opened hands back as it closes.
     fn answered(&mut self, _app: &mut App, _answer: Answer) {}
+
+    /// Work out where the cursor and the scroll stand at a screen's size, before the layer is drawn and before each
+    /// key, so that drawing and listing keys change nothing.
+    fn lay_out(&mut self, _app: &App, _screen: Size) {}
 }
 
 /// A dialog: a box laid over the page beneath it, asking one thing (`UX.md`'s `DG1`).

@@ -7,6 +7,7 @@
 
 use crate::ui::app::App;
 use crate::ui::page::{Dialog, Keyed, Layer, Page};
+use crate::widgets::geometry::Size;
 
 /// The main screen and the layers open over it, in the order opened.
 pub struct PageStack {
@@ -114,6 +115,18 @@ impl PageStack {
     /// The dialogs over the page under them, from the lowest up.
     pub fn dialogs_over(&self, under: usize) -> impl Iterator<Item = &dyn Dialog> {
         self.over.iter().skip(under).filter_map(Layer::dialog)
+    }
+
+    /// Lay out the layers a screen shows: the page under the dialogs on top, and the dialogs over it.
+    pub fn lay_out(&mut self, app: &App, screen: Size) {
+        let (under, _) = self.under_dialogs();
+        match under.checked_sub(1) {
+            None => self.main.lay_out(app, screen),
+            Some(place) => self.over[place].keyed_mut().lay_out(app, screen),
+        }
+        for layer in self.over.iter_mut().skip(under) {
+            layer.keyed_mut().lay_out(app, screen);
+        }
     }
 
     /// The page under the dialogs on top, and its place in the stack.
