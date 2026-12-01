@@ -42,8 +42,8 @@ converted once.
 - OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
-- OTH-29.25 An instrument, a generator and a scale each get an owner type of their own under the owner trait, as the
-  set, the current song, a track, a scene and a clip have, so that a page holds the owner it shows and never tests
+- OTH-29.25 An instrument and a generator each get an owner type of their own under the owner trait, as the set, a
+  scale, the current song, a track, a scene and a clip have, so that a page holds the owner it shows and never tests
   which kind it was handed. A scene is known by what stays the same when scenes are moved.
 - OTH-29.26 A container owns its cursor and its movement: a column its row, a tab box its tab and the place inside it,
   a row of buttons its button, a list its row and Move mode, which is written once. A page's focus is a named place,

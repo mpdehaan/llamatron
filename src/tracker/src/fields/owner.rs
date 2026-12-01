@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An owner of settings: the set, the current song, a track of it by its name, a scene by its place, or a clip by its scene's
+//! An owner of settings: the set, a scale of it by its name, the current song, a track of it by its name, a scene by its place, or a clip by its scene's
 //! place and its track, each a type of its own. Each reads and writes its settings the one way, whichever page asks,
 //! knows the schema's description of each, and says how each is presented. A holder is a track, a scene or a clip, for
 //! what holds generators whichever it is.
@@ -11,7 +11,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, SCENE, SETLIST, SONG, TRACK,
+    Described, Setting, CLIP_SLOT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
 };
 
 use crate::document::Document;
@@ -79,6 +79,12 @@ pub trait Owner: Clone + 'static {
 /// The set itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TheSet;
+
+/// A scale of the set, by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScaleRef {
+    pub name: String,
+}
 
 /// The current song itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -159,6 +165,31 @@ impl Owner for TheSet {
 
     fn exists(&self, _document: &Document) -> bool {
         true
+    }
+}
+
+impl Owner for ScaleRef {
+    fn schema(&self) -> &'static [Setting] {
+        NAMED_SCALE
+    }
+
+    fn presented(&self) -> &'static [Presentation<ScaleRef>] {
+        presented::scale::SETTINGS
+    }
+
+    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        let scale = document.get_setlist().get_named_scale(&self.name)?;
+        scale.get_written(setting)
+    }
+
+    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+        if let Some(scale) = edited.setlist.get_named_scale_mut(&self.name) {
+            scale.set_written(setting, value);
+        }
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        document.get_setlist().get_named_scale(&self.name).is_some()
     }
 }
 
