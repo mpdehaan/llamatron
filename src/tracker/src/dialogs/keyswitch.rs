@@ -16,13 +16,13 @@ use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::toggle::Toggle;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
@@ -143,13 +143,9 @@ impl KeyswitchDialog {
     }
 }
 
-impl Page for KeyswitchDialog {
+impl Keyed for KeyswitchDialog {
     fn name(&self) -> &'static str {
         "KeyswitchDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -185,24 +181,18 @@ impl Page for KeyswitchDialog {
             (self.then)(app, picked);
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for KeyswitchDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         // The keys are listed as the dialog binds them, the slot's digits last.
         let keys = self.keys(app);
-        Dialog::titled(
+        DialogFrame::titled(
             &self.title,
             Asks::ToConfirm,
             &|inner| self.lines(inner),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

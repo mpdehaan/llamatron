@@ -128,7 +128,7 @@ impl ChainEditor {
             let (kind, name) = &offered[*place - 1];
             then(app, kind, name);
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 }
 

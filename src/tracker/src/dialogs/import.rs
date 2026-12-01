@@ -25,7 +25,7 @@ use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyCl
 use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -34,7 +34,7 @@ use crate::widgets::controls::setting::Settable;
 use crate::widgets::controls::setting::SettingLine;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -323,17 +323,22 @@ impl ImportDialog {
             ],
         );
         app.say(&said);
-        app.show_page(Box::new(ImportedDialog::new(&made)));
+        app.show_dialog(Box::new(ImportedDialog::new(&made)));
     }
 }
 
-impl Page for ImportDialog {
+impl Keyed for ImportDialog {
     fn name(&self) -> &'static str {
         "ImportDialog"
     }
 
-    fn is_dialog(&self) -> bool {
-        true
+    fn answered(&mut self, _app: &mut App, answer: Answer) {
+        // The song's name, typed; an empty answer keeps the old one.
+        if let Answer::Typed(text) = answer {
+            if !text.trim().is_empty() {
+                self.choices.song_name = text.trim().to_string();
+            }
+        }
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -378,7 +383,7 @@ impl Page for ImportDialog {
                 PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
             prompt.max_length =
                 Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
-            app.show_page(Box::new(prompt));
+            app.show_dialog(Box::new(prompt));
         } else if item.is(&Keys::PRESS) {
             if self.button == IMPORT_BUTTON {
                 self.import_now(app);
@@ -387,33 +392,18 @@ impl Page for ImportDialog {
             }
         }
     }
+}
 
-    fn answered(&mut self, _app: &mut App, answer: Answer) {
-        // The song's name, typed; an empty answer keeps the old one.
-        if let Answer::Typed(text) = answer {
-            if !text.trim().is_empty() {
-                self.choices.song_name = text.trim().to_string();
-            }
-        }
-    }
-
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for ImportDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        Dialog::titled(
+        DialogFrame::titled(
             importing::MSG_IMPORT_TITLE,
             Asks::ToConfirm,
             &|inner| self.lines(app, inner),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }
 
@@ -445,17 +435,9 @@ impl ImportedDialog {
     }
 }
 
-impl Page for ImportedDialog {
+impl Keyed for ImportedDialog {
     fn name(&self) -> &'static str {
         "ImportedDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
-    }
-
-    fn shows_legend(&self) -> bool {
-        false
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -471,8 +453,10 @@ impl Page for ImportedDialog {
             app.go_back();
         }
     }
+}
 
-    fn dialog_lines(&self, _app: &App, width: usize) -> Vec<Text> {
+impl Dialog for ImportedDialog {
+    fn box_lines(&self, _app: &App, width: usize) -> Vec<Text> {
         let lines = |inner: usize| {
             let mut lines: Vec<Text> = self
                 .messages
@@ -488,14 +472,7 @@ impl Page for ImportedDialog {
             lines.extend(button.boxed_lines());
             lines
         };
-        Dialog::titled(importing::MSG_IMPORTED_TITLE, Asks::ToConfirm, &lines, &[]).drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
+        DialogFrame::titled(importing::MSG_IMPORTED_TITLE, Asks::ToConfirm, &lines, &[])
+            .drawn(width)
     }
 }

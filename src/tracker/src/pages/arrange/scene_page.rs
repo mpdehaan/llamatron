@@ -21,7 +21,7 @@ use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
-use crate::dialogs::rename::ask_song_name;
+use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
@@ -35,8 +35,7 @@ use crate::pages::list_page::ListPage;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::Identity;
-use crate::ui::page::{clock, Duration};
+use crate::ui::page::{clock, Duration, Identity};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -444,34 +443,39 @@ impl Identity for ScenePage {
     }
 }
 
+/// The names of the song's scenes but the one at a place, which a new name for it cannot be.
+fn other_scene_names(app: &App, index: usize) -> Vec<String> {
+    let mut names = Vec::new();
+    for (place, scene) in app.document.song().scenes().iter().enumerate() {
+        if place == index {
+            continue;
+        }
+        names.extend(scene.get_name());
+    }
+    names
+}
+
+/// Store a scene's new name, typed on its page.
+fn store_scene_name(app: &mut App, index: usize, new: &str) {
+    let value = Some(Data::text(new));
+    arrange_tabs::write_in_song(app, |song| {
+        song.set_scene_written(index, SceneSetting::NAME, value);
+    });
+}
+
 impl Form for ScenePage {
     /// ENTER on the Name field and F2 ask for the scene's new name, refusing one another scene of the song has.
     fn rename(&self, app: &mut App) -> Option<()> {
         let name = self.scene_name(app);
-        let taken: Vec<String> = app
-            .document
-            .song()
-            .scenes()
-            .iter()
-            .enumerate()
-            .filter(|(place, _)| *place != self.index)
-            .filter_map(|(_, scene)| scene.get_name())
-            .collect();
         let index = self.index;
-        let store = Box::new(move |app: &mut App, new: &str| {
-            let value = Some(Data::text(new));
-            arrange_tabs::write_in_song(app, |song| {
-                song.set_scene_written(index, SceneSetting::NAME, value.clone());
-            });
-        });
-        ask_song_name(
-            app,
-            messages::MSG_RENAME_SCENE_PROMPT,
-            &name,
-            MAX_NAME_LENGTH as usize,
-            taken,
-            store,
-        );
+        let rename = SongRename {
+            prompt: messages::MSG_RENAME_SCENE_PROMPT,
+            name: &name,
+            most: MAX_NAME_LENGTH as usize,
+            taken: other_scene_names(app, index),
+            store: Box::new(move |app: &mut App, new: &str| store_scene_name(app, index, new)),
+        };
+        ask_song_name(app, rename);
         Some(())
     }
 

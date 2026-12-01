@@ -20,7 +20,7 @@ use crate::pages::not_ported::NotPorted;
 use crate::pages::pattern::rows_view::OPEN_AT_START;
 use crate::pages::set::open_page::OpenPage;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{page_drawn, Drawn, Page};
+use crate::ui::page::{page_drawn, Dialog, Drawn, Keyed, Layer, Page};
 use crate::ui::page_stack::PageStack;
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
@@ -111,7 +111,8 @@ impl Default for Session {
 
 /// What a page asks of the stack, done once its key is handled.
 pub enum Request {
-    Open(Box<dyn Page>),
+    /// A page or a dialog opened over the top.
+    Open(Layer),
     Back,
     /// A rename made by a dialog's answer, which every open page follows.
     Renamed(crate::history::Renames),
@@ -162,7 +163,12 @@ impl App {
     }
 
     pub fn show_page(&mut self, page: Box<dyn Page>) {
-        self.requests.push(Request::Open(page));
+        self.requests.push(Request::Open(Layer::Page(page)));
+    }
+
+    /// Open a dialog over the top, asking one thing.
+    pub fn show_dialog(&mut self, dialog: Box<dyn Dialog>) {
+        self.requests.push(Request::Open(Layer::Dialog(dialog)));
     }
 
     /// Show the Open page to pick a set file, which Ctrl+O and the File page's Open do; a set with unsaved changes asks
@@ -209,7 +215,7 @@ impl App {
             Asks::ToConfirm,
         );
         let question = question.then(Box::new(move |app: &mut App, _answer: &Answer| then(app)));
-        self.show_page(Box::new(question));
+        self.show_dialog(Box::new(question));
     }
 
     pub fn go_back(&mut self) {
@@ -269,13 +275,9 @@ impl Tracker {
         }
     }
 
-    /// How many pages are open, the main screen among them.
     /// The names of the pages and dialogs open, the main screen first, as a walk of the program tells one place from another.
     pub fn stack_names(&self) -> Vec<String> {
-        self.pages
-            .iter()
-            .map(|page| page.stack_name().to_string())
-            .collect()
+        self.pages.stack_names()
     }
 
     /// The keys the top page offers where its cursor is, each binding with the keys that press it.
@@ -283,18 +285,35 @@ impl Tracker {
         self.top().page_key_table(&self.app)
     }
 
+    /// How many layers are open, the main screen among them.
     pub fn depth(&self) -> usize {
         self.pages.count()
     }
 
-    pub fn top(&self) -> &dyn Page {
+    /// The page or dialog on top, which takes the keys.
+    pub fn top(&self) -> &dyn Keyed {
         self.pages.top()
     }
 
-    /// The keys that work on every page, before the page's own.
-    /// The F1 dialog of the page on top: where it is, the everywhere keys but F1 itself, and the page's own keys.
+    /// The page on top, where no dialog is over it.
+    pub fn top_page(&self) -> Option<&dyn Page> {
+        self.pages.page_at(self.pages.count() - 1)
+    }
+
+    /// Whether the layer on top is ported: every dialog is, and every page but one standing for a page not ported yet.
+    pub fn top_is_ported(&self) -> bool {
+        self.top_page().is_none_or(|page| page.is_ported())
+    }
+
+    /// The dialog on top, where one is open.
+    pub fn top_dialog(&self) -> Option<&dyn Dialog> {
+        self.pages.top_dialog()
+    }
+
+    /// The F1 dialog of the page on top: where it is, the everywhere keys but F1 itself, and the page's own keys. F1 does
+    /// nothing inside a dialog, so the page under any dialog is the one on top whenever F1 is pressed.
     fn help_of_top(&self) -> HelpDialog {
-        let page = self.top();
+        let (_, page) = self.pages.under_dialogs();
         let place = page
             .crumbs(&self.app)
             .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
@@ -347,7 +366,7 @@ impl Tracker {
         let Some(item) = self.key_of_top(key) else {
             return;
         };
-        if !self.pages.top_mut().is_dialog() {
+        if !self.pages.top_is_dialog() {
             self.app.status.clear();
         }
         if item.is(&PageKeys::UNDO) || item.is(&PageKeys::REDO) {
@@ -366,24 +385,23 @@ impl Tracker {
 
     /// Type a character into the page on top where it takes text, and say whether the key was typed.
     fn type_into_top(&mut self, key: &str) -> bool {
-        let page = self.pages.top_mut();
-        let Some(character) = typed_character(key).filter(|_| page.takes_text()) else {
+        let Some(character) = typed_character(key).filter(|_| self.pages.top().takes_text()) else {
             return false;
         };
         // A key a page takes clears the status line; a dialog's keys leave it.
-        if !page.is_dialog() {
+        if !self.pages.top_is_dialog() {
             self.app.status.clear();
         }
-        page.type_text(&mut self.app, character);
+        self.pages.top_mut().type_text(&mut self.app, character);
         true
     }
 
     /// The binding of the page on top that a key presses: an everywhere key first, then the page's own. A dialog keeps
     /// to its own keys, so that F1 closes the help rather than opening it.
-    fn key_of_top(&mut self, key: &str) -> Option<KeyItem> {
-        let page = self.pages.top_mut();
+    fn key_of_top(&self, key: &str) -> Option<KeyItem> {
+        let page = self.pages.top();
         let mut table: Vec<KeyItem> = Vec::new();
-        if !page.is_dialog() {
+        if !self.pages.top_is_dialog() {
             let everywhere = PageKeys::EVERYWHERE.iter();
             table.extend(everywhere.map(|binding| KeyItem::of(&PageKeys::CLASS, binding)));
         }
@@ -403,13 +421,13 @@ impl Tracker {
             self.app.quitting = true;
         } else if item.is(&PageKeys::HELP) {
             let help = self.help_of_top();
-            self.app.show_page(Box::new(help));
+            self.app.show_dialog(Box::new(help));
         } else if item.is(&PageKeys::SILENCE) {
             let said = self.app.transport.silence_everything(&self.app.document);
             self.app.say(&said);
         } else if item.is(&PageKeys::ABOUT) {
             let about = AboutDialog::new();
-            self.app.show_page(Box::new(about));
+            self.app.show_dialog(Box::new(about));
         } else if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
             return Everywhere::Unanswered;
         } else {
@@ -428,11 +446,7 @@ impl Tracker {
             match request {
                 Request::Open(page) => self.pages.open(page),
                 Request::Renamed(renames) => self.follow_renames(&renames),
-                Request::CursorTo(row) => {
-                    if let Some(page) = self.pages.get_mut(answered) {
-                        page.go_to_row(&self.app, &row);
-                    }
-                }
+                Request::CursorTo(row) => self.go_to_row(answered, &row),
                 _ => {}
             }
         }
@@ -448,14 +462,21 @@ impl Tracker {
                 Request::Back => self.pages.close_top(),
                 Request::Answer(answer) => self.settle_answer(answer),
                 Request::Renamed(renames) => self.follow_renames(&renames),
-                Request::CursorTo(row) => self.pages.top_mut().go_to_row(&self.app, &row),
+                Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
             }
+        }
+    }
+
+    /// Put the cursor of the page at a place of the stack on a row, where a page stands there.
+    fn go_to_row(&mut self, place: usize, row: &str) {
+        if let Some(page) = self.pages.page_at_mut(place) {
+            page.go_to_row(&self.app, row);
         }
     }
 
     /// Tell every open page what a step renamed, so that each goes on showing its thing.
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        for page in self.pages.iter_mut() {
+        for page in self.pages.pages_mut() {
             page.follow_renames(renames);
         }
     }
@@ -484,14 +505,10 @@ impl Tracker {
         // A page whose thing the step renamed goes on showing it under its other name; a page whose thing the step took away
         // can't be shown, so the tracker goes back to the page it was opened from, and says so.
         self.follow_renames(&renames);
-        let gone = self
-            .pages
-            .iter()
-            .position(|page| !page.still_exists(&self.app));
-        if let Some(gone) = gone {
+        if let Some(gone) = self.pages.first_gone(&self.app) {
             let crumbs = self
                 .pages
-                .get(gone)
+                .page_at(gone)
                 .map(|page| page.crumbs(&self.app))
                 .unwrap_or_default()
                 .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
@@ -510,22 +527,19 @@ impl Tracker {
     /// Bring the stack of pages in line with another program's, by their names from the main screen up, where pages not
     /// ported yet made the two part: the pages both hold are kept, and each the other has past them stands as not ported.
     pub fn follow(&mut self, names: &[String]) {
-        let mut kept = 0;
-        while kept < self.pages.count()
-            && kept < names.len()
-            && self
-                .pages
-                .get(kept)
-                .is_some_and(|page| page.stack_name() == names[kept])
-        {
-            kept += 1;
-        }
-        if kept == self.pages.count() && kept == names.len() {
+        let held = self.pages.stack_names();
+        let kept = held
+            .iter()
+            .zip(names)
+            .take_while(|(mine, theirs)| mine == theirs)
+            .count();
+        if kept == held.len() && kept == names.len() {
             return;
         }
         self.pages.close_from(kept);
         for name in &names[self.pages.count()..] {
-            self.pages.open(Box::new(NotPorted { name: name.clone() }));
+            let page = NotPorted { name: name.clone() };
+            self.pages.open(Layer::Page(Box::new(page)));
         }
     }
 
@@ -555,9 +569,9 @@ impl Tracker {
                 *line = padded;
             }
         }
-        for dialog in self.pages.iter().skip(under + 1) {
-            let boxed = fitted_to_height(dialog.dialog_lines(&self.app, width), height);
-            laid_over(&mut lines, &boxed, width, dialog.dialog_shift());
+        for dialog in self.pages.dialogs_over(under) {
+            let boxed = fitted_to_height(dialog.box_lines(&self.app, width), height);
+            laid_over(&mut lines, &boxed, width, dialog.shift());
         }
         Drawn { lines, map }
     }

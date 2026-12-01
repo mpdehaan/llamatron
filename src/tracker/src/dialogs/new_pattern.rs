@@ -15,7 +15,7 @@ use llamatron_strings::{labels, marks, messages};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -23,7 +23,7 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::Settable;
 use crate::widgets::controls::setting::SettingLine;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
@@ -148,13 +148,9 @@ impl NewPatternDialog {
     }
 }
 
-impl Page for NewPatternDialog {
+impl Keyed for NewPatternDialog {
     fn name(&self) -> &'static str {
         "NewPatternDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -206,23 +202,17 @@ impl Page for NewPatternDialog {
             }
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for NewPatternDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        Dialog::titled(
+        DialogFrame::titled(
             messages::MSG_NEW_PATTERN_TITLE,
             Asks::ToConfirm,
             &|_| self.lines(),
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

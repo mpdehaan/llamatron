@@ -63,22 +63,22 @@ fn title_lines(title: &str, asks: Asks, width: usize) -> Vec<Text> {
 
 /// A dialog: its heading, its own lines at the box's inner width, the keys it shows, and how wide it wants to be.
 #[derive(Clone, Copy)]
-pub struct Dialog<'a> {
+pub struct DialogFrame<'a> {
     pub heading: Heading<'a>,
     pub lines: &'a dyn Fn(usize) -> Vec<Text>,
     pub keys: &'a [KeyItem],
     pub wanted_width: usize,
 }
 
-impl<'a> Dialog<'a> {
+impl<'a> DialogFrame<'a> {
     /// A dialog titled by its question, as wide as a dialog wants to be.
     pub fn titled(
         title: &'a str,
         asks: Asks,
         lines: &'a dyn Fn(usize) -> Vec<Text>,
         keys: &'a [KeyItem],
-    ) -> Dialog<'a> {
-        Dialog {
+    ) -> DialogFrame<'a> {
+        DialogFrame {
             heading: Heading::Title { text: title, asks },
             lines,
             keys,
@@ -230,7 +230,7 @@ mod tests {
         let lines: Vec<String> = (0..many).map(|line| format!("line {line}")).collect();
         let shown = |_: usize| lines.iter().map(|line| Text::plain(line)).collect();
         let title = "Many lines";
-        let dialog = Dialog::titled(title, Asks::ToConfirm, &shown, &[]);
+        let dialog = DialogFrame::titled(title, Asks::ToConfirm, &shown, &[]);
         let screen = Size {
             width: SMALL_WIDTH,
             height: SMALL_HEIGHT,
@@ -242,7 +242,7 @@ mod tests {
             .text()
             .starts_with(Box::HEAVY_BOTTOM_LEFT));
         let short = |_: usize| vec![Text::plain(title)];
-        let fits = Dialog::titled(title, Asks::ToConfirm, &short, &[]).drawn(screen.width);
+        let fits = DialogFrame::titled(title, Asks::ToConfirm, &short, &[]).drawn(screen.width);
         assert_eq!(fitted_to_height(fits.clone(), screen.height), fits);
     }
 }

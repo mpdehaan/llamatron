@@ -27,7 +27,7 @@ use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{clock_exact, Page};
+use crate::ui::page::{clock_exact, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
@@ -414,7 +414,7 @@ impl PatternsPage {
     }
 }
 
-impl Page for PatternsPage {
+impl Keyed for PatternsPage {
     /// The row of tabs, a pattern, or a + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
@@ -428,24 +428,6 @@ impl Page for PatternsPage {
             Listed::Pattern(_) => file_format::ClipSlotSetting::PATTERN.to_string(),
             Listed::NewPattern(_) => words::NEW_ROW_PLACE.to_string(),
             Listed::NewGroup => "new group".to_string(),
-        }
-    }
-
-    fn go_to_row(&mut self, app: &App, row: &str) {
-        self.put_cursor_at(app, row);
-    }
-
-    /// After a rename made here, the cursor goes to the pattern under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        if !renames.made_here {
-            return;
-        }
-        if let Some((_, _, new)) = renames
-            .named
-            .iter()
-            .find(|(section, _, _)| section == Section::PATTERNS)
-        {
-            *self.going_to.borrow_mut() = Some(new.clone());
         }
     }
 
@@ -528,6 +510,26 @@ impl Page for PatternsPage {
             }
         } else if item.is(&Keys::STOP_LISTENING) {
             stop_listening_to_pattern(app);
+        }
+    }
+}
+
+impl Page for PatternsPage {
+    fn go_to_row(&mut self, app: &App, row: &str) {
+        self.put_cursor_at(app, row);
+    }
+
+    /// After a rename made here, the cursor goes to the pattern under its new name.
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        if !renames.made_here {
+            return;
+        }
+        if let Some((_, _, new)) = renames
+            .named
+            .iter()
+            .find(|(section, _, _)| section == Section::PATTERNS)
+        {
+            *self.going_to.borrow_mut() = Some(new.clone());
         }
     }
 

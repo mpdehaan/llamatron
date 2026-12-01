@@ -13,12 +13,12 @@ use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {
@@ -73,13 +73,9 @@ impl PromptDialog {
     }
 }
 
-impl Page for PromptDialog {
+impl Keyed for PromptDialog {
     fn name(&self) -> &'static str {
         "PromptDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -131,27 +127,21 @@ impl Page for PromptDialog {
         self.cursor += 1;
     }
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+    fn takes_text(&self) -> bool {
+        true
+    }
+}
+
+impl Dialog for PromptDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        Dialog::titled(
+        DialogFrame::titled(
             &self.title,
             Asks::ToConfirm,
             &|inner| vec![self.typed_line(inner)],
             &keys,
         )
         .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn takes_text(&self) -> bool {
-        true
     }
 }
 

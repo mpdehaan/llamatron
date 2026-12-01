@@ -60,7 +60,7 @@ use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{clock_exact, Drawn, Duration, Page};
+use crate::ui::page::{clock_exact, Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -1448,97 +1448,13 @@ impl PatternEditor {
     }
 }
 
-impl Page for PatternEditor {
-    /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
-    fn go_to_row(&mut self, _app: &App, row: &str) {
-        if row == words::TOP {
-            self.row.set(0);
-            self.first_row.set(0);
-        } else if let Ok(step) = row.parse() {
-            self.step.set(step);
-        }
-    }
-
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = Section::PATTERNS;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        if instrument_previews::is_preview(&self.name) {
-            return app.document.get_setlist().get_pattern(&self.name).is_some();
-        }
-        crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
-    }
-
+impl Keyed for PatternEditor {
     fn name(&self) -> &'static str {
-        "PatternEditor"
-    }
-
-    fn stack_name(&self) -> &str {
         "PatternEditor"
     }
 
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
-    }
-
-    /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
-    /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
-    fn resting_status(&self, app: &App) -> String {
-        let step = self.keep_step(app);
-        let setlist = app.document.get_setlist();
-        let Some(pattern) = setlist.get_pattern(&self.name) else {
-            return String::new();
-        };
-        let Some(Data::Whole(degree)) = value(pattern, Row::DEGREE, step) else {
-            return String::new();
-        };
-        let text = |row: &str| match value(pattern, row, step) {
-            Some(Data::Text(text)) => Some(text.clone()),
-            Some(Data::Whole(whole)) => Some(whole.to_string()),
-            _ => None,
-        };
-        let Some(symbol) = text(Row::CHORD) else {
-            return String::new();
-        };
-        if pattern.is_drum() {
-            return String::new();
-        }
-        let song = app.document.song();
-        let scale = scales_of_pattern(setlist, song, &self.name)
-            .first()
-            .and_then(|name| {
-                let held = setlist.get_named_scale(name)?;
-                crate::music::chord_text::ChordScale::new(
-                    &scale_root(setlist, name),
-                    held.get_kind().as_str()?,
-                )
-            });
-        let tensions = value(pattern, Row::TENSION, step)
-            .and_then(Data::as_list)
-            .map(|tensions| {
-                tensions
-                    .iter()
-                    .filter_map(|tension| tension.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let chord = crate::music::chord_text::ChordInWords {
-            scale,
-            degree: *degree as i64,
-            accidental: text(Row::ACCIDENTAL),
-            kind: text(Row::CHORD_SCALE),
-            symbol: Some(symbol),
-            tensions,
-            own_degree: None,
-            single_note: true,
-            doubling: None,
-        };
-        chord.resting(&named(
-            messages::MSG_RESTING_STEP,
-            &[(fill::STEP, (step + 1).into())],
-        ))
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -1647,6 +1563,92 @@ impl Page for PatternEditor {
             self.press_row(app, item, key);
         }
         self.on_roll_now.set(self.on_roll(app));
+    }
+}
+
+impl Page for PatternEditor {
+    /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
+    fn go_to_row(&mut self, _app: &App, row: &str) {
+        if row == words::TOP {
+            self.row.set(0);
+            self.first_row.set(0);
+        } else if let Ok(step) = row.parse() {
+            self.step.set(step);
+        }
+    }
+
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        let section = Section::PATTERNS;
+        crate::ui::page::follow_name(&mut self.name, section, renames);
+    }
+
+    fn still_exists(&self, app: &App) -> bool {
+        if instrument_previews::is_preview(&self.name) {
+            return app.document.get_setlist().get_pattern(&self.name).is_some();
+        }
+        crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
+    }
+
+    fn stack_name(&self) -> &str {
+        "PatternEditor"
+    }
+
+    /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
+    /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
+    fn resting_status(&self, app: &App) -> String {
+        let step = self.keep_step(app);
+        let setlist = app.document.get_setlist();
+        let Some(pattern) = setlist.get_pattern(&self.name) else {
+            return String::new();
+        };
+        let Some(Data::Whole(degree)) = value(pattern, Row::DEGREE, step) else {
+            return String::new();
+        };
+        let text = |row: &str| match value(pattern, row, step) {
+            Some(Data::Text(text)) => Some(text.clone()),
+            Some(Data::Whole(whole)) => Some(whole.to_string()),
+            _ => None,
+        };
+        let Some(symbol) = text(Row::CHORD) else {
+            return String::new();
+        };
+        if pattern.is_drum() {
+            return String::new();
+        }
+        let song = app.document.song();
+        let scale = scales_of_pattern(setlist, song, &self.name)
+            .first()
+            .and_then(|name| {
+                let held = setlist.get_named_scale(name)?;
+                crate::music::chord_text::ChordScale::new(
+                    &scale_root(setlist, name),
+                    held.get_kind().as_str()?,
+                )
+            });
+        let tensions = value(pattern, Row::TENSION, step)
+            .and_then(Data::as_list)
+            .map(|tensions| {
+                tensions
+                    .iter()
+                    .filter_map(|tension| tension.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let chord = crate::music::chord_text::ChordInWords {
+            scale,
+            degree: *degree as i64,
+            accidental: text(Row::ACCIDENTAL),
+            kind: text(Row::CHORD_SCALE),
+            symbol: Some(symbol),
+            tensions,
+            own_degree: None,
+            single_note: true,
+            doubling: None,
+        };
+        chord.resting(&named(
+            messages::MSG_RESTING_STEP,
+            &[(fill::STEP, (step + 1).into())],
+        ))
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
@@ -1876,7 +1878,7 @@ impl PatternEditor {
             }
         };
         let prompt = PromptDialog::new(&title, &shown).then(then);
-        app.show_page(Box::new(prompt));
+        app.show_dialog(Box::new(prompt));
     }
 
     /// Ask for a statement's part: a picker of its choices on the one held now, or a prompt for its number within the
@@ -1911,7 +1913,7 @@ impl PatternEditor {
                 write_statement(app, &name, step, edit);
             });
             let prompt = PromptDialog::new(&asking.title, &asking.current_text()).then(then);
-            app.show_page(Box::new(prompt));
+            app.show_dialog(Box::new(prompt));
             return;
         };
         let mut picker = ChoiceDialog::new(
@@ -1928,7 +1930,7 @@ impl PatternEditor {
             };
             write_statement(app, &name, step, change.given(chosen.clone()));
         }));
-        app.show_page(Box::new(picker));
+        app.show_dialog(Box::new(picker));
     }
 }
 
@@ -2286,7 +2288,7 @@ impl PatternEditor {
             moved: Some(Box::new(written.clone())),
             then: Box::new(written),
         };
-        app.show_page(Box::new(ChordDialog::new(offer)));
+        app.show_dialog(Box::new(ChordDialog::new(offer)));
     }
 
     /// Open the dialog that picks the keyswitches of the note starting on a step, and store what it answers on the step's
@@ -2347,7 +2349,7 @@ impl PatternEditor {
                     .map_err(|problem| problem.message)
             });
         });
-        app.show_page(Box::new(KeyswitchDialog::new(
+        app.show_dialog(Box::new(KeyswitchDialog::new(
             &title, &said, names, notes, picked, then,
         )));
     }
@@ -2423,7 +2425,7 @@ impl PatternEditor {
                 }
             });
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 }
 

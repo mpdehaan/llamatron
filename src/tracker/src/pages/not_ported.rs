@@ -7,7 +7,7 @@
 use crate::keybindings::Page as PageKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Keyed, Page};
 use crate::ui::text::Text;
 
 pub struct NotPorted {
@@ -18,17 +18,9 @@ pub struct NotPorted {
 /// The name the screen tour records for a page not ported yet.
 pub const NOT_PORTED: &str = "(not ported)";
 
-impl Page for NotPorted {
+impl Keyed for NotPorted {
     fn name(&self) -> &'static str {
         NOT_PORTED
-    }
-
-    fn stack_name(&self) -> &str {
-        &self.name
-    }
-
-    fn is_ported(&self) -> bool {
-        false
     }
 
     fn class(&self) -> &'static crate::keybindings::KeyClass {
@@ -40,9 +32,19 @@ impl Page for NotPorted {
     }
 
     fn press(&mut self, _app: &mut App, _item: &KeyItem, _key: &str) {}
+}
 
+impl Page for NotPorted {
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
         vec![Text::plain(&self.name)]
+    }
+
+    fn stack_name(&self) -> &str {
+        &self.name
+    }
+
+    fn is_ported(&self) -> bool {
+        false
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

@@ -23,14 +23,14 @@ use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::FLYOUT_SHIFT;
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
@@ -179,7 +179,7 @@ impl KeyswitchMapDialog {
                 keyswitches.borrow_mut()[place].name = (!text.is_empty()).then(|| text.to_string());
             }
         }));
-        app.show_page(Box::new(prompt));
+        app.show_dialog(Box::new(prompt));
     }
 
     /// A note as the map writes it, (none) for none.
@@ -293,13 +293,9 @@ impl KeyswitchMapDialog {
     }
 }
 
-impl Page for KeyswitchMapDialog {
+impl Keyed for KeyswitchMapDialog {
     fn name(&self) -> &'static str {
         "KeyswitchMapDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -367,28 +363,22 @@ impl Page for KeyswitchMapDialog {
             self.keyswitches.borrow_mut()[self.cursor] = Keyswitch::default();
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for KeyswitchMapDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let title = self.title.clone();
         let lines = |inner: usize| self.lines(app, inner);
-        let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);
+        let dialog = DialogFrame::titled(&title, Asks::ToConfirm, &lines, &keys);
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
-    fn dialog_shift(&self) -> usize {
+    fn shift(&self) -> usize {
         if self.picking.is_some() {
             FLYOUT_SHIFT
         } else {
             0
         }
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
     }
 }

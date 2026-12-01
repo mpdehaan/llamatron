@@ -238,31 +238,29 @@ fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &st
                 then(app, text);
             }
         }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
-/// Ask one choice of a list and hand on its place.
-fn ask_choice(
-    app: &mut App,
-    title: &str,
-    options: Vec<String>,
-    current: usize,
-    then: impl Fn(&mut App, usize) + 'static,
-) {
-    let mut dialog = ChoiceDialog::new(title, options, current);
+/// Ask the choice of a dialog and hand on the place chosen.
+fn ask_choice(app: &mut App, mut dialog: ChoiceDialog, then: impl Fn(&mut App, usize) + 'static) {
     dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        if let Answer::Chosen(place) = answer {
-            then(app, *place);
-        }
+        hand_on_chosen(app, answer, &then);
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
+}
+
+/// Hand on the place a choice answered.
+fn hand_on_chosen(app: &mut App, answer: &Answer, then: &impl Fn(&mut App, usize)) {
+    if let Answer::Chosen(place) = answer {
+        then(app, *place);
+    }
 }
 
 /// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
     let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, Asks::ToConfirm)
         .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// S: ask for the number of steps, asking first where steps that hold anything would go.
@@ -365,11 +363,10 @@ pub fn reconfigure(app: &mut App, place: &Place) {
         .collect();
     let chosen_actions: Vec<Reconfiguring> = actions.iter().map(|(action, _)| *action).collect();
     let place = place.clone();
+    let first = 0;
     ask_choice(
         app,
-        messages::MSG_RECONFIGURE_TITLE,
-        options,
-        0,
+        ChoiceDialog::new(messages::MSG_RECONFIGURE_TITLE, options, first),
         move |app, chosen| {
             let Some(action) = chosen_actions.get(chosen) else {
                 return;
@@ -421,7 +418,9 @@ fn load_over(app: &mut App, place: &Place) {
         messages::MSG_LOAD_OVER_CHOICE_TITLE,
         &[(fill::NAME, shown.as_str().into())],
     );
-    ask_choice(app, &title, others.clone(), 0, move |app, chosen| {
+    let first = 0;
+    let dialog = ChoiceDialog::new(&title, others.clone(), first);
+    ask_choice(app, dialog, move |app, chosen| {
         let other = others[chosen].clone();
         let name = name.clone();
         let load = {
@@ -613,9 +612,11 @@ fn pick_direction(app: &mut App, name: &str) {
     let name = name.to_string();
     ask_choice(
         app,
-        messages::MSG_PLAY_DIRECTION_TITLE,
-        direction_choices(),
-        place,
+        ChoiceDialog::new(
+            messages::MSG_PLAY_DIRECTION_TITLE,
+            direction_choices(),
+            place,
+        ),
         move |app, chosen| {
             change_pattern(app, &name, |pattern| {
                 pattern.set_direction(DIRECTIONS[chosen]);
@@ -642,9 +643,7 @@ fn pick_scale_length(app: &mut App, name: &str) {
     let name = name.to_string();
     ask_choice(
         app,
-        messages::MSG_SCALE_LENGTH_TITLE,
-        options,
-        place,
+        ChoiceDialog::new(messages::MSG_SCALE_LENGTH_TITLE, options, place),
         move |app, chosen| {
             let value = chosen
                 .checked_sub(1)
@@ -684,7 +683,7 @@ pub fn munge(app: &mut App, place: &Place) {
         }
     });
     let opened = app.session.open_munge_groups.clone();
-    app.show_page(Box::new(GroupedChoiceDialog::new(
+    app.show_dialog(Box::new(GroupedChoiceDialog::new(
         messages::MSG_MUNGE_TITLE,
         &shown,
         opened,
@@ -854,7 +853,9 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
         _ => messages::MSG_SPLICE_AT_CURSOR_CHOICE_TITLE,
     };
     let place = place.clone();
-    ask_choice(app, title, others.clone(), 0, move |app, chosen| {
+    let first = 0;
+    let dialog = ChoiceDialog::new(title, others.clone(), first);
+    ask_choice(app, dialog, move |app, chosen| {
         let Some(other) = app
             .document
             .get_setlist()
@@ -947,7 +948,7 @@ fn ask_split(app: &mut App, place: &Place) {
                     ],
                 )
             };
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 messages::MSG_SPLIT_TITLE,
                 vec![said],
             )));

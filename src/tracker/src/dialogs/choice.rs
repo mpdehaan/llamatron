@@ -8,10 +8,10 @@ use super::{Answer, Then};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::picker::ChoiceList;
 use crate::widgets::{Pressed, Widget};
 
@@ -48,13 +48,9 @@ impl ChoiceDialog {
     }
 }
 
-impl Page for ChoiceDialog {
+impl Keyed for ChoiceDialog {
     fn name(&self) -> &'static str {
         "ChoiceDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -77,30 +73,24 @@ impl Page for ChoiceDialog {
         }
     }
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        Dialog::titled(
-            &self.title,
-            Asks::ToConfirm,
-            &|inner| self.lines(inner),
-            &keys,
-        )
-        .drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
-    }
-
     fn takes_text(&self) -> bool {
         true
     }
 
     fn type_text(&mut self, _app: &mut App, character: char) {
         self.list.type_key(&character.to_string());
+    }
+}
+
+impl Dialog for ChoiceDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        DialogFrame::titled(
+            &self.title,
+            Asks::ToConfirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 }

@@ -78,7 +78,7 @@ pub fn listen_to_pattern(app: &mut App, pattern: &str) {
     }
     let started = app.preview.play_pattern(&app.document, pattern);
     if let Err(problem) = started {
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_CANT_PLAY_TITLE,
             vec![problem],
         )));
@@ -113,7 +113,7 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
         return;
     }
     if let Err(problem) = app.preview.play_instrument(&app.document, instrument) {
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_CANT_PLAY_TITLE,
             vec![problem],
         )));
@@ -151,7 +151,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
                 messages::MSG_LISTENING_GENERAL_MIDI,
                 &[(fill::NAME, name.into())],
             )),
-            Err(problem) => app.show_page(Box::new(MessageDialog::new(
+            Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_PLAY_TITLE,
                 vec![problem],
             ))),
@@ -159,7 +159,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         return;
     }
     if let Some(refusal) = app.transport.refusal(app, Some(track)) {
-        app.show_page(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
+        app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
     let said = named(
@@ -190,7 +190,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
                 messages::MSG_LISTENING_GENERAL_MIDI,
                 &[(fill::NAME, name.into())],
             )),
-            Err(problem) => app.show_page(Box::new(MessageDialog::new(
+            Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_PLAY_TITLE,
                 vec![problem],
             ))),
@@ -227,7 +227,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
                 .play_clips(&app.document, index, vec![track.clone()], &instead, forever)
         });
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Whether a listening page's preview plays: a pattern's, an instrument's or a clip on its own.
