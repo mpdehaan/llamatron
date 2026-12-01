@@ -5,11 +5,8 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
-use llamatron_names::characters;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
+use llamatron_names::{characters, fill, words};
+use llamatron_strings::{errors, named};
 
 /// The mark that opens an XML tag.
 const TAG_OPENING: char = '<';

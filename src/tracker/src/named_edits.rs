@@ -13,9 +13,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::plugins::PLUGINS;
-use llamatron_names::file_format::ChipDirection;
-use llamatron_names::file_format::PatternSetting;
-use llamatron_names::file_format::Quality;
+use llamatron_names::file_format::{ChipDirection, PatternSetting, Quality};
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named, names};
 

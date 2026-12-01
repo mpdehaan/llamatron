@@ -7,8 +7,7 @@
 //! order, so that each can name what the ones before it hold.
 
 use llamatron_math::Rational;
-use llamatron_names::file_format::FileLayout;
-use llamatron_names::file_format::KeyswitchSetting;
+use llamatron_names::file_format::{FileLayout, KeyswitchSetting};
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{errors, named};
@@ -21,15 +20,13 @@ use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::named::{plugin_table, Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
-use crate::schema::checking::written_length;
-use crate::schema::checking::{Context, InvalidValue};
+use crate::schema::checking::{written_length, Context, InvalidValue};
 use crate::schema::tables::defaults;
 use crate::schema::tables::file_format::{
     InstrumentKind, InstrumentSetting, Section, SetlistSetting, FLUIDSYNTH_DEVICE,
     OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
-use crate::schema::tables::limits::MAX_PAN;
-use crate::schema::tables::limits::MAX_STEP_SIZE;
+use crate::schema::tables::limits::{MAX_PAN, MAX_STEP_SIZE};
 use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::{INSTRUMENT, SETLIST};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;

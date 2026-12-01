@@ -10,9 +10,8 @@ use super::*;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
 use crate::pages::field_page::FieldPage;
 use crate::pages::set::grooves_page::groove_names;
-use crate::testing::screen_reader::Screen;
 use crate::testing::screen_reader::{
-    move_cursor_to, move_down_to, move_right_to, press_until_shown,
+    move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,
 };
 use crate::ui::app::Tracker;
 use crate::ui::keys::first_key;

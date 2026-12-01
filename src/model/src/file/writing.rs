@@ -6,8 +6,7 @@
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
-use llamatron_names::characters;
-use llamatron_names::words;
+use llamatron_names::{characters, words};
 
 use crate::file::data::{json_text, load, yaml_float, Data};
 use crate::schema::tables::file_format::{

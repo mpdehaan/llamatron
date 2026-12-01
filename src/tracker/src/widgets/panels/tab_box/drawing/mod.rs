@@ -10,16 +10,14 @@ use llamatron_strings::{legends, marks, named};
 
 use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
-use crate::fields::drawing::TABLE_CELL_GAP;
-use crate::fields::drawing::{field_lines, FieldPlace, Looks};
+use crate::fields::drawing::{field_lines, FieldPlace, Looks, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::controls::choice_field::Choice;
 use crate::widgets::panels::field_column::FieldColumn;
-use crate::widgets::panels::frame::BOX_SIDES;
-use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
 use crate::widgets::viewport::{Follow, Window};
 

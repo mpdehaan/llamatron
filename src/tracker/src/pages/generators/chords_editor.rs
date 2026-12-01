@@ -5,9 +5,7 @@
 //! numeral and its name in the song's scale, and under them the rows that change it: its sharp or flat, its quality, its
 //! tensions, the scale it borrows and its inversion. Up and Down choose the row the keys edit.
 
-use llamatron_engine::units::AUGMENTED_FIFTH;
-use llamatron_engine::units::DIMINISHED_FIFTH;
-use llamatron_engine::units::MINOR_THIRD;
+use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
@@ -339,8 +337,7 @@ impl ChordsEditor {
     /// root is a note of the scale becomes that plain degree, any other the degree a half step above it with a flat, or,
     /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     fn pick_progression(&self, app: &mut App) {
-        use crate::dialogs::grouped_grid;
-        use crate::dialogs::{GridChoiceDialog, WhenChosen};
+        use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
         use crate::tables::choices::NAMED_PROGRESSIONS;
         let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
             .iter()

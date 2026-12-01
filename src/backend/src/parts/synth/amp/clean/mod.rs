@@ -6,8 +6,7 @@
 
 use llamatron_names::spec;
 
-use super::texts;
-use super::RESPONSE;
+use super::{texts, RESPONSE};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static AMP_CHARACTER: Setting = Setting {

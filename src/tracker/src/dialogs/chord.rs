@@ -25,13 +25,8 @@ use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
-use crate::widgets::panels::dialog::Heading;
-use crate::widgets::panels::dialog::DIALOG_MARGIN;
-use crate::widgets::panels::dialog::FLYOUT_SHIFT;
+use crate::ui::text::{cell_width, Text};
+use crate::widgets::panels::dialog::{Asks, DialogFrame, Heading, DIALOG_MARGIN, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::Window;
 

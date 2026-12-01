@@ -7,9 +7,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::defaults::DEFAULT_OCTAVE;
-use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
-use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
+use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
     SongSetting, TrackSetting,

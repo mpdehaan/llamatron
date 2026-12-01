@@ -19,26 +19,22 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Row, Section};
-use llamatron_model::schema::tables::limits::MAX_GATE;
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
+use llamatron_model::schema::tables::limits::{
+    MAX_GATE, MAX_OCTAVE, MAX_STATEMENT_NUMBER, MIN_DEGREE, MIN_OCTAVE,
+};
 use llamatron_model::values::note::Note;
 use llamatron_model::values::tables::note::ROOT_NAMES;
-use llamatron_names::characters;
 use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 #[cfg(test)]
 use llamatron_names::spec;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::units::{HALVES, PAIR};
-use llamatron_names::words;
-use llamatron_names::{file_format, fill};
+use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES, PAIR};
+use llamatron_names::{characters, file_format, fill, words};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{errors, labels, marks, messages, named, names};
 
 use crate::dialogs::chord::QUALITY_LIST;
 use crate::dialogs::keyswitch::KeyswitchDialog;
-use crate::dialogs::{typed_integer, typed_length, Answer, PromptDialog, Then};
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::music::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
@@ -48,8 +44,7 @@ use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_grid::{
     self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
 };
-use crate::pages::pattern::rows_view::{GridView, RowEdit, RowKey};
-use crate::pages::pattern::rows_view::{RowName, Rows};
+use crate::pages::pattern::rows_view::{GridView, RowEdit, RowKey, RowName, Rows};
 use crate::pages::set::scale_page::SPELLING_OCTAVE;
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::ui::app::App;
@@ -57,8 +52,7 @@ use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{clock_exact, Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{stepped_place, Direction, Step};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
+use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;

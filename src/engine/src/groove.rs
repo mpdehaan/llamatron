@@ -12,10 +12,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
+use llamatron_names::{fill, words};
+use llamatron_strings::{errors, named};
 
 use crate::error::{RenderError, Rendered};
 use crate::units::PERCENT;

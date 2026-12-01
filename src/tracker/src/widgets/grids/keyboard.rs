@@ -7,9 +7,8 @@
 
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::fill;
-use llamatron_names::units;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::{fill, units};
 use llamatron_strings::{marks, named};
 
 use crate::ui::text::{cell_width, Text};

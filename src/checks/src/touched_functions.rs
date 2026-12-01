@@ -15,12 +15,7 @@
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
-use llamatron_checks::added_lines;
-use llamatron_checks::BUILT;
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
-use llamatron_checks::RUST_SUFFIX;
-use llamatron_checks::SAMPLES;
+use llamatron_checks::{added_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::spanned::Spanned;

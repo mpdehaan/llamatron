@@ -10,9 +10,7 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::ui::drawing::{fit, fit_aligned, Align, Style, FULL_BLOCK, SPACE};
 use crate::ui::text::{cell_width, Text};
-use crate::widgets::boxes::junction;
-use crate::widgets::boxes::Arms;
-use crate::widgets::boxes::Weight;
+use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::panels::frame::Frame;
 
 /// A note's bar drawn shaded and hollow: the hollow forms of the full block and the heavy shade, and the heavy shade.

@@ -8,10 +8,9 @@
 
 use std::fmt::Write;
 
-use llamatron_names::characters;
 use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::units::HALVES;
-use llamatron_names::words;
+use llamatron_names::{characters, words};
 
 /// The brace that opens a template's field, doubled where it stands for itself.
 const FIELD_OPENING: char = '{';

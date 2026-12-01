@@ -7,10 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::file_format::Row;
-use llamatron_names::name_templates;
-use llamatron_names::{fill, words};
+use llamatron_names::file_format::{InstrumentKind, Row};
+use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};

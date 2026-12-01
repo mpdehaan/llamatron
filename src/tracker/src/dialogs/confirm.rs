@@ -12,8 +12,7 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::{Pressed, Widget};
 
 /// The YES button's place among a question's buttons, and NO's.

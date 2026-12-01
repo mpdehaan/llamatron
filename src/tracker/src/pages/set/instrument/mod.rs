@@ -22,13 +22,11 @@ mod tests;
 use std::rc::Rc;
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
-use llamatron_backend::parts::synth::oscillators as oscillator_types;
-use llamatron_backend::parts::synth::speeds as lfo_speed;
+use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
-use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
+use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, DEFAULT_VELOCITY};
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
     MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
@@ -39,11 +37,8 @@ use llamatron_model::schema::tables::limits::{
     MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
     MIN_VELOCITY_PERCENT,
 };
-use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::file_format::InstrumentRole;
-use llamatron_names::file_format::TrackSetting;
-use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
+use llamatron_names::midi::{MAX_CC_NUMBER, MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
@@ -52,8 +47,7 @@ use self::fields::condition_holds;
 use self::slots::Slot;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::Answer;
-use crate::dialogs::{ConfirmDialog, OpensOn};
+use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 #[cfg(test)]
 use crate::fields::field::Kind as FieldKind;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
@@ -62,13 +56,9 @@ use crate::fields::handlers::with_edit_handlers;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::chosen_name;
 use crate::pages::field_page::{on_any_row, Form, Node, OwnOffer};
-use crate::pages::listening::listen_to_instrument;
-use crate::pages::listening::stop_listening_to_pattern;
-use crate::pages::listening::ListenKey;
+use crate::pages::listening::{listen_to_instrument, stop_listening_to_pattern, ListenKey};
 use crate::pages::pattern::open_preview_pattern;
-use crate::playback::instrument_sound::PartList;
-use crate::playback::instrument_sound::PresetData;
-use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PARTS};
 use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::ui::app::App;

@@ -8,14 +8,11 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::corrections::Correction;
-use llamatron_names::environment;
-use llamatron_names::{fill, words};
+use llamatron_names::{environment, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::import::ImportDialog;
-use crate::dialogs::Answer;
-use crate::dialogs::MessageDialog;
-use crate::dialogs::{ConfirmDialog, OpensOn};
+use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};

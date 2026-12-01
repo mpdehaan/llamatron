@@ -19,10 +19,8 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::file_format::LiveResponsiveness;
-use llamatron_names::midi::DRUM_CHANNEL;
-use llamatron_names::midi::MIN_CHANNEL;
+use llamatron_names::file_format::{InstrumentKind, LiveResponsiveness};
+use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;

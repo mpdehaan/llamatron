@@ -150,14 +150,12 @@ pub mod ScalesPage {
 /// The page that opens a set file: Enter opens the file or the directory under the cursor.
 pub mod OpenPage {
     pub use crate::tables::keybindings::ListPage::{
-        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE,
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::tables::keybindings::ListPage::{
-        RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
-        SELECT, SORT,
+    pub use crate::tables::keybindings::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP};
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub use crate::tables::keybindings::Shared::OPEN;
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
@@ -502,16 +500,13 @@ pub mod ScalePage {
 pub mod DrawsPage {
     pub use crate::tables::keybindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
-        SECTION, SELECT,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub use crate::tables::keybindings::Page::UNDO;
     pub use crate::tables::keybindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE,
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
     pub use crate::tables::keybindings::Shared::TYPE_DIGITS as TYPE_SLOT;
-    pub use crate::tables::keybindings::ValueField::LESS as SLOT_LESS;
-    pub use crate::tables::keybindings::ValueField::MORE as SLOT_MORE;
+    pub use crate::tables::keybindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -560,13 +555,11 @@ pub mod InstrumentEditor {
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static KEYSWITCH_MAP: Binding =
         Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
-    pub use crate::tables::keybindings::FieldPage::LESS;
-    pub use crate::tables::keybindings::FieldPage::{MORE, RENAME, SECTION, SELECT};
-    pub use crate::tables::keybindings::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub use crate::tables::keybindings::Page::UNDO;
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub use crate::tables::keybindings::Shared::LISTEN;
-    pub use crate::tables::keybindings::Shared::STOP_LISTENING;
+    pub use crate::tables::keybindings::FieldPage::{
+        LESS, MORE, RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Shared::{LISTEN, STOP_LISTENING};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -630,8 +623,7 @@ pub mod NotesPage {
     pub use crate::tables::keybindings::Picker::ERASE;
     pub static NEW_LINE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_LINE_WHAT);
-    pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO, SAVE};
+    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE};
     pub use crate::tables::keybindings::Picker::CHOOSE as PRESS_BUTTON;
     pub static SCROLL: Binding = Binding {
         keys: Keys::Steps {
@@ -688,15 +680,11 @@ pub mod NotesPage {
 /// The groove editor, one row of a groove's cells, with S for the cell length and N to rename.
 pub mod GrooveEditor {
     pub use crate::tables::keybindings::ListPage::RENAME;
-    pub use crate::tables::keybindings::OneRowEditor::TYPE;
-    pub use crate::tables::keybindings::OneRowEditor::{LESS, MORE, MOVE};
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK};
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP};
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE, UNDO};
-    pub use crate::tables::keybindings::Shared::CELL_LENGTH;
-    pub use crate::tables::keybindings::Shared::INSERT_CELL;
-    pub use crate::tables::keybindings::Shared::REMOVE_CELL;
+    pub use crate::tables::keybindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
+    pub use crate::tables::keybindings::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
+    pub use crate::tables::keybindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,

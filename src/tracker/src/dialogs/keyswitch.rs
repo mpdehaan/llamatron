@@ -22,8 +22,7 @@ use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::toggle::Toggle;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 /// The OK button, the one ENTER presses, so the one drawn selected.

@@ -239,8 +239,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
-    use crate::dsp::SECONDS_A_MINUTE;
-    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
+    use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, SECONDS_A_MINUTE};
     use crate::engine::FIRST_TEMPO;
 
     /// The tone the tests crush, in hertz; a click's echo's length in quarter notes; and how near a level counts as

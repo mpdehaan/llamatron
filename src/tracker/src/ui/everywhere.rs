@@ -6,9 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_names::characters;
-use llamatron_names::environment;
-use llamatron_names::{file_format, fill};
+use llamatron_names::{characters, environment, file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
 use crate::dialogs::{

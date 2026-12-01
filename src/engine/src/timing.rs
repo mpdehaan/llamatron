@@ -8,18 +8,15 @@
 use llamatron_math::Rational;
 use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::fill;
 use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, words};
-use llamatron_strings::errors;
-use llamatron_strings::named;
+use llamatron_names::{file_format, fill, words};
+use llamatron_strings::{errors, named};
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
-use crate::units::PERCENT;
-use crate::units::SECONDS_A_MINUTE;
+use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;

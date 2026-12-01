@@ -5,8 +5,7 @@
 //! the version and when it was built, the links, a quote chosen as it opens, and the license.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_names::characters;
-use llamatron_names::{file_format, fill};
+use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::named;
 use llamatron_strings::texts::about;
 
@@ -15,10 +14,8 @@ use crate::ui::app::App;
 use crate::ui::drawing::wrapped;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::ui::text::{cell_width, Text};
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;

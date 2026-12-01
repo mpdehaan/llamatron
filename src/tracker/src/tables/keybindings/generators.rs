@@ -142,16 +142,12 @@ pub mod ChainEditor {
 /// The chains a clip, a scene or a track runs: A adds one, M moves it, Bksp takes it out of the list.
 pub mod GeneratorListPage {
     pub use crate::tables::keybindings::ListPage::{
-        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE,
-    };
-    pub use crate::tables::keybindings::ListPage::{
-        RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
-        SELECT, SORT,
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
     pub use crate::tables::keybindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO,
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE, UNDO};
     pub use crate::tables::keybindings::Shared::REMOVE;
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
@@ -208,15 +204,12 @@ pub mod GeneratorListPage {
 pub mod PluginEditor {
     pub use crate::tables::keybindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
-        SECTION, SELECT,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub use crate::tables::keybindings::Page::UNDO;
     pub use crate::tables::keybindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE,
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::ValueField::LESS as SLOT_LESS;
-    pub use crate::tables::keybindings::ValueField::MORE as SLOT_MORE;
+    pub use crate::tables::keybindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
     use crate::tables::keybindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -260,8 +253,7 @@ pub mod PluginEditor {
 /// The offsets editor, one row of an arp's offsets.
 pub mod OffsetsEditor {
     pub use crate::tables::keybindings::OneRowEditor::{LESS, MORE, MOVE};
-    pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP};
+    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET};
     pub use crate::tables::keybindings::Shared::INSERT_STEP;
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static PLAY: Binding = Binding::many(
@@ -269,8 +261,7 @@ pub mod OffsetsEditor {
         KeyName::SPACE_ENTER,
         legends::MSG_PLAY_WHAT,
     );
-    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO};
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE};
+    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO, SAVE, SILENCE};
     pub use crate::tables::keybindings::Shared::REMOVE_STEP;
     pub static SILENT: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
@@ -314,24 +305,17 @@ pub mod OffsetsEditor {
 /// The chord editor, a progression's chords: the arrows move along the chords and between the Chord, #/b and Inv. rows.
 pub mod ChordsEditor {
     pub use crate::tables::keybindings::GridPicker::MOVE;
-    pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK};
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP};
+    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET};
     pub use crate::tables::keybindings::Picker::CHOOSE;
-    pub use crate::tables::keybindings::Shared::INSERT_STEP;
-    pub use crate::tables::keybindings::Shared::NEXT_CHOICE as NEXT;
-    pub use crate::tables::keybindings::Shared::NEXT_ON_SPACE as NEXT_CHOICE;
-    pub use crate::tables::keybindings::ValueField::CLEAR;
-    pub use crate::tables::keybindings::ValueField::LESS;
-    pub use crate::tables::keybindings::ValueField::MORE;
+    pub use crate::tables::keybindings::Shared::{
+        INSERT_STEP, NEXT_CHOICE as NEXT, NEXT_ON_SPACE as NEXT_CHOICE,
+    };
+    pub use crate::tables::keybindings::ValueField::{CLEAR, LESS, MORE};
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static PICK: Binding =
         Binding::one(keys::H, KeyName::H, legends::MSG_PICK_PROGRESSION_WHAT);
-    pub use crate::tables::keybindings::Page::UNDO;
-    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO};
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE};
-    pub use crate::tables::keybindings::Shared::REMOVE_STEP;
-    pub use crate::tables::keybindings::Shared::TYPE_DIGITS as TYPE;
+    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Shared::{REMOVE_STEP, TYPE_DIGITS as TYPE};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -373,11 +357,10 @@ pub mod ChordsEditor {
 /// A row of on-or-off steps: Left and Right move, Space or Enter turns a step on or off, I and D insert and remove.
 pub mod StepRowEditor {
     pub use crate::tables::keybindings::ButtonRow::SELECT as MOVE;
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP};
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE};
-    pub use crate::tables::keybindings::Shared::INSERT_STEP;
-    pub use crate::tables::keybindings::Shared::REMOVE_STEP;
+    pub use crate::tables::keybindings::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE,
+    };
+    pub use crate::tables::keybindings::Shared::{INSERT_STEP, REMOVE_STEP};
     use crate::tables::keybindings::{keys, Binding, KeyClass, KeyName, What};
     pub static TOGGLE: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER, keys::UP, keys::DOWN],
@@ -407,17 +390,13 @@ pub mod GuitarBarEditor {
         legends::MSG_ACCENT_WHAT,
     );
     pub use crate::tables::keybindings::ButtonRow::SELECT as MOVE;
-    pub use crate::tables::keybindings::Page::BACK;
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP};
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW};
-    pub use crate::tables::keybindings::Shared::CELL_LENGTH;
-    pub use crate::tables::keybindings::Shared::INSERT_CELL;
-    pub use crate::tables::keybindings::Shared::LESS_OR_DOWN as LESS;
-    pub use crate::tables::keybindings::Shared::MORE_OR_UP as MORE;
+    pub use crate::tables::keybindings::Page::{BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW};
+    pub use crate::tables::keybindings::Shared::{
+        CELL_LENGTH, INSERT_CELL, LESS_OR_DOWN as LESS, MORE_OR_UP as MORE,
+    };
     pub static READY_BARS: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_READY_BARS_WHAT);
-    pub use crate::tables::keybindings::Page::REDO;
-    pub use crate::tables::keybindings::Page::{SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Page::{REDO, SAVE, SILENCE, UNDO};
     pub use crate::tables::keybindings::Shared::REMOVE_CELL;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,

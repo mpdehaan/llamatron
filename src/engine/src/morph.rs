@@ -7,10 +7,8 @@
 //! and the clip's outside, each side's lanes carried across the edges.
 
 use llamatron_math::Rational;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
+use llamatron_names::{fill, words};
+use llamatron_strings::{errors, named};
 
 use crate::clip::{Clip, Control};
 use crate::error::{RenderError, Rendered};

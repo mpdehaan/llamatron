@@ -25,8 +25,7 @@ pub mod sallen_key;
 pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::marks;
-use llamatron_strings::synths;
+use llamatron_strings::{marks, synths};
 use rmpv::Value;
 
 use self::diode::AcidFilterState;

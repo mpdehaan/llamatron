@@ -10,8 +10,7 @@ use llamatron_names::spec;
 use llamatron_strings::synths;
 
 pub use self::sound::*;
-use super::ON;
-use super::{names, texts};
+use super::{names, texts, ON};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far either way a weighting reaches, in percent.

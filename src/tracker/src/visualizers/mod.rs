@@ -20,11 +20,9 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
-use llamatron_names::file_format;
-use llamatron_names::midi;
 #[cfg(test)]
 use llamatron_names::spec;
-use llamatron_names::units;
+use llamatron_names::{file_format, midi, units};
 
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;

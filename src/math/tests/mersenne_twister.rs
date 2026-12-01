@@ -5,8 +5,7 @@
 //! from CPython itself.
 
 use llamatron_math::{MersenneTwister, Seed};
-use llamatron_names::characters;
-use llamatron_names::{file_format, scenario};
+use llamatron_names::{characters, file_format, scenario};
 
 /// Where a call's step stands among its arguments.
 /// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.

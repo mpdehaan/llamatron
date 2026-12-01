@@ -8,8 +8,7 @@
 use llamatron_names::file_format::{LFO_RESTARTS, LFO_SHAPES};
 use llamatron_names::{spec, words};
 
-use super::ON;
-use super::{names, texts};
+use super::{names, texts, ON};
 use crate::parts::synth::speeds as speed;
 use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 

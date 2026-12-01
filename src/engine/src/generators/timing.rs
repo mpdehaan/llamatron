@@ -9,8 +9,7 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{number, time_length, TimeLength};
-use llamatron_names::name_templates;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, name_templates, words};
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};

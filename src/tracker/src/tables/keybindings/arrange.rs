@@ -70,23 +70,19 @@ pub mod ClipPage {
     use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static ADD_PATTERN: Binding =
         Binding::one(keys::A, KeyName::A, legends::MSG_ADD_PATTERN_WHAT);
-    pub use crate::tables::keybindings::FieldPage::CLEAR;
-    pub use crate::tables::keybindings::FieldPage::MORE;
-    pub use crate::tables::keybindings::FieldPage::{ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
-    pub use crate::tables::keybindings::FieldPage::{ENTER, INTO_TAB, LESS};
-    pub use crate::tables::keybindings::ListPage::CARRY;
-    pub use crate::tables::keybindings::ListPage::DROP;
-    pub use crate::tables::keybindings::Page::BACK;
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP};
+    pub use crate::tables::keybindings::FieldPage::{
+        ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE,
+    };
+    pub use crate::tables::keybindings::ListPage::{CARRY, DROP};
+    pub use crate::tables::keybindings::Page::{BACK, EXPORT, HELP};
     pub use crate::tables::keybindings::Shared::LISTEN;
     pub static MOVE_PATTERN: Binding =
         Binding::one(keys::M, KeyName::M, legends::MSG_MOVE_PATTERN_WHAT);
-    pub use crate::tables::keybindings::FieldPage::{RENAME, SECTION, SELECT};
-    pub use crate::tables::keybindings::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub use crate::tables::keybindings::Page::UNDO;
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub use crate::tables::keybindings::Shared::OPEN_PATTERN;
-    pub use crate::tables::keybindings::Shared::STOP_LISTENING;
+    pub use crate::tables::keybindings::FieldPage::{
+        RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::tables::keybindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -283,8 +279,7 @@ pub mod ArrangePage {
     pub static CUT_SCENE: Binding = Binding::one(keys::T, KeyName::T, What::CUT_SCENE);
     pub static CUT_TRACK: Binding = Binding::one(keys::T, KeyName::T, What::CUT_TRACK);
     pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Shared::OPEN as OPEN_DETAIL;
-    pub use crate::tables::keybindings::Shared::OPEN_PATTERN;
+    pub use crate::tables::keybindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
     pub static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
     pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::MUTE);

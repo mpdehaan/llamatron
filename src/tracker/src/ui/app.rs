@@ -4,17 +4,13 @@
 //! The tracker: the set being edited, the status line every page shares, what the
 //! session remembers, and the stack of pages, the top one taking the keys.
 
-use llamatron_names::characters;
-use llamatron_names::fill;
+use llamatron_names::{characters, fill};
 
 use crate::dialogs::about::AboutDialog;
-use crate::dialogs::Answer;
-use crate::dialogs::HelpDialog;
-use crate::dialogs::{ConfirmDialog, OpensOn};
+use crate::dialogs::{Answer, ConfirmDialog, HelpDialog, OpensOn};
 use crate::document::Document;
 use crate::keybindings::{Binding, Page as PageKeys};
-use crate::pages::listening::is_previewing;
-use crate::pages::listening::stop_every_preview;
+use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
 use crate::pages::not_ported::NotPorted;
 use crate::pages::pattern::rows_view::OPEN_AT_START;
@@ -25,9 +21,7 @@ use crate::ui::page_stack::PageStack;
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::dialog::fitted_to_height;
-use crate::widgets::panels::dialog::laid_over;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::{fitted_to_height, laid_over, Asks};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.

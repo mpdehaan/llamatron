@@ -6,8 +6,7 @@
 
 use llamatron_names::spec;
 
-use super::texts;
-use super::{DRIVE, RESPONSE};
+use super::{texts, DRIVE, RESPONSE};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static BLEED: Setting = Setting {

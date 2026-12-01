@@ -9,9 +9,8 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 pub use self::sound::*;
-use super::texts;
 use super::{
-    FilterMode, FilterRate, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
+    texts, FilterMode, FilterRate, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
     RESONANCE,
 };
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};

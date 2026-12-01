@@ -14,8 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format::Shape;
-use llamatron_names::file_format::CC_ROWS;
+use llamatron_names::file_format::{Shape, CC_ROWS};
 use llamatron_names::{file_format, spec, words};
 
 use crate::clip::{Clip, Control};

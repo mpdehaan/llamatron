@@ -9,8 +9,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
-use llamatron_model::schema::tables::limits::CC_LANES;
-use llamatron_model::schema::tables::limits::MAX_GATE;
+use llamatron_model::schema::tables::limits::{CC_LANES, MAX_GATE};
 use llamatron_names::fill;
 use llamatron_names::midi::MIDDLE_C;
 use llamatron_strings::named;

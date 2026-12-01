@@ -14,8 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES, VARIANTS};
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_names::characters;
-use llamatron_names::fill;
+use llamatron_names::{characters, fill};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;

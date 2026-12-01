@@ -28,14 +28,10 @@ use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
-use crate::ui::text::cell_width;
-use crate::ui::text::Text;
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::controls::setting::Settable;
-use crate::widgets::controls::setting::SettingLine;
-use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::DialogFrame;
+use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
+use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;

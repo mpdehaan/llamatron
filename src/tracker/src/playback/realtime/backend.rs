@@ -13,8 +13,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::PartSetting;
-use llamatron_names::file_format::RampPart;
+use llamatron_names::file_format::{PartSetting, RampPart};
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::wire::{self, RECORDS_VERSION};
 use llamatron_names::{file_format, words};

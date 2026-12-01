@@ -10,9 +10,7 @@ use llamatron_names::{fill, words};
 use llamatron_strings::{marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::Answer;
-use crate::dialogs::MessageDialog;
-use crate::dialogs::{ConfirmDialog, OpensOn};
+use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::keybindings::{
     Binding, KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys,
 };

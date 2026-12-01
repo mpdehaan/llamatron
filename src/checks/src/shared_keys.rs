@@ -14,10 +14,7 @@
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-use llamatron_checks::FAILED;
-use llamatron_checks::REPORTED;
-use llamatron_checks::UNPARSED;
-use llamatron_checks::UNREADABLE;
+use llamatron_checks::{FAILED, REPORTED, UNPARSED, UNREADABLE};
 use llamatron_names::workspace::RUST_EXTENSION;
 use quote::ToTokens;
 use syn::{Item, ItemMod, ItemStatic};

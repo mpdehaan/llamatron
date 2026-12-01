@@ -9,8 +9,7 @@ use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::BOX_SIDES;
-use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
 /// How wide a dialog's box is unless what it holds needs more.

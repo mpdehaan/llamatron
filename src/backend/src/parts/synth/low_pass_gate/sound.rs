@@ -20,8 +20,9 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
-use crate::dsp::MIDDLE_C;
-use crate::dsp::{flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, SEMITONES_AN_OCTAVE};
+use crate::dsp::{
+    flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
+};
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };

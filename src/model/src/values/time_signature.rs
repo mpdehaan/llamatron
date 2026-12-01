@@ -5,8 +5,7 @@
 //! counts as a beat.
 
 use llamatron_math::Rational;
-use llamatron_names::characters;
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::{characters, file_format, spec, words};
 use llamatron_strings::{errors, named};
 
 use crate::values::tables::time_signature::{

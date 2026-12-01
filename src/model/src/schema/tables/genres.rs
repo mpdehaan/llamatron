@@ -4,8 +4,7 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-use llamatron_names::words;
-use llamatron_names::file_format;
+use llamatron_names::{words, file_format};
 
 pub const MASHUP: &str = "Mashup";
 pub const MASHUP_NAMED: &str = "{subgenre} Mashup";

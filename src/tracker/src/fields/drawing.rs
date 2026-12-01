@@ -12,12 +12,9 @@ use crate::fields::field::{Drawn, Field, Kind};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::controls::button::Button;
-use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::controls::setting::Settable;
-use crate::widgets::controls::setting::SettingLine;
-use crate::widgets::panels::frame::Edge;
-use crate::widgets::panels::frame::Frame;
+use crate::widgets::controls::button::{Button, ButtonRow};
+use crate::widgets::controls::setting::{Settable, SettingLine};
+use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::panels::table::picker_suffix;
 use crate::widgets::viewport::Window;
 

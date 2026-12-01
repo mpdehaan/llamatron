@@ -413,9 +413,7 @@ pub const MSG_RATE_LABEL: &str = "Rate";
 pub const MSG_CURVE_LABEL: &str = "Curve";
 pub const MSG_AMOUNT_LABEL: &str = "Amount";
 /// The labels of Asheville's oscillator columns, beneath each column's heading.
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_names::file_format;
+use llamatron_names::{spec, words, file_format};
 pub static MSG_LFO_DIVISION_NAMES: &[(&str, &str)] = &[
     ("16/1", "16 bars"),
     ("8/1", "8 bars"),

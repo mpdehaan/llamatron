@@ -9,13 +9,9 @@
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
 use llamatron_math::number::shortest_float_text;
-use llamatron_names::characters;
 use llamatron_names::characters::{DECIMAL_RADIX, FIRST_PRINTABLE, HEX_RADIX};
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
-use llamatron_strings::reprs;
+use llamatron_names::{characters, fill, words};
+use llamatron_strings::{errors, named, reprs};
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
