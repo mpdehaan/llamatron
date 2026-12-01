@@ -344,12 +344,12 @@ impl<'a> SongRealizer<'a> {
     pub fn hearing(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Hearing>> {
         let mut names = Vec::new();
         let mut origins = Vec::new();
-        for step in self.chains_of(scene, track)? {
+        for step in self.chains_of(scene, track)?.iter() {
             if step.kind == spec::DRIFT {
                 let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
                 let start = self.run_start(scene, restart.as_deref());
                 origins.push((step.name.clone(), self.scene_start(&self.scenes[start])?));
-                names.push(step.name);
+                names.push(step.name.clone());
             }
         }
         if names.is_empty() {
@@ -365,8 +365,9 @@ impl<'a> SongRealizer<'a> {
 
     /// The notes the Hockets a track's clip names hand it in a written-out scene, in time order.
     fn handed_notes(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<NoteEvent>> {
-        let mut named: Vec<ChainStep> = Vec::new();
-        for step in self.chains_of(scene, track)? {
+        let chain = self.chains_of(scene, track)?;
+        let mut named: Vec<&ChainStep> = Vec::new();
+        for step in chain.iter() {
             if step.kind == generator_names::HOCKET
                 && !named.iter().any(|found| found.name == step.name)
             {
@@ -375,7 +376,7 @@ impl<'a> SongRealizer<'a> {
         }
         let mut handed = Vec::new();
         for step in named {
-            let dealt = self.notes_dealt(scene, &step)?;
+            let dealt = self.notes_dealt(scene, step)?;
             if let Some((_, notes)) = dealt.iter().find(|(name, _)| name == track) {
                 handed.extend(notes.iter().copied());
             }
@@ -467,7 +468,7 @@ impl<'a> SongRealizer<'a> {
     /// How a clip strums its chords at its scene's tempo, from the last Guitarify in Strum mode its chains name, or None.
     fn strum_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
-        for step in self.chains_of(scene, track)? {
+        for step in self.chains_of(scene, track)?.iter() {
             if step.kind == generator_names::GUITARIFY {
                 if let Some(values) = strum_values(&step.settings) {
                     found = Some((
@@ -530,7 +531,7 @@ impl<'a> SongRealizer<'a> {
     fn nudge_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<NudgePlan>> {
         let mut rows = Vec::new();
         let bar = self.song.get_time_signature().bar_length();
-        for step in self.chains_of(scene, track)? {
+        for step in self.chains_of(scene, track)?.iter() {
             if step.kind != generator_names::TIMING {
                 continue;
             }
