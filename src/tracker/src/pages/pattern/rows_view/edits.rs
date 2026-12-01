@@ -19,7 +19,7 @@ use super::{data_text, described, Rows, DEFAULT_STEP_DIVISOR, DRUM_GRAB_NOTE};
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
 use crate::settings::{named_in, shown_octave};
-use crate::tables::choices::SCALE_TYPES_IN_ORDER;
+use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 /// What a key on a row of the rows view does to the pattern, which the editor makes as one change: values written on rows
 /// of the cursor's step, a step's note erased, a statement stored, the number typed so far, whether the change continues

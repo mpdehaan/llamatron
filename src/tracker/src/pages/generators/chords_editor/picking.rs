@@ -181,7 +181,7 @@ impl ChordsEditor {
     /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     pub(super) fn pick_progression(&self, app: &mut App) {
         use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
-        use crate::tables::choices::NAMED_PROGRESSIONS;
+        use crate::tables::choices::progressions::NAMED_PROGRESSIONS;
         let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
             .iter()
             .flat_map(|column| column.iter().copied())

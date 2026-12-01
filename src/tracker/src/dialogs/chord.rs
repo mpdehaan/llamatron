@@ -17,7 +17,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::music::chord_text::in_title_case;
-use crate::tables::choices::SCALE_CATEGORIES;
+use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::ui::app::App;
 use crate::ui::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,

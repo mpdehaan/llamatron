@@ -1,0 +1,159 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The scale types in the order the pages step through them, and by category.
+
+use llamatron_names::file_format;
+
+/// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
+pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
+    file_format::Quality::MAJOR,
+    file_format::ScaleKind::DORIAN,
+    file_format::ScaleKind::PHRYGIAN,
+    file_format::ScaleKind::LYDIAN,
+    file_format::ScaleKind::MIXOLYDIAN,
+    file_format::NamedProgression::MINOR,
+    file_format::ScaleKind::LOCRIAN,
+    file_format::ScaleKind::HARMONIC_MINOR,
+    file_format::ScaleKind::HARMONIC_MAJOR,
+    file_format::ScaleKind::MELODIC_MINOR,
+    file_format::ScaleKind::DORIAN_FLAT2,
+    file_format::ScaleKind::LYDIAN_AUGMENTED,
+    file_format::ScaleKind::LYDIAN_DOMINANT,
+    file_format::ScaleKind::MIXOLYDIAN_FLAT6,
+    file_format::ScaleKind::LOCRIAN_NATURAL2,
+    file_format::ScaleKind::ALTERED,
+    file_format::ScaleKind::MAJOR_PENTATONIC,
+    file_format::ScaleKind::MINOR_PENTATONIC,
+    file_format::ScaleKind::BLUES,
+    file_format::ScaleKind::MAJOR_BLUES,
+    file_format::ScaleKind::EGYPTIAN,
+    file_format::ScaleKind::WHOLE_TONE,
+    file_format::ScaleKind::WHOLE_HALF_DIMINISHED,
+    file_format::ScaleKind::HALF_WHOLE_DIMINISHED,
+    file_format::Quality::AUGMENTED,
+    file_format::ScaleKind::CHROMATIC,
+    file_format::ScaleKind::BEBOP_DOMINANT,
+    file_format::ScaleKind::BEBOP_MAJOR,
+    file_format::ScaleKind::PROMETHEUS,
+    file_format::ScaleKind::PHRYGIAN_DOMINANT,
+    file_format::ScaleKind::DOUBLE_HARMONIC,
+    file_format::ScaleKind::HUNGARIAN_MINOR,
+    file_format::ScaleKind::HUNGARIAN_MAJOR,
+    file_format::ScaleKind::UKRAINIAN_DORIAN,
+    file_format::ScaleKind::PERSIAN,
+    file_format::ScaleKind::NEAPOLITAN_MINOR,
+    file_format::ScaleKind::NEAPOLITAN_MAJOR,
+    file_format::ScaleKind::ENIGMATIC,
+    file_format::ScaleKind::HIRAJOSHI,
+    file_format::ScaleKind::IN_SEN,
+    file_format::ScaleKind::IWATO,
+    file_format::ScaleKind::KUMOI,
+    file_format::ScaleKind::YO,
+    file_format::ScaleKind::RYUKYU,
+    file_format::ScaleKind::TODI,
+    file_format::ScaleKind::MARWA,
+    file_format::ScaleKind::PURVI,
+];
+
+/// The scale types in the categories the Chord dialog offers, each category by its name, the common ones first.
+pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
+    (
+        "Common",
+        &[
+            file_format::NamedProgression::MINOR,
+            file_format::Quality::MAJOR,
+            file_format::ScaleKind::HARMONIC_MINOR,
+            file_format::ScaleKind::MELODIC_MINOR,
+            file_format::ScaleKind::MIXOLYDIAN,
+            file_format::ScaleKind::DORIAN,
+        ],
+    ),
+    (
+        "Modes",
+        &[
+            file_format::Quality::MAJOR,
+            file_format::ScaleKind::DORIAN,
+            file_format::ScaleKind::PHRYGIAN,
+            file_format::ScaleKind::LYDIAN,
+            file_format::ScaleKind::MIXOLYDIAN,
+            file_format::NamedProgression::MINOR,
+            file_format::ScaleKind::LOCRIAN,
+        ],
+    ),
+    (
+        "Harm. & Melodic",
+        &[
+            file_format::ScaleKind::HARMONIC_MINOR,
+            file_format::ScaleKind::HARMONIC_MAJOR,
+            file_format::ScaleKind::MELODIC_MINOR,
+            file_format::ScaleKind::DORIAN_FLAT2,
+            file_format::ScaleKind::LYDIAN_AUGMENTED,
+            file_format::ScaleKind::LYDIAN_DOMINANT,
+            file_format::ScaleKind::MIXOLYDIAN_FLAT6,
+            file_format::ScaleKind::LOCRIAN_NATURAL2,
+            file_format::ScaleKind::ALTERED,
+        ],
+    ),
+    (
+        "Pent. & Blues",
+        &[
+            file_format::ScaleKind::MAJOR_PENTATONIC,
+            file_format::ScaleKind::MINOR_PENTATONIC,
+            file_format::ScaleKind::BLUES,
+            file_format::ScaleKind::MAJOR_BLUES,
+            file_format::ScaleKind::EGYPTIAN,
+        ],
+    ),
+    (
+        "Symmetric",
+        &[
+            file_format::ScaleKind::WHOLE_TONE,
+            file_format::ScaleKind::WHOLE_HALF_DIMINISHED,
+            file_format::ScaleKind::HALF_WHOLE_DIMINISHED,
+            file_format::Quality::AUGMENTED,
+            file_format::ScaleKind::CHROMATIC,
+        ],
+    ),
+    (
+        "Jazz",
+        &[
+            file_format::ScaleKind::BEBOP_DOMINANT,
+            file_format::ScaleKind::BEBOP_MAJOR,
+            file_format::ScaleKind::PROMETHEUS,
+        ],
+    ),
+    (
+        "Mid-East/Europe",
+        &[
+            file_format::ScaleKind::PHRYGIAN_DOMINANT,
+            file_format::ScaleKind::DOUBLE_HARMONIC,
+            file_format::ScaleKind::HUNGARIAN_MINOR,
+            file_format::ScaleKind::HUNGARIAN_MAJOR,
+            file_format::ScaleKind::UKRAINIAN_DORIAN,
+            file_format::ScaleKind::PERSIAN,
+            file_format::ScaleKind::NEAPOLITAN_MINOR,
+            file_format::ScaleKind::NEAPOLITAN_MAJOR,
+            file_format::ScaleKind::ENIGMATIC,
+        ],
+    ),
+    (
+        "East Asia",
+        &[
+            file_format::ScaleKind::HIRAJOSHI,
+            file_format::ScaleKind::IN_SEN,
+            file_format::ScaleKind::IWATO,
+            file_format::ScaleKind::KUMOI,
+            file_format::ScaleKind::YO,
+            file_format::ScaleKind::RYUKYU,
+        ],
+    ),
+    (
+        "India",
+        &[
+            file_format::ScaleKind::TODI,
+            file_format::ScaleKind::MARWA,
+            file_format::ScaleKind::PURVI,
+        ],
+    ),
+];

@@ -14,12 +14,12 @@ use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::settings::named_in;
-use crate::tables::choices::MUSICIAN_DEFAULTS;
+use crate::tables::choices::musicians::MUSICIAN_DEFAULTS;
 
 impl<'a> Made<'a> {
     /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
     pub(super) fn musician_kind(&self) -> (&'static str, bool, &'static str, &'static str) {
-        use crate::tables::choices::MUSICIAN_KINDS;
+        use crate::tables::choices::musicians::MUSICIAN_KINDS;
         let instrument = self
             .written(file_format::TrackSetting::INSTRUMENT)
             .map_or("rhythm guitarist".to_string(), data_text);
