@@ -456,7 +456,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             // it was opened from.
             let kind = vec![
                 tracker.top().name().to_string(),
-                tracker.top().place_kind(&tracker.app),
+                drawn.map.place().to_string(),
             ];
             let mut shown: Vec<(String, String)> = Vec::new();
             for item in tracker.offered_keys() {

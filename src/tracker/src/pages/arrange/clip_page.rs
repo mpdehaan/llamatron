@@ -1311,8 +1311,9 @@ mod tests {
         tracker.settle();
         assert!(
             tracker
-                .top()
-                .place_kind(&tracker.app)
+                .screen_drawn()
+                .map
+                .place()
                 .ends_with(labels::MSG_NAME_LABEL),
             "the cursor on Name"
         );
