@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.1, .2, .4, .15, .18, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.2, .4, .15, .18, .19, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -33,11 +33,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   commit of its own first.
 
 ## Engine
-
-- OTH-105.1 **A helper for refusals.** One function taking a template and its fields replaces the 35 sites that build a
-  refused render by hand. Files: `src/engine/src/error.rs` and the eleven files that raise. Output: cannot change;
-  the texts are the same constants. Speed: neutral; the helper keeps the cold path out of line as now. Risk: low.
-  Size: about 200 lines removed.
 
 - OTH-105.2 **Typed texts for the raw errors.** The eight error texts typed in place move to
   `src/strings/src/texts/errors.rs`. Files: `src/engine/src/clip_player.rs`, `src/engine/src/clip.rs`,

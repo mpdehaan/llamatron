@@ -6,13 +6,11 @@
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::fill;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::{errors, named};
 
 use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
-use crate::sound::{scale_sound, Sound};
+use crate::error::Rendered;
+use crate::sound::Sound;
+use crate::timing::degree_note;
 
 pub struct GrabSource {
     onsets: Vec<(Rational, i64)>,
@@ -69,33 +67,7 @@ fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
     match sound {
         Sound::Note(note) => Ok(note.midi),
         Sound::Chord { notes, .. } => Ok(notes.first().map(|note| note.midi).unwrap_or(0)),
-        Sound::Degree {
-            number,
-            octave,
-            scale_notes,
-            half_steps,
-            ..
-        } => {
-            let scale = scale.ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
-                        &[(fill::NUMBER, (number).to_string().into())],
-                    ))
-                })
-            })?;
-            scale_sound(
-                scale,
-                *number,
-                *scale_notes,
-                octave * HALF_STEPS_PER_OCTAVE + half_steps,
-                None,
-                None,
-                false,
-            )
-            .map(|note| note.midi)
-            .map_err(|problem| RenderError::Refused(problem.0))
-        }
+        Sound::Degree { .. } => Ok(degree_note(sound, scale)?.map_or(0, |note| note.midi)),
         _ => Ok(0),
     }
 }

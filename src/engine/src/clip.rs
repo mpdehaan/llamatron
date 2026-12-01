@@ -8,9 +8,9 @@ use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::generators::timing::NudgePlan;
 use crate::groove::Groove;
 use crate::keyswitch::SwitchNote;
@@ -178,15 +178,10 @@ impl Clip {
     /// silence, so that the section lasts exactly end less start.
     pub fn section(&self, start: Rational, end: Rational) -> Rendered<Clip> {
         if start < Rational::ZERO || end <= start {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_INVALID_SECTION,
-                    &[
-                        (fill::START, (start).to_string().into()),
-                        (fill::END, (end).to_string().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_INVALID_SECTION,
+                &[(fill::START, &start), (fill::END, &end)],
+            ));
         }
         let mut sounds = Vec::new();
         let mut sound_start = Rational::ZERO;

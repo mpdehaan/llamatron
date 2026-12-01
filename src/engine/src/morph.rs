@@ -8,10 +8,10 @@
 
 use llamatron_math::Rational;
 use llamatron_names::{fill, words};
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
 use crate::clip::{Clip, Control};
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, Rendered};
 use crate::sound::Sound;
 use crate::units::HALVES;
 
@@ -57,15 +57,10 @@ impl Blend<'_> {
         let total = clip.total_length()?;
         let other = self.target.total_length()?;
         if other != total {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_MORPH_LENGTHS_DIFFER,
-                    &[
-                        (fill::TOTAL, (total).to_string().into()),
-                        (fill::OTHER, (other).to_string().into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_MORPH_LENGTHS_DIFFER,
+                &[(fill::TOTAL, &total), (fill::OTHER, &other)],
+            ));
         }
         let (start, end) = self.region(clip)?;
         if end <= start {

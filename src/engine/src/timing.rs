@@ -11,10 +11,10 @@ use llamatron_model::values::scale::Scale;
 use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, words};
-use llamatron_strings::{errors, named};
+use llamatron_strings::errors;
 
 use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
@@ -261,37 +261,47 @@ fn place(
     }
 }
 
-/// A degree as the note its scale plays; anything else as it is.
-fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+/// The note a degree plays in its scale, keeping the degree's length, and nothing for a sound that is no degree.
+/// Refused where the degree has no scale, or its note is outside the MIDI range.
+pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
     let Sound::Degree {
         length,
         number,
         octave,
         scale_notes,
         half_steps,
-    } = position
+    } = sound
     else {
-        return Ok(position.clone());
+        return Ok(None);
     };
-    let scale = scale.ok_or_else(|| {
-        llamatron_strings::out_of_line(|| {
-            RenderError::Refused(named(
-                errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
-                &[(fill::NUMBER, (number).to_string().into())],
-            ))
-        })
-    })?;
+    let Some(scale) = scale else {
+        return Err(refused(
+            errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
+            &[(fill::NUMBER, &number)],
+        ));
+    };
+    let moved = octave * HALF_STEPS_PER_OCTAVE + half_steps;
+    let velocity = None;
+    let glide = false;
     let note = scale_sound(
         scale,
         *number,
         *scale_notes,
-        octave * HALF_STEPS_PER_OCTAVE + half_steps,
+        moved,
         *length,
-        None,
-        false,
+        velocity,
+        glide,
     )
     .map_err(|problem| RenderError::Refused(problem.0))?;
-    Ok(Sound::Note(note))
+    Ok(Some(note))
+}
+
+/// A degree as the note its scale plays; anything else as it is.
+fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+    match degree_note(position, scale)? {
+        Some(note) => Ok(Sound::Note(note)),
+        None => Ok(position.clone()),
+    }
 }
 
 /// The notes one position sounds by MIDI number, in the order it holds them, keeping the longest of any pitch in the place of
