@@ -10,12 +10,11 @@ use llamatron_strings::{legends, marks, named};
 
 use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
-use crate::fields::drawing::{field_lines, FieldPlace, Looks, TABLE_CELL_GAP};
+use crate::fields::controls::{field_lines, FieldPlace, Looks, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::controls::choice_field::Choice;
 use crate::widgets::panels::field_column::FieldColumn;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
@@ -555,12 +554,8 @@ fn column_lines(
 /// The widest value a field can show, every choice included, with the picker's mark where it has one, so that what
 /// stands beside it never moves as the value changes.
 fn widest_value(field: &Field) -> usize {
-    let shown = match &field.kind {
-        crate::fields::field::Kind::Choice(Choice {
-            names: Some(names), ..
-        }) => names.iter().map(|name| cell_width(name)).max(),
-        _ => None,
-    };
+    let names = field.names();
+    let shown = names.iter().map(|name| cell_width(name)).max();
     let mark = if field.enter_what == legends::What::CHOOSE {
         cell_width(marks::MSG_PICKER_MARK)
     } else {

@@ -21,7 +21,7 @@ use crate::testing::screen_reader::{move_cursor_to, Screen};
 /// field's own handlers.
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> Handled {
     let field = field_writing(app, write).expect("the field");
-    let handled = field.handlers.handle(app, &field.kind, edit);
+    let handled = field.handle(app, edit);
     let Ok(handled) = handled else {
         panic!("the field answers the edit");
     };
@@ -157,10 +157,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     edit_field(&editor, &mut app, number_id, Edit::Clear);
     assert_eq!(source_read(&app), first);
     let cleared = field_writing(&app, source).expect("the Source cell");
-    let FieldKind::Choice(choice) = &cleared.kind else {
-        panic!("the Source cell is a choice");
-    };
-    let choices = &choice.choices;
+    let choices = &cleared.choices();
     // The last entry is MIDI CC; the one before it, the last source.
     let before_midi_cc = 2;
     let last_source = choices[choices.len() - before_midi_cc].clone();
@@ -879,16 +876,12 @@ fn basics_tab_shows_its_one_oscillator_alone() {
 #[test]
 fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
     let names = |engine: &str| -> Vec<String> {
-        match InstrumentEditor::destination_field(
+        let field = InstrumentEditor::destination_field(
             llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
             spec::NONE,
             &matrix_offers(engine, &[]),
-        )
-        .kind
-        {
-            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
-            _ => Vec::new(),
-        }
+        );
+        field.names()
     };
     let shown = |key: &str| named_in(labels::MSG_MATRIX_DESTINATION_NAMES, key);
     let asheville = names(spec::ASHEVILLE);
@@ -904,12 +897,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
 /// X and the rest of a Snail's outputs, and Mod 1 / Slow and Mod 1 / Slower, while it holds a Snail.
 #[test]
 fn the_matrix_offers_what_each_modulators_slot_holds() {
-    let choices = |field: Field| -> Vec<String> {
-        match field.kind {
-            FieldKind::Choice(choice) => choice.choices,
-            _ => Vec::new(),
-        }
-    };
+    let choices = |field: Field| -> Vec<String> { field.choices() };
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
         let offers = matrix_offers(spec::BASIC, &slots);
@@ -952,10 +940,7 @@ fn the_matrix_pickers_name_each_slots_type() {
             &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
         )
     };
-    let listed = |field: &Field| match &field.kind {
-        FieldKind::Choice(choice) => choice.names.clone().unwrap_or_default(),
-        _ => Vec::new(),
-    };
+    let listed = |field: &Field| field.names();
     let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
     let cell = SourceCell {
         label: llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
@@ -1000,10 +985,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
             via,
         };
         let field = InstrumentEditor::source_field(&cell, &matrix_offers(engine, &[]));
-        match field.kind {
-            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
-            _ => Vec::new(),
-        }
+        field.names()
     };
     let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);
     let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
@@ -1116,7 +1098,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
 /// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.
 fn connection_shown(app: &App, key: &'static str) -> bool {
     let field = field_writing(app, Write::Connection(key)).expect("the toggle is drawn");
-    matches!(field.kind, FieldKind::Toggle(toggle) if toggle.on)
+    field.value() == marks::MSG_TOGGLE_ON
 }
 
 /// Choosing the low-pass gate on the Amp tab switches To Amp and To Filter off, a hand-set value of either giving way,

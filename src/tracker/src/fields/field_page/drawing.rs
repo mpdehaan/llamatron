@@ -7,7 +7,7 @@
 use llamatron_strings::labels;
 
 use super::{FieldPage, Form, Settled, Shown, FEWEST_BOX_ROWS};
-use crate::fields::drawing::{field_lines, FieldPlace, Looks};
+use crate::fields::controls::{field_lines, FieldPlace, Looks};
 use crate::fields::field::Field;
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;

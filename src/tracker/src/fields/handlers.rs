@@ -9,7 +9,8 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::fields::field::{Edit, Field, Kind};
+use crate::fields::controls::Control;
+use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
 use crate::ui::app::App;
 
@@ -96,11 +97,7 @@ pub(crate) type OnEdit = Rc<dyn Fn(&mut App, &Edit)>;
 /// A field with handlers handing each of its events to one function as an edit: a value stepped, typed or chosen,
 /// Bksp, ENTER, and a toggle switched or a button pressed.
 pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
-    let pressed = match &field.kind {
-        Kind::Toggle(toggle) => Some(Edit::Toggle(!toggle.on)),
-        Kind::Button => Some(Edit::Enter),
-        _ => None,
-    };
+    let pressed = field.control.pressed();
     let changed = Rc::clone(&on_edit);
     let cleared = Rc::clone(&on_edit);
     let opened = Rc::clone(&on_edit);
@@ -118,15 +115,15 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
 pub(crate) struct Unhandled(pub(crate) Box<Edit>);
 
 impl Handlers {
-    /// Hand an edit of a control of a kind to the handler for its event, or hand it back where the control has none.
+    /// Hand an edit of a control to the handler for its event, or hand it back where the control has none.
     pub(crate) fn handle(
         &self,
         app: &mut App,
-        kind: &Kind,
+        control: &dyn Control,
         edit: Edit,
     ) -> Result<Handled, Unhandled> {
         let edit = self.stepped_to_choice(app, edit);
-        let Some(call) = self.call_for(kind, &edit) else {
+        let Some(call) = self.call_for(control, &edit) else {
             return Err(Unhandled(Box::new(edit)));
         };
         match call {
@@ -138,8 +135,8 @@ impl Handlers {
     }
 
     /// The handler an edit goes to, with the value it gives, where the control has one for its event.
-    fn call_for(&self, kind: &Kind, edit: &Edit) -> Option<Call> {
-        let pressed = matches!(kind, Kind::Button);
+    fn call_for(&self, control: &dyn Control, edit: &Edit) -> Option<Call> {
+        let pressed = control.is_button();
         match edit {
             Edit::Toggle(_) => event(&self.press),
             Edit::Enter if pressed => event(&self.press),

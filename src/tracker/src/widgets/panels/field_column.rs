@@ -4,7 +4,7 @@
 //! A field column: fields one under another, their labels as wide as the widest of them and a gap, so that their
 //! values start in line, the cursor's line known for the page to keep in sight.
 
-use crate::fields::drawing::{field_lines, FieldPlace, Looks};
+use crate::fields::controls::{field_lines, FieldPlace, Looks};
 use crate::fields::field::Field;
 use crate::ui::text::{cell_width, Text};
 

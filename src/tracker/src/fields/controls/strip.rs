@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::fields::drawing::{cell_under_cursor, ljust, FieldPlace, Looks, RowLook};
+use crate::fields::controls::{cell_under_cursor, ljust, Control, FieldPlace, Looks};
 use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style};
 use crate::ui::text::{cell_width, Text};
@@ -23,8 +23,8 @@ const STRIP_CELL_WIDTH: usize = 5;
 /// The line of a strip's six its values stand on, under a blank line, its top edge, its numbers and a rule.
 const VALUES_LINE: usize = 4;
 
-#[derive(Debug)]
-pub(crate) struct StripLook {
+#[derive(Clone, Debug)]
+pub(crate) struct StripControl {
     /// The slot lit while the song plays.
     pub(crate) lit: Option<usize>,
 }
@@ -83,7 +83,7 @@ fn values_start(here: bool) -> Text {
     values
 }
 
-impl StripLook {
+impl StripControl {
     /// How a slot's value is drawn: reversed under the cursor, lit where the draw last took its value from it.
     fn slot_style(&self, slot: usize, cell_here: Option<usize>) -> &'static str {
         let on_cursor = cell_here == Some(slot);
@@ -101,7 +101,11 @@ impl StripLook {
     }
 }
 
-impl RowLook for StripLook {
+impl Control for StripControl {
+    fn cloned(&self) -> Box<dyn Control> {
+        Box::new(self.clone())
+    }
+
     fn lines(&self, strip: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
         let cell_here = cell_under_cursor(strip, looks, place.here);
         let shown = Shown::of(strip, cell_here, place.width);

@@ -1,0 +1,227 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The controls a settings page's rows are: a toggle, a number, a choice, a line of text, a name, a button, a section's
+//! heading, a row of cells, a table's row, the Draws strip, the row of tabs, and a plain row whose keys its page says.
+//! Each is a type of its own, in a file of its own, under the one Control trait: it draws its row, tells the page what
+//! it needs to place the cursor and space the rows, and says what each key makes of it, so that nothing asks a row
+//! which kind it is. The tab box that holds rows is a widget of its own.
+
+pub(crate) mod button;
+pub(crate) mod cells;
+pub(crate) mod choice;
+pub(crate) mod heading;
+pub(crate) mod name;
+pub(crate) mod number;
+pub(crate) mod plain;
+pub(crate) mod strip;
+pub(crate) mod tab_row;
+pub(crate) mod table_row;
+pub(crate) mod text;
+pub(crate) mod toggle;
+
+use std::fmt::Debug;
+
+use llamatron_model::file::data::Data;
+use llamatron_strings::legends;
+
+use crate::fields::field::{Edit, Field};
+use crate::fields::question::Made;
+use crate::ui::drawing::{Style, SPACE};
+use crate::ui::text::Text;
+use crate::widgets::controls::number_field::Strides;
+use crate::widgets::controls::setting::{Settable, SettingLine};
+
+/// The space between a table's cells, and after its rows' labels: its cells carry no padding of their own, so that a
+/// table of five pickers, such as the Mod Matrix's lanes, fits a box at 80 columns.
+pub(crate) const TABLE_CELL_GAP: &str = SPACE;
+
+/// What drawing a field asks of its page: the cell the cursor is on in a row of cells, and whether a heading is open.
+pub struct Looks<'a> {
+    pub cell: usize,
+    pub open: &'a dyn Fn(&Field) -> bool,
+}
+
+/// Where a field is drawn: whether the cursor is on it, how wide its label column is, and how wide it may be.
+#[derive(Clone, Copy)]
+pub struct FieldPlace {
+    pub here: bool,
+    pub label_width: usize,
+    pub width: usize,
+}
+
+/// What a row of a settings page is: how it is drawn, what its page needs to know of it to place the cursor and to
+/// space the rows, and what each key makes of it. What a control leaves unsaid is a plain setting's: drawn as its label
+/// and value on one line, its keys' meaning left to its page.
+pub(crate) trait Control: Debug {
+    /// A copy of the control, for a copy of its field.
+    fn cloned(&self) -> Box<dyn Control>;
+
+    /// The lines the row is drawn as in its place.
+    fn lines(&self, row: &Field, _looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+        setting_lines(row, place)
+    }
+
+    /// Which of the lines the row draws holds the cursor.
+    fn cursor_line(&self) -> usize {
+        0
+    }
+
+    /// Whether a blank line may follow the row.
+    fn may_leave_a_gap(&self) -> bool {
+        true
+    }
+
+    /// The row's label as drawn: its shown label where it has one, else its label.
+    fn label(&self, row: &Field, _open: bool) -> String {
+        let shown = row.shown_label.clone();
+        shown.unwrap_or_else(|| row.label.clone())
+    }
+
+    /// Whether the row is cells side by side, even where it holds none.
+    fn is_cells(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is a row of a table of settings.
+    fn is_table_row(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is the row of tabs.
+    fn is_tab_row(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is a button, which ENTER presses.
+    fn is_button(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is a section's heading.
+    fn is_heading(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is its owner's name, which ENTER renames.
+    fn is_name(&self) -> bool {
+        false
+    }
+
+    /// Whether Space turns the row over as ENTER does, as a toggle or a heading.
+    fn turns_over(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is a heading whose section is open until closed.
+    fn starts_open(&self) -> bool {
+        false
+    }
+
+    /// What `[` or `]` makes of the control, by its signed count of steps.
+    fn adjusted(&self, offset: i64) -> Edit {
+        Edit::Adjust(offset)
+    }
+
+    /// What ENTER, or Space where it turns over, makes of the control.
+    fn entered(&self, _row: &Field) -> Made {
+        Made::Edit(Edit::Enter)
+    }
+
+    /// What Bksp makes of the control.
+    fn cleared(&self) -> Edit {
+        Edit::Clear
+    }
+
+    /// The edit pressing the control gives, where ENTER or Space presses it: a toggle's other way, a button's ENTER.
+    fn pressed(&self) -> Option<Edit> {
+        None
+    }
+
+    /// The value an edit writes where the row names its setting, None taking the setting out of the file; or None
+    /// where the edit writes nothing so.
+    fn written(&self, edit: &Edit) -> Option<Option<Data>> {
+        plainly_written(edit)
+    }
+
+    /// The choices the control steps through, where it is a choice.
+    fn choices(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// The names its picker shows for its choices, where they are not the choices themselves.
+    fn names(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Give the control the names its picker shows for its choices; a control that is no choice is left as it is.
+    fn set_names(&mut self, _names: Vec<String>) {}
+
+    /// Give the control the strides `[` and `]` step it by; a control that is no number is left as it is.
+    fn set_strides(&mut self, _strides: Strides) {}
+}
+
+impl Clone for Box<dyn Control> {
+    fn clone(&self) -> Box<dyn Control> {
+        self.cloned()
+    }
+}
+
+/// The lines a field is drawn as in its place.
+pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    field.control.lines(field, looks, place)
+}
+
+/// A setting's row: its label and its value on one line, the cursor's mark before it.
+pub(crate) fn setting_lines(row: &Field, place: FieldPlace) -> Vec<Text> {
+    let open = false;
+    let setting = SettingLine {
+        label: row.drawn_label(open),
+        label_width: place.label_width,
+        value: row.value().to_string(),
+        here: place.here,
+        chooses: row.enter_what == legends::What::CHOOSE,
+        settable: Settable::Yes,
+    };
+    vec![setting.line()]
+}
+
+/// What an edit writes whatever the control: a number or a toggle as it is, and Bksp the setting taken out of the file.
+pub(crate) fn plainly_written(edit: &Edit) -> Option<Option<Data>> {
+    match edit {
+        Edit::Number(number) => Some(Some(Data::whole(*number))),
+        Edit::Toggle(on) => Some(Some(Data::Bool(*on))),
+        Edit::Clear => Some(None),
+        _ => None,
+    }
+}
+
+/// A text with spaces after it up to a width.
+pub(crate) fn ljust(text: &str, width: usize) -> String {
+    format!("{text:<width$}")
+}
+
+/// The cell of a row the cursor is on, the row's last where the page's cell is past its end; none where the cursor is
+/// on another row.
+pub(crate) fn cell_under_cursor(row: &Field, looks: &Looks<'_>, here: bool) -> Option<usize> {
+    let last = row.cells.len().saturating_sub(1);
+    here.then_some(looks.cell.min(last))
+}
+
+/// How a cell's value is drawn: reversed under the cursor.
+pub(crate) fn cell_style(under_cursor: bool) -> &'static str {
+    if under_cursor {
+        Style::REVERSE
+    } else {
+        Style::PLAIN
+    }
+}
+
+/// How a row's label is drawn: bold where the cursor is on the row.
+pub(crate) fn label_style(here: bool) -> &'static str {
+    if here {
+        Style::BOLD
+    } else {
+        Style::PLAIN
+    }
+}

@@ -6,8 +6,8 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::drawing::{
-    cell_style, cell_under_cursor, label_style, FieldPlace, Looks, RowLook, TABLE_CELL_GAP,
+use crate::fields::controls::{
+    cell_style, cell_under_cursor, label_style, Control, FieldPlace, Looks, TABLE_CELL_GAP,
 };
 use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_text, Style, SPACE};
@@ -21,15 +21,15 @@ pub struct Caption {
     pub headings: Vec<String>,
 }
 
-#[derive(Debug)]
-pub(crate) struct TableRowLook {
+#[derive(Clone, Debug)]
+pub(crate) struct TableRowControl {
     /// Each column's width in cells.
     pub(crate) widths: Vec<usize>,
     /// The caption the row draws above itself, where it is the table's first.
     pub(crate) caption: Option<Caption>,
 }
 
-impl TableRowLook {
+impl TableRowControl {
     /// The line above the table's first row: its caption, then each column's heading as wide as its column.
     fn caption_line(&self, caption: &Caption, label_width: usize) -> Text {
         let selected = false;
@@ -68,7 +68,11 @@ impl TableRowLook {
     }
 }
 
-impl RowLook for TableRowLook {
+impl Control for TableRowControl {
+    fn cloned(&self) -> Box<dyn Control> {
+        Box::new(self.clone())
+    }
+
     fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
         let mut lines = Vec::new();
         if let Some(caption) = &self.caption {

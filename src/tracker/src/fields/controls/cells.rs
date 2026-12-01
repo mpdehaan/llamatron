@@ -5,8 +5,8 @@
 
 use llamatron_strings::{legends, marks};
 
-use crate::fields::drawing::{
-    cell_style, cell_under_cursor, label_style, ljust, FieldPlace, Looks, RowLook,
+use crate::fields::controls::{
+    cell_style, cell_under_cursor, label_style, ljust, Control, FieldPlace, Looks,
 };
 use crate::fields::field::Field;
 use crate::ui::drawing::{cursor_text, padded, Style};
@@ -15,10 +15,14 @@ use crate::ui::text::Text;
 /// The space after each cell.
 const CELL_GAP: &str = "  ";
 
-#[derive(Debug)]
-pub(crate) struct CellsLook;
+#[derive(Clone, Debug)]
+pub(crate) struct CellsControl;
 
-impl RowLook for CellsLook {
+impl Control for CellsControl {
+    fn cloned(&self) -> Box<dyn Control> {
+        Box::new(self.clone())
+    }
+
     fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
         let open = false;
         let label = ljust(&row.drawn_label(open), place.label_width);
