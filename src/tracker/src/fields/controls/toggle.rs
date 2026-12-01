@@ -4,8 +4,10 @@
 //! A toggle as a row's control: Space or ENTER turns it the other way.
 
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::question::Made;
+use crate::keybindings::FieldPage as Keys;
+use crate::ui::keys::KeyItem;
 use crate::widgets::controls::toggle::Toggle;
 
 impl Control for Toggle {
@@ -15,6 +17,10 @@ impl Control for Toggle {
 
     fn turns_over(&self) -> bool {
         true
+    }
+
+    fn enter_key(&self, _row: &Field, at: &KeysAt) -> KeyItem {
+        at.bind(&Keys::TOGGLE)
     }
 
     fn entered(&self, _row: &Field) -> Made {

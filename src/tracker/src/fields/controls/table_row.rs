@@ -7,10 +7,12 @@
 use llamatron_strings::legends;
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, label_style, Control, FieldPlace, Looks, TABLE_CELL_GAP,
+    cell_style, cell_under_cursor, cells_keys, label_style, Control, FieldPlace, Looks,
+    TABLE_CELL_GAP,
 };
-use crate::fields::field::Field;
+use crate::fields::field::{Field, KeysAt};
 use crate::ui::drawing::{cursor_text, Style, SPACE};
+use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, padded, Text};
 use crate::widgets::panels::table::picker_suffix;
 
@@ -92,6 +94,10 @@ impl Control for TableRowControl {
 
     fn is_cells(&self) -> bool {
         true
+    }
+
+    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(row, at)
     }
 
     fn is_table_row(&self) -> bool {
