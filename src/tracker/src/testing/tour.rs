@@ -115,16 +115,12 @@ pub fn tour(
             last_unported = !tracker.top_is_ported();
             unported |= last_unported;
             tracker.press(&pressed_key(&key.key));
-            // The terminal draws after every key, and a page may keep its scrolling as it draws, such as Arrange's window
-            // over the tracks, so the tour draws after every key too.
-            composed(tracker, width, height);
         }
         // Where the Python opened a page or a dialog the Rust did not, the Rust follows it before drawing, so that the stop
         // counts as waiting on what is not ported yet rather than differing.
         if stop.stack.len() > tracker.depth() {
             tracker.follow(&stop.stack);
         }
-        // The screen is drawn first, since drawing a page may find a part of it not ported yet, which names it.
         let screen = composed(tracker, width, height);
         if std::env::var(environment::TOUR_STOP)
             .ok()
@@ -445,10 +441,8 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             let mut tracker = Tracker::new(document);
             tracker.app.fluidsynth_installed = true;
             tracker.resize(width, height);
-            // The terminal draws after every key, and a page may settle its cursor as it draws, so the walk draws too.
             for key in path {
                 tracker.press(key);
-                composed(&tracker, width, height);
             }
             let drawn = tracker.screen_drawn();
             let cursor = drawn.map.cursor();

@@ -1138,6 +1138,9 @@ impl Keyed for ArrangePage {
         let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
         self.scroll_tracks(app, layout, screen.width);
         self.scroll_scenes(app, layout, room);
+        if let Some(view) = &self.inset {
+            view.lay_out(app, screen);
+        }
     }
 
     /// The keys of the mode Arrange is in, where the cursor is now.
