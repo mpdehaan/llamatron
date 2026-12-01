@@ -36,7 +36,6 @@ use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The sections open when the tracker starts.
 pub const OPEN_AT_START: [&str; 2] = [words::BASICS, words::TIMING];
-
 const SECTIONS: [&str; 10] = [
     words::BASICS,
     words::CHORD_SECTION,
@@ -51,9 +50,7 @@ const SECTIONS: [&str; 10] = [
 ];
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
-
 const GAUGE_MIN_ROWS: usize = 3;
-
 const LINES_AROUND_GRID: usize = 6;
 
 /// The rows pinned at the top, Degree and Octave, which never scroll; the status line and the rule over the legend,
@@ -61,13 +58,9 @@ const LINES_AROUND_GRID: usize = 6;
 /// degree is typed with; and what a row takes where its description says nothing: its highest octave, its longest gate
 /// in whole notes, a step size of a sixteenth, and MIDI's top.
 const PINNED_ROWS: usize = 2;
-
 const STATUS_AND_RULE: usize = 2;
-
 const CELL_TEXT_WIDTH: usize = 5;
-
 const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
 const DEFAULT_STEP_DIVISOR: i128 = 16;
 
 /// A row of the rows view: a pattern row by its name, or a section's heading.

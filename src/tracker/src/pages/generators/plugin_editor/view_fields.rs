@@ -27,7 +27,6 @@ use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
 
 /// The major scale's half steps, which a song with no scale places degrees by.
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
-
 pub const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 /// A chord's Roman numeral in a scale: upper case major, lower case minor, a mark for diminished or augmented, a sharp or a
