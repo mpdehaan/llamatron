@@ -216,8 +216,7 @@ fn refuse_wizard(app: &mut App) {
 }
 
 fn open_patterns(app: &mut App) {
-    let page = PatternsPage::new(app);
-    app.show_page(Box::new(page));
+    app.show_page(Box::new(ListPage::new(PatternsPage::default())));
 }
 
 fn open_generators(app: &mut App) {
