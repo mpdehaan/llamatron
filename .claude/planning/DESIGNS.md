@@ -42,19 +42,16 @@ converted once.
 - OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
-- OTH-29.25 An owner of settings is a type of its own for each kind (the set, a song, a scene, a track, a clip, an
-  instrument, a generator) under one trait, so that a page holds the owner it shows and never tests which kind it was
-  handed. A scene is known by what stays the same when scenes are moved.
+- OTH-29.25 The set, a song, an instrument and a generator each get an owner type of their own under the owner
+  trait, as a track, a scene and a clip have, so that a page holds the owner it shows and never tests which kind it
+  was handed. A scene is known by what stays the same when scenes are moved.
 - OTH-29.26 A container owns its cursor and its movement: a column its row, a tab box its tab and the place inside it,
   a row of buttons its button, a list its row and Move mode, which is written once. A page's focus is a named place,
-  never a number. Layout is a step of its own whose result the container keeps; drawing stores nothing a key reads.
-- OTH-29.27 A key press returns what happened: nothing, a change, a question to ask, or a refusal with its reason.
-  Nothing is left on the application for the page to collect. A value changes type at most once between the key and
-  the set.
-- OTH-29.28 A picker is a question with known answers, each a value and its shown name; it answers with the value
-  chosen, never a position, and ENTER and `[` and `]` are two uses of the one picker. A dialog's parts and answers are
-  named values (YES, NO; save, discard, cancel). "From above", "(none)" and the + row are named cases, never an empty
-  or a shown text compared.
+  never a number.
+- OTH-29.27 A value changes type at most once between the key and the set.
+- OTH-29.28 ENTER and `[` and `]` are two uses of the one picker. Every dialog's parts and answers are named values
+  (YES, NO; save, discard, cancel). "From above", "(none)" and the + row are named cases, never an empty or a shown
+  text compared.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
   a tuple read by position.
@@ -76,14 +73,13 @@ converted once.
   controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
   application shell; testing. What two pages share moves down to the layer it belongs to. No folder is named for
   nothing in particular.
-- OTH-29.35 A file holds one subject a person can keep in mind: a page's tests stand in a file beside it, and a large
-  file splits by its subjects (a cursor, a view, its keys, its dialogs), the bespoke screens (Arrange's grid, the
+- OTH-29.35 A file holds one subject a person can keep in mind: the tests still standing in a page's or a widget's own
+  file move to a file beside it, and a large file splits by its subjects (a cursor, a view, its keys, its dialogs), the bespoke screens (Arrange's grid, the
   pattern editor's) sharing one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: a repeat of one dropping the morph, the refusal
   of a grab into a circle, adding and removing a clip's pattern.
 - OTH-29.37 Texts filled in more than one place get a typed helper beside their template.
-- OTH-29.38 The order: the page trait and the key offer made one; pickers and dialogs answering values; controls and
-  containers as living widgets, the settings page holding them; each page converted once onto them, the records and
+- OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; a generator's views as a trait; the folders as their contents are
   reworked.
 
