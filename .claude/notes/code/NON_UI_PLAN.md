@@ -8,7 +8,7 @@ builds it, so that the file holds only what is still to build.
 ## The order
 
 - Faster, the same output: OTH-105.8, .9, .20, .7.
-- The synth's hot path, last of the code: OTH-105.29, .31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
+- The synth's hot path, last of the code: OTH-105.31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
 - Last, since each ends in a report to the user: OTH-105.38, .39.
@@ -61,10 +61,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   untouched. Each of the Ladder's, the Diode filter's and the Sallen-Key's functions, as it is brought up, has
   its comment name its circuit's folder in place of a file that is gone. Risk: medium to high; it is the hot
   path. Size: large; a commit a circuit.
-
-- OTH-105.29 **Parts seed themselves.** The patch asks the filter and the oscillator to seed their own parts. Files:
-  `src/backend/src/instrument/patch/` and the two kinds' `mod.rs`. Output: unchanged provided the seeds are
-  drawn in the same order. Speed: neutral. Risk: low. Size: small.
 
 - OTH-105.30 **The oscillators' memory by type.** As OTH-105.28, for `OscillatorState`. Same proof, same measure. Risk: medium.
 
