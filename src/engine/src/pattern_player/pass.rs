@@ -9,9 +9,9 @@ use llamatron_math::Rational;
 use crate::clip::Control;
 use crate::keyswitch::SwitchedSlots;
 use crate::order::DrawnWhenAsked;
-use crate::pattern_player::step_values::{PatternSteps, StepValues};
+use crate::pattern_player::step_values::{PatternSteps, StatementKind, StepValues};
 use crate::pattern_player::ties::tied;
-use crate::pattern_player::{StepDraws, MUTE, RESTART, STOP};
+use crate::pattern_player::StepDraws;
 use crate::registers::{holds, Registers, Values};
 use crate::sound::Sound;
 use crate::units::DRAW_COUNT;
@@ -101,8 +101,8 @@ impl PassPlan<'_> {
     }
 
     /// Whether a step's statement of a kind holds, read before the step changes anything.
-    fn statement_holds(&self, now: &StepNow<'_>, kind: usize) -> bool {
-        let Some(statement) = now.values.statements[kind].as_ref() else {
+    fn statement_holds(&self, now: &StepNow<'_>, kind: StatementKind) -> bool {
+        let Some(statement) = now.values.statement(kind) else {
             return false;
         };
         holds(
@@ -117,10 +117,10 @@ impl PassPlan<'_> {
         if !self.played {
             return None;
         }
-        if self.statement_holds(now, STOP) {
+        if self.statement_holds(now, StatementKind::Stop) {
             return Some(StepEnd::Stops);
         }
-        if !now.is_first() && self.statement_holds(now, RESTART) {
+        if !now.is_first() && self.statement_holds(now, StatementKind::Restart) {
             return Some(StepEnd::Restarts);
         }
         None
@@ -128,7 +128,7 @@ impl PassPlan<'_> {
 
     /// Whether a step's statement mutes it; a pass that only counts plays every step.
     pub(super) fn is_muted(&self, now: &StepNow<'_>) -> bool {
-        !self.counting && self.statement_holds(now, MUTE)
+        !self.counting && self.statement_holds(now, StatementKind::Mute)
     }
 
     /// What the draws hold as a step starts, or nothing for a pass no step of which reads them.
