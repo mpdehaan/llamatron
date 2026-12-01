@@ -401,9 +401,11 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   holds, such as the key, beams and ties at bar lines, so a tool that quantizes and spells notes well matters. - Where it
   would go: an image under each demo's summary on its genre page, made by the docs build, never by hand.
 - OTH-91 **Keyswitches: what the first build left out**: An instrument's Keyswitch Map, a pattern's Keyswitch row and their playing
-  are built. Wanted, none of it designed: a slot that switches by a
-  controller's value, a program change or a MIDI channel rather than a note, to be read from a plugin's own documentation
-  and not from memory; a generator naming a slot, as the guitar generators' muted strokes would; whether a ready-made map
+  are built. Wanted, none of it designed: a Keyswitch Map entry of one of two types. A Note entry holds a note to play,
+  as an entry does now. A MIDI CC entry holds a CC number and a value, both chosen: one entry could set MIDI CC 1 to
+  50, another MIDI CC 1 to 75, another MIDI CC 2 to 100. Its purpose is to modulate a built-in synth from a pattern's
+  keyswitches: the CC is a source in the synth's Mod Matrix, and for a built-in synth it goes nowhere else. Also
+  wanted: a generator naming a slot, as the guitar generators' muted strokes would; whether a ready-made map
   ships for any plugin, which depends on what may be said about a product's layout; and a demo, which waits for the user's
   word.
 
