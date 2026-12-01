@@ -9,6 +9,7 @@ use super::{Answer, Then};
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
@@ -38,10 +39,6 @@ impl QuitDialog {
         }
     }
 
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&QuitKeys::CLASS, binding)
-    }
-
     /// Close the dialog with an answer, which CANCEL leaves alone.
     fn answer(&mut self, app: &mut App, answer: usize) {
         app.go_back();
@@ -60,30 +57,54 @@ impl Keyed for QuitDialog {
         &QuitKeys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            Self::bind(&QuitKeys::CANCEL),
-            Self::bind(&QuitKeys::SELECT),
-            Self::bind(&QuitKeys::PRESS),
-            Self::bind(&QuitKeys::QUIT),
-            Self::bind(&QuitKeys::SAVE),
-        ]
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&QuitKeys::CANCEL) {
-            app.go_back();
-        } else if item.is(&QuitKeys::SELECT) {
-            let buttons = CANCEL_QUIT + 1;
-            self.choice = stepped_place(self.choice, buttons, arrow_step(key));
-        } else if item.is(&QuitKeys::PRESS) {
-            let choice = self.choice;
-            self.answer(app, choice);
-        } else if item.is(&QuitKeys::QUIT) {
-            self.answer(app, QUIT_WITHOUT_SAVING);
-        } else if item.is(&QuitKeys::SAVE) {
-            self.answer(app, SAVE_THEN_QUIT);
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
+    }
+}
+
+/// The dialog's keys: ESC, the arrows along the buttons, ENTER on the one chosen, and a letter for each answer.
+static KEYS: Offers<QuitDialog> = Offers {
+    class: &QuitKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &QuitKeys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &QuitKeys::SELECT,
+            when: always,
+            act: |dialog, _, _, key| dialog.select(key),
+        },
+        Offer {
+            binding: &QuitKeys::PRESS,
+            when: always,
+            act: |dialog, app, _, _| dialog.answer(app, dialog.choice),
+        },
+        Offer {
+            binding: &QuitKeys::QUIT,
+            when: always,
+            act: |dialog, app, _, _| dialog.answer(app, QUIT_WITHOUT_SAVING),
+        },
+        Offer {
+            binding: &QuitKeys::SAVE,
+            when: always,
+            act: |dialog, app, _, _| dialog.answer(app, SAVE_THEN_QUIT),
+        },
+    ],
+};
+
+impl QuitDialog {
+    /// The button beside the one chosen.
+    fn select(&mut self, key: &str) {
+        let buttons = CANCEL_QUIT + 1;
+        self.choice = stepped_place(self.choice, buttons, arrow_step(key));
     }
 }
 

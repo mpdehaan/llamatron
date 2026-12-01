@@ -13,6 +13,7 @@ use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::cell_width;
@@ -67,10 +68,6 @@ impl PromptDialog {
         line.append(&after, Style::PLAIN);
         line
     }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&PromptKeys::CLASS, binding)
-    }
 }
 
 impl Keyed for PromptDialog {
@@ -82,35 +79,13 @@ impl Keyed for PromptDialog {
         &PromptKeys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            Self::bind(&PromptKeys::CANCEL),
-            Self::bind(&PromptKeys::MOVE),
-            Self::bind(&PromptKeys::DONE),
-            Self::bind(&PromptKeys::ERASE),
-        ]
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let length = cell_width(&self.value);
-        if item.is(&PromptKeys::CANCEL) {
-            app.go_back();
-        } else if item.is(&PromptKeys::MOVE) {
-            // The cursor stands before any character or after the last.
-            let places = length + 1;
-            self.cursor = stepped_place(self.cursor, places, arrow_step(key));
-        } else if item.is(&PromptKeys::DONE) {
-            app.go_back();
-            let answer = Answer::Typed(self.value.clone());
-            match self.then.as_mut() {
-                Some(then) => then(app, &answer),
-                None => app.answer(answer),
-            }
-        } else if item.is(&PromptKeys::ERASE) && self.cursor > 0 {
-            let mut characters: Vec<char> = self.value.chars().collect();
-            characters.remove(self.cursor - 1);
-            self.value = characters.into_iter().collect();
-            self.cursor -= 1;
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
     }
 
@@ -175,4 +150,60 @@ pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Opti
         return None;
     }
     Some(length)
+}
+
+/// The prompt's keys: ESC, the arrows along the text, ENTER to answer and Bksp to erase.
+static KEYS: Offers<PromptDialog> = Offers {
+    class: &PromptKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &PromptKeys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &PromptKeys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_cursor(key),
+        },
+        Offer {
+            binding: &PromptKeys::DONE,
+            when: always,
+            act: |dialog, app, _, _| dialog.done(app),
+        },
+        Offer {
+            binding: &PromptKeys::ERASE,
+            when: always,
+            act: |dialog, _, _, _| dialog.erase(),
+        },
+    ],
+};
+
+impl PromptDialog {
+    /// The cursor a character left or right, standing before any character or after the last.
+    fn move_cursor(&mut self, key: &str) {
+        let places = cell_width(&self.value) + 1;
+        self.cursor = stepped_place(self.cursor, places, arrow_step(key));
+    }
+
+    /// ENTER: the dialog closed with the text typed as its answer.
+    fn done(&mut self, app: &mut App) {
+        app.go_back();
+        let answer = Answer::Typed(self.value.clone());
+        match self.then.as_mut() {
+            Some(then) => then(app, &answer),
+            None => app.answer(answer),
+        }
+    }
+
+    /// Bksp: the character before the cursor erased, where there is one.
+    fn erase(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        let mut characters: Vec<char> = self.value.chars().collect();
+        characters.remove(self.cursor - 1);
+        self.value = characters.into_iter().collect();
+        self.cursor -= 1;
+    }
 }
