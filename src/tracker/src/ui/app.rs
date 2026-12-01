@@ -300,9 +300,9 @@ impl Tracker {
         self.pages.page_at(self.pages.count() - 1)
     }
 
-    /// Whether the layer on top is ported: every dialog is, and every page but one standing for a page not ported yet.
+    /// Whether the layer on top is ported: every layer is but one standing for a page not ported yet.
     pub fn top_is_ported(&self) -> bool {
-        self.top_page().is_none_or(|page| page.is_ported())
+        !self.pages.top_is_not_ported()
     }
 
     /// The dialog on top, where one is open.
@@ -539,7 +539,7 @@ impl Tracker {
         self.pages.close_from(kept);
         for name in &names[self.pages.count()..] {
             let page = NotPorted { name: name.clone() };
-            self.pages.open(Layer::Page(Box::new(page)));
+            self.pages.open(Layer::NotPorted(page));
         }
     }
 

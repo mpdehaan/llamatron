@@ -14,7 +14,6 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
-use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
@@ -314,10 +313,6 @@ impl<R: OneRow> Page for OneRowEditor<R> {
     fn resting_status(&self, app: &App) -> String {
         let step = self.keep_step(app);
         self.row.resting(app, step)
-    }
-
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        self.drawn(app, width, height).lines
     }
 
     /// The row's grid, with the map of it, the cursor's cell among it.

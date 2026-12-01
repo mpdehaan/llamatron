@@ -9,6 +9,7 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::dialogs::Answer;
 use crate::keybindings::KeyClass;
+use crate::pages::not_ported::NotPorted;
 use crate::pages::set::grooves_page::is_factory;
 use crate::ui::app::App;
 use crate::ui::drawing::{self, Style};
@@ -61,6 +62,16 @@ pub struct Drawn {
     pub map: Map,
 }
 
+impl Drawn {
+    /// Lines drawn by widgets that report nothing of where they drew.
+    pub fn unmapped(lines: Vec<Text>) -> Drawn {
+        Drawn {
+            lines,
+            map: Map::default(),
+        }
+    }
+}
+
 /// What every layer of the stack answers, a page or a dialog over it: its name, its keys where its cursor is, what a key
 /// does, and text typed into it.
 pub trait Keyed {
@@ -110,10 +121,12 @@ pub trait Dialog: Keyed {
     }
 }
 
-/// A layer of the stack over the main screen: a page, or a dialog over the pages under it.
+/// A layer of the stack over the main screen: a page, a dialog over the pages under it, or the page standing for one
+/// not ported yet, which a walk of the program opens where the frozen screens went to a page llamatron lacks.
 pub enum Layer {
     Page(Box<dyn Page>),
     Dialog(Box<dyn Dialog>),
+    NotPorted(NotPorted),
 }
 
 impl Layer {
@@ -122,6 +135,7 @@ impl Layer {
         match self {
             Layer::Page(page) => page.as_ref(),
             Layer::Dialog(dialog) => dialog.as_ref(),
+            Layer::NotPorted(page) => page,
         }
     }
 
@@ -130,30 +144,32 @@ impl Layer {
         match self {
             Layer::Page(page) => page.as_mut(),
             Layer::Dialog(dialog) => dialog.as_mut(),
+            Layer::NotPorted(page) => page,
         }
     }
 
-    /// The layer's page, where it is one.
+    /// The layer's page, where it is one, to draw.
     pub fn page(&self) -> Option<&dyn Page> {
         match self {
             Layer::Page(page) => Some(page.as_ref()),
             Layer::Dialog(_) => None,
+            Layer::NotPorted(page) => Some(page),
         }
     }
 
-    /// The layer's page, where it is one, to change, such as to follow a rename.
+    /// The layer's page, where it is a ported one, to change, such as to follow a rename.
     pub fn page_mut(&mut self) -> Option<&mut Box<dyn Page>> {
         match self {
             Layer::Page(page) => Some(page),
-            Layer::Dialog(_) => None,
+            Layer::Dialog(_) | Layer::NotPorted(_) => None,
         }
     }
 
     /// The layer's dialog, where it is one.
     pub fn dialog(&self) -> Option<&dyn Dialog> {
         match self {
-            Layer::Page(_) => None,
             Layer::Dialog(dialog) => Some(dialog.as_ref()),
+            Layer::Page(_) | Layer::NotPorted(_) => None,
         }
     }
 
@@ -161,31 +177,27 @@ impl Layer {
     pub fn is_dialog(&self) -> bool {
         matches!(self, Layer::Dialog(_))
     }
+
+    /// Whether the layer stands for a page not ported yet.
+    pub fn is_not_ported(&self) -> bool {
+        matches!(self, Layer::NotPorted(_))
+    }
+
+    /// The layer's name in the stack, as the frozen screens record it: the name of the page a page not ported yet
+    /// stands for, and every other layer's own.
+    pub fn stack_name(&self) -> &str {
+        match self {
+            Layer::NotPorted(page) => &page.name,
+            Layer::Page(_) | Layer::Dialog(_) => self.keyed().name(),
+        }
+    }
 }
 
 /// A page: a full screen, its header, its body, the status line and the legend.
 pub trait Page: Keyed {
-    /// The page's name in a stack of pages: its Python class's, which a page not ported yet keeps of the page it stands for.
-    fn stack_name(&self) -> &str {
-        self.name()
-    }
-
-    /// Whether the page stands for one not ported yet.
-    fn is_ported(&self) -> bool {
-        true
-    }
-
-    /// The lines between the header and the status line.
-    fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text>;
-
-    /// The body's lines with the map of what its widgets drew where, the cursor's area among it, its lines counted from
-    /// the body's first; a page drawing no widget that reports leaves the map empty.
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn {
-            lines: self.body(app, width, height),
-            map: Map::default(),
-        }
-    }
+    /// The lines between the header and the status line, with the map of what its widgets drew where, the cursor's area
+    /// among it, its lines counted from the body's first.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn;
 
     /// The crumbs after the file's.
     fn crumbs(&self, app: &App) -> Vec<String>;

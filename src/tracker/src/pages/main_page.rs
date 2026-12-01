@@ -28,7 +28,7 @@ use crate::pages::set::songs_page::SongsPage;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Duration, Keyed, Page};
+use crate::ui::page::{Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{arrow_direction, Direction};
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::Text;
@@ -386,16 +386,9 @@ impl Keyed for MainPage {
     }
 }
 
-impl Page for MainPage {
-    fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = self.cursor_keys();
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_HELP));
-        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_ABOUT));
-        keys
-    }
-
+impl MainPage {
     /// A blank line, then the key grid: Arrange across the top and the pages under it, then the file bar.
-    fn body(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
+    fn body_lines(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
         let (buttons, bar) = rows.split_at(FILE_BAR_ROWS_FROM);
         let bar_keys = |row: &[&'static Binding; COLUMNS]| -> Vec<BarKey> {
@@ -412,6 +405,20 @@ impl Page for MainPage {
         let mut lines = vec![Text::default()];
         lines.extend(grid.draw(width, &mut Map::default()));
         lines
+    }
+}
+
+impl Page for MainPage {
+    fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
+        let mut keys = self.cursor_keys();
+        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_HELP));
+        keys.push(KeyItem::of(&Keys::CLASS, &Keys::FOOTER_ABOUT));
+        keys
+    }
+
+    /// The body's lines; the page reports nothing it drew, so the map is empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn::unmapped(self.body_lines(app, width, height))
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
