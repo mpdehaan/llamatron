@@ -101,15 +101,6 @@ pub fn clock_of(grid: &Grid, row: &GridRow) -> RowClock {
     RowClock::new(&tempos_in(grid, row))
 }
 
-/// How long a row lasts in whole notes: as long as its longest clip.
-pub fn row_length(row: &GridRow) -> Rendered<Rational> {
-    let mut longest = Rational::ZERO;
-    for (_, clip) in &row.clips {
-        longest = longest.max(clip.total_length()?);
-    }
-    Ok(longest)
-}
-
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
 /// or a muted one is left out.
 pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
@@ -122,7 +113,7 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
             let Some((_, route)) = routes.iter().find(|(track, _)| *track == column.name) else {
                 continue;
             };
-            let Some((_, clip)) = row.clips.iter().find(|(track, _)| *track == column.name) else {
+            let Some(clip) = row.clip_of(&column.name) else {
                 continue;
             };
             if column.mute {
@@ -144,7 +135,7 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
                 },
             )?);
         }
-        scene_seconds += clock.seconds_at_exact(row_length(row)?);
+        scene_seconds += clock.seconds_at_exact(row.length()?);
     }
     events.sort_by_key(Playing::sort_key);
     Ok(events)

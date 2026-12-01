@@ -181,22 +181,13 @@ pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
     encoder.finish()
 }
 
-/// How long a scene plays: as long as its longest clip.
-fn row_length(row: &GridRow) -> Rendered<Rational> {
-    let mut longest = Rational::ZERO;
-    for (_, clip) in &row.clips {
-        longest = longest.max(clip.total_length()?);
-    }
-    Ok(longest)
-}
-
 /// When each scene starts in Arrangement View, an empty one lasting a bar of four beats.
 fn scene_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
     for row in &grid.rows {
         starts.push(now);
-        let length = row_length(row)?;
+        let length = row.length()?;
         now = now
             + if length == Rational::ZERO {
                 Rational::new(EMPTY_CLIP_BEATS, BEATS_A_WHOLE_NOTE)
@@ -550,13 +541,7 @@ fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Render
 
 /// The clip a track plays in each scene, or None where it plays none.
 fn clips_of<'g>(grid: &'g Grid, track: &str) -> Vec<Option<&'g Clip>> {
-    grid.rows.iter().map(|row| clip_on(row, track)).collect()
-}
-
-/// The clip a track plays in a scene.
-fn clip_on<'g>(row: &'g GridRow, track: &str) -> Option<&'g Clip> {
-    let found = row.clips.iter().find(|(name, _)| name == track);
-    found.map(|(_, clip)| clip)
+    grid.rows.iter().map(|row| row.clip_of(track)).collect()
 }
 
 /// What every clip of one track is made from: the song's grid, the template's clip, the track's color and its CC

@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -141,11 +141,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   Speed: neutral, measured by the headroom tool; taken back if slower. Risk: medium, the per-sample loop. Size: small.
 
 ## Exporters
-
-- OTH-105.32 **The grid answers its own layout.** A row's longest clip and a track's clip in a row are methods of the
-  grid's row, used by both exporters. Files: `realizer.rs` (the grid's types), `src/exporters/src/live.rs`,
-  `src/exporters/src/midi.rs`. The two exporters' different length for an empty scene is kept exactly. Output:
-  cannot change. Speed: neutral. Risk: low. Size: about 40 lines removed.
 
 ## Names, checks
 
