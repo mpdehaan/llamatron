@@ -42,7 +42,9 @@ declared once with what happens on each of its events. Built in this order.
   the tab box and the tab bar.
 - OTH-29.10 The control decides how ENTER becomes a prompt or a picker, how `[` and `]` step and stop at the range,
   and what its legend says for each event, so that a handler is handed the value alone, never asking a picker or a
-  prompt itself.
+  prompt itself: the clip page's pickers, which refuse in a dialog where nothing can be chosen, the track page's
+  Instrument and Octave, the File page's hidden visualizers (a pick-many dialog), and the plugin editor's, the
+  Instrument page's and the octave fields' pickers asked from their change handlers.
 
 ## SYN-3 Presets on the Instrument page
 
