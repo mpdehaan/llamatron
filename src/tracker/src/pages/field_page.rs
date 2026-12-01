@@ -111,9 +111,6 @@ pub trait Form: Identity {
         Vec::new()
     }
 
-    /// Store or act on what a key did to the field of an id.
-    fn apply(&mut self, _app: &mut App, _id: usize, _edit: Edit) {}
-
     /// Write a setting that a field names, where the page keeps the settings it edits in one place, None taking it out
     /// of the file; false where the page keeps none so.
     fn store(&self, _app: &mut App, _setting: &str, _value: Option<Data>) -> bool {
@@ -328,7 +325,7 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         match self.edit_of(field, item) {
-            Some(Edit::Enter) if field.kind == Kind::Name => self.rename_or_apply(app, field.id),
+            Some(Edit::Enter) if field.kind == Kind::Name => self.rename_from_field(app, field.id),
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
             Some(edit) => self.ask_or_apply(app, field.id, edit),
             None => self.press_page_key(app, self.own_key(shown, item, key)),
@@ -443,20 +440,15 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    /// Hand an edit to its control's handler, or, where the control declares none, to the page's apply; then open the
-    /// picker or prompt a handler asked for by leaving the edit that would open it.
+    /// Hand an edit to its control's handler, or, where the control declares none and names the setting it writes, store
+    /// it through the page; then open the picker or prompt a handler asked for by leaving the edit that would open it.
     fn apply_edit(&mut self, app: &mut App, id: usize, edit: Edit) {
         let shown = self.shown(app);
-        let field = find_field(&shown.fields, id);
-        let handled = match field {
-            Some(field) => field.handlers.handle(app, &field.kind, edit),
-            None => Err(Unhandled(Box::new(edit))),
+        let Some(field) = find_field(&shown.fields, id) else {
+            return;
         };
-        if let Err(Unhandled(edit)) = handled {
-            let stored = field.is_some_and(|field| self.store_written(app, field, &edit));
-            if !stored {
-                self.form.apply(app, id, *edit);
-            }
+        if let Err(Unhandled(edit)) = field.handlers.handle(app, &field.kind, edit) {
+            self.store_written(app, field, &edit);
         }
         if let Some(asked) = app.asking.take() {
             self.ask_or_apply(app, id, asked);
@@ -986,11 +978,11 @@ impl<F: Form> FieldPage<F> {
         ButtonLines { lines, stacked }
     }
 
-    /// The edit a field's key makes, by the binding pressed.
-    /// Rename what the page shows from its Name field, or hand the page ENTER on the field where it renames another way.
-    fn rename_or_apply(&mut self, app: &mut App, id: usize) {
+    /// Rename what the page shows from its Name field, or hand ENTER to the field's own handlers where the page renames
+    /// another way.
+    fn rename_from_field(&mut self, app: &mut App, id: usize) {
         if self.form.rename(app).is_none() {
-            self.form.apply(app, id, Edit::Enter);
+            self.apply_edit(app, id, Edit::Enter);
         }
     }
 
@@ -1196,7 +1188,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::RENAME) {
             if let Some(name) = shown.every_field().find(|each| each.kind == Kind::Name) {
                 let id = name.id;
-                self.rename_or_apply(app, id);
+                self.rename_from_field(app, id);
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
             let pressed = PressedKey {
