@@ -9,7 +9,7 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::forms::nodes::{Edit, Kind};
+use crate::forms::nodes::{Edit, Field, Kind};
 use crate::ui::app::App;
 
 /// The value a control's change gives: stepped by `[` or `]`, typed, or chosen.
@@ -49,6 +49,43 @@ impl fmt::Debug for Handlers {
         ];
         formatter.debug_list().entries(present).finish()
     }
+}
+
+impl Change {
+    /// The edit the change stands for, for a control whose events one function answers as edits.
+    pub(crate) fn edit(&self) -> Edit {
+        match self {
+            Change::Stepped(offset) => Edit::Adjust(*offset),
+            Change::Number(number) => Edit::Number(*number),
+            Change::Typed(text) => Edit::Text(text.clone()),
+            Change::Chosen(chosen) => Edit::Choice(chosen.clone()),
+        }
+    }
+}
+
+/// What answers each of a control's events as the edit it stands for, where one table of the control's kind, such as a
+/// generator's views or an instrument's writes, says what every edit does.
+pub(crate) type OnEdit = Rc<dyn Fn(&mut App, &Edit)>;
+
+/// A field with handlers handing each of its events to one function as an edit: a value stepped, typed or chosen,
+/// Bksp, ENTER, and a toggle switched or a button pressed.
+pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
+    let pressed = match &field.kind {
+        Kind::Toggle(toggle) => Some(Edit::Toggle(!toggle.on)),
+        Kind::Button => Some(Edit::Enter),
+        _ => None,
+    };
+    let changed = Rc::clone(&on_edit);
+    let cleared = Rc::clone(&on_edit);
+    let opened = Rc::clone(&on_edit);
+    let field = field
+        .on_change(move |app, change| changed(app, &change.edit()))
+        .on_clear(move |app| cleared(app, &Edit::Clear))
+        .on_open(move |app| opened(app, &Edit::Enter));
+    let Some(pressed) = pressed else {
+        return field;
+    };
+    field.on_press(move |app| on_edit(app, &pressed))
 }
 
 /// An edit a control's handlers did not take, handed back for its page to apply.
