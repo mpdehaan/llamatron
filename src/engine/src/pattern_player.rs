@@ -464,14 +464,32 @@ pub struct Hearing {
     pub scene_start: Rational,
 }
 
+/// What a pattern player is made for: the set, the song and the track whose patterns it plays, and the scene's number
+/// and the name of the scale the scene's clip plays in.
+pub struct Played<'a, 's> {
+    pub setlist: &'a Setlist,
+    pub song: &'s Song,
+    pub track: &'s Track,
+    pub scene_number: i64,
+    pub scale_name: Option<String>,
+}
+
+/// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
+#[derive(Clone, Copy)]
+struct ScalePlace {
+    octave: i64,
+    shift: i64,
+}
+
 impl<'a> PatternPlayer<'a> {
-    pub fn new(
-        setlist: &'a Setlist,
-        song: &Song,
-        track: &Track,
-        scene_number: i64,
-        scale_name: Option<String>,
-    ) -> PatternPlayer<'a> {
+    pub fn new(played: Played<'a, '_>) -> PatternPlayer<'a> {
+        let Played {
+            setlist,
+            song,
+            track,
+            scene_number,
+            scale_name,
+        } = played;
         PatternPlayer {
             clip_scale: None,
             grab: None,
@@ -804,7 +822,7 @@ impl<'a> PatternPlayer<'a> {
             };
             // Most steps play one note as it is, so only a step with chord rows is voiced.
             if values.is_voiced() {
-                sound = self.voiced(sound, values, octave, shift)?;
+                sound = self.voiced(sound, values, ScalePlace { octave, shift })?;
             }
             slices.push(sound);
         }
@@ -968,13 +986,7 @@ impl<'a> PatternPlayer<'a> {
 
     /// A step's note or chord as its chord rows voice it, in this order: its tensions added, the notes its Omit row names
     /// left out, its Inversion, its Double, and last its Bass under it all.
-    fn voiced(
-        &self,
-        sound: Sound,
-        values: &StepValues,
-        octave: i64,
-        shift: i64,
-    ) -> Rendered<Sound> {
+    fn voiced(&self, sound: Sound, values: &StepValues, place: ScalePlace) -> Rendered<Sound> {
         let chord_tones = match &sound {
             Sound::Chord { notes, .. } => notes.len(),
             _ => 1,
@@ -991,7 +1003,7 @@ impl<'a> PatternPlayer<'a> {
             sound = doubled(sound, doubling);
         }
         if values.bass.is_some() && values.degree.is_some() && self.scale_name.is_some() {
-            sound = self.with_bass(sound, values, octave, shift)?;
+            sound = self.with_bass(sound, values, place)?;
         }
         Ok(sound)
     }
@@ -999,13 +1011,8 @@ impl<'a> PatternPlayer<'a> {
     /// A step's note or chord with its Bass under it: the scale note some steps above the chord's root, off it by its sharp or
     /// flat, in the nearest octave below the lowest note, and with Bass Octave the octave below that too; a bass that would
     /// leave the MIDI range is left out.
-    fn with_bass(
-        &self,
-        sound: Sound,
-        values: &StepValues,
-        octave: i64,
-        shift: i64,
-    ) -> Rendered<Sound> {
+    fn with_bass(&self, sound: Sound, values: &StepValues, place: ScalePlace) -> Rendered<Sound> {
+        let ScalePlace { octave, shift } = place;
         let notes = match &sound {
             Sound::Note(note) => vec![*note],
             Sound::Chord { notes, .. } => notes.clone(),
@@ -1021,6 +1028,7 @@ impl<'a> PatternPlayer<'a> {
             .scale_at(scale_name, octave, values.chord_scale.as_deref())?
             .map_err(|problem| RenderError::Refused(problem.0))?;
         let first = notes[0];
+        let glide = false;
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = scale_sound(
             &scale,
@@ -1029,7 +1037,7 @@ impl<'a> PatternPlayer<'a> {
             half_steps,
             first.length,
             first.velocity,
-            false,
+            glide,
         )
         .map_err(|problem| RenderError::Refused(problem.0))?;
         let lowest = notes
