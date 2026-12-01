@@ -9,8 +9,9 @@
 use llamatron_backend::drums::{render_hit, DrumNote};
 use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::{Patch, Voice};
-use llamatron_model::file::data::{load, Data};
-use llamatron_model::objects::setlist::Instrument;
+use llamatron_model::file::data::loading::load;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
 use llamatron_tracker::playback::instrument_sound::Sound;

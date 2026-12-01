@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -120,9 +120,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   `src/model/src/fundamentals/tables/scale_shapes.rs`; `FIXED_CHORDS` reads `CHORD_TYPES`. Output: unchanged
   provided the numbers agree today, which a scratch test shows first; a disagreement found is a defect to bring
   to the owner, not to settle in passing. Speed: neutral. Risk: low. Size: small.
-
-- OTH-105.24 **Files by subject.** The instrument's readers out of `setlist.rs`; `data.rs` into the value, its writing and
-  its loading. Moves only. Risk: low.
 
 ## Backend
 

@@ -1,0 +1,210 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
+//! for whoever plays it, its pan, its keyswitches and what it plays through.
+
+use llamatron_names::file_format::KeyswitchSetting;
+use llamatron_names::midi::MAX_CC_VALUE;
+use llamatron_names::spec;
+use llamatron_strings::{errors, named};
+
+use crate::file::data::Data;
+use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::instrument_previews::starting_preview;
+use crate::objects::pattern::Pattern;
+use crate::schema::checking::InvalidValue;
+use crate::schema::tables::defaults;
+use crate::schema::tables::file_format::{InstrumentKind, InstrumentSetting, FLUIDSYNTH_DEVICE};
+use crate::schema::tables::limits::MAX_PAN;
+use crate::schema::tables::settings::INSTRUMENT;
+
+/// An instrument's settings, and its preview pattern, or none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Instrument {
+    settings: Holder,
+    preview: Option<Pattern>,
+}
+
+impl Instrument {
+    pub fn from_data(data: &Data) -> Result<Instrument, InvalidValue> {
+        if !matches!(data, Data::Map(_)) {
+            return Err(InvalidValue::new(named(
+                errors::ERR_INSTRUMENT_EXPECTED_SETTINGS,
+                &[(spec::DATA, data.into())],
+            )));
+        }
+        let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
+        let settings = Holder::read(INSTRUMENT, &data, None, &[InstrumentSetting::PREVIEW])?;
+        let preview = match data
+            .get(InstrumentSetting::PREVIEW)
+            .filter(|preview| !preview.is_null())
+        {
+            Some(preview) => Some(Pattern::from_data(preview)?),
+            None => None,
+        };
+        Ok(Instrument { settings, preview })
+    }
+
+    pub fn get_written(&self, name: &str) -> Option<&Data> {
+        self.settings.get(name)
+    }
+
+    /// Write one of its settings as a file holds it, or take it out with None.
+    pub fn set_written(&mut self, name: &str, value: Option<Data>) {
+        self.settings.put(name, value);
+    }
+
+    pub fn get_preview(&self) -> Option<&Pattern> {
+        self.preview.as_ref()
+    }
+
+    /// The preview pattern, to change, or None until one is made.
+    pub fn get_preview_mut(&mut self) -> Option<&mut Pattern> {
+        self.preview.as_mut()
+    }
+
+    /// Give the instrument its starting preview pattern, a drum's for a percussion instrument, unless it has one.
+    pub fn make_preview(&mut self, drum: bool) {
+        if self.preview.is_none() {
+            let data = starting_preview(drum);
+            // A test holds that both starting previews read.
+            self.preview = Pattern::from_data(&data).ok();
+        }
+    }
+
+    /// The settings the file writes, and the preview pattern's data under preview where it has one, last.
+    pub fn to_data(&self) -> Data {
+        let mut pairs: Vec<(Data, Data)> = self
+            .settings
+            .written()
+            .into_iter()
+            .filter(|(key, _)| key.as_str() != Some(InstrumentSetting::PREVIEW))
+            .collect();
+        if let Some(preview) = &self.preview {
+            pairs.push((Data::text(InstrumentSetting::PREVIEW), preview.to_data()));
+        }
+        Data::Map(pairs)
+    }
+}
+
+impl Instrument {
+    pub fn get_default_velocity(&self) -> Option<i64> {
+        self.get_written(InstrumentSetting::DEFAULT_VELOCITY)
+            .and_then(Data::as_i64)
+    }
+
+    pub fn get_accent(&self) -> i64 {
+        self.settings.whole_or(
+            InstrumentSetting::ACCENT,
+            defaults::DEFAULT_INSTRUMENT_ACCENT,
+        )
+    }
+
+    /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
+    pub fn get_pan(&self) -> i64 {
+        self.settings
+            .whole_or(InstrumentSetting::PAN, defaults::DEFAULT_PAN)
+    }
+
+    /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
+    /// its Pan was never set, so that nothing is sent and the player's own middle stands.
+    pub fn pan_control(&self) -> Option<i64> {
+        self.get_written(InstrumentSetting::PAN)
+            .and_then(Data::as_i64)
+            .map(pan_control_of)
+    }
+
+    /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
+    pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
+        let Some(slots) = self
+            .get_written(InstrumentSetting::KEYSWITCHES)
+            .and_then(Data::as_list)
+        else {
+            return Vec::new();
+        };
+        slots
+            .iter()
+            .map(|slot| slot.get(KeyswitchSetting::NOTE).and_then(Data::as_i64))
+            .collect()
+    }
+
+    /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
+    pub fn keyswitch_lead(&self) -> i64 {
+        self.settings.whole_or(
+            InstrumentSetting::KEYSWITCH_LEAD,
+            defaults::DEFAULT_KEYSWITCH_LEAD,
+        )
+    }
+
+    /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
+    pub fn get_kind(&self) -> &str {
+        self.settings
+            .text_or(InstrumentSetting::KIND, InstrumentKind::MIDI)
+    }
+
+    /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
+    /// in, keeps its device for when it is MIDI again, and plays nothing through it.
+    pub fn played_device(&self) -> Option<&str> {
+        if self.get_kind() != InstrumentKind::MIDI {
+            return None;
+        }
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+    }
+
+    /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
+    pub fn uses_fluidsynth(&self) -> bool {
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+            == Some(FLUIDSYNTH_DEVICE)
+    }
+
+    /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
+    pub fn pan_control_in_effect(&self) -> i64 {
+        pan_control_of(self.get_pan())
+    }
+}
+
+/// The pan CC's value for a Pan's percent, rounded to the nearest.
+fn pan_control_of(percent: i64) -> i64 {
+    (percent * MAX_CC_VALUE + PAN_HALF_STEP) / MAX_PAN
+}
+
+/// Half a step of Pan's percent, added so that the CC's value rounds to the nearest.
+const PAN_HALF_STEP: i64 = MAX_PAN / 2;
+
+#[cfg(test)]
+mod tests {
+    use llamatron_names::file_format::FileLayout;
+
+    use super::*;
+
+    /// A piano on an outside device, its Pan set or left alone, built as the file's data.
+    fn piano(pan: Option<i64>) -> Instrument {
+        let (name, device) = ("piano", "FluidSynth");
+        let mut pairs = vec![
+            (Data::text(FileLayout::NAME), Data::text(name)),
+            (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
+        ];
+        if let Some(pan) = pan {
+            pairs.push((Data::text(InstrumentSetting::PAN), Data::whole(pan)));
+        }
+        Instrument::from_data(&Data::Map(pairs)).expect("the scenario's instrument is valid")
+    }
+
+    /// Pan sends CC 10 only once set, its percent rounded to the nearest of the CC's values, the middle at 64; an
+    /// instrument that never set it stands at 50%.
+    #[test]
+    fn a_pan_sends_the_cc_value_nearest_its_percent() {
+        let control = |pan: i64| piano(Some(pan)).pan_control();
+        let (left, middle, right) = (0, 50, 100);
+        assert_eq!(control(left), Some(0));
+        let middle_value = 64;
+        assert_eq!(control(middle), Some(middle_value));
+        assert_eq!(control(right), Some(MAX_CC_VALUE));
+        let unset = piano(None);
+        assert_eq!(unset.pan_control(), None);
+        assert_eq!(unset.get_pan(), defaults::DEFAULT_PAN);
+    }
+}

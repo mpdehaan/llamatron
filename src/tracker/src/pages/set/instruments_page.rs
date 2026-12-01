@@ -6,8 +6,9 @@
 
 use llamatron_backend::parts::synth::oscillators;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::new_name;
-use llamatron_model::objects::setlist::{Instrument, Item};
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, INSTRUMENT_ROLES};
 use llamatron_names::{file_format, fill, spec};

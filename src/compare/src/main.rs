@@ -24,7 +24,9 @@ mod tour;
 use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_model::file::data::{json_text, load, Data};
+use llamatron_model::file::data::loading::load;
+use llamatron_model::file::data::written::json_text;
+use llamatron_model::file::data::Data;
 use llamatron_names::units::HALVES;
 use llamatron_names::{characters, file_format, fill, keys, spec, words};
 use llamatron_strings::{errors, named};

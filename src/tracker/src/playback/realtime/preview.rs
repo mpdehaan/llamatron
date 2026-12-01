@@ -13,9 +13,10 @@
 
 use llamatron_engine::order::walk_order;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::starting_preview;
 use llamatron_model::objects::naming::unique_name;
-use llamatron_model::objects::setlist::{Instrument, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
 };

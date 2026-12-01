@@ -15,7 +15,7 @@ use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::{Grid, GridColumn};
 use llamatron_exporters::midi::{song_file_of, song_seconds, timed_track, TimedTrack};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Instrument;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };

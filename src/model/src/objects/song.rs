@@ -10,8 +10,9 @@ use llamatron_strings::{errors, messages, named};
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::instrument::Instrument;
 use crate::objects::named::plugin_table;
-use crate::objects::setlist::{Instrument, Setlist};
+use crate::objects::setlist::Setlist;
 use crate::schema::checking::{time_signature, Context, InvalidValue};
 use crate::schema::tables::file_format::{
     ClipSlotSetting, DrawSetting, InstrumentKind, SceneSetting, Section, SongSetting, TrackSetting,
