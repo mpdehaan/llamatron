@@ -1,0 +1,46 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A row of settings side by side under one label, the cell under the cursor reversed.
+
+use llamatron_strings::{legends, marks};
+
+use crate::fields::drawing::{
+    cell_style, cell_under_cursor, label_style, ljust, FieldPlace, Looks, RowLook,
+};
+use crate::fields::field::Field;
+use crate::ui::drawing::{cursor_text, padded, Style};
+use crate::ui::text::Text;
+
+/// The space after each cell.
+const CELL_GAP: &str = "  ";
+
+#[derive(Debug)]
+pub(crate) struct CellsLook;
+
+impl RowLook for CellsLook {
+    fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+        let open = false;
+        let label = ljust(&row.drawn_label(open), place.label_width);
+        let mut line = Text::default();
+        line.append_text(&cursor_text(place.here));
+        line.append(&label, label_style(place.here));
+        let cell_here = cell_under_cursor(row, looks, place.here);
+        for (at, cell) in row.cells.iter().enumerate() {
+            line.append(&padded(cell.value()), cell_style(cell_here == Some(at)));
+            if cell.enter_what == legends::What::CHOOSE {
+                line.append(marks::MSG_PICKER_MARK, Style::DIM);
+            }
+            line.append(CELL_GAP, Style::PLAIN);
+        }
+        vec![line]
+    }
+
+    fn may_leave_a_gap(&self) -> bool {
+        false
+    }
+
+    fn is_cells(&self) -> bool {
+        true
+    }
+}

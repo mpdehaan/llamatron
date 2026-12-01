@@ -14,6 +14,7 @@ use super::{
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
+use crate::fields::drawing::table_row::Caption;
 use crate::playback::instrument_sound::ENVELOPE_PARTS;
 use crate::widgets::panels::table::{widths, TableColumn};
 
@@ -274,7 +275,7 @@ impl InstrumentEditor {
                 .map(|column| (column.cell)(&lane, wiring))
                 .collect();
             let remark = Self::lane_remark(sound, number);
-            let caption = (number == 1).then(|| (String::new(), MatrixColumn::headings()));
+            let caption = (number == 1).then(MatrixColumn::caption);
             let label = named(
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
@@ -437,6 +438,14 @@ impl MatrixColumn {
             .iter()
             .map(|column| column.heading.to_string())
             .collect()
+    }
+
+    /// What stands above the table's first lane: no caption, and each column's heading.
+    fn caption() -> Caption {
+        Caption {
+            text: String::new(),
+            headings: MatrixColumn::headings(),
+        }
     }
 
     /// The table's column widths, every value a cell can show counted, so that a column never moves as its values step.
