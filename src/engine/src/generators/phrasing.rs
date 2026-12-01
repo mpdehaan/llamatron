@@ -9,6 +9,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_names::units::PAIR;
 use llamatron_names::{file_format, words};
+use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -64,7 +65,7 @@ impl Phrasing {
         };
         if line_bars <= 0 {
             return Err(RenderError::Refused(
-                "a Phrasing's lines must last a bar or more".to_string(),
+                errors::ERR_PHRASING_LINES_TOO_SHORT.to_string(),
             ));
         }
         Ok(Phrasing {

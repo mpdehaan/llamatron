@@ -8,7 +8,7 @@
 use llamatron_math::Rational;
 use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::{fill, midi};
-use llamatron_strings::{importing, named};
+use llamatron_strings::{errors, importing, named};
 
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.
 const DEFAULT_TICKS_PER_BEAT: i128 = 480;
@@ -106,7 +106,7 @@ impl Bytes<'_> {
         let byte = *self
             .data
             .get(self.place)
-            .ok_or_else(|| NotMidi("the file ends early".to_string()))?;
+            .ok_or_else(|| NotMidi(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
         self.place += 1;
         Ok(byte)
     }
@@ -116,7 +116,7 @@ impl Bytes<'_> {
         let taken = self
             .data
             .get(self.place..end)
-            .ok_or_else(|| NotMidi("the file ends early".to_string()))?;
+            .ok_or_else(|| NotMidi(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
         self.place = end;
         Ok(taken)
     }
@@ -166,7 +166,7 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
         let mut status = bytes.byte()?;
         if status < midi::STATUS_BIT {
             status = running
-                .ok_or_else(|| NotMidi("running status with no status before".to_string()))?;
+                .ok_or_else(|| NotMidi(errors::ERR_MIDI_RUNNING_STATUS_ALONE.to_string()))?;
             bytes.place -= 1;
         }
         let clip = |byte: u8| (byte.min(midi::DATA_TOP)) as i64;
@@ -339,7 +339,7 @@ fn parts_of_track(
 pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     let mut bytes = Bytes { data, place: 0 };
     if bytes.take(midi::CHUNK_ID_BYTES)? != midi::HEADER_CHUNK {
-        return Err(NotMidi("MThd not found".to_string()));
+        return Err(NotMidi(errors::ERR_MIDI_HEADER_NOT_FOUND.to_string()));
     }
     let length = bytes.chunk_length()?;
     let header = bytes.take(length)?.to_vec();
