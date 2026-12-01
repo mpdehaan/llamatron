@@ -53,17 +53,40 @@ pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
     (file_format::ChordSymbol::MAJOR_SIXTH, &[9]),
 ];
 
+/// What a step's Dot row makes of its gate: dotted or a triplet.
+#[derive(Clone, Copy, Debug)]
+pub enum GateDot {
+    Dotted,
+    Triplet,
+}
+
+impl GateDot {
+    /// The Dot a Dot row's symbol names, or None for a symbol that is none of a Dot row's.
+    pub fn named(symbol: &str) -> Option<GateDot> {
+        match symbol {
+            file_format::GateModifier::DOTTED => Some(GateDot::Dotted),
+            file_format::GateModifier::TRIPLET => Some(GateDot::Triplet),
+            _ => None,
+        }
+    }
+
+    /// What the Dot multiplies a step's gate by.
+    pub fn multiplier(self) -> Rational {
+        match self {
+            GateDot::Dotted => Rational::new(DOTTED.0, DOTTED.1),
+            GateDot::Triplet => Rational::new(TRIPLET.0, TRIPLET.1),
+        }
+    }
+}
+
 /// What a step's gate is multiplied by when its Dot row makes it dotted or a triplet.
 pub fn gate_modifier(symbol: &str) -> Option<Rational> {
-    match symbol {
-        file_format::GateModifier::DOTTED => Some(Rational::new(DOTTED.0, DOTTED.1)),
-        file_format::GateModifier::TRIPLET => Some(Rational::new(TRIPLET.0, TRIPLET.1)),
-        _ => None,
-    }
+    GateDot::named(symbol).map(GateDot::multiplier)
 }
 
 /// The notes a Double row plays again: a slice of the notes by pitch, from first, counted back from the top where it is
 /// below zero, to last, None for to the end; and the octaves away it plays them.
+#[derive(Clone, Copy, Debug)]
 pub struct DoubledNotes {
     pub first: isize,
     pub last: Option<isize>,

@@ -8,7 +8,7 @@ builds it, so that the file holds only what is still to build.
 ## The order
 
 - Faster, the same output: OTH-105.8, .9, .20, .7.
-- Closed sets as types: OTH-105.12, .14, .21, .23, .17.
+- Closed sets as types: OTH-105.14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
@@ -46,12 +46,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is
   raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
   render's time. Risk: low. Size: small.
-
-- OTH-105.12 **A step's closed choices as enums.** Dot, accidental, omitted notes, doubling, bass note and chord scale are
-  resolved where the render's memory builds a pattern's kept step values, and the statement rows' kinds become an enum. Files:
-  `pattern_player.rs`, `src/engine/src/tables.rs`. Output: unchanged; the same tables are read, earlier. An
-  unknown word must raise the error it raises now, at the step it raises it now. Speed: faster. Risk: medium.
-  Size: medium.
 
 - OTH-105.14 **Drift compiled once.** Each drifting value becomes a struct with typed fields built when the play begins.
   Files: `src/engine/src/drift.rs`. Output: could change only if the random draws came in another order; the

@@ -6,12 +6,138 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::file_format::{Row, CC_ROWS};
+use llamatron_model::schema::tables::file_format::{
+    Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES,
+};
 use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_model::values::scale::ScaleType;
+use llamatron_names::{characters, fill};
+use llamatron_strings::errors;
 
-use crate::error::Rendered;
+use crate::error::{refused, Rendered};
 use crate::statements::Statement;
+use crate::tables::{doubled_notes, DoubledNotes, GateDot};
 use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
+
+/// What a step holds on a row of words: nothing, a word that names none of the row's choices, or what its word
+/// names. A word that names nothing changes no note, and the step is still played as one with the row written.
+#[derive(Clone, Debug, Default)]
+pub(crate) enum RowWord<Named> {
+    #[default]
+    Blank,
+    Unknown,
+    Known(Named),
+}
+
+impl<Named> RowWord<Named> {
+    /// What a step's word on a row names: the choice the row's table gives the word, where it gives one.
+    fn of(value: &Data, named: impl Fn(&str) -> Option<Named>) -> RowWord<Named> {
+        let Some(word) = text(value).filter(|word| !word.is_empty()) else {
+            return RowWord::Blank;
+        };
+        match named(&word) {
+            Some(found) => RowWord::Known(found),
+            None => RowWord::Unknown,
+        }
+    }
+
+    /// Whether the step holds a word on the row, known or not.
+    fn is_written(&self) -> bool {
+        !matches!(self, RowWord::Blank)
+    }
+
+    /// What the step's word names, where it names one of the row's choices.
+    pub(super) fn known(&self) -> Option<&Named> {
+        match self {
+            RowWord::Known(named) => Some(named),
+            RowWord::Blank | RowWord::Unknown => None,
+        }
+    }
+}
+
+/// A step's sharp or flat: as its row writes it, and the half steps it moves a scale's note by, none for a word
+/// that is neither.
+#[derive(Clone, Debug)]
+pub(crate) struct StepAccidental {
+    pub(super) written: String,
+    pub(super) half_steps: i64,
+}
+
+impl StepAccidental {
+    fn of(value: &Data) -> Option<StepAccidental> {
+        let written = text(value)?;
+        let found = ACCIDENTALS.iter().find(|(word, _)| *word == written);
+        let half_steps = found.map(|(_, half_steps)| *half_steps).unwrap_or(0);
+        Some(StepAccidental {
+            written,
+            half_steps,
+        })
+    }
+}
+
+/// Where a step's Bass sits: the scale notes above the chord's root, and the half steps its sharp or flat moves it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct BassAbove {
+    pub(super) steps: i64,
+    pub(super) half_steps: i64,
+}
+
+impl BassAbove {
+    /// The bass a Bass row's word names.
+    fn named(word: &str) -> Option<BassAbove> {
+        let (_, parts) = BASS_NOTES.iter().find(|(name, _)| *name == word)?;
+        let (steps, half_steps) = (parts[0], parts[1]);
+        Some(BassAbove { steps, half_steps })
+    }
+}
+
+/// The roles a step's Omit row leaves out of its chord, by the row's word.
+fn omitted_roles(word: &str) -> Option<&'static [&'static str]> {
+    let (_, roles) = OMITTED_ROLES.iter().find(|(name, _)| *name == word)?;
+    Some(*roles)
+}
+
+/// The scale type a step borrows on its clip's root: as its Chord Scale row writes it, and the type the word names,
+/// None for a word that names no scale type, which is refused where the step is played.
+#[derive(Clone, Debug)]
+pub(crate) struct BorrowedScale {
+    written: String,
+    kind: Option<ScaleType>,
+}
+
+impl BorrowedScale {
+    fn of(value: &Data) -> Option<BorrowedScale> {
+        let written = text(value).filter(|kind| !kind.is_empty())?;
+        let kind = scale_type_written(&written).ok();
+        Some(BorrowedScale { written, kind })
+    }
+
+    /// The scale type the step borrows, or the refusal of a word that names none.
+    pub(super) fn scale_type(&self) -> Rendered<ScaleType> {
+        match self.kind {
+            Some(kind) => Ok(kind),
+            None => scale_type_written(&self.written),
+        }
+    }
+}
+
+/// The scale type a set writes by a name, capitals and spaces aside, or the refusal of a name that is none.
+pub(super) fn scale_type_written(written: &str) -> Rendered<ScaleType> {
+    let name = written
+        .trim()
+        .to_uppercase()
+        .replace(characters::SPACE, "_");
+    ScaleType::named(&name)
+        .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &written)]))
+}
+
+/// The kinds of statement a step holds, in the order of the statements' rows.
+#[derive(Clone, Copy)]
+pub(super) enum StatementKind {
+    Stop,
+    Restart,
+    Mute,
+}
 
 /// The rows a pass plays; the draws' rows are read apart.
 const PLAYED_ROWS: &[&str] = &[
@@ -108,8 +234,8 @@ const STATEMENT_ROWS: [[&str; 5]; 3] = [
 pub(crate) struct StepValues {
     pub(super) degree: Option<Data>,
     pub(super) gate: Option<Data>,
-    pub(super) dot: Option<String>,
-    pub(super) accidental: Option<String>,
+    pub(super) dot: Option<GateDot>,
+    pub(super) accidental: Option<StepAccidental>,
     pub(super) octave: Option<i64>,
     pub(super) chord: Option<String>,
     pub(super) velocity: Option<i64>,
@@ -120,13 +246,13 @@ pub(crate) struct StepValues {
     pub(super) ratchet: Option<i64>,
     pub(super) ratchet_offset: Option<i64>,
     pub(super) tension: Vec<String>,
-    pub(super) omit: Option<String>,
+    pub(super) omit: RowWord<&'static [&'static str]>,
     pub(super) inversion: Option<i64>,
-    pub(super) double: Option<String>,
-    pub(super) bass: Option<String>,
+    pub(super) double: RowWord<DoubledNotes>,
+    pub(super) bass: RowWord<BassAbove>,
     pub(super) bass_octave: bool,
     pub(super) keyswitch: Vec<i64>,
-    pub(super) chord_scale: Option<String>,
+    pub(super) chord_scale: Option<BorrowedScale>,
     pub(super) cc: [Option<i64>; CC_LANES],
     pub(super) slide: bool,
     pub(super) grab: bool,
@@ -163,10 +289,31 @@ impl StepValues {
     /// Whether the step's chord rows voice its note or chord: tensions, an omission, an inversion, a doubling or a bass.
     pub(super) fn is_voiced(&self) -> bool {
         !self.tension.is_empty()
-            || self.omit.is_some()
+            || self.omit.is_written()
             || self.inversion.is_some_and(|inversion| inversion != 0)
-            || self.double.is_some()
-            || self.bass.is_some()
+            || self.double.is_written()
+            || self.bass.is_written()
+    }
+
+    /// The step's sharp or flat as its row writes it, or nothing.
+    pub(super) fn accidental_written(&self) -> &str {
+        match &self.accidental {
+            Some(accidental) => &accidental.written,
+            None => "",
+        }
+    }
+
+    /// The half steps the step's sharp or flat moves its note by.
+    pub(super) fn accidental_half_steps(&self) -> i64 {
+        match &self.accidental {
+            Some(accidental) => accidental.half_steps,
+            None => 0,
+        }
+    }
+
+    /// The step's statement of a kind, where it holds one.
+    pub(super) fn statement(&self, kind: StatementKind) -> Option<&Statement> {
+        self.statements[kind as usize].as_ref()
     }
 }
 
@@ -180,8 +327,8 @@ impl StepValues {
         match row {
             Row::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
             Row::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
-            Row::DOT => self.dot = text(value),
-            Row::ACCIDENTAL => self.accidental = text(value),
+            Row::DOT => self.dot = text(value).as_deref().and_then(GateDot::named),
+            Row::ACCIDENTAL => self.accidental = StepAccidental::of(value),
             Row::OCTAVE => self.octave = value.as_i64(),
             Row::CHORD => self.chord = text(value),
             Row::VELOCITY => self.velocity = value.as_i64(),
@@ -199,10 +346,10 @@ impl StepValues {
                     .map(Data::as_written)
                     .collect();
             }
-            Row::OMIT => self.omit = text(value).filter(|omit| !omit.is_empty()),
+            Row::OMIT => self.omit = RowWord::of(value, omitted_roles),
             Row::INVERSION => self.inversion = value.as_i64(),
-            Row::DOUBLE => self.double = text(value).filter(|double| !double.is_empty()),
-            Row::BASS => self.bass = text(value).filter(|bass| !bass.is_empty()),
+            Row::DOUBLE => self.double = RowWord::of(value, doubled_notes),
+            Row::BASS => self.bass = RowWord::of(value, BassAbove::named),
             Row::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
             Row::KEYSWITCH => {
                 self.keyswitch = value
@@ -212,7 +359,7 @@ impl StepValues {
                     .filter_map(Data::as_i64)
                     .collect();
             }
-            Row::CHORD_SCALE => self.chord_scale = text(value).filter(|kind| !kind.is_empty()),
+            Row::CHORD_SCALE => self.chord_scale = BorrowedScale::of(value),
             Row::SLIDE => self.slide = value.is_truthy(),
             Row::GRAB => self.grab = value.is_truthy(),
             lane => {
