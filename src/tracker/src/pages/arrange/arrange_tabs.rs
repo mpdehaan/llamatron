@@ -407,13 +407,6 @@ pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
 /// The answer a groove picker gives for playing straight, which no groove's name can be.
 const GROOVE_OFF: &str = "\0off";
 
-/// The picker of a name among some, with nothing from above to take: a track's instrument, which is changed but never
-/// taken away.
-pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
-    let first = names.first().cloned().unwrap_or_default();
-    Question::choice_on(title, names.clone(), names, current.unwrap_or(&first))
-}
-
 /// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
 pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
     let names = crate::settings::sorted_names(&groove_names(app));

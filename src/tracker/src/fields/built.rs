@@ -14,13 +14,13 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_strings::{labels, legends, marks};
 
-use crate::dialogs::rename::{ask_song_name, SongRename};
+use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
 use crate::fields::field::{self, ChoiceField, NumberField, Steps};
 use crate::fields::handlers::{Change, OnChange, OnEvent};
-use crate::fields::layout::{Button, Column, Field, Layout, Tab};
+use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
-use crate::fields::pickers::{lined_up, name_or_above_asked, FROM_ABOVE};
+use crate::fields::pickers::{lined_up, name_asked, name_or_above_asked, FROM_ABOVE};
 use crate::fields::presentation::{GivenBack, Presentation};
 use crate::fields::question::Question;
 use crate::pages::field_page::Node;
@@ -317,9 +317,11 @@ impl<'a, O: Owner> Bound<'a, O> {
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
             }
             _ => {
-                let first_row = presentation.given_back.map_or("", |given| given.option);
                 let title = presentation.title();
-                let asked = name_or_above_asked(title, first_row, names, own.as_deref());
+                let asked = match presentation.given_back {
+                    Some(given) => name_or_above_asked(title, given.option, names, own.as_deref()),
+                    None => name_asked(title, names, own.as_deref()),
+                };
                 Self::asks(&mut field, asked);
             }
         }
@@ -342,11 +344,24 @@ impl<'a, O: Owner> Bound<'a, O> {
         field
     }
 
+    /// A field its presentation made, storing what its keys make of it as any setting is stored, a number or a choice
+    /// written unless it is the value the file leaves out and Bksp taking it out of the file, where the field says
+    /// nothing else of them.
+    fn stored_unless_handled(&self, mut field: field::Field) -> field::Field {
+        if field.handlers.change.is_none() {
+            field.handlers.change = Some(self.stored.on_change());
+        }
+        if field.clears && field.handlers.clear.is_none() {
+            field.handlers.clear = Some(self.stored.on_event(None));
+        }
+        field
+    }
+
     /// The field of the setting's kind.
     fn field(&self) -> field::Field {
         let presentation = self.presentation();
         if let Some(made) = presentation.made {
-            return made(self.at.app, self.at.owner);
+            return self.stored_unless_handled(made(self.at.app, self.at.owner));
         }
         if let Some(offered) = presentation.offered {
             return self.named_field(offered);
@@ -372,8 +387,51 @@ impl<'a, O: Owner> Bound<'a, O> {
     }
 }
 
-/// A new name asked for the page's owner: the prompt's title, the name shown now, the most characters a name takes,
-/// and how it is stored.
+/// A new name asked for the page's owner: its setting's, or the name it is listed by in a section of the set.
+pub(crate) enum Renamed<O> {
+    Setting(Box<NameAsked<O>>),
+    Listed {
+        section: &'static str,
+        name: String,
+        prompt: &'static str,
+    },
+}
+
+impl<O: Owner> Renamed<O> {
+    /// What ENTER on a layout's name asks, where the layout has one.
+    pub(crate) fn of(layout: Layout<O>, at: &At<'_, O>) -> Option<Renamed<O>> {
+        match layout.name? {
+            Name::Setting(setting) => {
+                let asked = NameAsked::of(&Field::of(setting), at);
+                Some(Renamed::Setting(Box::new(asked)))
+            }
+            Name::Listed {
+                section,
+                name,
+                prompt,
+            } => Some(Renamed::Listed {
+                section,
+                name,
+                prompt,
+            }),
+        }
+    }
+
+    /// Ask for the name and store what is typed.
+    pub(crate) fn ask(self, app: &mut App) {
+        match self {
+            Renamed::Setting(asked) => asked.ask(app),
+            Renamed::Listed {
+                section,
+                name,
+                prompt,
+            } => ask_rename(app, section, &name, prompt),
+        }
+    }
+}
+
+/// A new name asked for a setting that names the page's owner: the prompt's title, the name the prompt opens on, the
+/// most characters a name takes, the names it cannot be, and how it is stored.
 pub(crate) struct NameAsked<O> {
     prompt: &'static str,
     name: String,
@@ -383,24 +441,23 @@ pub(crate) struct NameAsked<O> {
 }
 
 impl<O: Owner> NameAsked<O> {
-    /// What ENTER on a layout's Name field asks, where the layout has one.
-    pub(crate) fn of(layout: &Layout<O>, at: &At<'_, O>) -> Option<NameAsked<O>> {
-        let name = layout.name.as_ref()?;
+    /// What ENTER on the field of a setting that names the owner asks.
+    fn of(name: &Field, at: &At<'_, O>) -> NameAsked<O> {
         let bound = Bound::of(name, at);
         let presentation = bound.presentation();
         let typed_over = presentation.typed_over;
         let taken = presentation.taken;
-        Some(NameAsked {
+        NameAsked {
             prompt: presentation.title(),
             name: typed_over.map_or_else(|| bound.name_shown(), |name| name(at.app, at.owner)),
             most: presentation.longest,
             taken: taken.map_or(Vec::new(), |taken| taken(at.app, at.owner)),
             stored: bound.stored,
-        })
+        }
     }
 
     /// Ask for the name and store what is typed.
-    pub(crate) fn ask(self, app: &mut App) {
+    fn ask(self, app: &mut App) {
         let stored = self.stored;
         let rename = SongRename {
             prompt: self.prompt,
@@ -448,8 +505,13 @@ fn node(field: field::Field) -> Node {
 /// A layout as the settings framework's nodes: the name, the list's rows, the tab box, then the buttons.
 pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     let mut nodes = Vec::new();
-    if let Some(name) = &layout.name {
-        nodes.push(node(Bound::of(name, at).name_field()));
+    match &layout.name {
+        Some(Name::Setting(setting)) => {
+            let name = Field::of(setting);
+            nodes.push(node(Bound::of(&name, at).name_field()));
+        }
+        Some(Name::Listed { name, .. }) => nodes.push(node(field::Field::name(name))),
+        None => {}
     }
     if let Some(list) = &layout.list {
         nodes.extend(name_list::rows(list, at).into_iter().map(node));
