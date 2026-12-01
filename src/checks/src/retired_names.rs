@@ -18,13 +18,9 @@ use llamatron_names::rust_names;
 use syn::visit::Visit;
 use syn::Ident;
 
-/// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour, and
-/// this check, which names what it looks for.
-const EXEMPT: [&str; 3] = [
-    "src/compare/",
-    "src/tracker/src/testing/tour.rs",
-    "src/checks/src/retired_names.rs",
-];
+/// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour among
+/// them, and this check, which names what it looks for.
+const EXEMPT: [&str; 2] = ["src/compare/", "src/checks/src/retired_names.rs"];
 /// The words of a comment that speak of the retired program rather than of the language.
 const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", rust_names::FROZEN_TREE];
 /// A comment's mark, a Python file's suffix, the folder whose tools may be named, and the characters a path is made of

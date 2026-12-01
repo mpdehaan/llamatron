@@ -27,12 +27,10 @@ fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, S
     let mut walk = Walk::default();
     for set in sets {
         let path = std::path::Path::new(set);
-        let places =
-            llamatron_tracker::testing::tour::explore(path, folder, size.width, size.height)
-                .map_err(|problem| format!("{set}: {problem}"))?;
+        let places = crate::key_walk::explore(path, folder, size.width, size.height)
+            .map_err(|problem| format!("{set}: {problem}"))?;
         // Each set's walk is its own: a path of keys means another place on another set.
-        walk.inert
-            .extend(llamatron_tracker::testing::tour::inert_bindings(&places));
+        walk.inert.extend(crate::key_walk::inert_bindings(&places));
         walk.places.extend(places);
     }
     Ok(walk)
@@ -41,7 +39,7 @@ fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, S
 /// What a walk of the sets found: every place, and each binding a place offered that did nothing there.
 #[derive(Default)]
 struct Walk {
-    places: Vec<llamatron_tracker::testing::tour::Explored>,
+    places: Vec<crate::key_walk::Explored>,
     inert: Vec<String>,
 }
 
@@ -93,7 +91,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             None => pages.push((place.page.clone(), 1)),
         }
     }
-    let panics: Vec<&llamatron_tracker::testing::tour::Explored> = explored
+    let panics: Vec<&crate::key_walk::Explored> = explored
         .iter()
         .filter(|place| place.panic.is_some())
         .collect();
@@ -150,7 +148,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
 
 /// Report every kind of layout problem the walk's screens at a size show, once for each page, kind of place and problem,
 /// with the keys that reach it and where on the screen it is; return how many it reported.
-fn layout_report(explored: &[llamatron_tracker::testing::tour::Explored], size: Size) -> usize {
+fn layout_report(explored: &[crate::key_walk::Explored], size: Size) -> usize {
     let mut seen = std::collections::HashSet::new();
     for place in explored {
         let lines: Vec<String> = place
@@ -158,16 +156,13 @@ fn layout_report(explored: &[llamatron_tracker::testing::tour::Explored], size: 
             .iter()
             .map(|segments| segments.iter().map(|(text, _)| text.as_str()).collect())
             .collect();
-        let mut found_here =
-            llamatron_tracker::testing::layout_checks::overflows(&lines, size.width);
-        found_here.extend(llamatron_tracker::testing::layout_checks::broken_joints(
+        let mut found_here = crate::layout_checks::overflows(&lines, size.width);
+        found_here.extend(crate::layout_checks::broken_joints(
             &place.layer,
             size.width,
         ));
-        found_here.extend(llamatron_tracker::testing::layout_checks::extra_cursors(
-            &place.layer,
-        ));
-        found_here.extend(llamatron_tracker::testing::layout_checks::undrawn_cursor(
+        found_here.extend(crate::layout_checks::extra_cursors(&place.layer));
+        found_here.extend(crate::layout_checks::undrawn_cursor(
             &place.screen,
             place.cursor,
         ));
@@ -226,7 +221,7 @@ pub(super) fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     let mut pages: std::collections::BTreeMap<String, Vec<PlaceKeys>> =
         std::collections::BTreeMap::new();
     for set in sets.split(characters::LIST_SEPARATOR) {
-        let explored = match llamatron_tracker::testing::tour::explore(
+        let explored = match crate::key_walk::explore(
             std::path::Path::new(set),
             &folder,
             EXPLORE_COLUMNS,
