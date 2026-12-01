@@ -36,7 +36,7 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{clock, follow_name, Duration, Identity, Named};
+use crate::ui::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -359,13 +359,7 @@ impl Identity for ClipPage {
             ],
         );
         let what = labels::MSG_CLIP_CAPTION_WORD.to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, name.as_str().into()),
-            ],
-        ))
+        Some(editing_caption(&what, name.as_str()))
     }
 
     fn theme(&self) -> Option<Color> {

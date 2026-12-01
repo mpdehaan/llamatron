@@ -23,7 +23,7 @@ use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
+use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -236,23 +236,14 @@ impl Identity for ChordsEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
+            item_crumb(self.name.as_str()),
             labels::Crumb::CHORDS.to_string(),
         ]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
         let what = caption_word(words::CHORDS).to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        ))
+        Some(editing_caption(&what, self.name.as_str()))
     }
 
     fn theme(&self) -> Option<Color> {

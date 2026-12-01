@@ -32,7 +32,7 @@ use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{clock, Duration, Identity, Named};
+use crate::ui::page::{clock, editing_caption, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -146,13 +146,7 @@ impl Identity for ScenePage {
 
     fn caption(&self, app: &App) -> Option<String> {
         let what = labels::MSG_SCENE_CAPTION_WORD.to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.scene_name(app).as_str().into()),
-            ],
-        ))
+        Some(editing_caption(&what, self.scene_name(app).as_str()))
     }
 
     fn theme(&self) -> Option<Color> {

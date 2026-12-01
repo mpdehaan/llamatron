@@ -26,7 +26,7 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::page::{Identity, Named};
+use crate::ui::page::{editing_caption, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -163,13 +163,7 @@ impl Identity for TrackEditor {
 
     fn caption(&self, _app: &App) -> Option<String> {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::TRACKS).to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        ))
+        Some(editing_caption(&what, self.name.as_str()))
     }
 
     fn theme(&self) -> Option<Color> {
