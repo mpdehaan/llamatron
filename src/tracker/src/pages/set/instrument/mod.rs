@@ -58,7 +58,7 @@ use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::ask_name_or_above;
 use crate::pages::arrange::arrange_tabs::chosen_name;
-use crate::pages::field_page::{Form, Node};
+use crate::pages::field_page::{Form, Node, OwnKey};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
 use crate::pages::listening::ListenKey;
@@ -883,7 +883,8 @@ impl Form for InstrumentEditor {
         ]
     }
 
-    fn press_own(&mut self, app: &mut App, item: &KeyItem, _key: &str, _row: Option<&Field>) {
+    fn press_own(&mut self, app: &mut App, pressed: &OwnKey<'_>) {
+        let item = pressed.item;
         if item.is(&Keys::KEYSWITCH_MAP) {
             self.open_keyswitch_map(app);
         } else if item.is(&Keys::LISTEN) || item.is(&Keys::STOP_LISTENING) {

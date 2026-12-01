@@ -88,7 +88,7 @@ pub trait Form: Identity {
 
     /// Act on one of the page's own keys, the cursor on a row; a key that asks something leaves the edit that asks it in
     /// the app's asking, which the field under the cursor then asks.
-    fn press_own(&mut self, _app: &mut App, _item: &KeyItem, _key: &str, _row: Option<&Field>) {}
+    fn press_own(&mut self, _app: &mut App, _pressed: &OwnKey<'_>) {}
 
     /// Whether Space types into a field as ENTER does, on a field whose ENTER types and where Space has nothing else to do.
     fn types_with_space(&self, _field: &Field) -> bool {
@@ -196,6 +196,15 @@ enum Asking {
     Text,
 }
 
+/// One of a page's own keys as pressed: its binding, the key's own name, and the row the cursor is on, where it is
+/// on one.
+#[derive(Clone, Copy)]
+pub struct OwnKey<'a> {
+    pub item: &'a KeyItem,
+    pub key: &'a str,
+    pub row: Option<&'a Field>,
+}
+
 /// A key as pressed on a field: the field, the key's binding and the key's own name.
 #[derive(Clone, Copy)]
 struct PressedKey<'a> {
@@ -277,24 +286,42 @@ impl<F: Form> FieldPage<F> {
             Some(Edit::Enter) if field.kind == Kind::Name => self.rename_or_apply(app, field.id),
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
             Some(edit) => self.ask_or_apply(app, field.id, edit),
-            None => self.press_page_key(app, shown, item, key),
+            None => self.press_page_key(app, self.own_key(shown, item, key)),
         }
     }
 
     /// Press one of the page's own keys on the row under the cursor, ask what the key asks, and put the cursor where the
     /// page wants it.
-    fn press_page_key(&mut self, app: &mut App, shown: &Shown, item: &KeyItem, key: &str) {
-        let row = shown.fields.get(self.place(shown)).cloned();
-        self.form.press_own(app, item, key, row.as_ref());
-        if let (Some(asked), Some(row)) = (app.asking.take(), row.as_ref()) {
-            self.ask_or_apply(app, row.id, asked);
-        }
+    fn press_page_key(&mut self, app: &mut App, pressed: OwnKey<'_>) {
+        self.form.press_own(app, &pressed);
+        self.ask_for_row(app, pressed.row);
         if let Some(wanted) = self.form.cursor_wanted() {
             let now = self.shown(app);
             if let Some(place) = now.fields.iter().position(|field| field.id == wanted) {
                 self.state.cursor.set(place);
             }
         }
+    }
+
+    /// One of the page's own keys as pressed, on the row under the cursor.
+    fn own_key<'a>(&self, shown: &'a Shown, item: &'a KeyItem, key: &'a str) -> OwnKey<'a> {
+        OwnKey {
+            item,
+            key,
+            row: shown.fields.get(self.place(shown)),
+        }
+    }
+
+    /// Ask what a page's own key left to ask, for the row it was pressed on, where it was on one.
+    fn ask_for_row(&mut self, app: &mut App, row: Option<&Field>) {
+        let asked = app.asking.take();
+        let Some(row) = row else {
+            return;
+        };
+        let Some(asked) = asked else {
+            return;
+        };
+        self.ask_or_apply(app, row.id, asked);
     }
 
     /// Open the dialog an edit asks for, remembering which field asked, or apply the edit where it asks nothing.
@@ -1095,7 +1122,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         let shown = self.shown(app);
         let step = item.step_of(key);
         if self.form.carrying() {
-            self.press_page_key(app, &shown, item, key);
+            self.press_page_key(app, self.own_key(&shown, item, key));
         } else if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
@@ -1134,7 +1161,7 @@ impl<F: Form> Keyed for FieldPage<F> {
             };
             self.press_on_field(app, &shown, pressed);
         } else {
-            self.press_page_key(app, &shown, item, key);
+            self.press_page_key(app, self.own_key(&shown, item, key));
         }
     }
 }
