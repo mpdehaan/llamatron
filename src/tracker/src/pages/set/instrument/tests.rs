@@ -15,6 +15,15 @@ use crate::pages::field_page::FieldPage;
 use crate::pages::set::instruments_page::plays_through;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 
+/// Do what an edit of the field of an id does, as the settings page does it: the edit handed to the field's own
+/// handlers.
+fn edit_field(editor: &InstrumentEditor, app: &mut App, id: usize, edit: Edit) {
+    let nodes = editor.form(app);
+    let field = crate::pages::arrange::arrange_tabs::field_of(&nodes, id).expect("the field");
+    let handled = field.handlers.handle(app, &field.kind, edit);
+    assert!(handled.is_ok(), "the field answers the edit");
+}
+
 /// A map of settings, built as data.
 fn map(pairs: &[(&str, Data)]) -> Data {
     Data::Map(
@@ -96,7 +105,7 @@ fn a_filter_cutoff_shows_in_hertz() {
 #[test]
 fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let lane = 1;
@@ -122,7 +131,8 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     };
     let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
     let source_cell = id_of(&app, source);
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         source_cell,
         Edit::Choice(words::MIDI_CC.to_string()),
@@ -135,9 +145,9 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     );
     let typed = 20;
     let number_id = id_of(&app, number_cell);
-    editor.apply(&mut app, number_id, Edit::Number(typed));
+    edit_field(&editor, &mut app, number_id, Edit::Number(typed));
     assert_eq!(source_read(&app), format!("{CONTROL_PREFIX}{typed}"));
-    editor.apply(&mut app, number_id, Edit::Clear);
+    edit_field(&editor, &mut app, number_id, Edit::Clear);
     assert_eq!(source_read(&app), first);
     let (nodes, _) = editor.built(&app);
     let cleared = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
@@ -148,11 +158,11 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     // The last entry is MIDI CC; the one before it, the last source.
     let before_midi_cc = 2;
     let last_source = choices[choices.len() - before_midi_cc].clone();
-    editor.apply(&mut app, source_cell, Edit::Choice(last_source));
+    edit_field(&editor, &mut app, source_cell, Edit::Choice(last_source));
     let (nodes, _) = editor.built(&app);
     let on_last = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
     assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
-    editor.apply(&mut app, source_cell, on_last.adjusted(1));
+    edit_field(&editor, &mut app, source_cell, on_last.adjusted(1));
     assert_eq!(
         source_read(&app),
         first,
@@ -553,11 +563,12 @@ fn choosing_an_engine_sets_kind_and_device() {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let engine = id_of(&app, Write::EngineOf);
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         engine,
         Edit::Choice(words::FLUIDSYNTH.to_string()),
@@ -566,7 +577,8 @@ fn choosing_an_engine_sets_kind_and_device() {
         InstrumentEditor::engine_of(&instrument_of(&app)),
         words::FLUIDSYNTH
     );
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         engine,
         Edit::Choice(words::LLAMASYNTH.to_string()),
@@ -575,9 +587,15 @@ fn choosing_an_engine_sets_kind_and_device() {
         InstrumentEditor::engine_of(&instrument_of(&app)),
         words::LLAMASYNTH
     );
-    editor.apply(&mut app, engine, Edit::Choice(spec::OFF.to_string()));
+    edit_field(
+        &editor,
+        &mut app,
+        engine,
+        Edit::Choice(spec::OFF.to_string()),
+    );
     assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), spec::OFF);
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         engine,
         Edit::Choice(InstrumentKind::MIDI.to_string()),
@@ -607,11 +625,16 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         )),
         Played::ByNoTrack,
     );
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let mode = id_of(&app, Write::Item(spec::EFFECTS, 1, spec::MODE));
-    editor.apply(&mut app, mode, Edit::Choice(spec::ANALOG.to_string()));
+    edit_field(
+        &editor,
+        &mut app,
+        mode,
+        Edit::Choice(spec::ANALOG.to_string()),
+    );
     let instrument = match app.document.get_setlist().get_instrument(spec::FISH) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
@@ -664,11 +687,11 @@ fn percussion_changes_only_while_unused_after_asking() {
     let on = true;
     let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
     let mut played = engine_app(synth.clone(), Played::ByATrack);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let toggle = id_of(&played, Write::Percussion);
-    editor.apply(&mut played, toggle, Edit::Toggle(on));
+    edit_field(&editor, &mut played, toggle, Edit::Toggle(on));
     let refused = named(
         llamatron_strings::errors::ERR_PERCUSSION_IN_USE,
         &[
@@ -683,10 +706,10 @@ fn percussion_changes_only_while_unused_after_asking() {
     assert_eq!(played.status.text(), refused);
     let unused = engine_app(synth, Played::ByNoTrack);
     let mut tracker = crate::ui::app::Tracker::new(unused.document);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
-    editor.apply(&mut tracker.app, toggle, Edit::Toggle(on));
+    edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
     tracker.settle();
     assert_eq!(tracker.top().name(), "ConfirmDialog");
     tracker.press(first_key(&ConfirmKeys::SELECT));
@@ -1127,7 +1150,7 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     use llamatron_backend::parts::synth::{amp, low_pass_gate};
     let on = true;
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     // Each edit is a step, as a key leaves one.
@@ -1137,9 +1160,11 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     let amp_type = id_of(&app, Write::PartType(spec::AMP));
     let to_amp_toggle = id_of(&app, Write::Connection(to_amp));
     let gate = low_pass_gate::IN_AMP.name.to_string();
-    editor.apply(&mut app, to_amp_toggle, Edit::Toggle(on));
+    // To Amp set On by hand, as a person sets it: switched off, then on again.
+    edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(!on));
+    edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(on));
     app.document.record_edit();
-    editor.apply(&mut app, amp_type, Edit::Choice(gate.clone()));
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(gate.clone()));
     app.document.record_edit();
     assert!(!connection_shown(&app, to_amp), "the hand-set On gives way");
     assert!(!connection_shown(&app, to_filter));
@@ -1148,9 +1173,10 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
         connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
         "one undo step"
     );
-    editor.apply(&mut app, amp_type, Edit::Choice(gate));
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(gate));
     app.document.record_edit();
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         amp_type,
         Edit::Choice(amp::clean::CLEAN.name.to_string()),
@@ -1160,12 +1186,13 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
         connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
         "back on"
     );
-    editor.apply(&mut app, to_amp_toggle, Edit::Toggle(false));
+    edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(false));
     app.document.record_edit();
     let gate = low_pass_gate::IN_AMP.name.to_string();
-    editor.apply(&mut app, amp_type, Edit::Choice(gate));
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(gate));
     app.document.record_edit();
-    editor.apply(
+    edit_field(
+        &editor,
         &mut app,
         amp_type,
         Edit::Choice(amp::clean::CLEAN.name.to_string()),
@@ -1197,27 +1224,27 @@ fn connection_drawn(app: &App, key: &'static str) -> bool {
 fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     use llamatron_backend::parts::synth::{filters, low_pass_gate};
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let to_filter = spec::DISCONNECT_FILTER;
     let filter_type = id_of(&app, Write::PartType(spec::FILTER));
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
-    editor.apply(&mut app, filter_type, Edit::Choice(in_filter));
+    edit_field(&editor, &mut app, filter_type, Edit::Choice(in_filter));
     assert!(
         !connection_drawn(&app, to_filter),
         "nothing for To Filter to reach"
     );
     let ladder = filters::ladder::LADDER.name.to_string();
     let filter_type = id_of(&app, Write::PartType(spec::FILTER));
-    editor.apply(&mut app, filter_type, Edit::Choice(ladder));
+    edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
     assert!(
         connection_shown(&app, to_filter),
         "back with a filter, on again"
     );
     let amp_type = id_of(&app, Write::PartType(spec::AMP));
     let in_amp = low_pass_gate::IN_AMP.name.to_string();
-    editor.apply(&mut app, amp_type, Edit::Choice(in_amp));
+    edit_field(&editor, &mut app, amp_type, Edit::Choice(in_amp));
     assert!(
         connection_drawn(&app, to_filter),
         "a filter still stands on the Filter tab"
@@ -1234,7 +1261,7 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
 fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
     use llamatron_backend::parts::synth::oscillators::{asheville, basic};
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let listed = |app: &App| {
@@ -1247,7 +1274,7 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
     assert_eq!(listed(&app), shown(basic::BASIC.shown_name));
     let oscillators_type = id_of(&app, Write::PartType(spec::OSCILLATORS));
     let asheville = asheville::ASHEVILLE.name.to_string();
-    editor.apply(&mut app, oscillators_type, Edit::Choice(asheville));
+    edit_field(&editor, &mut app, oscillators_type, Edit::Choice(asheville));
     assert_eq!(listed(&app), shown(asheville::ASHEVILLE.shown_name));
 }
 
@@ -1261,7 +1288,7 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
         built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])),
         Played::ByNoTrack,
     );
-    let mut editor = InstrumentEditor {
+    let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let release = |app: &App| {
@@ -1275,11 +1302,11 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     };
     let field = id_of(&app, Write::Part(spec::ENV1, spec::RELEASE));
     let (typed, held, stepped) = (5, 200, 210);
-    editor.apply(&mut app, field, Edit::Number(typed));
+    edit_field(&editor, &mut app, field, Edit::Number(typed));
     assert_eq!(release(&app), typed, "typed, it is taken as typed");
-    editor.apply(&mut app, field, Edit::Number(held));
+    edit_field(&editor, &mut app, field, Edit::Number(held));
     let (nodes, _) = editor.built(&app);
     let step = field_at(&nodes, field).expect("the Release").adjusted(1);
-    editor.apply(&mut app, field, step);
+    edit_field(&editor, &mut app, field, step);
     assert_eq!(release(&app), stepped, "] steps it by its stride");
 }

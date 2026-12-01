@@ -10,8 +10,8 @@ use std::rc::Rc;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 
-use crate::forms::handlers::Change;
-use crate::forms::nodes::{Edit, Field, Kind};
+use crate::forms::handlers::with_edit_handlers;
+use crate::forms::nodes::{Edit, Field};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::{edit_octave, octave_end};
 use crate::pages::generators::plugin_editor::{open_row_editor, view_write};
@@ -43,36 +43,12 @@ impl ViewEdit {
     }
 }
 
-/// A field with handlers doing what its view says of each of its events: a value stepped, typed or chosen, Bksp, ENTER,
-/// and a toggle switched or a button pressed.
+/// A field with handlers doing what its view says of each of its events.
 pub(crate) fn with_view_handlers(field: Field, view_edit: ViewEdit) -> Field {
-    let pressed = match &field.kind {
-        Kind::Toggle(toggle) => Some(Edit::Toggle(!toggle.on)),
-        Kind::Button => Some(Edit::Enter),
-        _ => None,
-    };
-    let view_edit = Rc::new(view_edit);
-    let changed = Rc::clone(&view_edit);
-    let cleared = Rc::clone(&view_edit);
-    let opened = Rc::clone(&view_edit);
-    let field = field
-        .on_change(move |app, change| changed.edit(app, &edit_of(change)))
-        .on_clear(move |app| cleared.edit(app, &Edit::Clear))
-        .on_open(move |app| opened.edit(app, &Edit::Enter));
-    let Some(pressed) = pressed else {
-        return field;
-    };
-    field.on_press(move |app| view_edit.edit(app, &pressed))
-}
-
-/// The edit a change stands for, as a view writes an edit.
-fn edit_of(change: &Change) -> Edit {
-    match change {
-        Change::Stepped(offset) => Edit::Adjust(*offset),
-        Change::Number(number) => Edit::Number(*number),
-        Change::Typed(text) => Edit::Text(text.clone()),
-        Change::Chosen(chosen) => Edit::Choice(chosen.clone()),
-    }
+    with_edit_handlers(
+        field,
+        Rc::new(move |app: &mut App, edit: &Edit| view_edit.edit(app, edit)),
+    )
 }
 
 /// A generator's Enabled toggle switched: a built-in generator writes it only while on, a generator of the set only
