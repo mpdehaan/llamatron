@@ -3,37 +3,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `track_editor`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::SongSetting;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::{generator_names, keys, label_keys};
 
 use super::*;
-use crate::document::Document;
-use crate::fields::field_page::FieldPage;
 use crate::fields::pickers::groove_names;
 use crate::fields::presented::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
 use crate::settings::sorted_names;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,
 };
 use crate::ui::app::Tracker;
 use crate::ui::keys::first_key;
 
-/// A song of two tracks, bass and lead, and one scene.
-const TWO_TRACK_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/two_track_set.yml");
-
 /// The tracker on the track editor of the bass track.
 fn on_the_bass_track() -> Tracker {
-    let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(TrackEditor {
-        name: file_format::Row::BASS.to_string(),
-    })));
-    tracker.settle();
-    tracker
+    Scenario::TWO_TRACKS.on_track(file_format::Row::BASS)
 }
 
 /// On the track page, `[` and `]` step the Groove through its picker's choices: from above, off, then the set's
