@@ -9,7 +9,6 @@ use super::{
 };
 use crate::fields::field_page::FieldPage;
 use crate::fields::owner::ClipRef;
-use crate::fields::presented::clip::grab_circle;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::list_page::ListPage;
@@ -22,11 +21,8 @@ impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
     /// grabbing, on and on, from the track itself.
     pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
-        let clip = ClipRef {
-            scene: index,
-            track: track.to_string(),
-        };
-        grab_circle(app, &clip, other).is_some()
+        let circle = app.document.grab_circle(index, track, other);
+        circle.is_some()
     }
 
     pub(super) fn start_picking(&mut self, app: &App) {

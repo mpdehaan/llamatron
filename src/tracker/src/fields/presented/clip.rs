@@ -212,53 +212,16 @@ fn patterns_to_morph_to(app: &App, clip: &ClipRef) -> Vec<String> {
     others
 }
 
-/// Store how many times the clip repeats; a clip that no longer repeats loses its morph.
+/// Store how many times the clip repeats.
 fn store_repeat(app: &mut App, clip: &ClipRef, repeat: Option<Data>) {
-    let repeats = repeat.is_some();
-    clip.write(app, ClipSlotSetting::REPEAT, repeat);
-    if !repeats {
-        clip.write(app, ClipSlotSetting::MORPH_TO, None);
-        clip.write(app, ClipSlotSetting::MORPH_STYLE, None);
-    }
+    app.document
+        .set_clip_repeat(clip.scene, &clip.track, repeat);
 }
 
-/// Store the pattern the clip morphs to; none takes the morph's direction away with it.
+/// Store the pattern the clip morphs to.
 fn store_morph(app: &mut App, clip: &ClipRef, pattern: Option<Data>) {
-    let morphs = pattern.is_some();
-    clip.write(app, ClipSlotSetting::MORPH_TO, pattern);
-    if !morphs {
-        clip.write(app, ClipSlotSetting::MORPH_STYLE, None);
-    }
-}
-
-/// The track a clip grabs from, where it grabs.
-fn grabbed_track<'a>(app: &'a App, clip: &ClipRef) -> Option<&'a str> {
-    let written = clip.written(&app.document, ClipSlotSetting::GRAB_TRACK);
-    written?.as_str()
-}
-
-/// The circle a clip grabbing from another track of its scene would make, the tracks in order from the clip's own
-/// back to it, or None where the grabs end without coming back.
-pub fn grab_circle(app: &App, clip: &ClipRef, other: &str) -> Option<Vec<String>> {
-    let track = clip.track.as_str();
-    let mut circle = vec![track.to_string(), other.to_string()];
-    let mut current = other.to_string();
-    loop {
-        let grabbing = ClipRef {
-            scene: clip.scene,
-            track: current,
-        };
-        let next = grabbed_track(app, &grabbing)?;
-        if next == track {
-            circle.push(track.to_string());
-            return Some(circle);
-        }
-        if circle.iter().any(|each| each == next) {
-            return None;
-        }
-        circle.push(next.to_string());
-        current = next.to_string();
-    }
+    app.document
+        .set_clip_morph_to(clip.scene, &clip.track, pattern);
 }
 
 /// Say, in a dialog, the circle a grab would go round in.
@@ -282,9 +245,10 @@ fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {
 /// the circle.
 fn store_grab_track(app: &mut App, clip: &ClipRef, chosen: Option<Data>) {
     let name = chosen.as_ref().and_then(Data::as_text);
+    let document = &app.document;
     let circle = name
         .as_deref()
-        .and_then(|name| grab_circle(app, clip, name));
+        .and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
     match (name, circle) {
         (Some(name), Some(circle)) => refuse_circle(app, &name, &circle),
         _ => clip.write(app, ClipSlotSetting::GRAB_TRACK, chosen),

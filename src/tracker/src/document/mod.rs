@@ -6,6 +6,7 @@
 
 mod adding;
 mod arrangement;
+mod clips;
 pub mod history;
 mod named;
 pub mod new_set;

@@ -7,7 +7,7 @@
 use llamatron_names::{file_format, generator_names, midi, morph_styles, spec};
 use llamatron_strings::errors;
 
-use crate::schema::tables::limits;
+use crate::schema::tables::{defaults, limits};
 
 /// A choice's value, or a setting's captured argument: text, a whole number, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -235,7 +235,7 @@ pub static CLIP_SLOT: &[Setting] = &[
                 Plain::Text(morph_styles::MIDDLE),
                 Plain::Text(morph_styles::RIGHT),
             ],
-            default: Some(Plain::Text(morph_styles::LEFT)),
+            default: Some(Plain::Text(defaults::DEFAULT_MORPH_STYLE)),
             error: errors::ERR_BAD_MORPH_STYLE,
         },
     },
