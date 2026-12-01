@@ -82,7 +82,7 @@ pub trait Listing: Identity + 'static {
     }
 
     /// The row the cursor goes to when the page is next laid out, taken once, such as a thing a dialog just made.
-    fn going_to(&self) -> Option<String> {
+    fn going_to(&mut self) -> Option<String> {
         None
     }
 
