@@ -22,9 +22,10 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::handlers::Change;
 use crate::fields::owner::{Holder, Owner, SceneRef};
+use crate::fields::question::Question;
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled, percent_shown, AS_WRITTEN};
@@ -472,7 +473,7 @@ fn switch_together(app: &mut App, scene: usize, together: bool) {
 }
 
 /// ENTER on the Scale: a picker of the set's scales, the song's first.
-fn scene_scale_asked(app: &App, scene: usize) -> Edit {
+fn scene_scale_asked(app: &App, scene: usize) -> Question {
     let scales = arrange_tabs::scale_names(app);
     let current = scene_written(app, scene, SceneSetting::SCALE);
     let current = current.as_ref().and_then(Data::as_str);
@@ -497,7 +498,7 @@ fn change_scene_scale(app: &mut App, scene: usize, change: &Change) {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
-fn scene_groove_asked(app: &App, scene: usize) -> Edit {
+fn scene_groove_asked(app: &App, scene: usize) -> Question {
     let current = scene_written(app, scene, SceneSetting::GROOVE);
     arrange_tabs::groove_asked(
         app,

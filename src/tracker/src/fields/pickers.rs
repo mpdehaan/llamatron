@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::fields::field::Edit;
+use crate::fields::question::Question;
 use crate::ui::text::{cell_width, padded};
 
 /// The answer a picker gives for its first row, the value taken from above or none.
@@ -21,12 +21,12 @@ pub fn name_or_above_asked(
     above: &str,
     names: Vec<String>,
     current: Option<&str>,
-) -> Edit {
+) -> Question {
     let mut options = vec![above.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string()];
     choices.extend(names);
-    Edit::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
+    Question::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
 }
 
 /// The value a picker's answer stores: the name chosen, or None for the first row.

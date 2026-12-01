@@ -19,8 +19,9 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
+use crate::fields::field::{ChoiceField, Field, NumberField, Steps};
 use crate::fields::handlers::Change;
+use crate::fields::question::Question;
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::grooves_page::groove_names;
@@ -343,9 +344,9 @@ fn change_time_signature(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Time Signature: the song's typed anew.
-fn time_signature_asked(app: &App) -> Edit {
+fn time_signature_asked(app: &App) -> Question {
     let current = app.document.song().get_time_signature().to_text();
-    Edit::AskText {
+    Question::Text {
         title: messages::MSG_SONG_TIME_SIGNATURE_PROMPT.to_string(),
         value: current,
     }
@@ -380,14 +381,14 @@ fn change_entry_size(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Entry Size: a picker of the sizes, one step first.
-fn entry_size_asked(app: &App) -> Edit {
+fn entry_size_asked(app: &App) -> Question {
     let sizes = entry_sizes();
     let mut options = vec![marks::MSG_ONE_STEP_SHOWN.to_string()];
     options.extend(sizes.iter().cloned());
     let mut choices = vec![String::new()];
     choices.extend(sizes);
     let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE).unwrap_or_default();
-    Edit::choice_on(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
+    Question::choice_on(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
 }
 
 /// The Scale chosen, or stepped along the set's scales, none first.
@@ -399,13 +400,13 @@ fn change_scale(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Scale: a picker of the set's scales, refused where the set has none.
-fn scale_asked(app: &App) -> Result<Edit, &'static str> {
+fn scale_asked(app: &App) -> Result<Question, &'static str> {
     let names = item_names(app, Section::SCALES);
     if names.is_empty() {
         return Err(llamatron_strings::errors::ERR_ADD_A_SCALE_FIRST);
     }
     let current = app.document.song().get_scale_name().unwrap_or_default();
-    Ok(Edit::choice_on(
+    Ok(Question::choice_on(
         messages::MSG_SONG_SCALE_TITLE,
         names.clone(),
         names,
@@ -427,10 +428,10 @@ fn change_groove(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Groove: a picker of the grooves.
-fn groove_asked(app: &App) -> Edit {
+fn groove_asked(app: &App) -> Question {
     let names = sorted_names(&groove_names(app));
     let current = current_groove(app);
-    Edit::choice_on(
+    Question::choice_on(
         messages::MSG_SONG_GROOVE_TITLE,
         names.clone(),
         names,
@@ -451,7 +452,7 @@ fn change_preview(app: &mut App, change: &Change) {
 }
 
 /// ENTER on the Preview Instrument: a picker of the set's instruments, none first.
-fn preview_asked(app: &App) -> Edit {
+fn preview_asked(app: &App) -> Question {
     let names = item_names(app, Section::INSTRUMENTS);
     let mut options = vec![labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string()];
     options.extend(names.iter().cloned());
@@ -459,7 +460,7 @@ fn preview_asked(app: &App) -> Edit {
     choices.extend(names);
     let current =
         song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT).unwrap_or_default();
-    Edit::choice_on(
+    Question::choice_on(
         messages::MSG_PREVIEW_INSTRUMENT_TITLE,
         options,
         choices,

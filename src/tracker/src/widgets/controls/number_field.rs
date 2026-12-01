@@ -5,6 +5,7 @@
 //! that may grow with the number, and ENTER asks to be typed.
 
 use crate::fields::field::Edit;
+use crate::fields::question::Question;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -59,8 +60,8 @@ impl Number {
     }
 
     /// What ENTER makes of it: a prompt of a title for the number typed.
-    pub fn entered(&self, title: &str) -> Edit {
-        Edit::AskNumber {
+    pub fn entered(&self, title: &str) -> Question {
+        Question::Number {
             title: title.to_string(),
             value: self.number.unwrap_or(self.start),
             lowest: self.lowest,
@@ -132,7 +133,7 @@ mod tests {
         };
         assert_eq!(
             number.entered(title),
-            Edit::AskNumber {
+            Question::Number {
                 title: title.to_string(),
                 value: held,
                 lowest: Some(lowest),

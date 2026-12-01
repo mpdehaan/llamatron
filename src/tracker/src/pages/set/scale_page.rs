@@ -15,8 +15,9 @@ use llamatron_strings::{labels, legends, messages, named};
 
 use crate::dialogs::grouped_grid;
 use crate::dialogs::rename::ask_rename;
-use crate::fields::field::{Edit, Field, GridCell, Steps};
+use crate::fields::field::{Field, GridCell, Steps};
 use crate::fields::handlers::Change;
+use crate::fields::question::Question;
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -241,13 +242,13 @@ fn kind_field(scale: &str, kind: &str) -> Field {
 }
 
 /// ENTER on the Root: a picker of the roots, on the scale's.
-fn root_asked(app: &App, scale: &str) -> Edit {
+fn root_asked(app: &App, scale: &str) -> Question {
     let (root, _) = root_and_kind(app, scale);
     root_picker(&root)
 }
 
 /// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
-fn kind_asked(app: &App, scale: &str) -> Edit {
+fn kind_asked(app: &App, scale: &str) -> Question {
     let (root, kind) = root_and_kind(app, scale);
     kind_picker(&root, &kind)
 }
@@ -433,10 +434,10 @@ fn root_keyboard() -> Vec<Vec<GridCell>> {
 }
 
 /// The Root field's picker: the roots laid out as a keyboard, opening on the scale's root.
-fn root_picker(root: &str) -> Edit {
+fn root_picker(root: &str) -> Question {
     let names: Vec<String> = ROOT_NAMES.iter().map(|name| name.to_string()).collect();
     let grid = root_keyboard();
-    Edit::AskGrid {
+    Question::Grid {
         title: messages::MSG_ROOT_TITLE.to_string(),
         options: names.clone(),
         current: root_place(root).unwrap_or(0),
@@ -447,7 +448,7 @@ fn root_picker(root: &str) -> Edit {
 }
 
 /// The Kind field's picker: the kinds on their pages, with the notes of the one under the cursor said underneath.
-fn kind_picker(root: &str, kind: &str) -> Edit {
+fn kind_picker(root: &str, kind: &str) -> Question {
     let kinds = ScaleType::file_names();
     let shown: Vec<String> = kinds.iter().map(|each| scale_label(each)).collect();
     let place_of = |name: &str| kinds.iter().position(|each| each == name).unwrap_or(0);
@@ -486,7 +487,7 @@ fn kind_picker(root: &str, kind: &str) -> Edit {
             )
         })
         .collect();
-    Edit::AskGrid {
+    Question::Grid {
         title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),
         options: shown,
         current: place_of(kind),

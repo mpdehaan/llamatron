@@ -15,13 +15,14 @@ use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_strings::{labels, legends, marks};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, NumberField, Steps};
 use crate::fields::handlers::{Change, OnChange, OnEvent};
 use crate::fields::layout::{Button, Column, Field, Layout, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_or_above_asked, FROM_ABOVE};
 use crate::fields::presentation::{GivenBack, Presentation};
+use crate::fields::question::Question;
 use crate::pages::field_page::Node;
 use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
@@ -181,7 +182,7 @@ impl<'a, O: Owner> Bound<'a, O> {
     }
 
     /// The field with ENTER opening a picker.
-    fn asks(field: &mut field::Field, asked: Edit) {
+    fn asks(field: &mut field::Field, asked: Question) {
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
         field.handlers.asks = Some(Rc::new(move |_| Ok(asked.clone())));
@@ -270,7 +271,7 @@ impl<'a, O: Owner> Bound<'a, O> {
 
     /// The picker of the schema's choices after the row that gives the setting back, each row saying what it does where
     /// the presentation describes the choices.
-    fn choices_asked(&self, choices: &[String], given: GivenBack) -> Edit {
+    fn choices_asked(&self, choices: &[String], given: GivenBack) -> Question {
         let presentation = self.presentation();
         let mut options = vec![given.option.to_string()];
         options.extend(choices.iter().map(|each| presentation.names.shown(each)));
@@ -283,7 +284,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
         let current = self.written_text().unwrap_or_default();
-        Edit::choice_on(presentation.title(), options, values, &current)
+        Question::choice_on(presentation.title(), options, values, &current)
     }
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
