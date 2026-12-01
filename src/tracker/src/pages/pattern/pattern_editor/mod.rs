@@ -55,7 +55,7 @@ use crate::pages::set::scale_page::SPELLING_OCTAVE;
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, Style, SPACE};
-use crate::ui::keys::{in_order, KeyItem};
+use crate::ui::keys::KeyItem;
 use crate::ui::page::{clock_exact, Drawn, Duration, Keyed, Page};
 use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
@@ -87,20 +87,87 @@ struct Window {
     cursor_pitch: i64,
 }
 
+/// The editor's two views of a pattern, each with its own keys, cursor and drawing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    Rows,
+    Roll,
+}
+
+/// Where the rows view's cursor is: its place among the rows it can reach, the first scrolled row shown, the rows the
+/// Degree gauge takes, and the digits typed into the cursor's cell, so that a second digit makes a number with the first.
+#[derive(Default)]
+struct RowsCursor {
+    row: Cell<usize>,
+    first_row: Cell<usize>,
+    gauge_rows: Cell<usize>,
+    typed: std::cell::RefCell<String>,
+}
+
+/// Where the piano roll's cursor is: the pitch it is on and the pitch at the top of the roll, None until the roll first
+/// shows the pattern.
+#[derive(Default)]
+struct RollCursor {
+    pitch: Cell<Option<i64>>,
+    top_pitch: Cell<Option<i64>>,
+}
+
+/// The pitches the roll can show, highest first, the cursor's pitch among them, and the lines the roll has room for.
+struct PitchSpan<'a> {
+    rows: &'a [i64],
+    pitch: i64,
+    room: usize,
+}
+
+impl RollCursor {
+    /// The pitches shown, from the top the roll last scrolled to, moved only as far as keeps the cursor's pitch in
+    /// sight, and as many under it as there is room for.
+    fn pitches_shown(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
+        let PitchSpan { rows, pitch, room } = *span;
+        let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
+        let top_pitch = self
+            .top_pitch
+            .get()
+            .unwrap_or_else(|| rows[cursor.saturating_sub(room / HALVES)]);
+        let mut top = rows
+            .iter()
+            .position(|row| *row <= top_pitch)
+            .unwrap_or(cursor)
+            .min(cursor);
+        while lines_for(roll, &rows[top..=cursor]) > room && top < cursor {
+            top += 1;
+        }
+        self.top_pitch.set(Some(rows[top]));
+        let mut shown: Vec<i64> = Vec::new();
+        for row in &rows[top..] {
+            let mut trial = shown.clone();
+            trial.push(*row);
+            if lines_for(roll, &trial) > room && !shown.is_empty() {
+                break;
+            }
+            shown.push(*row);
+        }
+        shown
+    }
+}
+
+/// The lines pitches take on the roll: one each, and a rule after each but the last that starts an octave.
+fn lines_for(roll: &Roll<'_>, pitches: &[i64]) -> usize {
+    let ruled = pitches[..pitches.len().saturating_sub(1)]
+        .iter()
+        .filter(|each| roll.starts_an_octave(**each))
+        .count();
+    pitches.len() + ruled
+}
+
 pub struct PatternEditor {
     pub name: String,
     step: Cell<usize>,
     first_step: Cell<usize>,
-    pitch: Cell<Option<i64>>,
-    top_pitch: Cell<Option<i64>>,
-    /// Whether the roll showed when the page last answered, which names the page for the screen tour.
-    on_roll_now: Cell<bool>,
-    /// The rows view's cursor, by its place among the rows it can reach, and the first scrolled row shown.
-    row: Cell<usize>,
-    first_row: Cell<usize>,
-    gauge_rows: Cell<usize>,
-    /// The digits typed into the cursor's cell, so that a second digit makes a number with the first.
-    typed: std::cell::RefCell<String>,
+    /// Where the rows view's cursor is.
+    rows: RowsCursor,
+    /// Where the piano roll's cursor is.
+    roll: RollCursor,
     /// The crumbs of the page a clip opened the editor from, Arrange or the clip page, which come first in the editor's so
     /// that they say where ESC goes back to; None when the Patterns page opened it.
     opener_crumbs: Option<Vec<String>>,
@@ -429,15 +496,13 @@ impl PatternEditor {
             name: name.to_string(),
             step: Cell::new(0),
             first_step: Cell::new(0),
-            pitch: Cell::new(None),
-            top_pitch: Cell::new(None),
-            on_roll_now: Cell::new(true),
-            row: Cell::new(0),
-            first_row: Cell::new(0),
-            gauge_rows: Cell::new(DIATONIC_NOTES),
+            rows: RowsCursor {
+                gauge_rows: Cell::new(DIATONIC_NOTES),
+                ..RowsCursor::default()
+            },
+            roll: RollCursor::default(),
             opener_crumbs: None,
             opened_track: None,
-            typed: std::cell::RefCell::new(String::new()),
         }
     }
 
@@ -459,12 +524,21 @@ impl PatternEditor {
     }
 
     fn on_roll(&self, app: &App) -> bool {
+        self.view(app) == View::Roll
+    }
+
+    /// The view showing: the piano roll where it was last chosen and the pattern plays notes, the rows view otherwise.
+    fn view(&self, app: &App) -> View {
         let drum = app
             .document
             .get_setlist()
             .get_pattern(&self.name)
             .is_some_and(Pattern::is_drum);
-        !drum && app.session.on_roll
+        if !drum && app.session.on_roll {
+            View::Roll
+        } else {
+            View::Rows
+        }
     }
 
     fn step_count(&self, app: &App) -> usize {
@@ -482,7 +556,7 @@ impl PatternEditor {
 
     /// Put the cursor on the pattern's first note, or on the root in the default octave, the first time, and keep it on a row.
     fn place_cursor(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
-        let pitch = match self.pitch.get() {
+        let pitch = match self.roll.pitch.get() {
             Some(pitch) => pitch,
             None => patterns::note_steps(roll.pattern)
                 .first()
@@ -490,7 +564,7 @@ impl PatternEditor {
                 .unwrap_or(roll.default_octave * roll.per_octave),
         };
         let pitch = roll.snapped(roll.clamped(pitch), rows);
-        self.pitch.set(Some(pitch));
+        self.roll.pitch.set(Some(pitch));
         pitch
     }
 
@@ -535,7 +609,7 @@ impl PatternEditor {
             name: self.name.clone(),
             scale: pattern_scale(setlist, song, &self.name),
             open: &app.session.open_sections,
-            gauge_rows: self.gauge_rows.get(),
+            gauge_rows: self.rows.gauge_rows.get(),
             default_octave,
             keyswitch_slots,
             slot_names,
@@ -545,8 +619,8 @@ impl PatternEditor {
 
     fn row_cursor(&self, rows: &Rows<'_>) -> (usize, RowName) {
         let reachable = rows.reachable();
-        let place = self.row.get().min(reachable.len() - 1);
-        self.row.set(place);
+        let place = self.rows.row.get().min(reachable.len() - 1);
+        self.rows.row.set(place);
         (place, reachable[place].clone())
     }
 
@@ -803,41 +877,6 @@ impl PatternEditor {
                 ],
             ),
         ]
-    }
-
-    fn pitches_shown(&self, roll: &Roll<'_>, rows: &[i64], pitch: i64, height: usize) -> Vec<i64> {
-        let room = height.saturating_sub(LINES_AROUND_ROWS).max(1);
-        let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
-        let lines_for = |pitches: &[i64]| {
-            pitches.len()
-                + pitches[..pitches.len().saturating_sub(1)]
-                    .iter()
-                    .filter(|each| roll.starts_an_octave(**each))
-                    .count()
-        };
-        let top_pitch = self
-            .top_pitch
-            .get()
-            .unwrap_or_else(|| rows[cursor.saturating_sub(room / HALVES)]);
-        let mut top = rows
-            .iter()
-            .position(|row| *row <= top_pitch)
-            .unwrap_or(cursor)
-            .min(cursor);
-        while lines_for(&rows[top..=cursor]) > room && top < cursor {
-            top += 1;
-        }
-        self.top_pitch.set(Some(rows[top]));
-        let mut shown: Vec<i64> = Vec::new();
-        for row in &rows[top..] {
-            let mut trial = shown.clone();
-            trial.push(*row);
-            if lines_for(&trial) > room && !shown.is_empty() {
-                break;
-            }
-            shown.push(*row);
-        }
-        shown
     }
 
     /// A rule across the roll of a kind, boxing the cursor's step where the cursor's pitch stands beside it.
@@ -1137,7 +1176,12 @@ impl PatternEditor {
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
         let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
-        let pitches = self.pitches_shown(&roll, &rows, pitch, height);
+        let span = PitchSpan {
+            rows: &rows,
+            pitch,
+            room: height.saturating_sub(LINES_AROUND_ROWS).max(1),
+        };
+        let pitches = self.roll.pitches_shown(&roll, &span);
         let beats = self.beats(app, &roll);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step.get());
         let mut lines = self.header_lines(
@@ -1224,9 +1268,9 @@ impl PatternEditor {
             crate::ui::page::header_lines(self, screen_height),
             LEGEND_LINES,
         );
-        self.gauge_rows.set(rows.gauge_rows);
+        self.rows.gauge_rows.set(rows.gauge_rows);
         let (place, cursor) = self.row_cursor(&rows);
-        let shown = rows.scrolled_shown(height, place, &self.first_row);
+        let shown = rows.scrolled_shown(height, place, &self.rows.first_row);
         let section = rows.section_of(&cursor);
         let hint = match section {
             Some(section) if section == words::KEYSWITCH_SECTION => {
@@ -1272,8 +1316,8 @@ impl PatternEditor {
         };
         if direction.is_vertical() {
             let count = self.rows(app).reachable().len();
-            let row = stepped_place(self.row.get(), count, direction.step());
-            self.row.set(row);
+            let row = stepped_place(self.rows.row.get(), count, direction.step());
+            self.rows.row.set(row);
         } else {
             let step = stepped_place(self.step.get(), self.step_count(app), direction.step());
             self.step.set(step);
@@ -1300,8 +1344,8 @@ impl PatternEditor {
             .filter(|(_, row)| matches!(row, RowName::Section(_)))
             .map(|(place, _)| place)
             .collect();
-        if let Some(found) = heading_from(&headings, self.row.get(), step) {
-            self.row.set(found);
+        if let Some(found) = heading_from(&headings, self.rows.row.get(), step) {
+            self.rows.row.set(found);
         }
     }
 
@@ -1316,7 +1360,7 @@ impl PatternEditor {
         if direction.is_vertical() {
             let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);
             let moved = stepped_place(place, rows.len(), direction.step());
-            self.pitch.set(rows.get(moved).copied());
+            self.roll.pitch.set(rows.get(moved).copied());
         } else {
             let step = stepped_place(self.step.get(), self.step_count(app), direction.step());
             self.step.set(step);
@@ -1390,27 +1434,22 @@ impl Keyed for PatternEditor {
 
     /// The editor's own keys, the view's, and in the rows view the keys of the row the cursor is on.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        self.on_roll_now.set(self.on_roll(app));
-        let mut keys = self.view_mode(app).keys(self, app);
-        if !self.on_roll(app) {
+        let view = self.view(app);
+        let mut keys = view.keys().keys(self, app);
+        if view == View::Rows {
             keys.extend(self.cursor_row_keys(app));
         }
         keys
     }
 
-    fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        self.on_roll_now.set(self.on_roll(app));
-        in_order(&Keys::CLASS, self.keys(app))
-    }
-
     /// Do what the key does: one of the editor's or the view's own, or, in the rows view, the row's under the cursor.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = self.view_mode(app).act_of(item) {
+        let view = self.view(app);
+        if let Some(act) = view.keys().act_of(item) {
             act(self, app, item, key);
-        } else if !self.on_roll(app) {
+        } else if view == View::Rows {
             self.press_cursor_row(app, item, key);
         }
-        self.on_roll_now.set(self.on_roll(app));
     }
 }
 
@@ -1418,8 +1457,8 @@ impl Page for PatternEditor {
     /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if row == words::TOP {
-            self.row.set(0);
-            self.first_row.set(0);
+            self.rows.row.set(0);
+            self.rows.first_row.set(0);
         } else if let Ok(step) = row.parse() {
             self.step.set(step);
         }
@@ -1497,11 +1536,10 @@ impl Page for PatternEditor {
 
     /// The rows view or the piano roll, with the map of the grid drawn, the cursor's cell among it.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        self.on_roll_now.set(self.on_roll(app));
-        if !self.on_roll(app) {
-            return self.rows_body(app, width, height);
+        match self.view(app) {
+            View::Rows => self.rows_body(app, width, height),
+            View::Roll => self.roll_body(app, width, height),
         }
-        self.roll_body(app, width, height)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -1615,7 +1653,7 @@ impl PatternEditor {
             {
                 return;
             }
-            let typed = self.typed.borrow().clone();
+            let typed = self.rows.typed.borrow().clone();
             rows.edit(
                 name,
                 step,
@@ -1632,7 +1670,7 @@ impl PatternEditor {
     /// Make a row's edit of a step as one change, or ask in its dialog.
     fn apply_row_edit(&self, app: &mut App, step: usize, edit: RowEdit) {
         if let Some(typed) = edit.typed.clone() {
-            *self.typed.borrow_mut() = typed;
+            *self.rows.typed.borrow_mut() = typed;
         }
         if let Some(asking) = edit.asking {
             self.ask_row(app, step, asking);
@@ -2003,7 +2041,7 @@ impl PatternEditor {
         self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
         let roll = Roll::of(app, &self.name);
         if let Some(pitch) = roll.pitch_of(start) {
-            self.pitch.set(Some(pitch));
+            self.roll.pitch.set(Some(pitch));
         }
     }
 
