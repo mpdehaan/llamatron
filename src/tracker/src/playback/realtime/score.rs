@@ -27,8 +27,7 @@ use llamatron_names::spec;
 
 use crate::playback::realtime::row_clock::RowClock;
 use crate::playback::realtime::timeline::{
-    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON,
-    PROGRAM_CHANGE,
+    clip_timeline, clock_of, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
 };
 
 /// A whole note's seconds at the tempo a song plays at until it says, 120 quarter notes a minute.
@@ -173,7 +172,7 @@ impl Score {
         for place in realizer.rows_of_scene(index) {
             let row = &grid.rows[place];
             let clock = clock_of(grid, row);
-            let row_seconds = clock.seconds_at_exact(row_length(row)?);
+            let row_seconds = clock.seconds_at_exact(row.length()?);
             let row_place = self.rows[index].len();
             for (time, places) in realizer.draw_moments(place)? {
                 self.draw_lights[index].push((scene_start + clock.seconds_at_exact(time), places));
@@ -184,8 +183,7 @@ impl Score {
                 clock: clock.clone(),
             });
             for column in &grid.columns {
-                let Some((_, clip)) = row.clips.iter().find(|(name, _)| *name == column.name)
-                else {
+                let Some(clip) = row.clip_of(&column.name) else {
                     continue;
                 };
                 self.clip_seconds.insert(

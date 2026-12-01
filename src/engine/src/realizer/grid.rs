@@ -6,6 +6,7 @@
 use llamatron_math::Rational;
 
 use crate::clip::Clip;
+use crate::error::Rendered;
 
 /// A song rendered: its tracks, and each written-out scene's name and clips by track.
 pub struct Grid {
@@ -33,4 +34,21 @@ pub struct GridRow {
     /// The changes of tempo inside the row after its start, where its scene ramps, each with its time from the row's start.
     pub tempo_changes: Vec<(Rational, f64)>,
     pub clips: Vec<(String, Clip)>,
+}
+
+impl GridRow {
+    /// How long the row lasts, in whole notes: as long as its longest clip, and no time at all with no clip.
+    pub fn length(&self) -> Rendered<Rational> {
+        let mut longest = Rational::ZERO;
+        for (_, clip) in &self.clips {
+            longest = longest.max(clip.total_length()?);
+        }
+        Ok(longest)
+    }
+
+    /// The clip a track plays in the row, or None where it plays none.
+    pub fn clip_of(&self, track: &str) -> Option<&Clip> {
+        let found = self.clips.iter().find(|(name, _)| name == track);
+        found.map(|(_, clip)| clip)
+    }
 }

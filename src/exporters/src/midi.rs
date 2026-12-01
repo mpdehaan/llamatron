@@ -392,24 +392,13 @@ pub fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, f64)> {
     tempos
 }
 
-fn clip_of<'g>(row: &'g GridRow, column: &GridColumn) -> Option<&'g Clip> {
-    row.clips
-        .iter()
-        .find(|(track, _)| *track == column.name)
-        .map(|(_, clip)| clip)
-}
-
 /// Where each row starts, the rows laid end to end, each as long as its longest clip.
 pub fn row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
     for row in &grid.rows {
         starts.push(now);
-        let mut longest = Rational::ZERO;
-        for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length()?);
-        }
-        now = now + longest;
+        now = now + row.length()?;
     }
     starts.push(now);
     Ok(starts)
@@ -418,30 +407,59 @@ pub fn row_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
 /// A file's name and its bytes.
 pub type MidiExport = (String, Vec<u8>);
 
+/// A scene's or a track's part of a clip file's name: its kind's letter and its number from 1, then its name where it
+/// has one.
+fn file_name_part(kind: &str, number: usize, named: &str) -> String {
+    let numbered = format!("{kind}_{:03}", number + 1);
+    if named.is_empty() {
+        return numbered;
+    }
+    format!("{numbered}-{}", safe_file_name(named))
+}
+
+/// One clip as a file of its own: its time signature, its row's tempos while it lasts, then its notes, keyswitch
+/// notes and CC values.
+fn clip_file(grid: &Grid, row: &GridRow, clip: &Clip, filename: String) -> Rendered<MidiExport> {
+    let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
+    let signature = clip.time_signature.unwrap_or(grid.time_signature);
+    let mut events = vec![time_signature_event(0, &signature)];
+    for (time, tempo) in tempos_in(grid, row) {
+        if time == Rational::ZERO || time < clip_length {
+            events.push(tempo_event(ticks(time), tempo));
+        }
+    }
+    let keyswitches = true;
+    events.extend(clip_events(clip, 0, keyswitches)?);
+    let track = Track::of(
+        filename.trim_end_matches(".mid"),
+        events,
+        ticks(clip_length),
+        0,
+        Opening::default(),
+    );
+    let file = midi_file(SINGLE_TRACK_FILE, vec![track]);
+    Ok((filename, file))
+}
+
 /// A file per clip, named after the song and the clip's scene and track, numbered from 1.
 pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
     let mut files = Vec::new();
     for (row_number, row) in grid.rows.iter().enumerate() {
         for (track_number, column) in grid.columns.iter().enumerate() {
-            let Some(clip) = clip_of(row, column) else {
+            let Some(clip) = row.clip_of(&column.name) else {
                 continue;
-            };
-            let part = |kind: &str, number: usize, named: &str| {
-                let numbered = format!("{kind}_{:03}", number + 1);
-                if named.is_empty() {
-                    numbered
-                } else {
-                    format!("{numbered}-{}", safe_file_name(named))
-                }
             };
             let filename = named(
                 name_templates::MIDI_CLIP_FILE,
                 &[
                     (fill::NAME, (name).to_string().into()),
-                    (fill::SCENE, (part(words::S, row_number, &row.name)).into()),
+                    (
+                        fill::SCENE,
+                        (file_name_part(words::S, row_number, &row.name)).into(),
+                    ),
                     (
                         fill::TRACK,
-                        (part(
+                        (file_name_part(
                             file_format::GateModifier::TRIPLET,
                             track_number,
                             &column.name,
@@ -450,23 +468,7 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
                     ),
                 ],
             );
-            let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
-            let signature = clip.time_signature.unwrap_or(grid.time_signature);
-            let mut events = vec![time_signature_event(0, &signature)];
-            for (time, tempo) in tempos_in(grid, row) {
-                if time == Rational::ZERO || time < clip_length {
-                    events.push(tempo_event(ticks(time), tempo));
-                }
-            }
-            events.extend(clip_events(clip, 0, true)?);
-            let track = Track::of(
-                filename.trim_end_matches(".mid"),
-                events,
-                ticks(clip_length),
-                0,
-                Opening::default(),
-            );
-            files.push((filename, midi_file(SINGLE_TRACK_FILE, vec![track])));
+            files.push(clip_file(grid, row, clip, filename)?);
         }
     }
     Ok(files)
@@ -496,7 +498,7 @@ fn track_events(
 ) -> Rendered<Vec<MidiEvent>> {
     let mut events = Vec::new();
     for (row, start) in grid.rows.iter().zip(starts) {
-        if let Some(clip) = clip_of(row, column) {
+        if let Some(clip) = row.clip_of(&column.name) {
             events.extend(clip_events(clip, ticks(*start), keyswitches)?);
         }
     }
@@ -632,7 +634,8 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
     let starts = row_starts(grid)?;
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
     // What a track sounds leaves out its keyswitches, which sound nothing.
-    let mut events = track_events(grid, column, &starts, false)?;
+    let keyswitches = false;
+    let mut events = track_events(grid, column, &starts, keyswitches)?;
     events.sort();
     let mut timed = TimedTrack {
         notes: Vec::new(),
@@ -642,7 +645,7 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
         tempos: tempo_map.tempos(),
     };
     for (row, start) in grid.rows.iter().zip(&starts) {
-        if clip_of(row, column).is_some() {
+        if row.clip_of(&column.name).is_some() {
             timed.scene_starts.push(tempo_map.seconds(ticks(*start)));
         }
     }
