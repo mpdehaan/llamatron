@@ -5,8 +5,6 @@
 //! in a column, a tab box among them, and buttons under them, where the keys depend on the setting under the cursor. A page
 //! of settings says only its form and what its edits store; this draws it and moves its cursor.
 
-use std::cell::Cell;
-
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{labels, legends, named};
@@ -155,13 +153,13 @@ pub trait Form: Identity + 'static {
 /// What a settings page keeps of its cursor and of how it was last drawn.
 #[derive(Default)]
 pub struct FormState {
-    cursor: Cell<usize>,
-    cell: Cell<usize>,
-    box_width: Cell<usize>,
-    stacked_buttons: Cell<bool>,
-    first_line: Cell<usize>,
+    cursor: usize,
+    cell: usize,
+    box_width: usize,
+    stacked_buttons: bool,
+    first_line: usize,
     /// The first of the tab box's rows shown, where the box is cut to fit the page.
-    first_box_row: Cell<usize>,
+    first_box_row: usize,
 }
 
 /// What drawing the page settles, which the layout step keeps for its keys and its next drawing: the tab box's width
@@ -334,8 +332,10 @@ impl<F: Form> FieldPage<F> {
     }
 
     pub fn new(form: F) -> FieldPage<F> {
-        let state = FormState::default();
-        state.box_width.set(BOX_WIDTH);
+        let state = FormState {
+            box_width: BOX_WIDTH,
+            ..FormState::default()
+        };
         FieldPage {
             form,
             state,
@@ -373,9 +373,9 @@ impl<F: Form> FieldPage<F> {
             (offer.act)(&mut self.form, app, &pressed);
         }
         if let Some(step) = self.form.cursor_follows() {
-            let place = self.state.cursor.get();
+            let place = self.state.cursor;
             let followed = place.checked_add_signed(step.offset() as isize);
-            self.state.cursor.set(followed.unwrap_or(place));
+            self.state.cursor = followed.unwrap_or(place);
         }
     }
 
@@ -489,18 +489,12 @@ impl<F: Form> FieldPage<F> {
 
     /// The cursor's place, within the fields shown.
     fn place(&self, shown: &Shown) -> usize {
-        self.state
-            .cursor
-            .get()
-            .min(shown.fields.len().saturating_sub(1))
+        self.state.cursor.min(shown.fields.len().saturating_sub(1))
     }
 
     /// The cell the cursor is on in a row of cells, within the row's cells.
     fn cell_place(&self, field: &Field) -> usize {
-        self.state
-            .cell
-            .get()
-            .min(field.cells.len().saturating_sub(1))
+        self.state.cell.min(field.cells.len().saturating_sub(1))
     }
 
     fn cell_field<'a>(&self, shown: &'a Shown) -> Option<&'a Field> {
@@ -513,27 +507,27 @@ impl<F: Form> FieldPage<F> {
 
     /// The cursor kept within the fields shown and its row's cells, and what drawing the page settles kept for its keys
     /// and its next drawing.
-    fn settle(&self, app: &App, width: usize, room: usize) {
+    fn settle(&mut self, app: &App, width: usize, room: usize) {
         let shown = self.shown(app);
         let place = self.place(&shown);
-        self.state.cursor.set(place);
+        self.state.cursor = place;
         if let Some(field) = shown.fields.get(place) {
-            self.state.cell.set(self.cell_place(field));
+            self.state.cell = self.cell_place(field);
         }
         let settled = self.draw(app, width, room).settled;
         if let Some(box_width) = settled.box_width {
-            self.state.box_width.set(box_width);
+            self.state.box_width = box_width;
         }
         if let Some(first_box_row) = settled.first_box_row {
-            self.state.first_box_row.set(first_box_row);
+            self.state.first_box_row = first_box_row;
         }
-        self.state.stacked_buttons.set(settled.stacked_buttons);
-        self.state.first_line.set(settled.first_line);
+        self.state.stacked_buttons = settled.stacked_buttons;
+        self.state.first_line = settled.first_line;
     }
 
     fn looks<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> Looks<'a> {
         Looks {
-            cell: self.state.cell.get(),
+            cell: self.state.cell,
             open,
         }
     }
@@ -545,11 +539,7 @@ impl<F: Form> FieldPage<F> {
         };
         let open = |field: &Field| Self::is_open(app, field);
         let tab = &tab_box.tabs[shown.chosen];
-        TabLayout::new(spots_of(
-            &self.looks(&open),
-            tab,
-            self.state.box_width.get(),
-        ))
+        TabLayout::new(spots_of(&self.looks(&open), tab, self.state.box_width))
     }
 
     /// Where the cursor stands in the tab box, or None outside it.
@@ -564,7 +554,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     /// Put the cursor at a place of the tab box.
-    fn put_in_box(&self, shown: &Shown, cursor: BoxCursor) {
+    fn put_in_box(&mut self, shown: &Shown, cursor: BoxCursor) {
         let Some(row) = shown.box_place() else {
             return;
         };
@@ -572,7 +562,7 @@ impl<F: Form> FieldPage<F> {
             BoxCursor::Tabs => row,
             BoxCursor::Field(here) => row + 1 + here,
         };
-        self.state.cursor.set(place);
+        self.state.cursor = place;
     }
 
     fn in_box(&self, shown: &Shown) -> bool {
@@ -617,11 +607,11 @@ impl<F: Form> FieldPage<F> {
     // The moves.
 
     /// Up or Down to the field above or below: inside a tab box by its columns, elsewhere in the page's order.
-    fn move_cursor(&self, app: &App, shown: &Shown, step: Step) {
+    fn move_cursor(&mut self, app: &App, shown: &Shown, step: Step) {
         if shown.fields.is_empty() {
             return;
         }
-        self.state.cell.set(0);
+        self.state.cell = 0;
         // Inside a tab box Up and Down keep to the cursor's column, to the row of tabs from its head, out from its foot.
         if let Some(BoxCursor::Field(here)) = self.box_cursor(shown) {
             let layout = self.box_layout(app, shown);
@@ -640,7 +630,7 @@ impl<F: Form> FieldPage<F> {
         let place = self.place(shown);
         self.move_in_order(shown, step);
         // Up from under the box comes in at the foot of its first column, not at its last field.
-        let came_up_to_box = self.state.cursor.get() == row + count && place > row + count;
+        let came_up_to_box = self.state.cursor == row + count && place > row + count;
         if step == Step::Back && came_up_to_box && count > 0 {
             if let Some(foot) = self.box_layout(app, shown).from_below() {
                 self.put_in_box(shown, BoxCursor::Field(foot));
@@ -650,7 +640,7 @@ impl<F: Form> FieldPage<F> {
 
     /// Put the cursor where a move inside the tab box leads: on another of its fields, on its row of tabs, or on what
     /// stands under the box, where anything does.
-    fn follow_box_move(&self, shown: &Shown, moved: BoxMove) {
+    fn follow_box_move(&mut self, shown: &Shown, moved: BoxMove) {
         match moved {
             BoxMove::Field(there) => self.put_in_box(shown, BoxCursor::Field(there)),
             BoxMove::Tabs => self.put_in_box(shown, BoxCursor::Tabs),
@@ -659,33 +649,33 @@ impl<F: Form> FieldPage<F> {
                     .box_place()
                     .map(|row| row + shown.box_field_count() + 1);
                 if let Some(below) = after_box.filter(|below| *below < shown.fields.len()) {
-                    self.state.cursor.set(below);
+                    self.state.cursor = below;
                 }
             }
         }
     }
 
     /// Up or Down in the page's order of fields, buttons stacked one a line counted among them.
-    fn move_in_order(&self, shown: &Shown, step: Step) {
+    fn move_in_order(&mut self, shown: &Shown, step: Step) {
         let first_button = shown.first_button_place();
         let place = self.place(shown);
-        if self.state.stacked_buttons.get() {
+        if self.state.stacked_buttons {
             let count = shown.fields.len();
-            self.state.cursor.set(stepped_place(place, count, step));
+            self.state.cursor = stepped_place(place, count, step);
             return;
         }
         if place >= first_button {
             if step == Step::Back && first_button > 0 {
-                self.state.cursor.set(first_button - 1);
+                self.state.cursor = first_button - 1;
             }
             return;
         }
         let count = (first_button + 1).min(shown.fields.len());
-        self.state.cursor.set(stepped_place(place, count, step));
+        self.state.cursor = stepped_place(place, count, step);
     }
 
     /// Left or Right inside a tab box, to the nearest field of the column beside.
-    fn move_across(&self, app: &App, shown: &Shown, step: Step) {
+    fn move_across(&mut self, app: &App, shown: &Shown, step: Step) {
         let Some(BoxCursor::Field(here)) = self.box_cursor(shown) else {
             return;
         };
@@ -694,20 +684,18 @@ impl<F: Form> FieldPage<F> {
     }
 
     /// Left or Right along the buttons standing in one row.
-    fn move_along_buttons(&self, shown: &Shown, step: Step) {
+    fn move_along_buttons(&mut self, shown: &Shown, step: Step) {
         let first_button = shown.first_button_place();
         let count = shown.fields.len() - first_button;
         let place = self.place(shown).saturating_sub(first_button);
-        self.state
-            .cursor
-            .set(first_button + stepped_place(place, count, step));
+        self.state.cursor = first_button + stepped_place(place, count, step);
     }
 
     /// Left or Right along a row of cells.
-    fn move_along_cells(&self, shown: &Shown, step: Step) {
+    fn move_along_cells(&mut self, shown: &Shown, step: Step) {
         let count = shown.fields[self.place(shown)].cells.len();
-        let cell = self.state.cell.get();
-        self.state.cell.set(stepped_place(cell, count, step));
+        let cell = self.state.cell;
+        self.state.cell = stepped_place(cell, count, step);
     }
 
     /// The tab before or after the chosen one, stopping at both ends.
@@ -723,7 +711,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     /// PgUp or PgDn inside a tab box: the tab before or after, the cursor kept where it stood as near as it can be.
-    fn page_through_tabs(&self, app: &mut App, shown: &Shown, step: Step) {
+    fn page_through_tabs(&mut self, app: &mut App, shown: &Shown, step: Step) {
         // From the row of tabs there is no field to keep the cursor near: it comes in at the tab's first.
         let field = self.box_cursor(shown).and_then(BoxCursor::field);
         let stood = field.map(|here| self.box_layout(app, shown).position(here));
@@ -739,13 +727,13 @@ impl<F: Form> FieldPage<F> {
     }
 
     /// PgUp or PgDn to the section heading before or after the cursor, staying put at either end.
-    fn jump_section(&self, shown: &Shown, step: Step) {
+    fn jump_section(&mut self, shown: &Shown, step: Step) {
         let place = self.place(shown);
         let headings: Vec<usize> = (0..shown.fields.len())
             .filter(|each| shown.fields[*each].is_heading())
             .collect();
         if let Some(found) = heading_from(&headings, place, step) {
-            self.state.cursor.set(found);
+            self.state.cursor = found;
         }
     }
 
@@ -772,7 +760,7 @@ impl<F: Form> FieldPage<F> {
         };
         let window = BoxWindow {
             most_rows: rows.saturating_sub(over).max(FEWEST_BOX_ROWS).min(rows),
-            first_row: self.state.first_box_row.get(),
+            first_row: self.state.first_box_row,
         };
         let cut = self.drawn_lines(app, width, Some(window));
         self.cut_to_height(cut, height)
@@ -909,7 +897,7 @@ impl<F: Form> FieldPage<F> {
         let window = Window {
             count: form.lines.len(),
             room: height,
-            start: self.state.first_line.get(),
+            start: self.state.first_line,
             important: form.selected,
         };
         let shown = window.shown(Follow::LeastScroll);
@@ -1031,7 +1019,7 @@ impl<F: Form> Keyed for FieldPage<F> {
                 result.push(self.bind(&Keys::ALONG_CELLS));
                 let cell = row
                     .cells
-                    .get(self.state.cell.get().min(row.cells.len().saturating_sub(1)));
+                    .get(self.state.cell.min(row.cells.len().saturating_sub(1)));
                 // The cell under the cursor steps by the page's own keys for a slot, or by [ and ] where it has none.
                 if row.stepped_cells && cell.is_some_and(|cell| cell.adjusts) {
                     let (less, more) = self.form.slot_keys().unwrap_or((&Keys::LESS, &Keys::MORE));
@@ -1070,10 +1058,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         if shown.every_field().any(|each| each.kind == Kind::Name) {
             result.push(self.bind(&Keys::RENAME));
         }
-        if place >= shown.first_button_place()
-            && field.is_some()
-            && !self.state.stacked_buttons.get()
-        {
+        if place >= shown.first_button_place() && field.is_some() && !self.state.stacked_buttons {
             result.push(self.bind(&Keys::ALONG_BUTTONS));
         }
         if shown.tab_box().is_some() {
