@@ -38,8 +38,9 @@ converted once.
   and kept until it closes; nothing is rebuilt to answer a key or to draw. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
   the field record holds beside its control (its label and value, whether `[` and `]`, ENTER and Bksp do anything and
-  what the legend calls them, its cells, and its handlers) moves into the control, each control answering its own keys
-  rather than handing an edit back to its page, until no record stands for every kind of row.
+  what the legend calls them, its cells, a table row's remark, a number's prompt, whether Space types, the setting it
+  writes, and its handlers) moves into the control, each control answering its own keys rather than handing an edit
+  back to its page, until no record stands for every kind of row.
 - OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
@@ -55,7 +56,8 @@ converted once.
   text compared.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
-  a tuple read by position.
+  a tuple read by position: still tuples are a tone, a heard chord's candidate, a clip's key among the notes, a
+  preview's one clip, a list page's row and a grid picker's page.
 - OTH-29.30 One page trait: a settings page, a list page and a one-row editor are compositions of widgets; a page
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.
@@ -74,13 +76,20 @@ converted once.
   playback; the widgets (the trait and geometry, controls, containers, grids, the header and legend); the settings
   controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
   application shell; testing. What two pages share moves down to the layer it belongs to. No folder is named for
-  nothing in particular.
+  nothing in particular. Still against it: the bar of tabs reads a tab box's tabs; how the set's settings are shown
+  opens the Notes page; the settings' fields open dialogs; `ui/` holds both the text and keys every layer uses and
+  the application shell, which uses the pages; and the loose files beside the folders (the preferences, the shown
+  settings, a new track's instrument).
 - OTH-29.35 A file holds one subject a person can keep in mind: the tests still standing in a page's or a widget's own
-  file move to a file beside it, and a large file splits by its subjects (a cursor, a view, its keys, its dialogs), the bespoke screens (Arrange's grid, the
-  pattern editor's) sharing one grid cursor, rule and scroll.
+  file move to a file beside it, and a large file splits by its subjects (a cursor, a view, its keys, its dialogs):
+  still whole are the pattern editor's drawing, the Arrange page's drawing and edits, the tab box's drawing, the
+  settings page and the field record, the Instrument page and its Mod Matrix, the Sound dialog and the Import dialog.
+  The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: a repeat of one dropping the morph, the refusal
   of a grab into a circle, adding and removing a clip's pattern.
-- OTH-29.37 Texts filled in more than one place get a typed helper beside their template.
+- OTH-29.37 Texts filled in more than one place get a typed helper beside their template: still filled in three or
+  four places each are a percentage, a number of hertz, a repeat's mark, a scene's name by its number, the pattern
+  editor's scale heading and a chosen flyout row.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; the folders as their contents are reworked.
 
