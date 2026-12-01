@@ -31,7 +31,7 @@ use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
+use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 
@@ -144,23 +144,14 @@ impl Identity for PluginEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
+            item_crumb(self.name.as_str()),
         ]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (
-                    fill::WHAT,
-                    caption_word(self.kind).to_uppercase().as_str().into(),
-                ),
-                (fill::NAME, self.name.as_str().into()),
-            ],
+        Some(editing_caption(
+            &caption_word(self.kind).to_uppercase(),
+            self.name.as_str(),
         ))
     }
 

@@ -36,7 +36,7 @@ use crate::pages::pattern::rows_view::Rows;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{clock_exact, Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::ui::page::{clock_exact, item_crumb, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
@@ -283,10 +283,7 @@ impl Identity for PatternEditor {
         let Some(opener) = &self.opener_crumbs else {
             return vec![
                 labels::Crumb::PATTERNS.to_string(),
-                named(
-                    labels::MSG_ITEM_CRUMB,
-                    &[(fill::NAME, self.name.as_str().into())],
-                ),
+                item_crumb(self.name.as_str()),
             ];
         };
         let mut crumbs = opener.clone();

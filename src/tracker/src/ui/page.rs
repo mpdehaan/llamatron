@@ -429,6 +429,17 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 pub use drawing::cursor_mark;
 use llamatron_names::units::SECONDS_A_MINUTE;
 
+/// A page's caption of what it edits: the kind of thing, in capitals, and its name.
+pub fn editing_caption(what: &str, name: &str) -> String {
+    let words = [(fill::WHAT, what.into()), (fill::NAME, name.into())];
+    named(labels::MSG_EDITING_CAPTION, &words)
+}
+
+/// The crumb of a named thing a page shows.
+pub fn item_crumb(name: &str) -> String {
+    named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, name.into())])
+}
+
 /// Follow a rename of the one named thing a page shows, a thing of a section of the set or the current song's tracks.
 pub fn follow_name(name: &mut String, section: &str, renames: &crate::history::Renames) {
     if let Some(new) = renames.new_name(section, name) {

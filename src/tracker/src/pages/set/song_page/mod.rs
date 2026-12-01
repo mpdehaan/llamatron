@@ -6,8 +6,7 @@
 //! and its visualizer, then the Export button.
 
 use llamatron_model::schema::tables::file_format::{Section, SongSetting};
-use llamatron_names::fill;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::{labels, messages};
 
 use crate::fields::owner::CurrentSong;
 use crate::fields::{field, Button, Field, Layout, Name, SettingsPage};
@@ -15,7 +14,7 @@ use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::playback::exporting::export;
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::page::{Duration, Identity, Named};
+use crate::ui::page::{editing_caption, Duration, Identity, Named};
 use crate::ui::themes::{self, Color};
 
 pub struct SongPage;
@@ -40,13 +39,7 @@ impl Identity for SongPage {
 
     fn caption(&self, app: &App) -> Option<String> {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::SONGS).to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, app.document.get_current_song_name().into()),
-            ],
-        ))
+        Some(editing_caption(&what, app.document.get_current_song_name()))
     }
 
     fn theme(&self) -> Option<Color> {
