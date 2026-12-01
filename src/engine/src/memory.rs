@@ -13,7 +13,7 @@ use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
 use crate::pattern_player::step_values::StepValues;
-use crate::realizer::chains::{EndState, GeneratorKey};
+use crate::realizer::chains::{ChainStep, EndState, GeneratorKey};
 use crate::registers::{Change, DrawPlay, Timeline, Values};
 use crate::timing::NoteEvent;
 
@@ -178,6 +178,7 @@ pub(crate) struct ClipMemory {
     end_states: RefCell<HashMap<(i64, String, GeneratorKey), EndState>>,
     dealt: RefCell<HashMap<Place, Dealt>>,
     chord_counts: RefCell<HashMap<Place, i64>>,
+    chains: RefCell<HashMap<Place, Rc<Vec<ChainStep>>>>,
     lengths: RefCell<HashMap<i64, Rational>>,
 }
 
@@ -246,6 +247,17 @@ impl ClipMemory {
         self.chord_counts
             .borrow_mut()
             .insert((scene, track.to_string()), count);
+    }
+
+    /// The chain a track's clip runs its notes through in a scene, where worked out.
+    pub(crate) fn chain(&self, scene: i64, track: &str) -> Option<Rc<Vec<ChainStep>>> {
+        let chains = self.chains.borrow();
+        chains.get(&(scene, track.to_string())).cloned()
+    }
+
+    pub(crate) fn keep_chain(&self, scene: i64, track: &str, chain: Rc<Vec<ChainStep>>) {
+        let mut chains = self.chains.borrow_mut();
+        chains.insert((scene, track.to_string()), chain);
     }
 
     /// How long a scene lasts, where worked out.

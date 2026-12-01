@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.6 to .10, .13, .20, .25, .36.
+- Faster, the same output: OTH-105.7 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
@@ -32,10 +32,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   commit of its own first.
 
 ## Engine
-
-- OTH-105.6 **A clip's chain, worked out once a render.** `chains_of` is kept for each scene and track. Files: `memory.rs`,
-  `realizer.rs`, `clip_player.rs`. Output: cannot change provided the kept chain is in the order built now, which
-  the comparisons show. Speed: faster. Risk: low. Size: small.
 
 - OTH-105.7 **Remembered clips shared, not copied.** The memory hands back a shared clip, and is keyed by the scene and the
   track's place in place of a new text. `total_length` adds lengths up without copying the sounds. Files:

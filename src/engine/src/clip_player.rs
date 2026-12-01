@@ -211,7 +211,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut clip = clip;
         let mut times: HashMap<(String, String), i64> = HashMap::new();
         // Each step is counted along all of the clip's chains for its seed, whether or not it runs.
-        for (index, step) in steps.into_iter().enumerate() {
+        for (index, step) in steps.iter().enumerate() {
             // A shape works on the finished clip after the chains, and a progression and a Follow Chords leave a drum pattern
             // alone, since moving a drum note changes the drum.
             let runs = match step.kind.as_str() {
@@ -228,7 +228,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 .or_insert(0);
             let key = (step.kind.clone(), step.name.clone(), *count);
             *count += 1;
-            let mut generator = self.generator_of(&step, index, &key)?;
+            let mut generator = self.generator_of(step, index, &key)?;
             clip = generator.generate(&clip)?;
             self.realizer
                 .keep_end_state(self.clip_at(), key, generator.end_state());
@@ -390,7 +390,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let signature = self.realizer.song().get_time_signature();
         let bar = signature.bar_length();
         let mut named: HashMap<&str, Data> = HashMap::new();
-        for step in self.realizer.chains_of(self.scene, self.track_name)? {
+        for step in self.realizer.chains_of(self.scene, self.track_name)?.iter() {
             if step.kind != generator_names::SHAPES {
                 continue;
             }
