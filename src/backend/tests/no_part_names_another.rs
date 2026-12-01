@@ -18,7 +18,7 @@ use llamatron_names::characters;
 const NAMES_FILES: [&str; 3] = [
     "names/src/spec.rs",
     "names/src/words.rs",
-    "names/src/file_format.rs",
+    "names/src/file_format/sound.rs",
 ];
 const PARTS_FOLDER: &str = "backend/src/parts";
 const TRACKER_FOLDER: &str = "tracker/src";

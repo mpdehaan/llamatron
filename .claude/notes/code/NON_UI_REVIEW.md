@@ -260,7 +260,7 @@ when playing stops, not while it plays.
   1583 and 1801 to 1829).
 - `src/engine/src/pattern_player/`: the step's values and how a pattern's rows become them (to line 430); the
   pass loop; chords and scales at a step (933 to 1084 and 1330 on); ties and sequences.
-- `src/names/src/file_format.rs`: a file an object of the set file (the set, the song, the scene, the track, the
+- `src/names/src/file_format/`: a file an object of the set file (the set, the song, the scene, the track, the
   pattern and its rows, the instrument and its sound, the generators), which is the order the file already has.
   `src/names/src/words.rs` should shrink as each word moves to the group it means; the Rust macro names the checks
   use belong to the checks.

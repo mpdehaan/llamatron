@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -71,7 +71,7 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 - OTH-105.11 **Generator kinds and Restart as enums.** A `GeneratorKind` knows its word in the file; a chain's step holds
   it; the state's key is a small struct. The arm that builds an Arp for an unknown kind goes. Files:
-  `realizer.rs`, `clip_player.rs`, `src/engine/src/generators/mod.rs`, `src/names/src/file_format.rs`. Output:
+  `realizer.rs`, `clip_player.rs`, `src/engine/src/generators/mod.rs`, `src/names/src/file_format/`. Output:
   unchanged for every set the schema accepts; a scratch test shows no shipped or test set holds an unknown kind.
   Speed: neutral or faster. Risk: medium. Size: medium.
 
@@ -106,7 +106,7 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 - OTH-105.21 **One row description.** The two tables keyed by a row's name become one, which also says whether the row
   sounds, rests or restarts; the hand-kept lists in `pattern.rs`, `pattern_player.rs` and
-  `src/names/src/file_format.rs` are asked of it. Files: `src/model/src/schema/tables/rows.rs` and those three.
+  `src/names/src/file_format/` are asked of it. Files: `src/model/src/schema/tables/rows.rs` and those three.
   Output: unchanged provided each list comes out in the order it has now, which a scratch test compares name for
   name before the old lists go. Speed: neutral or faster. Risk: medium. Size: medium.
 
@@ -164,9 +164,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   cannot change. Speed: neutral. Risk: low. Size: about 40 lines removed.
 
 ## Names, checks
-
-- OTH-105.33 **The file format's names, a file an object.** `file_format.rs` split in the file's own order. Moves only.
-  Risk: low. Size: large as a diff.
 
 - OTH-105.34 **The named-values check in a file of its own.** As every other check. Moves only.
 

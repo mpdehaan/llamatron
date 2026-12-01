@@ -1,0 +1,61 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A song's settings, and the step sizes, times and time signatures a set or a song chooses from.
+
+pub struct SongSetting;
+
+impl SongSetting {
+    pub const TEMPO: &'static str = "tempo";
+    pub const TIME_SIGNATURE: &'static str = "time_signature";
+    pub const ENTRY_SIZE: &'static str = "entry_size";
+    pub const SCALE: &'static str = "scale";
+    pub const GROOVE: &'static str = "groove";
+    pub const GENRE: &'static str = "genre";
+    pub const SUBGENRE: &'static str = "subgenre";
+    pub const VARIANT: &'static str = "variant";
+    pub const LIVE_RESPONSIVENESS: &'static str = "live_responsiveness";
+    pub const VISUALIZER: &'static str = "visualizer";
+    pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
+    pub const WIZARD: &'static str = "wizard";
+}
+
+pub struct LiveResponsiveness;
+
+impl LiveResponsiveness {
+    pub const NEXT_BAR: &'static str = "next_bar";
+    pub const CLIP_RESTART: &'static str = "clip_restart";
+    pub const ASAP: &'static str = "asap";
+}
+
+pub static LIVE_RESPONSIVENESSES: &[&str] = &["next_bar", "clip_restart", "asap"];
+
+pub static VISUALIZER_NAMES: &[&str] = &[
+    "lava_lamp",
+    "piano_roll",
+    "spectrum",
+    "llamas",
+    "hypercube",
+    "pipes",
+    "plasma",
+    "maze",
+    "mystify",
+    "laser_llama",
+    "mandelbrot",
+    "digital_rain",
+    "cycle",
+];
+
+pub static STEP_SIZE_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1"];
+
+pub const ONE_BAR_WRITTEN: &str = "1 bar";
+
+pub const BARS_WRITTEN: &str = "{count} bars";
+
+pub static TIME_CHOICES: &[&str] = &[
+    "1/64", "1/32", "1/16", "1/24", "3/32", "1/8", "1/12", "3/16", "1/4", "1/6", "1/2", "1 bar",
+    "2 bars", "4 bars", "8 bars", "16 bars",
+];
+
+pub static TIME_SIGNATURE_CHOICES: &[&str] =
+    &["2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "9/8", "12/8"];
