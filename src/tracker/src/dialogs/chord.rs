@@ -22,6 +22,7 @@ use crate::ui::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
 };
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
 use crate::ui::text::cell_width;
@@ -222,39 +223,6 @@ impl ChordDialog {
             DOUBLE_LIST => self.doublings.len(),
             TENSION_LIST => TENSIONS.len(),
             _ => SCALE_CATEGORIES.len() + 1,
-        }
-    }
-
-    /// The keys that work with the cursor in one of the lists.
-    fn list_keys(&self, part: usize) -> Vec<KeyItem> {
-        let mut keys = vec![
-            Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE),
-            Self::bind(&Keys::NEXT_LIST),
-        ];
-        if part == SCALE_LIST {
-            keys.push(Self::bind(&Keys::OPEN));
-            return keys;
-        }
-        if part == TENSION_LIST {
-            keys.push(Self::bind(&Keys::FLIP));
-        }
-        keys.push(Self::bind(&Keys::CHOOSE));
-        keys
-    }
-
-    /// A key while a row's flyout is open: Up and Down among its kinds, ENTER choosing one, and Left or ESC closing it.
-    fn press_in_flyout(&mut self, item: &KeyItem, key: &str, row: usize) {
-        let direction = arrow_direction(key);
-        if item.is(&Keys::CLOSE_FLYOUT) || (item.is(&Keys::MOVE) && direction == Direction::Left) {
-            self.flyout = None;
-        } else if item.is(&Keys::MOVE) && direction.is_vertical() {
-            let count = Self::kinds_of_row(row).len();
-            self.flyout_place = stepped_place(self.flyout_place, count, direction.step());
-        } else if item.is(&Keys::CHOOSE) {
-            self.kind = Some(Self::kinds_of_row(row)[self.flyout_place].to_string());
-            self.flyout = None;
-            self.part = QUALITY_LIST;
         }
     }
 
@@ -625,10 +593,6 @@ impl ChordDialog {
         );
         Some(lines)
     }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 impl Keyed for ChordDialog {
@@ -640,41 +604,17 @@ impl Keyed for ChordDialog {
         &Keys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.flyout.is_some() {
-            return vec![
-                Self::bind(&Keys::CLOSE_FLYOUT),
-                Self::bind(&Keys::MOVE),
-                Self::bind(&Keys::CHOOSE),
-            ];
+            return FLYOUT.keys(self, app);
         }
         self.list_keys(self.part)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(row) = self.flyout {
-            self.press_in_flyout(item, key, row);
-            self.show_if_moved(app);
-            return;
+        if let Some(act) = self.offers().act_of(item) {
+            act(self, app, item, key);
         }
-        if item.is(&Keys::CANCEL) {
-            self.cancel(app);
-            return;
-        }
-        if item.is(&Keys::CHOOSE) {
-            self.choose(app);
-            return;
-        }
-        if item.is(&Keys::MOVE) {
-            self.move_cursor(arrow_direction(key));
-        } else if item.is(&Keys::NEXT_LIST) {
-            self.next_list();
-        } else if item.is(&Keys::FLIP) {
-            self.flip_tension();
-        } else if item.is(&Keys::OPEN) {
-            self.open_scale_row();
-        }
-        self.show_if_moved(app);
     }
 }
 
@@ -705,5 +645,155 @@ impl Dialog for ChordDialog {
         } else {
             0
         }
+    }
+}
+
+/// The keys of the lists: ESC, the arrows, Tab to the next list, ENTER to choose, Space on a tension, and ENTER on a
+/// scale's row to open its flyout; which list offers each is `offered_on_list`.
+static LIST_KEYS: Offers<ChordDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |dialog, app, _, _| dialog.cancel(app),
+        },
+        Offer {
+            binding: &Keys::MOVE,
+            when: always,
+            act: |dialog, app, _, key| dialog.move_and_show(app, key),
+        },
+        Offer {
+            binding: &Keys::NEXT_LIST,
+            when: always,
+            act: |dialog, app, _, _| dialog.next_list_and_show(app),
+        },
+        Offer {
+            binding: &Keys::OPEN,
+            when: always,
+            act: |dialog, app, _, _| dialog.open_and_show(app),
+        },
+        Offer {
+            binding: &Keys::FLIP,
+            when: always,
+            act: |dialog, app, _, _| dialog.flip_and_show(app),
+        },
+        Offer {
+            binding: &Keys::CHOOSE,
+            when: always,
+            act: |dialog, app, _, _| dialog.choose(app),
+        },
+    ],
+};
+
+/// The keys while a scale row's flyout is open: ESC or Left to close it, Up and Down among its kinds, ENTER to choose.
+static FLYOUT: Offers<ChordDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CLOSE_FLYOUT,
+            when: always,
+            act: |dialog, app, _, _| dialog.close_flyout(app),
+        },
+        Offer {
+            binding: &Keys::MOVE,
+            when: always,
+            act: |dialog, app, _, key| dialog.move_in_flyout(app, key),
+        },
+        Offer {
+            binding: &Keys::CHOOSE,
+            when: always,
+            act: |dialog, app, _, _| dialog.choose_in_flyout(app),
+        },
+    ],
+};
+
+/// Whether a list offers a key: ENTER opens a scale's row and chooses on every other list, and Space switches only a
+/// tension.
+fn offered_on_list(item: &KeyItem, part: usize) -> bool {
+    if item.is(&Keys::OPEN) {
+        return part == SCALE_LIST;
+    }
+    if item.is(&Keys::FLIP) {
+        return part == TENSION_LIST;
+    }
+    if item.is(&Keys::CHOOSE) {
+        return part != SCALE_LIST;
+    }
+    true
+}
+
+impl ChordDialog {
+    /// The keys of what the dialog shows: an open flyout, or its lists.
+    fn offers(&self) -> &'static Offers<ChordDialog> {
+        if self.flyout.is_some() {
+            &FLYOUT
+        } else {
+            &LIST_KEYS
+        }
+    }
+
+    /// The keys a list offers, for the list the cursor is on and for sizing the legend to the list with the most.
+    fn list_keys(&self, part: usize) -> Vec<KeyItem> {
+        let mut keys = Vec::new();
+        for offer in LIST_KEYS.table {
+            let item = KeyItem::of(LIST_KEYS.class, offer.binding);
+            if offered_on_list(&item, part) {
+                keys.push(item);
+            }
+        }
+        keys
+    }
+
+    fn move_and_show(&mut self, app: &mut App, key: &str) {
+        self.move_cursor(arrow_direction(key));
+        self.show_if_moved(app);
+    }
+
+    fn next_list_and_show(&mut self, app: &mut App) {
+        self.next_list();
+        self.show_if_moved(app);
+    }
+
+    fn open_and_show(&mut self, app: &mut App) {
+        self.open_scale_row();
+        self.show_if_moved(app);
+    }
+
+    fn flip_and_show(&mut self, app: &mut App) {
+        self.flip_tension();
+        self.show_if_moved(app);
+    }
+
+    /// The flyout closed, the choice as it was.
+    fn close_flyout(&mut self, app: &mut App) {
+        self.flyout = None;
+        self.show_if_moved(app);
+    }
+
+    /// Up and Down among the flyout's kinds; Left closes it.
+    fn move_in_flyout(&mut self, app: &mut App, key: &str) {
+        let Some(row) = self.flyout else {
+            return;
+        };
+        let direction = arrow_direction(key);
+        if direction == Direction::Left {
+            self.flyout = None;
+        } else if direction.is_vertical() {
+            let count = Self::kinds_of_row(row).len();
+            self.flyout_place = stepped_place(self.flyout_place, count, direction.step());
+        }
+        self.show_if_moved(app);
+    }
+
+    /// ENTER in the flyout: its kind chosen, and the cursor on the qualities.
+    fn choose_in_flyout(&mut self, app: &mut App) {
+        let Some(row) = self.flyout else {
+            return;
+        };
+        self.kind = Some(Self::kinds_of_row(row)[self.flyout_place].to_string());
+        self.flyout = None;
+        self.part = QUALITY_LIST;
+        self.show_if_moved(app);
     }
 }
