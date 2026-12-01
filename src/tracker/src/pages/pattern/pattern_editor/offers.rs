@@ -195,7 +195,7 @@ static ROLL_EDITS: Offers<PatternEditor> = Offers {
         Offer {
             binding: &RollKeys::ACCIDENTAL,
             when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::cycle_accidental),
+            act: |page, app, _, _| page.cycle_accidental_here(app),
         },
         Offer {
             binding: &RollKeys::ERASE,
@@ -271,8 +271,8 @@ impl PatternEditor {
     }
 
     /// The arrows in the rows view, which end any number being typed.
-    fn move_in_rows(&self, app: &App, key: &str) {
-        self.rows.typed.borrow_mut().clear();
+    fn move_in_rows(&mut self, app: &App, key: &str) {
+        self.rows.typed.clear();
         self.move_rows(app, key);
     }
 
@@ -288,6 +288,12 @@ impl PatternEditor {
         self.change_pattern(app, |pattern| {
             pattern.remove_step(step).map_err(|problem| problem.message)
         });
+    }
+
+    /// Cycle the accidental of the note at the roll's cursor, which follows the note to its new pitch.
+    fn cycle_accidental_here(&mut self, app: &mut App) {
+        let place = self.roll_place(app);
+        self.cycle_accidental(app, &place);
     }
 
     /// Do what a key of the roll does at the cursor's place.
