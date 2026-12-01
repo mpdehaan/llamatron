@@ -291,7 +291,12 @@ impl Patch {
             ended = voice.age + take >= hit.len();
             take
         } else {
-            self.sound_voice(voice, start + offset as i64, offset, count);
+            let chunk = Chunk {
+                first: start + offset as i64,
+                offset,
+                count,
+            };
+            self.sound_voice(voice, chunk);
             count
         };
         let mut alive = true;
@@ -311,7 +316,12 @@ impl Patch {
         clippy::too_many_lines,
         reason = "the audio thread's per-sample loop, whose state stays in locals across the voice's chunk for speed"
     )]
-    fn sound_voice(&mut self, voice: &mut Voice, first: i64, offset: usize, count: usize) {
+    fn sound_voice(&mut self, voice: &mut Voice, chunk: Chunk) {
+        let Chunk {
+            first,
+            offset,
+            count,
+        } = chunk;
         let rate = self.rate;
         let glide = self.glide;
         let Sound::Modular(modular) = &mut self.sound else {
@@ -375,7 +385,8 @@ impl Patch {
                     .release_at
                     .map(|released| (released - voice.start) as f64 / rate),
             };
-            envelope_levels(modular, voice, note, wants_env2, &mut sources.envelopes);
+            let read = EnvelopesRead { note, wants_env2 };
+            envelope_levels(modular, voice, read, &mut sources.envelopes);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
             for (number, (lfo, values)) in sources
@@ -459,13 +470,14 @@ impl Patch {
                 wave = gate.process(&mut voice.gates[FILTER_GATE], wave, light, gate_note);
             } else if modular.filter.is_some() {
                 let env2 = sources.envelopes[ENV2_PLACE];
-                wave = filter_stage(
-                    modular,
-                    voice,
+                let unfiltered = Unfiltered {
                     wave,
-                    (&moved, env2),
-                    (offset + place, is_newest),
-                );
+                    moved: &moved,
+                    env2,
+                    at: offset + place,
+                    is_newest,
+                };
+                wave = filter_stage(modular, voice, unfiltered);
             }
             let moved_amp = if moved.amp == 0.0 {
                 1.0
@@ -662,16 +674,43 @@ fn rounded_gate_closed(note: NoteTime) -> bool {
 /// Cents to a semitone.
 const CENTS_A_SEMITONE: f64 = 100.0;
 
+/// The part of a block a voice sounds: the song's sample its first sample is, where in the instrument's buffer it
+/// starts, and how many samples it lasts.
+#[derive(Clone, Copy)]
+struct Chunk {
+    first: i64,
+    offset: usize,
+    count: usize,
+}
+
+/// What a sample asks of a voice's envelopes: the note's time, and whether anything reads Env 2.
+#[derive(Clone, Copy)]
+struct EnvelopesRead {
+    note: NoteTime,
+    wants_env2: bool,
+}
+
+/// A sample on its way into the filter: the wave, what the Mod Matrix moves, Env 2's level, the sample's place in the
+/// instrument's buffer, and whether the voice is the instrument's newest, which a shared filter follows.
+#[derive(Clone, Copy)]
+struct Unfiltered<'m> {
+    wave: f64,
+    moved: &'m Moved,
+    env2: f64,
+    at: usize,
+    is_newest: bool,
+}
+
 /// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, its decay short where the note asks,
 /// and Env 3 where the matrix reads it. Inlined into the voice's per-sample loop.
 #[inline]
 fn envelope_levels(
     modular: &Modular,
     voice: &mut Voice,
-    note: NoteTime,
-    wants_env2: bool,
+    read: EnvelopesRead,
     levels: &mut [f64; ENVELOPE_COUNT],
 ) {
+    let EnvelopesRead { note, wants_env2 } = read;
     levels[ENV1_PLACE] =
         modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
     if wants_env2 {
@@ -691,13 +730,14 @@ fn envelope_levels(
 /// note's accent, and key tracking; filtered by the voice's own filter, or, for a filter the voices share, its cutoff
 /// and resonance kept by the newest voice for the shared filter to read. Inlined into the voice's per-sample loop.
 #[inline]
-fn filter_stage(
-    modular: &mut Modular,
-    voice: &mut Voice,
-    wave: f64,
-    (moved, env2): (&Moved, f64),
-    (at, is_newest): (usize, bool),
-) -> f64 {
+fn filter_stage(modular: &mut Modular, voice: &mut Voice, unfiltered: Unfiltered<'_>) -> f64 {
+    let Unfiltered {
+        wave,
+        moved,
+        env2,
+        at,
+        is_newest,
+    } = unfiltered;
     let Some(filter) = &modular.filter else {
         return wave;
     };
