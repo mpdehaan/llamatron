@@ -10,7 +10,9 @@
 //! says what their parts hold.
 
 mod cursor;
+mod describing;
 mod drawing;
+mod header;
 mod offers;
 mod roll;
 mod roll_edits;
