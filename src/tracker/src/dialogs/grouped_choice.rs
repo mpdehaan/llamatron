@@ -12,6 +12,7 @@ use crate::dialogs::{Answer, ChoiceDialog, Then};
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
@@ -190,20 +191,7 @@ impl Keyed for GroupedChoiceDialog {
                 .map(|item| Self::bind(item.binding))
                 .collect();
         }
-        let enter = if !self.on_heading() {
-            &Keys::CHOOSE
-        } else if self.opened.is_open(self.heading_here()) {
-            &Keys::CLOSE
-        } else {
-            &Keys::OPEN
-        };
-        vec![
-            Self::bind(&Keys::CANCEL),
-            Self::bind(&Keys::MOVE),
-            Self::bind(enter),
-            Self::bind(&Keys::SECTION),
-            Self::bind(&Keys::START_SEARCH),
-        ]
+        BROWSING.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -215,25 +203,8 @@ impl Keyed for GroupedChoiceDialog {
             }
             return;
         }
-        if item.is(&Keys::CANCEL) {
-            app.go_back();
-        } else if item.is(&Keys::MOVE) {
-            self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
-        } else if item.is(&Keys::OPEN) || item.is(&Keys::CLOSE) {
-            let heading = self.heading_here().to_string();
-            self.opened.toggle(&heading);
-            app.session.open_munge_groups = self.opened.clone();
-        } else if item.is(&Keys::CHOOSE) {
-            if let Some(place) = self.rows()[self.row].1 {
-                app.go_back();
-                if let Some(then) = self.choices.then.as_mut() {
-                    then(app, &Answer::Chosen(place));
-                }
-            }
-        } else if item.is(&Keys::SECTION) {
-            self.jump(item.step_of(key));
-        } else if item.is(&Keys::START_SEARCH) {
-            self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
+        if let Some(act) = BROWSING.act_of(item) {
+            act(self, app, item, key);
         }
     }
 
@@ -256,5 +227,78 @@ impl Dialog for GroupedChoiceDialog {
             &keys,
         )
         .drawn(width)
+    }
+}
+
+/// The dialog's keys while browsing: ESC, the arrows, ENTER to choose or to open or close the heading under the cursor,
+/// PgUp and PgDn between headings, and a letter to start a search.
+static BROWSING: Offers<GroupedChoiceDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &Keys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_cursor(key),
+        },
+        Offer {
+            binding: &Keys::CHOOSE,
+            when: |dialog, _| !dialog.on_heading(),
+            act: |dialog, app, _, _| dialog.choose(app),
+        },
+        Offer {
+            binding: &Keys::OPEN,
+            when: |dialog, _| dialog.on_heading() && !dialog.opened.is_open(dialog.heading_here()),
+            act: |dialog, app, _, _| dialog.toggle_heading(app),
+        },
+        Offer {
+            binding: &Keys::CLOSE,
+            when: |dialog, _| dialog.on_heading() && dialog.opened.is_open(dialog.heading_here()),
+            act: |dialog, app, _, _| dialog.toggle_heading(app),
+        },
+        Offer {
+            binding: &Keys::SECTION,
+            when: always,
+            act: |dialog, _, item, key| dialog.jump(item.step_of(key)),
+        },
+        Offer {
+            binding: &Keys::START_SEARCH,
+            when: always,
+            act: |dialog, app, _, key| dialog.start_search(app, key),
+        },
+    ],
+};
+
+impl GroupedChoiceDialog {
+    /// The cursor on the row above or below.
+    fn move_cursor(&mut self, key: &str) {
+        self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
+    }
+
+    /// The heading under the cursor opened where closed and closed where open, remembered for the session.
+    fn toggle_heading(&mut self, app: &mut App) {
+        let heading = self.heading_here().to_string();
+        self.opened.toggle(&heading);
+        app.session.open_munge_groups = self.opened.clone();
+    }
+
+    /// ENTER on a choice: the dialog closed with it as the answer.
+    fn choose(&mut self, app: &mut App) {
+        let Some(place) = self.rows()[self.row].1 else {
+            return;
+        };
+        app.go_back();
+        if let Some(then) = self.choices.then.as_mut() {
+            then(app, &Answer::Chosen(place));
+        }
+    }
+
+    /// A letter: a search started with it.
+    fn start_search(&mut self, app: &mut App, key: &str) {
+        self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
     }
 }
