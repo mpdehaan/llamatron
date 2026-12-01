@@ -34,8 +34,9 @@ widget and framework, not only new work. A page says what it shows and names onl
 the rest. Every export, screen and key stays the same throughout. The foundation changes first, and each page is then
 converted once.
 
-- OTH-29.23 A control is an object that lives. A page's controls and containers are built once, when the page opens,
-  and kept until it closes; nothing is rebuilt to answer a key or to draw. Each kind of control is a type of its own
+- OTH-29.23 A control is an object that lives. A page's controls and containers are built when the page opens and
+  kept, and built again only when what the page shows changes (an edit of the set, a section opened or closed, a tab
+  or an engine chosen); nothing is rebuilt to answer a key or to draw. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
   the field record holds beside its control (its label and value, whether `[` and `]`, ENTER and Bksp do anything and
   what the legend calls them, its cells, a table row's remark, a number's prompt, whether Space types, the setting it
@@ -80,8 +81,9 @@ converted once.
   opens the Notes page; the settings' fields open dialogs; `ui/` holds both the text and keys every layer uses and
   the application shell, which uses the pages; and the loose files beside the folders (the preferences, the shown
   settings, a new track's instrument).
-- OTH-29.35 A file holds one subject a person can keep in mind: the tests still standing in a page's or a widget's own
-  file move to a file beside it, and a large file splits by its subjects (a cursor, a view, its keys, its dialogs):
+- OTH-29.35 A file holds one subject a person can keep in mind: the tests standing in a page's or a widget's own
+  file move to a file beside it only where the file is large or the tests are long, and a large file splits by its
+  subjects (a cursor, a view, its keys, its dialogs):
   still whole are the tab box's drawing, the settings page and the field record, and the Instrument page and its Mod
   Matrix.
   The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
