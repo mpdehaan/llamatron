@@ -13,7 +13,7 @@ mod pass;
 pub(crate) mod step_values;
 pub(crate) mod ties;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use llamatron_math::Rational;
@@ -148,6 +148,8 @@ pub struct PatternPlayer<'a> {
     hearing: Option<Hearing>,
     // The scales the clip's steps asked for so far, each rooted at an octave.
     rooted: RefCell<Vec<RootedScale>>,
+    // How many notes the clip's scale has, once a step has asked.
+    scale_size: Cell<Option<i64>>,
     // Which of the song's draws a statement reading them draws from.
     redrawing: [bool; DRAW_COUNT],
     // What the render keeps of its patterns.
@@ -267,6 +269,7 @@ impl<'a> PatternPlayer<'a> {
             grab: None,
             hearing: None,
             rooted: RefCell::new(Vec::new()),
+            scale_size: Cell::new(None),
             redrawing: [false; DRAW_COUNT],
             kept,
             setlist,
