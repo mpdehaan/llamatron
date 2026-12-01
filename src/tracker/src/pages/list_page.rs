@@ -22,6 +22,7 @@ use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
+use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
@@ -179,8 +180,8 @@ impl<L: Listing> ListPage<L> {
         rows
     }
 
-    fn place(&self, app: &App) -> usize {
-        self.list.kept_within(self.rows_with_plus(app).len())
+    fn place(&self, _app: &App) -> usize {
+        self.list.place()
     }
 
     /// The selected row's key, or None on the + row.
@@ -379,7 +380,7 @@ impl<L: Listing> ListPage<L> {
     }
 
     /// Put the cursor on the row of a name.
-    fn put_cursor_on(&self, app: &App, name: &str) {
+    fn put_cursor_on(&mut self, app: &App, name: &str) {
         if let Some(place) = self
             .listing
             .rows(app)
@@ -401,6 +402,12 @@ impl<L: Listing> ListPage<L> {
 }
 
 impl<L: Listing> Keyed for ListPage<L> {
+    /// The cursor kept on the list as rows go.
+    fn lay_out(&mut self, app: &App, _screen: Size) {
+        let count = self.rows_with_plus(app).len();
+        self.list.kept_within(count);
+    }
+
     /// A row of the list, or the + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
@@ -487,7 +494,6 @@ impl<L: Listing> Keyed for ListPage<L> {
 impl<L: Listing> ListPage<L> {
     /// The lines between the header and the status line.
     fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        self.place(app);
         let table = self.table(width);
         let mut lines = self.listing.lines_above(app);
         let height = height.saturating_sub(lines.len());

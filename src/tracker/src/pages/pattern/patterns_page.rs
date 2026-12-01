@@ -33,6 +33,7 @@ use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
+use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::panels::tab_box::inner_width;
@@ -110,7 +111,7 @@ fn group_of(item: &Item) -> Option<String> {
 
 impl PatternsPage {
     pub fn new(app: &App) -> PatternsPage {
-        let page = PatternsPage {
+        let mut page = PatternsPage {
             list: ListCursor::default(),
             new_groups: std::rc::Rc::new(std::cell::RefCell::new(Vec::new())),
             going_to: std::cell::RefCell::new(None),
@@ -256,7 +257,12 @@ impl PatternsPage {
             .unwrap_or(0)
     }
 
-    fn place(&self, app: &App) -> usize {
+    fn place(&self, _app: &App) -> usize {
+        self.list.place()
+    }
+
+    /// The cursor put on the pattern a dialog's answer asked for, then kept on the list as rows go.
+    fn settle_place(&mut self, app: &App) {
         let rows = self.rows(app);
         if let Some(name) = self.going_to.borrow_mut().take() {
             let wanted = Listed::Pattern(name);
@@ -264,7 +270,7 @@ impl PatternsPage {
                 self.list.set_place(found);
             }
         }
-        self.list.kept_within(rows.len())
+        self.list.kept_within(rows.len());
     }
 
     fn listed(&self, app: &App) -> Listed {
@@ -310,7 +316,7 @@ impl PatternsPage {
         if matches!(pressed, Pressed::Passed) {
             return false;
         }
-        self.place(app);
+        self.settle_place(app);
         self.show_search(app);
         true
     }
@@ -334,11 +340,10 @@ impl PatternsPage {
         if let Some(place) = rows.iter().position(|(listed, _)| *listed == before) {
             self.list.set_place(place);
         }
-        self.place(app);
     }
 
     /// The group's tab before or after the chosen one, stopping at both ends, the cursor on its first pattern.
-    fn step_tab(&self, app: &mut App, step: Step) {
+    fn step_tab(&mut self, app: &mut App, step: Step) {
         let tabs = self.tabs(app);
         let here = tabs
             .iter()
@@ -415,6 +420,10 @@ impl PatternsPage {
 }
 
 impl Keyed for PatternsPage {
+    fn lay_out(&mut self, app: &App, _screen: Size) {
+        self.settle_place(app);
+    }
+
     /// The row of tabs, a pattern, or a + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.

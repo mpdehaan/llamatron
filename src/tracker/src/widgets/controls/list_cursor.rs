@@ -6,8 +6,6 @@
 //! Bksp erases, Tab completes as far as every row kept agrees, ENTER keeps the cursor and shows every row again, and
 //! ESC puts the cursor back where the search started. Every list page answers these keys through it.
 
-use std::cell::Cell;
-
 use crate::keybindings::{KeyClass, ListCursor as Keys};
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
@@ -26,7 +24,7 @@ pub struct ListRows<'a> {
 /// started. The cursor is kept where drawing may bring it back within the rows.
 #[derive(Default)]
 pub struct ListCursor {
-    place: Cell<usize>,
+    place: usize,
     searching: bool,
     typed: String,
     before_search: usize,
@@ -35,18 +33,18 @@ pub struct ListCursor {
 impl ListCursor {
     /// The row the cursor is on.
     pub fn place(&self) -> usize {
-        self.place.get()
+        self.place
     }
 
     /// Put the cursor on a row.
-    pub fn set_place(&self, place: usize) {
-        self.place.set(place);
+    pub fn set_place(&mut self, place: usize) {
+        self.place = place;
     }
 
     /// The cursor's row, brought back within so many rows where it fell past them.
-    pub fn kept_within(&self, count: usize) -> usize {
-        let place = self.place.get().min(count.saturating_sub(1));
-        self.place.set(place);
+    pub fn kept_within(&mut self, count: usize) -> usize {
+        let place = self.place.min(count.saturating_sub(1));
+        self.place = place;
         place
     }
 
@@ -98,10 +96,10 @@ impl ListCursor {
         } else if item.is(&Keys::START) {
             self.searching = true;
             self.typed.clear();
-            self.before_search = self.place.get();
+            self.before_search = self.place;
         } else if item.is(&Keys::CANCEL) && self.searching {
             self.searching = false;
-            self.place.set(self.before_search);
+            self.place = self.before_search;
             self.kept_within(rows.count);
         } else if item.is(&Keys::KEEP) && self.searching {
             self.searching = false;
@@ -123,17 +121,15 @@ impl ListCursor {
     }
 
     /// Up or Down over the rows a search keeps, stopping at either end.
-    fn move_over(&self, key: &str, rows: ListRows<'_>) {
+    fn move_over(&mut self, key: &str, rows: ListRows<'_>) {
         let places = self.matches(rows);
         let Some(first) = places.first() else {
             return;
         };
-        let place = self.place.get();
+        let place = self.place;
         match places.iter().position(|each| *each == place) {
-            None => self.place.set(*first),
-            Some(at) => self
-                .place
-                .set(places[stepped_place(at, places.len(), arrow_step(key))]),
+            None => self.place = *first,
+            Some(at) => self.place = places[stepped_place(at, places.len(), arrow_step(key))],
         }
     }
 
@@ -149,10 +145,10 @@ impl ListCursor {
     }
 
     /// The cursor onto the first row the search keeps, where the row it is on is not kept.
-    fn settle(&self, rows: ListRows<'_>) {
+    fn settle(&mut self, rows: ListRows<'_>) {
         let places = self.matches(rows);
-        if !places.is_empty() && !places.contains(&self.place.get()) {
-            self.place.set(places[0]);
+        if !places.is_empty() && !places.contains(&self.place) {
+            self.place = places[0];
         }
     }
 }

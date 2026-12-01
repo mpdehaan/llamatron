@@ -32,6 +32,7 @@ use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
+use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
@@ -240,7 +241,7 @@ impl GeneratorsPage {
     }
 
     pub fn new(app: &App) -> GeneratorsPage {
-        let page = GeneratorsPage {
+        let mut page = GeneratorsPage {
             list: ListCursor::default(),
             going_to: std::rc::Rc::new(std::cell::RefCell::new(None)),
         };
@@ -278,7 +279,12 @@ impl GeneratorsPage {
         rows
     }
 
-    fn place(&self, app: &App) -> usize {
+    fn place(&self, _app: &App) -> usize {
+        self.list.place()
+    }
+
+    /// The cursor put on the generator a dialog's answer asked for, then kept on the list as rows go.
+    fn settle_place(&mut self, app: &App) {
         let rows = self.rows(app);
         if let Some((kind, name)) = self.going_to.borrow_mut().take() {
             let wanted = Listed::Generator(kind, name);
@@ -286,7 +292,7 @@ impl GeneratorsPage {
                 self.list.set_place(found);
             }
         }
-        self.list.kept_within(rows.len())
+        self.list.kept_within(rows.len());
     }
 
     fn listed(&self, app: &App) -> Listed {
@@ -330,7 +336,7 @@ impl GeneratorsPage {
         if matches!(self.list.press(item, key, rows), Pressed::Passed) {
             return false;
         }
-        self.place(app);
+        self.settle_place(app);
         self.show_search(app);
         true
     }
@@ -345,7 +351,7 @@ impl GeneratorsPage {
         self.press_list(app, item, key);
         if let Listed::Generator(kind, name) = found {
             *self.going_to.borrow_mut() = Some((kind, name));
-            self.place(app);
+            self.settle_place(app);
         }
     }
 
@@ -382,6 +388,10 @@ impl GeneratorsPage {
 }
 
 impl Keyed for GeneratorsPage {
+    fn lay_out(&mut self, app: &App, _screen: Size) {
+        self.settle_place(app);
+    }
+
     /// The + row, or a generator by its kind, so that each kind's editor is reached.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
