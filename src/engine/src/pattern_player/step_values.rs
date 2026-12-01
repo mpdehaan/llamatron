@@ -231,8 +231,35 @@ impl StepValues {
     }
 }
 
+/// A pattern's steps as a pass plays them: each step's values, and what a pass asks of all of them at once.
+pub(crate) struct PatternSteps {
+    pub(super) values: Vec<StepValues>,
+    /// Whether any step uses or resets a draw.
+    pub(super) uses_draws: bool,
+    /// Whether any step holds a statement.
+    pub(super) has_statements: bool,
+}
+
+impl PatternSteps {
+    /// A pattern's steps, read from its rows.
+    pub(super) fn of(pattern: &Pattern) -> Rendered<PatternSteps> {
+        let values = every_step_values(pattern)?;
+        let uses_draws = values
+            .iter()
+            .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
+        let has_statements = values
+            .iter()
+            .any(|step| step.statements.iter().any(Option::is_some));
+        Ok(PatternSteps {
+            values,
+            uses_draws,
+            has_statements,
+        })
+    }
+}
+
 /// Every step's values on the rows a pass plays.
-pub(super) fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
+fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     let mut steps = vec![StepValues::default(); pattern.get_steps() as usize];
     for row in PLAYED_ROWS {
         let Some(values) = pattern.row(row) else {

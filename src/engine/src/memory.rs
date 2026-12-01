@@ -12,7 +12,7 @@ use std::rc::Rc;
 use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
-use crate::pattern_player::step_values::StepValues;
+use crate::pattern_player::step_values::PatternSteps;
 use crate::realizer::chains::{ChainStep, EndState, GeneratorKey};
 use crate::registers::{Change, DrawPlay, Timeline, Values};
 use crate::timing::NoteEvent;
@@ -23,23 +23,23 @@ pub(crate) type Counted = (Clip, Vec<Change>);
 /// What a Hocket deals out in a scene: the notes each track takes, by the track.
 pub(crate) type Dealt = Vec<(String, Vec<NoteEvent>)>;
 
-/// What the Realizer keeps of the patterns: each one's step values, worked out the first time a pass plays it and
+/// What the Realizer keeps of the patterns: each one's steps as a pass plays them, worked out the first time a pass plays it and
 /// shared by every pass after. A set does not change while it is rendered, so that a pattern's values are its name's
 /// for the whole render.
 #[derive(Default)]
 pub(crate) struct PatternMemory {
-    step_values: RefCell<HashMap<String, Rc<Vec<StepValues>>>>,
+    steps: RefCell<HashMap<String, Rc<PatternSteps>>>,
 }
 
 impl PatternMemory {
-    /// A pattern's step values, where a pass has played it.
-    pub(crate) fn step_values(&self, pattern: &str) -> Option<Rc<Vec<StepValues>>> {
-        self.step_values.borrow().get(pattern).cloned()
+    /// A pattern's steps as a pass plays them, where a pass has played it.
+    pub(crate) fn steps(&self, pattern: &str) -> Option<Rc<PatternSteps>> {
+        self.steps.borrow().get(pattern).cloned()
     }
 
-    pub(crate) fn keep_step_values(&self, pattern: &str, values: Rc<Vec<StepValues>>) {
-        let mut kept = self.step_values.borrow_mut();
-        kept.insert(pattern.to_string(), values);
+    pub(crate) fn keep_steps(&self, pattern: &str, steps: Rc<PatternSteps>) {
+        let mut kept = self.steps.borrow_mut();
+        kept.insert(pattern.to_string(), steps);
     }
 }
 
