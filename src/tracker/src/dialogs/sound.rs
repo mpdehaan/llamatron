@@ -10,9 +10,10 @@ use llamatron_strings::{marks, named};
 
 use super::Answer;
 use crate::keybindings::{Binding, KeyClass, SoundDialog as SoundKeys};
+use crate::playback::realtime::preview::PatternPreview;
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, marked_row, Style, SPACE};
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
@@ -118,9 +119,7 @@ impl SoundDialog {
     /// Try a sound: the usual run, the major scale from the C of the fourth octave played up an octave and back down in
     /// eighth notes, in a General MIDI sound; and keep why nothing plays where it cannot.
     fn try_sound(&mut self, app: &mut App, value: usize) {
-        if let Some(refusal) =
-            crate::playback::realtime::preview::PatternPreview::sound_refusal(&app.document)
-        {
+        if let Some(refusal) = PatternPreview::sound_refusal(&app.document) {
             self.said = refusal;
             return;
         }
@@ -242,7 +241,7 @@ impl SoundDialog {
         let mut lines = vec![Text::styled(name, Style::BOLD), Text::default()];
         lines.extend(self.padded(shown, SHOWN_SOUNDS));
         lines.push(Text::default());
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let shown_keys: Vec<KeyItem> = keys.into_iter().filter(|item| item.shown).collect();
         lines.extend(Legend { keys: &shown_keys }.lines(width));
         Some(lines)
@@ -392,14 +391,14 @@ const UNDER_FLYOUT: [&Binding; 4] = [
 
 impl Dialog for SoundDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let shown: Vec<KeyItem> = if self.flyout.is_some() && self.typed.is_none() {
             // The flyout lists the keys; the dialog under it keeps the keys it had while closed.
             let closed = UNDER_FLYOUT
                 .iter()
                 .map(|binding| KeyItem::of(&SoundKeys::CLASS, binding))
                 .collect();
-            crate::ui::keys::in_order(self.class(), closed)
+            in_order(self.class(), closed)
         } else {
             keys
         };

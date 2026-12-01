@@ -6,6 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
@@ -21,7 +22,7 @@ const TWO_TRACK_SET: &str =
 #[test]
 fn enter_on_the_export_button_starts_the_export() {
     let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(SongPage)));
     tracker.settle();
     assert!(move_cursor_to(&mut tracker, &[labels::PageName::EXPORT]));

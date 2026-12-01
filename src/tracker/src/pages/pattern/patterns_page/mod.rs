@@ -20,6 +20,7 @@ use llamatron_model::schema::tables::file_format::{PatternSetting, Section};
 use llamatron_names::{file_format, words};
 use llamatron_strings::{labels, legends, marks, messages};
 
+use crate::history::Renames;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::pages::list_page::{chosen_tab, Listing, NamedWords, Row, RowOffer, SharedKey};
 use crate::pages::listening::{
@@ -362,7 +363,7 @@ impl Identity for PatternsPage {
     }
 
     /// After a rename made here, the cursor goes to the pattern under its new name.
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         if !renames.made_here {
             return;
         }

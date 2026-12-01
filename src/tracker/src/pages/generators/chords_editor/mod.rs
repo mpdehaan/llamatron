@@ -19,11 +19,12 @@ use llamatron_strings::{labels, messages, named};
 
 use self::keys::OFFERS;
 use self::shown::{accidental_mark, scale_shown, tensions_shown};
+use crate::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::ui::app::App;
-use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
+use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -224,13 +225,13 @@ impl Named for ChordsEditor {
 }
 
 impl Identity for ChordsEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = self.section;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::ui::page::named_exists(app, self.section, &self.name)
+        named_exists(app, self.section, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

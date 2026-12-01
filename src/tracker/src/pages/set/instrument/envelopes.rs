@@ -7,6 +7,7 @@ use super::{
     labels, named_in, spec, synths, Field, InstrumentEditor, Sound, Tab, TabColumn, Wiring, Write,
     ENVELOPE_PARTS,
 };
+use crate::tables::sounds::described;
 
 impl InstrumentEditor {
     pub(super) fn envelopes_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
@@ -44,7 +45,7 @@ impl InstrumentEditor {
     /// reach.
     fn filter_unhooks_env2(sound: &Sound) -> bool {
         let filter_type = sound.part_type(spec::FILTER);
-        crate::tables::sounds::described(&filter_type)
+        described(&filter_type)
             .is_some_and(|described| described.unhooks.contains(&spec::DISCONNECT_FILTER))
     }
 }

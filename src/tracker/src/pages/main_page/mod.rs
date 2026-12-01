@@ -25,8 +25,10 @@ use crate::pages::set::instruments_page::InstrumentsPage;
 use crate::pages::set::open_page::OpenPage;
 use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
+use crate::playback::exporting::export;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
+use crate::ui::everywhere::quit_program;
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
@@ -167,7 +169,7 @@ static KEYS: Offers<MainPage> = Offers {
         Offer {
             binding: &Keys::EXPORT_HERE,
             when: always,
-            act: |_, app, _, _| crate::playback::exporting::export(app),
+            act: |_, app, _, _| export(app),
         },
         Offer {
             binding: &Keys::IMPORT_HERE,
@@ -177,7 +179,7 @@ static KEYS: Offers<MainPage> = Offers {
         Offer {
             binding: &Keys::QUIT,
             when: always,
-            act: |_, app, _, _| crate::ui::everywhere::quit_program(app),
+            act: |_, app, _, _| quit_program(app),
         },
         Offer {
             binding: &PageKeys::SAVE,

@@ -24,6 +24,8 @@ use llamatron_strings::{errors, named};
 
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
+use crate::playback::msgpack::value_of;
+use crate::playback::realtime::timeline::tempo_parts;
 use crate::playback::sound_spec::synth_spec;
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
@@ -308,7 +310,7 @@ fn render_built_in(
         )
     };
     let (to_renderer, mut inbox) = std::sync::mpsc::channel::<rmpv::Value>();
-    let message = |items: Vec<Data>| crate::playback::msgpack::value_of(&Data::List(items));
+    let message = |items: Vec<Data>| value_of(&Data::List(items));
     for (number, (spec, timed)) in tracks.iter().enumerate() {
         let number = Data::Whole(number as i128);
         let _ = to_renderer.send(message(vec![
@@ -383,7 +385,7 @@ fn offline_notes(number: &Data, timed: &llamatron_exporters::midi::TimedTrack) -
             .map(|(when, number, value)| note(*when, CONTROL, *number, *value)),
     );
     for (when, tempo) in &timed.tempos {
-        let (coarse, fine) = crate::playback::realtime::timeline::tempo_parts(*tempo);
+        let (coarse, fine) = tempo_parts(*tempo);
         notes.push(note(*when, TEMPO_COARSE, 0, coarse));
         notes.push(note(*when, TEMPO_FINE, 0, fine));
     }

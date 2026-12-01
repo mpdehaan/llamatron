@@ -4,6 +4,7 @@
 //! Arrange's visualizers: the modes it can show, and stepping and showing one.
 
 use super::{messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT};
+use crate::settings::hidden_visualizers;
 use crate::ui::stepping::Step;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::laid_over;
@@ -13,7 +14,7 @@ use crate::widgets::Widget;
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.
     pub(super) fn shown_modes(app: &App) -> Vec<&'static str> {
-        let hidden = crate::settings::hidden_visualizers(app.document.get_setlist());
+        let hidden = hidden_visualizers(app.document.get_setlist());
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -36,7 +37,7 @@ impl ArrangePage {
 
     /// Show a visualizer mode over the clip area, fresh.
     pub fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = crate::settings::hidden_visualizers(app.document.get_setlist());
+        let hidden = hidden_visualizers(app.document.get_setlist());
         *self.visualizer.borrow_mut() = Showing::of(mode, &hidden);
     }
 

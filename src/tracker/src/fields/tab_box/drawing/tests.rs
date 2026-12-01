@@ -7,6 +7,7 @@ use llamatron_names::file_format;
 
 use super::*;
 use crate::ui::drawing::BoxCharacters as Box;
+use crate::ui::text::Segment;
 
 /// A tab box of many fields, each a toggle named by its number.
 fn tall_box(fields: usize) -> TabBox {
@@ -103,9 +104,7 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
         .iter()
         .find(|line| line.text().contains(label))
         .expect("the field's line");
-    let dimmed = |segment: &crate::ui::text::Segment| {
-        segment.style.is_on(file_format::ChordSymbol::DIMINISHED)
-    };
+    let dimmed = |segment: &Segment| segment.style.is_on(file_format::ChordSymbol::DIMINISHED);
     let segments = line.segments();
     assert!(
         segments

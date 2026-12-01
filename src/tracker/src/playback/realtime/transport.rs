@@ -26,10 +26,17 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
 use crate::document::Document;
+use crate::playback::exporting::loop_error_lines;
+use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{output_port_names, BackendSender, OpenedPort};
-use crate::playback::realtime::player::Player;
+use crate::playback::realtime::clip_notes::HeardClipNote;
+use crate::playback::realtime::player::{Player, Sender};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
+use crate::playback::sound_spec::synth_spec;
+use crate::playback::wav::fluidsynth_installed;
+use crate::ui::app::App;
+use crate::visualizers::Hearing;
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -96,7 +103,7 @@ impl Transport {
     /// Why nothing can play now, or None: the Real Time switch, the instruments, their devices, FluidSynth, the built-in
     /// sound and the scenes that never end. With a track, which a listening page picks an instrument for, no track needs
     /// one yet.
-    pub fn refusal(&self, app: &crate::ui::app::App, track: Option<&str>) -> Option<Refusal> {
+    pub fn refusal(&self, app: &App, track: Option<&str>) -> Option<Refusal> {
         let document = &app.document;
         let setlist = document.get_setlist();
         let cannot = |line: String| {
@@ -147,11 +154,11 @@ impl Transport {
         if routes
             .iter()
             .any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
-            && !crate::playback::wav::fluidsynth_installed()
+            && !fluidsynth_installed()
         {
             return cannot(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string());
         }
-        let lines = crate::playback::exporting::loop_error_lines(app);
+        let lines = loop_error_lines(app);
         if !lines.is_empty() {
             return Some(Refusal {
                 title: errors::ERR_LOOP_SCENES_TITLE.to_string(),
@@ -360,7 +367,7 @@ impl Transport {
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
-            crate::playback::realtime::player::Sender::add(sender, changes);
+            Sender::add(sender, changes);
         }
         let new_scenes = scene_names(song);
         let new_tracks = track_names(song);
@@ -528,11 +535,7 @@ impl Transport {
     /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
     /// still sounds, by its track's place in the song, and the beat, at the playing scene's tempo; silence, and no time,
     /// while nothing plays.
-    pub fn heard(
-        &self,
-        document: &Document,
-        since: Option<f64>,
-    ) -> (Option<f64>, crate::visualizers::Hearing) {
+    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, Hearing) {
         use crate::visualizers::{HeardNote, Hearing, REFERENCE_SECONDS_PER_BEAT};
         let (Some(sender), Some(player)) = (self.sender.as_ref(), self.player.as_ref()) else {
             return (None, Hearing::silence());
@@ -549,8 +552,7 @@ impl Transport {
                 continue;
             };
             let drum = song.get_track(&track).is_some_and(|found| found.is_drum());
-            let heard = |note: &crate::playback::realtime::clip_notes::HeardClipNote,
-                         started: bool| HeardNote {
+            let heard = |note: &HeardClipNote, started: bool| HeardNote {
                 track: place,
                 pitch: note.number,
                 velocity: note.velocity,
@@ -908,13 +910,7 @@ fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64)
             .iter()
             .any(|(held_key, _): &((String, i64), Data)| *held_key == key)
         {
-            found.push((
-                key,
-                crate::playback::sound_spec::synth_spec(
-                    &crate::playback::instrument_sound::Sound::of(held),
-                    drums_from,
-                ),
-            ));
+            found.push((key, synth_spec(&Sound::of(held), drums_from)));
         }
     }
     found

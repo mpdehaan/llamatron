@@ -28,7 +28,10 @@ use llamatron_names::{fill, words};
 use llamatron_strings::{labels, messages, named};
 
 use self::cursor::{RollCursor, RowsCursor};
+use crate::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
+use crate::music::chord_text::{ChordInWords, ChordScale};
+use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, slot_name, slot_rows};
 use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
@@ -36,7 +39,10 @@ use crate::pages::pattern::rows_view::Rows;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{clock_exact, item_crumb, Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::ui::page::{
+    body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
+    Keyed, Named, Page,
+};
 use crate::ui::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
@@ -146,15 +152,11 @@ impl PatternEditor {
             setlist.get_default_octave()
         };
         let (keyswitch_slots, keyswitch_hint) =
-            crate::music::keyswitches::slot_rows(app, &self.name, self.opened_track.as_deref());
-        let (instrument, _) = crate::music::keyswitches::keyswitch_instrument(
-            app,
-            &self.name,
-            self.opened_track.as_deref(),
-        );
-        let keyswitches = crate::music::keyswitches::keyswitches_of(app, instrument.as_deref());
+            slot_rows(app, &self.name, self.opened_track.as_deref());
+        let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
+        let keyswitches = keyswitches_of(app, instrument.as_deref());
         let slot_names = (0..keyswitches.len())
-            .map(|slot| crate::music::keyswitches::slot_name(&keyswitches, slot))
+            .map(|slot| slot_name(&keyswitches, slot))
             .collect();
         Rows {
             setlist,
@@ -241,7 +243,7 @@ impl Named for PatternEditor {
 
 impl Keyed for PatternEditor {
     fn lay_out(&mut self, app: &App, screen: Size) {
-        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
+        let room = body_room(&*self, app, screen.width, screen.height);
         self.settle(app, screen.width, room);
     }
 
@@ -267,16 +269,16 @@ impl Keyed for PatternEditor {
 }
 
 impl Identity for PatternEditor {
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+    fn follow_renames(&mut self, renames: &Renames) {
         let section = Section::PATTERNS;
-        crate::ui::page::follow_name(&mut self.name, section, renames);
+        follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
         if instrument_previews::is_preview(&self.name) {
             return app.document.get_setlist().get_pattern(&self.name).is_some();
         }
-        crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
+        named_exists(app, Section::PATTERNS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -367,10 +369,7 @@ impl Page for PatternEditor {
             .first()
             .and_then(|name| {
                 let held = setlist.get_named_scale(name)?;
-                crate::music::chord_text::ChordScale::new(
-                    &scale_root(setlist, name),
-                    held.get_kind().as_str()?,
-                )
+                ChordScale::new(&scale_root(setlist, name), held.get_kind().as_str()?)
             });
         let tensions = value(pattern, Row::TENSION, step)
             .and_then(Data::as_list)
@@ -381,7 +380,7 @@ impl Page for PatternEditor {
                     .collect()
             })
             .unwrap_or_default();
-        let chord = crate::music::chord_text::ChordInWords {
+        let chord = ChordInWords {
             scale,
             degree: *degree as i64,
             accidental: text(Row::ACCIDENTAL),

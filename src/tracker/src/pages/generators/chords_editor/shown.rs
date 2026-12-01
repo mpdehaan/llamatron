@@ -13,8 +13,10 @@ use super::{ChordsEditor, Rows, CELL_ROOM, FIGURE_DEGREE};
 use crate::music::chord_text::{
     borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale,
 };
+use crate::music::patterns::scale_root;
 use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
 use crate::ui::app::App;
+use crate::ui::text::cell_width;
 
 pub(super) fn tensions_shown(tensions: &[String]) -> String {
     if tensions.is_empty() {
@@ -22,7 +24,7 @@ pub(super) fn tensions_shown(tensions: &[String]) -> String {
     }
     for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
         let joined = tensions.join(separator);
-        if crate::ui::text::cell_width(&joined) <= CELL_ROOM {
+        if cell_width(&joined) <= CELL_ROOM {
             return joined;
         }
     }
@@ -67,7 +69,7 @@ impl ChordsEditor {
         let name = song.get_scale_name()?;
         let setlist = app.document.get_setlist();
         ChordScale::new(
-            &crate::music::patterns::scale_root(setlist, &name),
+            &scale_root(setlist, &name),
             scale_kind(app, &name)?.as_str(),
         )
     }

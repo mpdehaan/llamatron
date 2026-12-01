@@ -13,9 +13,11 @@ use llamatron_strings::{errors, labels, marks, messages, named};
 
 use super::roll::Roll;
 use super::PatternEditor;
-use crate::dialogs::chord::QUALITY_LIST;
+use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::KeyswitchDialog;
 use crate::dialogs::{ChoiceDialog, Pick};
+use crate::music::chord_text::{ChordInWords, ChordScale};
+use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, note_text};
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern, value};
 use crate::pages::pattern::whole_pattern;
 use crate::ui::app::App;
@@ -42,12 +44,7 @@ pub(super) struct RollPlace {
 
 /// A step's chord in words with a choice in place of the step's own, in the scale the pattern is known to play under; a
 /// step that grabs its note has no degree of its own, so its chord has no name.
-fn chord_in_words(
-    app: &App,
-    name: &str,
-    step: usize,
-    choice: &crate::dialogs::chord::ChordChoice,
-) -> crate::music::chord_text::ChordInWords {
+fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
     let setlist = app.document.get_setlist();
     let pattern = setlist.get_pattern(name);
     let degree = pattern
@@ -58,7 +55,7 @@ fn chord_in_words(
         .and_then(Data::as_str)
         .map(str::to_string);
     let known = known_scale(app, name).filter(|_| degree.is_some());
-    crate::music::chord_text::ChordInWords {
+    ChordInWords {
         scale: known,
         degree: degree.unwrap_or(1) as i64,
         accidental,
@@ -72,7 +69,7 @@ fn chord_in_words(
 }
 
 /// The scale the pattern is known to play under, the first of its uses' scales, or None for a drum pattern or none.
-fn known_scale(app: &App, name: &str) -> Option<crate::music::chord_text::ChordScale> {
+fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
     let setlist = app.document.get_setlist();
     if setlist.get_pattern(name).is_none_or(Pattern::is_drum) {
         return None;
@@ -81,10 +78,7 @@ fn known_scale(app: &App, name: &str) -> Option<crate::music::chord_text::ChordS
         .first()
         .cloned()?;
     let held = setlist.get_named_scale(&scale)?;
-    crate::music::chord_text::ChordScale::new(
-        &scale_root(setlist, &scale),
-        held.get_kind().as_str()?,
-    )
+    ChordScale::new(&scale_root(setlist, &scale), held.get_kind().as_str()?)
 }
 
 /// The lines of a keyboard showing a step's chord in the pattern's scale, for the Chord dialog: the scale's keys in an
@@ -92,8 +86,8 @@ fn known_scale(app: &App, name: &str) -> Option<crate::music::chord_text::ChordS
 fn step_keyboard(
     app: &App,
     name: &str,
-    words: &crate::music::chord_text::ChordInWords,
-    choice: &crate::dialogs::chord::ChordChoice,
+    words: &ChordInWords,
+    choice: &ChordChoice,
 ) -> Option<Vec<Text>> {
     use crate::widgets::grids::keyboard::{chord_keys, Keyboard, KeyboardView};
     use crate::widgets::map::Map;
@@ -128,12 +122,7 @@ fn step_keyboard(
 
 /// Write a chord choice on a step's Chord, Tension, Inversion, Scale and Double rows; a single note takes no tensions and
 /// no inversion.
-fn write_chord(
-    app: &mut App,
-    name: &str,
-    step: usize,
-    choice: &crate::dialogs::chord::ChordChoice,
-) {
+fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
     let symbol = choice.quality.as_ref().map(|symbol| {
         symbol
             .parse::<i128>()
@@ -409,12 +398,9 @@ impl PatternEditor {
     /// Open the dialog that picks the keyswitches of the note starting on a step, and store what it answers on the step's
     /// Keyswitch row.
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
-        let (instrument, said) = crate::music::keyswitches::keyswitch_instrument(
-            app,
-            &self.name,
-            self.opened_track.as_deref(),
-        );
-        let keyswitches = crate::music::keyswitches::keyswitches_of(app, instrument.as_deref());
+        let (instrument, said) =
+            keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
+        let keyswitches = keyswitches_of(app, instrument.as_deref());
         let names = keyswitches
             .iter()
             .map(|keyswitch| {
@@ -427,9 +413,9 @@ impl PatternEditor {
         let notes = keyswitches
             .iter()
             .map(|keyswitch| {
-                keyswitch.note.map_or(String::new(), |note| {
-                    crate::music::keyswitches::note_text(app, note)
-                })
+                keyswitch
+                    .note
+                    .map_or(String::new(), |note| note_text(app, note))
             })
             .collect();
         let picked = app

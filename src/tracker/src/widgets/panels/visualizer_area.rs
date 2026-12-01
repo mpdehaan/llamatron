@@ -59,6 +59,7 @@ impl Widget for VisualizerArea<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document::Document;
     use crate::ui::app::Tracker;
     use crate::visualizers::{made, ported_modes};
 
@@ -72,7 +73,7 @@ mod tests {
     fn a_visualizer_fills_its_area_with_its_name_near_the_foot() {
         let setlist = llamatron_model::objects::setlist::Setlist::read_text(REAL_TIME_SET)
             .expect("the scenario's set is valid");
-        let tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        let tracker = Tracker::new(Document::new(setlist, None));
         let (width, height) = (60, 16);
         let showing = RefCell::new(None);
         let area = VisualizerArea {

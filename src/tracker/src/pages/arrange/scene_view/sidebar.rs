@@ -14,9 +14,11 @@ use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
 use crate::music::scene_notes::SceneNotes;
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
+use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::ui::style::Style;
 use crate::ui::text::Text;
+use crate::ui::themes::text_style;
 use crate::widgets::panels::inset_window::cut;
 
 /// A track's name with its number, counted from 1, as the legend shows it.
@@ -72,10 +74,9 @@ impl SceneView {
                 details = or_stock(Vec::new());
             }
             for detail in details {
-                let style = detail.color().map_or_else(
-                    || detail.kind.style().to_string(),
-                    crate::ui::themes::text_style,
-                );
+                let style = detail
+                    .color()
+                    .map_or_else(|| detail.kind.style().to_string(), text_style);
                 lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
             }
             lines.push(Text::default());
@@ -149,7 +150,7 @@ impl SceneView {
 
     /// A pitch's name with its octave in the set's octave labels.
     pub(super) fn note_name(&self, app: &App, pitch: i64) -> String {
-        let octave = crate::settings::shown_octave(
+        let octave = shown_octave(
             app.document.get_setlist(),
             pitch.div_euclid(HALF_STEPS_PER_OCTAVE),
         );

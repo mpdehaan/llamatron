@@ -20,9 +20,10 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::dialogs::{Answer, PromptDialog};
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
+use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
@@ -244,7 +245,7 @@ impl KeyswitchMapDialog {
                 ],
             ),
         };
-        let octave = crate::settings::shown_octave(
+        let octave = shown_octave(
             app.document.get_setlist(),
             picking.div_euclid(HALF_STEPS_PER_OCTAVE),
         );
@@ -300,7 +301,7 @@ impl Keyed for KeyswitchMapDialog {
 
 impl Dialog for KeyswitchMapDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let title = self.title.clone();
         let lines = |inner: usize| self.lines(app, inner);
         let dialog = DialogFrame::titled(&title, Asks::ToConfirm, &lines, &keys);

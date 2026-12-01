@@ -4,8 +4,11 @@
 //! Tests of `main_page`.
 
 use super::*;
+use crate::document::Document;
 use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::Screen;
+use crate::track_instrument::new_track_instrument;
+use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 
 /// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and
 /// a large one, so that no cell is drawn twice and none is missing.
@@ -13,7 +16,7 @@ use crate::testing::screen_reader::Screen;
 fn the_main_screen_names_each_page_once() {
     let fluidsynth_installed = false;
     let synth = |drum: bool| {
-        crate::track_instrument::new_track_instrument(
+        new_track_instrument(
             TrackInstrumentDefault::BuiltIn,
             drum,
             fluidsynth_installed,
@@ -21,9 +24,8 @@ fn the_main_screen_names_each_page_once() {
         )
     };
     let (melodic, drum) = (false, true);
-    let mut tracker = crate::ui::app::Tracker::new(
-        crate::document::Document::new_set(synth(melodic), synth(drum)).expect("a new set"),
-    );
+    let mut tracker =
+        Tracker::new(Document::new_set(synth(melodic), synth(drum)).expect("a new set"));
     let pages = [
         labels::PageName::ARRANGE,
         labels::PageName::SONGS,
@@ -34,10 +36,7 @@ fn the_main_screen_names_each_page_once() {
         labels::PageName::GROOVES,
         labels::PageName::INSTRUMENTS,
     ];
-    for (width, height) in [
-        (crate::ui::app::SMALL_WIDTH, crate::ui::app::SMALL_HEIGHT),
-        (crate::ui::app::LARGE_WIDTH, crate::ui::app::LARGE_HEIGHT),
-    ] {
+    for (width, height) in [(SMALL_WIDTH, SMALL_HEIGHT), (LARGE_WIDTH, LARGE_HEIGHT)] {
         tracker.resize(width, height);
         let screen = Screen::of(&tracker);
         for page in pages {

@@ -6,10 +6,12 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
+use crate::ui::drawing::SELECTED_MARK;
 use crate::ui::keys::first_key;
 
 /// On a slot of the strip, Space opens the typing prompt as ENTER does.
@@ -19,7 +21,7 @@ fn space_types_into_a_slot_as_enter_does() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_draw_stepping.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker.app.show_page(Box::new(FieldPage::new(DrawsPage)));
     tracker.settle();
     let on_strip = |tracker: &Tracker| Screen::of(tracker).offers(&Keys::TYPE_SLOT);
@@ -29,7 +31,7 @@ fn space_types_into_a_slot_as_enter_does() {
             break;
         }
         // A closed section's heading is opened, as a person opens it to reach its fields.
-        let closed_heading = format!("{}+", crate::ui::drawing::SELECTED_MARK);
+        let closed_heading = format!("{}+", SELECTED_MARK);
         let screen = Screen::of(&tracker);
         let heading = screen
             .cursor_row()

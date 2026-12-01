@@ -283,6 +283,7 @@ pub fn broken_joints(lines: &[String], width: usize) -> Vec<Found> {
 mod tests {
     use super::*;
     use crate::ui::drawing::BoxCharacters as Box;
+    use crate::widgets::geometry::Size;
 
     fn lines(rows: &[String]) -> Vec<String> {
         rows.to_vec()
@@ -318,7 +319,7 @@ mod tests {
         let area = Area {
             left: 1,
             top: 0,
-            size: crate::widgets::geometry::Size {
+            size: Size {
                 width: 1,
                 height: 1,
             },

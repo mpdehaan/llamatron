@@ -37,7 +37,7 @@ use crate::pages::arrange::scene_view::{self, InsetDrawn, SceneView};
 use crate::pages::arrange::track_editor::TrackEditor;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::ui::page::{body_room, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -355,7 +355,7 @@ impl Keyed for ArrangePage {
         self.clamp(app);
         let held = self.layout(app);
         let layout = held.as_ref();
-        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
+        let room = body_room(&*self, app, screen.width, screen.height);
         self.scroll_tracks(app, layout, screen.width);
         self.scroll_scenes(app, layout, room);
         if let Some(view) = &mut self.inset {

@@ -27,6 +27,7 @@ use llamatron_names::spec;
 use crate::playback::realtime::row_clock::RowClock;
 use crate::playback::realtime::timeline::{
     clip_timeline, clock_of, row_length, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON,
+    PROGRAM_CHANGE,
 };
 
 /// A whole note's seconds at the tempo a song plays at until it says, 120 quarter notes a minute.
@@ -440,8 +441,7 @@ impl Score {
 /// Where an event goes in a clip's time order: by its time, and at one time a note's end and a program change before
 /// anything else, so that a note ending and the next starting at one time never overlap.
 fn in_time_order(event: &Playing) -> (Rational, i64) {
-    let goes_first =
-        event.kind == NOTE_OFF || event.kind == crate::playback::realtime::timeline::PROGRAM_CHANGE;
+    let goes_first = event.kind == NOTE_OFF || event.kind == PROGRAM_CHANGE;
     (event.whole, if goes_first { 0 } else { 1 })
 }
 

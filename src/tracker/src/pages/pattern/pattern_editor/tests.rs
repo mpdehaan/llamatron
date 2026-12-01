@@ -6,8 +6,10 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::document::Document;
 use crate::pages::pattern::open_clip_pattern;
 use crate::testing::screen_reader::Screen;
+use crate::ui::app::Tracker;
 
 /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
 #[test]
@@ -16,7 +18,7 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
         .join("tests/data/pentatonic_pattern_under_major.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = crate::ui::app::Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
@@ -43,7 +45,7 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_clip_set.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = crate::ui::app::Tracker::new(crate::document::Document::new(setlist, None));
+    let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
         .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));

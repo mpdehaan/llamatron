@@ -6,9 +6,9 @@
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use crate::keybindings::{HelpDialog as HelpKeys, KeyClass};
+use crate::keybindings::{Binding, HelpDialog as HelpKeys, KeyClass};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -59,7 +59,7 @@ impl HelpDialog {
         lines
     }
 
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
+    fn bind(binding: &'static Binding) -> KeyItem {
         KeyItem::of(&HelpKeys::CLASS, binding)
     }
 }
@@ -88,7 +88,7 @@ impl Keyed for HelpDialog {
 
 impl Dialog for HelpDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let keys = in_order(self.class(), self.keys(app));
         let title = self.title();
         DialogFrame::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
     }

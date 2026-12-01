@@ -15,8 +15,9 @@ use llamatron_strings::{legends, named};
 use super::edits::{chord_asked, number_typed, RowEdit};
 use super::{RowName, Rows, DIGIT_KEYS};
 use crate::keybindings::{self as bindings, KeyClass};
+use crate::music::keyswitches::slot_of_row;
 use crate::settings::shown_octave;
-use crate::ui::keys::KeyItem;
+use crate::ui::keys::{in_order, keys_of, KeyItem};
 
 /// The kinds of row, each with its own keys and what they do.
 #[derive(Clone, Copy)]
@@ -306,7 +307,7 @@ fn toggle_class(name: &str) -> &'static KeyClass {
         AccentRow, DrawResetRow, GlideRow, GrabRow, KeyswitchSlotRow, SlideRow, TieRow, ToggleRow,
     };
     match name {
-        _ if crate::music::keyswitches::slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
+        _ if slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
         _ if name == Row::ACCENT => &AccentRow::CLASS,
         _ if name == Row::GLIDE => &GlideRow::CLASS,
         _ if name == Row::TIE => &TieRow::CLASS,
@@ -373,7 +374,7 @@ impl<'a> Rows<'a> {
             _ if name == Row::DEGREE => RowKind::Degree,
             _ if name == Row::OCTAVE => RowKind::Octave,
             _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
-            _ if crate::music::keyswitches::slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
+            _ if slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
             _ if toggled.contains(&name) => RowKind::Toggle,
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
@@ -404,7 +405,7 @@ impl<'a> Rows<'a> {
                 keys.push((offer.shown)(self, KeyItem::of(class, offer.binding)));
             }
         }
-        crate::ui::keys::in_order(class, keys)
+        in_order(class, keys)
     }
 
     /// A section heading's key: Space or ENTER opens it where closed and closes it where open.
@@ -423,7 +424,7 @@ impl<'a> Rows<'a> {
         use bindings::DegreeRow;
         let limit = self.degree_limit();
         let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
-            crate::ui::keys::keys_of(&DegreeRow::DEGREE.keys)
+            keys_of(&DegreeRow::DEGREE.keys)
         } else {
             DIGIT_KEYS[..limit].to_vec()
         };

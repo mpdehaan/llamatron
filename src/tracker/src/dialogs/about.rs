@@ -15,6 +15,7 @@ use crate::ui::drawing::wrapped;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::text::{cell_width, Text};
+use crate::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// The most lines a quote takes that leaves room for a blank line over it.
@@ -91,9 +92,9 @@ impl AboutDialog {
         words.push(named(
             about::MSG_ABOUT_VERSION,
             &[
-                (fill::VERSION, crate::version::PROGRAM_VERSION.into()),
-                (fill::DATE, crate::version::BUILD_DATE.into()),
-                (fill::TIME, crate::version::BUILD_TIME.into()),
+                (fill::VERSION, PROGRAM_VERSION.into()),
+                (fill::DATE, BUILD_DATE.into()),
+                (fill::TIME, BUILD_TIME.into()),
             ],
         ));
         words.push(about::MSG_ABOUT_WEB.to_string());
@@ -111,7 +112,7 @@ impl AboutDialog {
             words.push(String::new());
         }
         words.push(about::MSG_ABOUT_LICENSE.to_string());
-        let year = crate::version::BUILD_DATE
+        let year = BUILD_DATE
             .split(characters::DATE_SEPARATOR)
             .next()
             .unwrap_or_default();
