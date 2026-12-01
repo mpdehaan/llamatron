@@ -16,11 +16,11 @@ use crate::forms::nodes::stepped;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
-use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::settings::named_in;
 use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
+use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -152,10 +152,6 @@ impl GuitarBarEditor {
         }));
         app.show_dialog(Box::new(dialog));
     }
-
-    fn bind(binding: &'static Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 impl OneRow for GuitarBarEditor {
@@ -221,49 +217,6 @@ impl OneRow for GuitarBarEditor {
 
     fn values(&self, app: &App) -> Vec<Option<i64>> {
         vec![Some(0); self.bar(app).strokes.len()]
-    }
-
-    fn more_keys(&self, _app: &App) -> Vec<KeyItem> {
-        [
-            &Keys::LESS,
-            &Keys::MORE,
-            &Keys::ACCENT,
-            &Keys::CELL_LENGTH,
-            &Keys::READY_BARS,
-        ]
-        .into_iter()
-        .map(Self::bind)
-        .collect()
-    }
-
-    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
-        let RowPress { item, step, .. } = *press;
-        let mut bar = self.bar(app);
-        let strokes: Vec<String> = STROKES.iter().map(|stroke| stroke.to_string()).collect();
-        if item.is(&Keys::LESS) || item.is(&Keys::MORE) {
-            let offset = if item.is(&Keys::LESS) { -1 } else { 1 };
-            bar.strokes[step] = stepped(&strokes, &bar.strokes[step], offset);
-        } else if item.is(&Keys::ACCENT) {
-            bar.accents[step] = !bar.accents[step];
-        } else if item.is(&Keys::INSERT_CELL) {
-            bar.strokes.insert(step, Stroke::NOTHING.to_string());
-            let accented = false;
-            bar.accents.insert(step, accented);
-        } else if item.is(&Keys::REMOVE_CELL) {
-            bar.strokes.remove(step);
-            bar.accents.remove(step);
-        } else if item.is(&Keys::CELL_LENGTH) {
-            bar.cell = match CELL_LENGTHS.iter().position(|length| *length == bar.cell) {
-                Some(place) => CELL_LENGTHS[(place + 1) % CELL_LENGTHS.len()].to_string(),
-                None => CELL_LENGTHS[0].to_string(),
-            };
-        } else if item.is(&Keys::READY_BARS) {
-            self.pick_ready_bar(app, &bar);
-            return;
-        } else {
-            return;
-        }
-        self.store(app, bar);
     }
 
     fn lines(
@@ -351,5 +304,87 @@ impl OneRow for GuitarBarEditor {
                 count,
             },
         ]
+    }
+
+    fn offers(&self) -> &'static [StepOffer<Self>] {
+        OFFERS
+    }
+
+    fn add_step(&mut self, app: &mut App, step: usize) {
+        let mut bar = self.bar(app);
+        bar.strokes.insert(step, Stroke::NOTHING.to_string());
+        let accented = false;
+        bar.accents.insert(step, accented);
+        self.store(app, bar);
+    }
+
+    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+        let mut bar = self.bar(app);
+        bar.strokes.remove(step);
+        bar.accents.remove(step);
+        self.store(app, bar);
+    }
+}
+
+/// The guitar bar editor's own keys: `[` and `]` step the cell's stroke, and keys switch its accent, step the cells'
+/// length and pick a ready bar.
+static OFFERS: &[StepOffer<GuitarBarEditor>] = &[
+    StepOffer {
+        binding: &Keys::LESS,
+        on: on_every_step,
+        act: |row, app, press| row.step_stroke(app, press.step, Step::Back),
+    },
+    StepOffer {
+        binding: &Keys::MORE,
+        on: on_every_step,
+        act: |row, app, press| row.step_stroke(app, press.step, Step::Forward),
+    },
+    StepOffer {
+        binding: &Keys::ACCENT,
+        on: on_every_step,
+        act: |row, app, press| row.switch_accent(app, press.step),
+    },
+    StepOffer {
+        binding: &Keys::CELL_LENGTH,
+        on: on_every_step,
+        act: |row, app, _| row.next_cell_length(app),
+    },
+    StepOffer {
+        binding: &Keys::READY_BARS,
+        on: on_every_step,
+        act: |row, app, _| row.pick_ready(app),
+    },
+];
+
+impl GuitarBarEditor {
+    /// `[` or `]`: the stroke before or after the cell's.
+    fn step_stroke(&mut self, app: &mut App, step: usize, way: Step) {
+        let mut bar = self.bar(app);
+        let strokes: Vec<String> = STROKES.iter().map(|stroke| stroke.to_string()).collect();
+        bar.strokes[step] = stepped(&strokes, &bar.strokes[step], way.offset());
+        self.store(app, bar);
+    }
+
+    /// The cell's accent switched on or off.
+    fn switch_accent(&mut self, app: &mut App, step: usize) {
+        let mut bar = self.bar(app);
+        bar.accents[step] = !bar.accents[step];
+        self.store(app, bar);
+    }
+
+    /// The cells' length stepped to the next, from the first after the last, or to the first where it is none of them.
+    fn next_cell_length(&mut self, app: &mut App) {
+        let mut bar = self.bar(app);
+        bar.cell = match CELL_LENGTHS.iter().position(|length| *length == bar.cell) {
+            Some(place) => CELL_LENGTHS[(place + 1) % CELL_LENGTHS.len()].to_string(),
+            None => CELL_LENGTHS[0].to_string(),
+        };
+        self.store(app, bar);
+    }
+
+    /// The picker of ready bars, opened on the bar as it is.
+    fn pick_ready(&mut self, app: &mut App) {
+        let bar = self.bar(app);
+        self.pick_ready_bar(app, &bar);
     }
 }

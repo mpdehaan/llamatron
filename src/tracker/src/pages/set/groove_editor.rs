@@ -16,13 +16,12 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
-use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::pages::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -222,24 +221,6 @@ impl OneRow for GrooveEditor {
         self.store_cells(app, &cells);
     }
 
-    /// S steps the cell length through the choices, going round at the end, and N renames the groove.
-    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
-        let RowPress { item, .. } = *press;
-        if item.is(&Keys::RENAME) {
-            let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
-            ask_rename(app, Section::GROOVES, &self.name, prompt);
-        } else if item.is(&Keys::CELL_LENGTH) {
-            self.next_cell_length(app);
-        }
-    }
-
-    fn more_keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            KeyItem::of(&Keys::CLASS, &Keys::CELL_LENGTH),
-            KeyItem::of(&Keys::CLASS, &Keys::RENAME),
-        ]
-    }
-
     fn lines(
         &self,
         app: &App,
@@ -307,5 +288,31 @@ impl OneRow for GrooveEditor {
             count,
         });
         lines
+    }
+
+    fn offers(&self) -> &'static [StepOffer<Self>] {
+        OFFERS
+    }
+}
+
+/// The groove editor's own keys: the cells' length stepped, and `N` to rename the groove.
+static OFFERS: &[StepOffer<GrooveEditor>] = &[
+    StepOffer {
+        binding: &Keys::CELL_LENGTH,
+        on: on_every_step,
+        act: |row, app, _| row.next_cell_length(app),
+    },
+    StepOffer {
+        binding: &Keys::RENAME,
+        on: on_every_step,
+        act: |row, app, _| row.rename(app),
+    },
+];
+
+impl GrooveEditor {
+    /// `N`: a prompt for the groove's new name.
+    fn rename(&self, app: &mut App) {
+        let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
+        ask_rename(app, Section::GROOVES, &self.name, prompt);
     }
 }
