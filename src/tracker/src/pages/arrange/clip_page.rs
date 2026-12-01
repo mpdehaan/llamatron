@@ -24,8 +24,9 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::dialogs::MessageDialog;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::dialogs::{Answer, ChoiceDialog, MessageDialog, PromptDialog};
+use crate::forms::handlers::Change;
+use crate::forms::nodes::{ChoiceField, Field, NumberField};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -72,26 +73,12 @@ const LISTEN: usize = 10;
 const FIRST_PATTERN: usize = 20;
 const ADD_ROW: usize = 99;
 
-/// The answers the Add Pattern picker gives: a pattern the set has, or a new one; no pattern's name starts so.
-const ADD_EXISTING: &str = "\0existing";
-const ADD_NEW: &str = "\0new";
-
 /// The clip page of a track's clip in a scene, and what it is in the middle of: adding a pattern to the clip's list, or
 /// carrying one of the list's patterns in Move mode.
 pub struct ClipPage {
     pub clip: Clip,
-    adding: Option<Adding>,
     carrying: Option<Carrying>,
     cursor_wanted: std::cell::Cell<Option<usize>>,
-}
-
-/// Which answer adding a pattern waits for: whether to add an existing pattern or a new one, which existing pattern, or
-/// the new one's name.
-#[derive(Clone, Copy, PartialEq)]
-enum Adding {
-    Kind,
-    Existing,
-    NewName,
 }
 
 /// A track's clip in a scene: the scene's place and the track.
@@ -114,47 +101,8 @@ impl ClipPage {
     pub fn new(index: usize, track: String) -> ClipPage {
         ClipPage {
             clip: Clip { index, track },
-            adding: None,
             carrying: None,
             cursor_wanted: std::cell::Cell::new(None),
-        }
-    }
-
-    /// Ask whether to add a pattern the set has or a new one, to the end of the clip's list.
-    fn ask_to_add(&mut self, app: &mut App) {
-        self.adding = Some(Adding::Kind);
-        let options = labels::MSG_ADD_PATTERN_CHOICES
-            .iter()
-            .map(|option| option.to_string())
-            .collect();
-        arrange_tabs::ask_choice(
-            app,
-            labels::MSG_ADD_PATTERN_TITLE,
-            options,
-            vec![ADD_EXISTING.to_string(), ADD_NEW.to_string()],
-            ADD_EXISTING,
-        );
-    }
-
-    /// Go on adding a pattern with an answer: ask which pattern, or its new name, or add it.
-    fn added(&mut self, app: &mut App, answer: &str) {
-        match self.adding.take() {
-            Some(Adding::Kind) if answer == ADD_EXISTING => {
-                self.adding = Some(Adding::Existing);
-                let names = crate::settings::sorted_names(&self.clip.same_kind_patterns(app));
-                arrange_tabs::ask_name(app, labels::MSG_ADD_PATTERN_TITLE, names, None);
-            }
-            Some(Adding::Kind) => {
-                self.adding = Some(Adding::NewName);
-                let suggested = app.document.new_name(Section::PATTERNS, &self.clip.track);
-                app.asking = Some(Edit::AskText {
-                    title: messages::MSG_NEW_PATTERN_PROMPT.to_string(),
-                    value: suggested,
-                });
-            }
-            Some(Adding::Existing) => self.clip.add_named(app, answer),
-            Some(Adding::NewName) => self.clip.add_new(app, answer.trim()),
-            None => {}
         }
     }
 
@@ -217,93 +165,6 @@ fn words(name: &str) -> String {
 }
 
 impl ClipPage {
-    /// Store what a key did to one of the clip's fields, its built-in generators' among them; false where the field writes
-    /// nothing so.
-    fn write_edit(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let Some(clip) = self.clip.clip_slot(app) else {
-            return false;
-        };
-        // Bksp on the Name gives the clip back its pattern's name.
-        if id == NAME && *edit == Edit::Clear {
-            self.clip.write(app, ClipSlotSetting::NAME, None);
-            return true;
-        }
-        if matches!(id, MORPH_TO | MORPH_STYLE) {
-            return self.clip.write_morph(app, id, edit);
-        }
-        match (id, edit) {
-            (PATTERN_ORDER, Edit::Choice(chosen)) => self.clip.write(
-                app,
-                ClipSlotSetting::PATTERN_ORDER,
-                (chosen != PATTERN_ORDERS[0]).then(|| Data::text(chosen)),
-            ),
-            (DIRECTION, Edit::Adjust(offset)) => {
-                let chosen = stepped_direction(clip.get_direction().as_deref(), *offset);
-                self.clip
-                    .write(app, ClipSlotSetting::DIRECTION, chosen.map(Data::Text));
-            }
-            (DIRECTION, Edit::Clear) => self.clip.write(app, ClipSlotSetting::DIRECTION, None),
-            (REPEAT, Edit::Number(repeat)) => self.clip.write_repeat(app, *repeat),
-            (LOOP, Edit::Toggle(on)) => {
-                self.clip
-                    .write(app, ClipSlotSetting::LOOP, on.then_some(Data::Bool(true)));
-            }
-            (FOLLOW_ACTION, Edit::Choice(chosen)) => self.clip.write(
-                app,
-                ClipSlotSetting::FOLLOW_ACTION,
-                Some(Data::text(chosen)),
-            ),
-            (SCALE, Edit::Clear) => self.clip.write(app, ClipSlotSetting::SCALE, None),
-            (GRAB_TRACK, Edit::Clear) => self.clip.write(app, ClipSlotSetting::GRAB_TRACK, None),
-            (DIRECTION, Edit::Enter) => {
-                ask_direction(app, &clip.get_direction().unwrap_or_default());
-            }
-            (DIRECTION, Edit::Choice(chosen)) => self.clip.write(
-                app,
-                ClipSlotSetting::DIRECTION,
-                arrange_tabs::chosen_name(chosen),
-            ),
-            (SCALE, Edit::Enter) => {
-                let scales = arrange_tabs::scale_names(app);
-                let current = clip
-                    .get_written(ClipSlotSetting::SCALE)
-                    .and_then(Data::as_str)
-                    .map(str::to_string);
-                arrange_tabs::ask_name_or_above(
-                    app,
-                    messages::MSG_CLIP_SCALE_TITLE,
-                    labels::MSG_SCENE_OPTION,
-                    scales,
-                    current.as_deref(),
-                );
-            }
-            (SCALE, Edit::Choice(chosen)) => self.clip.write(
-                app,
-                ClipSlotSetting::SCALE,
-                arrange_tabs::chosen_name(chosen),
-            ),
-            (GRAB_TRACK, Edit::Enter) => {
-                let current = clip
-                    .get_written(ClipSlotSetting::GRAB_TRACK)
-                    .and_then(Data::as_str)
-                    .map(str::to_string);
-                self.clip.ask_grab_track(app, current.as_deref());
-            }
-            (GRAB_TRACK, Edit::Choice(chosen)) => self.clip.choose_grab_track(app, chosen),
-            _ => {
-                let Some(field) = arrange_tabs::field_of(&self.form(app), id) else {
-                    return false;
-                };
-                let (Some(setting), Some(value)) = (field.writes.clone(), field.written(edit))
-                else {
-                    return false;
-                };
-                self.clip.write(app, &setting, value);
-            }
-        }
-        true
-    }
-
     fn name_shown(clip: &ClipSlot) -> String {
         match clip
             .get_written(ClipSlotSetting::NAME)
@@ -324,23 +185,16 @@ impl ClipPage {
         }
     }
 
-    fn pattern_rows(clip: &ClipSlot) -> Vec<Field> {
-        let mut rows: Vec<Field> = clip
-            .get_pattern_names()
-            .iter()
-            .enumerate()
-            .map(|(place, name)| {
-                let label = if place == 0 {
-                    labels::MSG_PATTERNS_LABEL
-                } else {
-                    ""
-                };
-                Field::custom(FIRST_PATTERN + place, label, name)
-                    .with_enter(legends::What::EDIT)
-                    .with_clear(legends::What::REMOVE)
-            })
-            .collect();
-        rows.push(Field::custom(ADD_ROW, "", marks::MSG_NEW_ROW).with_enter(legends::What::ADD));
+    fn pattern_rows(clip: &ClipSlot, at: &Clip, crumbs: &[String]) -> Vec<Field> {
+        let mut rows = Vec::new();
+        for (place, name) in clip.get_pattern_names().iter().enumerate() {
+            rows.push(pattern_row(at, place, name, crumbs));
+        }
+        rows.push(
+            Field::custom(ADD_ROW, "", marks::MSG_NEW_ROW)
+                .with_enter(legends::What::ADD)
+                .on_open(at.event(Clip::ask_to_add)),
+        );
         rows
     }
 
@@ -383,8 +237,13 @@ impl ClipPage {
             current: &order,
             shown: Some(named_in(labels::MSG_PATTERN_ORDER_NAMES, &order)),
         });
-        order_field = order_field.with_names(order_names);
+        let at = &self.clip;
+        order_field = order_field
+            .with_names(order_names)
+            .on_change(at.change(Clip::change_order));
         let repeat = clip.get_repeat();
+        let looping = clip.loops();
+        let looped = self.clip.clone();
         let mut order_fields = vec![
             order_field,
             Field::custom(
@@ -394,7 +253,10 @@ impl ClipPage {
             )
             .with_adjust()
             .with_enter(legends::What::CHOOSE)
-            .with_clear(legends::MSG_FROM_PATTERN_WHAT),
+            .with_clear(legends::MSG_FROM_PATTERN_WHAT)
+            .on_open(at.event(Clip::ask_clip_direction))
+            .on_change(at.change(Clip::change_direction))
+            .on_clear(at.event(Clip::clear_direction)),
             Field::number(NumberField {
                 id: REPEAT,
                 label: labels::MSG_REPEAT_LABEL,
@@ -403,13 +265,15 @@ impl ClipPage {
                 highest: Some(MAX_CLIP_REPEAT),
                 start: 1,
                 ..NumberField::default()
-            }),
-            Field::toggle(LOOP, labels::MSG_LOOP_LABEL, clip.loops()),
+            })
+            .on_change(at.change(Clip::change_repeat)),
+            Field::toggle(LOOP, labels::MSG_LOOP_LABEL, looping)
+                .on_press(move |app| looped.switch_loop(app, looping)),
         ];
         if repeat > 1 {
-            order_fields.extend(morph_fields(clip));
+            order_fields.extend(morph_fields(clip, at));
         }
-        order_fields.push(follow_action_field(setlist, clip));
+        order_fields.push(follow_action_field(setlist, clip, at));
         let scale = match clip.get_scale_name() {
             Some(own) => own,
             None => {
@@ -431,10 +295,16 @@ impl ClipPage {
         let playing = vec![
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
-                .with_clear(legends::MSG_FROM_SCENE_WHAT),
+                .with_clear(legends::MSG_FROM_SCENE_WHAT)
+                .on_open(at.event(Clip::ask_clip_scale))
+                .on_change(at.change(Clip::change_scale))
+                .on_clear(at.event(Clip::clear_scale)),
             Field::custom(GRAB_TRACK, labels::MSG_GRAB_TRACK_LABEL, grab)
                 .with_enter(legends::What::CHOOSE)
-                .with_clear(marks::MSG_NONE_SHOWN),
+                .with_clear(marks::MSG_NONE_SHOWN)
+                .on_open(at.event(Clip::ask_clip_grab))
+                .on_change(at.change(Clip::change_grab))
+                .on_clear(at.event(Clip::clear_grab)),
         ];
         Tab::new(
             labels::MSG_SETTINGS_TAB,
@@ -601,10 +471,12 @@ impl Form for ClipPage {
             self.crumbs(app),
         ));
         let mut nodes = vec![Node::Field(Box::new(
-            Field::name(NAME, &Self::name_shown(clip)).with_clear(legends::MSG_FROM_PATTERN_WHAT),
+            Field::name(NAME, &Self::name_shown(clip))
+                .with_clear(legends::MSG_FROM_PATTERN_WHAT)
+                .on_clear(self.clip.event(Clip::clear_name)),
         ))];
         nodes.extend(
-            Self::pattern_rows(clip)
+            Self::pattern_rows(clip, &self.clip, &self.crumbs(app))
                 .into_iter()
                 .map(|row| Node::Field(Box::new(row))),
         );
@@ -617,8 +489,14 @@ impl Form for ClipPage {
         } else {
             ListenKey::Listen
         };
-        nodes.push(Node::Field(Box::new(listen_button(LISTEN, key))));
+        let listen = listen_button(LISTEN, key).on_press(self.clip.event(Clip::listen_or_stop));
+        nodes.push(Node::Field(Box::new(listen)));
         nodes
+    }
+
+    fn store(&self, app: &mut App, setting: &str, value: Option<Data>) -> bool {
+        self.clip.write(app, setting, value);
+        true
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
@@ -707,7 +585,7 @@ impl Form for ClipPage {
             return;
         }
         if item.is(&Keys::ADD_PATTERN) {
-            self.ask_to_add(app);
+            self.clip.ask_to_add(app);
             return;
         }
         if item.is(&Keys::MOVE_PATTERN) {
@@ -725,38 +603,6 @@ impl Form for ClipPage {
                 .filter(|row| (FIRST_PATTERN..ADD_ROW).contains(&row.id))
                 .map_or(0, |row| row.id - FIRST_PATTERN);
             self.clip.open_pattern(app, place, self.crumbs(app));
-        }
-    }
-
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        // An answer while adding a pattern goes on adding it, whichever row asked.
-        if self.adding.is_some() {
-            if let Edit::Choice(answer) | Edit::Text(answer) = &edit {
-                let answer = answer.clone();
-                self.added(app, &answer);
-                return;
-            }
-        }
-        if id == ADD_ROW && edit == Edit::Enter {
-            self.ask_to_add(app);
-            return;
-        }
-        if (FIRST_PATTERN..ADD_ROW).contains(&id) && edit == Edit::Clear {
-            self.clip.remove_pattern(app, id - FIRST_PATTERN);
-            return;
-        }
-        if id == LISTEN && edit == Edit::Enter {
-            self.clip.listen_or_stop(app);
-            return;
-        }
-        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
-        let picks = matches!(id, DIRECTION | SCALE | GRAB_TRACK | MORPH_TO);
-        if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
-            return;
-        }
-        if edit == Edit::Enter && (FIRST_PATTERN..ADD_ROW).contains(&id) {
-            self.clip
-                .open_pattern(app, id - FIRST_PATTERN, self.crumbs(app));
         }
     }
 }
@@ -787,7 +633,7 @@ fn lined_up(rows: &[(String, String)]) -> Vec<String> {
 }
 
 /// A repeating clip's morph: the pattern it morphs to, and, where it has one, how.
-fn morph_fields(clip: &ClipSlot) -> Vec<Field> {
+fn morph_fields(clip: &ClipSlot, at: &Clip) -> Vec<Field> {
     let mut fields = Vec::new();
     let target = clip
         .get_written(ClipSlotSetting::MORPH_TO)
@@ -799,29 +645,35 @@ fn morph_fields(clip: &ClipSlot) -> Vec<Field> {
             target.unwrap_or(marks::MSG_NONE_SHOWN),
         )
         .with_enter(legends::What::CHOOSE)
-        .with_clear(marks::MSG_NONE_SHOWN),
+        .with_clear(marks::MSG_NONE_SHOWN)
+        .on_open(at.event(Clip::ask_clip_morph))
+        .on_change(at.change(Clip::change_morph))
+        .on_clear(at.event(Clip::clear_morph)),
     );
     if target.is_some() {
         let style = clip
             .get_written(ClipSlotSetting::MORPH_STYLE)
             .and_then(Data::as_str)
             .unwrap_or(words::LEFT);
-        fields.push(Field::choice(ChoiceField {
-            id: MORPH_STYLE,
-            label: labels::MSG_MORPH_DIRECTION_LABEL,
-            choices: MORPH_STYLE_CHOICES
-                .iter()
-                .map(|choice| choice.to_string())
-                .collect(),
-            current: style,
-            shown: None,
-        }));
+        fields.push(
+            Field::choice(ChoiceField {
+                id: MORPH_STYLE,
+                label: labels::MSG_MORPH_DIRECTION_LABEL,
+                choices: MORPH_STYLE_CHOICES
+                    .iter()
+                    .map(|choice| choice.to_string())
+                    .collect(),
+                current: style,
+                shown: None,
+            })
+            .on_change(at.change(Clip::change_morph_style)),
+        );
     }
     fields
 }
 
 /// The clip's follow action, from the set's default where the clip has none of its own, each choice shown by its name.
-fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
+fn follow_action_field(setlist: &Setlist, clip: &ClipSlot, at: &Clip) -> Field {
     let written_action = clip
         .get_written(ClipSlotSetting::FOLLOW_ACTION)
         .and_then(Data::as_str);
@@ -859,7 +711,10 @@ fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
             .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
             .collect(),
     );
-    action_field
+    let held = at.clone();
+    action_field.on_change(move |app, change| {
+        held.change_choice(app, ClipSlotSetting::FOLLOW_ACTION, change);
+    })
 }
 
 /// The play direction a step of `[` or `]` gives from the one written, from above first, wrapping round its short cycle.
@@ -1020,38 +875,6 @@ impl Clip {
         });
     }
 
-    /// Store an edit of the clip's morph: ENTER on Morph to asks for the pattern, a pattern chosen is stored, and none
-    /// chosen or Bksp takes the morph away with its direction; a direction chosen is stored, the first, the default,
-    /// left out of the file. False where the edit writes nothing.
-    fn write_morph(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let Some(clip) = self.clip_slot(app) else {
-            return false;
-        };
-        match (id, edit) {
-            (MORPH_TO, Edit::Enter) => {
-                let current = clip
-                    .get_written(ClipSlotSetting::MORPH_TO)
-                    .and_then(Data::as_str)
-                    .map(str::to_string);
-                self.ask_morph_to(app, current.as_deref());
-            }
-            (MORPH_TO, Edit::Choice(chosen)) if !chosen.is_empty() => {
-                self.write(app, ClipSlotSetting::MORPH_TO, Some(Data::text(chosen)));
-            }
-            (MORPH_TO, Edit::Clear | Edit::Choice(_)) => {
-                self.write(app, ClipSlotSetting::MORPH_TO, None);
-                self.write(app, ClipSlotSetting::MORPH_STYLE, None);
-            }
-            (MORPH_STYLE, Edit::Choice(chosen)) => {
-                let is_default = MORPH_STYLE_CHOICES.first() == Some(&chosen.as_str());
-                let value = (!is_default).then(|| Data::text(chosen));
-                self.write(app, ClipSlotSetting::MORPH_STYLE, value);
-            }
-            _ => return false,
-        }
-        true
-    }
-
     /// Store how many times the clip repeats, at least once, 1 left out of the file; a clip that no longer repeats
     /// loses its morph.
     fn write_repeat(&self, app: &mut App, repeat: i64) {
@@ -1182,6 +1005,258 @@ impl Clip {
     }
 }
 
+/// What each of the clip page's fields does with its events, on the clip it shows.
+impl Clip {
+    /// The place of the Add Pattern picker's first choice, a pattern the set has; the second is a new one.
+    const ADD_EXISTING: usize = 0;
+
+    /// ENTER on the + row or `A`: whether to add a pattern the set has or a new one, to the end of the clip's list.
+    pub(crate) fn ask_to_add(&self, app: &mut App) {
+        let options = labels::MSG_ADD_PATTERN_CHOICES
+            .iter()
+            .map(|option| option.to_string())
+            .collect();
+        let mut dialog =
+            ChoiceDialog::new(labels::MSG_ADD_PATTERN_TITLE, options, Self::ADD_EXISTING);
+        let clip = self.clone();
+        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            clip.add_kind_chosen(app, answer);
+        }));
+        app.show_dialog(Box::new(dialog));
+    }
+
+    /// Go on adding a pattern: ask which of the set's, or the new one's name.
+    fn add_kind_chosen(&self, app: &mut App, answer: &Answer) {
+        let Answer::Chosen(place) = answer else {
+            return;
+        };
+        if *place == Self::ADD_EXISTING {
+            self.ask_existing(app);
+        } else {
+            self.ask_new_name(app);
+        }
+    }
+
+    /// Ask which of the set's patterns of the clip's kind to add.
+    fn ask_existing(&self, app: &mut App) {
+        let names = crate::settings::sorted_names(&self.same_kind_patterns(app));
+        let first = 0;
+        let mut dialog = ChoiceDialog::new(labels::MSG_ADD_PATTERN_TITLE, names.clone(), first);
+        let clip = self.clone();
+        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            clip.add_existing_chosen(app, answer, &names);
+        }));
+        app.show_dialog(Box::new(dialog));
+    }
+
+    /// Add the pattern chosen among the names offered.
+    fn add_existing_chosen(&self, app: &mut App, answer: &Answer, names: &[String]) {
+        if let Answer::Chosen(place) = answer {
+            if let Some(name) = names.get(*place) {
+                self.add_named(app, name);
+            }
+        }
+    }
+
+    /// Ask the new pattern's name, suggesting one for the clip's track.
+    fn ask_new_name(&self, app: &mut App) {
+        let suggested = app.document.new_name(Section::PATTERNS, &self.track);
+        let clip = self.clone();
+        let dialog = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested).then(
+            Box::new(move |app: &mut App, answer: &Answer| clip.add_new_typed(app, answer)),
+        );
+        app.show_dialog(Box::new(dialog));
+    }
+
+    /// Add a new pattern named as typed.
+    fn add_new_typed(&self, app: &mut App, answer: &Answer) {
+        if let Answer::Typed(text) = answer {
+            self.add_new(app, text.trim());
+        }
+    }
+
+    /// Pattern Order chosen, the first, the default, left out of the file.
+    fn change_order(&self, app: &mut App, change: &Change) {
+        if let Change::Chosen(chosen) = change {
+            let value = (chosen != PATTERN_ORDERS[0]).then(|| Data::text(chosen));
+            self.write(app, ClipSlotSetting::PATTERN_ORDER, value);
+        }
+    }
+
+    /// ENTER on Direction: a picker of the directions, the pattern's first.
+    fn ask_clip_direction(&self, app: &mut App) {
+        let current = self
+            .clip_slot(app)
+            .and_then(ClipSlot::get_direction)
+            .unwrap_or_default();
+        ask_direction(app, &current);
+    }
+
+    /// Direction stepped round its short cycle from the pattern's, or chosen.
+    fn change_direction(&self, app: &mut App, change: &Change) {
+        let value = match change {
+            Change::Stepped(offset) => {
+                let current = self.clip_slot(app).and_then(ClipSlot::get_direction);
+                stepped_direction(current.as_deref(), *offset).map(Data::Text)
+            }
+            Change::Chosen(chosen) => arrange_tabs::chosen_name(chosen),
+            Change::Number(_) | Change::Typed(_) => return,
+        };
+        self.write(app, ClipSlotSetting::DIRECTION, value);
+    }
+
+    /// Repeat typed or stepped.
+    fn change_repeat(&self, app: &mut App, change: &Change) {
+        if let Change::Number(repeat) = change {
+            self.write_repeat(app, *repeat);
+        }
+    }
+
+    /// Loop switched, written only while on.
+    fn switch_loop(&self, app: &mut App, looping: bool) {
+        let value = (!looping).then_some(Data::Bool(true));
+        self.write(app, ClipSlotSetting::LOOP, value);
+    }
+
+    /// ENTER on Morph to: a picker of the set's patterns of the clip's kind outside its list.
+    fn ask_clip_morph(&self, app: &mut App) {
+        let current = self
+            .clip_slot(app)
+            .and_then(|clip| clip.get_written(ClipSlotSetting::MORPH_TO))
+            .and_then(Data::as_str)
+            .map(str::to_string);
+        self.ask_morph_to(app, current.as_deref());
+    }
+
+    /// Morph to chosen; none chosen takes the morph away with its direction.
+    fn change_morph(&self, app: &mut App, change: &Change) {
+        let Change::Chosen(chosen) = change else {
+            return;
+        };
+        if chosen.is_empty() {
+            self.clear_morph(app);
+            return;
+        }
+        self.write(app, ClipSlotSetting::MORPH_TO, Some(Data::text(chosen)));
+    }
+
+    /// The morph taken away, with its direction.
+    fn clear_morph(&self, app: &mut App) {
+        self.write(app, ClipSlotSetting::MORPH_TO, None);
+        self.write(app, ClipSlotSetting::MORPH_STYLE, None);
+    }
+
+    /// The morph's direction chosen, the first, the default, left out of the file.
+    fn change_morph_style(&self, app: &mut App, change: &Change) {
+        if let Change::Chosen(chosen) = change {
+            let is_default = MORPH_STYLE_CHOICES.first() == Some(&chosen.as_str());
+            let value = (!is_default).then(|| Data::text(chosen));
+            self.write(app, ClipSlotSetting::MORPH_STYLE, value);
+        }
+    }
+
+    /// A choice written as it is.
+    fn change_choice(&self, app: &mut App, setting: &'static str, change: &Change) {
+        if let Change::Chosen(chosen) = change {
+            self.write(app, setting, Some(Data::text(chosen)));
+        }
+    }
+
+    /// ENTER on Scale: a picker of the set's scales, the scene's first.
+    fn ask_clip_scale(&self, app: &mut App) {
+        let scales = arrange_tabs::scale_names(app);
+        let current = self
+            .clip_slot(app)
+            .and_then(|clip| clip.get_written(ClipSlotSetting::SCALE))
+            .and_then(Data::as_str)
+            .map(str::to_string);
+        arrange_tabs::ask_name_or_above(
+            app,
+            messages::MSG_CLIP_SCALE_TITLE,
+            labels::MSG_SCENE_OPTION,
+            scales,
+            current.as_deref(),
+        );
+    }
+
+    /// Scale chosen, the scene's taking it out.
+    fn change_scale(&self, app: &mut App, change: &Change) {
+        if let Change::Chosen(chosen) = change {
+            self.write(
+                app,
+                ClipSlotSetting::SCALE,
+                arrange_tabs::chosen_name(chosen),
+            );
+        }
+    }
+
+    /// ENTER on Grab Track: a picker of the song's other tracks.
+    fn ask_clip_grab(&self, app: &mut App) {
+        let current = self
+            .clip_slot(app)
+            .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
+            .and_then(Data::as_str)
+            .map(str::to_string);
+        self.ask_grab_track(app, current.as_deref());
+    }
+
+    /// Grab Track chosen.
+    fn change_grab(&self, app: &mut App, change: &Change) {
+        if let Change::Chosen(chosen) = change {
+            self.choose_grab_track(app, chosen);
+        }
+    }
+}
+
+/// The clip's methods as handlers of its fields' events, each holding the clip.
+impl Clip {
+    /// A handler of a change, doing what one of the clip's methods does with it.
+    fn change(&self, act: fn(&Clip, &mut App, &Change)) -> impl Fn(&mut App, &Change) + 'static {
+        let clip = self.clone();
+        move |app, change| act(&clip, app, change)
+    }
+
+    /// A handler of an event that gives no value, doing what one of the clip's methods does.
+    fn event(&self, act: fn(&Clip, &mut App)) -> impl Fn(&mut App) + 'static {
+        let clip = self.clone();
+        move |app| act(&clip, app)
+    }
+
+    /// Bksp on the Name: the clip's own name taken out, its pattern's shown again.
+    fn clear_name(&self, app: &mut App) {
+        self.write(app, ClipSlotSetting::NAME, None);
+    }
+
+    fn clear_direction(&self, app: &mut App) {
+        self.write(app, ClipSlotSetting::DIRECTION, None);
+    }
+
+    fn clear_scale(&self, app: &mut App) {
+        self.write(app, ClipSlotSetting::SCALE, None);
+    }
+
+    fn clear_grab(&self, app: &mut App) {
+        self.write(app, ClipSlotSetting::GRAB_TRACK, None);
+    }
+}
+
+/// One pattern of the clip's list: ENTER opens it in the pattern editor, Bksp takes it out of the list.
+fn pattern_row(at: &Clip, place: usize, name: &str, crumbs: &[String]) -> Field {
+    let label = if place == 0 {
+        labels::MSG_PATTERNS_LABEL
+    } else {
+        ""
+    };
+    let opened = at.clone();
+    let removed = at.clone();
+    let crumbs = crumbs.to_vec();
+    Field::custom(FIRST_PATTERN + place, label, name)
+        .with_enter(legends::What::EDIT)
+        .with_clear(legends::What::REMOVE)
+        .on_open(move |app| opened.open_pattern(app, place, crumbs.clone()))
+        .on_clear(move |app| removed.remove_pattern(app, place))
+}
+
 #[cfg(test)]
 mod tests {
     use llamatron_model::objects::setlist::Setlist;
@@ -1258,11 +1333,8 @@ mod tests {
         let mut tracker = grab_into_a_circle();
         let page = ClipPage::new(0, words::LEAD.to_string());
         let pages = tracker.depth();
-        page.write_edit(
-            &mut tracker.app,
-            GRAB_TRACK,
-            &Edit::Choice(file_format::Row::BASS.to_string()),
-        );
+        let chosen = Change::Chosen(file_format::Row::BASS.to_string());
+        page.clip.change_grab(&mut tracker.app, &chosen);
         tracker.settle();
         assert_eq!(tracker.depth(), pages + 1);
         let screen = Screen::of(&tracker);
@@ -1385,12 +1457,33 @@ mod tests {
             .is_some());
     }
 
+    /// Adding a pattern given up with ESC leaves nothing waiting: a choice stepped after it changes its own field, and no
+    /// pattern is added.
+    #[test]
+    fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
+        let mut tracker = clip_of_two_patterns();
+        let before = clip_patterns(&tracker);
+        tracker.press(first_key(&Keys::ADD_PATTERN));
+        tracker.press(first_key(&crate::keybindings::ChoiceDialog::CANCEL));
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_PATTERN_ORDER_LABEL]
+        ));
+        tracker.press(first_key(&FieldKeys::MORE));
+        let order = |tracker: &Tracker| {
+            let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+            clip.get_pattern_order()
+        };
+        assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
+        assert_eq!(clip_patterns(&tracker), before);
+    }
+
     /// ENTER on Grab track with no other track to grab from says so in a dialog rather than an empty picker.
     #[test]
     fn grab_track_with_no_other_track_says_to_add_one() {
         let mut tracker = clip_of_two_patterns();
         let page = ClipPage::new(0, words::LEAD.to_string());
-        page.write_edit(&mut tracker.app, GRAB_TRACK, &Edit::Enter);
+        page.clip.ask_clip_grab(&mut tracker.app);
         tracker.settle();
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
