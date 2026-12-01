@@ -13,6 +13,7 @@ use llamatron_strings::{labels, named};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::arrange::holder::Holder;
+use crate::pages::generators::plugin_editor::Made;
 use crate::settings::named_in;
 use crate::ui::app::App;
 
@@ -30,6 +31,32 @@ pub enum GeneratorHome {
 }
 
 impl GeneratorHome {
+    /// Whether the generator is built into a track or a clip rather than one of the set's.
+    pub fn is_built_in(&self) -> bool {
+        matches!(self, GeneratorHome::BuiltIn { .. })
+    }
+
+    /// The generator's settings as written, an empty map where it has none.
+    pub fn data(&self, app: &App) -> Data {
+        let written = match self {
+            GeneratorHome::Named { section, name } => app
+                .document
+                .get_setlist()
+                .get_generator(section, name)
+                .map(|settings| settings.written_data().clone()),
+            GeneratorHome::BuiltIn { holder, kind, .. } => {
+                built_ins_of(app, holder).and_then(|built_ins| built_ins.get(kind).cloned())
+            }
+        };
+        written.unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// The generator's mode, as its kind's view chooses it, where the view has one.
+    pub fn mode(&self, app: &App, kind: &'static str) -> Option<String> {
+        let data = self.data(app);
+        Made::of(app, kind, &data, self)?.mode()
+    }
+
     /// One of the generator's settings as written, where it is.
     pub fn setting(&self, app: &App, setting: &str) -> Option<Data> {
         match self {

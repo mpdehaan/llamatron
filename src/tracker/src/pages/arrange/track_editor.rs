@@ -22,6 +22,7 @@ use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
+use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::app::App;
@@ -84,14 +85,6 @@ impl TrackEditor {
             return false;
         };
         let written_whole = |name: &str| track.get_written(name).and_then(Data::as_i64);
-        if (BUILT_IN_IDS..FIRST_OWN).contains(&id) {
-            let built_ins = track.get_written(TrackSetting::BUILT_IN);
-            let Some(value) = arrange_tabs::built_ins_after(app, built_ins, id, edit) else {
-                return false;
-            };
-            self.write(app, TrackSetting::BUILT_IN, value);
-            return true;
-        }
         let number = match edit {
             Edit::Number(number) => Some(*number),
             _ => None,
@@ -200,21 +193,6 @@ impl TrackEditor {
         self.write(app, setting, value);
     }
 
-    /// Do an edit of one of the track's built-in generators' fields that more than a write answers, saying whether it
-    /// was one: an octave asked for, typed or stepped, or a row editor opened.
-    fn edit_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let built_ins = self
-            .track(app)
-            .and_then(|track| track.get_written(TrackSetting::BUILT_IN))
-            .cloned();
-        let field = arrange_tabs::BuiltInField {
-            holder: Holder::Track(self.name.clone()),
-            id,
-            opener_crumbs: self.crumbs(app),
-        };
-        arrange_tabs::edit_built_in(app, built_ins.as_ref(), field, edit)
-    }
-
     /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().get_track(&self.name)
@@ -260,17 +238,17 @@ impl TrackEditor {
     }
 
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
-    fn built_in_tab(&self, app: &App, track: &Track, kind: &'static str) -> Option<Tab> {
+    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
         let place = built_in_kinds()
             .iter()
             .position(|each| *each == kind)
             .unwrap_or(0);
-        let mut tab = arrange_tabs::built_in_tab(
-            app,
-            track.get_written(TrackSetting::BUILT_IN),
+        let home = GeneratorHome::BuiltIn {
+            holder: Holder::Track(self.name.clone()),
             kind,
-            BUILT_IN_IDS * (place + 1),
-        )?;
+            opener_crumbs: self.crumbs(app),
+        };
+        let mut tab = arrange_tabs::built_in_tab(app, &home, kind, BUILT_IN_IDS * (place + 1))?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();
@@ -386,7 +364,7 @@ impl Form for TrackEditor {
         };
         let mut tabs = vec![self.settings_tab(app, track), self.cc_tab(track)];
         for kind in built_in_kinds() {
-            tabs.extend(self.built_in_tab(app, track, kind));
+            tabs.extend(self.built_in_tab(app, kind));
         }
         let holder = Holder::Track(self.name.clone());
         tabs.push(arrange_tabs::generators_tab(app, &holder, self.crumbs(app)));
@@ -404,9 +382,6 @@ impl Form for TrackEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        if arrange_tabs::is_built_in(id) && self.edit_built_in(app, id, &edit) {
-            return;
-        }
         // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere a field's own handler
         // answers it.
         let asks = matches!(id, INSTRUMENT | GROOVE | LOWEST_OCTAVE | HIGHEST_OCTAVE);

@@ -35,6 +35,7 @@ use crate::pages::arrange::arrange_tabs::{
 };
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
+use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::listening::is_listening;
 use crate::pages::listening::listen;
 use crate::pages::listening::listen_button;
@@ -332,9 +333,6 @@ impl ClipPage {
             self.write(app, ClipSlotSetting::NAME, None);
             return true;
         }
-        if arrange_tabs::is_built_in(id) {
-            return self.write_built_in(app, id, edit);
-        }
         if matches!(id, MORPH_TO | MORPH_STYLE) {
             return self.write_morph(app, id, edit);
         }
@@ -438,19 +436,6 @@ impl ClipPage {
             }
             _ => return false,
         }
-        true
-    }
-
-    /// Store an edit of one of the clip's built-in generators' fields; false where the field writes nothing so.
-    fn write_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let Some(clip) = self.clip_slot(app) else {
-            return false;
-        };
-        let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
-        let Some(value) = arrange_tabs::built_ins_after(app, built_ins, id, edit) else {
-            return false;
-        };
-        self.write(app, ClipSlotSetting::BUILT_IN, value);
         true
     }
 
@@ -720,7 +705,12 @@ impl ClipPage {
             .position(|each| *each == kind)
             .unwrap_or(0);
         let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
-        let mut tab = arrange_tabs::built_in_tab(app, built_ins, kind, BUILT_IN_IDS * (place + 1))?;
+        let home = GeneratorHome::BuiltIn {
+            holder: self.holder(),
+            kind,
+            opener_crumbs: self.crumbs(app),
+        };
+        let mut tab = arrange_tabs::built_in_tab(app, &home, kind, BUILT_IN_IDS * (place + 1))?;
         let clip_on = built_in_on(built_ins.and_then(|built_ins| built_ins.get(kind)));
         let track_on = app
             .document
@@ -1008,9 +998,6 @@ impl Form for ClipPage {
             self.listen_or_stop(app);
             return;
         }
-        if arrange_tabs::is_built_in(id) && self.edit_built_in(app, id, &edit) {
-            return;
-        }
         // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
         let picks = matches!(id, DIRECTION | SCALE | GRAB_TRACK | MORPH_TO);
         if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
@@ -1023,21 +1010,6 @@ impl Form for ClipPage {
 }
 
 impl ClipPage {
-    /// Do an edit of one of the clip's built-in generators' fields that more than a write answers, saying whether it
-    /// was one: an octave asked for, typed or stepped, or a row editor opened.
-    fn edit_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let built_ins = self
-            .clip_slot(app)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::BUILT_IN))
-            .cloned();
-        let field = arrange_tabs::BuiltInField {
-            holder: Holder::Clip(self.index, self.track.clone()),
-            id,
-            opener_crumbs: self.crumbs(app),
-        };
-        arrange_tabs::edit_built_in(app, built_ins.as_ref(), field, edit)
-    }
-
     /// The pattern editor is ported, but not yet as a clip opens it, with the clip in its crumbs.
     /// Open the pattern editor on one pattern of the clip's list, with this page's crumbs before the pattern's.
     fn open_pattern(&self, app: &mut App, place: usize) {

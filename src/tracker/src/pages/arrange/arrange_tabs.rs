@@ -21,12 +21,10 @@ use crate::pages::arrange::holder::Holder;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::generators::octave_edit::{edit_octave, octave_end};
-use crate::pages::generators::plugin_editor::{open_row_editor, view_write, Made};
+use crate::pages::generators::plugin_editor::Made;
 use crate::pages::list_page::ListPage;
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::named_in;
-use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 use crate::widgets::panels::tab_box::{columns_of_sections, Tab, TabColumn};
@@ -353,161 +351,22 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
         .is_some_and(|value| value.is_true())
 }
 
-/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from first_id;
-/// None for a kind no view describes.
+/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from
+/// first_id and answering their own events through where the generator lives; None for a kind no view describes.
 pub fn built_in_tab(
     app: &App,
-    built_ins: Option<&Data>,
+    home: &GeneratorHome,
     kind: &'static str,
     first_id: usize,
 ) -> Option<Tab> {
-    let empty = Data::Map(Vec::new());
-    let data = built_ins
-        .and_then(|built_ins| built_ins.get(kind))
-        .unwrap_or(&empty);
-    let mut made = Made::of(app, kind, data, true)?.counting_from(first_id);
+    let data = home.data(app);
+    let mut made = Made::of(app, kind, &data, home)?.counting_from(first_id);
     Some(made.tab(&tab_label_of(kind)))
-}
-
-/// The setting an edit of a built-in generator's tab writes and its value, None leaving it out of the file: its Enabled
-/// toggle, which a built-in generator writes only while on, or a field its plugin's view shows.
-pub fn built_in_edit(
-    app: &App,
-    built_ins: Option<&Data>,
-    spot: BuiltInSpot,
-    edit: &Edit,
-) -> Option<(&'static str, Option<Data>)> {
-    if spot.id == spot.first_id + 1 {
-        return match edit {
-            Edit::Toggle(on) => Some((GENERATOR_ENABLED, on.then_some(Data::Bool(true)))),
-            _ => None,
-        };
-    }
-    let (view, mode) = built_in_view(app, built_ins, spot)?;
-    view_write(view, edit, mode.as_deref())
-}
-
-/// Where a field of a built-in generator's tab is: the generator's kind, the first id of its tab's fields, and the
-/// field's own id.
-#[derive(Clone, Copy)]
-pub struct BuiltInSpot {
-    kind: &'static str,
-    first_id: usize,
-    id: usize,
-}
-
-impl BuiltInSpot {
-    /// The spot of a field on a track's or a clip's page, by its id; none where the id is no built-in generator's.
-    pub fn of(id: usize) -> Option<BuiltInSpot> {
-        let place = id / BUILT_IN_IDS;
-        let kind = built_in_kinds().get(place.checked_sub(1)?).copied()?;
-        Some(BuiltInSpot {
-            kind,
-            first_id: BUILT_IN_IDS * place,
-            id,
-        })
-    }
-}
-
-/// Every field a built-in generator's tab shows, by its id, with the generator's mode where it has one.
-struct BuiltInViews {
-    views: Vec<(usize, &'static SettingView)>,
-    mode: Option<String>,
-}
-
-/// Every field a built-in generator's tab shows, its ids counted from the tab's first.
-fn built_in_views(app: &App, built_ins: Option<&Data>, spot: BuiltInSpot) -> Option<BuiltInViews> {
-    let empty = Data::Map(Vec::new());
-    let data = built_ins
-        .and_then(|built_ins| built_ins.get(spot.kind))
-        .unwrap_or(&empty);
-    let built_in = true;
-    let mut made = Made::of(app, spot.kind, data, built_in)?.counting_from(spot.first_id);
-    let _ = made.tab(&tab_label_of(spot.kind));
-    Some(BuiltInViews {
-        views: made.views().to_vec(),
-        mode: made.mode(),
-    })
-}
-
-/// What a built-in generator's field shows, by its id, with the generator's mode where it has one.
-fn built_in_view(
-    app: &App,
-    built_ins: Option<&Data>,
-    spot: BuiltInSpot,
-) -> Option<(&'static SettingView, Option<String>)> {
-    let BuiltInViews { views, mode } = built_in_views(app, built_ins, spot)?;
-    let view = views_view(&views, spot.id)?;
-    Some((view, mode))
-}
-
-/// The view of a field among a tab's, by its id.
-fn views_view(views: &[(usize, &'static SettingView)], id: usize) -> Option<&'static SettingView> {
-    views
-        .iter()
-        .find(|(found, _)| *found == id)
-        .map(|(_, view)| *view)
-}
-
-/// A field of a track's or a clip's built-in generator: what holds the generator, the field's id, and the crumbs of the
-/// page it is on.
-pub struct BuiltInField {
-    pub holder: Holder,
-    pub id: usize,
-    pub opener_crumbs: Vec<String>,
-}
-
-/// Do an edit of a built-in generator's field that more than a write answers, over the track's or the clip's own
-/// generator, saying whether the edit was one: an end of a range of octaves, asked for with ENTER, typed or stepped; or
-/// ENTER on a field that opens a row editor, its offsets, a row of its steps or its guitar bar.
-pub fn edit_built_in(
-    app: &mut App,
-    built_ins: Option<&Data>,
-    field: BuiltInField,
-    edit: &Edit,
-) -> bool {
-    let Some(spot) = BuiltInSpot::of(field.id) else {
-        return false;
-    };
-    let Some(BuiltInViews { views, .. }) = built_in_views(app, built_ins, spot) else {
-        return false;
-    };
-    let Some(view) = views_view(&views, spot.id) else {
-        return false;
-    };
-    let kind = spot.kind;
-    let home = GeneratorHome::BuiltIn {
-        holder: field.holder,
-        kind,
-        opener_crumbs: field.opener_crumbs,
-    };
-    if let Some(end) = octave_end(kind, view) {
-        return edit_octave(app, &home, &end, edit);
-    }
-    *edit == Edit::Enter && open_row_editor(app, view, kind, home)
 }
 
 /// How many ids each built-in generator's tab's fields have to themselves on a track's or a clip's page, past the
 /// shared tabs' own.
 pub const BUILT_IN_IDS: usize = 1000;
-
-/// Whether a field's id on a track's or a clip's page is a built-in generator's.
-pub fn is_built_in(id: usize) -> bool {
-    (BUILT_IN_IDS..BUILT_IN_IDS * (built_in_kinds().len() + 1)).contains(&id)
-}
-
-/// A track's or a clip's built-in generators after a key edited one of their fields, by the field's id: the value to write
-/// for them, None taking them out of the file, or None where the field writes nothing so.
-pub fn built_ins_after(
-    app: &App,
-    built_ins: Option<&Data>,
-    id: usize,
-    edit: &Edit,
-) -> Option<Option<Data>> {
-    let spot = BuiltInSpot::of(id)?;
-    let (setting, value) = built_in_edit(app, built_ins, spot, edit)?;
-    Some(with_built_in(built_ins, spot.kind, setting, value))
-}
 
 /// A track's or a clip's built-in generators with one setting of one kind written, or taken out with None; None where none
 /// is left.
