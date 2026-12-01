@@ -40,10 +40,9 @@ declared once with what happens on each of its events. Built in this order.
   cursor's area, rather than asked of the page.
 - OTH-29.7 Every other page and dialog that tests each key in turn pairs its keys with their actions in tables of
   offers, as Arrange and the pattern editor do, the main screen's table among them.
-- OTH-29.10 The scene, clip and track pages, whose tabs the Arrange tab builders share, the plugin editor and the
-  Instrument page move from their `apply` to their controls' handlers, the shared tabs once for all three, and
-  `Form::apply` goes once none is left. The control decides how ENTER becomes a prompt or a picker, how `[` and `]`
-  step and stop at the range, and what its legend says for each event, so that a handler is handed the value alone.
+- OTH-29.10 The control decides how ENTER becomes a prompt or a picker, how `[` and `]` step and stop at the range,
+  and what its legend says for each event, so that a handler is handed the value alone, never asking a picker or a
+  prompt itself.
 
 ## SYN-3 Presets on the Instrument page
 
