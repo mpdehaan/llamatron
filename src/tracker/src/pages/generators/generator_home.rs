@@ -16,6 +16,7 @@ use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::plugin_editor::Made;
 use crate::settings::named_in;
 use crate::ui::app::App;
+use crate::ui::page::{editing_caption, item_crumb};
 
 /// Where a generator lives.
 #[derive(Clone)]
@@ -129,10 +130,7 @@ impl GeneratorHome {
         let mut crumbs = match self {
             GeneratorHome::Named { name, .. } => vec![
                 labels::Crumb::GENERATORS.to_string(),
-                named(
-                    labels::MSG_ITEM_CRUMB,
-                    &[(fill::NAME, name.as_str().into())],
-                ),
+                item_crumb(name.as_str()),
             ],
             GeneratorHome::BuiltIn { opener_crumbs, .. } => opener_crumbs.clone(),
         };
@@ -145,13 +143,7 @@ impl GeneratorHome {
     pub fn caption(&self, app: &App, what: &str) -> String {
         let what = what.to_uppercase();
         match self {
-            GeneratorHome::Named { name, .. } => named(
-                labels::MSG_EDITING_CAPTION,
-                &[
-                    (fill::WHAT, what.as_str().into()),
-                    (fill::NAME, name.as_str().into()),
-                ],
-            ),
+            GeneratorHome::Named { name, .. } => editing_caption(&what, name.as_str()),
             GeneratorHome::BuiltIn { holder, .. } => {
                 let shown = holder_shown(app, holder);
                 named(

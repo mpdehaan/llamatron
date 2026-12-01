@@ -19,7 +19,7 @@ use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, Shar
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
-use crate::ui::page::{Identity, Named};
+use crate::ui::page::{editing_caption, item_crumb, Identity, Named};
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -183,22 +183,13 @@ impl Identity for ChainEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
+            item_crumb(self.name.as_str()),
         ]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::CHAINS).to_uppercase();
-        Some(named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        ))
+        Some(editing_caption(&what, self.name.as_str()))
     }
 
     fn theme(&self) -> Option<Color> {

@@ -59,7 +59,7 @@ use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PA
 use crate::settings::named_in;
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
+use crate::ui::page::{item_crumb, Identity, Named};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -544,10 +544,7 @@ impl Identity for InstrumentEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::INSTRUMENTS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
+            item_crumb(self.name.as_str()),
         ]
     }
 
