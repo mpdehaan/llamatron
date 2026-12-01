@@ -90,53 +90,61 @@ every change is checked by the schema and becomes one step of undo.
 
 ## Adding a Settings Page
 
-Most pages that edit a thing are settings pages: a column of fields, perhaps
-tabs, and buttons. A settings page is written as a form, which says what it
-shows and what each edit stores, and `FieldPage`
-(`src/tracker/src/pages/field_page/mod.rs`) does the rest: drawing, moving the
-cursor, the keys every field shares, typing, picking and clearing. The Scale
-page is a small example to read first
-(`src/tracker/src/pages/set/scale_page.rs`). A new settings page needs:
+Most pages that edit a thing are settings pages: a name, a column of
+settings or tabs of them, and buttons. `FieldPage`
+(`src/tracker/src/pages/field_page/mod.rs`) draws every one of them, moves the
+cursor, and handles the keys every field shares: stepping, typing, picking
+and clearing.
 
-1. A type holding what the page edits, such as the scale's name, which
-   implements `Form`: its name, its key class, its crumbs, its theme and its
-   form.
-2. Its fields, which `form` returns as nodes in order. Each field is made by
-   one of `Field`'s constructors in `src/tracker/src/fields/field/mod.rs`, by the
-   kind of value it holds: `Field::number` for a number in a range,
-   `Field::choice` for one of a list, `Field::toggle` for on and off,
-   `Field::text` for typed text, `Field::name` for the thing's name,
-   `Field::button` for an action, and `Field::custom` for a field whose keys
-   the page handles itself. A tab box is a `Node::TabBox` of tabs, each a list
-   of columns of fields.
-3. What each edit does, declared on the field as it is made: `on_change`
-   receives the new value, such as a number stepped or a choice picked,
-   `on_press` a button or a toggle pressed, `on_clear` the field cleared and
-   `on_open` ENTER on a field that opens a picker or a prompt; each changes
-   the set through the document. A field that names the setting it writes
-   needs no handler for its value: the page stores it.
+A page whose fields are settings of one thing in the set is written as a
+layout. The thing is its owner (`src/tracker/src/fields/owner.rs`): the set,
+the current song, a track, a scene or a clip. An owner reads and writes its
+settings one way, and knows what the schema says of each. The Scene page is a
+small example to read first
+(`src/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
+
+1. A type holding which owner the page edits, such as a scene's place, which
+   implements `Named` and `Identity` (its name, its key class, its crumbs and
+   its theme) and `SettingsPage`
+   (`src/tracker/src/fields/declared_page.rs`): its owner and its layout.
+2. Its layout (`src/tracker/src/fields/layout.rs`): its name, its settings
+   one under another or in tabs of columns, each named by its setting alone,
+   and its buttons. The settings framework makes each setting's field from
+   the schema: a true-or-false setting is a toggle, a whole number is stepped
+   and typed within its range, a choice is stepped and picked among its
+   choices, and a text is typed.
+3. An entry in the owner's table of presentations
+   (`src/tracker/src/fields/presented/`) for each setting whose field says
+   more than the schema does: its label, the names of its choices, where its
+   value comes from where the owner has none, what `Bksp` gives back, the
+   names it is picked among, or a field of its own where it is none of the
+   schema's kinds.
 4. Its keys, as a class of its own in `src/tracker/src/tables/keybindings/`
    that takes the settings page's shared bindings and adds its own.
 5. Its words, as constants in `src/strings/src/texts/`.
 6. A way in: the page or key that opens it calls
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
+A page of controls that are no settings of one owner, such as the Scale page
+(`src/tracker/src/pages/set/scale_page.rs`), implements `Form` instead and
+returns its fields itself, each made by one of `Field`'s constructors in
+`src/tracker/src/fields/field/mod.rs` with what its edits do declared on it
+(`on_change`, `on_press`, `on_clear`, `on_open`).
+
 ## Adding a Field
 
-A field added to a settings page is three small changes:
+A setting added to a page written as a layout is three small changes:
 
-1. A setting for it in the schema, with its range and default, where it
-   stores something new in the file. `src/model/src/schema/` holds every
-   setting, and the setting's one check is what both reading a file and the
-   field's edits ask.
-2. The field in the page's `form`, made with the constructor of its kind, its
-   label a constant in `src/strings/src/texts/labels.rs`, and its id a named
-   constant of the page.
-3. Its edit, as a handler on the field, or the setting the field writes: the
-   new value stored through the document.
+1. The setting in the schema, with its range and default.
+   `src/model/src/schema/` holds every setting, and the setting's one check
+   is what both reading a file and the field's edits ask.
+2. The setting's name in the page's layout, in the column it belongs to.
+3. Its entry in the owner's table of presentations, with its label, a
+   constant in `src/strings/src/texts/labels.rs`, and whatever else its field
+   says beyond the schema.
 
-The label width, the cursor, the legend, `[` and `]`, ENTER, `Bksp` and undo
-then all work as on every other field.
+The label width, the cursor, the legend, `[` and `]`, ENTER, `Bksp`, storing
+and undo then all work as on every other field.
 
 ## Keys and Words
 
