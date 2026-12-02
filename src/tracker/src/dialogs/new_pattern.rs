@@ -16,7 +16,7 @@ use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
@@ -158,8 +158,8 @@ impl Keyed for NewPatternDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = KEYS.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = KEYS.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 }
@@ -184,43 +184,43 @@ static KEYS: Offers<NewPatternDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::SELECT,
-            on: always,
-            act: |dialog, _, press| dialog.move_cursor(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::LESS,
-            on: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
-            act: |dialog, _, _| dialog.step(Step::Back),
+            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            action: |dialog, _, _| dialog.step(Step::Back),
         },
         Offer {
             binding: &Keys::MORE,
-            on: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
-            act: |dialog, _, _| dialog.step(Step::Forward),
+            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            action: |dialog, _, _| dialog.step(Step::Forward),
         },
         Offer {
             binding: &Keys::OK,
-            on: |dialog, _| dialog.row == SCALE_LENGTH,
-            act: |dialog, app, _| dialog.accept(app),
+            when: |dialog, _| dialog.row == SCALE_LENGTH,
+            action: |dialog, app, _| dialog.accept(app),
         },
         Offer {
             binding: &Keys::TOGGLE,
-            on: |dialog, _| dialog.row == DRUM,
-            act: |dialog, _, _| dialog.drum = !dialog.drum,
+            when: |dialog, _| dialog.row == DRUM,
+            action: |dialog, _, _| dialog.drum = !dialog.drum,
         },
         Offer {
             binding: &Keys::CHOOSE_BUTTON,
-            on: NewPatternDialog::on_buttons,
-            act: |dialog, _, press| dialog.choose_button(press.key),
+            when: NewPatternDialog::on_buttons,
+            action: |dialog, _, press| dialog.choose_button(press.key),
         },
         Offer {
             binding: &Keys::PRESS,
-            on: NewPatternDialog::on_buttons,
-            act: |dialog, app, _| dialog.press_button(app),
+            when: NewPatternDialog::on_buttons,
+            action: |dialog, app, _| dialog.press_button(app),
         },
     ],
 };

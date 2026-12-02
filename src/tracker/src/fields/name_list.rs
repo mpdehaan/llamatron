@@ -14,7 +14,7 @@ use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::{Enter, Field};
 use crate::fields::field_builder::OwnerContext;
-use crate::fields::field_page::OwnKey;
+use crate::fields::field_page::FormKeyPress;
 use crate::fields::owner::Owner;
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -119,7 +119,7 @@ pub fn on_a_listed_name<P: SettingsPage>(page: &P, app: &App, row: Option<&Field
 }
 
 /// Pick up the name under the cursor, to carry it with the arrows.
-pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>) {
+pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &FormKeyPress<'_>) {
     let (Some(place), Some(row)) = (listed_place(pressed.row), pressed.row) else {
         return;
     };
@@ -131,7 +131,7 @@ pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_
 }
 
 /// Carry the picked-up name one place up or down its list.
-pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>) {
+pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &FormKeyPress<'_>) {
     let owner = page.owner();
     let Some(list) = page.layout(app).list else {
         return;
@@ -158,7 +158,7 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>)
 }
 
 /// Put the carried name down where it is.
-pub fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &OwnKey<'_>) {
+pub fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &FormKeyPress<'_>) {
     if let Some(moving) = page.moving_mut() {
         moving.mode.put_down();
     }

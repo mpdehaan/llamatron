@@ -276,23 +276,23 @@ impl GeneratorsPage {
 static OFFERS: &[RowOffer<GeneratorsPage>] = &[
     RowOffer {
         binding: &Keys::EDIT,
-        on: on_a_thing,
-        act: GeneratorsPage::open,
+        when: on_a_thing,
+        action: GeneratorsPage::open,
     },
     RowOffer {
         binding: &Keys::RENAME,
-        on: on_a_thing,
-        act: GeneratorsPage::rename,
+        when: on_a_thing,
+        action: GeneratorsPage::rename,
     },
     RowOffer {
         binding: &Keys::COPY,
-        on: on_a_thing,
-        act: GeneratorsPage::copy,
+        when: on_a_thing,
+        action: GeneratorsPage::copy,
     },
     RowOffer {
         binding: &Keys::DELETE,
-        on: on_a_thing,
-        act: GeneratorsPage::delete,
+        when: on_a_thing,
+        action: GeneratorsPage::delete,
     },
 ];
 

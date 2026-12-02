@@ -312,8 +312,8 @@ impl Listing for OpenPage {
 /// The Open page's own key: ENTER opens the folder or the file under the cursor.
 static OFFERS: &[RowOffer<OpenPage>] = &[RowOffer {
     binding: &Keys::OPEN,
-    on: on_a_thing,
-    act: OpenPage::open_row,
+    when: on_a_thing,
+    action: OpenPage::open_row,
 }];
 
 impl OpenPage {

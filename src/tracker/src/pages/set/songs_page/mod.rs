@@ -197,13 +197,13 @@ fn new_track_instrument(app: &App, drum: bool) -> Data {
 static OFFERS: &[RowOffer<SongsPage>] = &[
     RowOffer {
         binding: &Keys::CURRENT,
-        on: SongsPage::on_another_song,
-        act: SongsPage::make_current,
+        when: SongsPage::on_another_song,
+        action: SongsPage::make_current,
     },
     RowOffer {
         binding: &Keys::SETTINGS,
-        on: on_a_thing,
-        act: SongsPage::open_settings,
+        when: on_a_thing,
+        action: SongsPage::open_settings,
     },
 ];
 

@@ -69,38 +69,38 @@ enum Everywhere {
 /// What an everywhere key does, by its binding. Undo and redo are answered apart, since they record no edit of their own.
 struct EverywhereAnswer {
     binding: &'static Binding,
-    act: fn(&mut Tracker),
+    action: fn(&mut Tracker),
 }
 
 /// The everywhere keys' answers.
 static EVERYWHERE_ANSWERS: &[EverywhereAnswer] = &[
     EverywhereAnswer {
         binding: &PageKeys::SAVE,
-        act: |tracker| save(&mut tracker.app, None),
+        action: |tracker| save(&mut tracker.app, None),
     },
     EverywhereAnswer {
         binding: &PageKeys::OPEN_SET,
-        act: |tracker| tracker.app.open_set(),
+        action: |tracker| tracker.app.open_set(),
     },
     EverywhereAnswer {
         binding: &PageKeys::EXPORT,
-        act: |tracker| export(&mut tracker.app),
+        action: |tracker| export(&mut tracker.app),
     },
     EverywhereAnswer {
         binding: &PageKeys::SILENCE,
-        act: Tracker::silence,
+        action: Tracker::silence,
     },
     EverywhereAnswer {
         binding: &PageKeys::HELP,
-        act: Tracker::show_help,
+        action: Tracker::show_help,
     },
     EverywhereAnswer {
         binding: &PageKeys::ABOUT,
-        act: |tracker| tracker.app.show_dialog(Box::new(AboutDialog::new())),
+        action: |tracker| tracker.app.show_dialog(Box::new(AboutDialog::new())),
     },
     EverywhereAnswer {
         binding: &PageKeys::QUIT_NOW,
-        act: |tracker| tracker.app.quitting = true,
+        action: |tracker| tracker.app.quitting = true,
     },
 ];
 
@@ -273,7 +273,7 @@ impl Tracker {
             .iter()
             .find(|answer| item.is(answer.binding));
         if let Some(answer) = answer {
-            (answer.act)(self);
+            (answer.action)(self);
             return Everywhere::Answered;
         }
         if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {

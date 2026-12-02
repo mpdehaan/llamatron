@@ -197,8 +197,8 @@ impl OneRow for StepRowEditor {
 /// The step row editor's own key: Space switches the cursor's step on or off.
 static OFFERS: &[StepOffer<StepRowEditor>] = &[StepOffer {
     binding: &Keys::TOGGLE,
-    on: on_every_step,
-    act: |row, app, press| row.switch(app, press.step),
+    when: on_every_step,
+    action: |row, app, press| row.switch(app, press.step),
 }];
 
 impl StepRowEditor {

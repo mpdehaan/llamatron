@@ -269,13 +269,13 @@ impl OneRow for OffsetsEditor {
 static OFFERS: &[StepOffer<OffsetsEditor>] = &[
     StepOffer {
         binding: &Keys::SILENT,
-        on: OffsetsEditor::on_a_playing_step,
-        act: |row, app, press| row.switch_silent(app, press.step),
+        when: OffsetsEditor::on_a_playing_step,
+        action: |row, app, press| row.switch_silent(app, press.step),
     },
     StepOffer {
         binding: &Keys::PLAY,
-        on: |row, app, step| !row.on_a_playing_step(app, step),
-        act: |row, app, press| row.switch_silent(app, press.step),
+        when: |row, app, step| !row.on_a_playing_step(app, step),
+        action: |row, app, press| row.switch_silent(app, press.step),
     },
 ];
 

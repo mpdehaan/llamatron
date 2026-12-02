@@ -62,43 +62,43 @@ fn stepped_choice(
 pub(super) static OFFERS: &[StepOffer<ChordsEditor>] = &[
     StepOffer {
         binding: &Keys::LESS,
-        on: on_every_step,
-        act: |row, app, press| row.nudge(app, press.step, -1),
+        when: on_every_step,
+        action: |row, app, press| row.nudge(app, press.step, -1),
     },
     StepOffer {
         binding: &Keys::MORE,
-        on: on_every_step,
-        act: ChordsEditor::nudge_up,
+        when: on_every_step,
+        action: ChordsEditor::nudge_up,
     },
     StepOffer {
         binding: &Keys::TYPE,
-        on: ChordsEditor::on_a_typed_row,
-        act: ChordsEditor::type_digit,
+        when: ChordsEditor::on_a_typed_row,
+        action: ChordsEditor::type_digit,
     },
     StepOffer {
         binding: &Keys::NEXT,
-        on: ChordsEditor::on_a_cycled_row,
-        act: ChordsEditor::nudge_up,
+        when: ChordsEditor::on_a_cycled_row,
+        action: ChordsEditor::nudge_up,
     },
     StepOffer {
         binding: &Keys::CHOOSE,
-        on: ChordsEditor::on_a_stopping_row,
-        act: |row, app, press| row.pick_chord(app, press.step),
+        when: ChordsEditor::on_a_stopping_row,
+        action: |row, app, press| row.pick_chord(app, press.step),
     },
     StepOffer {
         binding: &Keys::NEXT_CHOICE,
-        on: ChordsEditor::on_a_stopping_row,
-        act: ChordsEditor::nudge_up,
+        when: ChordsEditor::on_a_stopping_row,
+        action: ChordsEditor::nudge_up,
     },
     StepOffer {
         binding: &Keys::CLEAR,
-        on: ChordsEditor::on_a_stopping_row,
-        act: ChordsEditor::clear,
+        when: ChordsEditor::on_a_stopping_row,
+        action: ChordsEditor::clear,
     },
     StepOffer {
         binding: &Keys::PICK,
-        on: on_every_step,
-        act: |row, app, _| row.pick_progression(app),
+        when: on_every_step,
+        action: |row, app, _| row.pick_progression(app),
     },
 ];
 

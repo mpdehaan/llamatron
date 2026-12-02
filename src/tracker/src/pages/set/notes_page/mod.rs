@@ -14,7 +14,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::screen::drawing::{wrapped, Style, INDENT};
 use crate::screen::text::{cell_width, Text};
@@ -236,23 +236,23 @@ static ON_BUTTONS: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |page, app, _| page.stop_editing(app),
+            when: always,
+            action: |page, app, _| page.stop_editing(app),
         },
         Offer {
             binding: &Keys::SELECT_BUTTON,
-            on: always,
-            act: |page, _, press| page.select_button(press.key),
+            when: always,
+            action: |page, _, press| page.select_button(press.key),
         },
         Offer {
             binding: &Keys::PRESS_BUTTON,
-            on: always,
-            act: |page, app, _| page.press_button(app),
+            when: always,
+            action: |page, app, _| page.press_button(app),
         },
         Offer {
             binding: &Keys::TO_TEXT,
-            on: always,
-            act: |page, _, _| page.on_buttons = false,
+            when: always,
+            action: |page, _, _| page.on_buttons = false,
         },
     ],
 };
@@ -263,28 +263,28 @@ static EDITING: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |page, app, _| page.stop_editing(app),
+            when: always,
+            action: |page, app, _| page.stop_editing(app),
         },
         Offer {
             binding: &Keys::MOVE,
-            on: always,
-            act: |page, app, press| page.move_cursor(app, press.key),
+            when: always,
+            action: |page, app, press| page.move_cursor(app, press.key),
         },
         Offer {
             binding: &Keys::NEW_LINE,
-            on: always,
-            act: |page, app, _| page.new_line(app),
+            when: always,
+            action: |page, app, _| page.new_line(app),
         },
         Offer {
             binding: &Keys::ERASE,
-            on: always,
-            act: |page, app, _| page.erase(app),
+            when: always,
+            action: |page, app, _| page.erase(app),
         },
         Offer {
             binding: &Keys::TO_BUTTONS,
-            on: always,
-            act: |page, _, _| page.on_buttons = true,
+            when: always,
+            action: |page, _, _| page.on_buttons = true,
         },
     ],
 };
@@ -295,23 +295,23 @@ static READING: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::BACK,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::SCROLL,
-            on: always,
-            act: |page, _, press| page.scroll(press.item.step_of(press.key)),
+            when: always,
+            action: |page, _, press| page.scroll(press.item.step_of(press.key)),
         },
         Offer {
             binding: &Keys::EDIT,
-            on: |_, app| !is_protected(app),
-            act: |page, app, _| page.edit(app),
+            when: |_, app| !is_protected(app),
+            action: |page, app, _| page.edit(app),
         },
         Offer {
             binding: &Keys::CLEAR,
-            on: |_, app| !is_protected(app),
-            act: |_, app, _| clear_if_any(app),
+            when: |_, app| !is_protected(app),
+            action: |_, app, _| clear_if_any(app),
         },
     ],
 };
@@ -382,8 +382,8 @@ impl Keyed for NotesPage {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = self.offers().act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = self.offers().action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 

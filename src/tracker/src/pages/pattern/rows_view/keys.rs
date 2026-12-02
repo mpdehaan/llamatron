@@ -50,8 +50,8 @@ pub(super) struct RowPlace<'a> {
 /// legend entry as the pattern shapes it.
 pub(super) struct RowOffer {
     pub(super) binding: &'static bindings::Binding,
-    on: fn(&Rows<'_>, RowPlace<'_>) -> bool,
-    pub(super) act: fn(&Rows<'_>, RowPlace<'_>, &RowKey<'_>) -> RowEdit,
+    when: fn(&Rows<'_>, RowPlace<'_>) -> bool,
+    pub(super) action: fn(&Rows<'_>, RowPlace<'_>, &RowKey<'_>) -> RowEdit,
     shown: fn(&Rows<'_>, KeyItem) -> KeyItem,
 }
 
@@ -68,16 +68,16 @@ fn as_bound(_: &Rows<'_>, item: KeyItem) -> KeyItem {
 /// `[`, which makes the row's value less by one as its kind of row steps.
 const LESS: RowOffer = RowOffer {
     binding: &bindings::PatternRow::LESS,
-    on: anywhere,
-    act: |rows, place, _| rows.nudge(place.row, place.step, -1),
+    when: anywhere,
+    action: |rows, place, _| rows.nudge(place.row, place.step, -1),
     shown: as_bound,
 };
 
 /// `]`, which makes the row's value more by one as its kind of row steps.
 const MORE: RowOffer = RowOffer {
     binding: &bindings::PatternRow::MORE,
-    on: anywhere,
-    act: |rows, place, _| rows.nudge(place.row, place.step, 1),
+    when: anywhere,
+    action: |rows, place, _| rows.nudge(place.row, place.step, 1),
     shown: as_bound,
 };
 
@@ -85,8 +85,8 @@ const MORE: RowOffer = RowOffer {
 const fn next_choice(binding: &'static bindings::Binding) -> RowOffer {
     RowOffer {
         binding,
-        on: anywhere,
-        act: |rows, place, _| rows.nudge(place.row, place.step, 1),
+        when: anywhere,
+        action: |rows, place, _| rows.nudge(place.row, place.step, 1),
         shown: as_bound,
     }
 }
@@ -95,8 +95,8 @@ const fn next_choice(binding: &'static bindings::Binding) -> RowOffer {
 const fn taken_out(binding: &'static bindings::Binding) -> RowOffer {
     RowOffer {
         binding,
-        on: anywhere,
-        act: |_, place, _| RowEdit::write(place.row, None),
+        when: anywhere,
+        action: |_, place, _| RowEdit::write(place.row, None),
         shown: as_bound,
     }
 }
@@ -106,34 +106,34 @@ const fn taken_out(binding: &'static bindings::Binding) -> RowOffer {
 static DEGREE_OFFERS: [RowOffer; 6] = [
     RowOffer {
         binding: &bindings::DegreeRow::NOTE,
-        on: |rows, _| rows.is_drum(),
-        act: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
+        when: |rows, _| rows.is_drum(),
+        action: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
         shown: as_bound,
     },
     RowOffer {
         binding: &bindings::DegreeRow::DEGREE,
-        on: |rows, _| !rows.is_drum(),
-        act: |rows, place, pressed| rows.degree_typed(place.step, pressed),
+        when: |rows, _| !rows.is_drum(),
+        action: |rows, place, pressed| rows.degree_typed(place.step, pressed),
         shown: |rows, item| rows.degree_digits(item),
     },
     RowOffer {
-        on: |rows, _| !rows.is_drum(),
+        when: |rows, _| !rows.is_drum(),
         ..LESS
     },
     RowOffer {
-        on: |rows, _| !rows.is_drum(),
+        when: |rows, _| !rows.is_drum(),
         ..MORE
     },
     RowOffer {
         binding: &bindings::DegreeRow::TOGGLE_NOTE,
-        on: |rows, _| !rows.is_drum(),
-        act: |rows, place, _| rows.note_switched(place.step),
+        when: |rows, _| !rows.is_drum(),
+        action: |rows, place, _| rows.note_switched(place.step),
         shown: as_bound,
     },
     RowOffer {
         binding: &bindings::DegreeRow::CLEAR,
-        on: |rows, place| rows.is_note(place.step),
-        act: |_, _, _| RowEdit::sound_cleared(),
+        when: |rows, place| rows.is_note(place.step),
+        action: |_, _, _| RowEdit::sound_cleared(),
         shown: as_bound,
     },
 ];
@@ -142,8 +142,8 @@ static DEGREE_OFFERS: [RowOffer; 6] = [
 static OCTAVE_OFFERS: [RowOffer; 4] = [
     RowOffer {
         binding: &bindings::OctaveRow::TYPE,
-        on: anywhere,
-        act: |rows, _, pressed| rows.octave_typed(pressed),
+        when: anywhere,
+        action: |rows, _, pressed| rows.octave_typed(pressed),
         shown: |rows, item| rows.octave_digits(item),
     },
     LESS,
@@ -163,14 +163,14 @@ static CYCLE_OFFERS: [RowOffer; 4] = [
 static TOGGLE_OFFERS: [RowOffer; 2] = [
     RowOffer {
         binding: &bindings::ToggleRow::TOGGLE,
-        on: anywhere,
-        act: |rows, place, _| rows.toggle(place.row, place.step),
+        when: anywhere,
+        action: |rows, place, _| rows.toggle(place.row, place.step),
         shown: as_bound,
     },
     RowOffer {
         binding: &bindings::ToggleRow::CLEAR,
-        on: anywhere,
-        act: |_, place, _| RowEdit::write(place.row, Some(Data::Bool(false))),
+        when: anywhere,
+        action: |_, place, _| RowEdit::write(place.row, Some(Data::Bool(false))),
         shown: as_bound,
     },
 ];
@@ -179,14 +179,14 @@ static TOGGLE_OFFERS: [RowOffer; 2] = [
 static KEYSWITCH_SLOT_OFFERS: [RowOffer; 2] = [
     RowOffer {
         binding: &bindings::ToggleRow::TOGGLE,
-        on: anywhere,
-        act: |rows, place, _| rows.slot_switched(place),
+        when: anywhere,
+        action: |rows, place, _| rows.slot_switched(place),
         shown: as_bound,
     },
     RowOffer {
         binding: &bindings::ToggleRow::CLEAR,
-        on: anywhere,
-        act: |rows, place, _| rows.slot_off(place),
+        when: anywhere,
+        action: |rows, place, _| rows.slot_off(place),
         shown: as_bound,
     },
 ];
@@ -195,8 +195,8 @@ static KEYSWITCH_SLOT_OFFERS: [RowOffer; 2] = [
 static CHORD_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::ChordRow::CHOOSE,
-        on: anywhere,
-        act: |_, place, _| chord_prompt(place.row),
+        when: anywhere,
+        action: |_, place, _| chord_prompt(place.row),
         shown: as_bound,
     },
     next_choice(&bindings::ChordRow::NEXT),
@@ -211,8 +211,8 @@ static GATE_OFFERS: [RowOffer; 4] = [
     MORE,
     RowOffer {
         binding: &bindings::GateRow::TYPE,
-        on: anywhere,
-        act: |rows, place, _| rows.gate_prompt(place),
+        when: anywhere,
+        action: |rows, place, _| rows.gate_prompt(place),
         shown: as_bound,
     },
     taken_out(&bindings::GateRow::ONE_STEP),
@@ -223,16 +223,16 @@ static GATE_OFFERS: [RowOffer; 4] = [
 static NUMBER_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::NumberRow::TYPE,
-        on: anywhere,
-        act: |_, place, pressed| number_typed(place.row, pressed),
+        when: anywhere,
+        action: |_, place, pressed| number_typed(place.row, pressed),
         shown: as_bound,
     },
     LESS,
     MORE,
     RowOffer {
         binding: &bindings::NumberRow::ASK,
-        on: anywhere,
-        act: |rows, place, _| rows.number_prompt(place),
+        when: anywhere,
+        action: |rows, place, _| rows.number_prompt(place),
         shown: as_bound,
     },
     taken_out(&bindings::NumberRow::DEFAULT),
@@ -243,8 +243,8 @@ static NUMBER_OFFERS: [RowOffer; 5] = [
 static STATEMENT_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::StatementRow::CHOOSE,
-        on: anywhere,
-        act: |rows, place, _| rows.statement_prompt(place),
+        when: anywhere,
+        action: |rows, place, _| rows.statement_prompt(place),
         shown: as_bound,
     },
     next_choice(&bindings::StatementRow::NEXT),
@@ -252,8 +252,8 @@ static STATEMENT_OFFERS: [RowOffer; 5] = [
     MORE,
     RowOffer {
         binding: &bindings::StatementRow::CLEAR,
-        on: anywhere,
-        act: |rows, place, _| rows.statement_part(place.row, place.step, None),
+        when: anywhere,
+        action: |rows, place, _| rows.statement_part(place.row, place.step, None),
         shown: as_bound,
     },
 ];
@@ -401,7 +401,7 @@ impl<'a> Rows<'a> {
         let place = RowPlace { row: name, step };
         let mut keys = Vec::new();
         for offer in kind.offers() {
-            if (offer.on)(self, place) {
+            if (offer.when)(self, place) {
                 keys.push((offer.shown)(self, KeyItem::of(class, offer.binding)));
             }
         }

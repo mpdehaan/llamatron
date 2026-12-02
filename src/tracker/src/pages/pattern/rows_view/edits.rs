@@ -213,7 +213,7 @@ impl<'a> Rows<'a> {
         let place = RowPlace { row, step };
         let offers = Self::kind_of(row).offers();
         match offers.iter().find(|offer| pressed.item.is(offer.binding)) {
-            Some(offer) => (offer.act)(self, place, pressed),
+            Some(offer) => (offer.action)(self, place, pressed),
             None => RowEdit::default(),
         }
     }

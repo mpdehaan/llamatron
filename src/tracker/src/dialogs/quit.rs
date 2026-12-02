@@ -9,7 +9,7 @@ use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
@@ -71,8 +71,8 @@ impl Keyed for QuitDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = KEYS.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = KEYS.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 }
@@ -83,28 +83,28 @@ static KEYS: Offers<QuitDialog> = Offers {
     table: &[
         Offer {
             binding: &QuitKeys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &QuitKeys::SELECT,
-            on: always,
-            act: |dialog, _, press| dialog.select(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.select(press.key),
         },
         Offer {
             binding: &QuitKeys::PRESS,
-            on: always,
-            act: |dialog, app, _| dialog.answer(app, BUTTONS[dialog.choice]),
+            when: always,
+            action: |dialog, app, _| dialog.answer(app, BUTTONS[dialog.choice]),
         },
         Offer {
             binding: &QuitKeys::QUIT,
-            on: always,
-            act: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
+            when: always,
+            action: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
         },
         Offer {
             binding: &QuitKeys::SAVE,
-            on: always,
-            act: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),
+            when: always,
+            action: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),
         },
     ],
 };

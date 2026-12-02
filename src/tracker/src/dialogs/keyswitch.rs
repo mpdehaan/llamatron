@@ -17,7 +17,7 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{fit, Align, Style};
 use crate::screen::text::Text;
@@ -157,8 +157,8 @@ impl Keyed for KeyswitchDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = KEYS.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = KEYS.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 }
@@ -184,28 +184,28 @@ static KEYS: Offers<KeyswitchDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::MOVE,
-            on: always,
-            act: |dialog, _, press| dialog.move_cursor(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::FLIP,
-            on: always,
-            act: |dialog, _, _| dialog.flip(dialog.cursor),
+            when: always,
+            action: |dialog, _, _| dialog.flip(dialog.cursor),
         },
         Offer {
             binding: &Keys::DONE,
-            on: always,
-            act: |dialog, app, _| dialog.done(app),
+            when: always,
+            action: |dialog, app, _| dialog.done(app),
         },
         Offer {
             binding: &Keys::TOGGLE_SLOT,
-            on: always,
-            act: |dialog, _, press| dialog.flip_typed(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.flip_typed(press.key),
         },
     ],
 };

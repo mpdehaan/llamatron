@@ -211,8 +211,8 @@ fn open_instrument(app: &mut App, name: &str) {
 /// The Instruments page's own key: ENTER opens the instrument under the cursor.
 static OFFERS: &[RowOffer<InstrumentsPage>] = &[RowOffer {
     binding: &Keys::EDIT,
-    on: on_a_thing,
-    act: InstrumentsPage::edit,
+    when: on_a_thing,
+    action: InstrumentsPage::edit,
 }];
 
 impl InstrumentsPage {

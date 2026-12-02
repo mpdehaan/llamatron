@@ -16,7 +16,7 @@ use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
 use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
-use crate::fields::field_page::OwnOffer;
+use crate::fields::field_page::FormOffer;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
 };
@@ -141,7 +141,7 @@ impl SettingsPage for ClipPage {
         lines
     }
 
-    fn own_keys(&self) -> &'static [OwnOffer<Self>] {
+    fn own_keys(&self) -> &'static [FormOffer<Self>] {
         OWN_KEYS
     }
 
@@ -157,41 +157,43 @@ impl SettingsPage for ClipPage {
 /// The clip page's own keys: in Move mode only the arrows carrying the pattern and the keys putting it down; otherwise
 /// a key to add a pattern, `M` on a pattern to move it, a key to open a pattern, and the key that plays or stops the
 /// clip.
-static OWN_KEYS: &[OwnOffer<ClipPage>] = &[
-    OwnOffer {
+static OWN_KEYS: &[FormOffer<ClipPage>] = &[
+    FormOffer {
         binding: &Keys::CARRY,
-        on: is_moving,
-        act: carry,
+        when: is_moving,
+        action: carry,
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::DROP,
-        on: is_moving,
-        act: put_down,
+        when: is_moving,
+        action: put_down,
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::ADD_PATTERN,
-        on: not_moving,
-        act: |page, app, _| ask_to_add(app, &page.owner()),
+        when: not_moving,
+        action: |page, app, _| ask_to_add(app, &page.owner()),
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::MOVE_PATTERN,
-        on: on_a_listed_name,
-        act: pick_up,
+        when: on_a_listed_name,
+        action: pick_up,
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::OPEN_PATTERN,
-        on: not_moving,
-        act: |page, app, pressed| open_pattern_under(app, &page.owner(), listed_place(pressed.row)),
+        when: not_moving,
+        action: |page, app, pressed| {
+            open_pattern_under(app, &page.owner(), listed_place(pressed.row));
+        },
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::LISTEN,
-        on: |page, app, row| not_moving(page, app, row) && !page.is_playing(app),
-        act: |page, app, _| listen_or_stop(app, &page.owner()),
+        when: |page, app, row| not_moving(page, app, row) && !page.is_playing(app),
+        action: |page, app, _| listen_or_stop(app, &page.owner()),
     },
-    OwnOffer {
+    FormOffer {
         binding: &Keys::STOP_LISTENING,
-        on: |page, app, row| not_moving(page, app, row) && page.is_playing(app),
-        act: |page, app, _| listen_or_stop(app, &page.owner()),
+        when: |page, app, row| not_moving(page, app, row) && page.is_playing(app),
+        action: |page, app, _| listen_or_stop(app, &page.owner()),
     },
 ];
 

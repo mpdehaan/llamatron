@@ -177,8 +177,8 @@ const INSIDE_BELOW: usize = 1;
 /// None on the + row, saying the row the cursor goes to after, where it moves.
 pub struct RowOffer<L: 'static> {
     pub binding: &'static Binding,
-    pub on: fn(&L, &App, Option<&str>) -> bool,
-    pub act: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
+    pub when: fn(&L, &App, Option<&str>) -> bool,
+    pub action: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
 }
 
 /// A key offered on every row that is something, never on the + row.
@@ -330,10 +330,10 @@ impl<L: Listing> ListPage<L> {
     fn act_own(&mut self, app: &mut App, item: &KeyItem, current: Option<&str>) -> Option<String> {
         let offers = self.listing.offers();
         let offer = offers.iter().find(|offer| item.is(offer.binding))?;
-        if !(offer.on)(&self.listing, app, current) {
+        if !(offer.when)(&self.listing, app, current) {
             return None;
         }
-        (offer.act)(&mut self.listing, app, current)
+        (offer.action)(&mut self.listing, app, current)
     }
 
     /// The status line's `/ba` while searching, saying what is typed.
@@ -359,7 +359,7 @@ impl<L: Listing> ListPage<L> {
         }
         let current = self.current(app);
         for offer in self.listing.offers() {
-            if (offer.on)(&self.listing, app, current.as_deref()) {
+            if (offer.when)(&self.listing, app, current.as_deref()) {
                 keys.push(self.bind(offer.binding));
             }
         }

@@ -26,7 +26,7 @@ use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{wrapped, Style};
 use crate::screen::text::{cell_width, Text};
@@ -346,8 +346,8 @@ impl Keyed for ImportDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = KEYS.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = KEYS.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 }
@@ -372,43 +372,43 @@ static KEYS: Offers<ImportDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::SELECT,
-            on: always,
-            act: |dialog, _, press| dialog.select_row(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.select_row(press.key),
         },
         Offer {
             binding: &Keys::RENAME,
-            on: |dialog, _| dialog.row == SONG_NAME,
-            act: |dialog, app, _| dialog.ask_song_name(app),
+            when: |dialog, _| dialog.row == SONG_NAME,
+            action: |dialog, app, _| dialog.ask_song_name(app),
         },
         Offer {
             binding: &Keys::LESS,
-            on: ImportDialog::on_a_number,
-            act: |dialog, _, _| dialog.step(Step::Back),
+            when: ImportDialog::on_a_number,
+            action: |dialog, _, _| dialog.step(Step::Back),
         },
         Offer {
             binding: &Keys::MORE,
-            on: ImportDialog::on_a_number,
-            act: |dialog, _, _| dialog.step(Step::Forward),
+            when: ImportDialog::on_a_number,
+            action: |dialog, _, _| dialog.step(Step::Forward),
         },
         Offer {
             binding: &Keys::TOGGLE,
-            on: ImportDialog::on_a_toggle,
-            act: |dialog, _, _| dialog.toggle(),
+            when: ImportDialog::on_a_toggle,
+            action: |dialog, _, _| dialog.toggle(),
         },
         Offer {
             binding: &Keys::CHOOSE_BUTTON,
-            on: ImportDialog::on_buttons,
-            act: |dialog, _, press| dialog.choose_button(press.key),
+            when: ImportDialog::on_buttons,
+            action: |dialog, _, press| dialog.choose_button(press.key),
         },
         Offer {
             binding: &Keys::PRESS,
-            on: ImportDialog::on_buttons,
-            act: |dialog, app, _| dialog.press_button(app),
+            when: ImportDialog::on_buttons,
+            action: |dialog, app, _| dialog.press_button(app),
         },
     ],
 };

@@ -278,38 +278,38 @@ impl PatternsPage {
 static OFFERS: &[RowOffer<PatternsPage>] = &[
     RowOffer {
         binding: &Keys::EDIT,
-        on: PatternsPage::on_a_pattern,
-        act: PatternsPage::edit,
+        when: PatternsPage::on_a_pattern,
+        action: PatternsPage::edit,
     },
     RowOffer {
         binding: &Keys::GROUP,
-        on: PatternsPage::on_a_pattern,
-        act: PatternsPage::choose_group,
+        when: PatternsPage::on_a_pattern,
+        action: PatternsPage::choose_group,
     },
     RowOffer {
         binding: &Keys::ADD,
-        on: PatternsPage::on_a_grouped_pattern,
-        act: PatternsPage::add,
+        when: PatternsPage::on_a_grouped_pattern,
+        action: PatternsPage::add,
     },
     RowOffer {
         binding: &Keys::NEW_PATTERN,
-        on: PatternsPage::on_a_new_pattern_row,
-        act: PatternsPage::add,
+        when: PatternsPage::on_a_new_pattern_row,
+        action: PatternsPage::add,
     },
     RowOffer {
         binding: &Keys::NEW_GROUP,
-        on: PatternsPage::on_the_new_group_button,
-        act: PatternsPage::new_group,
+        when: PatternsPage::on_the_new_group_button,
+        action: PatternsPage::new_group,
     },
     RowOffer {
         binding: &Keys::LISTEN,
-        on: PatternsPage::can_listen,
-        act: PatternsPage::listen,
+        when: PatternsPage::can_listen,
+        action: PatternsPage::listen,
     },
     RowOffer {
         binding: &Keys::STOP_LISTENING,
-        on: PatternsPage::is_listening,
-        act: PatternsPage::stop_listening,
+        when: PatternsPage::is_listening,
+        action: PatternsPage::stop_listening,
     },
 ];
 
@@ -318,28 +318,28 @@ static OFFERS: &[RowOffer<PatternsPage>] = &[
 static TAB_OFFERS: &[RowOffer<PatternsPage>] = &[
     RowOffer {
         binding: &Keys::NEW_GROUP,
-        on: PatternsPage::on_the_new_tab,
-        act: PatternsPage::new_group,
+        when: PatternsPage::on_the_new_tab,
+        action: PatternsPage::new_group,
     },
     RowOffer {
         binding: &Keys::ADD,
-        on: PatternsPage::on_a_group,
-        act: PatternsPage::add,
+        when: PatternsPage::on_a_group,
+        action: PatternsPage::add,
     },
     RowOffer {
         binding: &Keys::RENAME,
-        on: PatternsPage::on_a_group,
-        act: PatternsPage::rename_group,
+        when: PatternsPage::on_a_group,
+        action: PatternsPage::rename_group,
     },
     RowOffer {
         binding: &Keys::COPY,
-        on: PatternsPage::on_a_group,
-        act: PatternsPage::copy_group,
+        when: PatternsPage::on_a_group,
+        action: PatternsPage::copy_group,
     },
     RowOffer {
         binding: &Keys::UNGROUP,
-        on: PatternsPage::on_a_group,
-        act: PatternsPage::ungroup,
+        when: PatternsPage::on_a_group,
+        action: PatternsPage::ungroup,
     },
 ];
 

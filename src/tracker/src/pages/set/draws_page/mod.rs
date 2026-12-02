@@ -16,7 +16,7 @@ use llamatron_strings::{labels, legends, messages, named};
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
-use crate::fields::field_page::{Form, Node, OwnOffer};
+use crate::fields::field_page::{Form, FormOffer, Node};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
@@ -381,17 +381,17 @@ impl Form for DrawsPage {
         Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
     }
 
-    fn offers(&self) -> &'static [OwnOffer<Self>] {
+    fn offers(&self) -> &'static [FormOffer<Self>] {
         OWN_KEYS
     }
 }
 
 /// The Draws page's own key: on a strip with slots, a digit types into the slot under the cursor, which the slot's field
 /// answers itself as it answers ENTER; the key is listed so that the legend says so.
-static OWN_KEYS: &[OwnOffer<DrawsPage>] = &[OwnOffer {
+static OWN_KEYS: &[FormOffer<DrawsPage>] = &[FormOffer {
     binding: &Keys::TYPE_SLOT,
-    on: |_, _, row| row.is_some_and(is_a_strip_of_slots),
-    act: |_, _, _| {},
+    when: |_, _, row| row.is_some_and(is_a_strip_of_slots),
+    action: |_, _, _| {},
 }];
 
 /// Whether a row is a strip with slots to type into.

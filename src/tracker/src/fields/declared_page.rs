@@ -5,7 +5,7 @@
 //! own keys. The settings framework does the rest.
 
 use crate::fields::field_builder::{self, OwnerContext, RenameAction};
-use crate::fields::field_page::{Form, Node, OwnOffer};
+use crate::fields::field_page::{Form, FormOffer, Node};
 use crate::fields::layout::Layout;
 use crate::fields::name_list::Moving;
 use crate::fields::owner::Owner;
@@ -31,7 +31,7 @@ pub trait SettingsPage: Identity + Sized + 'static {
     }
 
     /// The page's own keys besides its fields', each with the rows it is offered on and what it does there.
-    fn own_keys(&self) -> &'static [OwnOffer<Self>] {
+    fn own_keys(&self) -> &'static [FormOffer<Self>] {
         &[]
     }
 
@@ -68,7 +68,7 @@ impl<P: SettingsPage> Form for P {
         Some(())
     }
 
-    fn offers(&self) -> &'static [OwnOffer<Self>] {
+    fn offers(&self) -> &'static [FormOffer<Self>] {
         self.own_keys()
     }
 

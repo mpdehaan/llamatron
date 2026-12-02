@@ -34,7 +34,7 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
 use crate::page_core::app::App;
-use crate::page_core::offers::Press;
+use crate::page_core::offers::KeyPress;
 use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPlace, DetailsLayout, Rooms};
@@ -380,8 +380,8 @@ impl Keyed for ArrangePage {
             self.inset.take_if(|view| !view.is_open());
             return;
         }
-        if let Some(act) = self.offers(app).act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = self.offers(app).action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 }
@@ -476,8 +476,8 @@ impl Page for ArrangePage {
 /// Play the song from a scene, by its place, saying which.
 /// Do what a key of Scene View does to the view.
 fn press_in_scene_view(view: &mut SceneView, app: &mut App, item: &KeyItem, key: &str) {
-    if let Some(act) = scene_view::KEYS.act_of(item) {
-        act(view, app, &Press { item, key });
+    if let Some(act) = scene_view::KEYS.action_for(item) {
+        act(view, app, &KeyPress { item, key });
     }
 }
 

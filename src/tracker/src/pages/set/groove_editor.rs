@@ -299,13 +299,13 @@ impl OneRow for GrooveEditor {
 static OFFERS: &[StepOffer<GrooveEditor>] = &[
     StepOffer {
         binding: &Keys::CELL_LENGTH,
-        on: on_every_step,
-        act: |row, app, _| row.next_cell_length(app),
+        when: on_every_step,
+        action: |row, app, _| row.next_cell_length(app),
     },
     StepOffer {
         binding: &Keys::RENAME,
-        on: on_every_step,
-        act: |row, app, _| row.rename(app),
+        when: on_every_step,
+        action: |row, app, _| row.rename(app),
     },
 ];
 

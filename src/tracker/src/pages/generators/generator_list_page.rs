@@ -190,8 +190,8 @@ impl Listing for GeneratorListPage {
 /// The list's own key: Bksp takes the generator under the cursor off the list.
 static OFFERS: &[RowOffer<GeneratorListPage>] = &[RowOffer {
     binding: &Keys::REMOVE,
-    on: on_a_thing,
-    act: GeneratorListPage::remove,
+    when: on_a_thing,
+    action: GeneratorListPage::remove,
 }];
 
 impl GeneratorListPage {

@@ -275,23 +275,23 @@ impl ChainEditor {
 static OFFERS: &[RowOffer<ChainEditor>] = &[
     RowOffer {
         binding: &Keys::CHANGE,
-        on: on_a_thing,
-        act: ChainEditor::change,
+        when: on_a_thing,
+        action: ChainEditor::change,
     },
     RowOffer {
         binding: &Keys::COPY,
-        on: on_a_thing,
-        act: ChainEditor::copy,
+        when: on_a_thing,
+        action: ChainEditor::copy,
     },
     RowOffer {
         binding: &Keys::REMOVE,
-        on: on_a_thing,
-        act: ChainEditor::remove,
+        when: on_a_thing,
+        action: ChainEditor::remove,
     },
     RowOffer {
         binding: &Keys::RENAME,
-        on: anywhere,
-        act: ChainEditor::rename,
+        when: anywhere,
+        action: ChainEditor::rename,
     },
 ];
 

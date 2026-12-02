@@ -173,13 +173,13 @@ fn open_groove(app: &mut App, name: &str) {
 static OFFERS: &[RowOffer<GroovesPage>] = &[
     RowOffer {
         binding: &Keys::EDIT,
-        on: GroovesPage::on_a_set_groove,
-        act: GroovesPage::open,
+        when: GroovesPage::on_a_set_groove,
+        action: GroovesPage::open,
     },
     RowOffer {
         binding: &Keys::VIEW,
-        on: GroovesPage::on_a_factory_groove,
-        act: GroovesPage::open,
+        when: GroovesPage::on_a_factory_groove,
+        action: GroovesPage::open,
     },
 ];
 

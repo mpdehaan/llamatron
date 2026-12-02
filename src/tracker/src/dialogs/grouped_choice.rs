@@ -12,7 +12,7 @@ use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -206,8 +206,8 @@ impl Keyed for GroupedChoiceDialog {
             }
             return;
         }
-        if let Some(act) = BROWSING.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = BROWSING.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 
@@ -240,38 +240,38 @@ static BROWSING: Offers<GroupedChoiceDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::MOVE,
-            on: always,
-            act: |dialog, _, press| dialog.move_cursor(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::CHOOSE,
-            on: |dialog, _| !dialog.on_heading(),
-            act: |dialog, app, _| dialog.choose(app),
+            when: |dialog, _| !dialog.on_heading(),
+            action: |dialog, app, _| dialog.choose(app),
         },
         Offer {
             binding: &Keys::OPEN,
-            on: |dialog, _| dialog.on_heading() && !dialog.opened.is_open(dialog.heading_here()),
-            act: |dialog, app, _| dialog.toggle_heading(app),
+            when: |dialog, _| dialog.on_heading() && !dialog.opened.is_open(dialog.heading_here()),
+            action: |dialog, app, _| dialog.toggle_heading(app),
         },
         Offer {
             binding: &Keys::CLOSE,
-            on: |dialog, _| dialog.on_heading() && dialog.opened.is_open(dialog.heading_here()),
-            act: |dialog, app, _| dialog.toggle_heading(app),
+            when: |dialog, _| dialog.on_heading() && dialog.opened.is_open(dialog.heading_here()),
+            action: |dialog, app, _| dialog.toggle_heading(app),
         },
         Offer {
             binding: &Keys::SECTION,
-            on: always,
-            act: |dialog, _, press| dialog.jump(press.item.step_of(press.key)),
+            when: always,
+            action: |dialog, _, press| dialog.jump(press.item.step_of(press.key)),
         },
         Offer {
             binding: &Keys::START_SEARCH,
-            on: always,
-            act: |dialog, app, press| dialog.start_search(app, press.key),
+            when: always,
+            action: |dialog, app, press| dialog.start_search(app, press.key),
         },
     ],
 };

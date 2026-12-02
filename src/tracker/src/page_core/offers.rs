@@ -9,22 +9,22 @@ use crate::keys::shown::KeyItem;
 use crate::page_core::app::App;
 
 /// Whether a key is offered where the page's cursor is now.
-pub(crate) type OfferedOn<P> = fn(&P, &App) -> bool;
+pub(crate) type OfferCondition<P> = fn(&P, &App) -> bool;
 
 /// A key pressed on a page or a dialog: its binding, and the key as typed.
-pub(crate) struct Press<'a> {
+pub(crate) struct KeyPress<'a> {
     pub(crate) item: &'a KeyItem,
     pub(crate) key: &'a str,
 }
 
 /// What a key does to the page and the set, handed the press.
-pub(crate) type Act<P> = fn(&mut P, &mut App, &Press<'_>);
+pub(crate) type KeyAction<P> = fn(&mut P, &mut App, &KeyPress<'_>);
 
 /// One key of a page: its binding, where it is offered, and what it does.
 pub(crate) struct Offer<P: 'static> {
     pub(crate) binding: &'static Binding,
-    pub(crate) on: OfferedOn<P>,
-    pub(crate) act: Act<P>,
+    pub(crate) when: OfferCondition<P>,
+    pub(crate) action: KeyAction<P>,
 }
 
 /// A key offered wherever its table is.
@@ -43,7 +43,7 @@ impl<P> Offers<P> {
     pub(crate) fn keys(&self, page: &P, app: &App) -> Vec<KeyItem> {
         let mut keys = Vec::new();
         for offer in self.table {
-            if (offer.on)(page, app) {
+            if (offer.when)(page, app) {
                 keys.push(KeyItem::of(self.class, offer.binding));
             }
         }
@@ -51,9 +51,9 @@ impl<P> Offers<P> {
     }
 
     /// What a key of the table does, where the table holds it.
-    pub(crate) fn act_of(&self, item: &KeyItem) -> Option<Act<P>> {
+    pub(crate) fn action_for(&self, item: &KeyItem) -> Option<KeyAction<P>> {
         let offer = self.table.iter().find(|offer| item.is(offer.binding))?;
-        Some(offer.act)
+        Some(offer.action)
     }
 }
 
@@ -72,7 +72,7 @@ impl<P> Mode<P> {
     }
 
     /// What a key of the mode does, where one of its groups holds it.
-    pub(crate) fn act_of(&self, item: &KeyItem) -> Option<Act<P>> {
-        self.0.iter().find_map(|group| group.act_of(item))
+    pub(crate) fn action_for(&self, item: &KeyItem) -> Option<KeyAction<P>> {
+        self.0.iter().find_map(|group| group.action_for(item))
     }
 }
