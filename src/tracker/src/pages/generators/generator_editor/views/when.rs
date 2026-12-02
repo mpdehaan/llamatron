@@ -4,7 +4,7 @@
 //! A view shown only when a condition holds, which acts as the view it shows.
 
 use crate::fields::field::{Edit, Field};
-use crate::pages::generators::generator_editor::views::{acting, View, Written};
+use crate::pages::generators::generator_editor::views::{acting, SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::WhenView;
 
@@ -21,7 +21,7 @@ impl View for WhenView {
         false
     }
 
-    fn written(&self, edit: &Edit, mode: Option<&str>) -> Option<Written> {
+    fn written(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {
         acting(self.view).written(edit, mode)
     }
 }

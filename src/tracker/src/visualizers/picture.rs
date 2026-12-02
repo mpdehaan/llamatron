@@ -10,7 +10,7 @@
 
 use llamatron_names::style_names;
 
-use super::{FrameClock, Hearing, Mode};
+use super::{FrameClock, FrameInput, Mode};
 use crate::screen::drawing::SPACE;
 use crate::screen::style::Style;
 use crate::screen::text::Text;
@@ -153,7 +153,7 @@ pub trait Painter {
     fn resized(&mut self, columns: usize, rows: usize);
 
     /// The frame's big pixels, the seconds since the frame before and what it hears.
-    fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture;
+    fn pixels(&mut self, seconds: f64, heard: &FrameInput) -> Picture;
 }
 
 /// A painting mode as the visualizer shows it: sized to its area, starting again when the area changes.
@@ -178,7 +178,7 @@ impl<P: Painter> Mode for Painted<P> {
         P::OPTION
     }
 
-    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &FrameInput) -> Vec<Text> {
         let Size { width, height } = size;
         let size = pixel_size(width, height);
         if size.0 == 0 || size.1 == 0 {

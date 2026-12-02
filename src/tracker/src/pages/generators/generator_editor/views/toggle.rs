@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 
 use crate::fields::field::{Edit, Field};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ToggleView;
@@ -35,7 +35,7 @@ impl View for ToggleView {
     }
 
     /// On or off is left out where it is what the mode has unwritten.
-    fn stored(&self, edit: &Edit, mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Toggle(on) = edit else {
             return None;
         };

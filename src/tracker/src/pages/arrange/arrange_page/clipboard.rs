@@ -9,17 +9,17 @@ use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use super::{move_scene_to, scene_name, ArrangePage, Cut, Moving, Place, FIRST_TRACK_COLUMN};
+use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place, FIRST_TRACK_COLUMN};
 use crate::page_core::app::App;
 
 impl ArrangePage {
     /// Mark the scene, track or clip under the cursor as cut, for P to paste where the cursor then is; nothing moves until
     /// it is pasted, so that a cut and its paste are one step to undo.
-    pub(super) fn start_cut(&mut self, app: &mut App, what: Moving) {
+    pub(super) fn start_cut(&mut self, app: &mut App, what: CutTarget) {
         let row = self.row.max(0) as usize;
         let track = self.cursor_track(app).unwrap_or_default();
         let name = match what {
-            Moving::Scene => named(
+            CutTarget::Scene => named(
                 messages::MSG_CUT_SCENE,
                 &[(
                     fill::NAME,
@@ -28,11 +28,11 @@ impl ArrangePage {
                         .into(),
                 )],
             ),
-            Moving::Track => named(
+            CutTarget::Track => named(
                 messages::MSG_CUT_TRACK,
                 &[(fill::NAME, track.as_str().into())],
             ),
-            Moving::Clip => {
+            CutTarget::Clip => {
                 let clip =
                     Self::clip(app, row, &track).map_or(String::new(), ClipSlot::display_name);
                 named(
@@ -51,7 +51,7 @@ impl ArrangePage {
         let Some(cut) = self.cut.take() else { return };
         let to_row = self.row.max(0) as usize;
         match cut.what {
-            Moving::Scene => {
+            CutTarget::Scene => {
                 // After the scene under the cursor, as I inserts one.
                 let to = if to_row >= cut.row {
                     to_row
@@ -61,7 +61,7 @@ impl ArrangePage {
                 Self::change_song(app, |song| move_scene_to(song, cut.row, to));
                 self.row = to as i64;
             }
-            Moving::Track => {
+            CutTarget::Track => {
                 // A track pastes only among its own kind, after the track under the cursor, as I inserts one.
                 let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
@@ -95,7 +95,7 @@ impl ArrangePage {
                     self.column = place + FIRST_TRACK_COLUMN;
                 }
             }
-            Moving::Clip => {
+            CutTarget::Clip => {
                 let Some(to_track) = self.cursor_track(app) else {
                     self.cut = Some(cut);
                     app.refuse(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL);

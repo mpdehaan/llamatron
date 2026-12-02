@@ -17,7 +17,7 @@ use llamatron_names::visualizer_names;
 
 use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
-use super::{squared, Hearing, HALF, HALVES, MAX_VELOCITY};
+use super::{squared, FrameInput, HALF, HALVES, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each
@@ -170,7 +170,7 @@ impl Plasma {
 
     /// Let each note heard color the palette with its track's color, and each that starts nudge the waves and raise the
     /// energy.
-    fn hear(&mut self, heard: &Hearing) {
+    fn hear(&mut self, heard: &FrameInput) {
         let mut changed = false;
         for note in &heard.notes {
             let color = note_color(note.track, note.pitch, note.drum);
@@ -218,7 +218,7 @@ impl Painter for Plasma {
             .collect();
     }
 
-    fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture {
+    fn pixels(&mut self, seconds: f64, heard: &FrameInput) -> Picture {
         self.hear(heard);
         self.energy.ease(seconds);
         self.nudge *= NUDGE_KEPT_PER_SECOND.powf(seconds);

@@ -26,6 +26,8 @@ pub mod setting_specs;
 pub mod tab_box;
 
 pub use crate::fields::declared_page::SettingsPage;
-pub use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
-pub use crate::fields::name_list::{Moving, NameList};
+pub use crate::fields::layout::{
+    ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
+};
+pub use crate::fields::name_list::{MoveModeState, NameList};
 pub use crate::fields::owner::Owner;

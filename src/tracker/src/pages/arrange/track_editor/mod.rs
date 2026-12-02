@@ -16,9 +16,9 @@ use llamatron_strings::{labels, marks, messages, named, names};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::fields::owner::{Holder, Owner, TrackRef};
+use crate::fields::owner::{GeneratorHolder, Owner, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::fields::{layout, Column, Layout, Name, SettingsPage};
+use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
@@ -71,7 +71,7 @@ impl TrackEditor {
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
         let home = GeneratorHome::BuiltIn {
-            holder: Holder::Track(TrackRef::named(&self.name)),
+            holder: GeneratorHolder::Track(TrackRef::named(&self.name)),
             kind,
             opener_crumbs: self.crumbs(app),
         };
@@ -176,31 +176,31 @@ impl SettingsPage for TrackEditor {
         TrackRef::named(&self.name)
     }
 
-    fn layout(&self, app: &App) -> Layout<TrackRef> {
+    fn layout(&self, app: &App) -> PageLayout<TrackRef> {
         let Some(track) = self.track(app) else {
-            return Layout::default();
+            return PageLayout::default();
         };
-        let settings = layout::Tab::Columns {
+        let settings = layout::TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![routing_column(), notes_column()],
         };
-        let mut tabs = vec![settings, layout::Tab::Custom(self.cc_tab(track))];
+        let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
         for kind in built_in_kinds() {
-            tabs.extend(self.built_in_tab(app, kind).map(layout::Tab::Custom));
+            tabs.extend(self.built_in_tab(app, kind).map(layout::TabLayout::Custom));
         }
-        let holder = Holder::Track(self.owner());
+        let holder = GeneratorHolder::Track(self.owner());
         let crumbs = self.crumbs(app);
         let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
-        tabs.push(layout::Tab::Custom(generators));
-        let name = Name::Listed {
+        tabs.push(layout::TabLayout::Custom(generators));
+        let name = NameLayout::Listed {
             section: Section::TRACKS,
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_TRACK_PROMPT,
         };
-        Layout {
+        PageLayout {
             name: Some(name),
             tabs,
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 
@@ -210,30 +210,30 @@ impl SettingsPage for TrackEditor {
 }
 
 /// The Routing column: the track's instrument, its kind, which never changes, Mute and its groove.
-fn routing_column() -> Column {
+fn routing_column() -> ColumnLayout {
     let fields = vec![
-        layout::Field::of(TrackSetting::INSTRUMENT),
-        layout::Field::of(TrackSetting::DRUM),
-        layout::Field::of(TrackSetting::MUTE),
-        layout::Field::of(TrackSetting::GROOVE),
+        layout::FieldLayout::of(TrackSetting::INSTRUMENT),
+        layout::FieldLayout::of(TrackSetting::DRUM),
+        layout::FieldLayout::of(TrackSetting::MUTE),
+        layout::FieldLayout::of(TrackSetting::GROOVE),
     ];
-    Column {
+    ColumnLayout {
         heading: Some(labels::MSG_ROUTING_HEADING),
         fields,
     }
 }
 
 /// The Notes column: Transpose, the track's octave range, Default velocity, Accent and Velocity.
-fn notes_column() -> Column {
+fn notes_column() -> ColumnLayout {
     let fields = vec![
-        layout::Field::of(TrackSetting::TRANSPOSE),
-        layout::Field::of(TrackSetting::LOWEST_OCTAVE),
-        layout::Field::of(TrackSetting::HIGHEST_OCTAVE),
-        layout::Field::of(TrackSetting::DEFAULT_VELOCITY),
-        layout::Field::of(TrackSetting::ACCENT),
-        layout::Field::of(TrackSetting::VELOCITY),
+        layout::FieldLayout::of(TrackSetting::TRANSPOSE),
+        layout::FieldLayout::of(TrackSetting::LOWEST_OCTAVE),
+        layout::FieldLayout::of(TrackSetting::HIGHEST_OCTAVE),
+        layout::FieldLayout::of(TrackSetting::DEFAULT_VELOCITY),
+        layout::FieldLayout::of(TrackSetting::ACCENT),
+        layout::FieldLayout::of(TrackSetting::VELOCITY),
     ];
-    Column {
+    ColumnLayout {
         heading: Some(labels::MSG_NOTES_HEADING),
         fields,
     }

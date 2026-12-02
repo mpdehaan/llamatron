@@ -19,7 +19,7 @@ use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
 use super::values::{chosen, names_in};
 use super::wiring::{Wiring, Write};
-use super::{InstrumentEditor, Shown};
+use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -29,8 +29,13 @@ use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_
 impl InstrumentEditor {
     /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a
     /// General MIDI sound and pan, or the built-in synths' Voice settings.
-    pub(super) fn engine_tab(&self, app: &App, shown: &Shown<'_>, wiring: &mut Wiring) -> Tab {
-        let Shown { instrument, sound } = *shown;
+    pub(super) fn engine_tab(
+        &self,
+        app: &App,
+        shown: &InstrumentView<'_>,
+        wiring: &mut Wiring,
+    ) -> Tab {
+        let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
         let top = vec![

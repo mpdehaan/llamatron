@@ -105,7 +105,7 @@ const SCENE_DETAIL_ROOM: usize = SCENE_WIDTH - SCENE_BAR_COLUMN - 3;
 
 /// What T cut: the cursor's scene, track or clip.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Moving {
+enum CutTarget {
     Scene,
     Track,
     Clip,
@@ -114,7 +114,7 @@ enum Moving {
 /// What T cut: a scene, track or clip, the row it stood on and the track whose column it was in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Cut {
-    what: Moving,
+    what: CutTarget,
     row: usize,
     track: String,
 }

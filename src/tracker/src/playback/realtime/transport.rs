@@ -41,7 +41,7 @@ use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 use crate::playback::sound_spec::synth_spec;
 use crate::playback::wav::fluidsynth_installed;
-use crate::visualizers::Hearing;
+use crate::visualizers::FrameInput;
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -540,14 +540,14 @@ impl Transport {
     /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
     /// still sounds, by its track's place in the song, and the beat, at the playing scene's tempo; silence, and no time,
     /// while nothing plays.
-    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, Hearing) {
-        use crate::visualizers::{HeardNote, Hearing, REFERENCE_SECONDS_PER_BEAT};
+    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, FrameInput) {
+        use crate::visualizers::{FrameInput, FrameNote, REFERENCE_SECONDS_PER_BEAT};
         let (Some(sender), Some(player)) = (self.sender.as_ref(), self.player.as_ref()) else {
-            return (None, Hearing::silence());
+            return (None, FrameInput::silence());
         };
         let now = sender.now();
         if !player.is_playing(now) {
-            return (Some(now), Hearing::silence());
+            return (Some(now), FrameInput::silence());
         }
         let song = document.song();
         let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
@@ -557,7 +557,7 @@ impl Transport {
                 continue;
             };
             let drum = song.get_track(&track).is_some_and(|found| found.is_drum());
-            let heard = |note: &HeardClipNote, started: bool| HeardNote {
+            let heard = |note: &HeardClipNote, started: bool| FrameNote {
                 track: place,
                 pitch: note.number,
                 velocity: note.velocity,
@@ -579,7 +579,7 @@ impl Transport {
         let beats = player.song_position(now).unwrap_or(0.0) / seconds_per_beat;
         (
             Some(now),
-            Hearing {
+            FrameInput {
                 notes,
                 seconds_per_beat,
                 beats,

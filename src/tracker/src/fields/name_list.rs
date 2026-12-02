@@ -87,13 +87,13 @@ pub fn listed_place(row: Option<&Field>) -> Option<usize> {
 /// What a page with a list of names keeps of Move mode: the mode, the place in the list of the row carried, and the
 /// step the cursor takes with it after a carry.
 #[derive(Default)]
-pub struct Moving {
+pub struct MoveModeState {
     mode: MoveMode,
     place: usize,
     follows: Option<Step>,
 }
 
-impl Moving {
+impl MoveModeState {
     pub(crate) fn is_carrying(&self) -> bool {
         self.mode.is_carrying()
     }
@@ -106,7 +106,7 @@ impl Moving {
 
 /// Whether the page is carrying a row of its list, when only the keys that carry and put down work.
 pub fn is_moving<P: SettingsPage>(page: &P, _app: &App, _row: Option<&Field>) -> bool {
-    page.moving().is_some_and(Moving::is_carrying)
+    page.moving().is_some_and(MoveModeState::is_carrying)
 }
 
 pub fn not_moving<P: SettingsPage>(page: &P, app: &App, row: Option<&Field>) -> bool {

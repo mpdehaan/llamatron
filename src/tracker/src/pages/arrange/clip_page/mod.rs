@@ -20,10 +20,11 @@ use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
 };
-use crate::fields::owner::{ClipRef, Holder};
+use crate::fields::owner::{ClipRef, GeneratorHolder};
 use crate::fields::setting_specs::clip::patterns_of_the_clips_kind;
 use crate::fields::{
-    tab_box, Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
+    tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList, Owner,
+    PageLayout, SettingsPage, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
@@ -42,7 +43,7 @@ use crate::screen::themes::{self, Color};
 pub struct ClipPage {
     index: usize,
     track: String,
-    moving: Moving,
+    moving: MoveModeState,
 }
 
 impl ClipPage {
@@ -51,7 +52,7 @@ impl ClipPage {
         ClipPage {
             index,
             track,
-            moving: Moving::default(),
+            moving: MoveModeState::default(),
         }
     }
 
@@ -81,36 +82,36 @@ impl SettingsPage for ClipPage {
         }
     }
 
-    fn layout(&self, app: &App) -> Layout<ClipRef> {
+    fn layout(&self, app: &App) -> PageLayout<ClipRef> {
         let owner = self.owner();
         let song = app.document.song();
         let Some(clip) = owner.clip_in(song) else {
-            return Layout::default();
+            return PageLayout::default();
         };
-        let holder = Holder::Clip(owner.clone());
-        let settings = Tab::Columns {
+        let holder = GeneratorHolder::Clip(owner.clone());
+        let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![order_column(clip), playing_column()],
         };
         let mut tabs = vec![
             settings,
-            Tab::Custom(velocity_tab(app, &owner)),
-            Tab::Custom(arrange_tabs::shapes_tab(app, &clip.to_data())),
-            Tab::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
+            TabLayout::Custom(velocity_tab(app, &owner)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data())),
+            TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
         for kind in built_in_kinds() {
-            tabs.extend(self.built_in_tab(app, kind).map(Tab::Custom));
+            tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
         let crumbs = self.crumbs(app);
-        tabs.push(Tab::Custom(arrange_tabs::generators_tab(
+        tabs.push(TabLayout::Custom(arrange_tabs::generators_tab(
             app, &holder, crumbs,
         )));
-        Layout {
-            name: Some(Name::Setting(ClipSlotSetting::NAME)),
+        PageLayout {
+            name: Some(NameLayout::Setting(ClipSlotSetting::NAME)),
             list: Some(PATTERNS),
             tabs,
             buttons: vec![self.listen_button(app)],
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 
@@ -145,11 +146,11 @@ impl SettingsPage for ClipPage {
         OWN_KEYS
     }
 
-    fn moving(&self) -> Option<&Moving> {
+    fn moving(&self) -> Option<&MoveModeState> {
         Some(&self.moving)
     }
 
-    fn moving_mut(&mut self) -> Option<&mut Moving> {
+    fn moving_mut(&mut self) -> Option<&mut MoveModeState> {
         Some(&mut self.moving)
     }
 }
@@ -199,35 +200,35 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
 
 /// The Order column: the order and direction the clip plays its patterns in, how often, its morph while it repeats,
 /// and what follows it.
-fn order_column(clip: &ClipSlot) -> Column {
+fn order_column(clip: &ClipSlot) -> ColumnLayout {
     let mut fields = vec![
-        Field::of(ClipSlotSetting::PATTERN_ORDER),
-        Field::of(ClipSlotSetting::DIRECTION),
-        Field::of(ClipSlotSetting::REPEAT),
-        Field::of(ClipSlotSetting::LOOP),
+        FieldLayout::of(ClipSlotSetting::PATTERN_ORDER),
+        FieldLayout::of(ClipSlotSetting::DIRECTION),
+        FieldLayout::of(ClipSlotSetting::REPEAT),
+        FieldLayout::of(ClipSlotSetting::LOOP),
     ];
     let repeats = clip.get_repeat() > 1;
     if repeats {
-        fields.push(Field::of(ClipSlotSetting::MORPH_TO));
+        fields.push(FieldLayout::of(ClipSlotSetting::MORPH_TO));
     }
     let morph_to = clip.get_written(ClipSlotSetting::MORPH_TO);
     if repeats && morph_to.is_some_and(|pattern| pattern.as_str().is_some()) {
-        fields.push(Field::of(ClipSlotSetting::MORPH_STYLE));
+        fields.push(FieldLayout::of(ClipSlotSetting::MORPH_STYLE));
     }
-    fields.push(Field::of(ClipSlotSetting::FOLLOW_ACTION));
-    Column {
+    fields.push(FieldLayout::of(ClipSlotSetting::FOLLOW_ACTION));
+    ColumnLayout {
         heading: Some(labels::MSG_ORDER_HEADING),
         fields,
     }
 }
 
 /// The Playing column: the scale the clip plays in, and the track it grabs notes from.
-fn playing_column() -> Column {
-    Column {
+fn playing_column() -> ColumnLayout {
+    ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
         fields: vec![
-            Field::of(ClipSlotSetting::SCALE),
-            Field::of(ClipSlotSetting::GRAB_TRACK),
+            FieldLayout::of(ClipSlotSetting::SCALE),
+            FieldLayout::of(ClipSlotSetting::GRAB_TRACK),
         ],
     }
 }
@@ -250,7 +251,7 @@ impl ClipPage {
     /// A built-in generator's tab, saying so where the clip's own switched on overrides the track's.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
         let home = GeneratorHome::BuiltIn {
-            holder: Holder::Clip(self.owner()),
+            holder: GeneratorHolder::Clip(self.owner()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
@@ -272,13 +273,13 @@ impl ClipPage {
     }
 
     /// The Listen button, which does what `L` does: Listen, or Stop while the clip plays.
-    fn listen_button(&self, app: &App) -> Button<ClipRef> {
+    fn listen_button(&self, app: &App) -> ButtonLayout<ClipRef> {
         let key = if self.is_playing(app) {
             ListenKey::Stop
         } else {
             ListenKey::Listen
         };
-        Button {
+        ButtonLayout {
             face: listening::listen_button(key),
             press: listen_or_stop,
         }
