@@ -61,7 +61,6 @@ pub const MSG_PROTECTED_SAVE_COPY_QUESTION: &str = "Save a copy under another na
 pub const MSG_PROTECTED_CHOOSE_ANOTHER_NAME: &str = "Choose another name for the copy.";
 pub const MSG_CORRECTED: &str = "{where}: {name} {found} becomes {used}";
 pub const MSG_CORRECTED_TO_DEFAULT: &str = "{where}: {name} {found} becomes the default";
-pub const MSG_CORRECTED_NO_PLUGIN: &str = "generator ({name}): no plugin of kind ({kind}), removed with every use";
 pub const MSG_CORRECTED_SEVERAL: &str = "{where}: {name}, {count} out of range, nearest allowed used";
 pub const MSG_CORRECTIONS_TITLE: &str = "Open the set with these changes?";
 pub const MSG_CORRECTIONS_INTRO: &str = "{file} holds values that cannot be used. Opening the set changes each one:";
