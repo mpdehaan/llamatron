@@ -4,13 +4,13 @@
 //! The Grooves page: the factory grooves every set has,
 //! then the set's own, each with its cells, its cell length and its uses; a factory groove can only be looked at and copied.
 
-use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, legends, marks, messages, names};
 
+use crate::document::named::is_factory_groove;
 use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
@@ -59,11 +59,6 @@ const COLUMNS: [TableColumn<'static>; 5] = [
     },
 ];
 
-/// Whether a groove is one of the factory grooves.
-pub fn is_factory(name: &str) -> bool {
-    FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
-}
-
 /// Numbers with a space between them and a dash for each that isn't set, like 74 - - 1.
 pub fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
@@ -109,7 +104,7 @@ impl Listing for GroovesPage {
         let mut rows = Vec::new();
         for name in groove_names(app) {
             let (cells, length) = groove_of(app, &name);
-            let source = if is_factory(&name) {
+            let source = if is_factory_groove(&name) {
                 marks::MSG_FACTORY_GROOVE_SHOWN
             } else {
                 marks::MSG_OWN_GROOVE_SHOWN
@@ -147,7 +142,7 @@ impl Listing for GroovesPage {
 
     /// A factory groove can only be copied; a groove of the set's has every shared key.
     fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
-        if is_factory(row) {
+        if is_factory_groove(row) {
             &[SharedKey::Copy]
         } else {
             &EVERY_SHARED_KEY
@@ -191,12 +186,12 @@ static OFFERS: &[RowOffer<GroovesPage>] = &[
 impl GroovesPage {
     /// Whether the cursor is on a groove the set holds.
     fn on_a_set_groove(&self, _app: &App, row: Option<&str>) -> bool {
-        row.is_some_and(|row| !is_factory(row))
+        row.is_some_and(|row| !is_factory_groove(row))
     }
 
     /// Whether the cursor is on a factory groove.
     fn on_a_factory_groove(&self, _app: &App, row: Option<&str>) -> bool {
-        row.is_some_and(is_factory)
+        row.is_some_and(is_factory_groove)
     }
 
     /// ENTER: the groove under the cursor opened.

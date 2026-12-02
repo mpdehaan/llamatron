@@ -14,6 +14,7 @@ use crate::document::{Document, HistoryStep};
 use crate::keybindings::{Binding, Page as PageKeys};
 use crate::keys::shown::KeyItem;
 use crate::main::page_stack::PageStack;
+use crate::main::replacing_set::{new_set, open_set};
 use crate::page_core::app::{App, Request};
 use crate::page_core::everywhere::save;
 use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, Layer, Page};
@@ -313,17 +314,30 @@ impl Tracker {
     /// Carry out what pages and dialogs asked for since: pages opened, closed and answered, renames followed and rows
     /// gone to.
     pub fn settle(&mut self) {
-        let requests = self.app.take_requests();
-        for request in requests {
-            match request {
-                Request::Open(page) => self.pages.open(page),
-                Request::Back => self.pages.close_top(),
-                Request::Answer(answer) => self.settle_answer(answer),
-                Request::Renamed(renames) => self.follow_renames(&renames),
-                Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
+        // What is asked may ask for more, as replacing the set asks for a page or a dialog.
+        loop {
+            let requests = self.app.take_requests();
+            if requests.is_empty() {
+                break;
+            }
+            for request in requests {
+                self.settle_request(request);
             }
         }
         self.lay_out();
+    }
+
+    /// Carry out one thing a page or a dialog asked for.
+    fn settle_request(&mut self, request: Request) {
+        match request {
+            Request::Open(page) => self.pages.open(page),
+            Request::Back => self.pages.close_top(),
+            Request::Answer(answer) => self.settle_answer(answer),
+            Request::Renamed(renames) => self.follow_renames(&renames),
+            Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
+            Request::OpenSet => open_set(&mut self.app),
+            Request::NewSet => new_set(&mut self.app),
+        }
     }
 
     /// Put the cursor of the page at a place of the stack on a row, where a page stands there.
