@@ -5,7 +5,7 @@
 //! engine, its percussion, its arpeggio and its device.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
+use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
 };
@@ -17,11 +17,12 @@ use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
 use super::wiring::Write;
-use super::{change_instrument, InstrumentEditor};
+use super::InstrumentEditor;
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::uses::tracks_naming;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
+use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, ENGINES_OF_ROLE};
@@ -194,11 +195,9 @@ impl InstrumentEditor {
         self.write_value(app, &sound, FieldWrite { write, value });
     }
 
-    /// Write one of the instrument's settings, or take it out of the file with None.
+    /// Write one of the instrument's settings. None removes it from the file.
     fn write_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        change_instrument(app, &self.name, |instrument| {
-            instrument.set_written(setting, value);
-        });
+        self.target().write(app, setting, value);
     }
 
     /// Write a value where a field writes it: one of the instrument's own settings, a Keyswitch lead of 0 left out, the
@@ -237,38 +236,21 @@ impl InstrumentEditor {
         }
     }
 
-    /// The GM sound picked, by its number, none taking it out.
+    /// Store the General MIDI sound picked, a number as text. "0" removes the setting.
     fn choose_gm_sound(&self, app: &mut App, chosen: &str) {
         let number = chosen.parse::<i128>().ok();
         let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
-        change_instrument(app, &self.name, |instrument| {
-            instrument.set_written(InstrumentSetting::GM_SOUND, sound);
-        });
+        self.write_setting(app, InstrumentSetting::GM_SOUND, sound);
     }
 
-    /// The SID's Arpeggio typed, its semitones apart by spaces, refused on the status line unless whole numbers in range
-    /// and few enough, and Bksp clears it back to none.
+    /// Store an edit of a part's Arpeggio. Bksp empties it, and bad text is refused on the status line.
     fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part_edit: PartEdit) {
-        use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
         let PartEdit { part, edit } = part_edit;
-        let steps: Vec<i64> = match edit {
+        let steps = match edit {
             Edit::Clear => Vec::new(),
             Edit::Text(text) => {
-                let parsed: Option<Vec<i64>> = text
-                    .split_whitespace()
-                    .map(|word| word.parse::<i64>().ok())
-                    .collect();
-                let valid = parsed.filter(|steps| {
-                    steps.len() as i64 <= MAX_ARPEGGIO_STEPS
-                        && steps.iter().all(|step| step.abs() <= MAX_INTERVAL)
-                });
-                let Some(steps) = valid else {
-                    let words = [
-                        (spec::MOST, MAX_ARPEGGIO_STEPS.into()),
-                        (spec::HIGHEST, MAX_INTERVAL.into()),
-                        (spec::VALUE, text.as_str().into()),
-                    ];
-                    app.refuse(&named(errors::ERR_BAD_ARPEGGIO, &words));
+                let Some(steps) = parse_arpeggio(&text) else {
+                    app.refuse(&bad_arpeggio_text(&text));
                     return;
                 };
                 steps
@@ -277,13 +259,11 @@ impl InstrumentEditor {
         };
         let value = Data::List(steps.into_iter().map(Data::whole).collect());
         let changed = sound.with_part_value(part, spec::ARPEGGIO, value);
-        change_instrument(app, &self.name, |instrument| {
-            instrument.set_written(InstrumentSetting::SOUND, Some(changed));
-        });
+        self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
     }
 
-    /// Play the instrument by another engine: its Kind, and its Device where the engine is FluidSynth or an outside MIDI
-    /// device, as one step to undo; what the other engines' fields hold is kept.
+    /// Change the engine that plays the instrument, as one undo step. It sets Kind, and sets Device if the engine is
+    /// FluidSynth or an outside MIDI device. The other engines' settings are kept.
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
@@ -295,15 +275,16 @@ impl InstrumentEditor {
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device.map(|device| Data::text(&device)),
         };
-        change_instrument(app, &self.name, |instrument| {
-            instrument.set_written(InstrumentSetting::KIND, kind);
-            instrument.set_written(InstrumentSetting::DEVICE, device);
-        });
+        let written = vec![
+            (InstrumentSetting::KIND, kind),
+            (InstrumentSetting::DEVICE, device),
+        ];
+        self.target().write_all(app, written);
     }
 
-    /// Make the instrument percussion or not: refused while any track plays it, since the track's drums or notes depend
-    /// on it; otherwise asked first, starting on NO, since its built-in synth settings give way to the new role's first
-    /// engine.
+    /// Make the instrument percussion or not. It is refused while a track plays the instrument, because the track's
+    /// drums or notes depend on it. Otherwise a dialog asks first, opening on NO, because the new role's first engine
+    /// replaces the built-in synth's settings.
     fn change_percussion(&self, app: &mut App, sound: &Sound, on: bool) {
         let uses = tracks_naming(app.document.setlist(), Section::INSTRUMENTS, &self.name);
         if let Some((song, track)) = uses.first() {
@@ -327,7 +308,7 @@ impl InstrumentEditor {
             .copied()
             .unwrap_or("");
         let replaced = sound.with_engine(first_engine);
-        let name = self.name.clone();
+        let target = self.target();
         let title = named(
             messages::MSG_CHANGE_PERCUSSION_TITLE,
             &[(fill::NAME, self.name.as_str().into())],
@@ -335,24 +316,42 @@ impl InstrumentEditor {
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
         let dialog = ConfirmDialog::new(&title, lines, OpensOn::No, Asks::ToDelete).then(Box::new(
             move |app: &mut App, _: &Answer| {
-                change_instrument(app, &name, |instrument| {
-                    instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));
-                    instrument.set_written(InstrumentSetting::SOUND, Some(replaced.clone()));
-                });
+                let written = vec![
+                    (InstrumentSetting::ROLE, Some(Data::text(role))),
+                    (InstrumentSetting::SOUND, Some(replaced.clone())),
+                ];
+                target.write_all(app, written);
             },
         ));
         app.show_dialog(Box::new(dialog));
     }
 
-    /// The Device picked, a port of this computer, or no device, or taken out with Bksp.
+    /// Store the Device picked. Bksp and the picker's first row remove the setting.
     fn choose_device(&self, app: &mut App, edit: Edit) {
         let value = match edit {
             Edit::Choice(chosen) => chosen_name(&chosen),
             Edit::Clear => None,
             _ => return,
         };
-        change_instrument(app, &self.name, |instrument| {
-            instrument.set_written(InstrumentSetting::DEVICE, value);
-        });
+        self.write_setting(app, InstrumentSetting::DEVICE, value);
     }
+}
+
+/// The semitones typed for an Arpeggio, or None if one is not an integer in range or there are too many.
+fn parse_arpeggio(text: &str) -> Option<Vec<i64>> {
+    let words = text.split_whitespace();
+    let steps: Vec<i64> = words.map(|word| word.parse().ok()).collect::<Option<_>>()?;
+    let is_short_enough = steps.len() as i64 <= MAX_ARPEGGIO_STEPS;
+    let are_in_range = steps.iter().all(|step| step.abs() <= MAX_INTERVAL);
+    (is_short_enough && are_in_range).then_some(steps)
+}
+
+/// The refusal of an Arpeggio's text.
+fn bad_arpeggio_text(text: &str) -> String {
+    let words = [
+        (spec::MOST, MAX_ARPEGGIO_STEPS.into()),
+        (spec::HIGHEST, MAX_INTERVAL.into()),
+        (spec::VALUE, text.into()),
+    ];
+    named(errors::ERR_BAD_ARPEGGIO, &words)
 }
