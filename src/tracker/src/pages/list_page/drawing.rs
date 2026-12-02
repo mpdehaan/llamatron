@@ -11,7 +11,7 @@ use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::ListTable;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::center_item;
 
 impl<L: Listing> ListPage<L> {
     /// The list's columns laid out across a width.
@@ -40,7 +40,7 @@ impl<L: Listing> ListPage<L> {
             .iter()
             .position(|place| *place == cursor)
             .unwrap_or(0);
-        let start = Window::centered_on(matches.len(), at, room).start;
+        let start = center_item(matches.len(), at, room).start;
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(room) {
             let (values, style) = match &rows[*place] {

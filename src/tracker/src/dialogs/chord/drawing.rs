@@ -24,7 +24,7 @@ use crate::screen::text::{cell_width, Text};
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::legend::Legend;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::center_item;
 
 /// A scale type's name in words, such as Harmonic Minor.
 fn kind_words(kind: &str) -> String {
@@ -102,7 +102,7 @@ impl ChordDialog {
         let count = self.count(part);
         let chosen = self.places[part];
         let width = LIST_WIDTHS[part];
-        let mut lines: Vec<Text> = Window::centered_on(count, chosen, SHOWN)
+        let mut lines: Vec<Text> = center_item(count, chosen, SHOWN)
             .map(|place| self.list_row(part, place))
             .collect();
         while lines.len() < SHOWN {
