@@ -80,18 +80,18 @@ src/target/release/check-shared-keys [FILE]                    # each binding of
 .venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
                                                  #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
-                                                 #   or made since the freeze held to llamatron's own answers in src/compare/answers/, which the
+                                                 #   or made since the freeze held to llamatron's own answers in src/development/compare/answers/, which the
                                                  #   flag records, only in the commit making a change the user asked for; wav, llamatron's
                                                  #   own step, holds the digest of the WAV of each song played on the built-in synths alone;
                                                  #   screens fails only on a stop outside those agreed to differ, kept in
-                                                 #   src/compare/answers/screens/ and committed, which --baseline retakes after a change the
+                                                 #   src/development/compare/answers/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
 make loc                                         # internal_tools/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # internal_tools/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
-                                                 #   keys are shots() in src/compare/src/main.rs, the synths' set src/compare/sets/synths.yml
+                                                 #   keys are shots() in src/development/compare/src/main.rs, the synths' set src/development/compare/sets/synths.yml
 internal_tools/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   staged by internal_tools/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
 make docs                                        # make shots, then make site

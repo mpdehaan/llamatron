@@ -11,7 +11,7 @@ Python made of the same file. The Rust side is src/target/release/llamatron-comp
     .venv/bin/python internal_tools/compare_llamatron.py load --only tie
 
 A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
-src/compare/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
+src/development/compare/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
 change the user asked for (.claude/rules/TESTING.md). A set with no answer of either kind to be held to fails, as a
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
 count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
@@ -46,7 +46,7 @@ FROZEN = TOP / 'py_legacy' / 'frozen_test_data'
 TEST_SETS = FROZEN / 'test_data'
 ANSWERS = FROZEN / 'answers'
 # llamatron's own answers, for the sets changed or made since the freeze, committed in git.
-OWN_ANSWERS = TOP / 'src' / 'compare' / 'answers'
+OWN_ANSWERS = TOP / 'src' / 'development' / 'compare' / 'answers'
 INDEX = 'index.json'
 # The Python's frozen answers, each compressed.
 FROZEN_SUFFIX = '.json.gz'

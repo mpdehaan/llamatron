@@ -16,8 +16,8 @@
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
-use llamatron_checks::{touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
-use llamatron_names::{generator_names, rust_names};
+use llamatron_checks::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
+use llamatron_names::generator_names;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};

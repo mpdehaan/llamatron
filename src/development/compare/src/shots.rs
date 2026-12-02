@@ -8,12 +8,12 @@ use std::process::ExitCode;
 use llamatron_names::svg::SCREENSHOT_TITLE;
 use llamatron_names::{
     characters, command_names, export_kinds, file_format, fill, generator_names, keys,
-    name_templates, problem_keys, screen_names, spec,
+    name_templates, problem_keys, spec,
 };
 use llamatron_strings::named;
 
 use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};
-use super::{FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
+use super::{screen_names, FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
 
 /// The most rows a screenshot is taken at.
 const MOST_SHOT_ROWS: usize = 50;
@@ -111,7 +111,7 @@ pub(super) enum Reach {
 }
 
 /// The set of the built-in synths' screenshots: an instrument on each engine, and a lead using every part.
-pub(super) const SYNTH_SET: &str = "src/compare/sets/synths.yml";
+pub(super) const SYNTH_SET: &str = "src/development/compare/sets/synths.yml";
 /// The most tabs a shot tries before it gives up on finding its place.
 pub(super) const MOST_TABS: usize = 16;
 /// The first field of an instrument's Oscillators tab, which finds it.

@@ -38,7 +38,7 @@ name = "check-shared-keys"
 path = "src/shared_keys.rs"
 
 [dependencies]
-llamatron-names = { path = "../names" }
+llamatron-names = { path = "../../names" }
 toml_edit = "0.25"
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }

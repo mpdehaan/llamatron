@@ -19,6 +19,7 @@ mod key_walk;
 mod layout_checks;
 mod players;
 mod renders;
+mod screen_names;
 mod shots;
 mod steps;
 mod tour;

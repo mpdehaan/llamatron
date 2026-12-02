@@ -27,10 +27,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    added_lines, every_file, BUILT, FAILED, REPORTED, RUST_FOLDER, RUST_SUFFIX, UNPARSED,
-    UNREADABLE,
+    added_lines, every_file, rust_names, BUILT, FAILED, REPORTED, RUST_FOLDER, RUST_SUFFIX,
+    UNPARSED, UNREADABLE,
 };
-use llamatron_names::{characters, rust_names};
+use llamatron_names::characters;
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
@@ -79,15 +79,17 @@ const RENAMES: &str =
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-const DEFINING_PLACES: [&str; 8] = [
+const DEFINING_PLACES: [&str; 10] = [
     "src/names/",
+    "src/development/checks/src/rust_names.rs",
+    "src/development/compare/src/screen_names.rs",
     "src/strings/src/texts/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
     "src/model/src/fundamentals/tables/",
     "src/model/src/values/tables/",
     "src/tracker/src/tables/",
-    "src/checks/tests/data/",
+    "src/development/checks/tests/data/",
 ];
 
 /// The macros whose format is a text a person may see or a name the program makes, which holds no word typed in place;
@@ -102,7 +104,7 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITELN,
 ];
 /// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
-const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "src/compare/"];
+const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "src/development/compare/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
