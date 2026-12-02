@@ -6,6 +6,7 @@
 use llamatron_names::file_format;
 
 use super::*;
+use crate::fields::field::Field;
 use crate::ui::drawing::BoxCharacters as Box;
 use crate::ui::text::Segment;
 
