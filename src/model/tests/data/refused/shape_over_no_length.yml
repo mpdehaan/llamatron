@@ -1,0 +1,11 @@
+# A generator of shapes whose Density lasts a text that is no length of time.
+patterns:
+  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
+generators:
+  - { name: rise, kind: shapes, density_start: 20, density_over: (whole) }
+songs:
+  - name: song
+    tracks: [{ name: lead }]
+    scenes:
+      - name: one
+        clips: [{ track: lead, pattern: tune }]

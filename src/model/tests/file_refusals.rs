@@ -152,6 +152,22 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     assert!(Setlist::read_text_corrected(&unfixable).is_err());
 }
 
+/// A setting whose value is nothing like an allowed one opens with its default, left out of the set, and the correction
+/// saying so.
+#[test]
+fn a_set_with_a_value_of_no_kind_opens_with_its_default() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
+    let text =
+        std::fs::read_to_string(folder.join("shape_over_no_length.yml")).expect("the set is there");
+    assert!(Setlist::read_text(&text).is_err());
+    let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
+    let [Correction::Value(value)] = read.corrections.as_slice() else {
+        panic!("one value is corrected: {:?}", read.corrections);
+    };
+    assert_eq!(value.used, None, "the setting takes its default");
+    assert!(Setlist::from_data(&read.setlist.to_data()).is_ok());
+}
+
 /// A pattern whose on or off row leaves steps empty is refused as it is read, and opens corrected with each empty step
 /// off, the row's change counted once, so that a set written that way still opens and plays.
 #[test]

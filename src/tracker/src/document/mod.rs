@@ -495,4 +495,24 @@ mod conversion_tests {
             .expect("the set opens");
         assert_eq!(current.note, None);
     }
+
+    /// A set opened without a generator of an unknown kind holds no use of it: it plays, and what saving writes opens
+    /// again with nothing to correct.
+    #[test]
+    fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data")
+            .join("generator_of_unknown_kind.yml");
+        let opened = Document::open_corrected(&path).expect("the set opens corrected");
+        assert_eq!(opened.corrections.len(), 1);
+        let chain = "both";
+        let chain = opened.document.setlist().chain(chain);
+        let steps = chain.expect("the chain stays").steps();
+        assert_eq!(steps.len(), 1, "the chain's other step stays");
+        assert!(opened.document.rendered().is_ok());
+        let text = opened.document.file_text();
+        let again = Setlist::read_text_corrected(&text).expect("the saved set opens");
+        assert_eq!(again.corrections, Vec::new());
+        assert!(Setlist::read_text(&text).is_ok());
+    }
 }

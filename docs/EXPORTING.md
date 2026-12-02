@@ -93,7 +93,7 @@ and it can name another kind: `ableton`, `midi` (MIDI (Multitrack)), `stems`,
 | `--out` | Writes into that folder, with the same file names, in place of the set's own folder. |
 | `--replace` | Removes each song's earlier export first. |
 | `--template` | Builds the Ableton Live set from another Live set, such as one with other devices and routing, in place of the one installed with llamatron. |
-| `--force` | Exports a set that holds values that cannot be used, each changed to the nearest allowed value and listed, or a generator of a kind llamatron does not have, left out and listed; the set file is not changed. Without it, such a set is refused, with each change it would make listed. |
+| `--force` | Exports a set that holds values that cannot be used, each changed to the nearest allowed value or to its default and listed, or a generator of a kind llamatron does not have, removed with every use and listed; the set file is not changed. Without it, such a set is refused, with each change it would make listed. |
 
 These only work with `--to`.
 
