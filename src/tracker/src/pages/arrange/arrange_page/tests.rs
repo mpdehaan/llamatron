@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_track_name};
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, TrackSetting};
+use llamatron_model::schema::tables::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
@@ -47,8 +47,9 @@ fn status(tracker: &Tracker) -> String {
     Screen::of(tracker).status()
 }
 
-fn flag(tracker: &Tracker, track: &str, setting: &str) -> bool {
-    ArrangePage::track_flag(&tracker.app, track, setting)
+/// The mute or solo mark a track's heading shows after its name, or nothing.
+fn mark(tracker: &Tracker, track: &str) -> String {
+    Screen::of(tracker).mark_after(track)
 }
 
 /// The names of the tracks in the file's order.
@@ -325,13 +326,13 @@ fn m_mutes_the_track_of_the_cursors_column() {
     let mut tracker = arranged();
     at(&mut tracker, file_format::SectionKind::CHORUS, bass);
     press(&mut tracker, &Keys::MUTE_TRACK);
-    assert!(flag(&tracker, bass, TrackSetting::MUTE));
+    assert_eq!(mark(&tracker, bass), marks::MSG_MUTED_MARK);
     assert!(
         ArrangePage::is_silenced(&tracker.app, bass)
             && !ArrangePage::is_silenced(&tracker.app, label_keys::LEAD)
     );
     press(&mut tracker, &Keys::UNMUTE_TRACK);
-    assert!(!flag(&tracker, bass, TrackSetting::MUTE));
+    assert_eq!(mark(&tracker, bass), "");
 }
 
 /// S solos one track at a time, every other track silent; soloing another moves the solo, and S again lifts it.
@@ -345,14 +346,15 @@ fn s_solos_one_track_at_a_time() {
     let mut tracker = arranged();
     at(&mut tracker, verse, lead);
     press(&mut tracker, &Keys::SOLO_TRACK);
-    assert!(flag(&tracker, lead, TrackSetting::SOLO));
+    assert_eq!(mark(&tracker, lead), marks::MSG_SOLOED_MARK);
     assert!(
         ArrangePage::is_silenced(&tracker.app, bass)
             && !ArrangePage::is_silenced(&tracker.app, lead)
     );
     at(&mut tracker, verse, bass);
     press(&mut tracker, &Keys::SOLO_TRACK);
-    assert!(flag(&tracker, bass, TrackSetting::SOLO) && !flag(&tracker, lead, TrackSetting::SOLO));
+    assert_eq!(mark(&tracker, bass), marks::MSG_SOLOED_MARK);
+    assert_eq!(mark(&tracker, lead), "");
     press(&mut tracker, &Keys::UNSOLO_TRACK);
     assert!(
         !ArrangePage::is_silenced(&tracker.app, lead)
