@@ -15,7 +15,7 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_names::file_format::{Section, FLUIDSYNTH_DEVICE};
-use llamatron_names::pairs::{lookup, put};
+use llamatron_names::pairs::{lookup, put, put_first};
 use llamatron_names::{characters, file_format, fill, midi, spec};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::labels;
@@ -643,13 +643,21 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
             let Some(clip) = scene.clip_slot(track) else {
                 continue;
             };
-            for name in clip.pattern_names() {
-                let ungrouped = matches!(setlist.pattern(&name), Some(pattern) if pattern.stored_value(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
-                if ungrouped && !groups.iter().any(|(found, _)| *found == name) {
-                    groups.push((name, track.to_string()));
-                }
+            let mut names = clip.pattern_names();
+            names.retain(|name| is_ungrouped(setlist, name));
+            for name in names {
+                put_first(&mut groups, name, track.to_string());
             }
         }
     }
     groups
+}
+
+/// Whether a pattern of the set is in no group.
+fn is_ungrouped(setlist: &Setlist, name: &str) -> bool {
+    setlist.pattern(name).is_some_and(|pattern| {
+        pattern
+            .stored_value(file_format::PatternSetting::GROUP)
+            .is_none_or(Data::is_null)
+    })
 }

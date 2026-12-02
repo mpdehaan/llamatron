@@ -290,12 +290,13 @@ fn pass_controls(lanes: &[Vec<Option<i64>>], begin: usize, length: usize) -> Con
             continue;
         }
         for (lane, run) in &runs {
-            if let Some(run) = run {
-                for point in &mut points[*lane][place + 1..run - begin] {
-                    *point = None;
-                }
-                points[*lane][run - begin] = lanes[*lane][*run];
+            let Some(run) = run else {
+                continue;
+            };
+            for point in &mut points[*lane][place + 1..run - begin] {
+                *point = None;
             }
+            points[*lane][run - begin] = lanes[*lane][*run];
         }
         slides[place] = true;
     }

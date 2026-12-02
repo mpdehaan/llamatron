@@ -112,6 +112,13 @@ pub fn filled_style(color: Color) -> String {
     ])
 }
 
+/// Draw a run of pixels of one color at the end of a line, nothing where the line has no run yet.
+fn append_run(line: &mut Text, run: Option<(Color, usize)>) {
+    if let Some((color, length)) = run {
+        line.append(&SPACE.repeat(length * PIXEL_COLUMNS), &filled_style(color));
+    }
+}
+
 /// The text lines that draw a picture in an area width columns by height rows, any columns left over blank.
 pub fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> {
     let mut lines = Vec::new();
@@ -123,16 +130,12 @@ pub fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> 
             match &mut run {
                 Some((held, length)) if *held == color => *length += 1,
                 _ => {
-                    if let Some((held, length)) = run {
-                        line.append(&SPACE.repeat(length * PIXEL_COLUMNS), &filled_style(held));
-                    }
+                    append_run(&mut line, run);
                     run = Some((color, 1));
                 }
             }
         }
-        if let Some((held, length)) = run {
-            line.append(&SPACE.repeat(length * PIXEL_COLUMNS), &filled_style(held));
-        }
+        append_run(&mut line, run);
         let drawn = line.cell_len();
         if drawn < width {
             line.append(&SPACE.repeat(width - drawn), "");

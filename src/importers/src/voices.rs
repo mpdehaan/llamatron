@@ -336,19 +336,22 @@ fn beyond_one_hand(notes: &[PartNote]) -> usize {
     let mut sounding: Vec<(usize, PartNote)> = Vec::new();
     for (place, note) in notes.iter().enumerate() {
         sounding.retain(|(_, before)| before.end > note.start);
-        let out_of_reach = sounding
-            .iter()
-            .filter(|(_, before)| (before.pitch - note.pitch).abs() > HAND_REACH);
-        for (other, _) in out_of_reach {
-            for index in [*other, place] {
-                if !far.contains(&index) {
-                    far.push(index);
-                }
+        for (other, before) in &sounding {
+            if (before.pitch - note.pitch).abs() > HAND_REACH {
+                count_once(&mut far, *other);
+                count_once(&mut far, place);
             }
         }
         sounding.push((place, *note));
     }
     far.len()
+}
+
+/// Count a note among those out of a hand's reach, once however many notes it is far from.
+fn count_once(far: &mut Vec<usize>, note: usize) {
+    if !far.contains(&note) {
+        far.push(note);
+    }
 }
 
 fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {

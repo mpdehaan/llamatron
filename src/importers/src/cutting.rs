@@ -611,12 +611,10 @@ impl<'v> Cutter<'v> {
 /// Every pattern the scenes play, each once, in the order first played.
 fn patterns_of(scenes: &[CutScene]) -> Vec<CutPattern> {
     let mut patterns: Vec<CutPattern> = Vec::new();
-    for scene in scenes {
-        for clip in &scene.clips {
-            for pattern in &clip.patterns {
-                if !patterns.contains(pattern) {
-                    patterns.push(pattern.clone());
-                }
+    for clip in scenes.iter().flat_map(|scene| &scene.clips) {
+        for pattern in &clip.patterns {
+            if !patterns.contains(pattern) {
+                patterns.push(pattern.clone());
             }
         }
     }
