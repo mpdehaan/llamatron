@@ -9,6 +9,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
 use llamatron_names::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
 
@@ -55,11 +56,7 @@ pub fn octave_labels(setlist: &Setlist) -> String {
 /// An octave as the set's octave labels show it: two lower with Live's.
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = octave_labels(setlist);
-    octave
-        - OCTAVE_LABEL_OFFSETS
-            .iter()
-            .find(|(name, _)| *name == labels)
-            .map_or(0, |(_, offset)| *offset)
+    octave - lookup(OCTAVE_LABEL_OFFSETS, &labels).copied().unwrap_or(0)
 }
 
 /// The modes the visualizer key leaves out, in the modes' order.
@@ -80,20 +77,15 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
 
 /// A visualizer mode's name on screen.
 pub fn mode_name(name: &str) -> String {
-    VISUALIZER_MODE_NAMES
-        .iter()
-        .find(|(found, _)| *found == name)
-        .map_or(name, |(_, shown)| shown)
+    lookup(VISUALIZER_MODE_NAMES, &name)
+        .copied()
+        .unwrap_or(name)
         .to_string()
 }
 
 /// A name of a fixed list's words, by its value.
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
-    names
-        .iter()
-        .find(|(found, _)| *found == value)
-        .map_or(value, |(_, name)| name)
-        .to_string()
+    lookup(names, &value).copied().unwrap_or(value).to_string()
 }
 
 /// An exact number as text: a whole number as one, and otherwise as a decimal, as a tempo is shown.

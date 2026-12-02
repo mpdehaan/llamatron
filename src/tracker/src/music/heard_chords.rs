@@ -15,7 +15,7 @@ use llamatron_math::Rational;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
-use llamatron_names::pairs::push_onto;
+use llamatron_names::pairs::{lookup, push_onto};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::{marks, named};
@@ -135,12 +135,7 @@ fn chord_of(
     if weights.len() < FEWEST_HEARD {
         return None;
     }
-    let weight = |class: i64| {
-        weights
-            .iter()
-            .find(|(found, _)| *found == class)
-            .map_or(Rational::ZERO, |(_, weight)| *weight)
-    };
+    let weight = |class: i64| lookup(weights, &class).copied().unwrap_or(Rational::ZERO);
     let share = Rational::new(HELD_SHARE.0, HELD_SHARE.1);
     let mut held: Vec<i64> = weights
         .iter()
@@ -392,10 +387,7 @@ fn letters_above(step: i64, shape: &[i64]) -> usize {
     {
         return SEVENTH_LETTERS;
     }
-    LETTERS_BY_STEP
-        .iter()
-        .find(|(found, _)| *found == step)
-        .map_or(0, |(_, letters)| *letters)
+    lookup(&LETTERS_BY_STEP, &step).copied().unwrap_or(0)
 }
 
 /// How a chord's notes are spelled, by pitch class: its root as the key spells it, and each other note on the letter its
@@ -444,10 +436,9 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     if quality == Quality::MINOR || quality == Quality::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
-    let mark = marks::MSG_QUALITY_MARKS
-        .iter()
-        .find(|(found, _)| *found == quality)
-        .map_or("", |(_, mark)| *mark);
+    let mark = lookup(marks::MSG_QUALITY_MARKS, &quality)
+        .copied()
+        .unwrap_or("");
     format!("{accidental}{numeral}{mark}")
 }
 

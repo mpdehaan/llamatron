@@ -6,6 +6,7 @@
 
 use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
 use llamatron_names::file_format::PROGRESSION_CHORDS;
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
@@ -54,10 +55,9 @@ fn matched_to(shape: &[i64], written: &str) -> (Vec<i64>, Vec<Option<String>>) {
 
 /// A named progression's numerals as the picker shows them, with flat signs.
 fn shown_numerals(written: &str) -> String {
-    let flat = marks::MSG_ACCIDENTAL_MARKS
-        .iter()
-        .find(|(each, _)| *each == file_format::Accidental::FLAT)
-        .map_or(file_format::Accidental::FLAT, |(_, mark)| mark);
+    let flat = lookup(marks::MSG_ACCIDENTAL_MARKS, &file_format::Accidental::FLAT)
+        .copied()
+        .unwrap_or(file_format::Accidental::FLAT);
     let shown: Vec<String> = written
         .split_whitespace()
         .map(
@@ -93,10 +93,9 @@ impl ChordsEditor {
         );
         let mut quality_names = vec![messages::MSG_QUALITY_FROM_SCALE.to_string()];
         quality_names.extend(PROGRESSION_CHORDS.iter().map(|symbol| {
-            let said = labels::MSG_CHORD_NAMES
-                .iter()
-                .find(|(each, _)| each == symbol)
-                .map_or("", |(_, said)| *said);
+            let said = lookup(labels::MSG_CHORD_NAMES, symbol)
+                .copied()
+                .unwrap_or("");
             named(
                 marks::MSG_CHORD_SYMBOL_NAMED,
                 &[(fill::SYMBOL, (*symbol).into()), (fill::NAME, said.into())],
