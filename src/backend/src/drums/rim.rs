@@ -4,7 +4,6 @@
 //! The rim shot: a short, bright resonance.
 
 use super::{click, clip, length, Phase, Strike, T60};
-use crate::dsp::HALF;
 
 /// The rim shot's voicing: its pitch from its lowest to its highest in hertz; its shortest length factor and Decay's
 /// span; its length, as a share of the factor; how far Sweep drops its pitch and how quickly; its two tones' ratio and
@@ -41,7 +40,7 @@ pub(super) fn rim(strike: &Strike) -> Vec<f64> {
                 low.next(frequency * drop).sin() * (-T60 * t / (RIM_LOWER_DECAY * factor)).exp();
             let upper = high.next(frequency * RIM_UPPER_RATIO * drop).sin()
                 * (-T60 * t / (RIM_UPPER_DECAY * factor)).exp();
-            lower * (1.0 - strike.color * HALF)
+            lower * (1.0 - strike.color * 0.5)
                 + upper * (RIM_UPPER_LEAST + RIM_UPPER_COLOR * strike.color)
         })
         .collect();

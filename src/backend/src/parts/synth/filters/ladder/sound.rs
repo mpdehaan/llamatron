@@ -118,8 +118,7 @@ impl LadderUnit {
         let mut state = seed.wrapping_mul(GOLDEN_GAMMA) | 1;
         let capacitors = std::array::from_fn(|_| 1.0 + CAPACITOR_TOLERANCE * draw(&mut state));
         let offsets = std::array::from_fn(|_| {
-            let size =
-                LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / TWICE;
+            let size = LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / 2.0;
             size.copysign(draw(&mut state))
         });
         let rests = offsets.map(fast_tanh);
@@ -319,7 +318,7 @@ impl LadderState {
     fn step(&mut self, settings: &LadderSettings, input: f64, tap: usize) -> f64 {
         // The first guess runs on in a straight line from the last two steps, so that one or two passes meet.
         let mut voltages: [f64; STAGES] =
-            std::array::from_fn(|stage| TWICE * self.voltages[stage] - self.earlier[stage]);
+            std::array::from_fn(|stage| 2.0 * self.voltages[stage] - self.earlier[stage]);
         for _ in 0..settings.most_passes {
             let moved = self.newton_pass(&settings.unit, input, &voltages);
             let mut most: f64 = 0.0;
@@ -332,7 +331,7 @@ impl LadderState {
             }
         }
         for (integrator, voltage) in self.integrators.iter_mut().zip(voltages) {
-            *integrator = flushed(TWICE * voltage - *integrator);
+            *integrator = flushed(2.0 * voltage - *integrator);
         }
         self.earlier = self.voltages;
         self.voltages = voltages;

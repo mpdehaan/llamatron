@@ -6,7 +6,6 @@
 //! whose constants were measured from the circuit.
 
 use llamatron_names::spec;
-use llamatron_names::units::HALVES;
 
 use crate::parts::synth::oscillators::{
     frequency_of, number, read, tables, word, wrapped, OnePoleHighpass, OscillatorPart,
@@ -27,7 +26,7 @@ pub const COUPLING_HIGHPASS_HZ: f64 = 44.486;
 /// table.
 /// One cycle of the saw as Open303 draws it: rising from 0 to 1 over the first half, then from -1 to 0.
 pub fn saw_cycle(length: usize) -> Vec<f64> {
-    let half = length / HALVES;
+    let half = length / 2;
     (0..length)
         .map(|place| {
             if place < half {
@@ -41,7 +40,7 @@ pub fn saw_cycle(length: usize) -> Vec<f64> {
 
 /// One cycle of the square, from one cycle of a rising saw of a length.
 pub fn square_cycle(length: usize) -> Vec<f64> {
-    let half = length / HALVES;
+    let half = length / 2;
     (0..length)
         .map(|place| {
             // The saw as Open303 draws it, rising from 0 to 1 over the first half, then from -1 to 0, read half a cycle on.

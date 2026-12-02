@@ -4,8 +4,6 @@
 //! The pattern editor's cursors: where each view's cursor stands, how the arrows move it, and how the layout step
 //! keeps the cursor's step, row and pitch in sight.
 
-use llamatron_names::units::HALVES;
-
 use super::roll::Roll;
 use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
 use crate::keys::stepping::{stepped_place, Direction, Step};
@@ -52,7 +50,7 @@ impl RollCursor {
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
         let top_pitch = self
             .top_pitch
-            .unwrap_or_else(|| rows[cursor.saturating_sub(room / HALVES)]);
+            .unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
         let mut top = rows
             .iter()
             .position(|row| *row <= top_pitch)
