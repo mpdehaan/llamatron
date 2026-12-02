@@ -392,7 +392,7 @@ fn can_go_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
 }
 
 /// Press a key until a text is drawn, as a person turns to the tab that holds a field; whether it came into sight.
-fn reaches_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
+fn reaches_visible(tracker: &mut Tracker, key: &str, text: &str) -> bool {
     press_until(tracker, key, &|tracker| Screen::of(tracker).shows(text))
 }
 
@@ -477,8 +477,8 @@ pub(crate) fn go_down_to_line(tracker: &mut Tracker, text: &str) {
 }
 
 /// Press a key until a text is drawn, as a person turns to the tab that holds a field.
-pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) {
-    let reached = reaches_shown(tracker, key, text);
+pub(crate) fn press_until_visible(tracker: &mut Tracker, key: &str, text: &str) {
+    let reached = reaches_visible(tracker, key, text);
     must(tracker, reached, text);
 }
 

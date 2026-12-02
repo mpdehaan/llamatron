@@ -64,7 +64,7 @@ pub trait OneRow: Identity + 'static {
     fn insert(&self) -> &'static Binding;
     fn remove(&self) -> &'static Binding;
     /// The words for which steps are on screen.
-    fn steps_shown(&self) -> &'static str {
+    fn steps_text(&self) -> &'static str {
         marks::MSG_STEPS_SHOWN
     }
     fn values(&self, app: &App) -> Vec<Option<i64>>;
@@ -260,7 +260,7 @@ impl<R: OneRow> OneRowEditor<R> {
             ""
         };
         named(
-            self.row.steps_shown(),
+            self.row.steps_text(),
             &[
                 (fill::BEFORE, before.into()),
                 (fill::FIRST, (first + 1).into()),
@@ -360,11 +360,11 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         let count = self.row.values(app).len();
         let shown = self.steps_room(width);
         let (first, last) = self.window_of_steps(count, shown);
-        let steps_shown = self.steps_shown_text(count, first, last);
+        let steps_text = self.steps_shown_text(count, first, last);
         let heading = |text: String, look: HeadingLook| GridLine::Heading {
             text,
             look,
-            steps_shown: steps_shown.clone(),
+            steps_text: steps_text.clone(),
         };
         let window = RowWindow {
             first,

@@ -37,7 +37,7 @@ pub fn groove_names(app: &App) -> Vec<String> {
 }
 
 /// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
-pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
+pub fn groove_question(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
     let names = sorted_names(&groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
     options.extend(names.iter().cloned());
@@ -62,7 +62,7 @@ pub fn groove_answer(chosen: &str) -> Option<Data> {
 
 /// The picker of a value taken from above, shown first as `above`, or one of a list of names, opening on the current
 /// one.
-pub fn name_or_above_asked(
+pub fn name_or_above_question(
     title: &str,
     above: &str,
     names: Vec<String>,
@@ -77,7 +77,7 @@ pub fn name_or_above_asked(
 
 /// The picker of a name among some, with nothing from above to take, as a track's instrument, which is changed but
 /// never taken away: it opens on the current name, or on the first where there is none.
-pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
+pub fn name_question(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
     let first = names.first().cloned().unwrap_or_default();
     Question::choice_starting_at(title, names.clone(), names, current.unwrap_or(&first))
 }

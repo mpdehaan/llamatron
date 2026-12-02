@@ -190,7 +190,7 @@ impl<'a> Rows<'a> {
 
     /// What ENTER on a statement's row asks: one of its part's choices in a picker, or its number in a prompt; nothing
     /// where the step has no statement yet and the part is not the one that starts it.
-    pub(super) fn statement_asking(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn statement_prompt(&self, place: RowPlace<'_>) -> RowEdit {
         let Some((kind, spot)) = Self::statement_place(place.row) else {
             return RowEdit::default();
         };

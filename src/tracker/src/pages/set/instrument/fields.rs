@@ -20,7 +20,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{gauge, hertz_shown};
+use crate::fields::gauges::{gauge, hertz_text};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::Control;
@@ -263,8 +263,8 @@ impl InstrumentEditor {
             cells,
         } = *rate;
         let percent = value.as_i64().unwrap_or(0);
-        let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
-        let rate_shown = named(
+        let hertz = hertz_text(lfo_speed::hertz(speed, percent as f64));
+        let rate_text = named(
             synths::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
@@ -275,7 +275,7 @@ impl InstrumentEditor {
         let worded = WordedGauge {
             share: percent as f64 / most as f64,
             cells,
-            value: &rate_shown,
+            value: &rate_text,
             breadth: Breadth::Field,
         };
         let shown = worded.shown();

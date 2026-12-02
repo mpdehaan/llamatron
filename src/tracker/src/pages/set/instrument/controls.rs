@@ -12,7 +12,7 @@ use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
 use super::values::{
-    arpeggio_field, chosen, flag, names_in, rate_shown, text, HERTZ_STRIDES, TIME_STRIDES,
+    arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, TIME_STRIDES,
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
@@ -366,7 +366,7 @@ impl InstrumentEditor {
                 highest,
                 unit,
             } => {
-                let shown = unit_shown(unit);
+                let shown = unit_display(unit);
                 let measured = HorizontalGauge {
                     number,
                     lowest,
@@ -412,7 +412,7 @@ impl InstrumentEditor {
             }
             Control::SampleRate { rates } => {
                 let written: Vec<String> = rates.iter().map(|rate| rate.to_string()).collect();
-                let names: Vec<String> = rates.iter().map(|rate| rate_shown(*rate)).collect();
+                let names: Vec<String> = rates.iter().map(|rate| rate_text(*rate)).collect();
                 let choices: Vec<&str> = written.iter().map(String::as_str).collect();
                 wiring.wired(
                     write,
@@ -452,14 +452,14 @@ pub(super) fn gauge_strides(unit: Unit) -> Strides {
 
 /// How a gauge in a unit shows its number: the template of its value, whether its bar grows as the ear hears, and what
 /// the number is divided by to be shown.
-pub(super) struct UnitShown {
+pub(super) struct UnitDisplay {
     pub template: &'static str,
     pub growth: Growth,
     pub divisor: i64,
 }
 
 /// How a gauge in a unit shows its number.
-pub(super) fn unit_shown(unit: Unit) -> UnitShown {
+pub(super) fn unit_display(unit: Unit) -> UnitDisplay {
     let template = match unit {
         Unit::Milliseconds => synths::MSG_MILLISECONDS_SHOWN,
         Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
@@ -475,7 +475,7 @@ pub(super) fn unit_shown(unit: Unit) -> UnitShown {
         Unit::TenthMilliseconds | Unit::TenthCents => TENTHS,
         Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
     };
-    UnitShown {
+    UnitDisplay {
         template,
         growth,
         divisor,

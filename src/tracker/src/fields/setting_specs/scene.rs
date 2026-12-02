@@ -20,7 +20,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, SceneRef};
-use crate::fields::pickers::{groove_answer, groove_asked, AS_WRITTEN};
+use crate::fields::pickers::{groove_answer, groove_question, AS_WRITTEN};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{Inherited, ResetOption, SettingSpec};
 use crate::page_core::app::App;
@@ -107,7 +107,7 @@ fn scales(app: &App, _scene: &SceneRef) -> Vec<String> {
 }
 
 /// The groove a scene's field shows: its own, off, or the song's where it has none.
-fn groove_shown(song: &Song, scene: &Scene) -> String {
+fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.get_written(SceneSetting::GROOVE) {
         None | Some(Data::Null) => {
             let written = song.get_written(SongSetting::GROOVE);
@@ -124,9 +124,9 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
-fn scene_groove_asked(app: &App, scene: &SceneRef) -> Question {
+fn scene_groove_question(app: &App, scene: &SceneRef) -> Question {
     let current = scene.stored_value(&app.document, SceneSetting::GROOVE);
-    groove_asked(
+    groove_question(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
         labels::MSG_SONG_OPTION,
@@ -145,13 +145,13 @@ fn change_groove(app: &mut App, scene: &SceneRef, change: &Edit) {
 fn groove_field(app: &App, scene: &SceneRef) -> Field {
     let song = app.document.song();
     let held = scene.scene_in(song);
-    let shown = held.map(|held| groove_shown(song, held));
+    let shown = held.map(|held| groove_text(song, held));
     let scene = *scene;
     Field::custom(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
         .with_adjust()
         .with_picker()
         .with_clear(legends::MSG_FROM_SONG_WHAT)
-        .with_stepped_question(move |app| scene_groove_asked(app, &scene))
+        .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
         .on_clear(move |app| scene.write(app, SceneSetting::GROOVE, None))
 }
@@ -203,7 +203,7 @@ pub(crate) fn percent_and_tempo(percent: &str, tempo: Rational) -> String {
 }
 
 /// What the scene's Tempo shows: its percent of the song's with the tempo it plays at, or the song's own.
-fn tempo_shown(app: &App, percent: Option<Rational>) -> String {
+fn scene_tempo_text(app: &App, percent: Option<Rational>) -> String {
     let song = song_tempo(app);
     let Some(percent) = percent else {
         let words = [(fill::TEMPO, tempo_text(song).as_str().into())];
@@ -235,7 +235,7 @@ fn tempo_field(app: &App, scene: &SceneRef) -> Field {
         lowest: Some(MIN_TEMPO_PERCENT),
         highest: Some(MAX_TEMPO_PERCENT),
         start: AS_WRITTEN,
-        shown: Some(tempo_shown(app, percent)),
+        shown: Some(scene_tempo_text(app, percent)),
         ..NumberField::default()
     };
     Field::number(made)

@@ -23,7 +23,7 @@ const MOST_INSTRUMENT_ACCENT: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
 
 /// An accent as its field shows it.
-fn accent_shown(accent: i64) -> String {
+fn accent_text(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
 }
 
@@ -52,10 +52,10 @@ fn accent_field(instrument: &Instrument) -> Field {
         lowest: Some(0),
         highest: Some(MOST_INSTRUMENT_ACCENT),
         start: DEFAULT_ACCENT,
-        shown: Some(accent_shown(accent)),
+        shown: Some(accent_text(accent)),
         ..NumberField::default()
     })
-    .with_clear(&accent_shown(DEFAULT_ACCENT))
+    .with_clear(&accent_text(DEFAULT_ACCENT))
 }
 
 /// The share of its velocity every note of the instrument plays at.

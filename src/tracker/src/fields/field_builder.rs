@@ -22,7 +22,7 @@ use crate::fields::handlers::{with_default_edit_handlers, OnEdit, OnEvent};
 use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
-use crate::fields::pickers::{lined_up, name_asked, name_or_above_asked, FROM_ABOVE};
+use crate::fields::pickers::{lined_up, name_or_above_question, name_question, FROM_ABOVE};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
@@ -342,8 +342,10 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
             _ => {
                 let title = spec.title();
                 let asked = match spec.reset {
-                    Some(given) => name_or_above_asked(title, given.option, names, own.as_deref()),
-                    None => name_asked(title, names, own.as_deref()),
+                    Some(given) => {
+                        name_or_above_question(title, given.option, names, own.as_deref())
+                    }
+                    None => name_question(title, names, own.as_deref()),
                 };
                 Self::attach_question(&mut field, asked);
             }

@@ -144,7 +144,7 @@ impl GeneratorHome {
         match self {
             GeneratorHome::Named { name, .. } => editing_caption(&what, name.as_str()),
             GeneratorHome::BuiltIn { holder, .. } => {
-                let shown = holder_shown(app, holder);
+                let shown = holder_display(app, holder);
                 named(
                     labels::MSG_EDITING_BUILT_IN_CAPTION,
                     &[
@@ -177,16 +177,16 @@ fn holder_exists(app: &App, holder: &Holder) -> bool {
 }
 
 /// What holds a built-in generator as a title names it: the word for its kind, and its name in parentheses.
-struct HolderShown {
+struct HolderDisplay {
     word: String,
     name: String,
 }
 
 /// What holds a built-in generator as a title names it, a clip by its scene's and its track's names.
-fn holder_shown(app: &App, holder: &Holder) -> HolderShown {
+fn holder_display(app: &App, holder: &Holder) -> HolderDisplay {
     let song = app.document.song();
     match holder {
-        Holder::Track(TrackRef { name }) => HolderShown {
+        Holder::Track(TrackRef { name }) => HolderDisplay {
             word: named_in(labels::MSG_CAPTION_WORDS, Section::TRACKS),
             name: named(
                 labels::MSG_TRACK_CAPTION_NAME,
@@ -198,7 +198,7 @@ fn holder_shown(app: &App, holder: &Holder) -> HolderShown {
             let scene = clip.scene_ref().scene_in(song);
             let scene = scene.map(|scene| scene_name(scene, clip.scene));
             let scene = scene.unwrap_or_default();
-            HolderShown {
+            HolderDisplay {
                 word: labels::MSG_CLIP_CAPTION_WORD.to_string(),
                 name: named(
                     labels::MSG_CLIP_CAPTION_NAME,
@@ -209,7 +209,7 @@ fn holder_shown(app: &App, holder: &Holder) -> HolderShown {
                 ),
             }
         }
-        Holder::Scene(_) => HolderShown {
+        Holder::Scene(_) => HolderDisplay {
             word: labels::MSG_SCENE_CAPTION_WORD.to_string(),
             name: String::new(),
         },

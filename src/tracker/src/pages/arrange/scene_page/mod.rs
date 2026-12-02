@@ -29,7 +29,7 @@ use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
-use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled};
+use crate::pages::arrange::arrange_tabs::{self, bars_text, labeled};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -114,7 +114,7 @@ fn ramp_bars_field(way: &str, over: Option<i64>) -> field::Field {
         lowest: Some(MIN_RAMP_BARS),
         highest: Some(MAX_RAMP_BARS),
         start: MIN_RAMP_BARS,
-        shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_shown)),
+        shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_text)),
         ..NumberField::default()
     };
     field::Field::number(made)

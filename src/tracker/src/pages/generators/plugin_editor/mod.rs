@@ -100,7 +100,7 @@ impl PluginEditor {
             field,
             Rc::new(move |app: &mut App, edit: &Edit| editor.edit_cell(app, &cell, edit.clone())),
         )
-        .with_question(move |app| asker.cell_asked(app, &label, &asked))
+        .with_question(move |app| asker.cell_question(app, &label, &asked))
     }
 
     /// Write one of the generator's settings, or take it out of the file with None.
@@ -218,11 +218,11 @@ impl PluginEditor {
 
     /// What ENTER on a cell of the table asks for, titled by its label: a picker of its scales or roots, or none, or a
     /// prompt for its number within its setting's bounds.
-    fn cell_asked(&self, app: &App, label: &str, setting: &str) -> Question {
+    fn cell_question(&self, app: &App, label: &str, setting: &str) -> Question {
         let written = self.cell_written(app, setting);
         if Self::chooses_a_name(setting) {
             let current = written.as_ref().and_then(Data::as_str).unwrap_or("");
-            return name_asked(app, label, setting, current);
+            return name_question(app, label, setting, current);
         }
         let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let (lowest, highest) = setting_limits(self.kind, setting);
@@ -317,7 +317,7 @@ impl PluginEditor {
 
 /// The picker of the scale or root a cell of the table takes, or none, titled by the cell's label and opening on the
 /// current one.
-fn name_asked(app: &App, label: &str, setting: &str, current: &str) -> Question {
+fn name_question(app: &App, label: &str, setting: &str, current: &str) -> Question {
     let choices = drift_choices(app, setting);
     let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
     options.extend(choices.iter().cloned());

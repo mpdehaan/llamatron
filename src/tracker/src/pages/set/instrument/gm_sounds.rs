@@ -36,7 +36,7 @@ pub(super) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
 }
 
 /// A General MIDI sound as its field shows it: its number and its name.
-pub(super) fn gm_sound_shown(sound: i64) -> String {
+pub(super) fn gm_sound_text(sound: i64) -> String {
     let name = labels::MSG_GM_SOUNDS
         .get((sound - MIN_GM_SOUND) as usize)
         .copied()

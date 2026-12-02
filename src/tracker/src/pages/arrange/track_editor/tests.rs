@@ -15,7 +15,7 @@ use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as 
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
-    go_down_to, go_right_to, go_to, press, press_until_shown, Screen,
+    go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 
 /// The tracker on the track editor of the bass track.
@@ -82,7 +82,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     // The Arp tab is the one showing its Octave jump; its box is cut to the page, Offsets below its last row.
     go_to(&mut tracker, &[labels::MSG_KIND_LABEL]);
     let arp_tab = labels::MSG_OCTAVE_JUMP_LABEL;
-    press_until_shown(&mut tracker, keys::PAGEDOWN, arp_tab);
+    press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
     let owner = named(
