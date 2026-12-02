@@ -189,7 +189,11 @@ fn the_track_editor_renames_its_track() {
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    assert_eq!(tracker.top().name(), "PromptDialog");
+    let rename_title = named(
+        messages::MSG_RENAME_TRACK_PROMPT,
+        &[(fill::NAME, file_format::Row::BASS.into())],
+    );
+    assert_eq!(Screen::of(&tracker).dialog_title(), Some(rename_title));
     type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
     assert_eq!(
         track_names(&tracker),
