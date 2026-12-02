@@ -8,10 +8,10 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::{
     ClipSlotSetting, SceneSetting, Section, SongSetting, TrackSetting,
 };
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 

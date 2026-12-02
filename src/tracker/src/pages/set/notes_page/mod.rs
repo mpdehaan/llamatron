@@ -5,8 +5,8 @@
 //! Save stores in the set as one edit and CANCEL throws away.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::characters;
+use llamatron_names::file_format::SetlistSetting;
 use llamatron_strings::{labels, messages};
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};

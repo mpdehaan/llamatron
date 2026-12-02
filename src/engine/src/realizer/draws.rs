@@ -11,8 +11,8 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::file_format::{SceneSetting, Section, DRAW_NAMES};
-use llamatron_model::schema::tables::rows::ROW_DESCRIPTIONS;
+use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
+use llamatron_names::file_format::{SceneSetting, Section, DRAW_NAMES};
 use llamatron_names::{file_format, fill, problem_keys};
 use llamatron_strings::errors;
 

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields several kinds of setting view share: a length of time, and whether the generator is on.
 
-use llamatron_model::schema::tables::file_format::TIME_CHOICES;
+use llamatron_names::file_format::TIME_CHOICES;
 use llamatron_strings::labels;
 
 use super::generator_fields::GeneratorFieldBuilder;

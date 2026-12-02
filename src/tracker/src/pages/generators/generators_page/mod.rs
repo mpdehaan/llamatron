@@ -5,8 +5,8 @@
 //! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
 
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::{Section, CHAIN_KIND};
 use llamatron_names::{characters, fill, generator_names, spec};
 use llamatron_strings::{errors, labels, legends, messages, named, names};
 

@@ -4,7 +4,7 @@
 //! How the rows view fits its page: the height its rows take, the Degree gauge fitted to the screen, and the rows
 //! shown from the first scrolled one.
 
-use llamatron_model::schema::tables::file_format::Row;
+use llamatron_names::file_format::Row;
 
 use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
 

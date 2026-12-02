@@ -7,9 +7,9 @@
 //! made unconfigured, its engine Off, for the Instrument page to finish.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format::{
-    DrumMachine, InstrumentKind, InstrumentRole, PartSetting, SoundSetting, TrackSetting,
+    DrumMachine, InstrumentKind, InstrumentRole, InstrumentSetting, PartSetting, SoundSetting,
+    TrackSetting, FLUIDSYNTH_DEVICE,
 };
 
 use crate::playback::realtime::backend::device_port_names;

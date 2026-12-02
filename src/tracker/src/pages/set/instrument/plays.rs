@@ -6,8 +6,9 @@
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
-use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
+use llamatron_names::file_format::{
+    InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_names::{page_names, spec};
 
 use super::InstrumentEditor;

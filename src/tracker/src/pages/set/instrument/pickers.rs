@@ -7,8 +7,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
+use llamatron_names::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::{fill, spec};
 use llamatron_strings::{marks, messages, named, synths};
 

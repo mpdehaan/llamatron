@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `song_page`.
 
-use llamatron_model::schema::tables::file_format::SongSetting;
+use llamatron_names::file_format::SongSetting;
 
 use super::*;
 use crate::document::settings::song_text;

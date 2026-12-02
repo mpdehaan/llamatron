@@ -7,7 +7,7 @@
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_names::file_format::Section;
 use llamatron_strings::{labels, legends, marks, messages, names};
 
 use crate::document::named::is_factory_groove;

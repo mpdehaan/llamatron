@@ -4,14 +4,14 @@
 //! The small things a set names: a scale, a groove, a chain of generators, and a generator's settings, kept as the file
 //! writes them.
 
+use llamatron_names::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use llamatron_names::{characters, file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
-use crate::schema::checking::{check, InvalidValue};
-use crate::schema::tables::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::schema::tables::settings::{self as tables, Setting};
+use crate::schema::validation::{check, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 use crate::ValueError;

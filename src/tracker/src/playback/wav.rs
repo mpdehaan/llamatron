@@ -16,9 +16,7 @@ use llamatron_engine::realizer::grid::{Grid, GridColumn};
 use llamatron_exporters::midi::{song_file_of, song_seconds, timed_track, TimedTrack};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
-};
+use llamatron_names::file_format::{InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::wav::STEREO;
 use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,

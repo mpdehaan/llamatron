@@ -5,7 +5,7 @@
 
 use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::MATRIX_POLARITIES;
+use llamatron_names::file_format::MATRIX_POLARITIES;
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};

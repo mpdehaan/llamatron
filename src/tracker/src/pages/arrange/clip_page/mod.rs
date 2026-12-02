@@ -8,7 +8,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section, TrackSetting};
+use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named, names};
 

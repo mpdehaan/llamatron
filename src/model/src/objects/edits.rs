@@ -6,13 +6,13 @@
 //! the item, so that nothing is left naming a name that has gone.
 
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, SceneSetting, Section, SetlistSetting, SongSetting,
+    ClipSlotSetting, FileLayout, PatternSetting, SceneSetting, Section, SetlistSetting,
+    SongSetting, TrackSetting,
 };
 use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
 use crate::objects::naming::{copy_name, name_order};
-use crate::schema::tables::file_format::TrackSetting;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are

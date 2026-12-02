@@ -4,7 +4,7 @@
 //! What a musician does with a setting left out, and a shape's fields.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{SHAPE_PARTS, SHAPE_THENS};
+use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, named};

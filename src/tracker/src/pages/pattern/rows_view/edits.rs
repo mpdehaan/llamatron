@@ -6,9 +6,9 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::plain_data;
-use llamatron_model::schema::tables::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
+use llamatron_model::schema::validation::plain_data;
+use llamatron_names::file_format::{Row, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named};

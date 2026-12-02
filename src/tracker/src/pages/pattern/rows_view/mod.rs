@@ -16,14 +16,13 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::file_format::{
-    Row, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-    STATEMENT_ROWS,
-};
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
-use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
+use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{LfoSetting, StepStatement};
+use llamatron_names::file_format::{
+    LfoSetting, Row, StepStatement, TrackSetting, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
+    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
+};
 use llamatron_names::{file_format, generator_names, page_names};
 use llamatron_strings::reprs;
 

@@ -8,12 +8,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::sensible_visualizer;
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
-    SetlistSetting, STEP_SIZE_CHOICES, VISUALIZER_NAMES,
-};
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
+use llamatron_names::file_format::{SetlistSetting, STEP_SIZE_CHOICES, VISUALIZER_NAMES};
 use llamatron_strings::{labels, legends, marks, messages};
 
 use crate::document::settings::{

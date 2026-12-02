@@ -4,7 +4,7 @@
 //! Tests of `clip_page`.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
+use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
 use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends, marks};
@@ -260,7 +260,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
 /// last direction, and on from there to the pattern's own way again.
 #[test]
 fn direction_steps_round_its_short_cycle() {
-    use llamatron_model::schema::tables::file_format::DIRECTIONS;
+    use llamatron_names::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;

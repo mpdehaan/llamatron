@@ -6,8 +6,8 @@
 use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::FILTER_SHARINGS;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
+use llamatron_names::file_format::FILTER_SHARINGS;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};
 

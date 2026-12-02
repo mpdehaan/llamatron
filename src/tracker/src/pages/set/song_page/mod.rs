@@ -5,7 +5,7 @@
 //! time signature, entry size, scale, groove, style, how soon an edit is heard, the instrument a pattern is heard through
 //! and its visualizer, then the Export button.
 
-use llamatron_model::schema::tables::file_format::{Section, SongSetting};
+use llamatron_names::file_format::{Section, SongSetting};
 use llamatron_strings::{labels, messages};
 
 use crate::document::settings::named_in;

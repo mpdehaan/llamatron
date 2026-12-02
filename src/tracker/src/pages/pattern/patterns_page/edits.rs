@@ -10,8 +10,8 @@
 
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, messages, named, names};
 

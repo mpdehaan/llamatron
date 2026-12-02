@@ -8,7 +8,7 @@
 //! again where the device is, and the Instrument page can choose another.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::{Section, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::{Section, FLUIDSYNTH_DEVICE};
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::playback_names;

@@ -14,11 +14,11 @@
 use std::sync::OnceLock;
 
 use llamatron_names::file_format;
+use llamatron_names::file_format::{PatternSetting, Row, ScaleSetting};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
 use crate::objects::named::NamedScale;
-use crate::schema::tables::file_format::{PatternSetting, Row, ScaleSetting};
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
 /// is ever taken for a preview.
