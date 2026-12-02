@@ -4,7 +4,7 @@
 //! A settings page's drawing: its settings' lines, its tab box, the buttons under them, and the cut that fits them
 //! to the page's height.
 
-use super::visible_fields::VisibleFields;
+use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{FieldPage, Form, LayoutMetrics, FEWEST_BOX_ROWS};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
@@ -33,10 +33,19 @@ pub(super) struct FormDrawing {
     pub(super) metrics: LayoutMetrics,
 }
 
-/// The buttons' lines, and whether they stack one a line.
+impl FormLines {
+    /// Add the blank line above a section's heading, unless the heading is the page's first field.
+    fn push_gap_above_heading(&mut self, place: FieldPlace) {
+        if place != FieldPlace::default() {
+            self.lines.push(Text::default());
+        }
+    }
+}
+
+/// The buttons' lines, and how the buttons stand.
 struct ButtonLines {
     lines: Vec<Text>,
-    stacked: bool,
+    arrangement: ButtonArrangement,
 }
 
 /// What drawing the settings above the buttons goes by: the fields shown, their looks, the cursor's place, the labels'
@@ -44,7 +53,7 @@ struct ButtonLines {
 struct SettingsAt<'a> {
     visible: &'a VisibleFields,
     looks: &'a DrawOptions<'a>,
-    cursor: usize,
+    cursor: FieldPlace,
     label_width: usize,
     width: usize,
     window: Option<BoxWindow>,
@@ -100,7 +109,7 @@ impl<F: Form> FieldPage<F> {
     /// window where given.
     fn drawn_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> FormLines {
         let visible = self.visible();
-        let cursor = self.cursor_row(&visible);
+        let cursor = self.cursor_place(&visible);
         let open = |field: &Field| Self::is_open(app, field);
         let looks = self.looks(&open);
         let mut form = FormLines {
@@ -125,34 +134,33 @@ impl<F: Form> FieldPage<F> {
         form
     }
 
-    /// The settings above the buttons, a tab box among them drawn whole in place of its fields.
+    /// Add the settings above the buttons, and the tab box among them.
     fn push_settings(&self, form: &mut FormLines, at: &SettingsAt<'_>) {
-        let first_button = at.visible.first_button_place();
         let mut seen_heading = false;
-        let mut inside_box = 0;
-        for (place, field) in at.visible.fields[..first_button].iter().enumerate() {
-            if inside_box > 0 {
-                inside_box -= 1;
+        for place in at.visible.places() {
+            let Some(field) = at.visible.field(place) else {
                 continue;
-            }
-            if field.is_tab_row() && at.visible.tab_box().is_some() {
-                inside_box = self.push_tab_box(form, at, place);
-                continue;
-            }
-            let apart = !seen_heading || field.has_gap_above();
-            if field.is_heading() && apart {
-                seen_heading = true;
-                if place > 0 {
-                    form.lines.push(Text::default());
+            };
+            match place {
+                FieldPlace::Tabs => self.push_tab_box(form, at),
+                FieldPlace::InTab(_) | FieldPlace::Button(_) => {}
+                FieldPlace::Above(_) | FieldPlace::Below(_) => {
+                    let is_apart = !seen_heading || field.has_gap_above();
+                    if field.is_heading() && is_apart {
+                        seen_heading = true;
+                        form.push_gap_above_heading(place);
+                    }
+                    self.push_field(form, at, place);
                 }
             }
-            self.push_field(form, at, place);
         }
     }
 
-    /// One field's lines, noting the line the cursor is on, and the gap after it where it leaves one.
-    fn push_field(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: usize) {
-        let field = &at.visible.fields[place];
+    /// Add a setting's lines, and the blank line after it if it has one.
+    fn push_field(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: FieldPlace) {
+        let Some(field) = at.visible.field(place) else {
+            return;
+        };
         if place == at.cursor {
             form.selected = form.lines.len() + field.cursor_line();
         }
@@ -167,11 +175,10 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    /// The tab box's lines, apart from the settings above it by a blank line as a section is, and how many of the
-    /// page's fields it draws.
-    fn push_tab_box(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: usize) -> usize {
+    /// Add the tab box's lines, with a blank line between them and the settings above.
+    fn push_tab_box(&self, form: &mut FormLines, at: &SettingsAt<'_>) {
         let Some(tab_box) = at.visible.tab_box() else {
-            return 0;
+            return;
         };
         if form
             .lines
@@ -180,11 +187,10 @@ impl<F: Form> FieldPage<F> {
         {
             form.lines.push(Text::default());
         }
-        let count = tab_box.tabs[at.visible.chosen].field_count();
         form.box_rows = Some(box_rows(at.looks, tab_box, at.width));
         let view = BoxView {
             chosen: at.visible.chosen,
-            cursor: self.box_cursor(at.visible),
+            cursor: at.cursor.box_cursor(),
             width: at.width,
             window: at.window,
         };
@@ -195,27 +201,25 @@ impl<F: Form> FieldPage<F> {
             form.selected = form.lines.len() + line;
         }
         form.lines.extend(drawn.lines);
-        // The buttons keep their own blank line above them; only a field under the box needs one here.
-        if place + count + 1 < at.visible.first_button_place() {
+        // The buttons have their own blank line above them, so only a setting under the box needs one here.
+        if !at.visible.below.is_empty() {
             form.lines.push(Text::default());
         }
-        count
     }
 
-    /// The buttons' lines after a blank line, where the page has buttons, noting the line the cursor is on where it is
-    /// on one.
+    /// Add a blank line and the buttons' lines, if the page has buttons.
     fn push_buttons(&self, form: &mut FormLines, at: &SettingsAt<'_>) {
-        let first_button = at.visible.first_button_place();
-        let buttons = &at.visible.fields[first_button..];
-        if buttons.is_empty() {
+        if at.visible.buttons.is_empty() {
             return;
         }
-        let place = at.cursor as i64 - first_button as i64;
         form.lines.push(Text::default());
-        let row = self.row_of_buttons(buttons, place, at.width);
-        form.metrics.stacked_buttons = row.stacked;
-        if let Ok(place) = usize::try_from(place) {
-            let line = if row.stacked { place } else { 1 };
+        let row = self.row_of_buttons(at);
+        form.metrics.buttons = row.arrangement;
+        if let FieldPlace::Button(index) = at.cursor {
+            let line = match row.arrangement {
+                ButtonArrangement::Stacked => index,
+                ButtonArrangement::Row => 1,
+            };
             form.selected = form.lines.len() + line;
         }
         form.lines.extend(row.lines);
@@ -244,28 +248,32 @@ impl<F: Form> FieldPage<F> {
         FormDrawing { lines, metrics }
     }
 
-    fn has_gap_after(&self, place: usize, field: &Field, visible: &VisibleFields) -> bool {
-        if place == 0
-            && field.is_name()
-            && visible.fields.len() > 1
-            && !visible.fields[1].is_button()
-        {
+    /// Whether a blank line follows a field: a Name at the top of the page with a setting after it, or a list's last row.
+    fn has_gap_after(&self, place: FieldPlace, field: &Field, visible: &VisibleFields) -> bool {
+        let places = visible.places();
+        let next = places.get(1).and_then(|next| visible.field(*next));
+        let is_first = place == FieldPlace::default();
+        if is_first && field.is_name() && next.is_some_and(|next| !next.is_button()) {
             return true;
         }
         field.is_last_in_list()
     }
 
-    /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
-    fn row_of_buttons(&self, buttons: &[Field], selected: i64, width: usize) -> ButtonLines {
+    /// The page's buttons in one indented row, or one to a line if the row doesn't fit.
+    fn row_of_buttons(&self, at: &SettingsAt<'_>) -> ButtonLines {
+        let selected = match at.cursor {
+            FieldPlace::Button(index) => Some(index),
+            _ => None,
+        };
+        let buttons = &at.visible.buttons;
         let row = ButtonRow::new(
             buttons.iter().filter_map(Field::as_button).collect(),
-            usize::try_from(selected).ok(),
+            selected,
         );
-        let stacked = row.stacks_in(width.saturating_sub(cell_width(INDENT)));
-        if stacked {
+        if row.stacks_in(at.width.saturating_sub(cell_width(INDENT))) {
             return ButtonLines {
                 lines: row.stacked(&mut Map::default()),
-                stacked,
+                arrangement: ButtonArrangement::Stacked,
             };
         }
         let lines = row
@@ -277,6 +285,9 @@ impl<F: Form> FieldPage<F> {
                 indented
             })
             .collect();
-        ButtonLines { lines, stacked }
+        ButtonLines {
+            lines,
+            arrangement: ButtonArrangement::Row,
+        }
     }
 }

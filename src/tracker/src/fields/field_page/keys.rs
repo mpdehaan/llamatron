@@ -4,7 +4,7 @@
 //! The settings page under the keys: the keys it offers where the cursor is, and what pressing each does.
 
 use super::form::{Form, FormKeyPress};
-use super::visible_fields::VisibleFields;
+use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_SPOT};
 use crate::dialogs::Answer;
 use crate::fields::field::{Edit, Field, KeysAt};
@@ -46,9 +46,9 @@ impl<F: Form> FieldPage<F> {
             (entry.action)(&mut self.form, app, &pressed);
         }
         if let Some(step) = self.form.cursor_follows() {
-            let place = self.state.cursor;
-            let followed = place.checked_add_signed(step.offset() as isize);
-            self.state.put_cursor(followed.unwrap_or(place));
+            let visible = self.visible();
+            let followed = visible.step(self.state.cursor, step, ButtonArrangement::Stacked);
+            self.state.put_cursor(followed);
         }
     }
 
@@ -59,13 +59,8 @@ impl<F: Form> FieldPage<F> {
         item: &'a KeyItem,
         key: &'a str,
     ) -> FormKeyPress<'a> {
-        let place = self.cursor_row(visible);
-        FormKeyPress {
-            item,
-            key,
-            row: visible.fields.get(place),
-            row_index: place,
-        }
+        let row = visible.field(self.cursor_place(visible));
+        FormKeyPress { item, key, row }
     }
 
     pub(super) fn bind(&self, binding: &'static Binding) -> KeyItem {
@@ -89,10 +84,7 @@ impl<F: Form> FieldPage<F> {
         visible: &VisibleFields,
         row: Option<&Field>,
     ) -> Vec<KeyItem> {
-        if visible.box_place().is_none() {
-            return Vec::new();
-        }
-        let here = match self.box_cursor(visible) {
+        let here = match self.cursor_place(visible).box_cursor() {
             // A tab with no field leaves the cursor on the row of tabs, from where the tabs still turn.
             Some(BoxCursor::Tabs) => {
                 return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
@@ -140,8 +132,8 @@ impl<F: Form> Keyed for FieldPage<F> {
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         let visible = self.visible();
-        let place = self.cursor_row(&visible);
-        let row = visible.fields.get(place);
+        let place = self.cursor_place(&visible);
+        let row = visible.field(place);
         // In Move mode only the keys that carry and drop the row work.
         if self.form.carrying() {
             return self.own_keys(app, row);
@@ -160,18 +152,17 @@ impl<F: Form> Keyed for FieldPage<F> {
         if let Some(field) = field {
             result.extend(field.value_keys(&at));
         }
-        if visible.fields.iter().any(Field::is_name) {
+        if !visible.places_where(Field::is_name).is_empty() {
             result.push(self.bind(&Keys::RENAME));
         }
-        if place >= visible.first_button_place() && field.is_some() && !self.state.stacked_buttons {
+        if place.is_button() && self.state.buttons == ButtonArrangement::Row {
             result.push(self.bind(&Keys::ALONG_BUTTONS));
         }
         if visible.tab_box().is_some() {
             result.extend(self.box_keys(app, &visible, row));
         }
-        // PgUp and PgDn turn the tabs on the row of tabs, as inside the box.
-        let on_tabs = visible.box_place() == Some(self.cursor_row(&visible));
-        if visible.every_field().any(Field::is_heading) && !self.in_box(&visible) && !on_tabs {
+        // In the tab box, PgUp and PgDn turn the tabs instead.
+        if visible.every_field().any(Field::is_heading) && place.box_cursor().is_none() {
             result.push(self.bind(&Keys::SECTION));
         }
         result.extend(self.own_keys(app, row));
@@ -189,9 +180,7 @@ impl<F: Form> Keyed for FieldPage<F> {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, &visible, arrow_step(key));
-        } else if item.is(&Keys::ALONG_BUTTONS)
-            && self.cursor_row(&visible) >= visible.first_button_place()
-        {
+        } else if item.is(&Keys::ALONG_BUTTONS) && self.cursor_place(&visible).is_button() {
             // Left and Right are the one shared moving pair, along the buttons where the cursor is on them and along a
             // row's cells elsewhere.
             self.move_along_buttons(&visible, arrow_step(key));
@@ -200,10 +189,10 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::ALONG_TABS) {
             self.step_tab(app, &visible, step);
         } else if item.is(&Keys::TO_TABS) {
-            self.put_in_box(&visible, BoxCursor::Tabs);
+            self.state.put_cursor(FieldPlace::Tabs);
         } else if item.is(&Keys::INTO_TAB) {
-            if visible.box_field_count() > 0 {
-                self.put_in_box(&visible, BoxCursor::Field(FIRST_SPOT));
+            if !visible.in_tab.is_empty() {
+                self.state.put_cursor(FieldPlace::InTab(FIRST_SPOT));
             }
         } else if item.is(&Keys::TAB_PAGES) {
             self.page_through_tabs(app, &visible, step);
@@ -212,10 +201,10 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::SECTION) {
             self.jump_section(&visible, step);
         } else if item.is(&Keys::RENAME) {
-            // Rename is offered where the Name shows: on a page of tabs, on the tab that holds it.
-            let row = visible.fields.iter().position(Field::is_name);
-            if let Some(row) = row {
-                self.rename_from_field(app, Some(Cursor { row, cell: None }));
+            // Rename is offered while the Name is visible. On a page of tabs that is on the Name's tab.
+            let names = visible.places_where(Field::is_name);
+            if let Some(place) = names.first().copied() {
+                self.rename_from_field(app, Some(Cursor { place, cell: None }));
             }
         } else if let Some(field) = self.field_under_cursor(&visible).cloned() {
             let pressed = FieldKeyPress {
