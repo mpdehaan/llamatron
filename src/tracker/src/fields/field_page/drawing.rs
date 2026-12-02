@@ -4,8 +4,6 @@
 //! A settings page's drawing: its settings' lines, its tab box, the buttons under them, and the cut that fits them
 //! to the page's height.
 
-use llamatron_strings::labels;
-
 use super::shown::Shown;
 use super::{FieldPage, Form, Settled, FEWEST_BOX_ROWS};
 use crate::fields::controls::{field_lines, FieldPlace, Looks};
@@ -247,11 +245,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn has_gap_after(&self, place: usize, field: &Field, shown: &Shown) -> bool {
-        if place == 0
-            && field.label == labels::MSG_NAME_LABEL
-            && shown.fields.len() > 1
-            && !shown.fields[1].is_button()
-        {
+        if place == 0 && field.is_name() && shown.fields.len() > 1 && !shown.fields[1].is_button() {
             return true;
         }
         field.ends_a_list()

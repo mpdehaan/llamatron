@@ -10,14 +10,14 @@
 
 /// The scene page, with the settings keys alone.
 pub mod ScenePage {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -65,24 +65,24 @@ pub mod ScenePage {
 
 /// The clip page: the settings keys, and J, which jumps to the clip's pattern in the pattern editor from any field, since the page has one pattern.
 pub mod ClipPage {
-    pub use crate::tables::keybindings::FieldPage::ACROSS;
-    pub use crate::tables::keybindings::Page::ABOUT;
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
+    pub use crate::keys::bindings::FieldPage::ACROSS;
+    pub use crate::keys::bindings::Page::ABOUT;
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static ADD_PATTERN: Binding =
         Binding::one(keys::A, KeyName::A, legends::MSG_ADD_PATTERN_WHAT);
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE,
     };
-    pub use crate::tables::keybindings::ListPage::{CARRY, DROP};
-    pub use crate::tables::keybindings::Page::{BACK, EXPORT, HELP};
-    pub use crate::tables::keybindings::Shared::LISTEN;
+    pub use crate::keys::bindings::ListPage::{CARRY, DROP};
+    pub use crate::keys::bindings::Page::{BACK, EXPORT, HELP};
+    pub use crate::keys::bindings::Shared::LISTEN;
     pub static MOVE_PATTERN: Binding =
         Binding::one(keys::M, KeyName::M, legends::MSG_MOVE_PATTERN_WHAT);
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
-    pub use crate::tables::keybindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
+    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::keys::bindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -144,14 +144,14 @@ pub mod ClipPage {
 
 /// The track editor: the settings keys.
 pub mod TrackEditor {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -199,13 +199,13 @@ pub mod TrackEditor {
 
 /// Arrange: the keys change with what the cursor is on, a track's name, a scene's name, a clip or a +, so each meaning has a binding of its own.
 pub mod ArrangePage {
-    pub use crate::tables::keybindings::Page::ABOUT;
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub use crate::keys::bindings::Page::ABOUT;
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ADD_CHAIN: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
     pub static ADD_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CLIP_WHAT);
-    pub use crate::tables::keybindings::Page::BACK;
+    pub use crate::keys::bindings::Page::BACK;
     pub static BLANK_PATTERN: Binding =
         Binding::one(keys::B, KeyName::B, legends::MSG_BLANK_PATTERN_WHAT);
     pub static CLOSE_DETAILS: Binding =
@@ -237,10 +237,10 @@ pub mod ArrangePage {
         KeyName::ESCAPE,
         legends::MSG_OUT_OF_DETAILS_WHAT,
     );
-    pub use crate::tables::keybindings::Page::EXPORT;
-    pub use crate::tables::keybindings::Shared::CLOSE as ESCAPE_INSET;
+    pub use crate::keys::bindings::Page::EXPORT;
+    pub use crate::keys::bindings::Shared::CLOSE as ESCAPE_INSET;
     pub static FRACTURE: Binding = Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
-    pub use crate::tables::keybindings::Page::HELP;
+    pub use crate::keys::bindings::Page::HELP;
     pub static HIDE_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_HIDE_DETAILS_WHAT);
     pub static INSERT_SCENE: Binding =
@@ -255,7 +255,7 @@ pub mod ArrangePage {
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_JUMP_BAR_WHAT,
     };
-    pub use crate::tables::keybindings::GridPicker::MOVE as INSET_MOVE;
+    pub use crate::keys::bindings::GridPicker::MOVE as INSET_MOVE;
     pub static INSET_SCROLL: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::LEFT_BRACKET],
@@ -274,12 +274,12 @@ pub mod ArrangePage {
     };
     pub static INTO_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_DETAILS_WHAT);
-    pub use crate::tables::keybindings::GridPicker::MOVE;
+    pub use crate::keys::bindings::GridPicker::MOVE;
     pub static CUT_CLIP: Binding = Binding::one(keys::T, KeyName::T, What::CUT_CLIP);
     pub static CUT_SCENE: Binding = Binding::one(keys::T, KeyName::T, What::CUT_SCENE);
     pub static CUT_TRACK: Binding = Binding::one(keys::T, KeyName::T, What::CUT_TRACK);
-    pub use crate::tables::keybindings::Page::OPEN_SET;
-    pub use crate::tables::keybindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
+    pub use crate::keys::bindings::Page::OPEN_SET;
+    pub use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
     pub static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
     pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::MUTE);
@@ -287,20 +287,20 @@ pub mod ArrangePage {
     pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::SOLO);
     pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::UNSOLO);
     pub static PASTE: Binding = Binding::one(keys::P, KeyName::P, What::PASTE);
-    pub use crate::tables::keybindings::Picker::MOVE as PICK_DETAIL;
+    pub use crate::keys::bindings::Picker::MOVE as PICK_DETAIL;
     pub static PLAY_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_CLIP_WHAT);
     pub static PLAY_SCENE: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SCENE_WHAT);
     pub static PLAY_SONG: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SONG_WHAT);
-    pub use crate::tables::keybindings::Page::{QUIT_NOW, REDO};
+    pub use crate::keys::bindings::Page::{QUIT_NOW, REDO};
     pub static REMOVE_CHAIN: Binding = Binding::one(
         keys::BACKSPACE,
         KeyName::BACKSPACE,
         legends::MSG_REMOVE_CHAIN_WHAT,
     );
-    pub use crate::tables::keybindings::Page::SAVE;
+    pub use crate::keys::bindings::Page::SAVE;
     pub static SCENE_SETTINGS: Binding = Binding::one(
         keys::ENTER,
         KeyName::ENTER,
@@ -310,7 +310,7 @@ pub mod ArrangePage {
         Binding::one(keys::V, KeyName::V, legends::MSG_SCENE_VIEW_WHAT);
     pub static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
-    pub use crate::tables::keybindings::Page::SILENCE;
+    pub use crate::keys::bindings::Page::SILENCE;
     pub static STEP_VISUALIZER: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::LEFT_BRACKET],
@@ -333,7 +333,7 @@ pub mod ArrangePage {
         KeyName::ENTER,
         legends::MSG_TRACK_SETTINGS_WHAT,
     );
-    pub use crate::tables::keybindings::Page::UNDO;
+    pub use crate::keys::bindings::Page::UNDO;
     pub static VISUALIZER: Binding =
         Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
     pub static EVERYWHERE: &[&Binding] = &[

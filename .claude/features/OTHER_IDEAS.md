@@ -103,7 +103,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   `python/` package it uses, `bump_version.py`, `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` gives way
   to the website builder's own preview server, and `check_named_values.py` and its test go once no Python tool is left.
   The shell scripts stay as thin starters.
-- OTH-32 **The tracker's tables named for what they are**: the key bindings of `src/tracker/src/tables/keybindings/` are
+- OTH-32 **The tracker's tables named for what they are**: the key bindings of `src/tracker/src/keys/bindings/` are
   split by page group, each key a `Key::` constant
   and each shown text a strings-crate constant, with a test that no class binds a key twice or shadows an everywhere key.
 - OTH-33 **No YAML in strings**: every set a test starts from held as a string becomes a data file in its crate's

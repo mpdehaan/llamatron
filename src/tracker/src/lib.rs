@@ -27,4 +27,4 @@ pub mod version;
 pub mod visualizers;
 pub mod widgets;
 
-pub use tables::keybindings;
+pub use keys::bindings as keybindings;

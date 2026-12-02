@@ -5,7 +5,7 @@
 //! bindings of the key table hold the same keys, legend name and word. A page that needs a key another class already
 //! binds uses that one entry, so that a change to it reaches every page; a copy would drift from it unseen.
 //!
-//! Run with no arguments, it reads every file of the key table, `src/tracker/src/tables/keybindings/`, together, so
+//! Run with no arguments, it reads every file of the key table, `src/tracker/src/keys/bindings/`, together, so
 //! that a copy in one area's file of a binding in another's is found; with files named, those files together. It prints
 //! each binding that repeats an earlier one, with the one it repeats, and fails where it prints any.
 // Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
@@ -20,7 +20,7 @@ use quote::ToTokens;
 use syn::{Item, ItemMod, ItemStatic};
 
 /// The key table's folder, whose files hold every binding of the tracker.
-const KEY_TABLE: &str = "src/tracker/src/tables/keybindings";
+const KEY_TABLE: &str = "src/tracker/src/keys/bindings";
 /// The type every binding of the table has.
 const BINDING_TYPE: &str = "Binding";
 /// How a report joins a class and a binding's name, and what it says of a copy.

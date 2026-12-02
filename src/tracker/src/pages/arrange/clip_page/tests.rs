@@ -7,7 +7,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
 use llamatron_strings::plugin_texts::{arp, chords};
-use llamatron_strings::{errors, marks};
+use llamatron_strings::{errors, legends, marks};
 
 use super::*;
 use crate::keybindings::{
@@ -475,5 +475,18 @@ fn pgdn_turns_past_an_empty_tab() {
     assert!(
         screen.cursor_row().is_some(),
         "the cursor is on a field of the Chords tab"
+    );
+}
+
+/// With the cursor on the clip page's Name, the legend reads ENTER as rename.
+#[test]
+fn the_legend_reads_enter_on_the_name_as_rename() {
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
+    go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
+    let screen = Screen::of(&tracker);
+    assert!(
+        screen.offers_doing(&FieldKeys::ENTER, legends::What::RENAME),
+        "{:#?}",
+        screen.legend()
     );
 }

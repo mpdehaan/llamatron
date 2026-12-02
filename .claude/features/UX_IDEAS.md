@@ -141,7 +141,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   forgets tracks are there. To discuss before building: where the count shows, whether the choice is kept in the set file or
   only for the session, what the cursor does at a hidden track, and whether Scene View, the details view and the exports
   show hidden tracks. For the code: a setting of the track or of the song, the Arrange page's drawing and cursor skipping
-  hidden columns, a new dialog, and the key's binding in src/tracker/src/tables/keybindings/.
+  hidden columns, a new dialog, and the key's binding in src/tracker/src/keys/bindings/.
 - UX-38 **How the Chord dialog shows borrowed chords**: The Chord dialog's BORROW FROM SCALE list, a row that borrows no scale and
   then the scale categories, each a button that opens a flyout of its scale types, may be shown another way. To decide with
   the user: what a person wants to see when borrowing a chord, such as the chord each scale would give on the step rather

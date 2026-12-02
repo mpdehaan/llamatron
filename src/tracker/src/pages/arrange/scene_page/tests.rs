@@ -4,6 +4,7 @@
 //! Tests of `scene_page`.
 
 use llamatron_names::{label_keys, test_names};
+use llamatron_strings::legends;
 
 use super::*;
 use crate::fields::field_page::FieldPage;
@@ -35,6 +36,19 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
         .iter()
         .map(Scene::get_name)
         .collect()
+}
+
+/// With the cursor on the scene page's Name, the legend reads ENTER as rename.
+#[test]
+fn the_legend_reads_enter_on_the_name_as_rename() {
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
+    go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
+    let screen = Screen::of(&tracker);
+    assert!(
+        screen.offers_doing(&FieldKeys::ENTER, legends::What::RENAME),
+        "{:#?}",
+        screen.legend()
+    );
 }
 
 /// ENTER on the scene page's Name renames the scene, and a name another scene has is refused.
