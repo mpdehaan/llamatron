@@ -109,17 +109,28 @@ if [ -n "$changed" ]; then
         "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic\|^layout' "$sweep"; return 1; }
         echo "crash sweep: $(head -1 "$sweep")"
     }
+    # The screenshots, beside the sweep: each taken into a scratch folder, never into the documents', so that a
+    # screenshot whose keys no longer reach its page fails the check and not the next push.
+    shots=/tmp/claude/llamatron/check_screenshots
+    take_screenshots() {
+        mkdir -p "$shots"
+        "$built/llamatron-compare" screenshots "$shots" > "$shots/taken.txt" 2>&1 || { grep -v '^wrote ' "$shots/taken.txt"; return 1; }
+        echo "screenshots: $(grep -c '^wrote ' "$shots/taken.txt") taken"
+    }
     swept_steps=''
     case " $steps " in
         *" screens "*)
             beside crash_sweep crash_sweep
-            swept_steps=crash_sweep ;;
+            beside take_screenshots take_screenshots
+            swept_steps='crash_sweep take_screenshots' ;;
     esac
     settle $steps $swept_steps
     for step in $steps; do
         echo "$step: $(grep 'sets differ\|stops differ' "$results/$step" | tr '\n' ' ')"
     done
-    [ -z "$swept_steps" ] || cat "$results/crash_sweep"
+    for swept in $swept_steps; do
+        cat "$results/$swept"
+    done
 fi
 # The Python tools and tests name their values too, until they are replaced.
 .venv/bin/python internal_tools/check_named_values.py
