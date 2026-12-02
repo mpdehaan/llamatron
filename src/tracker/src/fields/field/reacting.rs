@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use super::{Edit, Field, Steps};
-use crate::fields::handlers::{Change, Handled};
+use crate::fields::handlers::Handled;
 use crate::fields::question::Question;
 use crate::ui::app::App;
 
@@ -18,7 +18,7 @@ impl Field {
     }
 
     /// The control with what a value stepped, typed or chosen does.
-    pub(crate) fn on_change(mut self, handler: impl Fn(&mut App, &Change) + 'static) -> Field {
+    pub(crate) fn on_change(mut self, handler: impl Fn(&mut App, &Edit) + 'static) -> Field {
         self.handlers.change = Some(Rc::new(handler));
         self
     }

@@ -11,8 +11,7 @@ use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::document::Document;
-use crate::fields::field::{ChoiceField, Field};
-use crate::fields::handlers::Change;
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::owner::TheSet;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Button, Column, Layout, SettingsPage};
@@ -29,8 +28,8 @@ use crate::ui::themes::{self, Color};
 pub struct FilePage;
 
 /// The instrument a new track gets, chosen, written to the config file's settings.
-fn change_track_instrument_default(app: &mut App, change: &Change) {
-    let Change::Chosen(chosen) = change else {
+fn change_track_instrument_default(app: &mut App, change: &Edit) {
+    let Edit::Choice(chosen) = change else {
         return;
     };
     let Some(chosen) = TrackInstrumentDefault::of_word(chosen) else {

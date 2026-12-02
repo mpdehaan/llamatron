@@ -18,8 +18,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
-use crate::fields::field::{Field, NumberField};
-use crate::fields::handlers::Change;
+use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, SceneRef};
 use crate::fields::pickers::{groove_answer, groove_asked, percent_shown, AS_WRITTEN};
 use crate::fields::presentation::{GivenBack, Inherited, Presentation};
@@ -136,8 +135,8 @@ fn scene_groove_asked(app: &App, scene: &SceneRef) -> Question {
 }
 
 /// The Groove chosen in its picker or stepped through it.
-fn change_groove(app: &mut App, scene: &SceneRef, change: &Change) {
-    if let Change::Chosen(chosen) = change {
+fn change_groove(app: &mut App, scene: &SceneRef, change: &Edit) {
+    if let Edit::Choice(chosen) = change {
         scene.write(app, SceneSetting::GROOVE, groove_answer(chosen));
     }
 }
@@ -219,8 +218,8 @@ fn tempo_shown(app: &App, percent: Option<Rational>) -> String {
 }
 
 /// The Tempo typed or stepped, a percent of the song's.
-fn change_tempo(app: &mut App, scene: &SceneRef, change: &Change) {
-    if let Change::Number(percent) = change {
+fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
+    if let Edit::Number(percent) = change {
         scene.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
     }
 }
