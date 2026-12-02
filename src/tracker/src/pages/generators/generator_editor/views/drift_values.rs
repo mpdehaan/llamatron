@@ -37,16 +37,14 @@ fn is_chosen_by_name(value: &str) -> bool {
 fn cell(made: &GeneratorFieldBuilder<'_>, label: &str, setting: &str) -> Field {
     let written = made.stored_value(setting);
     let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
-    let field = Field::custom(label, &shown).with_adjust();
-    field.with_picker()
+    Field::stepped_picker(label, &shown)
 }
 
 /// A version's cell of a value's row that holds a number, typed, 0 where none is written.
 fn number_cell(made: &GeneratorFieldBuilder<'_>, label: &str, setting: &str) -> Field {
     let written = made.stored_value(setting).and_then(Data::as_whole);
     let number = written.unwrap_or(0);
-    let field = Field::custom(label, &number.to_string()).with_adjust();
-    field.with_enter(legends::What::EDIT)
+    Field::stepped_prompt(label, &number.to_string())
 }
 
 /// A value's row: a cell for each of the drift's two versions, each writing the version's setting of the value.

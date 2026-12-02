@@ -4,7 +4,7 @@
 //! A bar of a guitar's strums, shown as the ready-made bar it is, or as its own, and edited in its own editor.
 
 use llamatron_names::fill;
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::{labels, marks, named};
 
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
@@ -31,7 +31,7 @@ impl View for GuitarBarView {
             (fill::CELL, bar.cell.as_str().into()),
         ];
         let shown = named(marks::MSG_GUITAR_BAR_SHOWN, &words);
-        vec![Field::custom(self.label, &shown).with_enter(legends::What::EDIT)]
+        vec![Field::opener(self.label, &shown)]
     }
 
     fn editor(

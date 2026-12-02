@@ -274,8 +274,7 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
     };
     let opened = holder.clone();
     let cleared = holder.clone();
-    let field = Field::custom(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
-        .with_enter(legends::What::EDIT)
+    let field = Field::opener(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_clear(marks::MSG_NONE_SHOWN)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
         .on_clear(move |app| cleared.write(app, cleared.chains_setting(), None));

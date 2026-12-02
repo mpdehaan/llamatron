@@ -16,7 +16,7 @@ use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
 use crate::document::settings::{named_in, sorted_names};
-use crate::fields::field::{self, ChoiceField, Edit, Enter, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{with_default_edit_handlers, OnEdit, OnEvent};
 use crate::fields::layout::{
@@ -192,9 +192,8 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         field.handlers.clear = Some(self.writer.on_event(None));
     }
 
-    /// The field with ENTER opening a picker.
+    /// The field with what ENTER asks.
     fn attach_question(field: &mut field::Field, asked: Question) {
-        field.control.set_enter(Enter::OpensPicker);
         field.handlers.question = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
@@ -299,7 +298,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
             None => self.unset_text(),
         };
         let asked = self.choices_question(choices, given);
-        let mut field = field::Field::custom(spec.label, &shown).with_adjust();
+        let mut field = field::Field::stepped_picker(spec.label, &shown);
         if let Some(mut steps) = Steps::of_picker(asked.clone()) {
             steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
@@ -334,11 +333,10 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
-        let mut field = field::Field::custom(spec.label, &shown);
+        let mut field = field::Field::picker(spec.label, &shown);
         let names = sorted_names(&offered(self.context.app, self.context.owner));
         match spec.no_choices_explanation {
             Some(explained) if names.is_empty() => {
-                field.control.set_enter(Enter::OpensPicker);
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
             }
             _ => {
@@ -409,7 +407,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
             Some(Described::Checked {
                 check: Check::Name, ..
             }) => self.name_field(),
-            _ => field::Field::custom(spec.label, &self.unset_text()),
+            _ => field::Field::fixed(spec.label, &self.unset_text()),
         }
     }
 }

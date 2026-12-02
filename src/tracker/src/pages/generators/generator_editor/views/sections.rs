@@ -74,15 +74,15 @@ impl SectionsView {
         let on = plays.is_none_or(|value| value.is_true());
         let toggle = Field::toggle(self.plays_label, on);
         if !on {
-            let sits_out = Field::custom(self.played_label, marks::MSG_SITS_OUT_SHOWN);
+            let sits_out = Field::fixed(self.played_label, marks::MSG_SITS_OUT_SHOWN);
             return vec![toggle, sits_out];
         }
         let played = self.own(made, kind, self.played);
         let current = played.map_or(generator_names::WHOLE.to_string(), |value| {
             data_text(&value)
         });
-        let how_much = Field::custom(self.played_label, &current).with_adjust();
-        vec![toggle, how_much.with_picker()]
+        let how_much = Field::stepped_picker(self.played_label, &current);
+        vec![toggle, how_much]
     }
 
     /// The table's caption over its columns' headings.

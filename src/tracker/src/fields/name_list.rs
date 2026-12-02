@@ -46,7 +46,7 @@ pub fn write_names<O: Owner>(app: &mut App, owner: &O, setting: &str, names: &[S
 /// One name's row: ENTER opens it, Bksp takes it out of the list; the first row carries the list's label.
 fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
-    let mut field = Field::custom(label, name).with_control(ListedControl::Name(place));
+    let mut field = Field::of_control(label, name, ListedControl::Name(place));
     field.clear = Some(legends::What::REMOVE.to_string());
     let open = list.open;
     let opened = owner.clone();
@@ -59,7 +59,7 @@ fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Fie
 
 /// The + row, where ENTER adds to the list.
 fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
-    let mut field = Field::custom("", marks::MSG_NEW_ROW).with_control(ListedControl::Add);
+    let mut field = Field::of_control("", marks::MSG_NEW_ROW, ListedControl::Add);
     let add = list.add;
     let owner = owner.clone();
     field.handlers.open = Some(Rc::new(move |app| add(app, &owner)));

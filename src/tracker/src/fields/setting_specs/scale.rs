@@ -53,9 +53,7 @@ fn root_field(app: &App, scale: &ScaleRef) -> Field {
     let (root, _) = root_and_kind(app, &scale.name);
     let stepped = scale.clone();
     let opened = scale.clone();
-    Field::custom(labels::MSG_ROOT_LABEL, &root)
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_ROOT_LABEL, &root)
         .with_steps(move |app| root_steps(app, &stepped))
         .with_question(move |app| root_question(app, &opened))
 }
@@ -77,9 +75,7 @@ fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     let (_, kind) = root_and_kind(app, &scale.name);
     let stepped = scale.clone();
     let opened = scale.clone();
-    Field::custom(labels::MSG_KIND_LABEL, &as_words(&kind))
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_KIND_LABEL, &as_words(&kind))
         .with_steps(move |app| kind_steps(app, &stepped))
         .with_question(move |app| kind_question(app, &opened))
 }

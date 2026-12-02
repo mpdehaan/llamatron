@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
 use llamatron_names::file_format::{SetlistSetting, STEP_SIZE_CHOICES, VISUALIZER_NAMES};
-use llamatron_strings::{labels, legends, marks, messages};
+use llamatron_strings::{labels, marks, messages};
 
 use crate::document::settings::{
     choice_of, hidden_visualizers, mode_name, shown_octave, text_of, whole_of,
@@ -98,9 +98,7 @@ fn notes_field(app: &App, _set: &TheSet) -> Field {
     } else {
         first
     };
-    Field::custom(labels::MSG_NOTES_LABEL, shown)
-        .with_enter(legends::What::EDIT)
-        .on_open(open_notes)
+    Field::opener(labels::MSG_NOTES_LABEL, shown).on_open(open_notes)
 }
 
 /// The set's visualizer chosen.
@@ -179,8 +177,7 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
     } else {
         names.join(messages::MSG_LIST_JOIN)
     };
-    Field::custom(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
-        .with_picker()
+    Field::picker(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
         .with_question(hidden_visualizers_question)
         .on_change(change_hidden_visualizers)
 }

@@ -17,6 +17,7 @@ use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
 use crate::fields::controls::Control;
+use crate::fields::handlers::Handlers;
 use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::controls::section_heading::{GapAbove, InsideSet, SectionHeading, StartsOpen};
 
@@ -68,18 +69,51 @@ pub(super) fn centered_in(name: &str, room: usize) -> String {
 }
 
 impl Field {
-    /// A field whose keys the page says itself.
-    pub fn custom(label: &str, value: &str) -> Field {
-        Field::plain(label, value, Box::new(PlainControl::default()))
+    /// A text that no key changes.
+    pub fn fixed(label: &str, value: &str) -> Field {
+        Field::of_control(label, value, PlainControl::fixed())
+    }
+
+    /// A value that ENTER opens a page or a prompt for.
+    pub fn opener(label: &str, value: &str) -> Field {
+        Field::of_control(label, value, PlainControl::opener())
+    }
+
+    /// A value that ENTER opens a picker for.
+    pub fn picker(label: &str, value: &str) -> Field {
+        Field::of_control(label, value, PlainControl::picker())
+    }
+
+    /// A value that `[` and `]` step and ENTER opens a picker for.
+    pub fn stepped_picker(label: &str, value: &str) -> Field {
+        Field::of_control(label, value, PlainControl::stepped_picker())
+    }
+
+    /// A value that `[` and `]` step and ENTER opens a prompt for.
+    pub fn stepped_prompt(label: &str, value: &str) -> Field {
+        Field::of_control(label, value, PlainControl::stepped_prompt())
+    }
+
+    /// A field of a control, with the label and the value its row shows.
+    pub(crate) fn of_control(label: &str, value: &str, control: impl Control + 'static) -> Field {
+        Field {
+            label: label.to_string(),
+            label_override: None,
+            value: value.to_string(),
+            control: Box::new(control),
+            clear: None,
+            writes: None,
+            handlers: Handlers::default(),
+        }
     }
 
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
-        Field::plain(label, toggle.shown(), Box::new(toggle))
+        Field::of_control(label, toggle.shown(), toggle)
     }
 
     pub fn name(value: &str) -> Field {
-        Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl))
+        Field::of_control(labels::MSG_NAME_LABEL, value, NameControl)
     }
 
     /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
@@ -105,7 +139,7 @@ impl Field {
             typed_with,
         };
         let value = shown.unwrap_or_else(|| held.shown());
-        Field::plain(label, &value, Box::new(held))
+        Field::of_control(label, &value, held)
     }
 
     /// One of a fixed list of choices, shown as its text where given.
@@ -126,7 +160,7 @@ impl Field {
             names,
             picked: None,
         };
-        Field::plain(label, &value, Box::new(choice))
+        Field::of_control(label, &value, choice)
     }
 
     /// A line of text; a blank one shows (none), and Bksp blanks it.
@@ -136,7 +170,7 @@ impl Field {
             blank: blank.to_string(),
         };
         let value = typed.shown().to_string();
-        let mut field = Field::plain(label, &value, Box::new(typed));
+        let mut field = Field::of_control(label, &value, typed);
         field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
         field
     }
@@ -147,7 +181,7 @@ impl Field {
             key_name: key_name.to_string(),
             enter_what: enter_what.to_string(),
         };
-        Field::plain(label, "", Box::new(button))
+        Field::of_control(label, "", button)
     }
 
     /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
@@ -180,12 +214,12 @@ impl Field {
             said: None,
             gap_above,
         };
-        Field::plain(label, "", Box::new(heading))
+        Field::of_control(label, "", heading)
     }
 
     /// The row of tabs, where the cursor stops.
     pub fn tab_row(label: &str) -> Field {
-        Field::plain(label, "", Box::new(TabRowControl))
+        Field::of_control(label, "", TabRowControl)
     }
 
     /// A row of settings side by side under one label, whose cell under the cursor `[` and `]` step.
@@ -200,6 +234,6 @@ impl Field {
             values.push(cell.value.clone());
         }
         let value = values.join(marks::MSG_CELLS_GAP);
-        Field::plain(label, &value, Box::new(control))
+        Field::of_control(label, &value, control)
     }
 }
