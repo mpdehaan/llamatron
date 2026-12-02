@@ -2,38 +2,119 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Storing the comparisons' answers as plain text that git diffs line by line, reading each back as exactly the text
-llamatron-compare wrote.
+"""Storing the comparisons' approved answers, a folder a set, a file a step inside it.
 
-An answer is the text a comparison step prints for a set. Text that is lines already, such as a render's notes or a
-saved set, is stored as it is. Text that is JSON is stored as indented JSON, a value to a line, beside whether its
-letters were escaped, so that it reads back as the same text. A step that prints a list of edits, each with the whole
-set after it, stores the first edit's set once and every other edit's set as only what differs from it, which keeps a
-set of thirty edits from being stored thirty times. Every answer is read back as it is written, and an answer that does
-not read back exactly is stored whole as text instead.
+An answer is the text a comparison step prints for a set. A set's folder is named for the set, such as
+examples/learning/08_tie for examples/learning/08_tie.yml, and holds one file a step, named for the step, beside an
+index saying which set each answer was approved for. An answer is stored in the smallest way that still holds it:
+
+- Where a step's answer is the set's own text, as saving a set already in the current layout must give, nothing is
+  stored: the set itself is the answer, so the answer cannot drift from it.
+- A step whose answer is large and follows from the played song, which the render step holds in full, stores the
+  answer's fingerprint alone. A changed answer is caught; which line changed is found by making the answer again from
+  the last commit.
+- Every other answer is stored as plain text that git diffs line by line: text that is lines already as it is, and
+  text that is JSON as indented JSON, a value to a line, beside whether its letters were escaped, so that it reads back
+  as the same text. An answer that does not read back exactly is stored whole as text instead.
 """
 
-import copy
+import hashlib
 import json
 
-# The two kinds of file an answer is stored in.
+# The kinds of file an answer is stored in, and each set's index of its answers.
 TEXT_SUFFIX = '.txt'
 JSON_SUFFIX = '.json'
+FINGERPRINT_SUFFIX = '.sha512'
+ANSWER_SUFFIXES = (TEXT_SUFFIX, JSON_SUFFIX, FINGERPRINT_SUFFIX)
+INDEX = 'index.json'
+# A set file's suffix, which its folder of answers is named without.
+SET_SUFFIX = '.yml'
+# The steps whose answer is the set's own text where the set is saved in the current layout.
+SET_STEPS = ('layout', 'migrate', 'save')
+# The steps whose answers are stored as fingerprints.
+FINGERPRINT_STEPS = ('edits', 'import', 'pattern_edits', 'player', 'timeline')
+# The fields of an index's entry for a step: the hash of the set the answer was approved for, and how it is stored.
+SET_HASH = 'set'
+STORED = 'stored'
+THE_SET_ITSELF = 'the set itself'
+A_FILE = 'a file'
 # The fields of a stored JSON answer.
 ESCAPED = 'escaped'
 ANSWER = 'answer'
-FIRST_SET = 'first_set'
-EDITS = 'edits'
-# What each difference does: replace the value at a place, or put a mapping's keys in a new order, keeping the values
-# of the keys it had and leaving new keys to the differences after it.
-REPLACE = 'replace'
-REORDER = 'reorder'
-# An edit is printed as its kind, its section, its object's name and the set after it.
-EDIT_FIELDS = 4
-SET_FIELD = 3
 # How deep the stored JSON is indented at each level.
 INDENT = 1
 ENCODING = 'utf-8'
+LINE_END = '\n'
+
+
+class Fingerprint:
+    """An approved answer held by its fingerprint alone."""
+
+    def __init__(self, digest):
+        self.digest = digest
+
+    def matches(self, answer):
+        """Return whether an answer is the one the fingerprint was taken of."""
+        return fingerprint_of(answer) == self.digest
+
+
+def fingerprint_of(answer):
+    """Return an answer's fingerprint."""
+    return hashlib.sha512(answer.encode(ENCODING)).hexdigest()
+
+
+def set_folder(root, key):
+    """Return the folder of a set's answers under a root, from the set's place as the answers name it."""
+    place = root / key
+    return place.with_suffix('') if place.suffix == SET_SUFFIX else place
+
+
+def set_as_answer(key, set_bytes):
+    """Return a set's own text as a step prints it, without its last line end, or None for a file that is no set."""
+    if not key.endswith(SET_SUFFIX):
+        return None
+    return set_bytes.decode(ENCODING).removesuffix(LINE_END)
+
+
+def read_index(folder):
+    """Return a set's index of its answers, empty where it has none."""
+    path = folder / INDEX
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding=ENCODING))
+
+
+def record(root, key, step, set_bytes, answer):
+    """Store an answer as approved for a step on a set as the set now stands, in place of the step's earlier one."""
+    folder = set_folder(root, key)
+    folder.mkdir(parents=True, exist_ok=True)
+    for suffix in ANSWER_SUFFIXES:
+        (folder / (step + suffix)).unlink(missing_ok=True)
+    stored = A_FILE
+    if step in SET_STEPS and answer == set_as_answer(key, set_bytes):
+        stored = THE_SET_ITSELF
+    elif step in FINGERPRINT_STEPS:
+        (folder / (step + FINGERPRINT_SUFFIX)).write_text(fingerprint_of(answer) + LINE_END, encoding=ENCODING)
+    else:
+        write_answer(folder / step, answer)
+    index = read_index(folder)
+    index[step] = {SET_HASH: hashlib.sha256(set_bytes).hexdigest(), STORED: stored}
+    (folder / INDEX).write_text(json.dumps(dict(sorted(index.items())), indent=INDENT) + LINE_END, encoding=ENCODING)
+
+
+def approved(root, key, step, set_bytes):
+    """Return the answer approved for a step on a set as the set now stands: its text, or its Fingerprint where that
+    alone is stored, or None where none was approved for the set as it is."""
+    folder = set_folder(root, key)
+    entry = read_index(folder).get(step)
+    if entry is None or entry[SET_HASH] != hashlib.sha256(set_bytes).hexdigest():
+        return None
+    if entry[STORED] == THE_SET_ITSELF:
+        return set_as_answer(key, set_bytes)
+    fingerprint = folder / (step + FINGERPRINT_SUFFIX)
+    if fingerprint.exists():
+        return Fingerprint(fingerprint.read_text(encoding=ENCODING).strip())
+    return read_answer(folder / step)
 
 
 def write_answer(place, text):
@@ -44,7 +125,7 @@ def write_answer(place, text):
         kept, other = other, kept
         content = text
     else:
-        content = readable(stored, 0) + '\n'
+        content = readable(stored, 0) + LINE_END
     kept.parent.mkdir(parents=True, exist_ok=True)
     kept.write_text(content, encoding=ENCODING)
     other.unlink(missing_ok=True)
@@ -86,8 +167,6 @@ def stored_json(text):
     if not escaped and json.dumps(value, ensure_ascii=False) != text:
         return None
     stored = {ESCAPED: escaped, ANSWER: value}
-    if is_list_of_edits(value):
-        stored = {ESCAPED: escaped, FIRST_SET: value[0][SET_FIELD], EDITS: edits_by_difference(value)}
     if text_of(stored) != text:
         return None
     return stored
@@ -95,68 +174,4 @@ def stored_json(text):
 
 def text_of(stored):
     """Return the text a stored JSON answer stands for."""
-    if EDITS in stored:
-        value = edits_in_full(stored[FIRST_SET], stored[EDITS])
-    else:
-        value = stored[ANSWER]
-    return json.dumps(value, ensure_ascii=stored[ESCAPED])
-
-
-def is_list_of_edits(value):
-    """Return whether an answer is a list of edits, each ending with the set after it."""
-    if not isinstance(value, list) or not value:
-        return False
-    return all(isinstance(edit, list) and len(edit) == EDIT_FIELDS and isinstance(edit[SET_FIELD], dict) for edit in value)
-
-
-def edits_by_difference(edits):
-    """Return a list of edits with each set replaced by what differs from the first edit's set."""
-    first = edits[0][SET_FIELD]
-    return [edit[:SET_FIELD] + [differences(first, edit[SET_FIELD], [])] for edit in edits]
-
-
-def edits_in_full(first, edits):
-    """Return a list of edits with each set rebuilt from the first edit's set and what differs from it."""
-    return [edit[:SET_FIELD] + [with_differences(first, edit[SET_FIELD])] for edit in edits]
-
-
-def differences(before, after, place):
-    """Return what differs between two values, as a list of differences, each a replaced value at a place or a
-    mapping's keys in a new order. A mapping is followed key by key, its new order recorded first where its keys
-    changed, and a list is followed where it is as long, so that a value rebuilt from the differences has every key in
-    its order."""
-    if isinstance(before, dict) and isinstance(after, dict):
-        found = []
-        if list(before) != list(after):
-            found.append([REORDER, place, list(after)])
-        for key in after:
-            if key in before:
-                found += differences(before[key], after[key], place + [key])
-            else:
-                found.append([REPLACE, place + [key], after[key]])
-        return found
-    if isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
-        found = []
-        for index, (one, other) in enumerate(zip(before, after)):
-            found += differences(one, other, place + [index])
-        return found
-    # A list not followed above differs in its length, and is stored whole.
-    is_container = isinstance(after, (dict, list))
-    if not is_container and type(before) is type(after) and before == after:
-        return []
-    return [[REPLACE, place, after]]
-
-
-def with_differences(first, found):
-    """Return a copy of a value with the differences applied in order."""
-    holder = {ANSWER: copy.deepcopy(first)}
-    for kind, place, value in found:
-        parent, key = holder, ANSWER
-        for step in place:
-            parent, key = parent[key], step
-        if kind == REORDER:
-            kept = parent[key]
-            parent[key] = {name: kept.get(name) for name in value}
-        else:
-            parent[key] = value
-    return holder[ANSWER]
+    return json.dumps(stored[ANSWER], ensure_ascii=stored[ESCAPED])

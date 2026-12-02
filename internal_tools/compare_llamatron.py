@@ -12,7 +12,8 @@ Python made of the same file. The Rust side is src/target/release/llamatron-comp
 
 A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
 development/comparisons/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
-change the user asked for (.claude/rules/TESTING.md). A set with no answer of either kind to be held to fails, as a
+change the user asked for (.claude/rules/TESTING.md). The answers stand a folder a set, a file a step; a large step's
+answer is held by its fingerprint alone, and internal_tools/show_answer_change.sh shows where such an answer changed. A set with no answer of either kind to be held to fails, as a
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
 count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
 
@@ -34,7 +35,7 @@ import sys
 TOP = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOP / 'python' / 'src'))
 from llamatron_tools.safe_yaml import load_safely  # noqa: E402
-from llamatron_tools.stored_answers import read_answer, write_answer  # noqa: E402
+from llamatron_tools.stored_answers import Fingerprint, approved, record  # noqa: E402
 
 # The comparer run: the release build's, unless the variable names another, from the top folder, as the commit check
 # names its own build's.
@@ -46,12 +47,16 @@ FROZEN = TOP / 'py_legacy' / 'frozen_test_data'
 TEST_SETS = FROZEN / 'test_data'
 ANSWERS = FROZEN / 'answers'
 # llamatron's own answers, for the sets changed or made since the freeze, committed in git.
-OWN_ANSWERS = TOP / 'development' / 'comparisons' / 'answers'
-INDEX = 'index.json'
+COMPARISONS = TOP / 'development' / 'comparisons'
+OWN_ANSWERS = COMPARISONS / 'answers'
+# What is shown of an answer held by its fingerprint alone that no longer matches.
+FINGERPRINT_DIFFERS = 'differs from the fingerprint of the approved answer: make answer-change STEP= SET= shows the lines'
 # The Python's frozen answers, each compressed.
 FROZEN_SUFFIX = '.json.gz'
 RECORD_FLAG = '--record-approved-export-change'
 RECORD_OPTION = 'record'
+PRINT_FLAG = '--print'
+PRINT_OPTION = 'printed'
 STORE_TRUE = 'store_true'
 # What an answer that went wrong starts with.
 FAILED = 'FAILED: '
@@ -64,9 +69,9 @@ OWN_STEPS = (WAV,)
 SCREENS_STEP = 'screens'
 STEP_ARGUMENT = 'step'
 STEPS = ('load', 'layout', 'migrate', 'save', 'edits', 'pattern_edits', 'render', 'timeline', 'player', 'midi', 'live', 'import')
-# Where the screen tour's baseline is kept, committed in git beside llamatron's own answers so that every computer holds
+# Where the screen tour's baseline is kept, committed in git beside the folder of llamatron's own answers so that every computer holds
 # the same agreed differences, first copied from the frozen one.
-KEPT = OWN_ANSWERS / SCREENS_STEP
+KEPT = COMPARISONS / SCREENS_STEP
 # What a set changed since the answers were frozen is answered with, so that it is counted apart.
 CHANGED = 'changed since frozen'
 # What a frozen set saved in a layout llamatron no longer reads is answered with: counted apart, held to nothing.
@@ -95,32 +100,31 @@ def kept_python(step, path):
 
 
 def own_answer(step, path):
-    """Return llamatron's own committed answer for a step on a set, or None where none is recorded for the set as it now
-    stands."""
-    index_path = OWN_ANSWERS / step / INDEX
-    if not index_path.exists():
-        return None
-    key = key_of(path)
-    index = json.loads(index_path.read_text(encoding='utf-8'))
-    if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
-        return None
-    return read_answer(OWN_ANSWERS / step / key)
+    """Return llamatron's own committed answer for a step on a set, as its text or as its Fingerprint where that alone
+    is stored, or None where none is recorded for the set as it now stands."""
+    return approved(OWN_ANSWERS, key_of(path), step, path.read_bytes())
 
 
 def record_answers(step, answers):
-    """Write llamatron's answers for a step on sets as their approved answers, each beside the hash of its set as it now
-    stands, keeping the others recorded."""
-    folder = OWN_ANSWERS / step
-    folder.mkdir(parents=True, exist_ok=True)
-    index_path = folder / INDEX
-    index = json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists() else {}
+    """Write llamatron's answers for a step on sets as their approved answers, each for its set as it now stands,
+    keeping the others recorded."""
     for path, answer in answers.items():
-        key = key_of(path)
-        write_answer(folder / key, answer)
-        # An answer stored before answers were plain text.
-        (folder / (key + FROZEN_SUFFIX)).unlink(missing_ok=True)
-        index[key] = hashlib.sha256(path.read_bytes()).hexdigest()
-    index_path.write_text(json.dumps(dict(sorted(index.items())), indent=1) + '\n', encoding='utf-8')
+        record(OWN_ANSWERS, key_of(path), step, path.read_bytes(), answer)
+
+
+def same_answer(step, held, port):
+    """Return whether llamatron's answer for a step is the one held: the fingerprint's where that alone is stored,
+    otherwise compared as the step's answers are."""
+    if isinstance(held, Fingerprint):
+        return held.matches(port)
+    return COMPARED.get(step, str.__eq__)(held, port)
+
+
+def difference(held, port):
+    """Return what to show of an answer that differs from the one held."""
+    if isinstance(held, Fingerprint):
+        return FINGERPRINT_DIFFERS
+    return first_difference(held, port)
 
 
 def key_of(path):
@@ -439,6 +443,16 @@ def screen_difference(*, size, number, python, port):
     return '{}x{} stop {}: the screens have {} and {} lines'.format(*size, number, len(python['screen']), len(port['screen']))
 
 
+def print_answer(step, path):
+    """Print llamatron's answer for a step on one file, and return 1 where the step does not apply to it or is not
+    ported for it."""
+    answer = rust(step, path)
+    if answer is NOT_APPLICABLE or isinstance(answer, NotPorted):
+        return 1
+    print(answer)
+    return 0
+
+
 def main():
     made = argparse.ArgumentParser(prog='compare_llamatron.py', description='Hold llamatron2 to the Python program.')
     made.add_argument(STEP_ARGUMENT, choices=sorted([*STEPS, *OWN_STEPS, SCREENS_STEP]))
@@ -446,7 +460,10 @@ def main():
     made.add_argument('--differences', type=int, help='for screens, how many differing stops to show, three unless given')
     made.add_argument('--baseline', action='store_true', help='for screens, keep the stops that differ now, so that only others fail')
     made.add_argument(RECORD_FLAG, dest=RECORD_OPTION, action=STORE_TRUE, help="record llamatron's answers as approved for the sets the frozen answers cannot hold")
+    made.add_argument(PRINT_FLAG, dest=PRINT_OPTION, help="print llamatron's answer for the step on this one file, comparing nothing")
     options = made.parse_args()
+    if options.printed is not None:
+        return print_answer(options.step, pathlib.Path(options.printed).resolve())
     if options.step == SCREENS_STEP:
         return compare_screens(shown_most=options.differences, baseline=options.baseline)
     found = [*EXAMPLES.rglob('*.yml'), *TEST_SETS.rglob('*.yml')]
@@ -489,10 +506,9 @@ def main():
         if isinstance(port, NotPorted):
             waiting[port] = waiting.get(port, 0) + 1
             continue
-        same = COMPARED.get(options.step, str.__eq__)(python, port)
-        if not same:
+        if not same_answer(options.step, python, port):
             differing += 1
-            print('{}: {}'.format(path.relative_to(TOP), first_difference(python, port)))
+            print('{}: {}'.format(path.relative_to(TOP), difference(python, port)))
     ported = len(sets) - skipped - older - sum(waiting.values()) - len(unheld) - len(recorded)
     if older:
         print('{} sets saved in a layout llamatron no longer reads, counted apart'.format(older))
