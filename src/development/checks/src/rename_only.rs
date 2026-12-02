@@ -8,7 +8,7 @@
 use std::iter::Peekable;
 use std::str::Chars;
 
-use llamatron_names::rust_names::KEYWORDS;
+use crate::rust_names::KEYWORDS;
 
 /// What stands for any name in a shape.
 const NAME_MARK: &str = "_";

@@ -9,12 +9,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use llamatron_names::{characters, rust_names};
+use llamatron_names::characters;
 
 use crate::rename_only::is_rename_only;
 
 pub mod parent_imports;
 pub mod rename_only;
+#[expect(
+    missing_docs,
+    reason = "each constant's name and value say everything of it"
+)]
+pub mod rust_names;
 
 /// The folder of the program's source, which a change's lines are read in.
 pub const RUST_FOLDER: &str = rust_names::SRC;
@@ -23,7 +28,7 @@ pub const RUST_SUFFIX: &str = ".rs";
 /// The build's own folder, which no check reads.
 pub const BUILT: &str = "/target/";
 /// The checks' samples, which hold what each check must find and so are passed over when the program is checked.
-pub const SAMPLES: &str = "src/checks/tests/data/";
+pub const SAMPLES: &str = "src/development/checks/tests/data/";
 /// What a check says of a file it cannot read.
 pub const UNREADABLE: &str = "cannot be read";
 /// What a check says of a file it cannot parse.
