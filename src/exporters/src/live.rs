@@ -97,11 +97,16 @@ fn beats(whole_notes: Rational) -> String {
     general_17((whole_notes * Rational::whole(BEATS_A_WHOLE_NOTE)).to_float())
 }
 
-/// A tempo as Python's str writes it: the song's a whole number where it is one, every other a float.
-fn tempo_text(tempo: f64, song: bool) -> String {
-    if song && tempo.fract() == 0.0 {
+/// The song's tempo as Python's str writes it: a whole number where it is one, else a float.
+fn song_tempo_text(tempo: f64) -> String {
+    if tempo.fract() == 0.0 {
         return format!("{}", tempo as i64);
     }
+    scene_tempo_text(tempo)
+}
+
+/// A scene's own tempo, or a tempo change's, as Python's str writes it: always a float.
+fn scene_tempo_text(tempo: f64) -> String {
     llamatron_math::number::shortest_float_text(tempo)
 }
 
@@ -185,8 +190,8 @@ pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
 /// A scene's tempo as Live writes it: its own, or the song's where it has none.
 fn scene_tempo(grid: &Grid, row: &GridRow) -> String {
     match row.tempo {
-        Some(tempo) => tempo_text(tempo, false),
-        None => tempo_text(grid.tempo, true),
+        Some(tempo) => scene_tempo_text(tempo),
+        None => song_tempo_text(grid.tempo),
     }
 }
 
@@ -196,7 +201,7 @@ fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, String)> {
     tempos.extend(
         row.tempo_changes
             .iter()
-            .map(|(time, tempo)| (*time, tempo_text(*tempo, false))),
+            .map(|(time, tempo)| (*time, scene_tempo_text(*tempo))),
     );
     tempos
 }
@@ -237,7 +242,7 @@ fn set_tempo(grid: &Grid, live_set: &mut Element, starts: &[Rational]) -> Render
     let Some(main_track) = live_set.find_mut(live_xml::MAIN_TRACK) else {
         return lacking(live_xml::MAIN_TRACK);
     };
-    let song_tempo = tempo_text(grid.tempo, true);
+    let song_tempo = song_tempo_text(grid.tempo);
     set_value(
         main_track,
         live_xml::DEVICE_CHAIN_MIXER_TEMPO_MANUAL,
