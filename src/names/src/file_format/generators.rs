@@ -50,8 +50,9 @@ impl GeneratorKind {
 
     /// The kind a word of a set's file names, or None for a word that names no kind.
     pub fn named(word: &str) -> Option<GeneratorKind> {
-        let kinds = GeneratorKind::ALL.iter().copied();
-        kinds.into_iter().find(|kind| kind.word() == word)
+        GeneratorKind::ALL
+            .into_iter()
+            .find(|kind| kind.word() == word)
     }
 }
 
@@ -247,8 +248,9 @@ impl Restart {
 
     /// The Restart a word of a set's file names, or None for a word that names none.
     pub fn named(word: &str) -> Option<Restart> {
-        let restarts = Restart::ALL.iter().copied();
-        restarts.into_iter().find(|restart| restart.word() == word)
+        Restart::ALL
+            .into_iter()
+            .find(|restart| restart.word() == word)
     }
 }
 

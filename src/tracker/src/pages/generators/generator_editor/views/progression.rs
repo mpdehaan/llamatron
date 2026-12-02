@@ -9,6 +9,7 @@ use llamatron_engine::units::{
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::Quality;
 use llamatron_names::generator_names;
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{legends, marks};
 
@@ -57,9 +58,9 @@ fn accidental_mark(accidental: Option<&str>) -> &'static str {
     let Some(accidental) = accidental else {
         return "";
     };
-    let mut marked = marks::MSG_ACCIDENTAL_MARKS.iter();
-    let found = marked.find(|(named, _)| *named == accidental);
-    found.map_or("", |(_, mark)| mark)
+    lookup(marks::MSG_ACCIDENTAL_MARKS, &accidental)
+        .copied()
+        .unwrap_or("")
 }
 
 /// A chord's Roman numeral in a scale: upper case major, lower case minor, a mark for diminished or augmented, a

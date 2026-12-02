@@ -47,11 +47,9 @@ pub(super) fn is_held_by_rest(row: &str) -> bool {
 
 /// The rows of a statement that starts a pattern over.
 fn restart_rows() -> &'static [&'static str] {
-    let mut statements = STATEMENT_ROWS.iter();
-    match statements.find(|(kind, _)| *kind == StepStatement::RESTART) {
-        Some((_, rows)) => rows,
-        None => &[],
-    }
+    lookup(STATEMENT_ROWS, &StepStatement::RESTART)
+        .copied()
+        .unwrap_or(&[])
 }
 
 /// The number a message gives the first step.
@@ -424,8 +422,10 @@ impl Pattern {
     /// Make it a drum pattern or not, which clears the notes, since they mean something else in each; a drum's notes are of
     /// no scale.
     pub fn set_drum(&mut self, drum: bool) {
-        let cleared = ROW_DESCRIPTIONS.iter();
-        for description in cleared.filter(|description| description.differs_on_drums) {
+        for description in ROW_DESCRIPTIONS {
+            if !description.differs_on_drums {
+                continue;
+            }
             if let Some(place) = Self::place_of(description.name) {
                 self.rows[place] = None;
             }
