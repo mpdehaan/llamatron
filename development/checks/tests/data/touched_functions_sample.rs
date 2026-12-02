@@ -72,6 +72,40 @@ fn an_else_if_chain_stays_level(value: i64) -> i64 {
     0
 }
 
+fn a_yes_labelled_by_a_let(page: &Page) { // flagged
+    let dim = true;
+    page.draw(dim);
+}
+
+fn a_yes_worked_out(page: &Page, count: usize) {
+    let dim = count > LIMIT;
+    page.draw(dim);
+}
+
+fn three_working_steps(notes: &[Note]) -> Vec<String> {
+    notes
+        .iter()
+        .filter(|note| note.is_loud())
+        .map(|note| note.name())
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
+fn four_working_steps(notes: &[Note]) -> Vec<String> { // flagged
+    notes
+        .iter()
+        .filter(|note| note.is_loud())
+        .map(|note| note.name())
+        .filter(|name| !name.is_empty())
+        .map(|name| name.to_uppercase())
+        .collect()
+}
+
+fn a_half_finished_chain(notes: &[Note]) -> usize { // flagged
+    let entries = notes.iter();
+    entries.count()
+}
+
 impl Sample {
     fn method_with_self_and_four(&self, first: i64, second: i64, third: i64, fourth: i64) -> i64 { // flagged
         first + second + third + fourth

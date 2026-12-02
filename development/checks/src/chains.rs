@@ -54,8 +54,8 @@ impl Chain {
 
     /// How many of the chain's steps take a closure, which are the steps that do work.
     pub fn working_step_count(&self) -> usize {
-        let working = self.steps.iter().filter(|step| step.closure.is_some());
-        working.count()
+        let takes_closure = |step: &&Step| step.closure.is_some();
+        self.steps.iter().filter(takes_closure).count()
     }
 }
 
@@ -97,6 +97,26 @@ pub fn chains_of(file: &syn::File) -> FileChains {
     let mut found = FileChains::default();
     found.visit_file(file);
     found
+}
+
+/// The chains of one block, such as a function's body.
+pub fn block_chains(block: &syn::Block) -> FileChains {
+    let mut found = FileChains::default();
+    found.visit_block(block);
+    found
+}
+
+/// How many calls of the chain that ends at a method call are given a closure: the steps of it that do work, whether
+/// it walks a data structure or passes an option or a result along.
+pub fn working_steps(last: &ExprMethodCall) -> usize {
+    let calls = calls_in_order(last);
+    calls.iter().filter(|call| takes_closure(call)).count()
+}
+
+/// Whether a method call is given a closure.
+fn takes_closure(call: &ExprMethodCall) -> bool {
+    let is_closure = |argument: &Expr| matches!(argument, Expr::Closure(_));
+    call.args.iter().any(is_closure)
 }
 
 /// The method calls of a chain, from the first called to the last.
