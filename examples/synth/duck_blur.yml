@@ -47,7 +47,7 @@ patterns:
     group: lead
     step_size: 1/16
     degree: [5, ~, 5, 5, ~, 5, 3, ~, 5, ~, 6, ~, 5, ~, ~, ~, 1, ~, 6, ~, 5, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 4, ~, 4, 4, ~, 4, 2, ~, 4, ~, 5, ~, 4, ~, ~, ~, 6, ~, ~, ~, 5, ~, 4, ~, ~, ~, 1, ~, ~, ~, ~, ~, 5, ~, 5, 5, ~, 5, 1, ~, 1, ~, 6, ~, 5, ~, ~, ~, 3, ~, 5, ~, 1, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 7, ~, 7, 7, ~, 7, 6, ~, 4, ~, 5, ~, 4, ~, ~, ~, 6, ~, 1, ~, 2, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~]
-    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, "b", "b", ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, b, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [6, ~, 6, 6, ~, 6, 5, ~, 6, ~, 6, ~, 6, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, 5, ~, 6, ~, 6, ~, 6, ~, ~, ~, 6, ~, ~, ~, 6, ~, 6, ~, ~, ~, 5, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, 6, ~, 6, ~, 6, ~, 6, ~, ~, ~, 5, ~, 6, ~, 6, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, 6, ~, 6, ~, 6, ~, 6, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~]
     velocity: [116, ~, 104, 96, ~, 96, 104, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, ~, ~, ~, ~, ~, ~, 116, ~, 104, 96, ~, 96, 104, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, ~, ~, 116, ~, 104, ~, ~, ~, 104, ~, ~, ~, ~, ~, 116, ~, 104, 96, ~, 96, 104, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, ~, ~, ~, ~, ~, ~, 116, ~, 104, 96, ~, 96, 104, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, 104, ~, 116, ~, ~, ~, 116, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, true, true, true, false, false, false, false]
@@ -64,7 +64,7 @@ patterns:
     group: lead
     step_size: 1/16
     degree: [1, ~, 1, ~, ~, ~, ~, ~, 3, ~, 2, ~, ~, ~, ~, ~, 1, ~, 1, 1, ~, 6, ~, 1, ~, 3, ~, 1, ~, 6, ~, 1, 2, ~, 2, ~, ~, ~, ~, ~, 4, ~, 2, ~, ~, ~, ~, ~, 1, ~, 1, ~, 3, ~, 1, ~, 5, ~, 1, ~, 3, ~, 2, ~, 1, ~, 1, ~, ~, ~, ~, ~, 3, ~, 2, ~, ~, ~, ~, ~, 3, ~, 3, 3, ~, 1, ~, 6, ~, 1, ~, 3, ~, 1, ~, 6, 7, ~, 2, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~, 1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
-    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, "b", ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, "b", "b", ~, ~, ~, "b", ~, ~, ~, "b", ~, ~, ~, "b", "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, b, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, b, b, ~, ~, ~, b, ~, ~, ~, b, ~, ~, ~, b, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, 6, ~, 6, ~, ~, ~, ~, ~, 7, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, 6, ~, 6, ~, 7, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [127, ~, 127, ~, ~, ~, ~, ~, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, ~, 118, ~, 106, ~, 118, ~, 106, ~, 118, ~, 106, ~, 127, ~, 127, ~, ~, ~, ~, ~, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, 118, ~, 106, ~, 118, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, false, true, true, true, true, true, true, true, false, false, false, false]
@@ -73,7 +73,7 @@ patterns:
     group: lead
     step_size: 1/16
     degree: [1, 1, 1, 1, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, ~, 4, ~, 7, ~, ~, ~, 5, ~, 1, ~, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1, ~, 3, ~, 5, ~, ~, ~, 1, 1, 1, 1, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2, ~, 4, ~, 7, ~, ~, ~, 3, ~, 2, ~, 1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, ~, 6, ~, 7, ~, 1, ~, 2, ~]
-    accidental: [~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [6, 6, 6, 6, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, ~, 6, ~, 6, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, ~, 5, ~, 6, ~, ~, ~, 6, 6, 6, 6, ~, ~, ~, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, ~, 6, ~, 6, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~]
     velocity: [124, 124, 124, 124, ~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 108, ~, 108, ~, 108, ~, ~, ~, 108, ~, 108, ~, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 108, ~, 108, ~, 108, ~, ~, ~, 124, 124, 124, 124, ~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 108, ~, 108, ~, 108, ~, ~, ~, 108, ~, 108, ~, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 108, ~, 108, ~, 108, ~, 108, ~, 108, ~]
     tie: [false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
@@ -82,7 +82,7 @@ patterns:
     group: lead
     step_size: 1/16
     degree: [1, ~, 1, ~, ~, ~, ~, ~, 3, ~, 2, ~, ~, ~, ~, ~, 1, ~, 1, 1, ~, 6, ~, 1, ~, 3, ~, 1, ~, 6, ~, 1, 7, ~, 7, 7, ~, 2, ~, 4, ~, 2, ~, 7, ~, 2, ~, 4, 1, ~, 1, ~, ~, ~, ~, ~, 3, ~, 2, ~, 1, ~, ~, ~]
-    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, "b", ~, ~, ~, "b", ~, ~, "b", ~, "b", "b", ~, ~, ~, ~, ~, ~, ~, "b", ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
+    accidental: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, b, ~, ~, ~, b, ~, ~, b, ~, b, b, ~, ~, ~, ~, ~, ~, ~, b, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     octave: [6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, ~, 6, 6, ~, 6, 6, ~, 6, ~, 7, ~, 6, ~, 6, ~, 6, ~, 7, 6, ~, 6, ~, ~, ~, ~, ~, 6, ~, 6, ~, 6, ~, ~, ~]
     velocity: [127, ~, 127, ~, ~, ~, ~, ~, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, 118, ~, 106, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, ~, 106, 118, ~, 106, ~, ~, ~, ~, ~, 118, ~, 106, ~, 118, ~, ~, ~]
     tie: [false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, true, true, true]
@@ -161,47 +161,17 @@ patterns:
     velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60]
 
 instruments:
-  - name: pulse lead
-    kind: built_in
-    role: normal
-    sound:
-      engine: basic
-      volume: 24
-      voices: 1
-      oscillators: { type: basic, oscillators: [{ waveform: square }] }
-      envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }]
-      filter: { type: none }
-      lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }]
-      matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }]
-  - name: chord stab
-    kind: built_in
-    role: normal
-    sound:
-      engine: asheville
-      volume: 36
-      oscillators: { type: asheville, osc1_range: "8", osc1_wave: square, osc1_tune: -6, osc1_mix: 7, osc2_range: "8", osc2_wave: saw, osc2_tune: 6, osc2_mix: 6, osc3_on: false }
-      envelopes: [{ type: adsr, attack: 2, decay: 220, sustain: 35, release: 90 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }]
-      filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50 }
-  - name: triangle bass
-    kind: built_in
-    role: normal
-    sound:
-      engine: basic
-      volume: 25
-      voices: 1
-      oscillators: { type: basic, oscillators: [{ waveform: triangle }] }
-      envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }]
-      filter: { type: none }
-      matrix: []
-  - { name: kick drum, kind: built_in, role: percussion, sound: { engine: drum, volume: 33, oscillators: { type: drum, machine: kick } } }
-  - { name: snare drum, kind: built_in, role: percussion, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: snare } } }
-  - { name: hat, kind: built_in, role: percussion, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hats } } }
+  - { name: pulse lead, kind: built_in, sound: { engine: basic, volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] }, role: normal }
+  - { name: chord stab, kind: built_in, sound: { engine: asheville, volume: 36, oscillators: { type: asheville, osc1_range: "8", osc1_wave: square, osc1_tune: -6, osc1_mix: 7, osc2_range: "8", osc2_wave: saw, osc2_tune: 6, osc2_mix: 6, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 220, sustain: 35, release: 90 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50 } }, role: normal }
+  - { name: triangle bass, kind: built_in, sound: { engine: basic, volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [] }, role: normal }
+  - { name: kick drum, kind: built_in, sound: { engine: drum, volume: 33, oscillators: { type: drum, machine: kick } }, role: percussion }
+  - { name: snare drum, kind: built_in, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: snare } }, role: percussion }
+  - { name: hat, kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hats } }, role: percussion }
 
 songs:
   - name: duck_blur
     tempo: 156
     scale: G Major
-    genre: Chiptune
 
     tracks:
       - { name: chords, instrument: chord stab }
@@ -214,14 +184,14 @@ songs:
     scenes:
       - name: intro
         clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: ["b", "b", ~, ~, "b", "b", ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: ["b", "b", ~, ~, "b", "b", ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
+          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
+          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
           - { track: hats, pattern: hats, loop: true }
       - name: verse
         clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, "b", ~, ~, ~, "b", ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
+          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: lead, pattern: verse tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, "b", ~, ~, ~, "b", ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
+          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: hats, loop: true }
@@ -235,17 +205,17 @@ songs:
           - { track: hats, pattern: hats, loop: true }
       - name: chorus
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: kick, pattern: push, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
       - name: verse 2
         clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, "b", ~, ~, ~, "b", ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
+          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: lead, pattern: verse tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, "b", ~, ~, ~, "b", ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
+          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
@@ -259,41 +229,41 @@ songs:
           - { track: hats, pattern: hats, loop: true }
       - name: chorus 2
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: kick, pattern: push, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
       - name: bridge
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: ["b", "b", ~, ~, "b", "b", ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
           - { track: lead, pattern: bridge tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: ["b", "b", ~, ~, "b", "b", ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
+          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
       - name: chorus 3
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: kick, pattern: push, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
       - name: chorus out
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, "b", "b", ~, ~, "b", "b", ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
+          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: kick, pattern: push, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
       - name: ending
         clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, "b", "b", ~], qualities: [~, M, M, ~] } } }
+          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
           - { track: lead, pattern: ending tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, "b", "b", ~], qualities: [~, M, M, ~] } } }
+          - { track: bass, pattern: drive, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
           - { track: kick, pattern: push, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: busy hats, loop: true }
