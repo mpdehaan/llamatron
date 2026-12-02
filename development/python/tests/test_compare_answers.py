@@ -11,12 +11,12 @@ import shutil
 import sys
 import unittest
 
-TOP = pathlib.Path(__file__).resolve().parent.parent.parent
+TOP = pathlib.Path(__file__).resolve().parent.parent.parent.parent
 TOOL = TOP / "development/scripts" / "compare_llamatron.py"
 SPEC = importlib.util.spec_from_file_location("compare_llamatron", TOOL)
 COMPARE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(COMPARE)
-TOOLS_PACKAGE = TOP / "python" / "src"
+TOOLS_PACKAGE = TOP / "development" / "python" / "src"
 sys.path.insert(0, str(TOOLS_PACKAGE))
 from llamatron_tools import stored_answers  # noqa: E402
 # A working folder of the test's own, git-ignored, and the made-up set it records answers for.

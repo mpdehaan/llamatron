@@ -12,7 +12,7 @@ What was read: `.claude/planning/WIZARD_DESIGNS.md`, `.claude/features/WIZARD_ID
 SOUL_FUNK, BLUES, COUNTRY, JAZZ, SIXTIES_POP, EXPERIMENTAL and SOUNDTRACK in full, and BAND_INTERPLAY, LEADS,
 KEYBOARDS, TECHNIQUES, METAL, JAM, TV_THEMES and MUSIC_BOX by their headings and opening lines only);
 `.claude/notes/wizard/RETIRED_WIZARD.md` by search; and the six retired style templates in
-`py_legacy/src/llamatron/wizards/create_song/style_templates/`, whose lists were counted by a script that only read
+`development/py_legacy/src/llamatron/wizards/create_song/style_templates/`, whose lists were counted by a script that only read
 them. Nothing was run from the wizard; every statement about the templates is "read in the file".
 
 Contents: 0. The finding in short. 1. Research plan. 2. A model of variety. 3. Populating it, with two subgenres

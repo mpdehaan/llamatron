@@ -999,6 +999,6 @@ In `/Users/michaeldehaan/Devel/llamatron`:
 - `.claude/notes/music_theory/MELODY.md`, `HOOKS.md`, `PHRASING.md`, `LEADS.md`, `HARMONY.md`, `SONG_STRUCTURE.md`,
   `ARRANGING_ADVICE.md`, `BAND_INTERPLAY.md`, `genres/JAM.md`
 - `.claude/notes/wizard/RETIRED_WIZARD.md`
-- `py_legacy/src/llamatron/wizards/create_song/style_templates/rock.yml` (its sections, their plans, the solo's
+- `development/py_legacy/src/llamatron/wizards/create_song/style_templates/rock.yml` (its sections, their plans, the solo's
   shapes and the melody habits) and the outline of `melody.py`, read only
 - `docs/SCENES.md` (a scene's Scale, Tempo, ramps and Velocity) and `docs/IMPORTING.md` (no pitch bend), read only

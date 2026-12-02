@@ -28,10 +28,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / 'docs'
 GUIDE = DOCS / 'GUIDE.md'
 # The developer pages the website shows too, staged beside the chapters, where the guide's link to them is made one beside it.
-DEVELOPER_DOCS = ROOT / 'developer_docs'
+DEVELOPER_DOCS = ROOT / 'development' / 'developer_docs'
 WEB_DEVELOPER_PAGES = ('ARCHITECTURE.md',)
-DOCS_FROM_DEVELOPER = '../docs/'
-GUIDE_TO_DEVELOPER = '../developer_docs/'
+DOCS_FROM_DEVELOPER = '../../docs/'
+GUIDE_TO_DEVELOPER = '../development/developer_docs/'
 SCREENSHOTS = 'screenshots'
 INDEX = 'index.md'
 SIDEBAR = 'sidebar.json'

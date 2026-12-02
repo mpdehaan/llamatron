@@ -1,7 +1,7 @@
 # A Design Review of the Code Outside the Tracker
 
 A read-only review of every crate but the tracker: names, math, strings, model, engine, exporters, importers,
-backend, and the two tool crates, checks and compare, with a short look at `development/scripts/` and `python/`. It
+backend, and the two tool crates, checks and compare, with a short look at `development/scripts/` and `development/python/`. It
 looks for the same kinds of trouble the review of the tracker found: tables read by far-away switches, one record
 standing for several things, things known by the spelling of a name, values passed through side channels, the same
 work done again and again, and files holding several subjects. Duplicated constants are not counted again here:
@@ -27,7 +27,7 @@ About 66,000 lines of Rust stand outside the tracker.
 | exporters | 4 | Outline, and the layout helpers of `live.rs` and `midi.rs`. |
 | names | 18 | Outline of `file_format.rs` and `words.rs`. |
 | importers, strings, math, checks, compare | 79 | Outline only: sizes, top-level items, and searches for the patterns below. |
-| `development/scripts/`, `python/` | | A listing only. |
+| `development/scripts/`, `development/python/` | | A listing only. |
 
 A finding marked "outline only" was inferred from signatures and searches and should be confirmed before work
 starts on it.

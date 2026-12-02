@@ -9,7 +9,7 @@ import importlib.util
 import pathlib
 import unittest
 
-TOP = pathlib.Path(__file__).resolve().parent.parent.parent
+TOP = pathlib.Path(__file__).resolve().parent.parent.parent.parent
 TOOL = TOP / "development/scripts" / "bump_version.py"
 SPEC = importlib.util.spec_from_file_location("bump_version", TOOL)
 BUMP = importlib.util.module_from_spec(SPEC)

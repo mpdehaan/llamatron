@@ -1,7 +1,7 @@
 # llamatron: a music program
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Hold llamatron to the Python program's last answers, frozen in py_legacy/frozen_test_data/ before the Python program was
+"""Hold llamatron to the Python program's last answers, frozen in development/py_legacy/frozen_test_data/ before the Python program was
 retired: every example set and test set is put through a step by llamatron, and what it makes is compared with what the
 Python made of the same file. The Rust side is src/target/release/llamatron-compare.
 
@@ -34,7 +34,9 @@ import subprocess
 import sys
 
 TOP = pathlib.Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(TOP / 'python' / 'src'))
+# The package of the tools' own Python, which the imports below come from.
+TOOLS_PACKAGE = TOP / 'development' / 'python' / 'src'
+sys.path.insert(0, str(TOOLS_PACKAGE))
 from llamatron_tools.safe_yaml import load_safely  # noqa: E402
 from llamatron_tools.stored_answers import Fingerprint, approved, record  # noqa: E402
 
@@ -43,7 +45,7 @@ from llamatron_tools.stored_answers import Fingerprint, approved, record  # noqa
 COMPARER_VARIABLE = 'LLAMATRON_COMPARER'
 RUST = TOP / os.environ.get(COMPARER_VARIABLE, pathlib.Path('src') / 'target' / 'release' / 'llamatron-compare')
 EXAMPLES = TOP / 'examples'
-FROZEN = TOP / 'py_legacy' / 'frozen_test_data'
+FROZEN = TOP / 'development' / 'py_legacy' / 'frozen_test_data'
 # The test sets, which the frozen answers name test_data/...
 TEST_SETS = FROZEN / 'test_data'
 ANSWERS = FROZEN / 'answers'
