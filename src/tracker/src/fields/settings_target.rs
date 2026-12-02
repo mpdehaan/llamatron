@@ -13,12 +13,14 @@ use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::settings::{
     Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
 };
-use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
+use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, Section, TrackSetting};
 
+use crate::document::history::Renames;
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::app::App;
+use crate::page_core::page::follow_name;
 
 /// The set as an edit changes it, with the name of its current song.
 pub struct EditedSet<'a> {
@@ -370,6 +372,20 @@ impl GeneratorHolder {
             GeneratorHolder::Track(track) => track.track_in(song).is_some(),
             GeneratorHolder::Scene(scene) => scene.scene_in(song).is_some(),
             GeneratorHolder::Clip(clip) => clip.clip_in(song).is_some(),
+        }
+    }
+
+    /// Keep referring to the same track, scene or clip after a step renamed or moved it.
+    pub fn follow_renames(&mut self, renames: &Renames) {
+        match self {
+            GeneratorHolder::Track(track) => {
+                follow_name(&mut track.name, Section::TRACKS, renames);
+            }
+            GeneratorHolder::Scene(scene) => scene.index = renames.scene_index(scene.index),
+            GeneratorHolder::Clip(clip) => {
+                clip.scene = renames.scene_index(clip.scene);
+                follow_name(&mut clip.track, Section::TRACKS, renames);
+            }
         }
     }
 

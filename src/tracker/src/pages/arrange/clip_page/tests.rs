@@ -11,11 +11,14 @@ use llamatron_strings::{errors, legends, marks};
 
 use super::*;
 use crate::keybindings::{
-    ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page, PromptDialog as PromptKeys,
+    ArrangePage as ArrangeKeys, ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page,
+    PromptDialog as PromptKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_to, go_right_to, go_to, press, turn_to_tab, Screen};
+use crate::testing::screen_reader::{
+    go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
+};
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
@@ -48,6 +51,31 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     assert_eq!(clip_name(&tracker), Some(test_names::HOOK.to_string()));
     press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(clip_name(&tracker), None);
+}
+
+/// Undo and redo of a scene's move, from the page of a clip in the scene, leave the page showing the same clip.
+#[test]
+fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
+    let verse = file_format::SectionKind::VERSE;
+    let chorus = file_format::SectionKind::CHORUS;
+    let mut tracker = Scenario::TWO_BY_TWO.with_scene_pasted_below(verse, chorus);
+    go_to_cell(&mut tracker, verse, label_keys::LEAD);
+    press(&mut tracker, &ArrangeKeys::EDIT_CLIP);
+    tracker.process_requests();
+    let crumb = named(
+        labels::MSG_CLIP_CRUMB,
+        &[
+            (fill::SCENE, verse.into()),
+            (fill::TRACK, label_keys::LEAD.into()),
+        ],
+    );
+    let header = Screen::of(&tracker).header();
+    assert!(header.contains(&crumb), "{header}");
+    for step in [&Page::UNDO, &Page::REDO] {
+        press(&mut tracker, step);
+        let header = Screen::of(&tracker).header();
+        assert!(header.contains(&crumb), "{header}");
+    }
 }
 
 /// The key that opens a pattern opens the clip's first where the cursor is on a setting, not on a pattern.

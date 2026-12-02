@@ -338,6 +338,7 @@ impl Named for ClipPage {
 
 impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &Renames) {
+        self.index = renames.scene_index(self.index);
         follow_name(&mut self.track, Section::TRACKS, renames);
     }
 

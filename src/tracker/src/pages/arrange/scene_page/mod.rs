@@ -16,6 +16,7 @@ use llamatron_names::file_format::{SceneSetting, RAMP_WAYS, TEMPO_RAMP_SETTINGS}
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, shown};
 
+use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
@@ -148,6 +149,10 @@ impl Named for ScenePage {
 }
 
 impl Identity for ScenePage {
+    fn follow_renames(&mut self, renames: &Renames) {
+        self.index = renames.scene_index(self.index);
+    }
+
     fn crumbs(&self, app: &App) -> Vec<String> {
         vec![
             labels::Crumb::ARRANGE.to_string(),

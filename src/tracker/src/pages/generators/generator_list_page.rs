@@ -12,6 +12,7 @@ use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::document::history::Renames;
 use crate::fields::settings_target::GeneratorHolder;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::Step;
@@ -127,6 +128,10 @@ impl Named for GeneratorListPage {
 }
 
 impl Identity for GeneratorListPage {
+    fn follow_renames(&mut self, renames: &Renames) {
+        self.holder.follow_renames(renames);
+    }
+
     fn crumbs(&self, _app: &App) -> Vec<String> {
         let mut crumbs = self.opener_crumbs.clone();
         crumbs.push(labels::Crumb::GENERATORS.to_string());

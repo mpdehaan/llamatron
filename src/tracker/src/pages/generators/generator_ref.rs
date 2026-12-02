@@ -18,9 +18,7 @@ use crate::document::history::Renames;
 use crate::document::settings::{named_in, with_inner_setting};
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{
-    ClipRef, EditedSet, GeneratorHolder, SettingsTarget, TrackRef,
-};
+use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
@@ -81,13 +79,7 @@ impl GeneratorRef {
             GeneratorRef::Named { section, name } => {
                 follow_name(name, section, renames);
             }
-            GeneratorRef::BuiltIn {
-                holder:
-                    GeneratorHolder::Track(TrackRef { name: track })
-                    | GeneratorHolder::Clip(ClipRef { track, .. }),
-                ..
-            } => follow_name(track, Section::TRACKS, renames),
-            GeneratorRef::BuiltIn { .. } => {}
+            GeneratorRef::BuiltIn { holder, .. } => holder.follow_renames(renames),
         }
     }
 
