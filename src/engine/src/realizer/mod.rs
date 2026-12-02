@@ -38,13 +38,13 @@ use crate::generators::guitarify::strum_values;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, Groove};
-use crate::memory::{ClipMemory, Dealt, DrawMemory, PatternMemory};
 use crate::pattern_player::Hearing;
 use crate::realizer::chains::ChainStep;
 use crate::realizer::draws::{song_draws, takes_draws, REGISTER_SEED_OFFSET};
 use crate::realizer::grid::{Grid, GridColumn, GridRow};
 use crate::realizer::tempo::own_tempo;
 use crate::registers::{Draw, Registers};
+use crate::render_cache::{ClipCache, DrawCache, HocketParts, PatternCache};
 use crate::sound::Sound;
 use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
@@ -118,8 +118,8 @@ pub struct SongRealizer<'a> {
     scenes: Vec<WrittenScene<'a>>,
     // Each finished clip, played once, since another clip can ask for it (one that follows its chords, or one that carries
     // on from it), and what other clips ask of it.
-    kept: ClipMemory,
-    patterns: Rc<PatternMemory>,
+    clip_cache: ClipCache,
+    pattern_cache: Rc<PatternCache>,
     // The clips being made that wait on another's chords, so that tracks that follow each other in a circle are refused.
     following: RefCell<Vec<(i64, String)>>,
     // The tracks whose clips wait on another's notes to grab, so that tracks that grab from each other in a circle are refused.
@@ -131,7 +131,7 @@ pub struct SongRealizer<'a> {
     uses_draws: bool,
     changes_registers: bool,
     // What the draws' values are through each written scene, and what working them out played.
-    drawing: DrawMemory,
+    draw_cache: DrawCache,
     /// Whether a scene in which every clip loops lasts as long as its longest clip played once and goes round, as real-time
     /// playback and Scene View render, rather than being refused as an export refuses it.
     looping_scenes_go_round: bool,
@@ -188,8 +188,8 @@ impl<'a> SongRealizer<'a> {
             time_signature,
             seed,
             scenes: WrittenScene::write_out(song),
-            kept: ClipMemory::default(),
-            patterns: Rc::new(PatternMemory::default()),
+            clip_cache: ClipCache::default(),
+            pattern_cache: Rc::new(PatternCache::default()),
             following: RefCell::new(Vec::new()),
             grabbing: RefCell::new(Vec::new()),
             drift: Rc::new(RefCell::new(DriftPlay::new(
@@ -202,7 +202,7 @@ impl<'a> SongRealizer<'a> {
                 .iter()
                 .any(|draw| !draw.filled_places().is_empty()),
             changes_registers: takes_draws(setlist),
-            drawing: DrawMemory::new(match seed {
+            draw_cache: DrawCache::new(match seed {
                 Some(seed) => MersenneTwister::new(Seed::Whole(
                     seed as i128 * SEED_SONG_FACTOR + REGISTER_SEED_OFFSET,
                 )),
@@ -262,8 +262,8 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// What the render keeps of its patterns, which every clip's player shares.
-    pub(crate) fn pattern_memory(&self) -> Rc<PatternMemory> {
-        Rc::clone(&self.patterns)
+    pub(crate) fn pattern_cache(&self) -> Rc<PatternCache> {
+        Rc::clone(&self.pattern_cache)
     }
 
     /// Every written-out scene's finished clips.
@@ -396,8 +396,8 @@ impl<'a> SongRealizer<'a> {
 
     /// What a Hocket deals out in a written-out scene: each turn, the source's notes that start together, going round the
     /// tracks naming it from the first, carrying on from the scenes before in its run as its Restart says.
-    fn notes_dealt(&self, scene: &WrittenScene<'a>, step: &ChainStep) -> Rendered<Dealt> {
-        if let Some(found) = self.kept.dealt(scene.number, &step.name) {
+    fn notes_dealt(&self, scene: &WrittenScene<'a>, step: &ChainStep) -> Rendered<HocketParts> {
+        if let Some(found) = self.clip_cache.hocket_parts(scene.number, &step.name) {
             return Ok(found);
         }
         let source = step
@@ -407,7 +407,7 @@ impl<'a> SongRealizer<'a> {
             .map(Data::as_written)
             .unwrap_or_default();
         let restart = step.restart();
-        let mut dealt: Dealt = Vec::new();
+        let mut dealt: HocketParts = Vec::new();
         let pool = self.pool(scene, &step.name, &source)?;
         if !pool.is_empty() && self.plays_source(scene, &source) {
             let mut turn = 0;
@@ -428,8 +428,8 @@ impl<'a> SongRealizer<'a> {
                 turn += 1;
             }
         }
-        self.kept
-            .keep_dealt(scene.number, &step.name, dealt.clone());
+        self.clip_cache
+            .cache_hocket_parts(scene.number, &step.name, dealt.clone());
         Ok(dealt)
     }
 
@@ -493,7 +493,7 @@ impl<'a> SongRealizer<'a> {
         let start = self.run_start(scene, restart);
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
             .iter()
-            .map(|written| self.kept.chord_count(written.number, track))
+            .map(|written| self.clip_cache.chord_count(written.number, track))
             .sum();
         Ok(Some(StrumPlan {
             direction: strum.direction,
@@ -571,8 +571,8 @@ impl<'a> SongRealizer<'a> {
         // The timing stands beside the clip, never on it, so that generators, grabs and lengths never see it.
         let groove = self.groove_at(scene, track)?;
         let strum = self.strum_plan(scene, track)?;
-        self.kept
-            .keep_chord_count(scene.number, track, chords_in(&clip));
+        self.clip_cache
+            .cache_chord_count(scene.number, track, chords_in(&clip));
         let nudge = self.nudge_plan(scene, track)?;
         let handed = self.handed_notes(scene, track)?;
         let keyswitch_lead = if clip.keyswitches.is_empty() {
@@ -599,7 +599,7 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(None);
         };
-        if let Some(clip) = self.kept.clip(scene.number, track) {
+        if let Some(clip) = self.clip_cache.clip(scene.number, track) {
             return Ok(Some(clip));
         }
         let registers = Registers::Reader {
@@ -609,7 +609,8 @@ impl<'a> SongRealizer<'a> {
         let clip = Rc::new(
             ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?,
         );
-        self.kept.keep_clip(scene.number, track, Rc::clone(&clip));
+        self.clip_cache
+            .cache_clip(scene.number, track, Rc::clone(&clip));
         Ok(Some(clip))
     }
 

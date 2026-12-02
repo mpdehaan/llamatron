@@ -6,7 +6,7 @@
 //! or its run, triggering every so often, a bar unless set; at each trigger it picks new amounts and holds them until the
 //! next. Its position between its versions A and B moves a step a trigger in its direction: numbers are blended between A's
 //! and B's by the position, and a scale or root is B's with a chance equal to the position. What a trigger picks is worked
-//! out once and kept, so every clip hears the same drift.
+//! out once and cached, so every clip hears the same drift.
 
 use std::collections::HashMap;
 

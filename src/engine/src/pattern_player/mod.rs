@@ -40,13 +40,13 @@ use crate::drift::{DriftPlay, StepEffects};
 use crate::error::{refused, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
-use crate::memory::PatternMemory;
 use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
 use crate::registers::Registers;
+use crate::render_cache::PatternCache;
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::tables::fixed_chord;
 use crate::units::DRAW_COUNT;
@@ -131,7 +131,7 @@ struct Slice {
 }
 
 /// A pattern a clip plays, with what every pass through it needs of the set: read the first time the clip plays the
-/// pattern and kept for its other passes, since the set does not change while a clip is played.
+/// pattern and cached for its other passes, since the set does not change while a clip is played.
 struct PlayedPattern {
     name: String,
     steps: Rc<PatternSteps>,
@@ -166,8 +166,8 @@ pub struct PatternPlayer<'a> {
     scale_size: Cell<Option<i64>>,
     // Which of the song's draws a statement reading them draws from.
     redrawing: [bool; DRAW_COUNT],
-    // What the render keeps of its patterns.
-    kept: Rc<PatternMemory>,
+    // The render's cache of its patterns' steps.
+    pattern_cache: Rc<PatternCache>,
 }
 
 /// The drifts a clip hears: the song's play of them, the ones its chains name, where each one's clock starts, and where the
@@ -187,8 +187,8 @@ pub struct Played<'a, 's> {
     pub track: &'s Track,
     pub scene_number: i64,
     pub scale_name: Option<String>,
-    /// What the render keeps of its patterns, which every clip's player shares.
-    pub(crate) kept: Rc<PatternMemory>,
+    /// The render's cache of its patterns' steps, which every clip's player shares.
+    pub(crate) pattern_cache: Rc<PatternCache>,
 }
 
 /// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
@@ -276,7 +276,7 @@ impl<'a> PatternPlayer<'a> {
             track,
             scene_number,
             scale_name,
-            kept,
+            pattern_cache,
         } = played;
         PatternPlayer {
             clip_scale: None,
@@ -286,7 +286,7 @@ impl<'a> PatternPlayer<'a> {
             played: RefCell::new(Vec::new()),
             scale_size: Cell::new(None),
             redrawing: [false; DRAW_COUNT],
-            kept,
+            pattern_cache,
             setlist,
             scene_number,
             scale_name,
@@ -345,21 +345,21 @@ impl<'a> PatternPlayer<'a> {
     /// A pattern's steps as a pass plays them: worked out the first time a pass plays the pattern in the render, and
     /// shared after.
     fn pattern_steps(&self, name: &str, pattern: &Pattern) -> Rendered<Rc<PatternSteps>> {
-        if let Some(kept) = self.kept.steps(name) {
-            return Ok(kept);
+        if let Some(cached) = self.pattern_cache.steps(name) {
+            return Ok(cached);
         }
         let steps = Rc::new(PatternSteps::of(pattern)?);
-        self.kept.keep_steps(name, Rc::clone(&steps));
+        self.pattern_cache.cache_steps(name, Rc::clone(&steps));
         Ok(steps)
     }
 
-    /// A pattern as the clip's passes play it: found in the set and measured the first time, and kept for the clip.
+    /// A pattern as the clip's passes play it: found in the set and measured the first time, and cached for the clip.
     fn played_pattern(&self, name: &str) -> Rendered<Rc<PlayedPattern>> {
-        let kept = self.played.borrow();
-        if let Some(found) = kept.iter().find(|played| played.name == name) {
+        let cache = self.played.borrow();
+        if let Some(found) = cache.iter().find(|played| played.name == name) {
             return Ok(Rc::clone(found));
         }
-        drop(kept);
+        drop(cache);
         let pattern = self.pattern(name)?;
         let own_direction = pattern.get_direction();
         let played = Rc::new(PlayedPattern {
@@ -421,28 +421,28 @@ impl<'a> PatternPlayer<'a> {
             errors::ERR_WHERE_PATTERN,
             &[(fill::NAME, pattern_name.into())],
         );
-        let kept = &pattern.steps;
+        let pattern_steps = &pattern.steps;
         let direction = direction.unwrap_or(&pattern.direction);
         let steps = order.next_steps(
             &name_templates::step_order_seed(pattern_name),
-            kept.values.len(),
+            pattern_steps.values.len(),
             direction,
         );
         // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
         let played = pass_use == PassUse::Played;
-        let draws = played && kept.uses_draws;
+        let draws = played && pattern_steps.uses_draws;
         let plan = PassPlan {
             start,
             registers,
-            steps: kept,
-            step_draws: self.step_draws(kept, played),
+            steps: pattern_steps,
+            step_draws: self.step_draws(pattern_steps, played),
             step_length,
             pass_length,
             drum: pattern.drum,
             where_: &where_,
             played,
             draws,
-            uses_registers: kept.has_statements || draws,
+            uses_registers: pattern_steps.has_statements || draws,
             counting: registers.is_counting(),
         };
         let mut so_far = PassSoFar::new(rolls);
@@ -475,9 +475,9 @@ impl<'a> PatternPlayer<'a> {
 
     /// What each step of a pattern draws, for a pass the clip plays whose steps draw: the draws its rows use and those
     /// its statements read that redraw in conditions.
-    fn step_draws(&self, kept: &PatternSteps, played: bool) -> Option<Vec<StepDraws>> {
-        let values = &kept.values;
-        let drawing = played && (kept.uses_draws || self.redraws_in_statements(values));
+    fn step_draws(&self, steps: &PatternSteps, played: bool) -> Option<Vec<StepDraws>> {
+        let values = &steps.values;
+        let drawing = played && (steps.uses_draws || self.redraws_in_statements(values));
         drawing.then(|| values.iter().map(|step| self.draws_of(step)).collect())
     }
 

@@ -32,7 +32,7 @@ pub(super) struct ScalePlace<'e> {
     pub(super) effects: &'e StepEffects,
 }
 
-/// A scale of the set rooted at an octave, kept by its name and the octave for the clip's other steps.
+/// A scale of the set rooted at an octave, cached by its name and the octave for the clip's other steps.
 pub(super) struct RootedScale {
     name: String,
     octave: i64,
@@ -277,7 +277,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums. The scale's
-    /// size is worked out the first time a step of the clip asks and kept for the steps after, since the clip plays
+    /// size is worked out the first time a step of the clip asks and cached for the steps after, since the clip plays
     /// in one scale throughout.
     pub(super) fn notes_per_octave(&self, drum: bool) -> Rendered<i64> {
         let Some(name) = self.scale_name.as_ref().filter(|_| !drum) else {
@@ -295,22 +295,22 @@ impl<'a> PatternPlayer<'a> {
         Ok(size)
     }
 
-    /// A scale of the set rooted at an octave: worked out the first time a step of the clip asks for it and kept for
-    /// the steps after. A scale the set has not, or an octave its root cannot be in, is kept nowhere, and refused each
+    /// A scale of the set rooted at an octave: worked out the first time a step of the clip asks for it and cached for
+    /// the steps after. A scale the set has not, or an octave its root cannot be in, is never cached, and refused each
     /// time it is asked for.
     fn rooted_scale(
         &self,
         name: &str,
         octave: i64,
     ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
-        let kept = self.rooted.borrow();
-        let found = kept
+        let cache = self.rooted.borrow();
+        let found = cache
             .iter()
             .find(|rooted| rooted.octave == octave && rooted.name == name);
         if let Some(rooted) = found {
             return Ok(Ok(rooted.scale));
         }
-        drop(kept);
+        drop(cache);
         let scale = match self.named_scale(name)?.scale_at(octave) {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(problem)),

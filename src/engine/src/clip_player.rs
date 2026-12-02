@@ -58,7 +58,7 @@ pub struct ClipSlotPlayer<'r, 'a> {
     // How the clip's steps meet the draws: counting what they draw, or reading the scene's timeline.
     registers: &'r Registers,
     // The track's instrument and the first pattern the clip plays, each found in the set the first time it is asked
-    // for and kept while the clip is played, or None where the set has none.
+    // for and cached while the clip is played, or None where the set has none.
     instrument: OnceCell<Option<&'a Instrument>>,
     first_pattern: OnceCell<Option<&'a Pattern>>,
 }
@@ -136,7 +136,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             track,
             scene_number: self.scene.number,
             scale_name: self.scale_name(),
-            kept: self.realizer.pattern_memory(),
+            pattern_cache: self.realizer.pattern_cache(),
         })
         .grabbing(scale, grab)
         .hearing(if counting {
@@ -251,7 +251,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             let mut generator = self.generator_of(step, index, &key)?;
             clip = generator.generate(&clip)?;
             self.realizer
-                .keep_end_state(self.clip_at(), key, generator.end_state());
+                .cache_end_state(self.clip_at(), key, generator.end_state());
         }
         Ok(clip)
     }

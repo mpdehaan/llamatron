@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's chains: the generators its track, its scene and the clip itself name, in the order they run, with
-//! the state each is left in, kept for the clip that carries it on.
+//! the state each is left in, cached for the clip that carries it on.
 
 use std::rc::Rc;
 
@@ -21,6 +21,7 @@ use crate::generators::GeneratorState;
 use crate::realizer::{
     ClipAt, SongRealizer, WrittenScene, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
+use crate::render_cache::GeneratorOfClip;
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's chains.
@@ -82,11 +83,12 @@ impl<'a> SongRealizer<'a> {
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
     pub fn chains_of(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
-        if let Some(kept) = self.kept.chain(scene.number, track) {
+        if let Some(kept) = self.clip_cache.chain(scene.number, track) {
             return Ok(kept);
         }
         let chain = Rc::new(self.chain_steps(scene, track)?);
-        self.kept.keep_chain(scene.number, track, Rc::clone(&chain));
+        self.clip_cache
+            .cache_chain(scene.number, track, Rc::clone(&chain));
         Ok(chain)
     }
 
@@ -213,17 +215,21 @@ impl<'a> SongRealizer<'a> {
                 continue;
             }
             self.realized_clip(written, track)?;
-            if let Some(found) = self.kept.end_state(written.number, track, key) {
+            if let Some(found) = self.clip_cache.end_state(written.number, track, key) {
                 return Ok(found);
             }
         }
         Ok(None)
     }
 
-    /// Keep the state a generator of a clip's chains ended in, for the clip that carries it on.
-    pub fn keep_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
-        self.kept
-            .keep_end_state(clip.scene.number, clip.track, key, state);
+    /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
+    pub fn cache_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
+        let generator = GeneratorOfClip {
+            scene: clip.scene.number,
+            track: clip.track,
+            key,
+        };
+        self.clip_cache.cache_end_state(generator, state);
     }
 
     /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
