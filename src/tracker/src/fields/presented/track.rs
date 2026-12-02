@@ -20,8 +20,7 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::fields::field::{Field, NumberField};
-use crate::fields::handlers::Change;
+use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TrackRef};
 use crate::fields::pickers::{groove_answer, groove_asked};
 use crate::fields::presentation::Presentation;
@@ -178,8 +177,8 @@ fn track_groove_asked(app: &App, track: &TrackRef) -> Question {
 }
 
 /// The Groove chosen in its picker or stepped through it: from above, off, then the set's grooves.
-fn change_groove(app: &mut App, track: &TrackRef, change: &Change) {
-    if let Change::Chosen(chosen) = change {
+fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
+    if let Edit::Choice(chosen) = change {
         track.write(app, TrackSetting::GROOVE, groove_answer(chosen));
     }
 }
@@ -288,8 +287,8 @@ fn octave_ends(track: Option<&Track>) -> (i64, i64) {
 
 /// An end of the track's octaves typed or stepped, as the set's octave labels show it, written unless it is the end of
 /// the octaves it stands at.
-fn change_octave(app: &mut App, track: &TrackRef, side: OctaveSide, change: &Change) {
-    let Change::Number(shown) = change else {
+fn change_octave(app: &mut App, track: &TrackRef, side: OctaveSide, change: &Edit) {
+    let Edit::Number(shown) = change else {
         return;
     };
     let octave = shown - shown_octave(app.document.get_setlist(), 0);

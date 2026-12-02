@@ -15,9 +15,8 @@ use llamatron_strings::{labels, legends, messages, named};
 
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
-use crate::fields::field::{ChoiceField, Field, NumberField};
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::field_page::{Form, Node, OwnOffer};
-use crate::fields::handlers::Change;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
@@ -145,16 +144,16 @@ fn write_slot(app: &mut App, draw: &str, slot: usize, value: Data) {
 }
 
 /// The Direction chosen, the first direction leaving it out.
-fn change_direction(app: &mut App, draw: &str, change: &Change) {
-    if let Change::Chosen(chosen) = change {
+fn change_direction(app: &mut App, draw: &str, change: &Edit) {
+    if let Edit::Choice(chosen) = change {
         let value = (chosen != DRAW_DIRECTIONS[0]).then(|| Data::text(chosen));
         write_setting(app, draw, DrawSetting::DIRECTION, value);
     }
 }
 
 /// The count of Slots typed or stepped.
-fn change_slot_count(app: &mut App, draw: &str, change: &Change) {
-    if let Change::Number(count) = change {
+fn change_slot_count(app: &mut App, draw: &str, change: &Edit) {
+    if let Edit::Number(count) = change {
         let count = *count as usize;
         change_draw(app, draw, Box::new(move |pairs| resize_slots(pairs, count)));
     }
@@ -186,16 +185,16 @@ impl Bound {
 }
 
 /// A bound typed or stepped, its default leaving it out.
-fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Change) {
-    if let Change::Number(number) = change {
+fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Edit) {
+    if let Edit::Number(number) = change {
         let value = (*number != bound.default_value()).then_some(Data::whole(*number));
         write_setting(app, draw, bound.setting(), value);
     }
 }
 
 /// A slot typed or stepped.
-fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Change) {
-    if let Change::Number(number) = change {
+fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Edit) {
+    if let Edit::Number(number) = change {
         write_slot(app, draw, slot, Data::whole(*number));
     }
 }

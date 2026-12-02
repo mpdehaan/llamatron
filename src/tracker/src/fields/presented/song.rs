@@ -18,8 +18,7 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
-use crate::fields::field::{ChoiceField, Field, NumberField, Steps};
-use crate::fields::handlers::Change;
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
 use crate::fields::owner::{CurrentSong, Owner};
 use crate::fields::pickers::groove_names;
 use crate::fields::presentation::Presentation;
@@ -153,13 +152,13 @@ fn write_typed_time_signature(app: &mut App, text: &str) {
 }
 
 /// The Time Signature stepped along the usual ones, or typed.
-fn change_time_signature(app: &mut App, change: &Change) {
+fn change_time_signature(app: &mut App, change: &Edit) {
     match change {
-        Change::Chosen(chosen) => {
+        Edit::Choice(chosen) => {
             CurrentSong.write(app, SongSetting::TIME_SIGNATURE, Some(Data::text(chosen)));
         }
-        Change::Typed(text) => write_typed_time_signature(app, text),
-        Change::Stepped(_) | Change::Number(_) | Change::Picked(_) => {}
+        Edit::Text(text) => write_typed_time_signature(app, text),
+        _ => {}
     }
 }
 
@@ -332,8 +331,8 @@ fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
 }
 
 /// The genre, subgenre or variant chosen, (none) leaving it out.
-fn change_style(app: &mut App, style: Style, change: &Change) {
-    if let Change::Chosen(chosen) = change {
+fn change_style(app: &mut App, style: Style, change: &Edit) {
+    if let Edit::Choice(chosen) = change {
         let chosen = (chosen != marks::MSG_NONE_SHOWN).then_some(Data::Text(chosen.clone()));
         write_style(app, style, chosen);
     }
@@ -373,8 +372,8 @@ fn variant_field(app: &App, _song: &CurrentSong) -> Field {
 }
 
 /// How soon an edit is heard, chosen, and written whichever it is.
-fn change_response(app: &mut App, change: &Change) {
-    if let Change::Chosen(chosen) = change {
+fn change_response(app: &mut App, change: &Edit) {
+    if let Edit::Choice(chosen) = change {
         let value = Some(Data::Text(chosen.clone()));
         CurrentSong.write(app, SongSetting::LIVE_RESPONSIVENESS, value);
     }
@@ -425,8 +424,8 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
 }
 
 /// The Visualizer chosen, the set's choice leaving it out.
-fn change_visualizer(app: &mut App, change: &Change) {
-    let Change::Chosen(chosen) = change else {
+fn change_visualizer(app: &mut App, change: &Edit) {
+    let Edit::Choice(chosen) = change else {
         return;
     };
     let sets = chosen == labels::MSG_SETS_VISUALIZER_CHOICE;
