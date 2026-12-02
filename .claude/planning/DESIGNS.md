@@ -59,7 +59,7 @@ converted once.
   text compared.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
-  a tuple read by position: still tuples are a tone, a heard chord's candidate and a clip's key among the notes.
+  a tuple read by position: still tuples are a tone and a heard chord's candidate.
 - OTH-29.30 One page trait: a settings page, a list page and a one-row editor are compositions of widgets; a page
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.
@@ -84,8 +84,6 @@ converted once.
   settings, a new track's instrument).
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
-- OTH-29.37 Texts filled in more than one place get a typed helper beside their template, in the strings crate's
-  `shown` module: still filled in more than one place is the pattern editor's scale heading.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; the folders as their contents are reworked.
 
