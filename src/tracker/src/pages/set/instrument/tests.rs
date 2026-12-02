@@ -43,7 +43,7 @@ use crate::pages::set::instruments_page::plays_through;
 use crate::playback::instrument_sound::{PresetData, ENVELOPE_PARTS};
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::ENGINES_OF_ROLE;
-use crate::testing::screen_reader::{move_cursor_to, Screen};
+use crate::testing::screen_reader::{go_to, press, Screen};
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
 /// field's own handlers.
@@ -667,7 +667,6 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
 #[test]
 fn percussion_changes_only_while_unused_after_asking() {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::keys::shown::first_key;
     let on = true;
     let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
     let mut played = engine_app(synth.clone(), Played::ByATrack);
@@ -693,8 +692,8 @@ fn percussion_changes_only_while_unused_after_asking() {
     edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
     tracker.settle();
     assert_eq!(tracker.top().name(), "ConfirmDialog");
-    tracker.press(first_key(&ConfirmKeys::SELECT));
-    tracker.press(first_key(&ConfirmKeys::ANSWER));
+    press(&mut tracker, &ConfirmKeys::SELECT);
+    press(&mut tracker, &ConfirmKeys::ANSWER);
     let Some(changed) = tracker
         .app
         .document
@@ -1034,7 +1033,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let destination = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
     let routed_lane = 2;
     let lane_two = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
-    assert!(move_cursor_to(&mut tracker, &[&source, &destination]));
+    go_to(&mut tracker, &[&source, &destination]);
     let screen = Screen::of(&tracker);
     let shown = screen.lines();
     let headings = [

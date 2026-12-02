@@ -7,10 +7,9 @@ use llamatron_names::page_names;
 
 use super::*;
 use crate::keybindings::Shared as SharedKeys;
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::Screen;
+use crate::testing::screen_reader::{press, Screen};
 
 /// The Patterns page open on the set of grouped patterns.
 fn grouped_patterns_page() -> Tracker {
@@ -48,11 +47,11 @@ fn a_search_keeps_the_pattern_found_and_chooses_its_group() {
     let leads = "leads";
     let tune = "tune";
     let mut tracker = grouped_patterns_page();
-    tracker.press(first_key(&Keys::SEARCH));
+    press(&mut tracker, &Keys::SEARCH);
     for character in tune.chars() {
         tracker.press(&character.to_string());
     }
-    tracker.press(first_key(&Keys::SEARCH_KEEP));
+    press(&mut tracker, &Keys::SEARCH_KEEP);
     let screen = Screen::of(&tracker);
     assert_eq!(screen.chosen_tab().as_deref(), Some(leads));
     assert!(screen.cursor_row().is_some_and(|row| row.contains(tune)));

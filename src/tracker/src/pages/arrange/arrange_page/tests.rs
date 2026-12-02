@@ -9,12 +9,12 @@ use llamatron_model::schema::tables::file_format::{ClipSlotSetting, TrackSetting
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
-use crate::keybindings::{Binding, ChoiceDialog, Page};
-use crate::keys::shown::{first_key, step_key};
+use crate::keybindings::{ChoiceDialog, Page};
+use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
+use crate::testing::screen_reader::{go_down_until_offered, go_to_cell, press, Screen};
 
 /// What a group's + shows under the header.
 const PLUS: &str = "+";
@@ -34,16 +34,7 @@ fn drums_only() -> Tracker {
 /// Move the cursor by the arrows until its box is on the line of one text drawn and in the column of another: a
 /// scene's cell under a track's heading, a track's heading (its name twice), or a scene's name (its name twice).
 fn at(tracker: &mut Tracker, line_of: &str, column_of: &str) {
-    assert!(
-        move_box_to(tracker, line_of, column_of),
-        "no box on {line_of} under {column_of}: {:#?}",
-        Screen::of(tracker).lines()
-    );
-}
-
-/// Press a binding's first key through the tracker.
-fn press(tracker: &mut Tracker, binding: &'static Binding) {
-    tracker.press(first_key(binding));
+    go_to_cell(tracker, line_of, column_of);
 }
 
 /// What the cursor's box holds, such as a track's name on its heading.
@@ -422,7 +413,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     tracker.press(llamatron_names::keys::RIGHT);
     press(&mut tracker, &Keys::SHOW_DETAILS);
     press(&mut tracker, &Keys::INTO_DETAILS);
-    assert!(move_down_until_offered(&mut tracker, &Keys::ADD_CHAIN));
+    go_down_until_offered(&mut tracker, &Keys::ADD_CHAIN);
     press(&mut tracker, &Keys::ADD_CHAIN);
     let screen = Screen::of(&tracker);
     assert!(

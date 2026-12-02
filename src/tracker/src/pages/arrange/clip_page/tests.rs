@@ -13,12 +13,9 @@ use super::*;
 use crate::keybindings::{
     ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page, PromptDialog as PromptKeys,
 };
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{
-    move_cursor_to, move_down_to, move_right_to, press_until_tab, Screen,
-};
+use crate::testing::screen_reader::{go_down_to, go_right_to, go_to, press, turn_to_tab, Screen};
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
@@ -34,22 +31,22 @@ fn clip_name(tracker: &Tracker) -> Option<String> {
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
     let name = [labels::MSG_NAME_LABEL];
-    assert!(move_cursor_to(&mut tracker, &name), "the cursor on Name");
-    tracker.press(first_key(&FieldKeys::ENTER));
+    go_to(&mut tracker, &name);
+    press(&mut tracker, &FieldKeys::ENTER);
     let shown = FromAbove {
         value: spec::TUNE,
         above: Above::Pattern,
     }
     .shown();
     for _ in shown.chars() {
-        tracker.press(first_key(&PromptKeys::ERASE));
+        press(&mut tracker, &PromptKeys::ERASE);
     }
     for character in test_names::HOOK.chars() {
         tracker.press(&character.to_string());
     }
-    tracker.press(first_key(&PromptKeys::DONE));
+    press(&mut tracker, &PromptKeys::DONE);
     assert_eq!(clip_name(&tracker), Some(test_names::HOOK.to_string()));
-    tracker.press(first_key(&FieldKeys::CLEAR));
+    press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(clip_name(&tracker), None);
 }
 
@@ -57,9 +54,9 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
     let pages = tracker.depth();
-    tracker.press(first_key(&Keys::OPEN_PATTERN));
+    press(&mut tracker, &Keys::OPEN_PATTERN);
     tracker.settle();
     assert_eq!(tracker.depth(), pages + 1);
 }
@@ -68,10 +65,10 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
-    tracker.press(first_key(&FieldKeys::TO_TABS));
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
+    press(&mut tracker, &FieldKeys::TO_TABS);
     let pages = tracker.depth();
-    tracker.press(first_key(&Keys::OPEN_PATTERN));
+    press(&mut tracker, &Keys::OPEN_PATTERN);
     tracker.settle();
     assert_eq!(tracker.depth(), pages + 1);
 }
@@ -81,11 +78,11 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
 #[test]
 fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     let mut tracker = Scenario::GRAB_FROM_THE_LEAD.on_clip(test_names::ONE, label_keys::LEAD);
-    assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
-    assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
-    tracker.press(first_key(&FieldKeys::ENTER));
-    assert!(move_cursor_to(&mut tracker, &[scenario::BASS]));
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
+    go_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL);
+    press(&mut tracker, &FieldKeys::ENTER);
+    go_to(&mut tracker, &[scenario::BASS]);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let screen = Screen::of(&tracker);
     let circle = [scenario::LEAD, scenario::BASS].join(marks::MSG_CIRCLE_ARROW);
     let title = screen.dialog_title().unwrap_or_default();
@@ -119,12 +116,12 @@ fn clip_patterns(tracker: &Tracker) -> Vec<String> {
 #[test]
 fn bksp_takes_a_pattern_out_and_keeps_the_last() {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(&mut tracker, &[test_names::HOOK]));
-    tracker.press(first_key(&FieldKeys::CLEAR));
+    go_to(&mut tracker, &[test_names::HOOK]);
+    press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
     let first_pattern = [labels::MSG_PATTERNS_LABEL, spec::TUNE];
-    assert!(move_cursor_to(&mut tracker, &first_pattern));
-    tracker.press(first_key(&FieldKeys::CLEAR));
+    go_to(&mut tracker, &first_pattern);
+    press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
     assert_eq!(
         Screen::of(&tracker).status(),
@@ -137,13 +134,10 @@ fn bksp_takes_a_pattern_out_and_keeps_the_last() {
 #[test]
 fn move_carries_a_pattern_down_the_list_in_one_undo() {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_PATTERNS_LABEL, spec::TUNE]
-    ));
-    tracker.press(first_key(&Keys::MOVE_PATTERN));
+    go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, spec::TUNE]);
+    press(&mut tracker, &Keys::MOVE_PATTERN);
     tracker.press(llamatron_names::keys::DOWN);
-    tracker.press(first_key(&Keys::DROP));
+    press(&mut tracker, &Keys::DROP);
     assert_eq!(clip_patterns(&tracker), [test_names::HOOK, spec::TUNE]);
     let cursor = Screen::of(&tracker)
         .cursor_row()
@@ -153,7 +147,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
         cursor.contains(spec::TUNE),
         "the cursor goes with the pattern"
     );
-    tracker.press(first_key(&Page::UNDO));
+    press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), [spec::TUNE, test_names::HOOK]);
 }
 
@@ -162,8 +156,8 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
 #[test]
 fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     let mut tracker = clip_of_two_patterns();
-    tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &Keys::ADD_PATTERN);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let screen = Screen::of(&tracker);
     assert!(
         screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(test_names::BEAT),
@@ -173,7 +167,7 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
     for letter in file_format::SectionKind::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     assert_eq!(
         clip_patterns(&tracker),
         [
@@ -182,10 +176,10 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
             file_format::SectionKind::BRIDGE
         ]
     );
-    tracker.press(first_key(&Keys::ADD_PATTERN));
+    press(&mut tracker, &Keys::ADD_PATTERN);
     tracker.press(llamatron_names::keys::DOWN);
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
-    tracker.press(first_key(&PromptKeys::DONE));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(label_keys::LEAD), "{added}");
     assert!(tracker
@@ -201,20 +195,20 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
 #[test]
 fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     let mut tracker = clip_of_two_patterns();
-    tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &Keys::ADD_PATTERN);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     for letter in file_format::SectionKind::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let with_the_bridge = clip_patterns(&tracker);
-    tracker.press(first_key(&Keys::ADD_PATTERN));
+    press(&mut tracker, &Keys::ADD_PATTERN);
     tracker.press(llamatron_names::keys::DOWN);
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
-    tracker.press(first_key(&PromptKeys::DONE));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(label_keys::LEAD), "{added}");
-    tracker.press(first_key(&Page::UNDO));
+    press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), with_the_bridge);
     let setlist = tracker.app.document.get_setlist();
     assert!(setlist.get_pattern(&added).is_none());
@@ -226,18 +220,15 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
 fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
     let mut tracker = clip_of_two_patterns();
     let before = clip_patterns(&tracker);
-    tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &Keys::ADD_PATTERN);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     for letter in file_format::SectionKind::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     assert_ne!(clip_patterns(&tracker), before);
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_PATTERN_ORDER_LABEL]
-    ));
-    tracker.press(first_key(&Page::UNDO));
+    go_to(&mut tracker, &[labels::MSG_PATTERN_ORDER_LABEL]);
+    press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), before);
     let screen = Screen::of(&tracker);
     assert!(
@@ -253,13 +244,10 @@ fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
 fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     let mut tracker = clip_of_two_patterns();
     let before = clip_patterns(&tracker);
-    tracker.press(first_key(&Keys::ADD_PATTERN));
-    tracker.press(first_key(&ChoiceDialog::CANCEL));
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_PATTERN_ORDER_LABEL]
-    ));
-    tracker.press(first_key(&FieldKeys::MORE));
+    press(&mut tracker, &Keys::ADD_PATTERN);
+    press(&mut tracker, &ChoiceDialog::CANCEL);
+    go_to(&mut tracker, &[labels::MSG_PATTERN_ORDER_LABEL]);
+    press(&mut tracker, &FieldKeys::MORE);
     let order = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
         clip.get_pattern_order()
@@ -279,11 +267,11 @@ fn direction_steps_round_its_short_cycle() {
         clip.get_direction()
     };
     let last = DIRECTIONS.last().map(|last| last.to_string());
-    assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
     assert_eq!(direction(&tracker), None, "the pattern's own way");
-    tracker.press(first_key(&FieldKeys::LESS));
+    press(&mut tracker, &FieldKeys::LESS);
     assert_eq!(direction(&tracker), last);
-    tracker.press(first_key(&FieldKeys::MORE));
+    press(&mut tracker, &FieldKeys::MORE);
     assert_eq!(direction(&tracker), None);
 }
 
@@ -292,9 +280,9 @@ fn direction_steps_round_its_short_cycle() {
 fn grab_track_with_no_other_track_says_to_add_one() {
     let mut tracker = clip_of_two_patterns();
     // Grab track stands in the column beside Direction's.
-    assert!(move_cursor_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]));
-    assert!(move_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL));
-    tracker.press(first_key(&FieldKeys::ENTER));
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
+    go_right_to(&mut tracker, labels::MSG_GRAB_TRACK_LABEL);
+    press(&mut tracker, &FieldKeys::ENTER);
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
 }
@@ -310,14 +298,14 @@ fn repeating_clip() -> Tracker {
 /// Choose the set's other pattern in the Morph to field's list, leaving the cursor on the field.
 fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
     let morph_to = labels::MSG_MORPH_TO_LABEL;
-    assert!(move_cursor_to(tracker, &[morph_to]));
-    tracker.press(first_key(&FieldKeys::ENTER));
+    go_to(tracker, &[morph_to]);
+    press(tracker, &FieldKeys::ENTER);
     assert_eq!(
         Screen::of(tracker).dialog_title().as_deref(),
         Some(morph_to)
     );
-    assert!(move_cursor_to(tracker, &[scenario::OTHER]));
-    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    go_to(tracker, &[scenario::OTHER]);
+    press(tracker, &ChoiceDialog::CHOOSE);
 }
 
 /// Whether the field under the cursor has a label and shows a value, before any mark of its kind.
@@ -338,12 +326,12 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     choose_the_other_pattern_to_morph_to(&mut tracker);
     let shows = field_shows;
     assert!(shows(&tracker, morph_to, scenario::OTHER));
-    assert!(move_cursor_to(&mut tracker, &[direction]));
+    go_to(&mut tracker, &[direction]);
     let [first, second, ..] = MORPH_STYLE_CHOICES else {
         panic!("the morph has directions to step through");
     };
     assert!(shows(&tracker, direction, first));
-    tracker.press(first_key(&FieldKeys::MORE));
+    press(&mut tracker, &FieldKeys::MORE);
     assert!(shows(&tracker, direction, second));
 }
 
@@ -358,11 +346,8 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
         Setlist::from_data(&written).map(|_| ())
     };
     assert_eq!(reads_back(&tracker), Ok(()));
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_MORPH_DIRECTION_LABEL]
-    ));
-    tracker.press(first_key(&FieldKeys::CLEAR));
+    go_to(&mut tracker, &[labels::MSG_MORPH_DIRECTION_LABEL]);
+    press(&mut tracker, &FieldKeys::CLEAR);
     assert_eq!(reads_back(&tracker), Ok(()));
 }
 
@@ -373,15 +358,15 @@ fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
     let mut tracker = repeating_clip();
     let (repeat, morph_to) = (labels::MSG_REPEAT_LABEL, labels::MSG_MORPH_TO_LABEL);
     choose_the_other_pattern_to_morph_to(&mut tracker);
-    assert!(move_cursor_to(&mut tracker, &[repeat]));
+    go_to(&mut tracker, &[repeat]);
     assert!(field_shows(&tracker, repeat, FOUR_REPEATS));
     let steps_down_to_one_repeat = 3;
     for _ in 0..steps_down_to_one_repeat {
-        tracker.press(first_key(&FieldKeys::LESS));
+        press(&mut tracker, &FieldKeys::LESS);
     }
     assert!(!Screen::of(&tracker).shows(morph_to));
-    tracker.press(first_key(&Page::UNDO));
-    assert!(move_cursor_to(&mut tracker, &[morph_to]));
+    press(&mut tracker, &Page::UNDO);
+    go_to(&mut tracker, &[morph_to]);
     assert!(field_shows(&tracker, morph_to, scenario::OTHER));
 }
 
@@ -393,19 +378,12 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let label = labels::MSG_OFFSETS_LABEL;
     // From the row of tabs, Right steps the tabs, past any that hold no field; Offsets may stand below the rows the
     // Arp tab's box shows.
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_FOLLOW_ACTION_LABEL]
-    ));
-    tracker.press(first_key(&FieldKeys::TO_TABS));
+    go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
+    press(&mut tracker, &FieldKeys::TO_TABS);
     let arp_tab = arp::MSG_TAB_LABEL;
-    assert!(press_until_tab(
-        &mut tracker,
-        llamatron_names::keys::RIGHT,
-        arp_tab
-    ));
-    assert!(move_down_to(&mut tracker, label));
-    tracker.press(first_key(&FieldKeys::ENTER));
+    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, arp_tab);
+    go_down_to(&mut tracker, label);
+    press(&mut tracker, &FieldKeys::ENTER);
     let what = generator_names::ARPEGGIATOR.to_uppercase();
     let shown = Screen::of(&tracker);
     let title = shown.lines().iter().find(|line| line.contains(&what));
@@ -423,7 +401,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         offsets.as_list()?.first().cloned()
     };
     assert_eq!(first(&tracker), Some(Data::whole(0)));
-    tracker.press(first_key(&OffsetsEditor::MORE));
+    press(&mut tracker, &OffsetsEditor::MORE);
     assert_eq!(first(&tracker), Some(Data::whole(1)));
 }
 
@@ -431,18 +409,11 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
 /// tab.
 fn on_the_clips_lowest_octave() -> Tracker {
     let mut tracker = clip_of_two_patterns();
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_FOLLOW_ACTION_LABEL]
-    ));
-    tracker.press(first_key(&FieldKeys::TO_TABS));
+    go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
+    press(&mut tracker, &FieldKeys::TO_TABS);
     let chords_tab = chords::MSG_TAB_LABEL;
-    assert!(press_until_tab(
-        &mut tracker,
-        llamatron_names::keys::RIGHT,
-        chords_tab
-    ));
-    assert!(move_down_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL));
+    turn_to_tab(&mut tracker, llamatron_names::keys::RIGHT, chords_tab);
+    go_down_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     tracker
 }
 
@@ -457,10 +428,10 @@ fn a_built_in_lowest_octave_steps_up_to_its_highest() {
         labels::MSG_HIGHEST_OCTAVE_LABEL,
     );
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
-        tracker.press(first_key(&FieldKeys::MORE));
+        press(&mut tracker, &FieldKeys::MORE);
     }
     let stepped = Screen::of(&tracker).value_at_cursor(lowest);
-    assert!(move_down_to(&mut tracker, highest));
+    go_down_to(&mut tracker, highest);
     let top = Screen::of(&tracker).value_at_cursor(highest);
     assert!(stepped.is_some());
     assert_eq!(stepped, top);
@@ -474,14 +445,14 @@ fn enter_on_a_built_in_octave_asks_for_it() {
     let label = labels::MSG_LOWEST_OCTAVE_LABEL;
     let value = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     let before = value(&tracker).expect("the cursor is on Lowest octave");
-    tracker.press(first_key(&FieldKeys::ENTER));
+    press(&mut tracker, &FieldKeys::ENTER);
     assert_eq!(Screen::of(&tracker).dialog_title().as_deref(), Some(label));
     for _ in before.chars() {
-        tracker.press(first_key(&PromptKeys::ERASE));
+        press(&mut tracker, &PromptKeys::ERASE);
     }
     let typed = "4";
     tracker.press(typed);
-    tracker.press(first_key(&PromptKeys::DONE));
+    press(&mut tracker, &PromptKeys::DONE);
     assert_eq!(value(&tracker).as_deref(), Some(typed));
 }
 
@@ -491,12 +462,9 @@ fn enter_on_a_built_in_octave_asks_for_it() {
 fn pgdn_turns_past_an_empty_tab() {
     let mut tracker = clip_of_two_patterns();
     let page_down = llamatron_names::keys::PAGEDOWN;
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_FOLLOW_ACTION_LABEL]
-    ));
+    go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     let empty_tab = labels::MSG_RESET_DRAWS_TAB;
-    assert!(press_until_tab(&mut tracker, page_down, empty_tab));
+    turn_to_tab(&mut tracker, page_down, empty_tab);
     assert!(Screen::of(&tracker).offers(&FieldKeys::TAB_PAGES));
     let chords_tab = chords::MSG_TAB_LABEL;
     tracker.press(page_down);

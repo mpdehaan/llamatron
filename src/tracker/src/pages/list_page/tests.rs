@@ -7,10 +7,9 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::keys;
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::move_cursor_to;
+use crate::testing::screen_reader::{go_to, press};
 
 /// The set's instruments by name, in the file's order.
 fn instrument_names(tracker: &Tracker) -> Vec<String> {
@@ -24,12 +23,12 @@ fn instrument_names(tracker: &Tracker) -> Vec<String> {
 
 /// Pick up an instrument by its name, press each arrow in turn, and put the instrument down.
 fn move_with(tracker: &mut Tracker, name: &str, arrows: &[&str]) {
-    assert!(move_cursor_to(tracker, &[name]), "the cursor on {name}");
-    tracker.press(first_key(&ListKeys::MOVE));
+    go_to(tracker, &[name]);
+    press(tracker, &ListKeys::MOVE);
     for arrow in arrows {
         tracker.press(arrow);
     }
-    tracker.press(first_key(&ListKeys::DROP));
+    press(tracker, &ListKeys::DROP);
 }
 
 /// A move is one undo step of its own, though its first arrow carried the row nowhere, against the top of the list:
@@ -41,7 +40,7 @@ fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
     let here = "here";
     let unused = "unused";
     let mut tracker = Scenario::FOUR_INSTRUMENTS.open();
-    tracker.press(first_key(&MainKeys::INSTRUMENTS));
+    press(&mut tracker, &MainKeys::INSTRUMENTS);
     move_with(&mut tracker, here, &[keys::UP]);
     let after_the_move_before = vec![sampled, here, away, unused];
     assert_eq!(instrument_names(&tracker), after_the_move_before);
@@ -50,6 +49,6 @@ fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
         instrument_names(&tracker),
         vec![here, sampled, away, unused]
     );
-    tracker.press(first_key(&PageKeys::UNDO));
+    press(&mut tracker, &PageKeys::UNDO);
     assert_eq!(instrument_names(&tracker), after_the_move_before);
 }
