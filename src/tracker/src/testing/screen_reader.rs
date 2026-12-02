@@ -8,11 +8,14 @@
 use llamatron_names::{characters, fill, keys};
 use llamatron_strings::{legends, named};
 
+use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::screen::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::tables::keybindings::Binding;
 use crate::widgets::geometry::Area;
 
+/// What joins the texts a failed move names.
+const SOUGHT_JOIN: &str = ", ";
 /// The most presses moving the cursor to a row takes before the row is taken as not on the page.
 const MOST_PRESSES: usize = 60;
 /// What parts a field's value from the next column's label on a row: a value holds no two spaces together.
@@ -281,7 +284,7 @@ impl Screen {
 
 /// Move the cursor as a person does, Up to the top and then Down, until the drawn row holding the cursor, or the button
 /// drawn selected, shows each of some texts; whether it got there.
-pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
+fn can_go_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
     for _ in 0..MOST_PRESSES {
         tracker.press(keys::UP);
     }
@@ -296,7 +299,7 @@ pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
 
 /// Move the cursor Right, as a person goes to the column beside in a tab box, until its `❯` stands on the field with a
 /// label; whether it got there.
-pub(crate) fn move_right_to(tracker: &mut Tracker, label: &str) -> bool {
+fn can_go_right_to(tracker: &mut Tracker, label: &str) -> bool {
     press_until(tracker, keys::RIGHT, &|tracker| {
         Screen::of(tracker).cursor_on(label)
     })
@@ -304,7 +307,7 @@ pub(crate) fn move_right_to(tracker: &mut Tracker, label: &str) -> bool {
 
 /// Press a key, as a person turns a tab box's tabs with PgDn, until the chosen tab's label starts with a text; whether it
 /// came to.
-pub(crate) fn press_until_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
+fn can_turn_to_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
     press_until(tracker, key, &|tracker| {
         let chosen = Screen::of(tracker).chosen_tab();
         chosen.is_some_and(|label| label.starts_with(tab))
@@ -313,7 +316,7 @@ pub(crate) fn press_until_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bo
 
 /// Move the cursor Down, as a person goes on down a column whose box scrolls, until its `❯` stands on the field with a
 /// label; whether it got there.
-pub(crate) fn move_down_to(tracker: &mut Tracker, label: &str) -> bool {
+fn can_go_down_to(tracker: &mut Tracker, label: &str) -> bool {
     press_until(tracker, keys::DOWN, &|tracker| {
         Screen::of(tracker).cursor_on(label)
     })
@@ -322,7 +325,7 @@ pub(crate) fn move_down_to(tracker: &mut Tracker, label: &str) -> bool {
 /// Move a page's double-lined box as a person moves Arrange's cursor, until it covers the line where one text stands and
 /// the column where another stands, such as a scene's name and a track's heading: from the top, each row swept from
 /// its left edge rightwards, which scrolls what is off to the right into sight; whether it got there.
-pub(crate) fn move_box_to(tracker: &mut Tracker, line_of: &str, column_of: &str) -> bool {
+fn can_go_to_cell(tracker: &mut Tracker, line_of: &str, column_of: &str) -> bool {
     press_many(tracker, keys::UP);
     for _ in 0..MOST_PRESSES {
         press_many(tracker, keys::LEFT);
@@ -351,7 +354,7 @@ fn press_many(tracker: &mut Tracker, key: &str) {
 
 /// Move the cursor Down a grid, as a person goes down the pattern editor's rows, until the line the grid reports its
 /// cursor on shows a text, such as a row's label; whether it got there.
-pub(crate) fn move_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
+fn can_go_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
     press_until(tracker, keys::DOWN, &|tracker| {
         let screen = Screen::of(tracker);
         let line = screen
@@ -362,7 +365,7 @@ pub(crate) fn move_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
 }
 
 /// Press a key until a text is drawn, as a person turns to the tab that holds a field; whether it came into sight.
-pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
+fn reaches_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
     press_until(tracker, key, &|tracker| Screen::of(tracker).shows(text))
 }
 
@@ -379,7 +382,7 @@ fn press_until(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Tracker) -> boo
 
 /// Move the cursor Down until the legend offers a binding, as a person moves on until the key they want shows; whether
 /// it came to.
-pub(crate) fn move_down_until_offered(tracker: &mut Tracker, binding: &Binding) -> bool {
+fn can_go_down_until_offered(tracker: &mut Tracker, binding: &Binding) -> bool {
     for _ in 0..MOST_PRESSES {
         if Screen::of(tracker).offers(binding) {
             return true;
@@ -396,4 +399,64 @@ fn cursor_shows(tracker: &Tracker, shown: &[&str]) -> bool {
     let button = screen.selected_button().unwrap_or_default();
     let on_row = shown.iter().all(|text| row.contains(text));
     on_row || shown.iter().all(|text| button.contains(text))
+}
+
+/// Fail, with what was sought and the screen as drawn, where a person could not get there.
+fn must(tracker: &Tracker, reached: bool, sought: &str) {
+    let screen = Screen::of(tracker);
+    assert!(reached, "{sought} is not reached: {:#?}", screen.lines());
+}
+
+/// Press the key a binding binds, as a person presses the key the legend shows.
+pub(crate) fn press(tracker: &mut Tracker, binding: &Binding) {
+    tracker.press(first_key(binding));
+}
+
+/// Go to the row, or the button, that shows each of some texts, with Up and Down.
+pub(crate) fn go_to(tracker: &mut Tracker, shown: &[&str]) {
+    let reached = can_go_to(tracker, shown);
+    must(tracker, reached, &shown.join(SOUGHT_JOIN));
+}
+
+/// Go Right to the field with a label, as to the column beside in a tab box.
+pub(crate) fn go_right_to(tracker: &mut Tracker, label: &str) {
+    let reached = can_go_right_to(tracker, label);
+    must(tracker, reached, label);
+}
+
+/// Go Down to the field with a label, as down a column whose box scrolls.
+pub(crate) fn go_down_to(tracker: &mut Tracker, label: &str) {
+    let reached = can_go_down_to(tracker, label);
+    must(tracker, reached, label);
+}
+
+/// Turn a tab box's tabs with a key until the chosen tab's label starts with a text.
+pub(crate) fn turn_to_tab(tracker: &mut Tracker, key: &str, tab: &str) {
+    let reached = can_turn_to_tab(tracker, key, tab);
+    must(tracker, reached, tab);
+}
+
+/// Move a page's double-lined box, as Arrange's cursor, onto the line where one text stands and the column where
+/// another stands, such as a scene's name and a track's heading.
+pub(crate) fn go_to_cell(tracker: &mut Tracker, line_of: &str, column_of: &str) {
+    let reached = can_go_to_cell(tracker, line_of, column_of);
+    must(tracker, reached, &[line_of, column_of].join(SOUGHT_JOIN));
+}
+
+/// Go Down a grid, as down the pattern editor's rows, to the line that shows a text, such as a row's label.
+pub(crate) fn go_down_to_line(tracker: &mut Tracker, text: &str) {
+    let reached = can_go_down_to_line(tracker, text);
+    must(tracker, reached, text);
+}
+
+/// Press a key until a text is drawn, as a person turns to the tab that holds a field.
+pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) {
+    let reached = reaches_shown(tracker, key, text);
+    must(tracker, reached, text);
+}
+
+/// Go Down until the legend offers a binding, as a person moves on until the key they want shows.
+pub(crate) fn go_down_until_offered(tracker: &mut Tracker, binding: &Binding) {
+    let reached = can_go_down_until_offered(tracker, binding);
+    must(tracker, reached, binding.name);
 }

@@ -9,10 +9,9 @@ use llamatron_names::{keys, label_keys, test_names};
 use super::*;
 use crate::document::settings::named_in;
 use crate::keybindings::{Page as PageKeys, PatternEditor as EditorKeys};
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{move_down_to_line, Screen};
+use crate::testing::screen_reader::{go_down_to_line, press, Screen};
 
 /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
 #[test]
@@ -66,12 +65,9 @@ fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     let two = "2";
     let held = 1;
     let typed = 12;
-    tracker.press(first_key(&EditorKeys::TO_EDITOR));
+    press(&mut tracker, &EditorKeys::TO_EDITOR);
     let velocity = named_in(labels::MSG_ROW_LABELS, Row::VELOCITY);
-    assert!(
-        move_down_to_line(&mut tracker, &velocity),
-        "the cursor on Velocity"
-    );
+    go_down_to_line(&mut tracker, &velocity);
     tracker.press(one);
     assert_eq!(first_velocity(&tracker), Some(held));
     // Moving away and back ends the number being typed.
@@ -80,6 +76,6 @@ fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     tracker.press(one);
     tracker.press(two);
     assert_eq!(first_velocity(&tracker), Some(typed));
-    tracker.press(first_key(&PageKeys::UNDO));
+    press(&mut tracker, &PageKeys::UNDO);
     assert_eq!(first_velocity(&tracker), Some(held));
 }
