@@ -7,7 +7,6 @@
 //! cell in the map; Scene View says what each column shows.
 
 use llamatron_names::characters::SPACE;
-use llamatron_names::units::HALVES;
 
 use crate::screen::style::Style;
 use crate::screen::text::Text;
@@ -57,7 +56,7 @@ impl SceneRoll {
     /// One column drawn onto its row's line, a cell for each step of zoom.
     fn draw_column(&self, line: &mut Text, drawn: &DrawnColumn) {
         let parted = drawn.ends && self.zoom > 1;
-        let middle = (self.zoom - if parted { NOTE_ENDS } else { 1 }) / HALVES;
+        let middle = (self.zoom - if parted { NOTE_ENDS } else { 1 }) / 2;
         let plain = style_of(Role::Plain);
         for cell in 0..self.zoom {
             if parted && cell == self.zoom - 1 {

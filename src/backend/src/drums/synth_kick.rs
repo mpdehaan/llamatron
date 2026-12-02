@@ -4,7 +4,7 @@
 //! The synth kick: an oscillator swept down through its own envelope.
 
 use super::{clip, length, Phase, Strike, HIGHEST_SHARE, T60};
-use crate::dsp::{Biquad, BUTTERWORTH_Q, HALF, OCTAVE, SQUARED, TWICE};
+use crate::dsp::{Biquad, BUTTERWORTH_Q, HALF, OCTAVE, SQUARED};
 
 /// The synth kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// octaves its pitch falls at full Sweep, over a time from its quickest to its span; how far Shape bends its decay, up to
@@ -92,8 +92,8 @@ fn morphed(angle: f64, frequency: f64, color: f64, rate: f64) -> f64 {
             -1.0
         };
         let triangle = sign / (number * number);
-        let weight = triangle * (color * TWICE).min(1.0)
-            + (1.0 / number - triangle) * (color * TWICE - 1.0).max(0.0);
+        let weight = triangle * (color * 2.0).min(1.0)
+            + (1.0 / number - triangle) * (color * 2.0 - 1.0).max(0.0);
         wave += weight * (number * angle).sin();
     }
     wave

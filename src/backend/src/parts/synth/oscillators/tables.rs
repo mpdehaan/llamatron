@@ -12,12 +12,11 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 
 use llamatron_names::spec;
-use llamatron_names::units::HALVES;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use crate::dsp::blep::TRIANGLE_SLOPE;
-use crate::dsp::{HALF, OCTAVE, TWICE};
+use crate::dsp::{HALF, OCTAVE};
 
 /// The smallest peak a table is scaled from.
 const SMALLEST_PEAK: f64 = 1e-9;
@@ -86,7 +85,7 @@ fn from_spectrum(planner: &mut FftPlanner<f64>, spectrum: &[Complex<f64>]) -> Ve
     let mut full = vec![Complex::new(0.0, 0.0); TABLE_SIZE];
     for (bin, value) in spectrum.iter().enumerate() {
         full[bin] = *value;
-        if bin > 0 && bin < TABLE_SIZE / HALVES {
+        if bin > 0 && bin < TABLE_SIZE / 2 {
             full[TABLE_SIZE - bin] = value.conj();
         }
     }
@@ -127,12 +126,12 @@ pub fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
         .flat_map(|step| std::iter::repeat_n(Complex::new(*step, 0.0), repeat))
         .collect();
     planner.plan_fft_forward(TABLE_SIZE).process(&mut signal);
-    let mut spectrum: Vec<Complex<f64>> = signal[..TABLE_SIZE / HALVES + 1].to_vec();
+    let mut spectrum: Vec<Complex<f64>> = signal[..TABLE_SIZE / 2 + 1].to_vec();
     spectrum[0] = Complex::new(0.0, 0.0);
     Arc::new(
         (0..OCTAVE_BANDS)
             .map(|band| {
-                let highest = highest_in_band(band, rate).clamp(1, TABLE_SIZE / HALVES - 1);
+                let highest = highest_in_band(band, rate).clamp(1, TABLE_SIZE / 2 - 1);
                 let kept: Vec<Complex<f64>> = spectrum
                     .iter()
                     .enumerate()
@@ -270,7 +269,7 @@ pub fn sid_wave_tables(rate: f64) -> (Tables, Tables) {
     let dac = sid_dac();
     let top = (1usize << SID_DAC_BITS) - 1;
     let words = |place: usize| place * (1 << SID_DAC_BITS) / TABLE_SIZE;
-    let level = |word: usize| TWICE * dac[word & top] - 1.0;
+    let level = |word: usize| 2.0 * dac[word & top] - 1.0;
     let saw: Vec<f64> = (0..TABLE_SIZE).map(|place| level(words(place))).collect();
     let triangle: Vec<f64> = (0..TABLE_SIZE)
         .map(|place| {
@@ -311,7 +310,7 @@ pub fn sid_noise() -> Arc<Vec<f32>> {
             .fold(register & 1, |word, (place, to)| {
                 word | (((register >> place) & 1) << to)
             });
-        values.push((TWICE * dac[(word as usize) << noise_shift] - 1.0) as f32);
+        values.push((2.0 * dac[(word as usize) << noise_shift] - 1.0) as f32);
     }
     Arc::new(values)
 }

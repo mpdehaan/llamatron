@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choices `[` and `]` step a field through: in order, from the current one, stopping at the ends or going round.
 
-use llamatron_names::units::HALVES;
-
 use crate::fields::question::Question;
 use crate::keys::stepping::offset_place;
 
@@ -71,6 +69,6 @@ pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
     let place = values
         .iter()
         .position(|value| value == current)
-        .unwrap_or(values.len() / HALVES) as i64;
+        .unwrap_or(values.len() / 2) as i64;
     values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }

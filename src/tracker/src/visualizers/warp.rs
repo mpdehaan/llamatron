@@ -6,13 +6,12 @@
 //! zoom above one keeps the turned picture's corners inside it, so no empty edge shows.
 
 use super::picture::Picture;
-use super::HALVES;
 
 /// A picture turned by an angle in radians and zoomed by a factor about its middle, the same size.
 pub fn rotozoomed(picture: &Picture, angle: f64, zoom: f64) -> Picture {
     let (rows, columns) = (picture.rows, picture.columns);
-    let middle_row = (rows as f64 - 1.0) / HALVES;
-    let middle_column = (columns as f64 - 1.0) / HALVES;
+    let middle_row = (rows as f64 - 1.0) / 2.0;
+    let middle_column = (columns as f64 - 1.0) / 2.0;
     let cosine = angle.cos() / zoom;
     let sine = angle.sin() / zoom;
     let mut cells = Vec::with_capacity(picture.cells.len());
