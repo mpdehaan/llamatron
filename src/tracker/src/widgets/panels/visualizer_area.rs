@@ -60,7 +60,7 @@ impl Widget for VisualizerArea<'_> {
 mod tests {
     use super::*;
     use crate::document::Document;
-    use crate::ui::app::Tracker;
+    use crate::main::tracker::Tracker;
     use crate::visualizers::{made, ported_modes};
 
     /// A set that plays in real time, its one track playing a built-in synth, of one song and one scene.

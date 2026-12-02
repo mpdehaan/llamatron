@@ -87,7 +87,7 @@ pub(super) fn toured(
     let text = std::fs::read_to_string(keys).map_err(|problem| problem.to_string())?;
     let stops: Vec<crate::key_walk::TourStop> =
         text.lines().map(|line| tour_stop(line, path)).collect();
-    let mut tracker = llamatron_tracker::ui::app::Tracker::new(document);
+    let mut tracker = llamatron_tracker::main::tracker::Tracker::new(document);
     // The folder by every name it goes by, the longer first, so that a resolved name such as /private/tmp is not left half
     // written.
     let parent = std::path::Path::new(path)

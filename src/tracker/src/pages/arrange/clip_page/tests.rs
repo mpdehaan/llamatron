@@ -14,11 +14,11 @@ use crate::keybindings::{
     ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page, PromptDialog as PromptKeys,
 };
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_tab, Screen,
 };
-use crate::ui::app::Tracker;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {

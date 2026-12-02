@@ -9,9 +9,9 @@ use llamatron_strings::marks;
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
-use crate::ui::app::Tracker;
 
 /// The Generators page open on the set of mixed kinds.
 fn mixed_kinds_page() -> Tracker {

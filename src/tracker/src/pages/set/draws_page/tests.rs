@@ -6,10 +6,10 @@
 use super::*;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::screen::drawing::SELECTED_MARK;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
-use crate::ui::app::Tracker;
 
 /// On a slot of the strip, Space opens the typing prompt as ENTER does.
 #[test]

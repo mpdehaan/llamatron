@@ -12,9 +12,9 @@ use super::*;
 use crate::keybindings::{Binding, ChoiceDialog, Page};
 use crate::keys::shown::{first_key, step_key};
 use crate::keys::stepping::Step;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
-use crate::ui::app::Tracker;
 
 /// What a group's + shows under the header.
 const PLUS: &str = "+";

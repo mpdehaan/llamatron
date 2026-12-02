@@ -12,14 +12,14 @@ use llamatron_strings::{errors, messages, named, shown};
 use crate::document::Document;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
+use crate::main::launch::{Launch, Running};
+use crate::main::terminal;
+use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
 use crate::pages::set::open_page::offer_corrected;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::preferences::track_instrument::for_new_track;
 use crate::preferences::Preferences;
-use crate::ui::app::Tracker;
-use crate::ui::launch::{Launch, Running};
-use crate::ui::terminal;
 
 /// The Arrange page's name, which a launch opens.
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";

@@ -11,10 +11,10 @@ use llamatron_names::fill;
 use llamatron_strings::{cli, errors, messages, named};
 use llamatron_tracker::document::settings::mode_name;
 use llamatron_tracker::document::Document;
+use llamatron_tracker::main::launch::Launch;
+use llamatron_tracker::main::startup;
 use llamatron_tracker::playback::exporting::{export_song, has_earlier_export, EXPORT_KINDS};
 use llamatron_tracker::playback::realtime::backend::device_port_names;
-use llamatron_tracker::ui::launch::Launch;
-use llamatron_tracker::ui::startup;
 use llamatron_tracker::visualizers::ported_modes;
 
 /// What the command line asks for: a set to open or read, and where it asks for one, the export to write of it.

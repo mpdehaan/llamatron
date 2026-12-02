@@ -19,7 +19,7 @@ use super::{FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
 const MOST_SHOT_ROWS: usize = 50;
 
 /// What a screen shows, line by line, its blank lines left out, so that two heights of one screen compare.
-fn shown_lines(tracker: &llamatron_tracker::ui::app::Tracker) -> Vec<String> {
+fn shown_lines(tracker: &llamatron_tracker::main::tracker::Tracker) -> Vec<String> {
     let mut lines = Vec::new();
     for line in crate::key_walk::composed(tracker) {
         let pieces: Vec<&str> = line.iter().map(|(piece, _)| piece.as_str()).collect();
@@ -35,7 +35,7 @@ fn shown_lines(tracker: &llamatron_tracker::ui::app::Tracker) -> Vec<String> {
 /// more, so that nothing in a screenshot is cut: a page cut to fit, as a tab box taller than the screen is, gets the
 /// rows it needs, and so does a list or a grid that scrolls. A page that would show still more past the most rows
 /// keeps the usual rows.
-fn show_everything(tracker: &mut llamatron_tracker::ui::app::Tracker) {
+fn show_everything(tracker: &mut llamatron_tracker::main::tracker::Tracker) {
     tracker.resize(SHOT_COLUMNS, MOST_SHOT_ROWS + 1);
     let everything = shown_lines(tracker);
     for rows in SHOT_ROWS..=MOST_SHOT_ROWS {
@@ -125,7 +125,7 @@ pub(super) const LFOS_FIELD: &str = "LFO 1 type";
 /// Turn a settings page, its cursor on the row of tabs, to the tab whose first field is the one named: Down goes into the
 /// tab under the cursor and the page says which field it reached; Up comes back to the row and Right moves along it.
 pub(super) fn turn_to_tab(
-    tracker: &mut llamatron_tracker::ui::app::Tracker,
+    tracker: &mut llamatron_tracker::main::tracker::Tracker,
     first_field: &str,
 ) -> Result<(), String> {
     let mut tried = Vec::new();
@@ -160,7 +160,7 @@ fn is_tabs_field(place: &str, field: &str) -> bool {
 }
 
 /// Press a key as a person does, and draw the screen it leaves at the shots' size.
-fn press_and_draw(tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str) {
+fn press_and_draw(tracker: &mut llamatron_tracker::main::tracker::Tracker, key: &str) {
     tracker.press(&llamatron_tracker::keys::shown::pressed_key(key));
     crate::key_walk::composed(tracker);
 }
@@ -724,7 +724,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         };
-        let mut tracker = llamatron_tracker::ui::app::Tracker::new(document);
+        let mut tracker = llamatron_tracker::main::tracker::Tracker::new(document);
         tracker.app.fluidsynth_installed = true;
         tracker.resize(SHOT_COLUMNS, SHOT_ROWS);
         crate::key_walk::composed(&tracker);

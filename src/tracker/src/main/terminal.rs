@@ -22,11 +22,11 @@ use llamatron_strings::{errors, named};
 use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
 use crate::keys::shown::keys_of;
+use crate::main::launch::{Launch, Running, Tick};
+use crate::main::startup::{start, ARRANGE_PAGE};
+use crate::main::tracker::Tracker;
 use crate::screen::style::{hex_channel, Style, HEX_PLACES};
 use crate::screen::text::Text;
-use crate::ui::app::Tracker;
-use crate::ui::launch::{Launch, Running, Tick};
-use crate::ui::startup::{start, ARRANGE_PAGE};
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
 /// How long the loop waits for a key before planning real-time playback ahead and drawing again.
