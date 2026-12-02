@@ -11,8 +11,8 @@ clip on the track.
 On Arrange, `ENTER` on a track's name opens the track editor. Tracks become
 tracks in Live in the order Arrange shows them.
 
-Under the Name, a box of tabs holds the rest, as on the clip page (see
-[Clips](CLIPS.md#clip-settings) for the keys): Settings, with Routing
+A box of tabs holds the track's settings, as on the clip page (see
+[Clips](CLIPS.md#clip-settings) for the keys): Settings, with the Name, Routing
 (Instrument, Kind, Mute, Groove) and Notes (Transpose, the octaves, Default
 velocity, Accent, Velocity); MIDI CCs; then the generators in the order they
 run: Chords, Arp, Guitarify, Timing and Phrasing, the track's built-in
