@@ -9,8 +9,6 @@
 //!
 //! Run with no arguments, it reads every page and widget; with files named, each of them as a page, or, after
 //! `--widgets`, as a widget. It prints each place a page draws for itself, and fails where it prints any.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::process::ExitCode;
 

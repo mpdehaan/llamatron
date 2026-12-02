@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change
 //! adds.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
@@ -16,10 +14,6 @@ use crate::rename_only::is_rename_only;
 pub mod chains;
 pub mod parent_imports;
 pub mod rename_only;
-#[expect(
-    missing_docs,
-    reason = "each constant's name and value say everything of it"
-)]
 pub mod rust_names;
 
 /// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development

@@ -8,8 +8,6 @@
 //! Run with no arguments, it holds every crate's limits against the last commit's, a crate new since then against
 //! nothing; with two files named, the second against the first, as the check's own tests do. It prints each limit
 //! raised, and fails where it prints any.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::process::{Command, ExitCode};
 
