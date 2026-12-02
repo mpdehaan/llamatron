@@ -20,7 +20,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{gauge, hertz_text};
+use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::Control;
@@ -307,7 +307,7 @@ impl InstrumentEditor {
             ),
             wiring.wired(
                 Write::Sound(spec::GLIDE),
-                gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time).with_strides(TIME_STRIDES),
+                strided_gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time, TIME_STRIDES),
             ),
             wiring.wired(
                 Write::Sound(spec::FILTER_SHARING),

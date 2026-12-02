@@ -18,7 +18,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{bounded_gauge, gauge, Bounded};
+use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, Bounded};
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{Breadth, Growth, HorizontalGauge, WordedGauge};
 
@@ -299,9 +299,9 @@ impl InstrumentEditor {
                         highest: Some(highest),
                         start: lowest,
                         shown: Some(shown),
+                        strides: Some(TIME_STRIDES),
                         ..NumberField::default()
-                    })
-                    .with_strides(TIME_STRIDES),
+                    }),
                 )
             }
             Control::Number { lowest, highest } => wiring.wired(
@@ -376,10 +376,7 @@ impl InstrumentEditor {
                     growth: shown.growth,
                     divisor: shown.divisor,
                 };
-                wiring.wired(
-                    write,
-                    gauge(label, &measured).with_strides(gauge_strides(unit)),
-                )
+                wiring.wired(write, strided_gauge(label, &measured, gauge_strides(unit)))
             }
             _ => wiring.wired(
                 write,

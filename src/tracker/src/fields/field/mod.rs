@@ -87,8 +87,6 @@ pub struct Field {
     value: String,
     /// What the field's row is: how it is drawn and what its keys make of it.
     pub(crate) control: Box<dyn Control>,
-    /// What ENTER does on the field, or None where it does nothing.
-    pub(crate) enter: Option<Enter>,
     /// What Bksp gives back, as the legend says it, or None where Bksp does nothing.
     pub(crate) clear: Option<String>,
     /// The setting the field writes, where its page stores it by name, as a drift's cells do.
@@ -105,17 +103,10 @@ impl Field {
             label_override: None,
             value: value.to_string(),
             control,
-            enter: None,
             clear: None,
             writes: None,
             handlers: Handlers::default(),
         }
-    }
-
-    /// The field stepped with [ and ] and never typed, ENTER doing nothing on it.
-    pub fn steps_only(mut self) -> Field {
-        self.enter = None;
-        self
     }
 
     /// The field with a control of its page's own, as a list of names' rows are.
@@ -154,27 +145,21 @@ impl Field {
         self
     }
 
+    /// The field with ENTER doing what the legend then says, where its control is one a page says this of.
     pub fn with_enter(mut self, what: &str) -> Field {
-        self.enter = Enter::with_legend(what);
+        self.control.set_enter(Enter::Does(what.to_string()));
         self
     }
 
-    /// The field with ENTER opening a picker.
+    /// The field with ENTER opening a picker, where its control is one a page says this of.
     pub fn with_picker(mut self) -> Field {
-        self.enter = Some(Enter::OpensPicker);
+        self.control.set_enter(Enter::OpensPicker);
         self
     }
 
     /// Whether ENTER opens a picker on the field, which it shows by a mark after its value.
     pub(crate) fn opens_picker(&self) -> bool {
-        self.enter == Some(Enter::OpensPicker)
-    }
-
-    /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field
-    /// that is no choice is left as it is.
-    pub fn with_choice_labels(mut self, names: Vec<String>) -> Field {
-        self.control.set_choice_labels(names);
-        self
+        self.control.enter() == Some(Enter::OpensPicker)
     }
 
     /// The field stepped with [ and ], where its control is one a page makes step, as a custom field's is.

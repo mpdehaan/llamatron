@@ -27,11 +27,12 @@ impl View for RestartView {
         let field = Field::choice(ChoiceField {
             label: labels::MSG_RESTART_LABEL,
             choices,
+            names: Some(names),
             current: &current,
             shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
             ..ChoiceField::default()
         });
-        vec![field.with_choice_labels(names)]
+        vec![field]
     }
 
     /// The first way of starting again leaves the setting out.

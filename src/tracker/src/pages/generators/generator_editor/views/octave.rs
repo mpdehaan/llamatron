@@ -4,7 +4,6 @@
 //! An end of a range of octaves, as a number in the set's octave labels.
 
 use llamatron_model::file::data::Data;
-use llamatron_strings::legends;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
@@ -49,7 +48,6 @@ impl View for OctaveView {
             shown: None,
             ..NumberField::default()
         });
-        let field = field.with_enter(legends::What::EDIT);
         vec![field.with_clear(&default.to_string())]
     }
 

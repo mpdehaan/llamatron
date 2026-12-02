@@ -7,7 +7,7 @@
 use llamatron_model::file::data::Data;
 
 use crate::fields::controls::{plain_value_to_store, Control};
-use crate::fields::field::{stepped, Edit, Field};
+use crate::fields::field::{stepped, Edit, Enter, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
@@ -64,6 +64,10 @@ impl Control for Choice {
         Choice::adjusted(self, offset)
     }
 
+    fn enter(&self) -> Option<Enter> {
+        Some(Enter::OpensPicker)
+    }
+
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
         KeyOutcome::OpenDialog(Choice::entered(self, &row.label))
     }
@@ -86,10 +90,6 @@ impl Control for Choice {
 
     fn choice_labels(&self) -> Vec<String> {
         self.names.clone().unwrap_or_default()
-    }
-
-    fn set_choice_labels(&mut self, names: Vec<String>) {
-        self.names = Some(names);
     }
 }
 
