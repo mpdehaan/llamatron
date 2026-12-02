@@ -14,6 +14,7 @@ use llamatron_names::file_format::{ClipSlotSetting, Section};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named};
 
+use super::grid_cursor::GridCursor;
 use super::ArrangePage;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
 use crate::document::patterns::BlankPattern;
@@ -25,16 +26,8 @@ use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
 use crate::widgets::panels::dialog::Asks;
 
-/// The colon between a scene and a column in a cursor row cursor_row writes.
-const CURSOR_ROW_SEPARATOR: char = ':';
-
 /// What the picker of how a copy's patterns go answers: sharing them, or copies of them.
 const OWN_PATTERNS: usize = 1;
-
-/// Where Arrange's cursor goes once a dialog has answered: a scene's place, or the row of track names, and a column.
-pub(super) fn cursor_row(row: i64, column: usize) -> String {
-    format!("{row}:{column}")
-}
 
 /// What takes whether a copy gets copies of its patterns.
 type PatternsChosen = dyn Fn(&mut App, bool);
@@ -149,20 +142,14 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let crumbs = self.crumbs(app);
         blank_pattern(app, row, &track, crumbs);
     }
 
-    /// Put the cursor where a dialog's answer said, as cursor_row wrote it.
+    /// Put the cursor where a dialog's answer said.
     pub(super) fn put_cursor_at(&mut self, row: &str) {
-        let Some((scene, column)) = row.split_once(CURSOR_ROW_SEPARATOR) else {
-            return;
-        };
-        if let (Ok(scene), Ok(column)) = (scene.parse(), column.parse()) {
-            self.row = scene;
-            self.column = column;
-        }
+        self.cursor = GridCursor::from_text(row).unwrap_or(self.cursor);
     }
 
     /// Make an edit of the set, refusing with why where it could not be made, and say whether it was made.
@@ -181,7 +168,7 @@ impl ArrangePage {
 
     /// Ask what the empty cell's clip plays: a new blank pattern first, or one of the set's patterns.
     pub(super) fn add_clip(&self, app: &mut App) {
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
         };
@@ -225,7 +212,7 @@ impl ArrangePage {
     /// its own notes, and says so.
     pub(super) fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
         };
@@ -262,7 +249,7 @@ impl ArrangePage {
 
     /// Delete the cursor's clip after asking.
     pub(super) fn delete_clip(&self, app: &mut App) {
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
         };

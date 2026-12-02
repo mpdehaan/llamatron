@@ -145,11 +145,6 @@ impl ArrangePage {
         };
     }
 
-    /// The track the cursor's column is of, where it is on a track's.
-    fn cursor_track_place(&self) -> Option<usize> {
-        self.in_a_track_column().then(|| self.track_place())
-    }
-
     /// The first track shown where tracks are drawn with their details, each as wide as its own.
     fn first_detailed_track(
         &self,
@@ -162,7 +157,7 @@ impl ArrangePage {
             room: tracks_room(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
-        window.filled_to_end(window.first_visible(self.left, self.cursor_track_place()))
+        window.filled_to_end(window.first_visible(self.left, self.cursor.place()))
     }
 
     /// The first track shown where every track is a plain cell, a count of them fitting.
@@ -171,7 +166,7 @@ impl ArrangePage {
             count: total,
             room: count,
             start: self.left,
-            important: self.cursor_track_place().unwrap_or(self.left),
+            important: self.cursor.place().unwrap_or(self.left),
         };
         window.first_visible(Follow::LeastScroll)
     }
@@ -210,12 +205,11 @@ impl ArrangePage {
         height: usize,
     ) {
         let window = SizedWindow {
-            count: Self::scene_count(app) as usize,
+            count: Self::scene_count(app),
             room: height.saturating_sub(self.header_lines(app, layout)),
             size_of: &|scenes| self.lines_of_scenes(app, layout, scenes),
         };
-        let cursor_scene = self.row.max(0) as usize;
-        self.top = window.first_visible(self.top, Some(cursor_scene));
+        self.top = window.first_visible(self.top, Some(self.scene_index()));
     }
 
     /// The scenes shown, from the first the scroll settled on to the last that fits.
@@ -226,7 +220,7 @@ impl ArrangePage {
         height: usize,
     ) -> Range<usize> {
         let window = SizedWindow {
-            count: Self::scene_count(app) as usize,
+            count: Self::scene_count(app),
             room: height.saturating_sub(self.header_lines(app, layout)),
             size_of: &|scenes| self.lines_of_scenes(app, layout, scenes),
         };

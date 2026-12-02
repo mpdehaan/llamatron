@@ -9,14 +9,15 @@ use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place, FIRST_TRACK_COLUMN};
+use super::grid_cursor::{GridColumn, GridRow};
+use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place};
 use crate::page_core::app::App;
 
 impl ArrangePage {
     /// Mark the scene, track or clip under the cursor as cut, for P to paste where the cursor then is; nothing moves until
     /// it is pasted, so that a cut and its paste are one step to undo.
     pub(super) fn start_cut(&mut self, app: &mut App, what: CutTarget) {
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let track = self.cursor_track(app).unwrap_or_default();
         let name = match what {
             CutTarget::Scene => named(
@@ -49,7 +50,7 @@ impl ArrangePage {
     /// a clip into the empty cell under it, as one step; what cannot go there is refused.
     pub(super) fn paste_cut(&mut self, app: &mut App) {
         let Some(cut) = self.cut.take() else { return };
-        let to_row = self.row.max(0) as usize;
+        let to_row = self.scene_index();
         match cut.what {
             CutTarget::Scene => {
                 // After the scene under the cursor, as I inserts one.
@@ -59,7 +60,7 @@ impl ArrangePage {
                     to_row + 1
                 };
                 Self::change_song(app, |song| move_scene_to(song, cut.row, to));
-                self.row = to as i64;
+                self.cursor.row = GridRow::Scene(to);
             }
             CutTarget::Track => {
                 // A track pastes only among its own kind, after the track under the cursor, as I inserts one.
@@ -92,7 +93,7 @@ impl ArrangePage {
                     }
                 });
                 if let Some(place) = Self::place_of(app, &name) {
-                    self.column = place + FIRST_TRACK_COLUMN;
+                    self.cursor.column = GridColumn::Place(place);
                 }
             }
             CutTarget::Clip => {

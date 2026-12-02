@@ -52,6 +52,13 @@ impl Kind {
     }
 }
 
+/// What a rule across the grid stands under: the headings, where it is part of the frame, or a scene.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleUnder {
+    Headings,
+    Scene,
+}
+
 /// One thing a line of the grid holds.
 #[derive(Clone)]
 pub enum Piece {
@@ -75,7 +82,7 @@ pub enum Piece {
         double_at: usize,
         crosses: Vec<usize>,
         drums_at: Option<usize>,
-        framing: bool,
+        under: RuleUnder,
     },
     /// The mark that more tracks are off to the right.
     More {
@@ -237,15 +244,14 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
         double_at,
         crosses,
         drums_at,
-        framing,
+        under,
     } = piece
     else {
         return;
     };
-    let style = if *framing {
-        style_of(Role::GridFrame)
-    } else {
-        style_of(Role::GridLine)
+    let style = match under {
+        RuleUnder::Headings => style_of(Role::GridFrame),
+        RuleUnder::Scene => style_of(Role::GridLine),
     };
     // The rule is light; where it crosses a column's edge, the edge's weight runs through the joint.
     let across = Arms::across(Weight::Light);

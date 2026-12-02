@@ -297,11 +297,12 @@ impl ArrangePage {
 
     /// On a cell of a track's column below the names, the clip it holds, if any.
     fn cell_holds_clip(&self, app: &App) -> Option<bool> {
-        if self.on_header() || self.on_scene_name() {
+        if self.on_scene_name() {
             return None;
         }
-        let track = self.cursor_track(app)?;
-        Some(Self::clip(app, self.row as usize, &track).is_some())
+        self.cursor.scene()?;
+        self.cursor_track(app)?;
+        Some(self.cursor_clip(app).is_some())
     }
 
     fn on_clip(&self, app: &App) -> bool {

@@ -13,6 +13,7 @@ mod cursor;
 mod drawing;
 mod edits;
 mod fitting;
+mod grid_cursor;
 mod headings;
 mod key_table;
 mod mute_solo;
@@ -29,6 +30,7 @@ use llamatron_names::{file_format, fill, page_names, problem_keys};
 use llamatron_strings::{labels, marks, messages, named, names};
 pub use playing::play_through;
 
+use self::grid_cursor::GridCursor;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
@@ -46,10 +48,6 @@ use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-
-const HEADER_ROW: i64 = -1;
-const SCENE_COLUMN: usize = 0;
-const FIRST_TRACK_COLUMN: usize = 1;
 
 /// What a column of Arrange after the scene names holds: a track, or the + that adds a track of its kind at the end of its
 /// group.
@@ -141,8 +139,7 @@ pub struct ArrangePage {
     opened: Option<CellPlace>,
     /// What T cut, and from where, which P pastes where the cursor then is, or ESC lets go of.
     cut: Option<Cut>,
-    row: i64,
-    column: usize,
+    cursor: GridCursor,
     top: usize,
     left: usize,
     /// The visualizer over the clip area while it shows, which draws a frame every time the page is drawn.
@@ -192,23 +189,10 @@ impl ArrangePage {
             file_format::FileLayout::TRACK
         } else if self.on_scene_name() {
             problem_keys::SCENE
+        } else if self.cursor_clip(app).is_some() {
+            problem_keys::CLIP
         } else {
-            let has_clip = self
-                .cursor_track(app)
-                .and_then(|track| {
-                    app.document
-                        .song()
-                        .scenes()
-                        .get(self.row as usize)?
-                        .clip_slot(&track)
-                        .cloned()
-                })
-                .is_some();
-            if has_clip {
-                problem_keys::CLIP
-            } else {
-                page_names::EMPTY
-            }
+            page_names::EMPTY
         };
         kind.to_string()
     }
@@ -224,7 +208,7 @@ impl ArrangePage {
 
     /// The scene the cursor is on, or the first from the header.
     fn scene_index(&self) -> usize {
-        self.row.max(0) as usize
+        self.cursor.scene().unwrap_or(0)
     }
 
     /// `P`: the first pattern of the cursor's clip opened in the pattern editor.
@@ -232,7 +216,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let Some(clip) = Self::clip(app, self.row as usize, &track) else {
+        let Some(clip) = self.cursor_clip(app) else {
             return;
         };
         let name = clip.first_pattern_name();
@@ -253,10 +237,7 @@ impl ArrangePage {
 
     /// `C`: the cursor's clip kept to paste.
     fn copy_clip(&mut self, app: &mut App) {
-        let Some(track) = self.cursor_track(app) else {
-            return;
-        };
-        self.copied = Self::clip(app, self.row as usize, &track).cloned();
+        self.copied = self.cursor_clip(app).cloned();
         app.say(messages::MSG_COPIED_CLIP);
     }
 
@@ -277,8 +258,7 @@ impl ArrangePage {
             picked: None,
             opened: None,
             cut: None,
-            row: 0,
-            column: SCENE_COLUMN,
+            cursor: GridCursor::on_name_of_scene(0),
             top: 0,
             left: 0,
             visualizer: std::cell::RefCell::new(None),
@@ -325,14 +305,13 @@ impl ArrangePage {
 
     /// The cell the cursor is on, a track's name, a scene's name or a clip, or None elsewhere.
     fn cursor_cell(&self, app: &App) -> Option<CellPlace> {
-        if self.on_header() {
+        let Some(row) = self.cursor.scene() else {
             return if self.on_corner() {
                 None
             } else {
                 self.cursor_track(app).map(CellPlace::Track)
             };
-        }
-        let row = self.row as usize;
+        };
         if self.on_scene_name() {
             return Some(CellPlace::Scene(row));
         }

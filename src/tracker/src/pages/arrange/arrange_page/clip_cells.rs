@@ -154,10 +154,7 @@ impl ArrangePage {
         });
         if let Some(layout) = layout.filter(|_| open) {
             let indent = if real_time { DETAIL_INDENT } else { 1 };
-            let here = !self.on_header()
-                && !self.on_scene_name()
-                && self.row == index as i64
-                && self.track_place() == place;
+            let here = self.on_clip_cell(index, place);
             let details = layout
                 .clip_details
                 .get(&(index, track.clone()))
