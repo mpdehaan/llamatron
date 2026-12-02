@@ -17,26 +17,46 @@ pub struct HeardClipNote {
     pub velocity: i64,
 }
 
-/// A note's port, channel and number, which say which note off ends it.
-type NoteKey = (String, i64, i64);
+/// A note's port, channel and number, which say which note off ends it; keys sort by port, then channel, then number.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct NoteKey {
+    pub port: String,
+    pub channel: i64,
+    pub number: i64,
+}
+
+/// A note that has started and not yet ended: its key, when it started and its velocity.
+struct OpenNote {
+    key: NoteKey,
+    on: f64,
+    velocity: i64,
+}
 
 /// Each note on with its note off, number and velocity, in the order the notes start, keyswitches left out.
 pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
     let mut notes = Vec::new();
-    let mut open: Vec<(NoteKey, (f64, i64))> = Vec::new();
+    let mut open: Vec<OpenNote> = Vec::new();
     for event in events.iter().filter(|event| !event.switch) {
-        let key = (event.port.clone(), event.channel, event.number);
+        let key = NoteKey {
+            port: event.port.clone(),
+            channel: event.channel,
+            number: event.number,
+        };
         if event.kind == NOTE_ON {
-            open.retain(|(held, _)| *held != key);
-            open.push((key, (event.seconds, event.value)));
+            open.retain(|held| held.key != key);
+            open.push(OpenNote {
+                key,
+                on: event.seconds,
+                velocity: event.value,
+            });
         } else if event.kind == NOTE_OFF {
-            if let Some(place) = open.iter().position(|(held, _)| *held == key) {
-                let (_, (on, velocity)) = open.remove(place);
+            if let Some(place) = open.iter().position(|held| held.key == key) {
+                let ended = open.remove(place);
                 notes.push(HeardClipNote {
-                    on,
+                    on: ended.on,
                     off: event.seconds,
                     number: event.number,
-                    velocity,
+                    velocity: ended.velocity,
                 });
             }
         }
@@ -77,14 +97,18 @@ pub fn heard(
     (started, held)
 }
 
-/// The port, channel and number of every note that has started and not ended at a moment, for cutting the clip there.
-pub fn sounding_across(events: &[Playing], elapsed: f64) -> Vec<(String, i64, i64)> {
-    let mut notes: Vec<(String, i64, i64)> = Vec::new();
+/// The key of every note that has started and not ended at a moment, for cutting the clip there.
+pub fn sounding_across(events: &[Playing], elapsed: f64) -> Vec<NoteKey> {
+    let mut notes: Vec<NoteKey> = Vec::new();
     for event in events {
         if event.seconds >= elapsed {
             break;
         }
-        let key = (event.port.clone(), event.channel, event.number);
+        let key = NoteKey {
+            port: event.port.clone(),
+            channel: event.channel,
+            number: event.number,
+        };
         if event.kind == NOTE_ON {
             if !notes.contains(&key) {
                 notes.push(key);
