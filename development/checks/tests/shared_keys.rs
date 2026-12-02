@@ -22,9 +22,11 @@ fn marked_places(files: &[std::path::PathBuf]) -> std::io::Result<Vec<(String, u
     for file in files {
         let text = std::fs::read_to_string(file)?;
         let path = file.to_string_lossy().to_string();
-        let lines = text.lines().enumerate();
-        let flagged = lines.filter(|(_, line)| line.contains(FLAGGED_MARK));
-        marked.extend(flagged.map(|(place, _)| (path.clone(), place + 1)));
+        for (place, line) in text.lines().enumerate() {
+            if line.contains(FLAGGED_MARK) {
+                marked.push((path.clone(), place + 1));
+            }
+        }
     }
     marked.sort();
     Ok(marked)

@@ -300,9 +300,8 @@ fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String>
 
 /// The half steps of the scale run each voice plays: up an octave of the major scale and back down, twice.
 fn run() -> impl Iterator<Item = f64> {
-    let up = MAJOR_STEPS.iter().copied();
-    let down = MAJOR_STEPS.iter().rev().copied();
-    let once: Vec<f64> = up.chain(down).collect();
+    let mut once = MAJOR_STEPS.to_vec();
+    once.extend(MAJOR_STEPS.iter().rev());
     std::iter::repeat_n(once, RUNS).flatten()
 }
 

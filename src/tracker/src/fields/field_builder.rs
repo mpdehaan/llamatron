@@ -530,8 +530,10 @@ fn store_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field 
 
 /// Fields of a tab that lays out its own, each storing in the page's owner the setting it names.
 fn store_fields_in_owner<O: Owner>(fields: Vec<field::Field>, owner: &O) -> Vec<field::Field> {
-    let writer = fields.into_iter();
-    writer.map(|field| store_in_owner(field, owner)).collect()
+    fields
+        .into_iter()
+        .map(|field| store_in_owner(field, owner))
+        .collect()
 }
 
 /// A tab that lays out its own fields, each of them storing in the page's owner the setting it names.
