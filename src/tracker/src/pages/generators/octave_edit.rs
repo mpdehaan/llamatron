@@ -10,6 +10,7 @@ use llamatron_names::file_format::TrackSetting;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
+use crate::fields::owner::Owner;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::{acting, octave_limits};
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -32,7 +33,7 @@ pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd, edit: &
     };
     let octave = shown - shown_octave(app.document.setlist(), 0);
     let value = (octave != end.default).then_some(Data::whole(octave));
-    home.set_setting(app, end.setting, value);
+    home.write(app, end.setting, value);
     true
 }
 

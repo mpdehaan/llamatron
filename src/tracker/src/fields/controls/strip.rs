@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::fields::controls::{
-    cell_under_cursor, cells_keys, map_each, pad_right, Control, DrawOptions, RowDrawing,
+    cell_under_cursor, cells_keys, pad_right, Control, DrawOptions, RowDrawing,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -152,10 +152,6 @@ impl Control for StripControl {
 
     fn cells(&self) -> &[Field] {
         &self.cells
-    }
-
-    fn map_cells(&mut self, change: &dyn Fn(Field) -> Field) {
-        map_each(&mut self.cells, change);
     }
 
     fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {

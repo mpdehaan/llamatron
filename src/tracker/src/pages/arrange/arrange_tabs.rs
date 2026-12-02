@@ -11,14 +11,16 @@ use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
 use llamatron_names::file_format::{
-    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
+    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
+    VELOCITY_RAMP_SETTINGS,
 };
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
 use crate::document::settings::{named_in, sorted_names};
+use crate::document::Document;
 use crate::fields::field::{Field, NumberField};
-use crate::fields::owner::GeneratorHolder;
+use crate::fields::owner::{GeneratorHolder, Owner, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::page_core::app::App;
@@ -28,9 +30,6 @@ use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::ListPage;
 use crate::widgets::controls::from_above::{Above, FromAbove};
-
-/// The place of a ramp's length, Over, among its start, end and length.
-const OVER_PLACE: usize = 2;
 
 /// The bars a ramp takes as its field shows them.
 pub fn bars_text(bars: i64) -> String {
@@ -57,132 +56,143 @@ fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
     labeled(VELOCITY_RAMP_SETTINGS, way, part)
 }
 
-/// The Velocity tab: the level across the top, then a column for each ramp; own reads the page's own setting and above the
-/// scene's, for a clip that takes it from there.
-pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> Option<i64>) -> Tab {
-    let level = own(file_format::TrackSetting::VELOCITY);
-    let level_field = Field::number(NumberField {
-        label: labels::MSG_VELOCITY_PERCENT_LABEL,
-        number: level,
-        lowest: Some(MIN_VELOCITY_PERCENT),
-        highest: Some(MAX_VELOCITY_PERCENT),
-        start: AS_WRITTEN,
-        shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
-        ..NumberField::default()
-    })
-    .with_clear(&shown::percent(AS_WRITTEN))
-    .for_setting(file_format::TrackSetting::VELOCITY);
-    let mut fields = Vec::new();
-    let read = RampReading { own, above };
-    for way in RAMP_WAYS {
-        let names: Vec<&str> = [
-            file_format::RampPart::START,
-            file_format::RampPart::END,
-            file_format::RampPart::OVER,
-        ]
-        .iter()
-        .map(|part| velocity_ramp_setting(way, part))
-        .collect();
-        let is_set = names.iter().any(|name| own(name).is_some());
-        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
-        fields.push(Field::heading(&heading, is_set));
-        for (part, name) in [file_format::RampPart::START, file_format::RampPart::END]
-            .iter()
-            .zip(&names)
-        {
-            fields.push(ramp_end_field((way, part), name, &read));
-        }
-        fields.push(ramp_over_field(way, names[OVER_PLACE], &read));
+/// A Velocity tab being built: the set it reads, the scene or clip it shows, and the scene a clip takes its ramps from,
+/// where it shows a clip.
+pub struct VelocityTab<'a, O> {
+    pub document: &'a Document,
+    pub owner: &'a O,
+    pub above: Option<SceneRef>,
+}
+
+impl<O: Owner> VelocityTab<'_, O> {
+    /// A setting of the scene or clip itself.
+    fn own(&self, setting: &str) -> Option<i64> {
+        let stored = self.owner.stored_value(self.document, setting)?;
+        stored.as_i64()
     }
-    let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
-    tab.top = vec![level_field];
-    tab
-}
 
-/// How a ramp's settings are read: the page's own value of a setting, and the one it takes from above where it has
-/// none.
-struct RampReading<'a> {
-    own: &'a dyn Fn(&str) -> Option<i64>,
-    above: &'a dyn Fn(&str) -> Option<i64>,
-}
+    /// A setting of the scene a clip takes it from.
+    fn inherited(&self, setting: &str) -> Option<i64> {
+        let stored = self.above?.stored_value(self.document, setting)?;
+        stored.as_i64()
+    }
 
-/// A velocity ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
-fn ramp_end_field((way, part): (&str, &str), name: &str, read: &RampReading<'_>) -> Field {
-    let RampReading { own, above } = *read;
-    let taken = above(name);
-    let shown = match (own(name), taken) {
-        (Some(value), _) => shown::percent(value),
-        (None, Some(value)) => FromAbove {
-            value: &shown::percent(value),
-            above: Above::Scene,
+    /// The tab: the level across the top, then a column for each ramp.
+    pub fn build(&self) -> Tab {
+        let mut fields = Vec::new();
+        for way in RAMP_WAYS {
+            fields.extend(self.ramp_fields(way));
         }
-        .shown(),
-        (None, None) => shown::percent(AS_WRITTEN),
-    };
-    let cleared = if taken.is_some() {
-        legends::MSG_FROM_SCENE_WHAT.to_string()
-    } else {
-        shown::percent(AS_WRITTEN)
-    };
-    Field::number(NumberField {
-        label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
-        number: own(name),
-        lowest: Some(MIN_VELOCITY_PERCENT),
-        highest: Some(MAX_VELOCITY_PERCENT),
-        start: taken.unwrap_or(AS_WRITTEN),
-        shown: Some(shown),
-        ..NumberField::default()
-    })
-    .with_clear(&cleared)
-    .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-    .for_setting(name)
+        let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
+        tab.top = vec![self.level_field()];
+        tab
+    }
+
+    /// How loud the scene or clip plays.
+    fn level_field(&self) -> Field {
+        let setting = file_format::TrackSetting::VELOCITY;
+        let level = self.own(setting);
+        Field::number(NumberField {
+            label: labels::MSG_VELOCITY_PERCENT_LABEL,
+            number: level,
+            lowest: Some(MIN_VELOCITY_PERCENT),
+            highest: Some(MAX_VELOCITY_PERCENT),
+            start: AS_WRITTEN,
+            shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
+            ..NumberField::default()
+        })
+        .with_clear(&shown::percent(AS_WRITTEN))
+        .stored_in(self.owner, setting)
+    }
+
+    /// A ramp's section: its heading, marked where the ramp is set, its start and end, and how long it takes.
+    fn ramp_fields(&self, way: &str) -> Vec<Field> {
+        let is_set = RAMP_PARTS
+            .iter()
+            .any(|part| self.own(velocity_ramp_setting(way, part)).is_some());
+        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+        vec![
+            Field::heading(&heading, is_set),
+            self.ramp_end_field(way, file_format::RampPart::START),
+            self.ramp_end_field(way, file_format::RampPart::END),
+            self.ramp_over_field(way),
+        ]
+    }
+
+    /// A ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
+    fn ramp_end_field(&self, way: &str, part: &str) -> Field {
+        let setting = velocity_ramp_setting(way, part);
+        let own = self.own(setting);
+        let taken = self.inherited(setting);
+        let shown = match (own, taken) {
+            (Some(value), _) => shown::percent(value),
+            (None, Some(value)) => FromAbove {
+                value: &shown::percent(value),
+                above: Above::Scene,
+            }
+            .shown(),
+            (None, None) => shown::percent(AS_WRITTEN),
+        };
+        let cleared = if taken.is_some() {
+            legends::MSG_FROM_SCENE_WHAT.to_string()
+        } else {
+            shown::percent(AS_WRITTEN)
+        };
+        Field::number(NumberField {
+            label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            number: own,
+            lowest: Some(MIN_VELOCITY_PERCENT),
+            highest: Some(MAX_VELOCITY_PERCENT),
+            start: taken.unwrap_or(AS_WRITTEN),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
+        .with_clear(&cleared)
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+        .stored_in(self.owner, setting)
+    }
+
+    /// How many bars a ramp takes: its own, the scene's where a clip takes it from there, or none.
+    fn ramp_over_field(&self, way: &str) -> Field {
+        let part = file_format::RampPart::OVER;
+        let setting = velocity_ramp_setting(way, part);
+        let own = self.own(setting);
+        let taken = self.inherited(setting);
+        let shown = match (own, taken) {
+            (Some(bars), _) => bars_text(bars),
+            (None, Some(bars)) => FromAbove {
+                value: &bars_text(bars),
+                above: Above::Scene,
+            }
+            .shown(),
+            (None, None) => marks::MSG_NONE_SHOWN.to_string(),
+        };
+        let cleared = if taken.is_some() {
+            legends::MSG_FROM_SCENE_WHAT
+        } else {
+            marks::MSG_NONE_SHOWN
+        };
+        Field::number(NumberField {
+            label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            number: own,
+            lowest: Some(MIN_RAMP_BARS),
+            highest: Some(MAX_RAMP_BARS),
+            start: taken.unwrap_or(MIN_RAMP_BARS),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
+        .with_clear(cleared)
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+        .stored_in(self.owner, setting)
+    }
 }
 
-/// How many bars a velocity ramp takes: its own, the scene's where a clip takes it from there, or none.
-fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
-    let RampReading { own, above } = *read;
-    let taken = above(over);
-    let shown = match (own(over), taken) {
-        (Some(bars), _) => bars_text(bars),
-        (None, Some(bars)) => FromAbove {
-            value: &bars_text(bars),
-            above: Above::Scene,
-        }
-        .shown(),
-        (None, None) => marks::MSG_NONE_SHOWN.to_string(),
-    };
-    let cleared = if taken.is_some() {
-        legends::MSG_FROM_SCENE_WHAT
-    } else {
-        marks::MSG_NONE_SHOWN
-    };
-    Field::number(NumberField {
-        label: labeled(
-            labels::MSG_VELOCITY_RAMP_LABELS,
-            way,
-            file_format::RampPart::OVER,
-        ),
-        number: own(over),
-        lowest: Some(MIN_RAMP_BARS),
-        highest: Some(MAX_RAMP_BARS),
-        start: taken.unwrap_or(MIN_RAMP_BARS),
-        shown: Some(shown),
-        ..NumberField::default()
-    })
-    .with_clear(cleared)
-    .with_label_override(&named_in(
-        labels::MSG_RAMP_PART_LABELS,
-        file_format::RampPart::OVER,
-    ))
-    .for_setting(over)
-}
-
-/// The Shapes tab: a column for each shape a scene or a clip places on its notes.
-pub fn shapes_tab(app: &App, data: &Data) -> Tab {
+/// The Shapes tab: a column for each shape a scene or a clip, whose data is given, places on its notes.
+pub fn shapes_tab<O: Owner>(app: &App, data: &Data, owner: &O) -> Tab {
     let mut made = GeneratorFieldBuilder::over(app, data);
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES {
-        fields.extend(made.shape_section(shape));
+        fields.extend(made.shape_fields(shape, owner));
     }
     Tab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }

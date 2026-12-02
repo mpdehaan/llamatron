@@ -9,6 +9,7 @@ use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
 use crate::document::history::Renames;
+use crate::fields::owner::Owner;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
@@ -36,8 +37,8 @@ pub struct StepRowEditor {
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let written = self.home.setting(app, self.setting);
-        match written.as_ref().and_then(Data::as_list) {
+        let written = self.home.stored_value(&app.document, self.setting);
+        match written.and_then(Data::as_list) {
             Some(steps) => steps.iter().map(Data::is_true).collect(),
             None => vec![false; UNLIT_STEPS],
         }
@@ -45,7 +46,7 @@ impl StepRowEditor {
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
         let row = Data::List(steps.into_iter().map(Data::Bool).collect());
-        self.home.set_setting(app, self.setting, Some(row));
+        self.home.write(app, self.setting, Some(row));
     }
 }
 
@@ -65,7 +66,7 @@ impl Identity for StepRowEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.still_exists(app)
+        self.home.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

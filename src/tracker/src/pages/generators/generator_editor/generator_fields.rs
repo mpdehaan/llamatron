@@ -81,11 +81,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// A shape's section.
-    pub fn shape_section(&mut self, shape: &str) -> Vec<Field> {
-        self.shape_fields(shape)
-    }
-
     /// The generator's mode, as its view's mode setting chooses it, where its view has one.
     pub fn mode(&self) -> Option<String> {
         self.view.mode.map(|mode| self.chosen(mode))

@@ -23,6 +23,7 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
+use crate::fields::owner::Owner;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
@@ -161,12 +162,12 @@ impl Form for GeneratorEditor {
 
 /// Give a generator a row of offsets, each moving nothing, where it has none.
 fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
-    let written = home.setting(app, setting);
+    let written = home.stored_value(&app.document, setting);
     if written.is_some_and(|value| !value.is_null()) {
         return;
     }
     let row = Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS]);
-    home.set_setting(app, setting, Some(row));
+    home.write(app, setting, Some(row));
 }
 
 impl GeneratorEditor {

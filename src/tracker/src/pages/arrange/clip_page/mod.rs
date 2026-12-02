@@ -31,7 +31,9 @@ use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
-use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, built_in_on, tab_label_of};
+use crate::pages::arrange::arrange_tabs::{
+    self, built_in_kinds, built_in_on, tab_label_of, VelocityTab,
+};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
@@ -93,10 +95,15 @@ impl SettingsPage for ClipPage {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![order_column(clip), playing_column()],
         };
+        let velocity = VelocityTab {
+            document: &app.document,
+            owner: &owner,
+            above: Some(owner.scene_ref()),
+        };
         let mut tabs = vec![
             settings,
-            TabLayout::Custom(velocity_tab(app, &owner)),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data())),
+            TabLayout::Custom(velocity.build()),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &owner)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
         for kind in built_in_kinds() {
@@ -231,15 +238,6 @@ fn playing_column() -> ColumnLayout {
             FieldLayout::of(ClipSlotSetting::GRAB_TRACK),
         ],
     }
-}
-
-/// The Velocity tab, a ramp the clip does not set shown as its scene's.
-fn velocity_tab(app: &App, clip: &ClipRef) -> tab_box::Tab {
-    let document = &app.document;
-    let scene = clip.scene_ref();
-    let own = |name: &str| clip.stored_value(document, name).and_then(Data::as_i64);
-    let above = |name: &str| scene.stored_value(document, name).and_then(Data::as_i64);
-    arrange_tabs::velocity_tab(&own, &above)
 }
 
 /// Whether a holder's built-in generators have one of a kind switched on.

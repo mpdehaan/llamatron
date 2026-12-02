@@ -65,13 +65,20 @@ pub trait Owner: Clone + 'static {
 
     /// Write a setting of the owner, or take it out of the file with None, as one edit of the set.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
+        self.write_all(app, vec![(setting, value)]);
+    }
+
+    /// Write several settings of the owner, each taken out of the file with None, as one edit of the set.
+    fn write_all(&self, app: &mut App, written: Vec<(&str, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
             let mut edited = EditedSet {
                 setlist,
                 song: &song,
             };
-            self.write_in(&mut edited, setting, value);
+            for (setting, value) in written {
+                self.write_in(&mut edited, setting, value);
+            }
         });
     }
 }
@@ -313,6 +320,15 @@ impl GeneratorHolder {
             GeneratorHolder::Track(track) => track.write(app, setting, value),
             GeneratorHolder::Scene(scene) => scene.write(app, setting, value),
             GeneratorHolder::Clip(clip) => clip.write(app, setting, value),
+        }
+    }
+
+    /// Write a setting of the holder in the set being edited, or take it out of the file with None.
+    pub fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+        match self {
+            GeneratorHolder::Track(track) => track.write_in(edited, setting, value),
+            GeneratorHolder::Scene(scene) => scene.write_in(edited, setting, value),
+            GeneratorHolder::Clip(clip) => clip.write_in(edited, setting, value),
         }
     }
 

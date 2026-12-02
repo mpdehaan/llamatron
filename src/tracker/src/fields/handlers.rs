@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
+use crate::fields::owner::Owner;
 use crate::fields::question::Question;
 use crate::page_core::app::App;
 
@@ -84,16 +85,19 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     field.on_press(move |app| on_edit(app, &pressed))
 }
 
-/// A field whose events that have no handler yet go to one function as edits, the handlers it has kept.
-pub(crate) fn with_default_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
-    let own = field.handlers.clone();
-    let mut field = with_edit_handlers(field, on_edit);
-    let filled = &mut field.handlers;
-    filled.press = own.press.or(filled.press.take());
-    filled.change = own.change.or(filled.change.take());
-    filled.clear = own.clear.or(filled.clear.take());
-    filled.open = own.open.or(filled.open.take());
-    field
+impl Field {
+    /// A field storing what each edit makes of it in a setting of an owner.
+    pub(crate) fn stored_in<O: Owner>(self, owner: &O, setting: &str) -> Field {
+        let control = self.control.cloned();
+        let owner = owner.clone();
+        let setting = setting.to_string();
+        let store: OnEdit = Rc::new(move |app, edit| {
+            if let Some(value) = control.value_to_store(edit) {
+                owner.write(app, &setting, value);
+            }
+        });
+        with_edit_handlers(self, store)
+    }
 }
 
 /// The choice that leaves a control's setting out as the control's clear; any other edit as it is.

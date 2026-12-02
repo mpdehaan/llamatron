@@ -10,7 +10,6 @@ mod keys;
 mod kinds;
 mod steps;
 
-use llamatron_model::file::data::Data;
 use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeysAt, SlotKeys};
@@ -89,8 +88,6 @@ pub struct Field {
     pub(crate) control: Box<dyn Control>,
     /// What Bksp gives back, as the legend says it, or None where Bksp does nothing.
     pub(crate) clear: Option<String>,
-    /// The setting the field writes, where its page stores it by name, as a drift's cells do.
-    pub writes: Option<String>,
     /// What the control does on each of its events.
     pub(crate) handlers: Handlers,
 }
@@ -129,18 +126,6 @@ impl Field {
     /// Whether ENTER opens a picker on the field, which it shows by a mark after its value.
     pub(crate) fn opens_picker(&self) -> bool {
         self.control.enter() == Some(Enter::OpensPicker)
-    }
-
-    pub fn for_setting(mut self, setting: &str) -> Field {
-        self.writes = Some(setting.to_string());
-        self
-    }
-
-    /// The value an edit of a field that names its setting writes, None taking the setting out of the file, or None where
-    /// the edit writes nothing so: a number or a toggle as it is, a choice as its text but the first choice, which stands for
-    /// the setting left out.
-    pub fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
-        self.control.value_to_store(edit)
     }
 
     /// The choices the field steps through, where it is a choice.

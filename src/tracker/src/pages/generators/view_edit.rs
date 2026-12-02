@@ -11,7 +11,8 @@ use llamatron_model::file::data::Data;
 use llamatron_names::file_format::GENERATOR_ENABLED;
 
 use crate::fields::field::{Edit, Field};
-use crate::fields::handlers::{with_edit_handlers, OnEdit};
+use crate::fields::handlers::with_edit_handlers;
+use crate::fields::owner::Owner;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::acting;
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -50,7 +51,7 @@ impl ViewEdit {
         }
         let mode = self.home.mode(app, self.kind);
         if let Some((setting, value)) = view.written(edit, mode.as_deref()) {
-            self.home.set_setting(app, setting, value);
+            self.home.write(app, setting, value);
         }
     }
 }
@@ -65,27 +66,11 @@ pub(crate) fn with_view_handlers(field: Field, view_edit: ViewEdit) -> Field {
 
 /// A generator's Enabled toggle switched: a built-in generator writes it only while on, a generator of the set only
 /// while off, each its default otherwise.
-/// A field storing in the generator's home the setting it names, as its control says what each edit writes; a field
-/// that names none, as it is.
-pub(crate) fn stored_in_home(field: Field, home: &GeneratorHome) -> Field {
-    let Some(setting) = field.writes.clone() else {
-        return field;
-    };
-    let control = field.control.cloned();
-    let home = home.clone();
-    let store: OnEdit = Rc::new(move |app, edit| {
-        if let Some(value) = control.value_to_store(edit) {
-            home.set_setting(app, &setting, value);
-        }
-    });
-    with_edit_handlers(field, store)
-}
-
 pub(crate) fn switch_enabled(app: &mut App, home: &GeneratorHome, on: bool) {
     let value = if home.is_built_in() {
         (!on).then_some(Data::Bool(true))
     } else {
         on.then_some(Data::Bool(false))
     };
-    home.set_setting(app, GENERATOR_ENABLED, value);
+    home.write(app, GENERATOR_ENABLED, value);
 }

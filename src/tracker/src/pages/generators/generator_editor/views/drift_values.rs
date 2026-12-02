@@ -12,6 +12,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{Edit, Field, Steps};
+use crate::fields::owner::Owner;
 use crate::fields::question::Question;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
@@ -54,15 +55,15 @@ impl DriftCell {
 
     /// The name written, or the one that stands for none.
     fn name(&self, app: &App) -> String {
-        let written = self.home.setting(app, &self.setting);
-        let name = written.as_ref().and_then(Data::as_str);
+        let written = self.home.stored_value(&app.document, &self.setting);
+        let name = written.and_then(Data::as_str);
         name.unwrap_or(NO_NAME).to_string()
     }
 
     /// The number written, or 0.
     fn number(&self, app: &App) -> i64 {
-        let written = self.home.setting(app, &self.setting);
-        written.as_ref().and_then(Data::as_i64).unwrap_or(0)
+        let written = self.home.stored_value(&app.document, &self.setting);
+        written.and_then(Data::as_i64).unwrap_or(0)
     }
 
     /// The names the value may be, none first: the set's scales by name, or the roots.
@@ -108,7 +109,7 @@ impl DriftCell {
     fn write_name(&self, app: &mut App, edit: &Edit) {
         if let Edit::Choice(name) = edit {
             let value = (name != NO_NAME).then(|| Data::text(name));
-            self.home.set_setting(app, &self.setting, value);
+            self.home.write(app, &self.setting, value);
         }
     }
 
@@ -121,7 +122,7 @@ impl DriftCell {
             _ => return,
         };
         let value = (number != 0).then(|| Data::whole(number));
-        self.home.set_setting(app, &self.setting, value);
+        self.home.write(app, &self.setting, value);
     }
 
     /// The field of a scale or a root, chosen in a picker or stepped.
@@ -158,7 +159,7 @@ impl DriftCell {
         };
         field
             .with_clear(legends::What::CLEAR)
-            .on_clear(move |app| cleared.home.set_setting(app, &cleared.setting, None))
+            .on_clear(move |app| cleared.home.write(app, &cleared.setting, None))
     }
 }
 

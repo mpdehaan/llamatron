@@ -29,7 +29,7 @@ use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
-use crate::pages::arrange::arrange_tabs::{self, bars_text, labeled};
+use crate::pages::arrange::arrange_tabs::{self, bars_text, labeled, VelocityTab};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -49,78 +49,92 @@ impl ScenePage {
 
     /// The Tempo ramps tab: a section for each way the scene's tempo ramps, in and out.
     fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::Tab {
-        let played = played_tempo(app, scene);
+        let ramps = TempoRamps {
+            scene,
+            target: self.owner(),
+            played: played_tempo(app, scene),
+        };
         let mut fields = Vec::new();
         for way in RAMP_WAYS {
-            fields.extend(ramp_fields(scene, way, played));
+            fields.extend(ramps.fields(way));
         }
         tab_box::Tab::new(labels::MSG_TEMPO_RAMPS_TAB, columns_of_sections(fields))
     }
 }
 
-/// One way's section of the Tempo ramps tab: its heading, marked where the ramp is set, the tempo it starts and ends
-/// at, and the bars it takes.
-fn ramp_fields(scene: &Scene, way: &str, played: Rational) -> Vec<field::Field> {
-    let over_setting = labeled(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
-    let over = scene.stored_value(over_setting).and_then(Data::as_i64);
-    let ends = [file_format::RampPart::START, file_format::RampPart::END];
-    let mut has_an_end = false;
-    for part in ends {
-        let written = scene.stored_value(labeled(TEMPO_RAMP_SETTINGS, way, part));
-        has_an_end = has_an_end || rational(written).is_some();
-    }
-    let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
-    let mut fields = vec![field::Field::heading(
-        &heading,
-        over.is_some() && has_an_end,
-    )];
-    for part in ends {
-        fields.push(ramp_end_field(scene, way, part, played));
-    }
-    fields.push(ramp_bars_field(way, over));
-    fields
+/// A scene's tempo ramps as the page's tab shows them: the scene, where their settings are stored, and the tempo the
+/// scene plays at.
+struct TempoRamps<'a> {
+    scene: &'a Scene,
+    target: SceneRef,
+    played: Rational,
 }
 
-/// The tempo a ramp starts or ends at: a percent of the tempo the scene plays at, shown with the tempo it makes.
-fn ramp_end_field(scene: &Scene, way: &str, part: &str, played: Rational) -> field::Field {
-    let setting = labeled(TEMPO_RAMP_SETTINGS, way, part);
-    let number = rational(scene.stored_value(setting));
-    let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), played);
-    let shown = match number {
-        None => blank.clone(),
-        Some(percent) => percent_and_tempo(&percent_text(percent), percent_of(played, percent)),
-    };
-    let made = NumberField {
-        label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
-        number: number.map(|percent| percent.to_float().round() as i64),
-        lowest: Some(MIN_TEMPO_PERCENT),
-        highest: Some(MAX_TEMPO_PERCENT),
-        start: AS_WRITTEN,
-        shown: Some(shown),
-        ..NumberField::default()
-    };
-    field::Field::number(made)
+impl TempoRamps<'_> {
+    /// One way's section of the Tempo ramps tab: its heading, marked where the ramp is set, the tempo it starts and
+    /// ends at, and the bars it takes.
+    fn fields(&self, way: &str) -> Vec<field::Field> {
+        let over_setting = labeled(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
+        let over = self.scene.stored_value(over_setting).and_then(Data::as_i64);
+        let ends = [file_format::RampPart::START, file_format::RampPart::END];
+        let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
+        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+        vec![
+            field::Field::heading(&heading, over.is_some() && has_an_end),
+            self.end_field(way, file_format::RampPart::START),
+            self.end_field(way, file_format::RampPart::END),
+            self.bars_field(way, over),
+        ]
+    }
+
+    /// The percent of the scene's tempo a ramp starts or ends at, where it is set.
+    fn percent(&self, way: &str, part: &str) -> Option<Rational> {
+        rational(
+            self.scene
+                .stored_value(labeled(TEMPO_RAMP_SETTINGS, way, part)),
+        )
+    }
+
+    /// The tempo a ramp starts or ends at: a percent of the tempo the scene plays at, shown with the tempo it makes.
+    fn end_field(&self, way: &str, part: &str) -> field::Field {
+        let number = self.percent(way, part);
+        let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), self.played);
+        let shown = match number {
+            None => blank.clone(),
+            Some(percent) => {
+                percent_and_tempo(&percent_text(percent), percent_of(self.played, percent))
+            }
+        };
+        field::Field::number(NumberField {
+            label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+            number: number.map(|percent| percent.to_float().round() as i64),
+            lowest: Some(MIN_TEMPO_PERCENT),
+            highest: Some(MAX_TEMPO_PERCENT),
+            start: AS_WRITTEN,
+            shown: Some(shown),
+            ..NumberField::default()
+        })
         .with_clear(&blank)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .for_setting(setting)
-}
+        .stored_in(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+    }
 
-/// The bars a ramp takes, or none.
-fn ramp_bars_field(way: &str, over: Option<i64>) -> field::Field {
-    let part = file_format::RampPart::OVER;
-    let made = NumberField {
-        label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
-        number: over,
-        lowest: Some(MIN_RAMP_BARS),
-        highest: Some(MAX_RAMP_BARS),
-        start: MIN_RAMP_BARS,
-        shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_text)),
-        ..NumberField::default()
-    };
-    field::Field::number(made)
+    /// The bars a ramp takes, or none.
+    fn bars_field(&self, way: &str, over: Option<i64>) -> field::Field {
+        let part = file_format::RampPart::OVER;
+        field::Field::number(NumberField {
+            label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+            number: over,
+            lowest: Some(MIN_RAMP_BARS),
+            highest: Some(MAX_RAMP_BARS),
+            start: MIN_RAMP_BARS,
+            shown: Some(over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_text)),
+            ..NumberField::default()
+        })
         .with_clear(marks::MSG_NONE_SHOWN)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .for_setting(labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .stored_in(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+    }
 }
 
 impl Named for ScenePage {
@@ -172,9 +186,13 @@ impl SettingsPage for ScenePage {
             return PageLayout::default();
         };
         let data = scene.to_data();
-        let own = |name: &str| scene.stored_value(name).and_then(Data::as_i64);
-        let above = |_: &str| None;
-        let holder = GeneratorHolder::Scene(self.owner());
+        let owner = self.owner();
+        let velocity = VelocityTab {
+            document: &app.document,
+            owner: &owner,
+            above: None,
+        };
+        let holder = GeneratorHolder::Scene(owner);
         let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![playing_column()],
@@ -182,9 +200,9 @@ impl SettingsPage for ScenePage {
         let crumbs = self.crumbs(app);
         let tabs = vec![
             settings,
-            TabLayout::Custom(arrange_tabs::velocity_tab(&own, &above)),
+            TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data, &owner)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
             TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];
