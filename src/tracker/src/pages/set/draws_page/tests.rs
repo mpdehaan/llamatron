@@ -3,27 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `draws_page`.
 
-use llamatron_model::objects::setlist::Setlist;
-
 use super::*;
-use crate::document::Document;
-use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
 use crate::screen::drawing::SELECTED_MARK;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
 
 /// On a slot of the strip, Space opens the typing prompt as ENTER does.
 #[test]
 fn space_types_into_a_slot_as_enter_does() {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_draw_stepping.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(DrawsPage)));
-    tracker.settle();
+    let mut tracker = Scenario::ONE_DRAW_STEPPING.on_draws();
     let on_strip = |tracker: &Tracker| Screen::of(tracker).offers(&Keys::TYPE_SLOT);
     let most_presses = 60;
     for _ in 0..most_presses {
