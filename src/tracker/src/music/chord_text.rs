@@ -269,10 +269,9 @@ pub fn chord_half_steps(
 }
 
 fn first_chord_name(symbol: &str) -> String {
-    let names = labels::MSG_CHORD_NAMES
-        .iter()
-        .find(|(found, _)| *found == symbol)
-        .map_or("", |(_, names)| names);
+    let names = lookup(labels::MSG_CHORD_NAMES, &symbol)
+        .copied()
+        .unwrap_or("");
     in_title_case(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
 }
 
@@ -391,10 +390,9 @@ impl ChordInWords {
             .doubling
             .iter()
             .map(|doubling| {
-                let said = messages::MSG_DOUBLINGS_SAID
-                    .iter()
-                    .find(|(each, _)| each == doubling)
-                    .map_or("", |(_, said)| *said);
+                let said = lookup(messages::MSG_DOUBLINGS_SAID, &doubling)
+                    .copied()
+                    .unwrap_or("");
                 named(
                     messages::MSG_DOUBLED_SENTENCE,
                     &[(fill::DOUBLED, said.into())],
