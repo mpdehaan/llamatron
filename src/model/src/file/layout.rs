@@ -20,7 +20,8 @@ pub const OBJECT_CHAINS: &str = Section::CHAINS;
 pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;
 /// The key under which a chain written by objects holds its steps.
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
-pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators without a plugin";
+/// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
+pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
 const LISTED_SECTIONS: &[&str] = &[
     Section::SCALES,
