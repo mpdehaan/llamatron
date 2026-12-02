@@ -27,8 +27,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    added_lines, every_file, rust_names, BUILT, FAILED, REPORTED, RUST_FOLDER, RUST_SUFFIX,
-    UNPARSED, UNREADABLE,
+    added_lines, every_rust_file, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX, UNPARSED,
+    UNREADABLE,
 };
 use llamatron_names::characters;
 use proc_macro2::Span;
@@ -79,17 +79,18 @@ const RENAMES: &str =
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-const DEFINING_PLACES: [&str; 10] = [
+const DEFINING_PLACES: [&str; 11] = [
     "src/names/",
-    "src/development/checks/src/rust_names.rs",
-    "src/development/compare/src/screen_names.rs",
+    "development/checks/src/rust_names.rs",
+    "development/compare/src/screen_names.rs",
+    "development/compare/src/workspace.rs",
     "src/strings/src/texts/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
     "src/model/src/fundamentals/tables/",
     "src/model/src/values/tables/",
     "src/tracker/src/tables/",
-    "src/development/checks/tests/data/",
+    "development/checks/tests/data/",
 ];
 
 /// The macros whose format is a text a person may see or a name the program makes, which holds no word typed in place;
@@ -104,7 +105,7 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITELN,
 ];
 /// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
-const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "src/development/compare/"];
+const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "development/compare/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
@@ -498,6 +499,21 @@ fn is_read(path: &str) -> bool {
         && !defines_a_part
 }
 
+/// Print the literals typed in place in a file's chosen lines, every line where none is chosen, and count the lines
+/// printed; or why the file cannot be read.
+fn report_file(path: &str, chosen: Option<&BTreeSet<usize>>) -> Result<usize, String> {
+    let mut reported = 0;
+    for (line, literals) in typed_in_place(path)? {
+        if chosen.is_some_and(|lines| !lines.contains(&line)) {
+            continue;
+        }
+        let joined = literals.join(LITERALS_JOIN);
+        println!("{path}:{line}: {joined} {TYPED_IN_PLACE}");
+        reported += 1;
+    }
+    Ok(reported)
+}
+
 /// Report the literals typed in place in the lines chosen, by file, and how many lines report one where every line
 /// is read; fail where any does or a file cannot be read.
 fn main() -> ExitCode {
@@ -508,8 +524,7 @@ fn main() -> ExitCode {
         .filter(|argument| *argument != EVERYTHING)
         .collect();
     let chosen: BTreeMap<String, Option<BTreeSet<usize>>> = if everything {
-        let mut files = Vec::new();
-        every_file(std::path::Path::new(RUST_FOLDER), &mut files);
+        let files = every_rust_file();
         files.into_iter().map(|file| (file, None)).collect()
     } else if !named.is_empty() {
         named.into_iter().map(|file| (file.clone(), None)).collect()
@@ -521,18 +536,8 @@ fn main() -> ExitCode {
         if !is_read(path) {
             continue;
         }
-        match typed_in_place(path) {
-            Ok(by_line) => {
-                for (line, literals) in by_line {
-                    if lines.as_ref().is_none_or(|lines| lines.contains(&line)) {
-                        println!(
-                            "{path}:{line}: {} {TYPED_IN_PLACE}",
-                            literals.join(LITERALS_JOIN)
-                        );
-                        reported += 1;
-                    }
-                }
-            }
+        match report_file(path, lines.as_ref()) {
+            Ok(count) => reported += count,
             Err(problem) => {
                 eprintln!("{problem}");
                 unreadable = true;

@@ -18,7 +18,7 @@ use std::process::ExitCode;
 
 use llamatron_checks::parent_imports::taken_through_parent;
 use llamatron_checks::{
-    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 use proc_macro2::Span;
 use syn::spanned::Spanned;
@@ -195,9 +195,7 @@ fn breaks_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
 fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
-        let mut every = Vec::new();
-        every_file(std::path::Path::new(rust_names::SRC), &mut every);
-        every
+        every_rust_file()
     } else {
         named
     };

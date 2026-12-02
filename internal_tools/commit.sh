@@ -18,7 +18,7 @@ if [ "$#" = 0 ]; then
 fi
 # The stamp the commit check leaves where it passes.
 passed=/tmp/claude/llamatron/check_passed_stamp
-code=$(printf '%s\n' "$@" | grep -E '^(src/|examples/|py_legacy/frozen_test_data/|internal_tools/|python/)' || true)
+code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|internal_tools/|python/)' || true)
 if [ -n "$code" ]; then
     now=$(sh internal_tools/tree_stamp.sh)
     if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then

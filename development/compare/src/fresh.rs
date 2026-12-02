@@ -7,23 +7,24 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use llamatron_names::workspace::{
-    BUILD_OUTPUT, CHECKS_CRATE, MANIFEST, RUST_EXTENSION, TESTING, TESTS, TESTS_FILE_END,
+use super::workspace::{
+    BUILD_OUTPUT, MANIFEST, PROGRAM_SOURCE, RUST_EXTENSION, TESTING, TESTS, TESTS_FILE_END,
 };
 
-/// Folders of the workspace this program is not built from: the build's own output, the checks, a program of their own,
-/// and the tests and what they share, which go into test builds alone; and every folder whose name starts with a dot,
-/// such as a cache.
-const NOT_BUILT_FROM: [&str; 4] = [BUILD_OUTPUT, CHECKS_CRATE, TESTS, TESTING];
+/// Folders this program is not built from: the build's own output, and the tests and what they share, which go into
+/// test builds alone; and every folder whose name starts with a dot, such as a cache.
+const NOT_BUILT_FROM: [&str; 3] = [BUILD_OUTPUT, TESTS, TESTING];
 const HIDDEN_START: char = '.';
 
-/// The first file of the code this program is built from changed after it was built, where one did.
+/// The first file of the code this program is built from changed after it was built, where one did: the program's
+/// crates, then this crate's own code.
 pub(super) fn newer_code() -> Option<PathBuf> {
     let built = modified(&std::env::current_exe().ok()?)?;
-    // The crate stands in the workspace's folder of development tools, so the workspace is two folders up.
-    let tools_folder = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?;
-    let workspace = tools_folder.parent()?;
-    newer_in(workspace, built)
+    let own_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The crate stands in the folder of development tools, which stands beside the folder of the program's crates.
+    let tools_folder = own_crate.parent()?;
+    let program = tools_folder.parent()?.join(PROGRAM_SOURCE);
+    newer_in(&program, built).or_else(|| newer_in(own_crate, built))
 }
 
 /// The first code file under a folder changed after a time, its folders searched in turn.

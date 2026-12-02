@@ -55,7 +55,7 @@ makes with what the Python made of the same file:
 A few `llamatron-compare` processes, one for each core, answer set after set
 on their pipes, so a step takes a second or two. A set changed or made since
 the answers were frozen is held to llamatron's own answers, committed in
-`src/development/compare/answers/` as plain text that git diffs line by line, and changed
+`development/comparisons/answers/` as plain text that git diffs line by line, and changed
 only by `--record-approved-export-change`. The edits steps keep the first
 edit's set whole and each other edit's set as what differs from it.
 

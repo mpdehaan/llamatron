@@ -13,7 +13,7 @@
 
 use std::process::{Command, ExitCode};
 
-use llamatron_checks::{rust_names, FAILED, REPORTED};
+use llamatron_checks::{rust_names, FAILED, REPORTED, RUST_FOLDERS};
 use toml_edit::DocumentMut;
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.
@@ -70,16 +70,25 @@ fn committed(path: &str) -> Option<String> {
         .then(|| String::from_utf8_lossy(&shown.stdout).to_string())
 }
 
-/// Every crate's limits file, as a path from the top folder.
-fn limits_files() -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(rust_names::SRC) else {
+/// The limits file of each crate standing in a folder, as a path from the top folder.
+fn limits_files_in(folder: &str) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
-    let mut files: Vec<String> = entries
+    let files = entries
         .flatten()
         .map(|entry| entry.path().join(LIMITS_FILE))
-        .filter(|path| path.is_file())
+        .filter(|path| path.is_file());
+    files
         .filter_map(|path| path.to_str().map(str::to_string))
+        .collect()
+}
+
+/// Every crate's limits file, the program's and the development tools', as a path from the top folder.
+fn limits_files() -> Vec<String> {
+    let mut files: Vec<String> = RUST_FOLDERS
+        .iter()
+        .flat_map(|folder| limits_files_in(folder))
         .collect();
     files.sort();
     files

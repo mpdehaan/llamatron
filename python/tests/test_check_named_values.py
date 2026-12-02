@@ -4,7 +4,7 @@
 """The check of named values reports exactly the lines of a sample of Rust that type a value in place.
 
 The sample, `data/named_values_sample.py`, marks each line the check must report with the comment `flagged`; the
-program's Rust has a check of its own, tested beside it in `src/development/checks`.
+program's Rust has a check of its own, tested beside it in `development/checks`.
 """
 
 import importlib.util

@@ -53,7 +53,7 @@ llamatron is a text UI for composing electronic music in MIDI, for Ableton Live 
 Ableton's Session View, the Elektron Monomachine, the Sequentix Cirklon and software trackers.
 `docs/WHY_LLAMATRON.md` defines what it is for, and features are judged against it. It is written in Rust: one
 Cargo workspace in `src/`, a crate a layer (names, math, strings, model, engine, exporters, importers, backend,
-tracker) and two crates of development tools in `src/development/` (checks, compare), built with `sh build.sh` into
+tracker) and two crates of development tools in `development/` (checks, compare), built with `sh build.sh` into
 `src/target/release/llamatron`. Its types are internal, not an API, and change freely. The retired Python program
 is in `py_legacy/`, read-only beside its frozen answers (`py_legacy/frozen_test_data/`); nothing in it is changed.
 `python/` holds the development tools' Python, with `.venv` made by `sh setup.sh`.

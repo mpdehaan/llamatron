@@ -21,14 +21,15 @@ pub mod rename_only;
 )]
 pub mod rust_names;
 
-/// The folder of the program's source, which a change's lines are read in.
-pub const RUST_FOLDER: &str = rust_names::SRC;
+/// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
+/// tools' crates.
+pub const RUST_FOLDERS: [&str; 2] = [rust_names::SRC, rust_names::DEVELOPMENT];
 /// A Rust file's suffix.
 pub const RUST_SUFFIX: &str = ".rs";
 /// The build's own folder, which no check reads.
 pub const BUILT: &str = "/target/";
 /// The checks' samples, which hold what each check must find and so are passed over when the program is checked.
-pub const SAMPLES: &str = "src/development/checks/tests/data/";
+pub const SAMPLES: &str = "development/checks/tests/data/";
 /// What a check says of a file it cannot read.
 pub const UNREADABLE: &str = "cannot be read";
 /// What a check says of a file it cannot parse.
@@ -39,13 +40,21 @@ pub const REPORTED: u8 = 1;
 pub const FAILED: u8 = 2;
 /// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
 /// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
-const DIFF_ARGUMENTS: [&str; 5] = [rust_names::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
-const UNTRACKED_ARGUMENTS: [&str; 5] = [
+const DIFF_ARGUMENTS: [&str; 6] = [
+    rust_names::DIFF,
+    "HEAD",
+    "-U0",
+    "--",
+    rust_names::SRC,
+    rust_names::DEVELOPMENT,
+];
+const UNTRACKED_ARGUMENTS: [&str; 6] = [
     "ls-files",
     "--others",
     "--exclude-standard",
     "--",
-    RUST_FOLDER,
+    rust_names::SRC,
+    rust_names::DEVELOPMENT,
 ];
 const ADDED_FILE: &str = "+++ b/";
 const OTHER_FILE: &str = "+++ ";
@@ -166,6 +175,15 @@ fn git(arguments: &[&str]) -> String {
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).to_string())
         .unwrap_or_default()
+}
+
+/// Every file of the folders of Rust the checks read.
+pub fn every_rust_file() -> Vec<String> {
+    let mut files = Vec::new();
+    for folder in RUST_FOLDERS {
+        every_file(std::path::Path::new(folder), &mut files);
+    }
+    files
 }
 
 /// Every file under a folder and its folders, the build's output left out.
