@@ -18,7 +18,7 @@ pub struct KeyItem {
     pub keys: Vec<&'static str>,
     pub label: String,
     pub what: String,
-    /// Whether the legend shows it, as its class's IN_LEGEND says.
+    /// Whether the legend shows it, as its class says.
     pub shown: bool,
 }
 
@@ -31,10 +31,7 @@ impl KeyItem {
             keys: keys_of(&binding.keys),
             label: binding.name.to_string(),
             what: binding.what.to_string(),
-            shown: owner
-                .in_legend
-                .iter()
-                .any(|listed| std::ptr::eq(*listed, binding)),
+            shown: owner.is_in_legend(binding),
         }
     }
 
@@ -65,12 +62,8 @@ impl KeyItem {
         }
     }
 
-    fn place_in_help(&self) -> usize {
-        self.owner
-            .in_help
-            .iter()
-            .position(|listed| std::ptr::eq(*listed, self.binding))
-            .unwrap_or(usize::MAX)
+    fn place_in_class(&self) -> usize {
+        self.owner.position(self.binding).unwrap_or(usize::MAX)
     }
 }
 
@@ -96,7 +89,7 @@ pub fn step_key(binding: &Binding, step: Step) -> &'static str {
     }
 }
 
-/// Bindings with a class's own in the order its IN_HELP lists them, each run of its own between a part's bindings put in
+/// Bindings with a class's own in the order the class lists them, each run of its own between a part's bindings put in
 /// order.
 pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
     let mut result = Vec::new();
@@ -105,12 +98,12 @@ pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
         if std::ptr::eq(item.owner, owner) {
             run.push(item);
         } else {
-            run.sort_by_key(KeyItem::place_in_help);
+            run.sort_by_key(KeyItem::place_in_class);
             result.append(&mut run);
             result.push(item);
         }
     }
-    run.sort_by_key(KeyItem::place_in_help);
+    run.sort_by_key(KeyItem::place_in_class);
     result.append(&mut run);
     result
 }

@@ -11,13 +11,11 @@
 /// The Patterns page, which lists the patterns in a tab for each group, always sorted, so it neither moves nor sorts;
 /// `G` sets a pattern's group and the tab bar's keys go between the groups.
 pub mod PatternsPage {
-    pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT};
-    pub use crate::keys::bindings::Page::{ABOUT, BACK, EXPORT};
+    pub use crate::keys::bindings::ListPage::{ADD, COPY, DELETE, EDIT};
+    pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::TabBar::{ALONG_TABS, TAB_PAGES};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static GROUP: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GROUP_WHAT);
-    pub use crate::keys::bindings::ListPage::MOVE;
-    pub use crate::keys::bindings::Page::HELP;
     pub use crate::keys::bindings::Shared::{INTO_TAB, LISTEN};
     pub static NEW_GROUP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_GROUP_WHAT);
@@ -25,160 +23,97 @@ pub mod PatternsPage {
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_PATTERN_WHAT);
     pub use crate::keys::bindings::ListPage::{
         RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
-        SELECT, SORT,
+        SELECT,
     };
-    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub use crate::keys::bindings::Shared::{STOP_LISTENING, TO_TABS};
     pub static UNGROUP: Binding = Binding::one(
         keys::BACKSPACE,
         KeyName::BACKSPACE,
         legends::MSG_UNGROUP_WHAT,
     );
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &SEARCH_CANCEL,
-        &SELECT,
-        &SEARCH_TYPE,
-        &SEARCH_ERASE,
-        &SEARCH_COMPLETE,
-        &SEARCH_KEEP,
-        &ALONG_TABS,
-        &NEW_PATTERN,
-        &NEW_GROUP,
-        &EDIT,
-        &GROUP,
-        &ADD,
-        &RENAME,
-        &COPY,
-        &DELETE,
-        &UNGROUP,
-        &LISTEN,
-        &STOP_LISTENING,
-        &TO_TABS,
-        &INTO_TAB,
-        &TAB_PAGES,
-        &SEARCH,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &SEARCH_CANCEL,
-        &SELECT,
-        &SEARCH_TYPE,
-        &SEARCH_ERASE,
-        &SEARCH_COMPLETE,
-        &SEARCH_KEEP,
-        &ALONG_TABS,
-        &NEW_PATTERN,
-        &NEW_GROUP,
-        &EDIT,
-        &GROUP,
-        &ADD,
-        &RENAME,
-        &COPY,
-        &DELETE,
-        &UNGROUP,
-        &LISTEN,
-        &STOP_LISTENING,
-        &TO_TABS,
-        &INTO_TAB,
-        &TAB_PAGES,
-    ];
-    pub static SEARCHING: &[&Binding] = &[
-        &SEARCH_CANCEL,
-        &SEARCH_TYPE,
-        &SEARCH_ERASE,
-        &SEARCH_COMPLETE,
-        &SEARCH_KEEP,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternsPage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &BACK,
+            &SEARCH_CANCEL,
+            &SELECT,
+            &SEARCH_TYPE,
+            &SEARCH_ERASE,
+            &SEARCH_COMPLETE,
+            &SEARCH_KEEP,
+            &ALONG_TABS,
+            &NEW_PATTERN,
+            &NEW_GROUP,
+            &EDIT,
+            &GROUP,
+            &ADD,
+            &RENAME,
+            &COPY,
+            &DELETE,
+            &UNGROUP,
+            &LISTEN,
+            &STOP_LISTENING,
+            &TO_TABS,
+            &INTO_TAB,
+            &TAB_PAGES,
+            &SEARCH,
+        ],
+        help_only: &[&SEARCH],
     };
 }
 
 /// A page that edits steps under a cursor, with no keys of its own.
 pub mod StepEditor {
-    pub use crate::keys::bindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
-    };
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[&BACK];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK];
+    use crate::keys::bindings::KeyClass;
+    pub use crate::keys::bindings::Page::BACK;
     pub static CLASS: KeyClass = KeyClass {
         name: "StepEditor",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&BACK],
+        help_only: &[],
     };
 }
 
 /// The pattern editor's own keys, whichever view shows: Tab switches the view, S sizes the pattern and R opens Reconfigure.
 pub mod PatternEditor {
-    pub use crate::keys::bindings::Page::{ABOUT, BACK, EXPORT, HELP};
+    pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::LISTEN;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
     pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, What::MUNGE);
-    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW};
     pub static RECONFIGURE: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_RECONFIGURE_WHAT);
-    pub use crate::keys::bindings::Page::REDO;
     pub use crate::keys::bindings::Shared::RENAME;
     pub static RESIZE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SIZE_WHAT);
-    pub use crate::keys::bindings::Page::{SAVE, SILENCE};
     pub use crate::keys::bindings::Shared::STOP_LISTENING;
     pub static TO_EDITOR: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_EDITOR_WHAT);
     pub static TO_ROLL: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_ROLL_WHAT);
-    pub use crate::keys::bindings::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &TO_ROLL,
-        &TO_EDITOR,
-        &RESIZE,
-        &MUNGE,
-        &RECONFIGURE,
-        &LISTEN,
-        &STOP_LISTENING,
-        &RENAME,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &TO_ROLL,
-        &TO_EDITOR,
-        &RESIZE,
-        &MUNGE,
-        &RECONFIGURE,
-        &LISTEN,
-        &STOP_LISTENING,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternEditor",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &BACK,
+            &TO_ROLL,
+            &TO_EDITOR,
+            &RESIZE,
+            &MUNGE,
+            &RECONFIGURE,
+            &LISTEN,
+            &STOP_LISTENING,
+            &RENAME,
+        ],
+        help_only: &[&RENAME],
     };
 }
 
 /// The rows view of the pattern editor: the cursor's keys, and the keys that insert and remove a step, which its legend shows.
 pub mod PatternRows {
     pub use crate::keys::bindings::GridPicker::MOVE;
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Shared::{ENDS, INSERT_STEP, REMOVE_STEP};
     pub use crate::keys::bindings::TreeView::SECTION;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&MOVE, &ENDS, &SECTION, &INSERT_STEP, &REMOVE_STEP];
-    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &SECTION, &INSERT_STEP, &REMOVE_STEP];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternRows",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&MOVE, &ENDS, &SECTION, &INSERT_STEP, &REMOVE_STEP],
+        help_only: &[&ENDS],
     };
 }
 
@@ -211,48 +146,34 @@ pub mod PianoRoll {
         KeyName::LEFT_BRACKET,
         legends::MSG_SHRINK_WHAT,
     );
-    pub static IN_HELP: &[&Binding] = &[
-        &MOVE,
-        &ENDS,
-        &PLACE,
-        &CHORD,
-        &KEYSWITCH,
-        &SHORTER,
-        &LONGER,
-        &KNIFE,
-        &ACCIDENTAL,
-        &ERASE,
-        &GRAB,
-        &ENTRY_SIZE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &MOVE,
-        &PLACE,
-        &CHORD,
-        &KEYSWITCH,
-        &SHORTER,
-        &LONGER,
-        &ACCIDENTAL,
-        &ERASE,
-        &ENTRY_SIZE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PianoRoll",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &MOVE,
+            &ENDS,
+            &PLACE,
+            &CHORD,
+            &KEYSWITCH,
+            &SHORTER,
+            &LONGER,
+            &KNIFE,
+            &ACCIDENTAL,
+            &ERASE,
+            &GRAB,
+            &ENTRY_SIZE,
+        ],
+        help_only: &[&ENDS, &KNIFE, &GRAB],
     };
 }
 
 /// What the rows share: [ and ] step the value under the cursor, with -, + and = working too, as two legend entries, less and more.
 pub mod PatternRow {
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&LESS, &MORE];
-    pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&LESS, &MORE],
+        help_only: &[],
     };
 }
 
@@ -291,12 +212,10 @@ pub mod DegreeRow {
         legends::MSG_PLACE_NOTE_WHAT,
     );
     pub use crate::keys::bindings::PickMany::FLIP as TOGGLE_NOTE;
-    pub static IN_HELP: &[&Binding] = &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "DegreeRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR],
+        help_only: &[],
     };
 }
 
@@ -321,12 +240,10 @@ pub mod OctaveRow {
         KeyName::DIGITS,
         legends::MSG_TYPE_OCTAVE_WHAT,
     );
-    pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &DEFAULT];
-    pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &DEFAULT];
     pub static CLASS: KeyClass = KeyClass {
         name: "OctaveRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TYPE, &LESS, &MORE, &DEFAULT],
+        help_only: &[],
     };
 }
 
@@ -340,310 +257,248 @@ pub mod GateRow {
         legends::MSG_ONE_STEP_WHAT,
     );
     pub use crate::keys::bindings::Shared::TYPE;
-    pub static IN_HELP: &[&Binding] = &[&LESS, &MORE, &TYPE, &ONE_STEP];
-    pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE, &TYPE, &ONE_STEP];
     pub static CLASS: KeyClass = KeyClass {
         name: "GateRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&LESS, &MORE, &TYPE, &ONE_STEP],
+        help_only: &[],
     };
 }
 
 /// A row of numbers, like Velocity: digits type into the cell, and Enter asks for the number.
 pub mod NumberRow {
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub use crate::keys::bindings::Shared::{DEFAULT, TYPE as ASK, TYPE_DIGITS as TYPE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
-    pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static CLASS: KeyClass = KeyClass {
         name: "NumberRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT],
+        help_only: &[],
     };
 }
 
 /// A row of numbers that a rest can hold too.
 pub mod ControlRow {
-    pub use crate::keys::bindings::NumberRow::{ASK, DEFAULT, TYPE};
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
-    pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "ControlRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::NumberRow::CLASS.keys,
+        help_only: &[],
     };
 }
 
 /// A CC row.
 pub mod CcRow {
-    pub use crate::keys::bindings::NumberRow::{ASK, DEFAULT, TYPE};
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
-    pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "CcRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::NumberRow::CLASS.keys,
+        help_only: &[],
     };
 }
 
 /// A row with a cycle of choices, like Dot: Space or Enter goes to the next, and [ and ] step back and forward as on every row, the one adjust system.
 pub mod CycleRow {
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub use crate::keys::bindings::Shared::NEXT_CHOICE as NEXT;
     pub use crate::keys::bindings::ValueField::CLEAR;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "CycleRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The #/b row.
 pub mod AccidentalRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "AccidentalRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Dot row.
 pub mod DotRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "DotRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Inversion row.
 pub mod InversionRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "InversionRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Chord row: Enter opens the chord picker, so Space alone goes to the next chord, and [ and ] step through them.
 pub mod ChordRow {
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub use crate::keys::bindings::Picker::CHOOSE;
     pub use crate::keys::bindings::Shared::NEXT_ON_SPACE as NEXT;
     pub use crate::keys::bindings::ValueField::CLEAR;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "ChordRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Tension row: Enter opens the Chord dialog, Space goes to the next single tension, and [ and ] step through them.
 pub mod TensionRow {
-    pub use crate::keys::bindings::ChordRow::{CHOOSE, CLEAR, NEXT};
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "TensionRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::ChordRow::CLASS.keys,
+        help_only: &[],
     };
 }
 
 /// The Scale row: Enter opens the Chord dialog, Space goes to the next scale type, and [ and ] step through them.
 pub mod ChordScaleRow {
-    pub use crate::keys::bindings::ChordRow::{CHOOSE, CLEAR, NEXT};
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "ChordScaleRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::ChordRow::CLASS.keys,
+        help_only: &[],
     };
 }
 
 /// A row that's on or off on each step: Space or Enter toggles.
 pub mod ToggleRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "ToggleRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Accent row.
 pub mod AccentRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "AccentRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// A row of the Keyswitch section, one slot of the instrument's Keyswitch Map.
 pub mod KeyswitchSlotRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "KeyswitchSlotRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Glide row.
 pub mod GlideRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "GlideRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Grab row.
 pub mod GrabRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "GrabRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Slide row.
 pub mod SlideRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "SlideRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// The Tie row.
 pub mod TieRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "TieRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// A draw's Reset row, in the Use Draws section.
 pub mod DrawResetRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "DrawResetRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&TOGGLE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// A register's +Note or +Vel row: Space or Enter cycles add, subtract and off, and [ and ] step back and forward.
 pub mod RegisterRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "RegisterRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NEXT, &LESS, &MORE, &CLEAR],
+        help_only: &[],
     };
 }
 
 /// A row of a step's statement about the registers: Enter opens the picker of the part, Space goes to the next choice or number, and [ and ] step.
 pub mod StatementRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Picker::CHOOSE;
     pub use crate::keys::bindings::Shared::NEXT_ON_SPACE as NEXT;
     pub use crate::keys::bindings::ValueField::CLEAR;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "StatementRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::ChordRow::CLASS.keys,
+        help_only: &[],
     };
 }
 
 /// A section's heading: Space or Enter opens a closed section and closes an open one.
 pub mod SectionRow {
-    pub use crate::keys::bindings::PatternRow::{LESS, MORE};
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::TreeView::{CLOSE, OPEN};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&OPEN, &CLOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&OPEN, &CLOSE];
     pub static CLASS: KeyClass = KeyClass {
         name: "SectionRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&OPEN, &CLOSE],
+        help_only: &[],
     };
 }
