@@ -1,25 +1,24 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The corrections offered when a set file holds a value that cannot be used but has an allowed value near it.
+//! The corrections offered when a set file holds a value that cannot be used.
 //!
 //! A whole number outside its range has the nearest end of the range, a length that is too long has the longest allowed,
-//! a choice outside its list has its default, a pattern's row of numbers or degrees has each step that needs it
-//! brought within the row's limits, and an on or off row's step left empty is off. Anything else wrong with a file, such as a name that names nothing or text where a
-//! number belongs, has no such value, and the file is refused as always.
+//! a pattern's row of numbers or degrees has each step that needs it brought within the row's limits, and an on or off
+//! row's step left empty is off. Any other setting's value that its check refuses has the setting's default. Anything
+//! else wrong with a file, such as a name that names nothing or a step that is no degree, refuses the file.
 //!
 //! Reading a file stays strict. Only where it is refused does the program ask for the file corrected: the corrector
 //! walks the file's data, laid out as the objects are, with each part's table of settings, puts the nearest allowed value
-//! in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command line to show
-//! before anything opens. A generator of a kind there is no generator for does not refuse a file: it is left out as the
-//! file is read, and said among the corrections. Nothing here changes a file.
+//! or the default in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command
+//! line to show before anything opens. Nothing here changes a file.
 
 use llamatron_names::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
 use llamatron_names::{fill, problem_keys, yaml_words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
-use crate::file::layout::{GENERATORS_OF_UNKNOWN_KIND, OBJECT_SCENE_TRACKS};
+use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::named::generator_setting_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -51,22 +50,6 @@ impl Correction {
             ),
         }
     }
-}
-
-/// The generators of a file's data, laid out as the objects are, of kinds there is no generator for.
-pub fn generators_left_out(data: &Data) -> Vec<Correction> {
-    let left_out = data
-        .get(GENERATORS_OF_UNKNOWN_KIND)
-        .and_then(Data::as_map)
-        .unwrap_or(&[]);
-    let mut corrections = Vec::new();
-    for (name, kind) in left_out {
-        corrections.push(Correction::UnknownKind {
-            name: name.as_written(),
-            kind: kind.as_written(),
-        });
-    }
-    corrections
 }
 
 /// One value of a file that cannot be used, and what is used in its place: where it is, what a message calls it, what was
@@ -117,8 +100,8 @@ impl CorrectedValue {
     }
 }
 
-/// A file's data, laid out as the objects are, with every value that cannot be used but has an allowed value near it
-/// changed to that value, and the values corrected.
+/// A file's data, laid out as the objects are, with every value that cannot be used changed to the allowed value nearest
+/// it or to its setting's default, and the values corrected.
 pub fn corrected(data: &Data) -> (Data, Vec<CorrectedValue>) {
     let mut data = data.clone();
     let mut corrections = Vec::new();
@@ -258,8 +241,7 @@ fn correct_settings(
             continue;
         };
         let used = match refusal.nearest {
-            NearestValue::None => continue,
-            NearestValue::LeftOut => None,
+            NearestValue::None | NearestValue::LeftOut => None,
             NearestValue::Value(nearest) => Some(nearest),
         };
         corrections.push(CorrectedValue {

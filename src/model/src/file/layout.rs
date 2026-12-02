@@ -44,6 +44,11 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
         .map(|entry| entry.name)
 }
 
+/// Whether a kind a file writes is a chain's or one there is a generator for.
+pub(crate) fn is_known_kind(kind: &str) -> bool {
+    kind == FileLayout::CHAIN || section_of_kind(kind).is_some()
+}
+
 fn section_of_kind(name: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY
         .iter()
@@ -345,10 +350,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .get(FileLayout::KIND)
             .cloned()
             .unwrap_or(Data::Null);
-        let known = kind
-            .as_str()
-            .is_some_and(|kind| kind == FileLayout::CHAIN || section_of_kind(kind).is_some());
-        if !known && kind.as_str().is_none() {
+        if kind.as_str().is_none() {
             let choices: Vec<&str> = GENERATOR_REGISTRY
                 .iter()
                 .map(|entry| entry.name)
