@@ -228,7 +228,7 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
 
 fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
     match name {
-        Some(name) if Some(&name) != song.get_scale_name().as_ref() => {
+        Some(name) if Some(&name) != song.scale_name().as_ref() => {
             let shown = named(
                 marks::MSG_DETAILS_SCALE,
                 &[(fill::NAME, name.as_str().into())],
@@ -249,22 +249,22 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
 
 pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
     let written = |name: &str| {
-        clip.get_written(name)
+        clip.stored_value(name)
             .filter(|value| !value.is_null())
             .cloned()
     };
-    let mut lines = chain_lines(clip.get_written(ClipSlotSetting::CHAINS));
+    let mut lines = chain_lines(clip.stored_value(ClipSlotSetting::CHAINS));
     lines.extend(scale_lines(
         song,
-        text(clip.get_written(ClipSlotSetting::SCALE)),
+        text(clip.stored_value(ClipSlotSetting::SCALE)),
     ));
-    if let Some(pattern) = text(clip.get_written(ClipSlotSetting::MORPH_TO)) {
+    if let Some(pattern) = text(clip.stored_value(ClipSlotSetting::MORPH_TO)) {
         lines.push(plain(named(
             marks::MSG_DETAILS_MORPH,
             &[(fill::PATTERN, pattern.as_str().into())],
         )));
     }
-    if let Some(direction) = text(clip.get_written(ClipSlotSetting::DIRECTION)) {
+    if let Some(direction) = text(clip.stored_value(ClipSlotSetting::DIRECTION)) {
         if let Some((_, shown)) = marks::MSG_DETAILS_DIRECTION_NAMES
             .iter()
             .find(|(found, _)| *found == direction)
@@ -275,14 +275,14 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
             )));
         }
     }
-    if let Some(track) = text(clip.get_written(ClipSlotSetting::GRAB_TRACK)) {
+    if let Some(track) = text(clip.stored_value(ClipSlotSetting::GRAB_TRACK)) {
         lines.push(plain(named(
             marks::MSG_DETAILS_GRAB,
             &[(fill::TRACK, track.as_str().into())],
         )));
     }
-    if let Some(action) = text(clip.get_written(ClipSlotSetting::FOLLOW_ACTION)) {
-        let default = text(setlist.get_written(SetlistSetting::DEFAULT_FOLLOW_ACTION))
+    if let Some(action) = text(clip.stored_value(ClipSlotSetting::FOLLOW_ACTION)) {
+        let default = text(setlist.stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION))
             .unwrap_or_else(|| DEFAULT_FOLLOW_ACTION.to_string());
         if action != default {
             let shown = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
@@ -314,18 +314,18 @@ fn tempo_text(tempo: Rational) -> String {
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     let written = |name: &str| {
         scene
-            .get_written(name)
+            .stored_value(name)
             .filter(|value| !value.is_null())
             .cloned()
     };
-    let mut lines = chain_lines(scene.get_written(SceneSetting::CHAINS));
+    let mut lines = chain_lines(scene.stored_value(SceneSetting::CHAINS));
     lines.extend(scale_lines(
         song,
-        text(scene.get_written(SceneSetting::SCALE)),
+        text(scene.stored_value(SceneSetting::SCALE)),
     ));
     let song_tempo =
-        rational(song.get_written(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO));
-    let own = rational(scene.get_written(SceneSetting::TEMPO));
+        rational(song.stored_value(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO));
+    let own = rational(scene.stored_value(SceneSetting::TEMPO));
     let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
     let ramp = |way: &str, part: &str| {
         TEMPO_RAMP_SETTINGS
@@ -351,15 +351,15 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
             &[(fill::TEMPO, tempo.as_str().into())],
         )));
     }
-    lines.extend(groove_lines(scene.get_written(SceneSetting::GROOVE)));
+    lines.extend(groove_lines(scene.stored_value(SceneSetting::GROOVE)));
     lines.extend(velocity_lines(&written));
     lines.extend(shape_lines(&written));
     lines
 }
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
-    let mut lines = chain_lines(track.get_written(TrackSetting::CHAINS));
-    if let Some(instrument) = track.get_instrument_name() {
+    let mut lines = chain_lines(track.stored_value(TrackSetting::CHAINS));
+    if let Some(instrument) = track.instrument_name() {
         let shown = named(
             marks::MSG_DETAILS_INSTRUMENT,
             &[(fill::NAME, instrument.as_str().into())],
@@ -375,7 +375,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
         ));
     }
     let transpose = track
-        .get_written(TrackSetting::TRANSPOSE)
+        .stored_value(TrackSetting::TRANSPOSE)
         .and_then(Data::as_i64)
         .unwrap_or(0);
     if transpose != 0 {
@@ -384,9 +384,9 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
             &[(fill::AMOUNT, transpose.into())],
         )));
     }
-    lines.extend(groove_lines(track.get_written(TrackSetting::GROOVE)));
+    lines.extend(groove_lines(track.stored_value(TrackSetting::GROOVE)));
     if matches!(
-        track.get_written(TrackSetting::MUTE),
+        track.stored_value(TrackSetting::MUTE),
         Some(Data::Bool(true))
     ) {
         lines.push(plain(marks::MSG_DETAILS_MUTED.to_string()));
@@ -418,8 +418,8 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     if clip.loops() {
         shown.push(marks::MSG_LOOP_MARK.to_string());
     }
-    if clip.get_repeat() > DEFAULT_REPEAT {
-        shown.push(shown::repeat_mark(clip.get_repeat()));
+    if clip.repeat() > DEFAULT_REPEAT {
+        shown.push(shown::repeat_mark(clip.repeat()));
     }
     let name = shown_name(&clip.display_name());
     if shown.is_empty() {
@@ -451,7 +451,7 @@ pub struct Rooms {
 
 /// The current song's details and the room they need.
 pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let song = app.document.song();
     // In Arrange's order, the melodic tracks first and then the drum tracks.
     let names: Vec<String> = song
@@ -494,7 +494,7 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
     for (index, scene) in song.scenes().iter().enumerate() {
         let mut tallest = in_scenes[index].len();
         for (place, name) in names.iter().enumerate() {
-            let Some(clip) = scene.get_clip_slot(name) else {
+            let Some(clip) = scene.clip_slot(name) else {
                 continue;
             };
             let lines = or_stock(clip_lines(setlist, song, clip));

@@ -475,10 +475,10 @@ impl<'a> Rows<'a> {
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
         let step = self
             .pattern
-            .get_written(file_format::SetlistSetting::STEP_SIZE)
+            .stored_value(file_format::SetlistSetting::STEP_SIZE)
             .or_else(|| {
                 self.setlist
-                    .get_written(file_format::SetlistSetting::STEP_SIZE)
+                    .stored_value(file_format::SetlistSetting::STEP_SIZE)
             })
             .and_then(Data::as_str)
             .and_then(|text| Rational::parse(text).ok())

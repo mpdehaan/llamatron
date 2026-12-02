@@ -55,7 +55,7 @@ impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
         Sound {
             written: instrument
-                .get_written(InstrumentSetting::SOUND)
+                .stored_value(InstrumentSetting::SOUND)
                 .filter(|sound| !sound.is_null())
                 .cloned(),
         }

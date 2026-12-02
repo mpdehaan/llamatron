@@ -31,17 +31,17 @@ pub(super) struct ClipAt<'a> {
 fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     let name = clip.display_name();
     let mut shown = String::new();
-    if clip.get_direction().is_some() {
+    if clip.direction().is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
     }
     if clip
-        .get_written(ClipSlotSetting::GRAB_TRACK)
+        .stored_value(ClipSlotSetting::GRAB_TRACK)
         .is_some_and(|value| !value.is_null())
     {
         shown.push_str(marks::MSG_GRAB_MARK);
     }
     if clip
-        .get_written(ClipSlotSetting::MORPH_TO)
+        .stored_value(ClipSlotSetting::MORPH_TO)
         .is_some_and(|value| !value.is_null())
     {
         shown.push_str(marks::MSG_MORPH_MARK);
@@ -49,8 +49,8 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if clip.loops() {
         shown.push_str(marks::MSG_LOOP_MARK);
     }
-    if clip.get_repeat() > DEFAULT_REPEAT {
-        let repeat = repeats_left.unwrap_or_else(|| clip.get_repeat());
+    if clip.repeat() > DEFAULT_REPEAT {
+        let repeat = repeats_left.unwrap_or_else(|| clip.repeat());
         shown.push_str(&shown::repeat_mark(repeat));
     }
     if shown.is_empty() {

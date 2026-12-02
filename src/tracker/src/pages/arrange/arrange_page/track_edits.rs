@@ -93,7 +93,7 @@ impl ArrangePage {
                         .scenes()
                         .iter()
                         .enumerate()
-                        .filter(|(_, scene)| scene.get_clip_slot(&copy).is_some())
+                        .filter(|(_, scene)| scene.clip_slot(&copy).is_some())
                         .map(|(index, _)| (index, copy.clone()))
                         .collect();
                     ArrangePage::edited(app, |document| document.give_own_patterns(&clips));
@@ -128,7 +128,7 @@ impl ArrangePage {
         let clips = song
             .scenes()
             .iter()
-            .filter(|scene| scene.get_clip_slot(&name).is_some())
+            .filter(|scene| scene.clip_slot(&name).is_some())
             .count();
         // A track with clips is never deleted from under the song playing it.
         if clips > 0 && app.transport.is_playing() {
@@ -144,7 +144,7 @@ impl ArrangePage {
             .iter()
             .flat_map(|scene| scene.clip_slots())
             .filter(|(_, clip)| {
-                clip.get_written(ClipSlotSetting::GRAB_TRACK)
+                clip.stored_value(ClipSlotSetting::GRAB_TRACK)
                     .and_then(Data::as_str)
                     == Some(name.as_str())
             })

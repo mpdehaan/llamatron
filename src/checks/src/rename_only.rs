@@ -18,8 +18,9 @@ const ESCAPE: char = '\\';
 /// The characters a name holds besides letters and digits, and the ones a number holds besides them.
 const NAME_JOINER: char = '_';
 const NUMBER_POINT: char = '.';
-/// The comma, which the formatter adds and removes as it moves line breaks, so a shape leaves it out.
-const COMMA: char = ',';
+/// The comma and the braces, which the formatter adds and removes as it moves line breaks (a closure's or a match
+/// arm's one expression is braced only where it does not fit its line), so a shape leaves them out.
+const FORMATTER_MARKS: [char; 3] = [',', '{', '}'];
 /// The rest of a text after its opening quote, with its quotes, as it is written.
 fn read_text(characters: &mut Peekable<Chars<'_>>) -> String {
     let mut text = String::from(QUOTE);
@@ -59,9 +60,10 @@ fn word_token(word: String) -> String {
     NAME_MARK.to_string()
 }
 
-/// The next token of a shape, or None where the characters are spent; spaces and commas are passed over.
+/// The next token of a shape, or None where the characters are spent; spaces and the formatter's marks are passed over.
 fn next_token(characters: &mut Peekable<Chars<'_>>) -> Option<String> {
-    let skipped = |character: char| character.is_whitespace() || character == COMMA;
+    let skipped =
+        |character: char| character.is_whitespace() || FORMATTER_MARKS.contains(&character);
     read_while(characters, skipped);
     let first = *characters.peek()?;
     if first == QUOTE {
@@ -79,7 +81,7 @@ fn next_token(characters: &mut Peekable<Chars<'_>>) -> Option<String> {
 }
 
 /// The shape of some lines of Rust: their tokens in order, every name replaced by one mark, with texts, numbers,
-/// keywords and punctuation as they are written, and with spaces, line breaks and commas left out.
+/// keywords and punctuation as they are written, and with spaces, line breaks, commas and braces left out.
 fn shape(lines: &[String]) -> Vec<String> {
     let mut tokens = Vec::new();
     for line in lines {

@@ -90,7 +90,7 @@ fn open_notes(app: &mut App) {
 
 /// The set's Notes, shown by their first line, which ENTER opens to edit.
 fn notes_field(app: &App, _set: &TheSet) -> Field {
-    let notes = text_of(app.document.get_setlist(), SetlistSetting::NOTES);
+    let notes = text_of(app.document.setlist(), SetlistSetting::NOTES);
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
     let shown = if first.is_empty() {
         marks::MSG_NONE_SHOWN
@@ -152,7 +152,7 @@ fn hidden_visualizers_question(app: &App) -> Question {
         title: labels::MSG_HIDE_VISUALIZERS_LABEL.to_string(),
         options,
         names,
-        picked: hidden_visualizers(app.document.get_setlist()),
+        picked: hidden_visualizers(app.document.setlist()),
     }
 }
 
@@ -168,7 +168,7 @@ fn change_hidden_visualizers(app: &mut App, change: &Edit) {
 
 /// The modes the visualizer key leaves out, shown by their names, or none.
 fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
-    let hidden = hidden_visualizers(app.document.get_setlist());
+    let hidden = hidden_visualizers(app.document.setlist());
     let mut names = Vec::new();
     for name in &hidden {
         names.push(mode_name(name));
@@ -197,14 +197,14 @@ fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
     let Edit::Number(shown) = change else {
         return;
     };
-    let stepped = shown - shown_octave(app.document.get_setlist(), 0);
+    let stepped = shown - shown_octave(app.document.setlist(), 0);
     TheSet.write(app, octave.setting, Some(Data::whole(stepped)));
 }
 
 impl DefaultOctave {
     /// The default octave as a number in the set's octave labels, stepped within the octaves and never typed.
     fn field(self, app: &App) -> Field {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let shown = |octave| shown_octave(setlist, octave);
         let held = whole_of(setlist, self.setting, self.default);
         let made = NumberField {
@@ -242,7 +242,7 @@ fn default_octave_field(app: &App, _set: &TheSet) -> Field {
 
 /// The set's step size, one of the step sizes.
 fn step_size_field(app: &App, _set: &TheSet) -> Field {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let step_size = choice_of(
         setlist,
         SetlistSetting::STEP_SIZE,

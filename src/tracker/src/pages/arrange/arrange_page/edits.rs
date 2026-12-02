@@ -72,8 +72,8 @@ pub(super) fn confirm_delete(
 /// How many steps a new blank pattern has: a bar of the song at the set's step size, or 16 where a bar is no whole number
 /// of steps.
 pub fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.document.song().get_time_signature().bar_length()
-        / app.document.get_setlist().get_step_size();
+    let bar =
+        app.document.song().time_signature().bar_length() / app.document.setlist().step_size();
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {
@@ -105,7 +105,7 @@ pub(super) fn ask_fracture(app: &mut App) {
 fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     let name = app.document.new_name(Section::PATTERNS, track);
     let song = app.document.song();
-    let drum = song.get_track(track).is_some_and(|held| held.is_drum());
+    let drum = song.track(track).is_some_and(|held| held.is_drum());
     let steps = new_pattern_steps(app);
     let blank = BlankPattern {
         name: &name,
@@ -124,14 +124,14 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     }
     if !drum {
         // The pattern is written for a scale as large as the one its clip plays under.
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let length = pattern_scale(setlist, app.document.song(), &name)
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
             .filter(|size| (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(size));
         if let Some(length) = length {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
-                if let Some(held) = setlist.get_pattern_mut(&pattern) {
+                if let Some(held) = setlist.pattern_mut(&pattern) {
                     held.set_written(
                         file_format::PatternSetting::SCALE_LENGTH,
                         Some(Data::whole(length)),
@@ -189,7 +189,7 @@ impl ArrangePage {
         let drum = Self::is_drum_track(app, &track);
         let patterns = sorted_names(
             &app.document
-                .get_setlist()
+                .setlist()
                 .items(Section::PATTERNS)
                 .iter()
                 .filter(
@@ -229,10 +229,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let copied_drum = app
-            .document
-            .get_setlist()
-            .get_pattern(&copied.first_pattern_name());
+        let copied_drum = app.document.setlist().pattern(&copied.first_pattern_name());
         let fits = match copied_drum {
             Some(pattern) => pattern.is_drum() == Self::is_drum_track(app, &track),
             None => true,
@@ -243,7 +240,7 @@ impl ArrangePage {
         }
         let mut clip = copied.clone();
         let grab = clip
-            .get_written(ClipSlotSetting::GRAB_TRACK)
+            .stored_value(ClipSlotSetting::GRAB_TRACK)
             .and_then(Data::as_str)
             .map(str::to_string);
         let dropped =

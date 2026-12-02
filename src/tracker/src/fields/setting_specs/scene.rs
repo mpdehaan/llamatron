@@ -74,9 +74,7 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
 
 /// The scene's name: its own, or the one a scene at its place is called by until it is given one.
 pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
-    let own = scene
-        .scene_in(app.document.song())
-        .and_then(Scene::get_name);
+    let own = scene.scene_in(app.document.song()).and_then(Scene::name);
     own.unwrap_or_else(|| {
         let number = scene.index + 1;
         named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, number.into())])
@@ -88,7 +86,7 @@ fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
     let mut names = Vec::new();
     for (place, other) in app.document.song().scenes().iter().enumerate() {
         if place != scene.index {
-            names.extend(other.get_name());
+            names.extend(other.name());
         }
     }
     names
@@ -96,21 +94,21 @@ fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
 
 /// The scale a scene that sets none plays in: the song's, or none.
 fn songs_scale(app: &App, _scene: &SceneRef) -> String {
-    let scale = app.document.song().get_scale_name();
+    let scale = app.document.song().scale_name();
     scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string())
 }
 
 /// The set's scales.
 fn scales(app: &App, _scene: &SceneRef) -> Vec<String> {
-    let scales = app.document.get_setlist().items(Section::SCALES);
+    let scales = app.document.setlist().items(Section::SCALES);
     scales.iter().map(|(name, _)| name.clone()).collect()
 }
 
 /// The groove a scene's field shows: its own, off, or the song's where it has none.
 fn groove_text(song: &Song, scene: &Scene) -> String {
-    match scene.get_written(SceneSetting::GROOVE) {
+    match scene.stored_value(SceneSetting::GROOVE) {
         None | Some(Data::Null) => {
-            let written = song.get_written(SongSetting::GROOVE);
+            let written = song.stored_value(SongSetting::GROOVE);
             let song_groove = written.and_then(Data::as_str);
             let from_song = FromAbove {
                 value: song_groove.unwrap_or(file_format::MatrixSource::NONE),
@@ -182,14 +180,14 @@ pub(crate) fn percent_text(percent: Rational) -> String {
 
 /// The song's tempo.
 fn song_tempo(app: &App) -> Rational {
-    let written = app.document.song().get_written(SongSetting::TEMPO);
+    let written = app.document.song().stored_value(SongSetting::TEMPO);
     rational(written).unwrap_or(Rational::whole(DEFAULT_TEMPO))
 }
 
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {
     let song = song_tempo(app);
-    let percent = rational(scene.get_written(SceneSetting::TEMPO));
+    let percent = rational(scene.stored_value(SceneSetting::TEMPO));
     percent.map_or(song, |percent| percent_of(song, percent))
 }
 

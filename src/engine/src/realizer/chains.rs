@@ -94,7 +94,7 @@ impl<'a> SongRealizer<'a> {
 
     /// A clip's chain, read from the set.
     fn chain_steps(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Vec::new());
         };
         let on_track = self.track(track)?;
@@ -106,8 +106,8 @@ impl<'a> SongRealizer<'a> {
         let mut steps = Vec::new();
         for entry in kinds {
             let held = [
-                clip_slot.get_written(ClipSlotSetting::BUILT_IN),
-                on_track.get_written(TrackSetting::BUILT_IN),
+                clip_slot.stored_value(ClipSlotSetting::BUILT_IN),
+                on_track.stored_value(TrackSetting::BUILT_IN),
             ]
             .into_iter()
             .flatten()
@@ -122,9 +122,9 @@ impl<'a> SongRealizer<'a> {
             }
         }
         let lists = [
-            clip_slot.get_written(ClipSlotSetting::CHAINS),
-            scene.scene.get_written(SceneSetting::CHAINS),
-            on_track.get_written(TrackSetting::CHAINS),
+            clip_slot.stored_value(ClipSlotSetting::CHAINS),
+            scene.scene.stored_value(SceneSetting::CHAINS),
+            on_track.stored_value(TrackSetting::CHAINS),
         ];
         for name in lists
             .into_iter()
@@ -140,9 +140,9 @@ impl<'a> SongRealizer<'a> {
     /// The steps of a chain the set names, its generators switched off left out; or a generator of another kind, a chain of
     /// that generator alone.
     fn chain_run(&self, name: &str) -> Rendered<Vec<ChainStep>> {
-        if let Some(chain) = self.setlist.get_chain(name) {
+        if let Some(chain) = self.setlist.chain(name) {
             let mut steps = Vec::new();
-            for (kind, generator) in chain.get_steps() {
+            for (kind, generator) in chain.steps() {
                 if let Some(settings) = self.generator_settings(kind, generator)? {
                     steps.push(chain_step(kind, generator, settings)?);
                 }
@@ -150,7 +150,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(steps);
         }
         for entry in GENERATOR_REGISTRY {
-            if self.setlist.get_item(entry.section, name).is_some() {
+            if self.setlist.item(entry.section, name).is_some() {
                 return match self.generator_settings(entry.name, name)? {
                     Some(settings) => Ok(vec![chain_step(entry.name, name, settings)?]),
                     None => Ok(Vec::new()),
@@ -170,7 +170,7 @@ impl<'a> SongRealizer<'a> {
             .find(|entry| entry.name == kind)
             .map(|entry| entry.section)
             .unwrap_or("");
-        let Some(settings) = self.setlist.get_generator(section, name) else {
+        let Some(settings) = self.setlist.generator(section, name) else {
             return Err(refused(
                 errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
                 &[(fill::KIND, &kind), (fill::NAME, &name)],
@@ -211,7 +211,7 @@ impl<'a> SongRealizer<'a> {
         key: &GeneratorKey,
     ) -> Rendered<EndState> {
         for written in before.iter().rev() {
-            if written.scene.get_clip_slot(track).is_none() {
+            if written.scene.clip_slot(track).is_none() {
                 continue;
             }
             self.realized_clip(written, track)?;

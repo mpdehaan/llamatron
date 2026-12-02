@@ -30,7 +30,7 @@ pub fn groove_names(app: &App) -> Vec<String> {
     for (name, _, _) in FACTORY_GROOVES {
         names.push(name.to_string());
     }
-    for (name, _) in app.document.get_setlist().items(Section::GROOVES) {
+    for (name, _) in app.document.setlist().items(Section::GROOVES) {
         names.push(name.clone());
     }
     names

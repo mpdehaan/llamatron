@@ -136,11 +136,9 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     let song = tracker.app.document.song();
     assert_eq!(song.scenes().len(), scenes_after);
     let (made, moved) = (1, 2);
-    let made_name = song.scenes()[made]
-        .get_name()
-        .expect("the new scene's name");
+    let made_name = song.scenes()[made].name().expect("the new scene's name");
     assert_eq!(
-        song.scenes()[moved].get_name().as_deref(),
+        song.scenes()[moved].name().as_deref(),
         Some(file_format::SectionKind::CHORUS)
     );
     assert!(Screen::of(&tracker).boxes_line_of(&made_name));
@@ -152,10 +150,10 @@ fn instrument_of(tracker: &Tracker, track: &str) -> (String, Data) {
     let name = app
         .document
         .song()
-        .get_track(track)
-        .and_then(|held| held.get_instrument_name())
+        .track(track)
+        .and_then(|held| held.instrument_name())
         .expect("an instrument");
-    let instrument = match app.document.get_setlist().get_instrument(&name) {
+    let instrument = match app.document.setlist().instrument(&name) {
         Some(held) => held.to_data(),
         _ => panic!("the instrument {name}"),
     };
@@ -369,7 +367,7 @@ fn scene_names(tracker: &Tracker) -> Vec<String> {
         .song()
         .scenes()
         .iter()
-        .filter_map(Scene::get_name)
+        .filter_map(Scene::name)
         .collect()
 }
 
@@ -425,10 +423,10 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     );
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let clip = tracker.app.document.song().scenes()[0]
-        .get_clip_slot(label_keys::LEAD)
+        .clip_slot(label_keys::LEAD)
         .expect("the clip")
         .clone();
-    let chains = chain_names(clip.get_written(ClipSlotSetting::CHAINS));
+    let chains = chain_names(clip.stored_value(ClipSlotSetting::CHAINS));
     assert_eq!(chains, [label_keys::LIFT]);
 }
 

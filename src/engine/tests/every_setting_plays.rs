@@ -263,7 +263,7 @@ fn every_setting_plays() {
                     continue;
                 }
             };
-            let Some(song) = setlist.get_song(spec::SONG) else {
+            let Some(song) = setlist.song(spec::SONG) else {
                 continue;
             };
             if let Err(problem) = SongRealizer::new(&setlist, song, Some(SEED)).render() {

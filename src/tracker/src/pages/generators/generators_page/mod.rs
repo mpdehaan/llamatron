@@ -97,7 +97,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
         legends::MSG_GENERATOR_WHAT,
         &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
     );
-    let lines = usage_lines(&uses_of(app.document.get_setlist(), section, name));
+    let lines = usage_lines(&uses_of(app.document.setlist(), section, name));
     let question = named(
         messages::MSG_DELETE_QUESTION,
         &[(fill::WHAT, what.as_str().into())],
@@ -201,7 +201,7 @@ pub struct GeneratorsPage {
 /// A generator of the set by its name, with its kind, its section and its kind's label; a set's generators and chains
 /// share one list of names, so a name finds one.
 fn generator_named<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     for (kind, section, label) in listed_kinds() {
         if setlist
             .items(section)
@@ -336,7 +336,7 @@ impl Listing for GeneratorsPage {
 
     /// Every generator of the set, sorted by name.
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let mut generators: Vec<(&str, &str, String)> = Vec::new();
         for (_, section, label) in listed_kinds() {
             for (name, _) in setlist.items(section) {

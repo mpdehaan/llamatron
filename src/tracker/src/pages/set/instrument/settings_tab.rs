@@ -29,9 +29,7 @@ fn accent_text(accent: i64) -> String {
 
 /// The velocity a step without one plays at.
 fn default_velocity_field(instrument: &Instrument) -> Field {
-    let in_effect = instrument
-        .get_default_velocity()
-        .unwrap_or(DEFAULT_VELOCITY);
+    let in_effect = instrument.default_velocity().unwrap_or(DEFAULT_VELOCITY);
     Field::number(NumberField {
         label: labels::MSG_DEFAULT_VELOCITY_LABEL,
         number: Some(in_effect),
@@ -45,7 +43,7 @@ fn default_velocity_field(instrument: &Instrument) -> Field {
 
 /// How much an accented step adds to its velocity.
 fn accent_field(instrument: &Instrument) -> Field {
-    let accent = instrument.get_accent();
+    let accent = instrument.accent();
     Field::number(NumberField {
         label: labels::MSG_ACCENT_LABEL,
         number: Some(accent),
@@ -61,7 +59,7 @@ fn accent_field(instrument: &Instrument) -> Field {
 /// The share of its velocity every note of the instrument plays at.
 fn velocity_field(instrument: &Instrument) -> Field {
     let percent = instrument
-        .get_written(InstrumentSetting::VELOCITY)
+        .stored_value(InstrumentSetting::VELOCITY)
         .and_then(Data::as_i64);
     Field::number(NumberField {
         label: labels::MSG_VELOCITY_PERCENT_LABEL,

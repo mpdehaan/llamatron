@@ -47,7 +47,7 @@ impl Instrument {
         Ok(Instrument { settings, preview })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -56,12 +56,12 @@ impl Instrument {
         self.settings.put(name, value);
     }
 
-    pub fn get_preview(&self) -> Option<&Pattern> {
+    pub fn preview(&self) -> Option<&Pattern> {
         self.preview.as_ref()
     }
 
     /// The preview pattern, to change, or None until one is made.
-    pub fn get_preview_mut(&mut self) -> Option<&mut Pattern> {
+    pub fn preview_mut(&mut self) -> Option<&mut Pattern> {
         self.preview.as_mut()
     }
 
@@ -90,12 +90,12 @@ impl Instrument {
 }
 
 impl Instrument {
-    pub fn get_default_velocity(&self) -> Option<i64> {
-        self.get_written(InstrumentSetting::DEFAULT_VELOCITY)
+    pub fn default_velocity(&self) -> Option<i64> {
+        self.stored_value(InstrumentSetting::DEFAULT_VELOCITY)
             .and_then(Data::as_i64)
     }
 
-    pub fn get_accent(&self) -> i64 {
+    pub fn accent(&self) -> i64 {
         self.settings.whole_or(
             InstrumentSetting::ACCENT,
             defaults::DEFAULT_INSTRUMENT_ACCENT,
@@ -103,7 +103,7 @@ impl Instrument {
     }
 
     /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
-    pub fn get_pan(&self) -> i64 {
+    pub fn pan(&self) -> i64 {
         self.settings
             .whole_or(InstrumentSetting::PAN, defaults::DEFAULT_PAN)
     }
@@ -111,7 +111,7 @@ impl Instrument {
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
     /// its Pan was never set, so that nothing is sent and the player's own middle stands.
     pub fn pan_control(&self) -> Option<i64> {
-        self.get_written(InstrumentSetting::PAN)
+        self.stored_value(InstrumentSetting::PAN)
             .and_then(Data::as_i64)
             .map(pan_control_of)
     }
@@ -119,7 +119,7 @@ impl Instrument {
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
         let Some(slots) = self
-            .get_written(InstrumentSetting::KEYSWITCHES)
+            .stored_value(InstrumentSetting::KEYSWITCHES)
             .and_then(Data::as_list)
         else {
             return Vec::new();
@@ -139,7 +139,7 @@ impl Instrument {
     }
 
     /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
-    pub fn get_kind(&self) -> &str {
+    pub fn kind(&self) -> &str {
         self.settings
             .text_or(InstrumentSetting::KIND, InstrumentKind::MIDI)
     }
@@ -147,23 +147,23 @@ impl Instrument {
     /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
     /// in, keeps its device for when it is MIDI again, and plays nothing through it.
     pub fn played_device(&self) -> Option<&str> {
-        if self.get_kind() != InstrumentKind::MIDI {
+        if self.kind() != InstrumentKind::MIDI {
             return None;
         }
-        self.get_written(InstrumentSetting::DEVICE)
+        self.stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
     }
 
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
-        self.get_written(InstrumentSetting::DEVICE)
+        self.stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
             == Some(FLUIDSYNTH_DEVICE)
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
     pub fn pan_control_in_effect(&self) -> i64 {
-        pan_control_of(self.get_pan())
+        pan_control_of(self.pan())
     }
 }
 
@@ -206,6 +206,6 @@ mod tests {
         assert_eq!(control(right), Some(MAX_CC_VALUE));
         let unset = piano(None);
         assert_eq!(unset.pan_control(), None);
-        assert_eq!(unset.get_pan(), defaults::DEFAULT_PAN);
+        assert_eq!(unset.pan(), defaults::DEFAULT_PAN);
     }
 }

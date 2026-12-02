@@ -134,9 +134,9 @@ fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
     song.track_names()
         .into_iter()
         .filter(|name| {
-            scene.get_clip_slot(name).is_some_and(|clip| {
+            scene.clip_slot(name).is_some_and(|clip| {
                 setlist
-                    .get_pattern(&clip.first_pattern_name())
+                    .pattern(&clip.first_pattern_name())
                     .is_some_and(|pattern| {
                         STATEMENT_OF_ROW.iter().any(|(row, _)| {
                             pattern
@@ -168,7 +168,7 @@ pub fn scene_notes(
         setlist
     };
     let song = rendered_set
-        .get_song(song_name)
+        .song(song_name)
         .ok_or_else(|| song_name.to_string())?;
     let realizer = SongRealizer::new(rendered_set, song, seed).looping_scenes_go_round();
     let grid = realizer
@@ -228,7 +228,7 @@ pub fn scene_notes(
         }
         end = end.max(starts[*place] + longest);
     }
-    let signature = song.get_time_signature();
+    let signature = song.time_signature();
     Ok(SceneNotes {
         marked_tracks: marked
             .iter()
@@ -267,7 +267,7 @@ fn tempo_text(tempo: Rational) -> String {
 /// their own.
 pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let scene = song.scenes().get(index)?;
-    let written = |name: &str| scene.get_written(name).filter(|value| !value.is_null());
+    let written = |name: &str| scene.stored_value(name).filter(|value| !value.is_null());
     let mut tempo = tempo_text(tempo_in(scene, song));
     let mut tempo_source = if written(SceneSetting::TEMPO).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
@@ -284,7 +284,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let own_scale = written(SceneSetting::SCALE)
         .and_then(Data::as_str)
         .map(str::to_string);
-    let scale = own_scale.clone().or_else(|| song.get_scale_name());
+    let scale = own_scale.clone().or_else(|| song.scale_name());
     let scale_source = if own_scale.is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
@@ -292,7 +292,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     };
     let (groove, groove_source) = match written(SceneSetting::GROOVE) {
         None => (
-            song.get_written(SongSetting::GROOVE)
+            song.stored_value(SongSetting::GROOVE)
                 .and_then(Data::as_str)
                 .unwrap_or(DEFAULT_GROOVE)
                 .to_string(),
@@ -310,8 +310,8 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let mut clip_scales = Vec::new();
     for name in song.track_names() {
         if let Some(clip_scale) = scene
-            .get_clip_slot(name)
-            .and_then(|clip| clip.get_written(SongSetting::SCALE))
+            .clip_slot(name)
+            .and_then(|clip| clip.stored_value(SongSetting::SCALE))
             .and_then(Data::as_str)
         {
             if Some(clip_scale.to_string()) != scale {
@@ -332,8 +332,8 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
 
 /// The scale a set names, for hearing chords in.
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {
-    match setlist.get_named_scale(name) {
-        Some(scale) => ChordScale::new(&scale_root(setlist, name), scale.get_kind().as_str()?),
+    match setlist.named_scale(name) {
+        Some(scale) => ChordScale::new(&scale_root(setlist, name), scale.kind().as_str()?),
         _ => None,
     }
 }

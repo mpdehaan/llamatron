@@ -90,7 +90,7 @@ pub struct ImportDialog {
 impl ImportDialog {
     /// The dialog on a file read for importing, the song named after the file, or a copy's name where the set has that song.
     pub fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
-        let taken: Vec<&str> = app.document.get_setlist().song_names();
+        let taken: Vec<&str> = app.document.setlist().song_names();
         let name = if taken.contains(&song_name) {
             copy_name(song_name, &taken)
         } else {
@@ -115,10 +115,7 @@ impl ImportDialog {
         {
             return made.clone();
         }
-        let made = Rc::new(
-            self.import
-                .imported(app.document.get_setlist(), &self.choices),
-        );
+        let made = Rc::new(self.import.imported(app.document.setlist(), &self.choices));
         self.cached
             .borrow_mut()
             .push((self.choices.clone(), made.clone()));

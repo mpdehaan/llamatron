@@ -20,7 +20,7 @@ fn a_pattern_plays_the_same_notes_the_first_time_and_every_time_after() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(SCENARIO);
     let text = read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let song = setlist.get_song(spec::SONG).expect("the scenario's song");
+    let song = setlist.song(spec::SONG).expect("the scenario's song");
     let seed = 7;
     let realizer = SongRealizer::new(&setlist, song, Some(seed));
     let grid = realizer.render().expect("the scenario renders");

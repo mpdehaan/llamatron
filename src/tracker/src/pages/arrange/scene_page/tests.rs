@@ -34,7 +34,7 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
         .song()
         .scenes()
         .iter()
-        .map(Scene::get_name)
+        .map(Scene::name)
         .collect()
 }
 

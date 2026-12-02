@@ -108,7 +108,7 @@ impl InstrumentEditor {
             Field::custom(synths::MSG_CHANNEL_LABEL, shown)
         } else {
             let channel = instrument
-                .get_written(InstrumentSetting::CHANNEL)
+                .stored_value(InstrumentSetting::CHANNEL)
                 .and_then(Data::as_i64)
                 .unwrap_or(1);
             wiring.wired(
@@ -139,7 +139,7 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> Vec<Field> {
         let device = instrument
-            .get_written(InstrumentSetting::DEVICE)
+            .stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str);
         let channel = Self::channel_field(
             instrument,
@@ -148,15 +148,15 @@ impl InstrumentEditor {
             wiring,
         );
         let sound = instrument
-            .get_written(InstrumentSetting::GM_SOUND)
+            .stored_value(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_i64);
         let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_text);
         let lead = instrument
-            .get_written(InstrumentSetting::KEYSWITCH_LEAD)
+            .stored_value(InstrumentSetting::KEYSWITCH_LEAD)
             .and_then(Data::as_i64)
             .unwrap_or(0);
         let latency = instrument
-            .get_written(InstrumentSetting::LATENCY)
+            .stored_value(InstrumentSetting::LATENCY)
             .and_then(Data::as_i64)
             .unwrap_or(0);
         let milliseconds = |number: i64| {
@@ -230,7 +230,7 @@ impl InstrumentEditor {
 
     /// A FluidSynth instrument's Pan, a gauge from hard left at 0% to hard right at 100%, the middle at 50% unless set.
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let pan = instrument.get_pan();
+        let pan = instrument.pan();
         let unit = if pan == DEFAULT_PAN {
             synths::MSG_PAN_CENTER_SHOWN
         } else {

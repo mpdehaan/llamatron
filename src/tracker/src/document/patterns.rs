@@ -85,13 +85,13 @@ impl Document {
 
     /// The set's patterns in a group, in the file's order, or in no group for None.
     pub fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
-        self.get_setlist()
+        self.setlist()
             .items(Section::PATTERNS)
             .iter()
             .filter_map(|(name, item)| match item {
                 Item::Pattern(pattern) => {
                     let held = pattern
-                        .get_written(PatternSetting::GROUP)
+                        .stored_value(PatternSetting::GROUP)
                         .and_then(Data::as_str);
                     (held == group).then(|| name.clone())
                 }
@@ -104,7 +104,7 @@ impl Document {
     fn set_groups(&mut self, names: &[String], group: Option<&str>) {
         self.change_set(|setlist| {
             for name in names {
-                if let Some(pattern) = setlist.get_pattern_mut(name) {
+                if let Some(pattern) = setlist.pattern_mut(name) {
                     pattern.set_group(group);
                 }
             }
@@ -153,11 +153,11 @@ impl Document {
                 ],
             ));
         }
-        let setlist = self.get_setlist();
+        let setlist = self.setlist();
         let copies: Vec<(String, Pattern)> = names
             .iter()
             .filter_map(|(name, copied)| {
-                let mut copy = setlist.get_pattern(name)?.clone();
+                let mut copy = setlist.pattern(name)?.clone();
                 copy.set_group(Some(new));
                 Some((copied.clone(), copy))
             })
@@ -172,19 +172,15 @@ impl Document {
 
     /// Put a copy of another pattern's steps and settings in place of a pattern's, keeping its name and its place.
     pub fn load_over(&mut self, name: &str, other: &str) -> Result<(), String> {
-        let copy = self
-            .get_setlist()
-            .get_pattern(other)
-            .cloned()
-            .ok_or_else(|| {
-                named(
-                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                    &[(fill::NAME, other.into())],
-                )
-            })?;
+        let copy = self.setlist().pattern(other).cloned().ok_or_else(|| {
+            named(
+                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                &[(fill::NAME, other.into())],
+            )
+        })?;
         let name = name.to_string();
         self.change_set(|setlist| {
-            if let Some(pattern) = setlist.get_pattern_mut(&name) {
+            if let Some(pattern) = setlist.pattern_mut(&name) {
                 *pattern = copy;
             }
         });
@@ -196,17 +192,13 @@ impl Document {
     /// split and a number counted on from the highest such name in use. A part's name longer than a name may be refuses the
     /// whole split.
     pub fn split_pattern(&mut self, name: &str, steps: usize) -> Result<Vec<String>, String> {
-        let pattern = self
-            .get_setlist()
-            .get_pattern(name)
-            .cloned()
-            .ok_or_else(|| {
-                named(
-                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                    &[(fill::NAME, name.into())],
-                )
-            })?;
-        let count = pattern.get_steps() as usize;
+        let pattern = self.setlist().pattern(name).cloned().ok_or_else(|| {
+            named(
+                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                &[(fill::NAME, name.into())],
+            )
+        })?;
+        let count = pattern.step_count() as usize;
         let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
         let word = named(names::MSG_SPLIT_BASE, &[(fill::NAME, name.into())]);
         let first = split_trailing_number(&new_name(&word, &self.names_taken(Section::PATTERNS)))

@@ -45,14 +45,14 @@ pub(super) struct Roll<'a> {
 
 impl<'a> Roll<'a> {
     pub(super) fn of(app: &'a App, name: &str) -> Roll<'a> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let song = app.document.song();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist
-            .get_pattern(name)
+            .pattern(name)
             .expect("the editor's pattern is in the set");
         let scale = pattern_scale(setlist, song, name);
         let size = match &scale {
@@ -70,9 +70,9 @@ impl<'a> Roll<'a> {
         };
         let step_size = setlist.pattern_step_size(pattern);
         let default_octave = if pattern.is_drum() {
-            setlist.get_default_drum_octave()
+            setlist.default_drum_octave()
         } else {
-            setlist.get_default_octave()
+            setlist.default_octave()
         };
         Roll {
             setlist,
@@ -96,8 +96,8 @@ impl<'a> Roll<'a> {
             return ghosts;
         }
         let scale = self.scale.as_ref().and_then(|name| {
-            let held = self.setlist.get_named_scale(name)?;
-            ChordScale::new(&scale_root(self.setlist, name), held.get_kind().as_str()?)
+            let held = self.setlist.named_scale(name)?;
+            ChordScale::new(&scale_root(self.setlist, name), held.kind().as_str()?)
         });
         for (degree, octave, accidental) in
             chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
@@ -301,12 +301,11 @@ impl<'a> Roll<'a> {
             return String::new();
         };
         let sounding = octave
-            + (spelling.get_midi_number() + self.scale_steps[place])
-                .div_euclid(HALF_STEPS_PER_OCTAVE)
+            + (spelling.midi_number() + self.scale_steps[place]).div_euclid(HALF_STEPS_PER_OCTAVE)
             - SPELLING_OCTAVE;
         let name = spelling
             .half_step(self.scale_steps[place])
-            .map(|note| note.get_name())
+            .map(|note| note.name())
             .unwrap_or("");
         label(format!("{name}{}", shown(sounding)), degree.to_string())
     }

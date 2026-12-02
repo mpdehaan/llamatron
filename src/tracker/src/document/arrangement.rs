@@ -17,8 +17,8 @@ use crate::document::Document;
 impl Document {
     /// Give every clip of the current song a pattern of its own, and return the names of the copies made.
     pub fn fracture(&mut self) -> Result<Vec<String>, String> {
-        let song = self.get_current_song_name().to_string();
-        let (changed, copies) = edits::fractured(&self.get_setlist().to_data(), &song);
+        let song = self.current_song_name().to_string();
+        let (changed, copies) = edits::fractured(&self.setlist().to_data(), &song);
         if !copies.is_empty() {
             self.edit_data(|_| changed)?;
         }
@@ -27,20 +27,20 @@ impl Document {
 
     /// Put a new scene of no clips at a place in the current song, under a name.
     pub fn add_scene(&mut self, index: usize, name: &str) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         self.edit_data(|data| edits::added_scene(data, &song, index, name))
     }
 
     /// Put a copy of a scene, with its clips, right after it, named after it.
     pub fn copy_scene(&mut self, index: usize) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         let taken: Vec<String> = self
             .song()
             .scenes()
             .iter()
             .filter_map(|scene| {
                 scene
-                    .get_written(file_format::FileLayout::NAME)
+                    .stored_value(file_format::FileLayout::NAME)
                     .and_then(Data::as_str)
                     .map(str::to_string)
             })
@@ -49,7 +49,7 @@ impl Document {
             .song()
             .scenes()
             .get(index)
-            .and_then(|scene| scene.get_written(file_format::FileLayout::NAME))
+            .and_then(|scene| scene.stored_value(file_format::FileLayout::NAME))
             .and_then(Data::as_str)
             .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME)
             .to_string();
@@ -59,7 +59,7 @@ impl Document {
 
     /// Take a scene out of the current song, with its clips.
     pub fn remove_scene(&mut self, index: usize) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         self.edit_data(|data| edits::removed_scene(data, &song, index))
     }
 
@@ -70,7 +70,7 @@ impl Document {
         track: &edits::NewTrack<'_>,
         instrument: Data,
     ) -> Result<String, String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         let taken = self.names_of(Section::INSTRUMENTS);
         let instrument_name = unique_name(track.name, &taken);
         self.edit_data(|data| {
@@ -91,20 +91,20 @@ impl Document {
         use llamatron_names::file_format::TrackSetting;
         let Some(instrument) = self
             .song()
-            .get_track(track)
-            .and_then(|held| held.get_instrument_name())
+            .track(track)
+            .and_then(|held| held.instrument_name())
         else {
             return Ok(());
         };
-        let Some(held) = self.get_setlist().get_instrument(&instrument).cloned() else {
+        let Some(held) = self.setlist().instrument(&instrument).cloned() else {
             return Ok(());
         };
         let copy = unique_name(track, &self.names_of(Section::INSTRUMENTS));
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         let track = track.to_string();
         self.change_set(|setlist| {
             setlist.add_item(Section::INSTRUMENTS, &copy, Item::Instrument(held));
-            if let Some(song) = setlist.get_song_mut(&song) {
+            if let Some(song) = setlist.song_mut(&song) {
                 song.set_track_written(&track, TrackSetting::INSTRUMENT, Some(Data::text(&copy)));
             }
         });
@@ -113,7 +113,7 @@ impl Document {
 
     /// Put a clip, as its data, on a track in a scene of the current song, in place of any there.
     pub fn put_clip(&mut self, index: usize, track: &str, clip: &Data) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         let spot = edits::ClipSpot {
             song: &song,
             index,
@@ -124,7 +124,7 @@ impl Document {
 
     /// Take the clip on a track in a scene of the current song out of it.
     pub fn remove_clip(&mut self, index: usize, track: &str) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         self.edit_data(|data| edits::removed_clip(data, &song, index, track))
     }
 
@@ -133,7 +133,7 @@ impl Document {
         self.song()
             .scenes()
             .get(index)?
-            .get_clip_slot(track)
+            .clip_slot(track)
             .map(|clip| clip.to_data())
     }
 }

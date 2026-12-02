@@ -38,12 +38,12 @@ pub struct TrackEditor {
 impl TrackEditor {
     /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
-        app.document.song().get_track(&self.name)
+        app.document.song().track(&self.name)
     }
 
     fn cc_tab(&self, track: &Track) -> Tab {
         let lanes = track
-            .get_written(TrackSetting::CC)
+            .stored_value(TrackSetting::CC)
             .and_then(Data::as_list)
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
@@ -80,16 +80,16 @@ impl TrackEditor {
         let song = app.document.song();
         let mut overriding = Vec::new();
         for (index, scene) in song.scenes().iter().enumerate() {
-            let Some(clip) = scene.get_clip_slot(&self.name) else {
+            let Some(clip) = scene.clip_slot(&self.name) else {
                 continue;
             };
             let on = clip
-                .get_written(TrackSetting::BUILT_IN)
+                .stored_value(TrackSetting::BUILT_IN)
                 .and_then(|built_ins| built_ins.get(kind))
                 .and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
                 .is_some_and(|value| value.is_true());
             if on {
-                let name = scene.get_name().unwrap_or_else(|| {
+                let name = scene.name().unwrap_or_else(|| {
                     named(
                         names::MSG_NEW_SCENE_NAME,
                         &[(fill::NUMBER, (index + 1).into())],

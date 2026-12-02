@@ -29,7 +29,7 @@ fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
     };
     let mut refusal = None;
     app.document.change_set(|setlist| {
-        if let Some(pattern) = setlist.get_pattern_mut(name) {
+        if let Some(pattern) = setlist.pattern_mut(name) {
             if let Err(problem) = pattern.set_statement(kind, step, statement.as_ref()) {
                 refusal = Some(problem.message);
             }
@@ -51,7 +51,7 @@ struct StepValue<'a> {
 fn write_value(app: &mut App, at: &StepValue<'_>, value: Option<Data>) {
     let mut refusal = None;
     app.document.change_set(|setlist| {
-        if let Some(pattern) = setlist.get_pattern_mut(at.pattern) {
+        if let Some(pattern) = setlist.pattern_mut(at.pattern) {
             if let Err(problem) = pattern.set_value(at.row, at.step, value) {
                 refusal = Some(problem.message);
             }

@@ -144,7 +144,7 @@ impl Document {
     fn is_protected(&self) -> bool {
         use llamatron_names::file_format::SetlistSetting;
         matches!(
-            self.setlist.get_written(SetlistSetting::PROTECTED),
+            self.setlist.stored_value(SetlistSetting::PROTECTED),
             Some(Data::Bool(true))
         )
     }
@@ -215,7 +215,7 @@ impl Document {
         Ok(Document::new(setlist, Some(path.to_path_buf())))
     }
 
-    pub fn get_setlist(&self) -> &Setlist {
+    pub fn setlist(&self) -> &Setlist {
         &self.setlist
     }
 
@@ -227,23 +227,23 @@ impl Document {
     )]
     pub fn song(&self) -> &Song {
         self.setlist
-            .get_song(&self.current)
+            .song(&self.current)
             .expect("the current song is always in the set")
     }
 
-    pub fn get_current_song_name(&self) -> &str {
+    pub fn current_song_name(&self) -> &str {
         &self.current
     }
 
     /// Make another of the set's songs current, which changes nothing in the file.
     pub fn select_song(&mut self, name: &str) {
-        if self.setlist.get_song(name).is_some() {
+        if self.setlist.song(name).is_some() {
             self.current = name.to_string();
             self.revision += 1;
         }
     }
 
-    pub fn get_path(&self) -> Option<&Path> {
+    pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
 
@@ -275,7 +275,7 @@ impl Document {
     }
 
     /// The count every change to the set or the current song moves.
-    pub fn get_revision(&self) -> u64 {
+    pub fn revision(&self) -> u64 {
         self.revision
     }
 
@@ -310,7 +310,7 @@ impl Document {
     }
 
     /// How many undo steps the set's edits have made.
-    pub fn get_steps_made(&self) -> u64 {
+    pub fn undo_step_count(&self) -> u64 {
         self.steps_made
     }
 
@@ -353,7 +353,7 @@ impl Document {
         };
         self.setlist = setlist;
         self.revision += 1;
-        self.current = if self.setlist.get_song(&arriving.song).is_some() {
+        self.current = if self.setlist.song(&arriving.song).is_some() {
             arriving.song
         } else {
             self.setlist

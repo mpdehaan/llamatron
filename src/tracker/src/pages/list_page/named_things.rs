@@ -22,7 +22,7 @@ use crate::widgets::panels::dialog::Asks;
 /// ask and delete it on YES; what is the template of its words in a question, taking its name.
 pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
     let what = named(what, &[(fill::NAME, name.into())]);
-    let uses = uses_of(app.document.get_setlist(), section, name);
+    let uses = uses_of(app.document.setlist(), section, name);
     if !uses.is_empty() {
         let mut lines = vec![named(
             errors::ERR_STILL_USED,
@@ -179,7 +179,7 @@ fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step:
     let (Some(words), Some(name)) = (listing.named(), name) else {
         return false;
     };
-    let items = app.document.get_setlist().items(words.section);
+    let items = app.document.setlist().items(words.section);
     let Some(own) = items.iter().position(|(each, _)| each == name) else {
         return false;
     };

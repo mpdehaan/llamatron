@@ -55,12 +55,12 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
         loop {
             let last = path.last().cloned().unwrap_or_default();
             let following = scene
-                .get_clip_slot(&last)
-                .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
+                .clip_slot(&last)
+                .and_then(|clip| clip.stored_value(ClipSlotSetting::GRAB_TRACK))
                 .and_then(Data::as_str)
                 .map(str::to_string);
             let Some(following) = following else { break };
-            if scene.get_clip_slot(&following).is_none() || path[1..].contains(&following) {
+            if scene.clip_slot(&following).is_none() || path[1..].contains(&following) {
                 break;
             }
             if following == start {
@@ -80,8 +80,8 @@ impl<'a> SongRealizer<'a> {
         clip_slot: &llamatron_model::objects::song::ClipSlot,
     ) -> Rendered<Rational> {
         let mut one_pass = Rational::ZERO;
-        for name in clip_slot.get_pattern_names() {
-            let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
+        for name in clip_slot.pattern_names() {
+            let pattern = self.setlist.pattern(&name).ok_or_else(|| {
                 refused(
                     errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
                     &[(fill::NAME, &name)],
@@ -94,17 +94,17 @@ impl<'a> SongRealizer<'a> {
 
     /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
     pub(super) fn played_once(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Rational> {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
         let one_pass = self.one_pass_length(clip_slot)?;
-        Ok(Rational::whole(clip_slot.get_repeat() as i128) * one_pass)
+        Ok(Rational::whole(clip_slot.repeat() as i128) * one_pass)
     }
 
     /// How long a track's clip lasts in a written-out scene, in whole notes, without playing: as long as its scene where it
     /// loops, as long as it played where the draws can cut it short, and otherwise its patterns repeat times.
     pub fn clip_length(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rational> {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
         if self.cuts_passes(scene, track) && !self.fills_its_scene(scene, track) {
@@ -123,19 +123,19 @@ impl<'a> SongRealizer<'a> {
     /// the scene, nor the song has a scale, or grabs that go round in a circle.
     fn check_plays(&self, scene: &WrittenScene<'a>) -> Rendered<()> {
         for track in scene.scene.track_names() {
-            let Some(clip) = scene.scene.get_clip_slot(track) else {
+            let Some(clip) = scene.scene.clip_slot(track) else {
                 continue;
             };
-            let mut names = clip.get_pattern_names();
+            let mut names = clip.pattern_names();
             if let Some(target) = clip
-                .get_written(ClipSlotSetting::MORPH_TO)
+                .stored_value(ClipSlotSetting::MORPH_TO)
                 .and_then(Data::as_str)
             {
                 names.push(target.to_string());
             }
-            let has_scale = clip.get_scale_name().is_some() || scene.scale_name.is_some();
+            let has_scale = clip.scale_name().is_some() || scene.scale_name.is_some();
             for name in names {
-                let Some(pattern) = self.setlist.get_pattern(&name) else {
+                let Some(pattern) = self.setlist.pattern(&name) else {
                     continue;
                 };
                 if !has_scale && !pattern.is_drum() && pattern.has_note_steps() {
@@ -263,7 +263,7 @@ impl<'a> SongRealizer<'a> {
         for (_, clip_slot) in scene.scene.clip_slots() {
             if !clip_slot.loops() {
                 let one_pass = self.one_pass_length(clip_slot)?;
-                length = length.max(Rational::whole(clip_slot.get_repeat() as i128) * one_pass);
+                length = length.max(Rational::whole(clip_slot.repeat() as i128) * one_pass);
             }
         }
         self.clip_cache.cache_length(scene.number, length);

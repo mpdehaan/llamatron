@@ -49,7 +49,7 @@ impl PatternEditor {
             );
         }
         let song = app.document.song();
-        let scale_name = roll.scale.clone().or_else(|| song.get_scale_name());
+        let scale_name = roll.scale.clone().or_else(|| song.scale_name());
         let where_ = if roll.pattern.is_drum() {
             String::new()
         } else {
@@ -107,7 +107,7 @@ impl PatternEditor {
             String::new()
         };
         let mut gate = format!("{}{dot}", fraction(gate_now));
-        let tied_after = step + 1 < roll.pattern.get_steps() as usize
+        let tied_after = step + 1 < roll.pattern.step_count() as usize
             && matches!(
                 value(roll.pattern, Row::TIE, step + 1),
                 Some(Data::Bool(true))
@@ -133,14 +133,14 @@ impl PatternEditor {
             .and_then(Data::as_str)
             .unwrap_or("");
         let octave = value(roll.pattern, Row::OCTAVE, step).and_then(Data::as_i64);
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let offset = if octave_labels(setlist) == file_format::OctaveLabels::LIVE {
             LIVE_OCTAVE_OFFSET
         } else {
             0
         };
         if roll.pattern.is_drum() {
-            let octave = octave.unwrap_or(setlist.get_default_drum_octave());
+            let octave = octave.unwrap_or(setlist.default_drum_octave());
             return Some(format!(
                 "{}{accidental}{}",
                 data_text(degree),
@@ -148,7 +148,7 @@ impl PatternEditor {
             ));
         }
         let scale = scale?;
-        let octave = octave.unwrap_or(setlist.get_default_octave());
+        let octave = octave.unwrap_or(setlist.default_octave());
         let half_steps = scale_half_steps(setlist, scale);
         let degree = degree.as_i64()?;
         let (octaves_up, place) = (
@@ -174,8 +174,8 @@ impl PatternEditor {
         .ok()?;
         Some(format!(
             "{}{}",
-            note.get_name(),
-            note.get_octave_number() - REFERENCE_OCTAVE + octave - offset
+            note.name(),
+            note.octave_number() - REFERENCE_OCTAVE + octave - offset
         ))
     }
 

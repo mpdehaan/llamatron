@@ -88,13 +88,13 @@ impl Naming<'_> {
 fn song_names(song: &Song, section: &str, name: &str) -> bool {
     if section == Section::GROOVES {
         let groove = song
-            .get_written(SongSetting::GROOVE)
+            .stored_value(SongSetting::GROOVE)
             .and_then(Data::as_str)
             .unwrap_or(defaults::DEFAULT_GROOVE);
         return groove == name;
     }
     let song = Naming {
-        get: &|setting| song.get_written(setting).cloned(),
+        get: &|setting| song.stored_value(setting).cloned(),
         references: SONG_REFERENCES,
         chains: None,
     };
@@ -103,7 +103,7 @@ fn song_names(song: &Song, section: &str, name: &str) -> bool {
 
 fn scene_names(scene: &Scene, section: &str, name: &str) -> bool {
     let scene = Naming {
-        get: &|setting| scene.get_written(setting).cloned(),
+        get: &|setting| scene.stored_value(setting).cloned(),
         references: SCENE_REFERENCES,
         chains: Some(SceneSetting::CHAINS),
     };
@@ -112,7 +112,7 @@ fn scene_names(scene: &Scene, section: &str, name: &str) -> bool {
 
 fn track_names(track: &Track, section: &str, name: &str) -> bool {
     let track = Naming {
-        get: &|setting| track.get_written(setting).cloned(),
+        get: &|setting| track.stored_value(setting).cloned(),
         references: TRACK_REFERENCES,
         chains: Some(TrackSetting::CHAINS),
     };
@@ -123,13 +123,10 @@ fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
     let get = |setting: &str| {
         if setting == ClipSlotSetting::PATTERNS {
             return Some(Data::List(
-                clip.get_pattern_names()
-                    .into_iter()
-                    .map(Data::Text)
-                    .collect(),
+                clip.pattern_names().into_iter().map(Data::Text).collect(),
             ));
         }
-        clip.get_written(setting).cloned()
+        clip.stored_value(setting).cloned()
     };
     let clip = Naming {
         get: &get,
@@ -142,7 +139,7 @@ fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
 /// How a scene is named in a use: its number and its name, if it has one.
 pub fn scene_label(number: usize, scene: &Scene) -> String {
     let scene_name = scene
-        .get_name()
+        .name()
         .unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
     named(
         messages::MSG_USE_SCENE,
@@ -160,7 +157,7 @@ pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String>
         .into_iter()
         .filter(|song| {
             setlist
-                .get_song(song)
+                .song(song)
                 .is_some_and(|song| song_names(song, section, name))
         })
         .map(str::to_string)
@@ -175,7 +172,7 @@ pub fn scenes_naming<'a>(
 ) -> Vec<(String, usize, &'a Scene)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
-        let Some(song) = setlist.get_song(song_name) else {
+        let Some(song) = setlist.song(song_name) else {
             continue;
         };
         for (place, scene) in song.scenes().iter().enumerate() {
@@ -190,7 +187,7 @@ pub fn scenes_naming<'a>(
 pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
-        let Some(song) = setlist.get_song(song_name) else {
+        let Some(song) = setlist.song(song_name) else {
             continue;
         };
         for (track_name, track) in song.tracks() {
@@ -221,7 +218,7 @@ pub fn clip_slots_naming<'a>(
 ) -> Vec<(String, usize, &'a Scene, String)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
-        let Some(song) = setlist.get_song(song_name) else {
+        let Some(song) = setlist.song(song_name) else {
             continue;
         };
         for (place, scene) in song.scenes().iter().enumerate() {
@@ -244,7 +241,7 @@ pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String
     for (chain_name, item) in setlist.items(Section::CHAINS) {
         if let Item::Chain(chain) = item {
             if chain
-                .get_steps()
+                .steps()
                 .iter()
                 .any(|(kind, step)| kind == entry.name && step == name)
             {

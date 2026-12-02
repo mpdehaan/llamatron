@@ -92,7 +92,7 @@ impl PatternEditor {
         let said = self.scale_named(app, roll);
         let Some(length) = roll
             .pattern
-            .get_written(PatternSetting::SCALE_LENGTH)
+            .stored_value(PatternSetting::SCALE_LENGTH)
             .and_then(Data::as_whole)
         else {
             return said;
@@ -144,7 +144,7 @@ impl PatternEditor {
         };
         let whose = |setting: &str| {
             if pattern
-                .get_written(setting)
+                .stored_value(setting)
                 .is_some_and(|value| !value.is_null())
             {
                 ""
@@ -160,13 +160,16 @@ impl PatternEditor {
             ],
         );
         let direction_name = pattern
-            .get_direction()
+            .direction()
             .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
         let direction = as_words(&direction_name);
         let first_cells = vec![
             named(
                 marks::MSG_STEPS_HEADER,
-                &[(fill::STEPS, pattern.get_steps().to_string().as_str().into())],
+                &[(
+                    fill::STEPS,
+                    pattern.step_count().to_string().as_str().into(),
+                )],
             ),
             step_size,
             named(marks::MSG_DRUM_HEADER, &[(fill::DRUM, drum.into())]),
@@ -176,8 +179,8 @@ impl PatternEditor {
             ),
         ];
         let signature = pattern
-            .get_time_signature()
-            .unwrap_or_else(|| app.document.song().get_time_signature());
+            .time_signature()
+            .unwrap_or_else(|| app.document.song().time_signature());
         let mut second_cells = vec![named(
             marks::MSG_TIME_SIGNATURE_SHOWN,
             &[
@@ -187,7 +190,7 @@ impl PatternEditor {
         )];
         second_cells.extend(extra);
         let lines = header_cells(&[first_cells, second_cells]);
-        let shown = self.steps_shown_text(pattern.get_steps() as usize, first, last);
+        let shown = self.steps_shown_text(pattern.step_count() as usize, first, last);
         let mut second = lines[1].clone();
         if !shown.is_empty() {
             second = format!(
@@ -204,9 +207,9 @@ impl PatternEditor {
         let entry = app
             .document
             .song()
-            .get_written(file_format::SongSetting::ENTRY_SIZE);
+            .stored_value(file_format::SongSetting::ENTRY_SIZE);
         let pattern_entry = pattern
-            .get_written(PatternSetting::ENTRY_SIZE)
+            .stored_value(PatternSetting::ENTRY_SIZE)
             .filter(|value| !value.is_null());
         let entry_size = pattern_entry
             .or(entry)
@@ -234,8 +237,8 @@ impl PatternEditor {
 /// is not the one the tracker makes from them.
 fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     let root = scale_root(roll.setlist, scale);
-    let kind = match roll.setlist.get_named_scale(scale) {
-        Some(found) => found.get_kind().as_str().unwrap_or("").to_string(),
+    let kind = match roll.setlist.named_scale(scale) {
+        Some(found) => found.kind().as_str().unwrap_or("").to_string(),
         _ => String::new(),
     };
     let default = named(

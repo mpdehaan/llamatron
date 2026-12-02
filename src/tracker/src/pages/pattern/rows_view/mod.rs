@@ -206,7 +206,7 @@ impl<'a> Rows<'a> {
                     self.song.draws().iter().any(|(name, held)| {
                         name == *draw
                             && held
-                                .get_written(file_format::DrawSetting::SLOTS)
+                                .stored_value(file_format::DrawSetting::SLOTS)
                                 .and_then(Data::as_list)
                                 .is_some_and(|slots| slots.iter().any(|slot| !slot.is_null()))
                     })

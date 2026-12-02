@@ -81,7 +81,7 @@ impl Energy {
         }
     }
 
-    pub fn get_level(&self) -> f64 {
+    pub fn level(&self) -> f64 {
         self.level
     }
 

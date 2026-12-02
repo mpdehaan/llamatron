@@ -8,3 +8,7 @@ fn bar_length(pattern: &Pattern, song: &Song) -> i64 {
         * song.time_signature().beats();
     steps.rem_euclid(BAR)
 }
+
+fn first_long(patterns: &[Pattern]) -> Option<&Pattern> {
+    patterns.iter().find(|pattern| pattern.step_count() > LONG)
+}

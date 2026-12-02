@@ -47,11 +47,11 @@ pub fn slot_of_row(row: &str) -> Option<usize> {
 pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     let Some(name) = instrument else { return empty };
-    let Some(held) = app.document.get_setlist().get_instrument(name) else {
+    let Some(held) = app.document.setlist().instrument(name) else {
         return empty;
     };
     let Some(slots) = held
-        .get_written(file_format::InstrumentSetting::KEYSWITCHES)
+        .stored_value(file_format::InstrumentSetting::KEYSWITCHES)
         .and_then(Data::as_list)
     else {
         return empty;
@@ -89,7 +89,7 @@ pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
 /// A keyswitch's MIDI note as the tracker writes it: its name in the set's octave labels and its number, such as C0 (24).
 pub fn note_text(app: &App, note: i64) -> String {
     let octave = shown_octave(
-        app.document.get_setlist(),
+        app.document.setlist(),
         note.div_euclid(HALF_STEPS_PER_OCTAVE),
     );
     let name = format!(
@@ -114,16 +114,16 @@ pub fn keyswitch_instrument(
     opened_track: Option<&str>,
 ) -> (Option<String>, String) {
     let song = app.document.song();
-    let names: Vec<Option<String>> = match opened_track.and_then(|track| song.get_track(track)) {
-        Some(track) => vec![track.get_instrument_name()],
+    let names: Vec<Option<String>> = match opened_track.and_then(|track| song.track(track)) {
+        Some(track) => vec![track.instrument_name()],
         None => {
-            let setlist = app.document.get_setlist();
+            let setlist = app.document.setlist();
             let mut names = Vec::new();
             for (song_name, _, _, track) in clip_slots_naming(setlist, Section::PATTERNS, pattern) {
                 let instrument = setlist
-                    .get_song(&song_name)
-                    .and_then(|held| held.get_track(&track))
-                    .and_then(|held| held.get_instrument_name());
+                    .song(&song_name)
+                    .and_then(|held| held.track(&track))
+                    .and_then(|held| held.instrument_name());
                 if !names.contains(&instrument) {
                     names.push(instrument);
                 }
@@ -147,10 +147,10 @@ pub fn keyswitch_instrument(
 /// The slots a pattern's steps switch to, in step order, each as often as it is used.
 fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
     let mut used = Vec::new();
-    let Some(held) = app.document.get_setlist().get_pattern(pattern) else {
+    let Some(held) = app.document.setlist().pattern(pattern) else {
         return used;
     };
-    for step in 0..held.get_steps().max(0) as usize {
+    for step in 0..held.step_count().max(0) as usize {
         let written = crate::music::patterns::value(held, file_format::Row::KEYSWITCH, step);
         let slots = written.and_then(Data::as_list).unwrap_or(&[]);
         used.extend(

@@ -550,7 +550,7 @@ fn choosing_an_engine_sets_kind_and_device() {
         fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]),
         Played::ByNoTrack,
     );
-    let instrument_of = |app: &App| match app.document.get_setlist().get_instrument(spec::FISH) {
+    let instrument_of = |app: &App| match app.document.setlist().instrument(spec::FISH) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
@@ -595,7 +595,7 @@ fn choosing_an_engine_sets_kind_and_device() {
     assert_eq!(InstrumentEditor::engine_of(&held), InstrumentKind::MIDI);
     // Leaving FluidSynth for an outside device leaves no device chosen, rather than FluidSynth's.
     assert_eq!(
-        held.get_written(InstrumentSetting::DEVICE)
+        held.stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str),
         None
     );
@@ -623,7 +623,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         mode,
         Edit::Choice(spec::ANALOG.to_string()),
     );
-    let instrument = match app.document.get_setlist().get_instrument(spec::FISH) {
+    let instrument = match app.document.setlist().instrument(spec::FISH) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
@@ -698,17 +698,12 @@ fn percussion_changes_only_while_unused_after_asking() {
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(asked));
     press(&mut tracker, &ConfirmKeys::SELECT);
     press(&mut tracker, &ConfirmKeys::ANSWER);
-    let Some(changed) = tracker
-        .app
-        .document
-        .get_setlist()
-        .get_instrument(spec::FISH)
-    else {
+    let Some(changed) = tracker.app.document.setlist().instrument(spec::FISH) else {
         panic!("the instrument")
     };
     assert_eq!(
         changed
-            .get_written(InstrumentSetting::ROLE)
+            .stored_value(InstrumentSetting::ROLE)
             .and_then(Data::as_str),
         Some(spec::PERCUSSION)
     );
@@ -1209,7 +1204,7 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
         name: spec::FISH.to_string(),
     };
     let listed = |app: &App| {
-        let Some(instrument) = app.document.get_setlist().get_instrument(spec::FISH) else {
+        let Some(instrument) = app.document.setlist().instrument(spec::FISH) else {
             panic!("the instrument")
         };
         plays_through(instrument)
@@ -1236,7 +1231,7 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
         name: spec::FISH.to_string(),
     };
     let release = |app: &App| {
-        let Some(instrument) = app.document.get_setlist().get_instrument(spec::FISH) else {
+        let Some(instrument) = app.document.setlist().instrument(spec::FISH) else {
             panic!("the instrument")
         };
         Sound::of(instrument)
