@@ -59,6 +59,7 @@ pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &
         choices: choices.iter().map(|choice| choice.to_string()).collect(),
         current,
         shown: Some(shown),
+        ..ChoiceField::default()
     })
     .with_names(names.to_vec())
 }

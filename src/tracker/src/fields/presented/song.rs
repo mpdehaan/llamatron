@@ -330,11 +330,10 @@ fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
     });
 }
 
-/// The genre, subgenre or variant chosen, (none) leaving it out.
+/// The genre, subgenre or variant chosen.
 fn change_style(app: &mut App, style: Style, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        let chosen = (chosen != marks::MSG_NONE_SHOWN).then_some(Data::Text(chosen.clone()));
-        write_style(app, style, chosen);
+        write_style(app, style, Some(Data::Text(chosen.clone())));
     }
 }
 
@@ -351,6 +350,7 @@ fn style_field(app: &App, style: Style) -> Field {
         label: style.label(),
         choices: offered,
         current: &current,
+        leaves_out: Some(marks::MSG_NONE_SHOWN),
         ..ChoiceField::default()
     };
     Field::choice(made)
@@ -394,6 +394,7 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
         choices,
         current: &response,
         shown: Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
+        ..ChoiceField::default()
     };
     Field::choice(made)
         .with_names(names)
@@ -423,14 +424,18 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
         .asks_and_steps(preview_asked)
 }
 
-/// The Visualizer chosen, the set's choice leaving it out.
+/// The Visualizer chosen.
 fn change_visualizer(app: &mut App, change: &Edit) {
     let Edit::Choice(chosen) = change else {
         return;
     };
-    let sets = chosen == labels::MSG_SETS_VISUALIZER_CHOICE;
-    let value = (!sets).then_some(Data::Text(chosen.clone()));
+    let value = Some(Data::Text(chosen.clone()));
     CurrentSong.write(app, SongSetting::VISUALIZER, sensible_visualizer(value));
+}
+
+/// The set's choice chosen, which leaves the song's own Visualizer out.
+fn take_sets_visualizer(app: &mut App) {
+    CurrentSong.write(app, SongSetting::VISUALIZER, sensible_visualizer(None));
 }
 
 /// The song's visualizer, the set's first, each mode shown by its name.
@@ -448,8 +453,10 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
         choices,
         current: visualizer.as_deref().unwrap_or(first),
         shown: Some(visualizer.as_deref().map_or(first.to_string(), mode_name)),
+        leaves_out: Some(first),
     };
     Field::choice(made)
         .with_names(names)
         .on_change(change_visualizer)
+        .on_clear(take_sets_visualizer)
 }

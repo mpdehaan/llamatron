@@ -44,6 +44,7 @@ impl View for InheritedChoiceView {
             choices,
             current,
             shown: Some(shown),
+            ..ChoiceField::default()
         });
         vec![field.with_clear(self.inherited_what)]
     }

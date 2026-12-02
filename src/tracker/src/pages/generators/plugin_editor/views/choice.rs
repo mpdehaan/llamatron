@@ -41,6 +41,7 @@ impl View for ChoiceView {
             choices,
             current: &current,
             shown: self.names.map(|_| self.name_of(&current)),
+            ..ChoiceField::default()
         };
         let field = Field::choice(named);
         if self.names.is_none() {

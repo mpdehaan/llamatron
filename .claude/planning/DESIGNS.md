@@ -55,8 +55,8 @@ converted once.
   after each layout; each container is to keep a place of its own.
 - OTH-29.27 A value changes type at most once between the key and the set.
 - OTH-29.28 ENTER and `[` and `]` are two uses of the one picker. Every dialog's parts and answers are named values
-  (YES, NO; save, discard, cancel). "From above", "(none)" and the + row are named cases, never an empty or a shown
-  text compared.
+  (YES, NO; save, discard, cancel). "From above" and the + row are named cases, never an empty or a shown text
+  compared, as a choice field's (none) is: the choice that leaves its setting out, named where the field is made.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
   a tuple read by position: still tuples are a tone and a heard chord's candidate.

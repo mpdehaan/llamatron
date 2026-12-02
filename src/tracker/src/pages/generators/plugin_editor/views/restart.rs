@@ -29,6 +29,7 @@ impl View for RestartView {
             choices,
             current: &current,
             shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
+            ..ChoiceField::default()
         });
         vec![field.with_names(names)]
     }

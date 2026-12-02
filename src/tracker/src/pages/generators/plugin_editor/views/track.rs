@@ -36,17 +36,17 @@ impl View for TrackView {
             label: self.label,
             choices,
             current: &current,
+            leaves_out: Some(none),
             ..ChoiceField::default()
         });
         vec![field.with_clear(none)]
     }
 
-    /// A track is written by its name, and none leaves the setting out.
+    /// A track is written by its name; none, which leaves the setting out, comes as the field's clear.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
         let Edit::Choice(chosen) = edit else {
             return None;
         };
-        let is_none = chosen == marks::MSG_NONE_SHOWN;
-        Some((self.setting, (!is_none).then(|| Data::text(chosen))))
+        Some((self.setting, Some(Data::text(chosen))))
     }
 }
