@@ -27,7 +27,7 @@ use llamatron_model::file::data::Data;
 
 use crate::fields::controls::number::Strides;
 use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{Style, SPACE};
@@ -157,7 +157,7 @@ pub(crate) trait Control: Debug {
         row: &Field,
         item: &KeyItem,
         slot_keys: Option<SlotKeys>,
-    ) -> Option<Made> {
+    ) -> Option<KeyOutcome> {
         row.value_key_outcome(item, slot_keys)
     }
 
@@ -167,8 +167,8 @@ pub(crate) trait Control: Debug {
     }
 
     /// What ENTER, or Space where it turns over, makes of the control.
-    fn enter_outcome(&self, _row: &Field) -> Made {
-        Made::Edit(Edit::Enter)
+    fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
+        KeyOutcome::Edit(Edit::Enter)
     }
 
     /// What Bksp makes of the control.

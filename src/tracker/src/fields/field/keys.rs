@@ -5,7 +5,7 @@
 //! it, and the keys of the value under the cursor, the row's own or one of its cells'.
 
 use crate::fields::field::Field;
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 use crate::keybindings::{Binding, KeyClass};
 use crate::keys::shown::KeyItem;
 
@@ -44,7 +44,11 @@ impl Field {
     }
 
     /// What a key makes of the field, as its control says: none where the key is none of the field's.
-    pub(crate) fn key_outcome(&self, item: &KeyItem, slot_keys: Option<SlotKeys>) -> Option<Made> {
+    pub(crate) fn key_outcome(
+        &self,
+        item: &KeyItem,
+        slot_keys: Option<SlotKeys>,
+    ) -> Option<KeyOutcome> {
         self.control.key_outcome(self, item, slot_keys)
     }
 
@@ -54,15 +58,15 @@ impl Field {
         &self,
         item: &KeyItem,
         slot_keys: Option<SlotKeys>,
-    ) -> Option<Made> {
+    ) -> Option<KeyOutcome> {
         let step_up = 1;
         let step_down = -1;
         if let Some((less, more)) = slot_keys {
             if item.is(more) {
-                return Some(Made::Edit(self.step_edit(step_up)));
+                return Some(KeyOutcome::Edit(self.step_edit(step_up)));
             }
             if item.is(less) {
-                return Some(Made::Edit(self.step_edit(step_down)));
+                return Some(KeyOutcome::Edit(self.step_edit(step_down)));
             }
         }
         self.press_outcome(item)

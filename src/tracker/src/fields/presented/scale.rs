@@ -56,8 +56,8 @@ fn root_field(app: &App, scale: &ScaleRef) -> Field {
     Field::custom(labels::MSG_ROOT_LABEL, &root)
         .with_adjust()
         .with_picker()
-        .steps_through(move |app| root_steps(app, &stepped))
-        .asks(move |app| root_asked(app, &opened))
+        .with_steps(move |app| root_steps(app, &stepped))
+        .with_question(move |app| root_asked(app, &opened))
 }
 
 /// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
@@ -80,6 +80,6 @@ fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     Field::custom(labels::MSG_KIND_LABEL, &as_words(&kind))
         .with_adjust()
         .with_picker()
-        .steps_through(move |app| kind_steps(app, &stepped))
-        .asks(move |app| kind_asked(app, &opened))
+        .with_steps(move |app| kind_steps(app, &stepped))
+        .with_question(move |app| kind_asked(app, &opened))
 }

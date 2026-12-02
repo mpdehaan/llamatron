@@ -9,7 +9,7 @@ use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field, KeysAt};
-use crate::fields::question::{Made, Question};
+use crate::fields::question::{KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::screen::text::Text;
@@ -110,9 +110,9 @@ impl Control for Number {
         Number::adjusted(self, offset)
     }
 
-    fn enter_outcome(&self, row: &Field) -> Made {
+    fn enter_outcome(&self, row: &Field) -> KeyOutcome {
         let title = self.prompt.as_deref().unwrap_or(&row.label);
-        Made::Asks(Number::entered(self, title))
+        KeyOutcome::OpenDialog(Number::entered(self, title))
     }
 
     fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {

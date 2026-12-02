@@ -25,14 +25,14 @@ pub(crate) type OnEdit = Rc<dyn Fn(&mut App, &Edit)>;
 pub(crate) type OnStep = Rc<dyn Fn(&App, i64) -> Option<String>>;
 
 /// What ENTER on a control asks for, a picker or a prompt, or the refusal saying why nothing can be asked.
-pub(crate) type OnAsk = Rc<dyn Fn(&App) -> Result<Question, &'static str>>;
+pub(crate) type OnQuestion = Rc<dyn Fn(&App) -> Result<Question, &'static str>>;
 
 /// What a control's handlers made of an edit: it is done, a picker or a prompt is to be asked, whose answer comes back
 /// to the control's change handler, or nothing can be done, for the reason given.
 #[derive(Debug, PartialEq)]
-pub(crate) enum Handled {
+pub(crate) enum EditOutcome {
     Done,
-    Asks(Question),
+    OpenDialog(Question),
     Refused(&'static str),
 }
 
@@ -44,7 +44,7 @@ pub(crate) struct Handlers {
     pub(crate) clear: Option<OnEvent>,
     pub(crate) open: Option<OnEvent>,
     /// What ENTER asks for, where it asks rather than acts.
-    pub(crate) asks: Option<OnAsk>,
+    pub(crate) question: Option<OnQuestion>,
     /// The choice a step gives, handed to the change handler as chosen, where the control steps through its picker's
     /// choices.
     pub(crate) step: Option<OnStep>,
@@ -59,7 +59,7 @@ impl fmt::Debug for Handlers {
             self.change.is_some(),
             self.clear.is_some(),
             self.open.is_some(),
-            self.asks.is_some(),
+            self.question.is_some(),
             self.step.is_some(),
         ];
         formatter.debug_list().entries(present).finish()
@@ -85,7 +85,7 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
 }
 
 /// A field whose events that have no handler yet go to one function as edits, the handlers it has kept.
-pub(crate) fn with_edit_handlers_where_none(field: Field, on_edit: OnEdit) -> Field {
+pub(crate) fn with_default_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     let own = field.handlers.clone();
     let mut field = with_edit_handlers(field, on_edit);
     let filled = &mut field.handlers;
@@ -97,7 +97,7 @@ pub(crate) fn with_edit_handlers_where_none(field: Field, on_edit: OnEdit) -> Fi
 }
 
 /// The choice that leaves a control's setting out as the control's clear; any other edit as it is.
-fn left_out_as_clear(control: &dyn Control, edit: Edit) -> Edit {
+fn clear_selects_unset(control: &dyn Control, edit: Edit) -> Edit {
     match &edit {
         Edit::Choice(chosen) if control.is_unset_choice(chosen) => Edit::Clear,
         _ => edit,
@@ -111,26 +111,26 @@ impl Handlers {
         app: &mut App,
         control: &dyn Control,
         edit: Edit,
-    ) -> Option<Handled> {
-        let edit = self.stepped_to_choice(app, edit);
-        let edit = left_out_as_clear(control, edit);
+    ) -> Option<EditOutcome> {
+        let edit = self.step_as_choice(app, edit);
+        let edit = clear_selects_unset(control, edit);
         let call = self.call_for(control, &edit)?;
         match call {
-            Call::Event(event) => event(app),
-            Call::Change(on_change, change) => on_change(app, &change),
-            Call::Ask(asks) => return Some(asked(asks(app))),
+            HandlerCall::Event(event) => event(app),
+            HandlerCall::Change(on_change, change) => on_change(app, &change),
+            HandlerCall::Ask(asks) => return Some(question_outcome(asks(app))),
         }
-        Some(Handled::Done)
+        Some(EditOutcome::Done)
     }
 
     /// The handler an edit goes to, with the value it gives, where the control has one for its event.
-    fn call_for(&self, control: &dyn Control, edit: &Edit) -> Option<Call> {
+    fn call_for(&self, control: &dyn Control, edit: &Edit) -> Option<HandlerCall> {
         let pressed = control.is_button();
         match edit {
             Edit::Toggle(_) => event(&self.press),
             Edit::Enter if pressed => event(&self.press),
-            Edit::Enter => match &self.asks {
-                Some(asks) => Some(Call::Ask(asks.clone())),
+            Edit::Enter => match &self.question {
+                Some(question) => Some(HandlerCall::Ask(question.clone())),
                 None => event(&self.open),
             },
             Edit::Clear => event(&self.clear),
@@ -143,7 +143,7 @@ impl Handlers {
     }
 
     /// A step of `[` or `]` as the choice it gives, where the control steps through choices; any other edit as it is.
-    fn stepped_to_choice(&self, app: &App, edit: Edit) -> Edit {
+    fn step_as_choice(&self, app: &App, edit: Edit) -> Edit {
         let Edit::Adjust(offset) = edit else {
             return edit;
         };
@@ -156,28 +156,28 @@ impl Handlers {
         }
     }
 
-    fn changed(&self, change: Edit) -> Option<Call> {
+    fn changed(&self, change: Edit) -> Option<HandlerCall> {
         let on_change = self.change.clone()?;
-        Some(Call::Change(on_change, change))
+        Some(HandlerCall::Change(on_change, change))
     }
 }
 
 /// An event's handler, where the control has one.
-fn event(handler: &Option<OnEvent>) -> Option<Call> {
-    handler.clone().map(Call::Event)
+fn event(handler: &Option<OnEvent>) -> Option<HandlerCall> {
+    handler.clone().map(HandlerCall::Event)
 }
 
 /// What a control that asks made of ENTER.
-fn asked(asking: Result<Question, &'static str>) -> Handled {
+fn question_outcome(asking: Result<Question, &'static str>) -> EditOutcome {
     match asking {
-        Ok(question) => Handled::Asks(question),
-        Err(refusal) => Handled::Refused(refusal),
+        Ok(question) => EditOutcome::OpenDialog(question),
+        Err(refusal) => EditOutcome::Refused(refusal),
     }
 }
 
 /// The handler an edit goes to, with the value a change gives it.
-enum Call {
+enum HandlerCall {
     Event(OnEvent),
     Change(OnEdit, Edit),
-    Ask(OnAsk),
+    Ask(OnQuestion),
 }

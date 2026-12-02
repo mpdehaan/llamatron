@@ -5,7 +5,7 @@
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field, KeysAt};
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::screen::text::Text;
@@ -56,8 +56,8 @@ impl Control for Toggle {
         at.bind(&Keys::TOGGLE)
     }
 
-    fn enter_outcome(&self, _row: &Field) -> Made {
-        Made::Edit(Toggle::entered(self))
+    fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
+        KeyOutcome::Edit(Toggle::entered(self))
     }
 
     fn press_edit(&self) -> Option<Edit> {

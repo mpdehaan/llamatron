@@ -10,7 +10,7 @@ mod drawing;
 mod form;
 mod keys;
 mod nodes;
-mod shown;
+mod visible_fields;
 
 use std::rc::Rc;
 
@@ -20,10 +20,10 @@ use llamatron_strings::named;
 pub use self::form::{on_any_row, Form, OwnKey, OwnOffer};
 pub(crate) use self::nodes::map_fields;
 pub use self::nodes::Node;
-use self::shown::Shown;
+use self::visible_fields::VisibleFields;
 use crate::fields::field::{Edit, Field};
-use crate::fields::handlers::Handled;
-use crate::fields::question::{Awaited, Question};
+use crate::fields::handlers::EditOutcome;
+use crate::fields::question::{PendingAnswer, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
@@ -40,7 +40,7 @@ const FEWEST_BOX_ROWS: usize = 3;
 /// The place of a tab's first field among its spots.
 const FIRST_SPOT: usize = 0;
 
-/// What a settings page keeps of its cursor and of how it was last drawn.
+/// A settings page's cursor and the measurements of its last layout.
 #[derive(Default)]
 pub struct FormState {
     cursor: usize,
@@ -63,10 +63,11 @@ impl FormState {
     }
 }
 
-/// What drawing the page settles, which the layout step keeps for its keys and its next drawing: the tab box's width
+/// The measurements one drawing of the page produces, which the layout step saves in `FormState` for the keys and the
+/// next drawing: the tab box's width
 /// and first row shown where it has one, whether its buttons stack, and its first line shown.
 #[derive(Clone, Copy, Default)]
-struct Settled {
+struct LayoutMetrics {
     box_width: Option<usize>,
     first_box_row: Option<usize>,
     stacked_buttons: bool,
@@ -76,13 +77,13 @@ struct Settled {
 pub struct FieldPage<F: Form> {
     pub form: F,
     state: FormState,
-    /// What the page shows, built from its form when the page is laid out, which the tracker does before each key
+    /// The fields now visible, built from the page's form when the page is laid out, which the tracker does before each key
     /// and after it, and only read between, by drawing, by a key and by a dialog's answer: shared, so that a row of it
     /// can be handed to what changes the page.
-    held: Rc<Shown>,
+    visible: Rc<VisibleFields>,
     /// Where the cursor was when the page opened a dialog, which is the field the dialog asks for, and what its
     /// answer means.
-    asking: Option<(Cursor, Awaited)>,
+    pending_question: Option<(Cursor, PendingAnswer)>,
 }
 
 /// Where the cursor is: the row, and the cell along it where the row is a row of cells.
@@ -107,17 +108,17 @@ fn toggle_section(app: &mut App, label: &str) {
 
 impl<F: Form> FieldPage<F> {
     /// The field or button the cursor is on, by its label, so that every field's keys are tried.
-    fn cursor_place(&self) -> String {
-        let shown = self.shown();
-        let field = shown
+    fn cursor_field_name(&self) -> String {
+        let visible = self.visible();
+        let field = visible
             .fields
-            .get(self.place(&shown))
+            .get(self.cursor_row(&visible))
             .map(|field| field.label.trim().to_string())
             .unwrap_or_default();
         let kind = self.form.edited_kind();
         // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
-        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
-        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
+        let tab = visible.tab_box().filter(|_| self.in_box(&visible));
+        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(visible.chosen)) else {
             return named(
                 name_templates::PLACE_KIND,
                 &[
@@ -144,24 +145,24 @@ impl<F: Form> FieldPage<F> {
         FieldPage {
             form,
             state,
-            held: Rc::default(),
-            asking: None,
+            visible: Rc::default(),
+            pending_question: None,
         }
     }
 
     /// Where the cursor is among the fields shown.
-    fn cursor(&self, shown: &Shown) -> Cursor {
-        let row = self.place(shown);
-        let cells = shown.fields.get(row).filter(|field| field.is_cells());
+    fn cursor(&self, visible: &VisibleFields) -> Cursor {
+        let row = self.cursor_row(visible);
+        let cells = visible.fields.get(row).filter(|field| field.is_cells());
         let cell = cells
             .filter(|field| !field.cells.is_empty())
-            .map(|field| self.cell_place(field));
+            .map(|field| self.cursor_cell(field));
         Cursor { row, cell }
     }
 
     /// The field at a place the cursor was: the row, or the cell of it.
-    fn field_at(shown: &Shown, at: Cursor) -> Option<&Field> {
-        let row = shown.fields.get(at.row)?;
+    fn field_at(visible: &VisibleFields, at: Cursor) -> Option<&Field> {
+        let row = visible.fields.get(at.row)?;
         match at.cell {
             Some(cell) => row.cells.get(cell),
             None => Some(row),
@@ -170,20 +171,20 @@ impl<F: Form> FieldPage<F> {
 
     /// Ask a control's question in its dialog, remembering which field asked and what the answer will mean.
     fn ask(&mut self, app: &mut App, at: Cursor, question: Question) {
-        self.asking = Some((at, question.ask(app)));
+        self.pending_question = Some((at, question.ask(app)));
     }
 
     /// Hand an edit to its control's handler, then ask what the handler asks for, or refuse as it refuses; an edit
     /// the control has no handler for does nothing.
     fn apply_edit(&mut self, app: &mut App, at: Cursor, edit: Edit) {
-        let shown = self.shown();
-        let Some(field) = Self::field_at(&shown, at) else {
+        let visible = self.visible();
+        let Some(field) = Self::field_at(&visible, at) else {
             return;
         };
         match field.handle(app, edit) {
-            Some(Handled::Asks(question)) => self.ask(app, at, question),
-            Some(Handled::Refused(refusal)) => app.refuse(refusal),
-            Some(Handled::Done) | None => {}
+            Some(EditOutcome::OpenDialog(question)) => self.ask(app, at, question),
+            Some(EditOutcome::Refused(refusal)) => app.refuse(refusal),
+            Some(EditOutcome::Done) | None => {}
         }
     }
 
@@ -200,17 +201,17 @@ impl<F: Form> FieldPage<F> {
         )
     }
 
-    /// What the page shows, as last built.
-    fn shown(&self) -> Rc<Shown> {
-        Rc::clone(&self.held)
+    /// The visible fields, as last built.
+    fn visible(&self) -> Rc<VisibleFields> {
+        Rc::clone(&self.visible)
     }
 
-    /// Build what the page shows from its form as the set stands now, and keep it.
-    fn build(&mut self, app: &App) {
-        self.held = Rc::new(self.built(app));
+    /// Build the visible fields from the page's form as the set stands now, and cache them until the next layout.
+    fn rebuild(&mut self, app: &App) {
+        self.visible = Rc::new(self.build_visible(app));
     }
 
-    fn built(&self, app: &App) -> Shown {
+    fn build_visible(&self, app: &App) -> VisibleFields {
         let nodes = self.form.form(app);
         let mut fields = Vec::new();
         let mut chosen = 0;
@@ -233,34 +234,36 @@ impl<F: Form> FieldPage<F> {
                 }
             }
         }
-        Shown {
+        VisibleFields {
             nodes,
             fields,
             chosen,
         }
     }
 
-    /// The cursor's place, within the fields shown.
-    fn place(&self, shown: &Shown) -> usize {
-        self.state.cursor.min(shown.fields.len().saturating_sub(1))
+    /// The cursor's row, clamped to the visible fields.
+    fn cursor_row(&self, visible: &VisibleFields) -> usize {
+        self.state
+            .cursor
+            .min(visible.fields.len().saturating_sub(1))
     }
 
     /// The cell the cursor is on in a row of cells, within the row's cells.
-    fn cell_place(&self, field: &Field) -> usize {
+    fn cursor_cell(&self, field: &Field) -> usize {
         self.state.cell.min(field.cells.len().saturating_sub(1))
     }
 
-    fn cell_field<'a>(&self, shown: &'a Shown) -> Option<&'a Field> {
-        let field = shown.fields.get(self.place(shown))?;
+    fn field_under_cursor<'a>(&self, visible: &'a VisibleFields) -> Option<&'a Field> {
+        let field = visible.fields.get(self.cursor_row(visible))?;
         if !field.is_cells() || field.cells.is_empty() {
             return Some(field);
         }
-        Some(&field.cells[self.cell_place(field)])
+        Some(&field.cells[self.cursor_cell(field)])
     }
 
     /// The label a field is found by at the next layout: its own, where it has one and is no row of a list, since a
     /// list's rows may share a name and are known by their number.
-    fn label_to_find(field: &Field) -> Option<String> {
+    fn cursor_label_of(field: &Field) -> Option<String> {
         let listed = field.list_index().is_some() || field.is_last_in_list();
         let label = field.label.trim();
         (!listed && !label.is_empty()).then(|| label.to_string())
@@ -268,39 +271,39 @@ impl<F: Form> FieldPage<F> {
 
     /// Put the cursor back on the field it stood on at the last layout, where rows have come or gone above it since,
     /// as an Undo takes a row out of a list: the nearest field with its label, or where it is, should none have it.
-    fn find_cursor_row(&mut self, shown: &Shown) {
+    fn restore_cursor_by_label(&mut self, visible: &VisibleFields) {
         let Some(label) = self.state.cursor_label.take() else {
             return;
         };
-        let place = self.place(shown);
-        let rows = 0..shown.fields.len();
-        let labeled =
-            rows.filter(|row| Self::label_to_find(&shown.fields[*row]).as_ref() == Some(&label));
+        let place = self.cursor_row(visible);
+        let rows = 0..visible.fields.len();
+        let labeled = rows
+            .filter(|row| Self::cursor_label_of(&visible.fields[*row]).as_ref() == Some(&label));
         if let Some(found) = labeled.min_by_key(|row| row.abs_diff(place)) {
             self.state.cursor = found;
         }
     }
 
-    /// The cursor kept on its field and within the fields shown and its row's cells, and what drawing the page settles kept for its keys
-    /// and its next drawing.
-    fn settle(&mut self, app: &App, width: usize, room: usize) {
-        let shown = self.shown();
-        self.find_cursor_row(&shown);
-        let place = self.place(&shown);
+    /// Clamp the cursor to the visible fields and to its row's cells, put it back on its field by label, and save the
+    /// layout's measurements for the keys and the next drawing.
+    fn sync_after_layout(&mut self, app: &App, width: usize, height: usize) {
+        let visible = self.visible();
+        self.restore_cursor_by_label(&visible);
+        let place = self.cursor_row(&visible);
         self.state.cursor = place;
-        if let Some(field) = shown.fields.get(place) {
-            self.state.cell = self.cell_place(field);
-            self.state.cursor_label = Self::label_to_find(field);
+        if let Some(field) = visible.fields.get(place) {
+            self.state.cell = self.cursor_cell(field);
+            self.state.cursor_label = Self::cursor_label_of(field);
         }
-        let settled = self.draw(app, width, room).settled;
-        if let Some(box_width) = settled.box_width {
+        let metrics = self.draw(app, width, height).metrics;
+        if let Some(box_width) = metrics.box_width {
             self.state.box_width = box_width;
         }
-        if let Some(first_box_row) = settled.first_box_row {
+        if let Some(first_box_row) = metrics.first_box_row {
             self.state.first_box_row = first_box_row;
         }
-        self.state.stacked_buttons = settled.stacked_buttons;
-        self.state.first_line = settled.first_line;
+        self.state.stacked_buttons = metrics.stacked_buttons;
+        self.state.first_line = metrics.first_line;
     }
 }
 
@@ -318,7 +321,7 @@ impl<F: Form> Page for FieldPage<F> {
     /// The settings, the buttons and the remarks; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
-        map.mark_place(&self.cursor_place());
+        map.mark_place(&self.cursor_field_name());
         Drawn {
             lines: self.draw(app, width, height).lines,
             map,

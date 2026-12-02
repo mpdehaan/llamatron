@@ -7,7 +7,7 @@ use llamatron_strings::marks;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
-use crate::fields::question::{Made, Question};
+use crate::fields::question::{KeyOutcome, Question};
 use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -60,8 +60,8 @@ impl Control for TypedText {
         Box::new(self.clone())
     }
 
-    fn enter_outcome(&self, row: &Field) -> Made {
-        Made::Asks(TypedText::entered(self, &row.label))
+    fn enter_outcome(&self, row: &Field) -> KeyOutcome {
+        KeyOutcome::OpenDialog(TypedText::entered(self, &row.label))
     }
 
     fn clear_edit(&self) -> Edit {

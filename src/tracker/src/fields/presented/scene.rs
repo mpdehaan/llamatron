@@ -151,7 +151,7 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(legends::MSG_FROM_SONG_WHAT)
-        .asks_and_steps(move |app| scene_groove_asked(app, &scene))
+        .with_stepped_question(move |app| scene_groove_asked(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
         .on_clear(move |app| scene.write(app, SceneSetting::GROOVE, None))
 }

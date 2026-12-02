@@ -9,13 +9,13 @@ use crate::fields::tab_box::TabBox;
 
 /// What a settings page shows now: its fields, its box and its chosen tab.
 #[derive(Default)]
-pub(super) struct Shown {
+pub(super) struct VisibleFields {
     pub(super) nodes: Vec<Node>,
     pub(super) fields: Vec<Field>,
     pub(super) chosen: usize,
 }
 
-impl Shown {
+impl VisibleFields {
     pub(super) fn tab_box(&self) -> Option<&TabBox> {
         self.nodes.iter().find_map(|node| match node {
             Node::TabBox(tab_box) => Some(tab_box),
