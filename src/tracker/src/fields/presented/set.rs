@@ -16,8 +16,7 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
 use llamatron_strings::{labels, legends, marks, messages};
 
-use crate::fields::field::{ChoiceField, Field, NumberField};
-use crate::fields::handlers::Change;
+use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TheSet};
 use crate::fields::presentation::{Names, Presentation};
 use crate::fields::question::Question;
@@ -104,8 +103,8 @@ fn notes_field(app: &App, _set: &TheSet) -> Field {
 }
 
 /// The set's visualizer chosen, (none) taking it out.
-fn change_visualizer(app: &mut App, change: &Change) {
-    let Change::Chosen(chosen) = change else {
+fn change_visualizer(app: &mut App, change: &Edit) {
+    let Edit::Choice(chosen) = change else {
         return;
     };
     let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
@@ -151,8 +150,8 @@ fn hidden_visualizers_asked(app: &App) -> Question {
 }
 
 /// The modes the visualizer key leaves out, picked together, none leaving the setting out of the file.
-fn change_hidden_visualizers(app: &mut App, change: &Change) {
-    let Change::Picked(picked) = change else {
+fn change_hidden_visualizers(app: &mut App, change: &Edit) {
+    let Edit::Picked(picked) = change else {
         return;
     };
     let names = picked.iter().map(|name| Data::text(name)).collect();
@@ -187,8 +186,8 @@ struct DefaultOctave {
 }
 
 /// A default octave stepped, as the set's octave labels show it.
-fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Change) {
-    let Change::Number(shown) = change else {
+fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
+    let Edit::Number(shown) = change else {
         return;
     };
     let stepped = shown - shown_octave(app.document.get_setlist(), 0);

@@ -15,9 +15,9 @@ use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
-use crate::fields::field::{self, ChoiceField, Enter, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, Edit, Enter, NumberField, Steps};
 use crate::fields::field_page::Node;
-use crate::fields::handlers::{with_edit_handlers_where_none, Change, OnChange, OnEdit, OnEvent};
+use crate::fields::handlers::{with_edit_handlers_where_none, OnEdit, OnEvent};
 use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
@@ -64,17 +64,17 @@ impl<O: Owner> Stored<O> {
     }
 
     /// Store what a key made of the setting: a number, a choice, or the picker's first row, which gives it back.
-    fn change(&self, app: &mut App, change: &Change) {
+    fn change(&self, app: &mut App, change: &Edit) {
         match change {
-            Change::Number(number) => self.write(app, self.kept(Data::whole(*number))),
-            Change::Chosen(chosen) if chosen == FROM_ABOVE => self.write(app, None),
-            Change::Chosen(chosen) => self.write(app, self.kept(Data::text(chosen))),
-            Change::Typed(text) => self.write(app, self.typed(text)),
-            Change::Stepped(_) | Change::Picked(_) => {}
+            Edit::Number(number) => self.write(app, self.kept(Data::whole(*number))),
+            Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
+            Edit::Choice(chosen) => self.write(app, self.kept(Data::text(chosen))),
+            Edit::Text(text) => self.write(app, self.typed(text)),
+            _ => {}
         }
     }
 
-    fn on_change(&self) -> OnChange {
+    fn on_change(&self) -> OnEdit {
         let stored = self.clone();
         Rc::new(move |app, change| stored.change(app, change))
     }

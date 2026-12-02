@@ -14,23 +14,12 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
 use crate::ui::app::App;
 
-/// The value a control's change gives: stepped by `[` or `]`, typed, chosen, or several picked together.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Change {
-    /// A step along the control's values, back for a negative count.
-    Stepped(i64),
-    Number(i64),
-    Typed(String),
-    Chosen(String),
-    /// The values picked in a pick-many picker, in its options' order.
-    Picked(Vec<String>),
-}
-
 /// What an event that gives no value does.
 pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;
 
-/// What a change does with the value it gives.
-pub(crate) type OnChange = Rc<dyn Fn(&mut App, &Change)>;
+/// What a control does with an edit: a change handler is handed the value stepped, typed, chosen or picked, as the
+/// edit that gives it.
+pub(crate) type OnEdit = Rc<dyn Fn(&mut App, &Edit)>;
 
 /// The choice a step of `[` or `]` gives, by its signed count of places, where the control steps through choices.
 pub(crate) type OnStep = Rc<dyn Fn(&App, i64) -> Option<String>>;
@@ -51,7 +40,7 @@ pub(crate) enum Handled {
 #[derive(Clone, Default)]
 pub(crate) struct Handlers {
     pub(crate) press: Option<OnEvent>,
-    pub(crate) change: Option<OnChange>,
+    pub(crate) change: Option<OnEdit>,
     pub(crate) clear: Option<OnEvent>,
     pub(crate) open: Option<OnEvent>,
     /// What ENTER asks for, where it asks rather than acts.
@@ -77,24 +66,8 @@ impl fmt::Debug for Handlers {
     }
 }
 
-impl Change {
-    /// The edit the change stands for, for a control whose events one function answers as edits.
-    pub(crate) fn edit(&self) -> Edit {
-        match self {
-            Change::Stepped(offset) => Edit::Adjust(*offset),
-            Change::Number(number) => Edit::Number(*number),
-            Change::Typed(text) => Edit::Text(text.clone()),
-            Change::Chosen(chosen) => Edit::Choice(chosen.clone()),
-            Change::Picked(picked) => Edit::Picked(picked.clone()),
-        }
-    }
-}
-
-/// What answers each of a control's events as the edit it stands for, where one table of the control's kind, such as a
-/// generator's views or an instrument's writes, says what every edit does.
-pub(crate) type OnEdit = Rc<dyn Fn(&mut App, &Edit)>;
-
-/// A field with handlers handing each of its events to one function as an edit: a value stepped, typed or chosen,
+/// A field with handlers handing each of its events to one function as an edit, where one table of the control's
+/// kind, such as a generator's views or an instrument's writes, says what every edit does: a value stepped, typed or chosen,
 /// Bksp, ENTER, and a toggle switched or a button pressed.
 pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     let pressed = field.control.pressed();
@@ -102,7 +75,7 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     let cleared = Rc::clone(&on_edit);
     let opened = Rc::clone(&on_edit);
     let field = field
-        .on_change(move |app, change| changed(app, &change.edit()))
+        .on_change(move |app, edit| changed(app, edit))
         .on_clear(move |app| cleared(app, &Edit::Clear))
         .on_open(move |app| opened(app, &Edit::Enter));
     let Some(pressed) = pressed else {
@@ -152,11 +125,11 @@ impl Handlers {
                 None => event(&self.open),
             },
             Edit::Clear => event(&self.clear),
-            Edit::Adjust(offset) => self.changed(Change::Stepped(*offset)),
-            Edit::Number(number) => self.changed(Change::Number(*number)),
-            Edit::Text(text) => self.changed(Change::Typed(text.clone())),
-            Edit::Choice(chosen) => self.changed(Change::Chosen(chosen.clone())),
-            Edit::Picked(picked) => self.changed(Change::Picked(picked.clone())),
+            Edit::Adjust(_)
+            | Edit::Number(_)
+            | Edit::Text(_)
+            | Edit::Choice(_)
+            | Edit::Picked(_) => self.changed(edit.clone()),
         }
     }
 
@@ -174,7 +147,7 @@ impl Handlers {
         }
     }
 
-    fn changed(&self, change: Change) -> Option<Call> {
+    fn changed(&self, change: Edit) -> Option<Call> {
         let on_change = self.change.clone()?;
         Some(Call::Change(on_change, change))
     }
@@ -196,6 +169,6 @@ fn asked(asking: Result<Question, &'static str>) -> Handled {
 /// The handler an edit goes to, with the value a change gives it.
 enum Call {
     Event(OnEvent),
-    Change(OnChange, Change),
+    Change(OnEdit, Edit),
     Ask(OnAsk),
 }

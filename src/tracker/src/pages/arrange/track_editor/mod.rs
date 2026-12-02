@@ -14,8 +14,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};
 
 use crate::document::history::Renames;
-use crate::fields::field::{Field, NumberField};
-use crate::fields::handlers::Change;
+use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Holder, Owner, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Column, Layout, Name, SettingsPage};
@@ -284,8 +283,8 @@ fn cc_handled(field: Field, track: &str, lane: usize) -> Field {
 }
 
 /// A MIDI CC lane's number typed or stepped.
-fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Change) {
-    if let Change::Number(number) = change {
+fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Edit) {
+    if let Edit::Number(number) = change {
         write_cc_lane(app, track, lane, Some(*number));
     }
 }
