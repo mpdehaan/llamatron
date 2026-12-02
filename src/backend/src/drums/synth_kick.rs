@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The synth kick: an oscillator swept down through its own envelope.
 
-use super::{clip, length, Phase, Strike, HALF, HIGHEST_SHARE, SQUARED, T60, TWICE};
-use crate::dsp::{Biquad, BUTTERWORTH_Q, OCTAVE};
+use super::{clip, length, Phase, Strike, HIGHEST_SHARE, T60};
+use crate::dsp::{Biquad, BUTTERWORTH_Q, HALF, OCTAVE, SQUARED, TWICE};
 
 /// The synth kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// octaves its pitch falls at full Sweep, over a time from its quickest to its span; how far Shape bends its decay, up to

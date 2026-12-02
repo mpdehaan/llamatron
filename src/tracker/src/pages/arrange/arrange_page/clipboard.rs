@@ -3,10 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Cut and paste on Arrange: a scene, track or clip cut, and pasted among its kind.
 
-use super::{
-    fill, messages, move_scene_to, named, scene_name, App, ArrangePage, ClipSlot, ClipSlotSetting,
-    Cut, Data, Moving, Place, FIRST_TRACK_COLUMN,
-};
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::schema::tables::file_format::ClipSlotSetting;
+use llamatron_names::fill;
+use llamatron_strings::{messages, named};
+
+use super::{move_scene_to, scene_name, ArrangePage, Cut, Moving, Place, FIRST_TRACK_COLUMN};
+use crate::ui::app::App;
 
 impl ArrangePage {
     /// Mark the scene, track or clip under the cursor as cut, for P to paste where the cursor then is; nothing moves until

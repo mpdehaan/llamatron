@@ -23,9 +23,7 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song};
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill, page_names, problem_keys};
 use llamatron_strings::{labels, marks, messages, named, names};
@@ -35,9 +33,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::clip_page::ClipPage;
-use crate::pages::arrange::details::{
-    details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
-};
+use crate::pages::arrange::details::{details_layout, CellPlace, DetailsLayout, Rooms};
 use crate::pages::arrange::scene_view::{self, InsetDrawn, SceneView};
 use crate::pages::arrange::track_editor::TrackEditor;
 use crate::ui::app::App;

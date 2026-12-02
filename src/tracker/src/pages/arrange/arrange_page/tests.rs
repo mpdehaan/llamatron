@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `arrange_page`.
 
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_track_name};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::file_format::{ClipSlotSetting, TrackSetting};
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;

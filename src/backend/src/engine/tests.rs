@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The engine's tests.
+use llamatron_names::spec;
+use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
 use rmpv::Value;
 
 use super::*;

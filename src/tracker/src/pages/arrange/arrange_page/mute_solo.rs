@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Mute and solo on Arrange, for the cursor's track.
 
-use super::{App, ArrangePage, Data, TrackSetting};
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::file_format::TrackSetting;
+
+use super::ArrangePage;
+use crate::ui::app::App;
 
 impl ArrangePage {
     /// Whether a track is a drum track.

@@ -3,12 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a note finds and starts its voice: a free voice, the oldest busy one restarted in place, a one-voice instrument's slide, and the drums' cuts.
 
+use std::collections::BinaryHeap;
+
+use llamatron_names::wire::event::{
+    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
+    TEMPO_FINE,
+};
+
 use super::{
-    BinaryHeap, Engine, Event, Patch, Struck, Trash, Voice, ALL_OFF, CONTROL, MOST_VOICES,
-    NOTE_OFF, NOTE_ON, OVERLAP_TOLERANCE_SECONDS, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED,
-    TEMPO_COARSE, TEMPO_FINE, TEMPO_PART, TEMPO_TENTHS,
+    Engine, Event, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
 };
 use crate::dsp::MAX_VELOCITY;
+use crate::instrument::patch::voice::{Struck, Voice};
+use crate::instrument::patch::Patch;
 
 impl Engine {
     pub(super) fn begin(&mut self, mut event: Event) {

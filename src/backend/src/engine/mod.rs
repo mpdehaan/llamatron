@@ -20,20 +20,13 @@ pub mod workers;
 
 use std::collections::BinaryHeap;
 
-#[cfg(test)]
-use llamatron_names::spec;
 use llamatron_names::wav::STEREO;
 use llamatron_names::wire;
-use llamatron_names::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
-    TEMPO_FINE,
-};
 use safety::OutputGuard;
 
 pub use self::events::{Bin, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
-use crate::instrument::patch::voice::{Struck, Voice};
-use crate::instrument::patch::{Patch, Worked};
+use crate::instrument::patch::Patch;
 
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;

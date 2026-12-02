@@ -32,7 +32,7 @@ use llamatron_names::spec;
 
 use crate::dsp::{
     self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HALF,
-    MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE, SQUARED, TWICE,
+    MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE,
 };
 use crate::registry::{self, Entry};
 

@@ -6,7 +6,8 @@
 
 use llamatron_strings::labels;
 
-use super::{FieldPage, Form, Settled, Shown, FEWEST_BOX_ROWS};
+use super::shown::Shown;
+use super::{FieldPage, Form, Settled, FEWEST_BOX_ROWS};
 use crate::fields::controls::{field_lines, FieldPlace, Looks};
 use crate::fields::field::Field;
 use crate::fields::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow, TabLayout};
