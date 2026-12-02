@@ -83,6 +83,10 @@ impl Scenario {
     pub(crate) const CLIP_AND_A_GENERATOR: Scenario = Scenario {
         file: "clip_and_a_generator.yml",
     };
+    /// A set whose one pattern draws AD on each of its four steps, AD running forward through four slots.
+    pub(crate) const ONE_DRAW_STEPPING: Scenario = Scenario {
+        file: "one_draw_stepping.yml",
+    };
     /// A set of two songs, first and second, first current.
     pub(crate) const TWO_SONGS: Scenario = Scenario {
         file: "two_songs_set.yml",
@@ -126,6 +130,11 @@ impl Scenario {
     /// The Patterns page, opened from the main screen.
     pub(crate) fn on_patterns(&self) -> Tracker {
         self.opened_from_main(&MainKeys::PATTERNS)
+    }
+
+    /// The Draws page, opened from the main screen.
+    pub(crate) fn on_draws(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::DRAWS)
     }
 
     /// The Generators page, opened from the main screen.
