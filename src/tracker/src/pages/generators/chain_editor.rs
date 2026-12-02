@@ -14,6 +14,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::pages::generators::generators_page::{
@@ -22,7 +23,6 @@ use crate::pages::generators::generators_page::{
 use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, SharedKey};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::widgets::panels::table::TableColumn;

@@ -6,6 +6,8 @@
 //! every setting's default, and the file is written, through the model's YAML serializer, only when a setting is changed; a tracker made for a test keeps its
 //! settings in memory alone and writes nothing.
 
+pub mod track_instrument;
+
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::data::loading::load;

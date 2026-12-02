@@ -12,11 +12,9 @@ pub mod pages;
 pub mod playback;
 pub mod preferences;
 pub mod screen;
-pub mod settings;
 pub mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
-pub mod track_instrument;
 pub mod ui;
 pub mod version;
 pub mod visualizers;

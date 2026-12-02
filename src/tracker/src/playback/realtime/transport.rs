@@ -901,7 +901,7 @@ pub fn built_in_route(name: &str, number: usize) -> Route {
 
 /// The sound each built-in route's port and channel plays, as the backend compiles it.
 fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64), Data)> {
-    let drums_from = crate::settings::drums_from(document.get_setlist());
+    let drums_from = crate::document::settings::drums_from(document.get_setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };

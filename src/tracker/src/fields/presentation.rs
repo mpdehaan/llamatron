@@ -10,9 +10,9 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::spoken::as_words;
 
+use crate::document::settings::named_in;
 use crate::fields::field::{AtTheEnds, Explained, Field};
 use crate::fields::owner::Owner;
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::Above;
 

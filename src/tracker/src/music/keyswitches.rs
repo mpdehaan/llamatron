@@ -11,8 +11,8 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};
 
+use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
-use crate::settings::shown_octave;
 use crate::ui::app::App;
 
 /// How wide a slot's note is written, such as C0 (24).

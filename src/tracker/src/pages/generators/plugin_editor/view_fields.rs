@@ -8,9 +8,9 @@ use llamatron_strings::labels;
 
 use super::made::Made;
 use super::writing::data_text;
+use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
-use crate::settings::named_in;
 
 impl<'a> Made<'a> {
     /// A length of time chosen from the plain lengths, the first choice standing for none of its own.

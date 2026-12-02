@@ -5,9 +5,9 @@
 
 use super::*;
 use crate::document::Document;
+use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::Screen;
-use crate::track_instrument::new_track_instrument;
 use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 
 /// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and

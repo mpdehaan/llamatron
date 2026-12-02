@@ -12,8 +12,8 @@ use llamatron_strings::{labels, legends, marks, named};
 use super::made::Made;
 use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
+use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
-use crate::settings::named_in;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
 impl<'a> Made<'a> {

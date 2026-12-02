@@ -11,6 +11,7 @@ pub mod history;
 mod named;
 pub mod new_set;
 pub mod patterns;
+pub mod settings;
 pub mod uses;
 
 use std::path::{Path, PathBuf};

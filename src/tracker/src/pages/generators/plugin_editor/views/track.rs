@@ -6,11 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_strings::marks;
 
+use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::plugin_editor::views::{View, Written};
 use crate::pages::generators::plugin_editor::writing::data_text;
 use crate::pages::generators::plugin_editor::Made;
-use crate::settings::sorted_names;
 use crate::tables::generator_views::TrackView;
 
 impl View for TrackView {

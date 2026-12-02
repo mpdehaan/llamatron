@@ -6,13 +6,13 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::guitar_bar_editor::{GuitarBar, GuitarBarEditor};
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
-use crate::settings::named_in;
 use crate::tables::generator_views::GuitarBarView;
 use crate::ui::app::App;
 use crate::ui::page::Page;

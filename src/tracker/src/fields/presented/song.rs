@@ -18,12 +18,12 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
+use crate::document::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
 use crate::fields::owner::{CurrentSong, Owner};
 use crate::fields::pickers::groove_names;
 use crate::fields::presentation::Presentation;
 use crate::fields::question::Question;
-use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::ui::app::App;
 
 pub static SETTINGS: &[Presentation<CurrentSong>] = &[

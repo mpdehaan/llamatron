@@ -8,10 +8,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::TrackSetting;
 
+use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::{acting, octave_limits};
-use crate::settings::shown_octave;
 use crate::tables::generator_views::view_of;
 use crate::ui::app::App;
 

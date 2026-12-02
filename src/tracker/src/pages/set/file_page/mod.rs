@@ -10,6 +10,7 @@ use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
+use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::owner::TheSet;
@@ -20,7 +21,6 @@ use crate::preferences::{Preferences, TrackInstrumentDefault};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::everywhere::shown_path;
 use crate::ui::page::{Identity, Named};

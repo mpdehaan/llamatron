@@ -18,11 +18,11 @@ use super::values::{
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::document::settings::named_in;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{gauge, hertz_shown};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
-use crate::settings::named_in;
 use crate::tables::sounds::Control;
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,

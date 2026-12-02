@@ -18,13 +18,13 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::{Answer, PromptDialog};
+use crate::document::settings::shown_octave;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::screen::drawing::{Align, Style};
 use crate::screen::text::Text;
-use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};

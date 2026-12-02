@@ -8,11 +8,11 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::{generator_names, keys, label_keys};
 
 use super::*;
+use crate::document::settings::sorted_names;
 use crate::fields::pickers::groove_names;
 use crate::fields::presented::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
 use crate::keys::shown::first_key;
-use crate::settings::sorted_names;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,

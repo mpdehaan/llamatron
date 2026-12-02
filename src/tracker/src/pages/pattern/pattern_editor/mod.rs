@@ -31,6 +31,7 @@ use llamatron_strings::{labels, messages, named};
 
 use self::cursor::{RollCursor, RowsCursor};
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::music::chord_text::{ChordInWords, ChordScale};
@@ -40,7 +41,6 @@ use crate::music::patterns::{
 };
 use crate::pages::pattern::rows_view::Rows;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{
     body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
