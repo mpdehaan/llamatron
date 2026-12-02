@@ -16,9 +16,9 @@ use llamatron_strings::{errors, labels, messages, named};
 use super::keys::{RowKey, RowPlace};
 use super::statements::StatementAsking;
 use super::{data_text, described, Rows, DEFAULT_STEP_DIVISOR, DRUM_GRAB_NOTE};
+use crate::document::settings::{named_in, shown_octave};
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
-use crate::settings::{named_in, shown_octave};
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 /// What a key on a row of the rows view does to the pattern, which the editor makes as one change: values written on rows

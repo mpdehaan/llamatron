@@ -886,7 +886,7 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::track_instrument::new_track_instrument;
+    use crate::preferences::track_instrument::new_track_instrument;
 
     /// A song whose Preview instrument is a built-in synth, and a pattern to listen to.
     const BUILT_IN_PREVIEW_SET: &str =

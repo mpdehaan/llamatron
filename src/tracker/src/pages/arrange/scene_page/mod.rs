@@ -16,6 +16,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, shown};
 
+use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
 use crate::fields::owner::{Holder, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
@@ -30,7 +31,6 @@ use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{clock, editing_caption, Duration, Identity, Named};
 

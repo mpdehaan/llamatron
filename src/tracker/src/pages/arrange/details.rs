@@ -24,12 +24,12 @@ use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{labels, marks, named, shown};
 
+use crate::document::settings::named_in;
 use crate::pages::arrange::arrange_page::shown_name;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::widgets::grids::arrange_grid::Kind;
 

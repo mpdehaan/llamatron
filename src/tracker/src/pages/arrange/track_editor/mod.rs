@@ -14,6 +14,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};
 
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Holder, Owner, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -24,7 +25,6 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, named_exists, Identity, Named};
 

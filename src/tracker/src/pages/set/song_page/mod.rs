@@ -8,13 +8,13 @@
 use llamatron_model::schema::tables::file_format::{Section, SongSetting};
 use llamatron_strings::{labels, messages};
 
+use crate::document::settings::named_in;
 use crate::fields::owner::CurrentSong;
 use crate::fields::{field, Button, Field, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
 use crate::playback::exporting::export;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, Duration, Identity, Named};
 

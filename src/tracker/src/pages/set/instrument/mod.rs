@@ -35,13 +35,13 @@ use llamatron_strings::{labels, legends, messages, named, synths};
 use self::wiring::Wiring;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::playback::instrument_sound::Sound;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{follow_name, item_crumb, named_exists, Identity, Named};
 

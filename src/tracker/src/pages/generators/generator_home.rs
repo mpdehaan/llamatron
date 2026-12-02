@@ -11,11 +11,11 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::fields::owner::{ClipRef, Holder, TrackRef};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::plugin_editor::Made;
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists};
 

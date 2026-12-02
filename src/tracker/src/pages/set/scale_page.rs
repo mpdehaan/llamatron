@@ -10,6 +10,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 
 use crate::document::history::Renames;
+use crate::document::settings::named_in;
 use crate::document::uses::{
     clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming,
 };
@@ -21,7 +22,6 @@ use crate::music::scales::{scale_label, scale_notes};
 use crate::screen::drawing::{Style, INDENT};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};

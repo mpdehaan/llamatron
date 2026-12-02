@@ -15,6 +15,7 @@ use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, legends, marks, messages, named, names, synths};
 
 use crate::dialogs::{ChoiceDialog, Pick};
+use crate::document::settings::named_in;
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
@@ -23,7 +24,6 @@ use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
 use crate::widgets::panels::table::TableColumn;

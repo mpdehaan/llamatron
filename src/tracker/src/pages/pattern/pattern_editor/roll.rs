@@ -19,6 +19,7 @@ use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
 use super::DIATONIC_NOTES;
+use crate::document::settings::shown_octave;
 use crate::music::chord_text::ChordScale;
 use crate::music::chord_tones::chord_tones;
 use crate::music::patterns::{
@@ -26,7 +27,6 @@ use crate::music::patterns::{
 };
 use crate::music::scales::SPELLING_OCTAVE;
 use crate::screen::text::cell_width;
-use crate::settings::shown_octave;
 use crate::ui::app::App;
 
 /// What the roll needs to know of the pattern and its scale, gathered once a key or a drawing.

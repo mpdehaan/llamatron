@@ -7,11 +7,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{GENERATOR_RESTART, RESTARTS};
 use llamatron_strings::labels;
 
+use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::plugin_editor::views::{View, Written};
 use crate::pages::generators::plugin_editor::writing::data_text;
 use crate::pages::generators::plugin_editor::Made;
-use crate::settings::named_in;
 use crate::tables::generator_views::RestartView;
 
 impl View for RestartView {

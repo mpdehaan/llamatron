@@ -8,7 +8,7 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks};
 
-use crate::settings::named_in;
+use crate::document::settings::named_in;
 
 /// The octave a scale's notes are spelled in.
 pub(crate) const SPELLING_OCTAVE: i64 = 4;

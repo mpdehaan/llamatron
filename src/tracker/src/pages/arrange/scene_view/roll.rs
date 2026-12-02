@@ -17,13 +17,13 @@ use super::{
     MANY_TRACKS_MARK, NOTE_CHARACTER, NOTE_LABEL_COLOR, NOTE_LABEL_COLUMN, OVERLAP_CHARACTER,
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
 };
+use crate::document::settings::shown_octave;
 use crate::music::chord_text::ChordScale;
 use crate::music::heard_chords::{beat_chords, HeardNote};
 use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
 use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, Text};
-use crate::settings::shown_octave;
 use crate::ui::app::App;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};

@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{messages, named};
 
-use crate::settings::named_in;
+use crate::document::settings::named_in;
 
 /// How many steps back the history keeps.
 pub const HISTORY_DEPTH: usize = 100;

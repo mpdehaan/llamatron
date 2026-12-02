@@ -15,8 +15,8 @@ use llamatron_strings::{errors, labels, marks, messages, named};
 use super::edits::{RowAsking, RowEdit};
 use super::keys::RowPlace;
 use super::{data_text, Rows};
+use crate::document::settings::named_in;
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
-use crate::settings::named_in;
 
 /// The choices a statement's part steps through and its picker lists, in order: the draw it tests (none first), its
 /// operator, or its comparison; None for a part that holds a number.

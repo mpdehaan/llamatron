@@ -9,9 +9,9 @@ use llamatron_strings::{labels, synths};
 
 use super::wiring::Wiring;
 use super::InstrumentEditor;
+use crate::document::settings::named_in;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
-use crate::settings::named_in;
 
 impl InstrumentEditor {
     pub(super) fn oscillators_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
