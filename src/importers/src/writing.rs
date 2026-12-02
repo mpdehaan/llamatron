@@ -15,12 +15,13 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_names::file_format::{Section, FLUIDSYNTH_DEVICE};
+use llamatron_names::pairs::{lookup, put};
 use llamatron_names::{characters, file_format, fill, midi, spec};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::labels;
 use llamatron_strings::{importing, named};
 
-use crate::cutting::{Cut, CutPattern, CutScene};
+use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};
 use crate::keys::MusicalKey;
 use crate::steps::{ControlSteps, NoteStep, Step, StepDegree};
 use crate::voices::Voice;
@@ -285,6 +286,34 @@ pub struct SongWriter<'w> {
     pub share: bool,
 }
 
+/// A clip's data: its pattern, or its patterns where it plays several, by the names the import gave them, and its
+/// repeats where it has any.
+fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
+    let named: Vec<String> = clip
+        .patterns
+        .iter()
+        .map(|pattern| lookup(pattern_names, pattern).cloned().unwrap_or_default())
+        .collect();
+    let mut data = if named.len() > 1 {
+        let patterns = named.iter().map(|name| text(name)).collect();
+        vec![(Section::PATTERNS, Data::List(patterns))]
+    } else {
+        vec![(file_format::ClipSlotSetting::PATTERN, text(&named[0]))]
+    };
+    if clip.repeats > 1 {
+        data.push((file_format::SceneSetting::REPEAT, Data::whole(clip.repeats)));
+    }
+    Data::map_of(data)
+}
+
+/// The names an import gives the parts of its song: each track's, each cut pattern's, and each scene's scale's, the
+/// first scene's scale being the song's.
+struct SongNames<'n> {
+    tracks: &'n [String],
+    patterns: &'n [(CutPattern, String)],
+    scene_scales: &'n [String],
+}
+
 impl SongWriter<'_> {
     pub fn track_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
@@ -312,20 +341,17 @@ impl SongWriter<'_> {
             .map(|(track, voice)| (text(track), self.track_data(voice)))
             .collect();
         song.push((Section::TRACKS, Data::Map(tracks)));
+        let names = SongNames {
+            tracks: &track_names,
+            patterns: &pattern_names,
+            scene_scales: &scale_names,
+        };
         let scenes = self
             .cut
             .scenes
             .iter()
             .enumerate()
-            .map(|(place, scene)| {
-                self.scene_data(
-                    scene,
-                    &scale_names[0],
-                    &pattern_names,
-                    &scale_names[place],
-                    &track_names,
-                )
-            })
+            .map(|(place, scene)| self.scene_data(place, scene, &names))
             .collect();
         song.push((Section::SCENES, Data::List(scenes)));
         let song_names: Vec<&str> = self.setlist.song_names();
@@ -442,11 +468,7 @@ impl SongWriter<'_> {
                 shared += 1;
                 continue;
             }
-            let word = first_track
-                .iter()
-                .find(|(found, _)| found == pattern)
-                .map(|(_, track)| track.clone())
-                .unwrap_or_default();
+            let word = lookup(&first_track, pattern).cloned().unwrap_or_default();
             let name = new_name(&word, &taken);
             taken.push(name.clone());
             added.push((name.clone(), data));
@@ -490,13 +512,7 @@ impl SongWriter<'_> {
             .cut
             .scenes
             .iter()
-            .map(|scene| {
-                names
-                    .iter()
-                    .find(|(found, _)| *found == scene.key)
-                    .map(|(_, name)| name.clone())
-                    .unwrap_or_default()
-            })
+            .map(|scene| lookup(&names, &scene.key).cloned().unwrap_or_default())
             .collect();
         (added, per_scene)
     }
@@ -520,14 +536,10 @@ impl SongWriter<'_> {
         tempos[0].min(lowest * i128::from(MAX_TEMPO_PERCENT) as i64 / PERCENT as i64)
     }
 
-    fn scene_data(
-        &self,
-        scene: &CutScene,
-        song_scale: &str,
-        pattern_names: &[(CutPattern, String)],
-        scale_name: &str,
-        track_names: &[String],
-    ) -> Data {
+    /// A scene's data, the scene standing at a place among the song's: its name, its repeats, its scale and tempo
+    /// where they differ from the song's, and its clips by track.
+    fn scene_data(&self, place: usize, scene: &CutScene, names: &SongNames<'_>) -> Data {
+        let (song_scale, scale_name) = (&names.scene_scales[0], &names.scene_scales[place]);
         let mut data = vec![(fill::NAME, text(&self.bars_named(scene)))];
         if scene.repeat > 1 {
             data.push((file_format::SceneSetting::REPEAT, Data::whole(scene.repeat)));
@@ -541,33 +553,8 @@ impl SongWriter<'_> {
         }
         let mut clips: Vec<(Data, Data)> = Vec::new();
         for clip in &scene.clips {
-            let names: Vec<String> = clip
-                .patterns
-                .iter()
-                .map(|pattern| {
-                    pattern_names
-                        .iter()
-                        .find(|(found, _)| found == pattern)
-                        .map(|(_, name)| name.clone())
-                        .unwrap_or_default()
-                })
-                .collect();
-            let mut clip_data = if names.len() > 1 {
-                vec![(
-                    Section::PATTERNS,
-                    Data::List(names.iter().map(|name| text(name)).collect()),
-                )]
-            } else {
-                vec![(file_format::ClipSlotSetting::PATTERN, text(&names[0]))]
-            };
-            if clip.repeats > 1 {
-                clip_data.push((file_format::SceneSetting::REPEAT, Data::whole(clip.repeats)));
-            }
-            let track = text(&track_names[clip.voice]);
-            match clips.iter_mut().find(|(found, _)| *found == track) {
-                Some((_, found)) => *found = Data::map_of(clip_data),
-                None => clips.push((track, Data::map_of(clip_data))),
-            }
+            let track = text(&names.tracks[clip.voice]);
+            put(&mut clips, track, clip_data(clip, names.patterns));
         }
         data.push((Section::TRACKS, Data::Map(clips)));
         Data::map_of(data)

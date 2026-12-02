@@ -12,6 +12,7 @@ use llamatron_names::file_format::{
     PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
     STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::PAIR;
 use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
 use llamatron_strings::{errors, named};
@@ -747,11 +748,7 @@ impl Pattern {
                 errors::ERR_RESTART_ON_FIRST_STEP.to_string(),
             ));
         }
-        let rows = STATEMENT_ROWS
-            .iter()
-            .find(|(each, _)| *each == kind)
-            .map(|(_, rows)| *rows)
-            .unwrap_or(&[]);
+        let rows = lookup(STATEMENT_ROWS, &kind).copied().unwrap_or(&[]);
         let parts = file_format::STATEMENT_PARTS;
         for (row, part) in rows.iter().zip(parts) {
             let value = statement.and_then(|statement| statement.get(part)).cloned();

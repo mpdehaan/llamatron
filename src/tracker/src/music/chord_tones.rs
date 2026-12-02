@@ -13,6 +13,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format;
 use llamatron_names::file_format::{Accidental, Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::{borrowed, chord_half_steps, ChordScale};
@@ -213,12 +214,7 @@ fn tones_above(
         return Some(tones_leaving_the_scale(scale, chord, &borrowing));
     }
     if let Some((_, places)) = SCALE_CHORDS.iter().find(|(name, _)| *name == symbol) {
-        let role = |above: i64| {
-            SCALE_CHORD_ROLES
-                .iter()
-                .find(|(steps, _)| *steps == above)
-                .map(|(_, role)| *role)
-        };
+        let role = |above: i64| lookup(&SCALE_CHORD_ROLES, &above).copied();
         return Some(
             places
                 .iter()

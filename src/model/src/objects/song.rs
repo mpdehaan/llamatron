@@ -7,6 +7,7 @@ use llamatron_names::file_format::{
     ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, SceneSetting, Section, SongSetting,
     TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
+use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
 use llamatron_strings::{errors, messages, named};
 
@@ -435,12 +436,9 @@ fn known(text: Option<&Data>, choices: &[&'static str]) -> Option<&'static str> 
         .copied()
 }
 
-fn lookup<T: Copy>(table: &[(&str, T)], key: Option<&str>) -> Option<T> {
-    let key = key?;
-    table
-        .iter()
-        .find(|(found, _)| *found == key)
-        .map(|(_, value)| *value)
+/// The entry of a genre table for a genre or a subgenre, where one is named and the table holds it.
+fn entry_for<T: Copy>(table: &[(&str, T)], key: Option<&str>) -> Option<T> {
+    lookup(table, &key?).copied()
 }
 
 /// A genre, subgenre and variant made sensible, each as the program writes it, or nothing where it names nothing known.
@@ -466,10 +464,10 @@ fn sensible_style(
     let genre = known(genre_text.as_ref(), GENRES);
     let subgenre = known(
         subgenre_text.as_ref(),
-        lookup(SUBGENRES, genre).unwrap_or(&[]),
+        entry_for(SUBGENRES, genre).unwrap_or(&[]),
     );
-    let variants = lookup(VARIANTS, genre)
-        .and_then(|by_subgenre| lookup(by_subgenre, subgenre))
+    let variants = entry_for(VARIANTS, genre)
+        .and_then(|by_subgenre| entry_for(by_subgenre, subgenre))
         .unwrap_or(&[]);
     (genre, subgenre, known(variant, variants))
 }
@@ -483,10 +481,7 @@ impl Song {
         change: impl FnOnce(&mut Vec<(Data, Data)>),
     ) -> Result<(), String> {
         let draws = self.draws.get_or_insert_with(Vec::new);
-        let held = draws
-            .iter()
-            .find(|(found, _)| found == name)
-            .map(|(_, draw)| draw.to_data());
+        let held = lookup(draws, name).map(|draw| draw.to_data());
         let mut pairs = held
             .and_then(|data| data.as_map().map(<[(Data, Data)]>::to_vec))
             .unwrap_or_default();

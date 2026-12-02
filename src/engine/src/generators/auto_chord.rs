@@ -13,6 +13,7 @@
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::Quality;
 use llamatron_names::generator_names;
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
@@ -74,10 +75,7 @@ impl AutoChord {
 
     /// A single note's chord, or the note itself where From scale finds it outside the scale, or there is no scale.
     fn built(&self, note: &NoteSound, scale: Option<&Scale>) -> Sound {
-        let fixed = FIXED_CHORDS
-            .iter()
-            .find(|(name, _)| *name == self.chord)
-            .map(|(_, above)| above.to_vec());
+        let fixed = lookup(&FIXED_CHORDS, &self.chord).map(|above| above.to_vec());
         let above = match fixed {
             Some(above) => above,
             None => match scale.and_then(|scale| triad_above(note, scale)) {
