@@ -3,10 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab: the volume and the amp's settings.
 
-use super::{
-    gauge, spec, synths, Field, Growth, HorizontalGauge, InstrumentEditor, Sound, Tab, TabColumn,
-    Wiring, Write, GAUGE_CELLS, MAX_VOLUME_PERCENT,
-};
+use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
+use llamatron_names::spec;
+use llamatron_strings::synths;
+
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::field::Field;
+use crate::fields::gauges::gauge;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::Sound;
+use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
 impl InstrumentEditor {
     /// The instrument's Volume, a gauge dimming everything it plays, after its effects.

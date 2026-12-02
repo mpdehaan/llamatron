@@ -13,22 +13,33 @@ use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
 use llamatron_backend::parts::effects::REGISTRY;
 use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
+use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem};
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::file_format::FLUIDSYNTH_DEVICE;
+use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting,
 };
-use llamatron_names::{page_names, test_names};
-use llamatron_strings::errors;
+use llamatron_names::{fill, page_names, test_names};
+use llamatron_strings::{errors, marks};
 
+use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
 use super::matrix::{MatrixOffers, SourceCell};
+use super::values::{listed_types, part_label, text, NOT_A_NAME};
+use super::wiring::Write;
 use super::*;
 use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
+use crate::fields::gauges::hertz_shown;
 use crate::fields::handlers::Handled;
+use crate::fields::tab_box::Tab;
 use crate::pages::set::instruments_page::plays_through;
+use crate::playback::instrument_sound::{PresetData, ENVELOPE_PARTS};
 use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 use crate::ui::app::Tracker;

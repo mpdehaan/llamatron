@@ -4,15 +4,20 @@
 //! The Mod Matrix's table: its columns, each with its heading and width, and the cells of a lane.
 
 use llamatron_backend::parts::synth::matrix::{self, slot};
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::file_format::MATRIX_POLARITIES;
 use llamatron_names::midi::MAX_CC_NUMBER;
+use llamatron_names::{fill, spec};
+use llamatron_strings::{labels, named, synths};
 
 use super::offers::MatrixOffers;
 use super::SourceCell;
 use crate::fields::controls::table_row::Caption;
-use crate::pages::set::instrument::{
-    fill, labels, named, spec, synths, text, ChoiceField, Data, Field, InstrumentEditor,
-    NumberField, Sound, Wiring, Write, MATRIX_POLARITIES,
-};
+use crate::fields::field::{ChoiceField, Field, NumberField};
+use crate::pages::set::instrument::values::text;
+use crate::pages::set::instrument::wiring::{Wiring, Write};
+use crate::pages::set::instrument::InstrumentEditor;
+use crate::playback::instrument_sound::Sound;
 use crate::widgets::panels::table::{widths, TableColumn};
 
 /// One column of the Mod Matrix table, the one place each column is written: its heading, every value a cell of it can

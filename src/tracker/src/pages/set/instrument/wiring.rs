@@ -6,9 +6,9 @@
 
 use std::rc::Rc;
 
+use super::{pickers, InstrumentEditor};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
-use crate::pages::set::instrument::{pickers, InstrumentEditor};
 use crate::ui::app::App;
 
 /// What a field of the page writes.

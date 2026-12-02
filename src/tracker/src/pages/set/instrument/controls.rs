@@ -4,14 +4,30 @@
 //! One field for every kind of setting a part describes, whichever tab draws it: a number, a gauge in its unit, a
 //! shelf, a toggle, a choice, or a SID time. A tab says only how wide its gauges are.
 
+use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Control, Preset, Setting, Unit};
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::limits::MAX_SID_RATE;
+use llamatron_names::fill;
+use llamatron_strings::{named, synths};
 
-use super::{
-    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, lfo_speed, named, names_in,
-    rate_shown, synths, text, Bounded, Breadth, Data, Field, Growth, HorizontalGauge,
-    InstrumentEditor, NumberField, Strides, Wiring, WordedGauge, Write, BLOCK_CELLS, HERTZ_STRIDES,
-    MAX_PERCENT, MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
+use super::values::{
+    arpeggio_field, chosen, flag, names_in, rate_shown, text, HERTZ_STRIDES, TIME_STRIDES,
 };
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
+use crate::fields::field::{Field, NumberField};
+use crate::fields::gauges::{bounded_gauge, gauge, Bounded};
+use crate::tables::sounds::SID_ATTACK_MS;
+use crate::widgets::controls::horizontal_gauge::{Breadth, Growth, HorizontalGauge, WordedGauge};
+
+/// The cells a gauge takes in a block one column wide, as an effect's.
+pub(super) const BLOCK_CELLS: usize = 8;
+/// The whole of a setting held as a share in percent.
+const MAX_PERCENT: i64 = 100;
+/// How many of a setting's steps make one of its unit, where it is held in tenths.
+const TENTHS: i64 = 10;
 
 /// Where a setting's field stands: the setting, the label it is shown under, its value, what it writes, and how many
 /// cells its tab's gauges take.

@@ -3,10 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use super::{
-    labels, named_in, spec, synths, Field, InstrumentEditor, Sound, Tab, TabColumn, Wiring, Write,
-    ENVELOPE_PARTS,
-};
+use llamatron_names::spec;
+use llamatron_strings::{labels, synths};
+
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::field::Field;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::settings::named_in;
 use crate::tables::sounds::described;
 
 impl InstrumentEditor {

@@ -4,7 +4,14 @@
 //! The Oscillators tab: the oscillators' type and Voices, a column for each item of a type laid out as a list, any
 //! type's own columns, and a column of the rest.
 
-use super::{labels, named_in, spec, synths, InstrumentEditor, Sound, Tab, TabColumn, Wiring};
+use llamatron_names::spec;
+use llamatron_strings::{labels, synths};
+
+use super::wiring::Wiring;
+use super::InstrumentEditor;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::Sound;
+use crate::settings::named_in;
 
 impl InstrumentEditor {
     pub(super) fn oscillators_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {

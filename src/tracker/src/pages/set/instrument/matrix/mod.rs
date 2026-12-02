@@ -4,20 +4,29 @@
 //! The Mod Matrix tab: each slot's source, destination, amount and polarity.
 
 mod offers;
+pub(super) mod sources;
 mod table;
 
 use llamatron_backend::parts::synth::matrix;
+use llamatron_model::schema::tables::file_format::{
+    BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+};
+use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::page_names;
+use llamatron_names::{fill, page_names, spec};
+use llamatron_strings::{labels, marks, messages, named, synths};
 
 pub(super) use self::offers::MatrixOffers;
+use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};
 use self::table::{matrix_columns, Lane, MatrixColumn};
 use crate::fields::controls::table_row::TableRowControl;
-use crate::pages::set::instrument::{
-    chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
-    text, Field, InstrumentEditor, NumberField, Sound, Tab, TabColumn, Wiring, Write,
-    BIPOLAR_SOURCES, DEFAULT_CC, MATRIX_DESTINATIONS, MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
-};
+use crate::fields::field::{Field, NumberField};
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::pages::set::instrument::values::{chosen, names_in, text};
+use crate::pages::set::instrument::wiring::{Wiring, Write};
+use crate::pages::set::instrument::InstrumentEditor;
+use crate::playback::instrument_sound::Sound;
+use crate::settings::named_in;
 
 /// A Mod Matrix slot's Source or Via cell: its label, the source it holds, and whether it is the Via,
 /// which offers no source that is a Source only.

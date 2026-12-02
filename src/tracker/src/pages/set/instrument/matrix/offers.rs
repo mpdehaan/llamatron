@@ -4,11 +4,13 @@
 //! What an instrument's parts offer its Mod Matrix: the sources and destinations the types it holds give.
 
 use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
+use llamatron_model::schema::tables::limits::LFO_COUNT;
+use llamatron_names::{fill, spec};
+use llamatron_strings::{labels, named, synths};
 
-use crate::pages::set::instrument::{
-    fill, labels, named, named_in, spec, synths, text, Sound, LFO_COUNT,
-};
-use crate::playback::instrument_sound::ENVELOPE_PARTS;
+use crate::pages::set::instrument::values::text;
+use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::settings::named_in;
 
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
 /// instrument holds give.

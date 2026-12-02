@@ -3,7 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Filter tab.
 
-use super::{spec, synths, InstrumentEditor, Sound, Tab, TabColumn, Wiring};
+use llamatron_names::spec;
+use llamatron_strings::synths;
+
+use super::wiring::Wiring;
+use super::InstrumentEditor;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::Sound;
 
 impl InstrumentEditor {
     pub(super) fn filter_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
