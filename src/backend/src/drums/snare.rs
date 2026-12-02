@@ -5,8 +5,8 @@
 
 use std::f64::consts::PI;
 
-use super::{clip, length, Phase, Strike, T60, TWICE};
-use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q};
+use super::{clip, length, Phase, Strike, T60};
+use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q, TWICE};
 
 /// A triangle wave at a phase, from the arcsine of its sine, scaled to full.
 fn triangle(angle: f64) -> f64 {

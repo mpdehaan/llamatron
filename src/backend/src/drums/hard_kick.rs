@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hard kick: a held, driven sine with a tick and a breath of noise.
 
-use super::{clip, length, noise_burst, Phase, Strike, HALF, SQUARED, T60};
-use crate::dsp::Random;
+use super::{clip, length, noise_burst, Phase, Strike, T60};
+use crate::dsp::{Random, HALF, SQUARED};
 
 /// The hard kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// longest it holds at full Shape; how far its pitch drops at full Sweep along a curve, over a time from its quickest to

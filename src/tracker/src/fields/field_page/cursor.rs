@@ -4,7 +4,8 @@
 //! A settings page's cursor: its moves down the settings, inside a tab box, along a row of cells or of buttons,
 //! through the tabs and between section headings.
 
-use super::{FieldPage, Form, Shown, FIRST_SPOT};
+use super::shown::Shown;
+use super::{FieldPage, Form, FIRST_SPOT};
 use crate::fields::tab_box::{BoxCursor, BoxMove};
 use crate::ui::app::App;
 use crate::ui::stepping::{stepped_place, Step};

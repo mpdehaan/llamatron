@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rim shot: a short, bright resonance.
 
-use super::{click, clip, length, Phase, Strike, HALF, T60};
+use super::{click, clip, length, Phase, Strike, T60};
+use crate::dsp::HALF;
 
 /// The rim shot's voicing: its pitch from its lowest to its highest in hertz; its shortest length factor and Decay's
 /// span; its length, as a share of the factor; how far Sweep drops its pitch and how quickly; its two tones' ratio and

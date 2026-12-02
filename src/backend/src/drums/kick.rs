@@ -4,10 +4,9 @@
 //! The sine kick: a resonator swept down, its harmonics, click and noise by Color, driven at the top.
 
 use super::{
-    click, clip, length, noise_burst, Phase, Strike, HALF, SECOND_HARMONIC, SQUARED, T60,
-    THIRD_HARMONIC,
+    click, clip, length, noise_burst, Phase, Strike, SECOND_HARMONIC, T60, THIRD_HARMONIC,
 };
-use crate::dsp::{Random, OCTAVE};
+use crate::dsp::{Random, HALF, OCTAVE, SQUARED};
 
 /// The sine kick's voicing: its lowest pitch in hertz and the octaves Pitch spans; its shortest decay and the factor
 /// Decay spans; how far its pitch drops at full Sweep, as a multiple, along a curve, over a time from its quickest to its

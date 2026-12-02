@@ -3,9 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange's visualizers: the modes it can show, and stepping and showing one.
 
-use super::{messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT};
+use llamatron_strings::messages;
+
+use super::{ArrangePage, CLIP_AREA_LEFT};
 use crate::settings::hidden_visualizers;
+use crate::ui::app::App;
 use crate::ui::stepping::Step;
+use crate::ui::text::Text;
+use crate::visualizers;
+use crate::visualizers::showing::Showing;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::laid_over;
 use crate::widgets::panels::visualizer_area::VisualizerArea;
