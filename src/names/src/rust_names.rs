@@ -52,3 +52,11 @@ pub const UNREACHABLE: &str = "unreachable";
 pub const VEC: &str = "vec";
 pub const WRITE: &str = "write";
 pub const WRITELN: &str = "writeln";
+
+/// The words of Rust that are no names, with the two variants of an option, which code reads as it reads keywords.
+pub const KEYWORDS: [&str; 40] = [
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
+    "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub",
+    "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type",
+    "unsafe", "use", "where", "while", "None", "Some",
+];
