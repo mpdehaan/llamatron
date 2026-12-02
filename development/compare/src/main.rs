@@ -23,6 +23,7 @@ mod screen_names;
 mod shots;
 mod steps;
 mod tour;
+mod workspace;
 
 use std::process::ExitCode;
 
