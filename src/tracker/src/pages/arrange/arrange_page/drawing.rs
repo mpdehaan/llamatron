@@ -19,7 +19,7 @@ use crate::pages::arrange::details::DetailLine;
 use crate::screen::drawing::{fit_aligned, Align, Style};
 use crate::screen::text::Text;
 use crate::screen::themes::text_style;
-use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, Piece};
+use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, Piece, RuleUnder};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -69,7 +69,7 @@ impl ArrangePage {
     }
 
     /// The rule under the headings, in the frame's green, or under a scene.
-    pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, framing: bool) -> Piece {
+    pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, under: RuleUnder) -> Piece {
         let GridDrawing {
             app,
             layout,
@@ -85,7 +85,7 @@ impl ArrangePage {
             double_at: SCENE_WIDTH,
             crosses,
             drums_at: self.drums_column(grid),
-            framing,
+            under,
         }
     }
 
@@ -146,8 +146,7 @@ impl ArrangePage {
         for line in lines[..count - 1].iter_mut() {
             line.push(dividers.clone());
         }
-        let framing = false;
-        lines[count - 1].push(self.grid_rule(grid, framing));
+        lines[count - 1].push(self.grid_rule(grid, RuleUnder::Scene));
         self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
             // A + column holds nothing under the header.
@@ -162,11 +161,7 @@ impl ArrangePage {
                     };
                     self.draw_clip(grid, lines, at);
                 }
-                None if self.row == index as i64
-                    && self.in_a_track_column()
-                    && !self.on_header()
-                    && self.track_place() == place =>
-                {
+                None if self.on_clip_cell(index, place) => {
                     let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
                     draw_add_mark(lines, column, self.track_width(app, layout, place));
                 }
@@ -209,11 +204,10 @@ impl ArrangePage {
                 style,
             });
         }
-        if self.on_header() {
+        let Some(row) = self.cursor.scene() else {
             let place = self.track_place();
             return (first <= place && place < last).then(|| around(place, 0, names));
-        }
-        let row = self.row as usize;
+        };
         if !shown.contains(&row) {
             return None;
         }

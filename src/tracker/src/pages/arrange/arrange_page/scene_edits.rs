@@ -8,12 +8,11 @@ use llamatron_model::objects::naming::new_name;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named, names};
 
-use super::{ArrangePage, SCENE_COLUMN};
+use super::grid_cursor::{GridCursor, GridRow};
+use super::ArrangePage;
 use crate::dialogs::MessageDialog;
 use crate::page_core::app::App;
-use crate::pages::arrange::arrange_page::edits::{
-    ask_how_patterns_copy, confirm_delete, cursor_row,
-};
+use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 
 impl ArrangePage {
     /// The name for a new scene: the scene word and one more than the highest number in use.
@@ -35,24 +34,26 @@ impl ArrangePage {
 
     /// Insert a scene after the cursor's, and move onto its name.
     pub(super) fn insert_scene(&mut self, app: &mut App) {
-        let index = (self.row + 1).max(0) as usize;
+        let index = self.cursor.scene().map_or(0, |scene| scene + 1);
         let name = Self::new_scene_name(app);
         if Self::edited(app, |document| document.add_scene(index, &name)) {
-            self.row = index as i64;
-            self.column = SCENE_COLUMN;
+            self.cursor = GridCursor::on_name_of_scene(index);
         }
     }
 
     /// Ask whether a copy of the cursor's scene shares its patterns or gets copies of them, then put the copy right below
     /// it and move onto it.
     pub(super) fn copy_scene(&self, app: &mut App) {
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let name = super::scene_name(&app.document.song().scenes()[row], row);
         let title = named(
             messages::MSG_COPY_SCENE_TITLE,
             &[(fill::NAME, name.as_str().into())],
         );
-        let column = self.column;
+        let copy_at = GridCursor {
+            row: GridRow::Scene(row + 1),
+            column: self.cursor.column,
+        };
         ask_how_patterns_copy(
             app,
             &title,
@@ -68,7 +69,7 @@ impl ArrangePage {
                         .collect();
                     ArrangePage::edited(app, |document| document.give_own_patterns(&tracks));
                 }
-                app.cursor_to(&cursor_row(row as i64 + 1, column));
+                app.cursor_to(&copy_at.to_text());
             }),
         );
     }
@@ -83,7 +84,7 @@ impl ArrangePage {
             )));
             return;
         }
-        let row = self.row.max(0) as usize;
+        let row = self.scene_index();
         let scene = &app.document.song().scenes()[row];
         let count = scene.clip_slots().len();
         // A scene with clips is never deleted from under the song playing it.
