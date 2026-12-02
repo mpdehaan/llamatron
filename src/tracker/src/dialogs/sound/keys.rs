@@ -10,7 +10,7 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::screen::drawing::SPACE;
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Keyed, Named};
 use crate::widgets::panels::picker::completed_from;
 
@@ -33,7 +33,7 @@ impl Keyed for SoundDialog {
         self.said.clear();
         let before = self.under_cursor();
         if let Some(act) = self.offers().act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
         // A sound being tried stops as the cursor leaves it, and as the dialog closes.
         let closing = item.is(&SoundKeys::CANCEL) || item.is(&SoundKeys::CHOOSE);
@@ -61,38 +61,38 @@ static BROWSING: Offers<SoundDialog> = Offers {
     table: &[
         Offer {
             binding: &SoundKeys::CANCEL,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &SoundKeys::MOVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_cursor(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &SoundKeys::OPEN,
-            when: |dialog, _| dialog.on_group(),
-            act: |dialog, _, _, _| dialog.open_flyout(),
+            on: |dialog, _| dialog.on_group(),
+            act: |dialog, _, _| dialog.open_flyout(),
         },
         Offer {
             binding: &SoundKeys::CHOOSE,
-            when: |dialog, _| !dialog.on_group(),
-            act: |dialog, app, _, _| dialog.choose(app),
+            on: |dialog, _| !dialog.on_group(),
+            act: |dialog, app, _| dialog.choose(app),
         },
         Offer {
             binding: &SoundKeys::SEARCH,
-            when: always,
-            act: |dialog, _, _, _| dialog.start_search(),
+            on: always,
+            act: |dialog, _, _| dialog.start_search(),
         },
         Offer {
             binding: &SoundKeys::LISTEN,
-            when: SoundDialog::can_listen,
-            act: |dialog, app, _, _| dialog.listen(app),
+            on: SoundDialog::can_listen,
+            act: |dialog, app, _| dialog.listen(app),
         },
         Offer {
             binding: &SoundKeys::STOP_LISTENING,
-            when: SoundDialog::is_listening,
-            act: |_, app, _, _| app.preview.stop(),
+            on: SoundDialog::is_listening,
+            act: |_, app, _| app.preview.stop(),
         },
     ],
 };
@@ -104,28 +104,28 @@ static FLYOUT: Offers<SoundDialog> = Offers {
     table: &[
         Offer {
             binding: &SoundKeys::CLOSE,
-            when: always,
-            act: |dialog, _, _, _| dialog.close(),
+            on: always,
+            act: |dialog, _, _| dialog.close(),
         },
         Offer {
             binding: &SoundKeys::MOVE_IN_FLYOUT,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_in_flyout(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_in_flyout(press.key),
         },
         Offer {
             binding: &SoundKeys::CHOOSE,
-            when: always,
-            act: |dialog, app, _, _| dialog.choose(app),
+            on: always,
+            act: |dialog, app, _| dialog.choose(app),
         },
         Offer {
             binding: &SoundKeys::LISTEN,
-            when: SoundDialog::can_listen,
-            act: |dialog, app, _, _| dialog.listen(app),
+            on: SoundDialog::can_listen,
+            act: |dialog, app, _| dialog.listen(app),
         },
         Offer {
             binding: &SoundKeys::STOP_LISTENING,
-            when: SoundDialog::is_listening,
-            act: |_, app, _, _| app.preview.stop(),
+            on: SoundDialog::is_listening,
+            act: |_, app, _| app.preview.stop(),
         },
     ],
 };
@@ -137,33 +137,33 @@ static SEARCHING: Offers<SoundDialog> = Offers {
     table: &[
         Offer {
             binding: &SoundKeys::CLOSE,
-            when: always,
-            act: |dialog, _, _, _| dialog.close(),
+            on: always,
+            act: |dialog, _, _| dialog.close(),
         },
         Offer {
             binding: &SoundKeys::MOVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_among_found(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_among_found(press.key),
         },
         Offer {
             binding: &SoundKeys::FIND,
-            when: always,
-            act: |dialog, _, _, _| dialog.go_to_found(),
+            on: always,
+            act: |dialog, _, _| dialog.go_to_found(),
         },
         Offer {
             binding: &SoundKeys::TYPE,
-            when: always,
-            act: |dialog, _, _, key| dialog.type_key(key),
+            on: always,
+            act: |dialog, _, press| dialog.type_key(press.key),
         },
         Offer {
             binding: &SoundKeys::ERASE,
-            when: SoundDialog::has_typed,
-            act: |dialog, _, _, _| dialog.erase(),
+            on: SoundDialog::has_typed,
+            act: |dialog, _, _| dialog.erase(),
         },
         Offer {
             binding: &SoundKeys::COMPLETE,
-            when: SoundDialog::has_typed,
-            act: |dialog, _, _, _| dialog.complete(),
+            on: SoundDialog::has_typed,
+            act: |dialog, _, _| dialog.complete(),
         },
     ],
 };

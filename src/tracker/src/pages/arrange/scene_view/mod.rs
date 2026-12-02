@@ -214,38 +214,38 @@ pub(crate) static KEYS: Offers<SceneView> = Offers {
     table: &[
         Offer {
             binding: &ArrangeKeys::ESCAPE_INSET,
-            when: always,
-            act: |view, _, _, _| view.open = false,
+            on: always,
+            act: |view, _, _| view.open = false,
         },
         Offer {
             binding: &ArrangeKeys::INSET_MOVE,
-            when: always,
-            act: |view, app, _, key| view.move_cursor(app, key),
+            on: always,
+            act: |view, app, press| view.move_cursor(app, press.key),
         },
         Offer {
             binding: &ArrangeKeys::INSET_BARS,
-            when: always,
-            act: |view, app, item, key| view.jump_bar(app, item.step_of(key)),
+            on: always,
+            act: |view, app, press| view.jump_bar(app, press.item.step_of(press.key)),
         },
         Offer {
             binding: &ArrangeKeys::TO_PLAYED,
-            when: |view, _| view.written,
-            act: |view, app, _, _| view.switch(app),
+            on: |view, _| view.written,
+            act: |view, app, _| view.switch(app),
         },
         Offer {
             binding: &ArrangeKeys::TO_WRITTEN,
-            when: |view, _| !view.written,
-            act: |view, app, _, _| view.switch(app),
+            on: |view, _| !view.written,
+            act: |view, app, _| view.switch(app),
         },
         Offer {
             binding: &ArrangeKeys::INSET_ZOOM,
-            when: always,
-            act: |view, _, item, key| view.zoom_by(item.step_of(key)),
+            on: always,
+            act: |view, _, press| view.zoom_by(press.item.step_of(press.key)),
         },
         Offer {
             binding: &ArrangeKeys::INSET_SCROLL,
-            when: always,
-            act: |view, _, item, key| view.scroll_sidebar(item.step_of(key)),
+            on: always,
+            act: |view, _, press| view.scroll_sidebar(press.item.step_of(press.key)),
         },
     ],
 };

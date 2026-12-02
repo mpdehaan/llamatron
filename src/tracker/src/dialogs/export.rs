@@ -13,7 +13,7 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 
@@ -119,7 +119,7 @@ impl Keyed for ExportDialog {
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if self.flyout_open {
             if let Some(act) = FLYOUT.act_of(item) {
-                act(self, app, item, key);
+                act(self, app, &Press { item, key });
             }
         } else if item.is(&ExportKeys::CHOOSE) {
             self.choose(app);
@@ -163,18 +163,18 @@ static FLYOUT: Offers<ExportDialog> = Offers {
     table: &[
         Offer {
             binding: &ExportKeys::CLOSE_FLYOUT,
-            when: always,
-            act: |dialog, _, _, _| dialog.flyout_open = false,
+            on: always,
+            act: |dialog, _, _| dialog.flyout_open = false,
         },
         Offer {
             binding: &ExportKeys::MOVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_in_flyout(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_in_flyout(press.key),
         },
         Offer {
             binding: &ExportKeys::EXPORT,
-            when: always,
-            act: |dialog, app, _, _| dialog.answer(app, MIDI_KINDS[dialog.flyout_place]),
+            on: always,
+            act: |dialog, app, _| dialog.answer(app, MIDI_KINDS[dialog.flyout_place]),
         },
     ],
 };

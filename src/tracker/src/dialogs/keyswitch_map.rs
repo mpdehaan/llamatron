@@ -26,7 +26,7 @@ use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::screen::drawing::{Align, Style};
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
@@ -294,7 +294,7 @@ impl Keyed for KeyswitchMapDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = self.offers().act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }
@@ -324,48 +324,48 @@ static ROWS: Offers<KeyswitchMapDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::MOVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_cursor(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::ALONG_BUTTONS,
-            when: |dialog, _| dialog.on_buttons(),
-            act: |dialog, _, _, key| dialog.along_buttons(key),
+            on: |dialog, _| dialog.on_buttons(),
+            act: |dialog, _, press| dialog.along_buttons(press.key),
         },
         Offer {
             binding: &Keys::PRESS,
-            when: |dialog, _| dialog.on_buttons(),
-            act: |dialog, app, _, _| dialog.press_button(app),
+            on: |dialog, _| dialog.on_buttons(),
+            act: |dialog, app, _| dialog.press_button(app),
         },
         Offer {
             binding: &Keys::TO_NOTE,
-            when: |dialog, _| !dialog.on_buttons() && dialog.cell == NAME_CELL,
-            act: |dialog, _, _, _| dialog.cell = NOTE_CELL,
+            on: |dialog, _| !dialog.on_buttons() && dialog.cell == NAME_CELL,
+            act: |dialog, _, _| dialog.cell = NOTE_CELL,
         },
         Offer {
             binding: &Keys::TO_NAME,
-            when: |dialog, _| !dialog.on_buttons() && dialog.cell != NAME_CELL,
-            act: |dialog, _, _, _| dialog.cell = NAME_CELL,
+            on: |dialog, _| !dialog.on_buttons() && dialog.cell != NAME_CELL,
+            act: |dialog, _, _| dialog.cell = NAME_CELL,
         },
         Offer {
             binding: &Keys::RENAME,
-            when: |dialog, _| !dialog.on_buttons(),
-            act: |dialog, app, _, _| dialog.rename(app),
+            on: |dialog, _| !dialog.on_buttons(),
+            act: |dialog, app, _| dialog.rename(app),
         },
         Offer {
             binding: &Keys::NOTE,
-            when: |dialog, _| !dialog.on_buttons(),
-            act: |dialog, _, _, _| dialog.open_picker(),
+            on: |dialog, _| !dialog.on_buttons(),
+            act: |dialog, _, _| dialog.open_picker(),
         },
         Offer {
             binding: &Keys::CLEAR,
-            when: |dialog, _| !dialog.on_buttons(),
-            act: |dialog, _, _, _| dialog.clear_slot(),
+            on: |dialog, _| !dialog.on_buttons(),
+            act: |dialog, _, _| dialog.clear_slot(),
         },
     ],
 };
@@ -376,23 +376,23 @@ static PICKER: Offers<KeyswitchMapDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CLOSE_PICKER,
-            when: always,
-            act: |dialog, _, _, _| dialog.picking = None,
+            on: always,
+            act: |dialog, _, _| dialog.picking = None,
         },
         Offer {
             binding: &Keys::PICK_NOTE,
-            when: always,
-            act: |dialog, _, _, key| dialog.pick_note(key),
+            on: always,
+            act: |dialog, _, press| dialog.pick_note(press.key),
         },
         Offer {
             binding: &Keys::PICK_OCTAVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.pick_octave(key),
+            on: always,
+            act: |dialog, _, press| dialog.pick_octave(press.key),
         },
         Offer {
             binding: &Keys::TAKE_NOTE,
-            when: always,
-            act: |dialog, _, _, _| dialog.take_note(),
+            on: always,
+            act: |dialog, _, _| dialog.take_note(),
         },
     ],
 };

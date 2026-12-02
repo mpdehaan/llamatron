@@ -44,8 +44,8 @@ static BACK: Offers<PatternEditor> = Offers {
     class: &Keys::CLASS,
     table: &[Offer {
         binding: &Keys::BACK,
-        when: always,
-        act: |_, app, _, _| app.go_back(),
+        on: always,
+        act: |_, app, _| app.go_back(),
     }],
 };
 
@@ -55,13 +55,13 @@ static VIEW_SWITCH: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &Keys::TO_ROLL,
-            when: |page, app| !page.on_roll(app) && page.is_melodic(app),
-            act: |_, app, _, _| switch_view(app),
+            on: |page, app| !page.on_roll(app) && page.is_melodic(app),
+            act: |_, app, _| switch_view(app),
         },
         Offer {
             binding: &Keys::TO_EDITOR,
-            when: |page, app| page.on_roll(app),
-            act: |_, app, _, _| switch_view(app),
+            on: |page, app| page.on_roll(app),
+            act: |_, app, _| switch_view(app),
         },
     ],
 };
@@ -72,33 +72,33 @@ static WHOLE_PATTERN: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &Keys::RESIZE,
-            when: always,
-            act: |page, app, _, _| page.ask_size(app),
+            on: always,
+            act: |page, app, _| page.ask_size(app),
         },
         Offer {
             binding: &Keys::MUNGE,
-            when: always,
-            act: |page, app, _, _| page.ask_munge(app),
+            on: always,
+            act: |page, app, _| page.ask_munge(app),
         },
         Offer {
             binding: &Keys::RECONFIGURE,
-            when: always,
-            act: |page, app, _, _| page.ask_reconfigure(app),
+            on: always,
+            act: |page, app, _| page.ask_reconfigure(app),
         },
         Offer {
             binding: &Keys::RENAME,
-            when: always,
-            act: |page, app, _, _| page.ask_rename(app),
+            on: always,
+            act: |page, app, _| page.ask_rename(app),
         },
         Offer {
             binding: &Keys::LISTEN,
-            when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Listen),
-            act: |page, app, _, _| listen_to_pattern(app, &page.name),
+            on: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Listen),
+            act: |page, app, _| listen_to_pattern(app, &page.name),
         },
         Offer {
             binding: &Keys::STOP_LISTENING,
-            when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Stop),
-            act: |_, app, _, _| stop_listening_to_pattern(app),
+            on: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Stop),
+            act: |_, app, _| stop_listening_to_pattern(app),
         },
     ],
 };
@@ -109,18 +109,18 @@ static ROWS_MOVING: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &RowsKeys::MOVE,
-            when: always,
-            act: |page, app, _, key| page.move_in_rows(app, key),
+            on: always,
+            act: |page, app, press| page.move_in_rows(app, press.key),
         },
         Offer {
             binding: &RowsKeys::ENDS,
-            when: always,
-            act: |page, app, item, key| page.jump_to_end(app, item.step_of(key)),
+            on: always,
+            act: |page, app, press| page.jump_to_end(app, press.item.step_of(press.key)),
         },
         Offer {
             binding: &RowsKeys::SECTION,
-            when: always,
-            act: |page, app, item, key| page.jump_section(app, item.step_of(key)),
+            on: always,
+            act: |page, app, press| page.jump_section(app, press.item.step_of(press.key)),
         },
     ],
 };
@@ -131,13 +131,13 @@ static ROWS_STEPS: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &RowsKeys::INSERT_STEP,
-            when: always,
-            act: |page, app, _, _| page.insert_step_here(app),
+            on: always,
+            act: |page, app, _| page.insert_step_here(app),
         },
         Offer {
             binding: &RowsKeys::REMOVE_STEP,
-            when: PatternEditor::removes_step_here,
-            act: |page, app, _, _| page.remove_step_here(app),
+            on: PatternEditor::removes_step_here,
+            act: |page, app, _| page.remove_step_here(app),
         },
     ],
 };
@@ -148,13 +148,13 @@ static ROLL_MOVING: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &RollKeys::MOVE,
-            when: always,
-            act: |page, app, _, key| page.move_roll(app, key),
+            on: always,
+            act: |page, app, press| page.move_roll(app, press.key),
         },
         Offer {
             binding: &RollKeys::ENDS,
-            when: always,
-            act: |page, app, item, key| page.jump_to_end(app, item.step_of(key)),
+            on: always,
+            act: |page, app, press| page.jump_to_end(app, press.item.step_of(press.key)),
         },
     ],
 };
@@ -165,53 +165,53 @@ static ROLL_EDITS: Offers<PatternEditor> = Offers {
     table: &[
         Offer {
             binding: &RollKeys::PLACE,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::place_or_take_out),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::place_or_take_out),
         },
         Offer {
             binding: &RollKeys::CHORD,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::chord_here),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::chord_here),
         },
         Offer {
             binding: &RollKeys::KEYSWITCH,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::keyswitches_here),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::keyswitches_here),
         },
         Offer {
             binding: &RollKeys::SHORTER,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::shorten),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::shorten),
         },
         Offer {
             binding: &RollKeys::LONGER,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::lengthen),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::lengthen),
         },
         Offer {
             binding: &RollKeys::KNIFE,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::split),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::split),
         },
         Offer {
             binding: &RollKeys::ACCIDENTAL,
-            when: always,
-            act: |page, app, _, _| page.cycle_accidental_here(app),
+            on: always,
+            act: |page, app, _| page.cycle_accidental_here(app),
         },
         Offer {
             binding: &RollKeys::ERASE,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::take_out),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::take_out),
         },
         Offer {
             binding: &RollKeys::GRAB,
-            when: always,
-            act: |page, app, _, _| page.at_roll_place(app, PatternEditor::toggle_grab),
+            on: always,
+            act: |page, app, _| page.at_roll_place(app, PatternEditor::toggle_grab),
         },
         Offer {
             binding: &RollKeys::ENTRY_SIZE,
-            when: always,
-            act: |page, app, _, _| page.pick_entry_size(app),
+            on: always,
+            act: |page, app, _| page.pick_entry_size(app),
         },
     ],
 };

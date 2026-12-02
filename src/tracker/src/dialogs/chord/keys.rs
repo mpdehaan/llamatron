@@ -17,33 +17,33 @@ pub(super) static LIST_KEYS: Offers<ChordDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |dialog, app, _, _| dialog.cancel(app),
+            on: always,
+            act: |dialog, app, _| dialog.cancel(app),
         },
         Offer {
             binding: &Keys::MOVE,
-            when: always,
-            act: |dialog, app, _, key| dialog.move_and_show(app, key),
+            on: always,
+            act: |dialog, app, press| dialog.move_and_show(app, press.key),
         },
         Offer {
             binding: &Keys::NEXT_LIST,
-            when: always,
-            act: |dialog, app, _, _| dialog.next_list_and_show(app),
+            on: always,
+            act: |dialog, app, _| dialog.next_list_and_show(app),
         },
         Offer {
             binding: &Keys::OPEN,
-            when: always,
-            act: |dialog, app, _, _| dialog.open_and_show(app),
+            on: always,
+            act: |dialog, app, _| dialog.open_and_show(app),
         },
         Offer {
             binding: &Keys::FLIP,
-            when: always,
-            act: |dialog, app, _, _| dialog.flip_and_show(app),
+            on: always,
+            act: |dialog, app, _| dialog.flip_and_show(app),
         },
         Offer {
             binding: &Keys::CHOOSE,
-            when: always,
-            act: |dialog, app, _, _| dialog.choose(app),
+            on: always,
+            act: |dialog, app, _| dialog.choose(app),
         },
     ],
 };
@@ -54,18 +54,18 @@ pub(super) static FLYOUT: Offers<ChordDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CLOSE_FLYOUT,
-            when: always,
-            act: |dialog, app, _, _| dialog.close_flyout(app),
+            on: always,
+            act: |dialog, app, _| dialog.close_flyout(app),
         },
         Offer {
             binding: &Keys::MOVE,
-            when: always,
-            act: |dialog, app, _, key| dialog.move_in_flyout(app, key),
+            on: always,
+            act: |dialog, app, press| dialog.move_in_flyout(app, press.key),
         },
         Offer {
             binding: &Keys::CHOOSE,
-            when: always,
-            act: |dialog, app, _, _| dialog.choose_in_flyout(app),
+            on: always,
+            act: |dialog, app, _| dialog.choose_in_flyout(app),
         },
     ],
 };
