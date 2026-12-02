@@ -8,10 +8,10 @@
 use llamatron_names::{characters, fill, keys};
 use llamatron_strings::{legends, named};
 
+use crate::keys::bindings::Binding;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::screen::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
-use crate::tables::keybindings::Binding;
 use crate::widgets::geometry::Area;
 use crate::widgets::map::Regions;
 
@@ -261,14 +261,17 @@ impl Screen {
 
     /// Whether the legend offers a binding: its key's label and what it does, as the legend draws them.
     pub(crate) fn offers(&self, binding: &Binding) -> bool {
+        self.offers_doing(binding, binding.what)
+    }
+
+    /// Whether the legend offers a binding's key as doing what a word says, where the place the cursor is on gives the
+    /// key a word of its own, as ENTER on a Name reads rename.
+    pub(crate) fn offers_doing(&self, binding: &Binding, what: &str) -> bool {
         let label = named(
             legends::MSG_LEGEND_LABEL,
             &[(fill::LABEL, binding.name.into())],
         );
-        let what = named(
-            legends::MSG_LEGEND_WHAT,
-            &[(fill::WHAT, binding.what.into())],
-        );
+        let what = named(legends::MSG_LEGEND_WHAT, &[(fill::WHAT, what.into())]);
         let drawn = label + what.trim_end();
         self.legend().iter().any(|line| line.contains(drawn.trim()))
     }
