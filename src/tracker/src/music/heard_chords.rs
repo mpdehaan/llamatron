@@ -15,6 +15,7 @@ use llamatron_math::Rational;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
+use llamatron_names::pairs::push_onto;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::{marks, named};
@@ -532,10 +533,7 @@ pub fn beat_chords(
             }
             let class = note.pitch.rem_euclid(HALF_STEPS_PER_OCTAVE);
             let span = (note.start.max(start), note.end.min(end));
-            match spans.iter_mut().find(|(found, _)| *found == class) {
-                Some((_, held)) => held.push(span),
-                None => spans.push((class, vec![span])),
-            }
+            push_onto(&mut spans, class, span);
             lowest = Some(lowest.map_or(note.pitch, |held: i64| held.min(note.pitch)));
         }
         let weights: Vec<(i64, Rational)> = spans

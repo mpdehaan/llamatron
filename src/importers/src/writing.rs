@@ -407,10 +407,7 @@ impl SongWriter<'_> {
             if let Some(sound) = voice.sound {
                 data.push((file_format::InstrumentSetting::GM_SOUND, Data::whole(sound)));
             }
-            match made.iter_mut().find(|(found, _)| *found == name) {
-                Some((_, found)) => *found = Data::map_of(data),
-                None => made.push((name, Data::map_of(data))),
-            }
+            put(&mut made, name, Data::map_of(data));
         }
         made
     }
