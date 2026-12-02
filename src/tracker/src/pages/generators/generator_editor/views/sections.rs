@@ -15,12 +15,12 @@ use llamatron_strings::marks;
 use crate::document::settings::with_inner_setting;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::SectionsView;
 use crate::widgets::panels::table::{widths, TableColumn};
 
@@ -37,7 +37,7 @@ fn used_kinds(app: &App) -> Vec<String> {
 /// What a musician has of its own for a kind of section, by where the musician lives.
 #[derive(Clone)]
 struct SectionSettings {
-    home: GeneratorHome,
+    generator_ref: GeneratorRef,
     kind: &'static str,
     /// What each setting is where the musician writes none.
     defaults: &'static [(&'static str, Plain)],
@@ -49,10 +49,11 @@ impl SectionSettings {
         let default = lookup(self.defaults, &setting).map(plain_data);
         let written = (default.as_ref() != Some(&value)).then_some(value);
         let by_section = self
-            .home
+            .generator_ref
             .stored_value(&app.document, generator_names::BY_SECTION);
         let changed = with_inner_setting(by_section, self.kind, setting, written);
-        self.home.write(app, generator_names::BY_SECTION, changed);
+        self.generator_ref
+            .write(app, generator_names::BY_SECTION, changed);
     }
 }
 
@@ -100,11 +101,11 @@ impl SectionsView {
     fn cells(&'static self, made: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
         let plays = self.own(made, kind, self.plays);
         let on = plays.is_none_or(|value| value.is_true());
-        let Some(home) = made.home.clone() else {
+        let Some(generator_ref) = made.generator_ref.clone() else {
             return Vec::new();
         };
         let section = SectionSettings {
-            home,
+            generator_ref,
             kind,
             defaults: self.defaults,
         };

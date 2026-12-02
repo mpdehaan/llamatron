@@ -21,7 +21,7 @@ use crate::page_core::page::Page;
 use crate::pages::generators::chords_editor::ChordsEditor;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::ProgressionView;
 
@@ -136,9 +136,9 @@ impl View for ProgressionView {
         &self,
         _app: &mut App,
         _kind: &'static str,
-        home: GeneratorHome,
+        generator_ref: GeneratorRef,
     ) -> Option<Box<dyn Page>> {
-        let GeneratorHome::Named { section, name } = home else {
+        let GeneratorRef::Named { section, name } = generator_ref else {
             return None;
         };
         let editor = ChordsEditor {

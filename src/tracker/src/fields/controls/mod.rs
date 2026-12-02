@@ -105,7 +105,7 @@ pub(crate) trait Control: Debug {
         false
     }
 
-    /// Whether the row is its owner's name, which ENTER renames.
+    /// Whether the row is the name of the page's target, which ENTER renames.
     fn is_name(&self) -> bool {
         false
     }

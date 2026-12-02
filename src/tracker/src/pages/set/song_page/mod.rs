@@ -9,7 +9,7 @@ use llamatron_names::file_format::{Section, SongSetting};
 use llamatron_strings::{labels, messages};
 
 use crate::document::settings::named_in;
-use crate::fields::owner::CurrentSong;
+use crate::fields::settings_target::CurrentSong;
 use crate::fields::{field, ButtonLayout, FieldLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
@@ -54,9 +54,9 @@ impl Identity for SongPage {
 }
 
 impl SettingsPage for SongPage {
-    type Owner = CurrentSong;
+    type Target = CurrentSong;
 
-    fn owner(&self) -> CurrentSong {
+    fn target(&self) -> CurrentSong {
         CurrentSong
     }
 

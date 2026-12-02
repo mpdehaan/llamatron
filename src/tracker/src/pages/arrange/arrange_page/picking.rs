@@ -8,7 +8,7 @@ use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 
 use super::{ArrangePage, ROOMS};
 use crate::fields::field_page::FieldPage;
-use crate::fields::owner::ClipRef;
+use crate::fields::settings_target::ClipRef;
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::arrange::details::{
@@ -70,7 +70,7 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::owner::{GeneratorHolder, SceneRef, TrackRef};
+        use crate::fields::settings_target::{GeneratorHolder, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;

@@ -39,11 +39,11 @@ converted once.
   them is kept past the next layout. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. The field record holds what
   every kind of row has: its label and value, what Bksp gives back as the legend calls it, and its handlers.
-- OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
+- OTH-29.24 A control bound to a setting holds its setting and its target. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
-- OTH-29.25 An instrument gets an owner type of its own under the owner trait, as the set, a scale, the current song,
-  a track, a scene, a clip and a generator have, so that a page holds the owner it shows and never tests which kind it
+- OTH-29.25 An instrument gets a target type of its own under the `SettingsTarget` trait, as the set, a scale, the current song,
+  a track, a scene, a clip and a generator have, so that a page holds the target it shows and never tests which kind it
   was handed. A scene is known by what stays the same when scenes are moved.
 - OTH-29.26 A container owns its movement: a column its row, a tab box its tab and the place inside it, a row of
   buttons its button, a list its row and the Move mode it is in, which a page still keeps for its list. Since containers are built again at each
@@ -70,7 +70,7 @@ converted once.
   table that only lists data stays a table.
 - OTH-29.34 Layers run one way, each folder using only those before it: text and styles; keys; music; the document;
   playback; the widgets (the trait and geometry, controls, containers, grids, the header and legend); the settings
-  controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
+  controls and targets, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
   program around them (`main/`); testing. What two pages share moves down to the layer it belongs to. No folder is named for
   nothing in particular. Still against it: how the set's settings are shown opens the Notes page; the settings'
   fields open dialogs; what every page is handed (`page_core/`) still holds what Save, Save As and Quit do, which

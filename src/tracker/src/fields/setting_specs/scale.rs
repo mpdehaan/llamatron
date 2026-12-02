@@ -11,10 +11,10 @@ use llamatron_strings::labels;
 use llamatron_strings::spoken::as_words;
 
 use crate::fields::field::{Field, Steps};
-use crate::fields::owner::ScaleRef;
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, root_picker};
+use crate::fields::settings_target::ScaleRef;
 use crate::page_core::app::App;
 
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
