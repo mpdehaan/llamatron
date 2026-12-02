@@ -105,7 +105,7 @@ impl ListCursor {
             self.searching = false;
         } else if item.is(&Keys::ERASE) && self.searching {
             self.typed.pop();
-            self.settle(rows);
+            self.move_cursor_to_match(rows);
         } else if item.is(&Keys::COMPLETE) && self.searching {
             self.complete(rows);
         } else {
@@ -117,7 +117,7 @@ impl ListCursor {
     /// A character typed into the search, the cursor going to the first row kept where its own is not.
     pub fn type_character(&mut self, character: char, rows: ListRows<'_>) {
         self.typed.push(character);
-        self.settle(rows);
+        self.move_cursor_to_match(rows);
     }
 
     /// Up or Down over the rows a search keeps, stopping at either end.
@@ -141,11 +141,11 @@ impl ListCursor {
             .filter_map(|place| rows.names.get(*place).cloned())
             .collect();
         self.typed = completed_from(&found, &self.typed);
-        self.settle(rows);
+        self.move_cursor_to_match(rows);
     }
 
     /// The cursor onto the first row the search keeps, where the row it is on is not kept.
-    fn settle(&mut self, rows: ListRows<'_>) {
+    fn move_cursor_to_match(&mut self, rows: ListRows<'_>) {
         let places = self.matches(rows);
         if !places.is_empty() && !places.contains(&self.place) {
             self.place = places[0];

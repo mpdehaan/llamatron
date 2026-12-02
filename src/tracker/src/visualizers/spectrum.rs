@@ -133,7 +133,7 @@ impl Spectrum {
     }
 
     /// Move each band toward its target, rising quickly and falling steadily, and let the caps hang, then drop.
-    fn settle(&mut self, seconds: f64) {
+    fn ease_levels(&mut self, seconds: f64) {
         for band in 0..self.levels.len() {
             let (level, target) = (self.levels[band], self.targets[band]);
             self.levels[band] = if target > level {
@@ -214,7 +214,7 @@ impl Mode for Spectrum {
         }
         let seconds = self.clock.seconds_since_last_frame(now);
         self.hear(heard);
-        self.settle(seconds);
+        self.ease_levels(seconds);
         self.drawn(width, height)
     }
 }

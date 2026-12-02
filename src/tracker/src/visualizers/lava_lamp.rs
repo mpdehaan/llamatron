@@ -193,7 +193,7 @@ impl LavaLamp {
     }
 
     /// Move each blob's energy toward its target no faster than it may rise, and let the target fall away.
-    fn settle(&mut self, seconds: f64) {
+    fn ease_energy(&mut self, seconds: f64) {
         let kept = ENERGY_KEPT_PER_SECOND.powf(seconds);
         let rise = ENERGY_RISE_PER_SECOND * seconds;
         for blob in self.blobs.values_mut() {
@@ -282,7 +282,7 @@ impl Painter for LavaLamp {
     fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture {
         self.motion += seconds * heard.tempo_factor() * DRIFT_SPEED;
         self.hear(heard);
-        self.settle(seconds);
+        self.ease_energy(seconds);
         for _ in 0..WAVE_STEPS {
             let next = ripple_step(&self.water, &self.water_before, DAMPING_SHIFT);
             self.water_before = std::mem::replace(&mut self.water, next);

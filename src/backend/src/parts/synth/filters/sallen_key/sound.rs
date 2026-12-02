@@ -141,7 +141,7 @@ mod tests {
 
     /// The loudest a quiet sine comes out of a form of the filter at a resonance, against its own level, over the second
     /// half of a quarter second, once the filter has settled.
-    fn settled_level(form: Form, frequency: f64, resonance: f64) -> f64 {
+    fn steady_state_level(form: Form, frequency: f64, resonance: f64) -> f64 {
         let mut state = SallenKeyState::default();
         state.prepare(form, CUTOFF, resonance, RATE);
         let mut most: f64 = 0.0;
@@ -163,11 +163,11 @@ mod tests {
     fn the_low_pass_cuts_above_its_cutoff_and_rings_without_oscillating() {
         let (no_resonance, cut) = (0.0, 0.05);
         assert!(
-            settled_level(Form::Low, LOW_HERTZ, no_resonance) > PASSED,
+            steady_state_level(Form::Low, LOW_HERTZ, no_resonance) > PASSED,
             "a low sine passes"
         );
         assert!(
-            settled_level(Form::Low, HIGH_HERTZ, no_resonance) < cut,
+            steady_state_level(Form::Low, HIGH_HERTZ, no_resonance) < cut,
             "a high sine is cut"
         );
         let ringing = |from: f64, to: f64| {
@@ -199,11 +199,11 @@ mod tests {
     fn the_high_pass_cuts_below_its_cutoff() {
         let (lowest_hertz, no_resonance, cut) = (50.0, 0.0, 0.1);
         assert!(
-            settled_level(Form::High, lowest_hertz, no_resonance) < cut,
+            steady_state_level(Form::High, lowest_hertz, no_resonance) < cut,
             "a low sine is cut"
         );
         assert!(
-            settled_level(Form::High, HIGH_HERTZ, no_resonance) > PASSED,
+            steady_state_level(Form::High, HIGH_HERTZ, no_resonance) > PASSED,
             "a high sine passes"
         );
     }

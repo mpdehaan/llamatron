@@ -441,7 +441,7 @@ fn scene_views_sidebar_stops_at_its_last_line() {
     let width = 80;
     let height = 21;
     tracker.resize(width, height);
-    tracker.settle();
+    tracker.process_requests();
     press(&mut tracker, &Keys::SCENE_VIEW);
     let first_track_at_first = Screen::of(&tracker).lines_showing(label_keys::LEAD);
     let down = step_key(&Keys::INSET_SCROLL, Step::Forward);

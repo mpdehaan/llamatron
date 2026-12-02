@@ -64,7 +64,7 @@ impl AutoChord {
                     .collect::<Rendered<_>>()?,
             },
             Sound::Degree { .. } if scale.is_some() => {
-                self.chorded(&super::chords::settled(sound, scale)?, scale)?
+                self.chorded(&super::chords::resolve_degree(sound, scale)?, scale)?
             }
             Sound::Chord { notes, .. } if notes.len() == 1 => self.built(&notes[0], scale),
             Sound::Note(note) => self.built(note, scale),

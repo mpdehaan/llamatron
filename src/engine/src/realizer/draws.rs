@@ -163,7 +163,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether any clip of a scene can be cut short by the draws, so that its length and its draws are found together.
-    pub(super) fn is_settled_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
+    pub(super) fn is_decided_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
         scene
             .scene
             .track_names()
@@ -219,7 +219,7 @@ impl<'a> SongRealizer<'a> {
         start: Values,
         draws: Option<&DrawPlay>,
     ) -> Rendered<Timeline> {
-        if self.is_settled_by_playing(scene) {
+        if self.is_decided_by_playing(scene) {
             return self.decide(scene, start, draws);
         }
         let changes = self.scene_changes(scene)?;
@@ -386,13 +386,13 @@ impl<'a> SongRealizer<'a> {
         let longest_fixed = fixed.iter().copied().max().unwrap_or(Rational::ZERO);
         self.draw_cache.with_guess(number, first, || {
             self.clip_cache.cache_length(number, longest_fixed);
-            self.settled_timeline(&deciding)
+            self.converged_timeline(&deciding)
         })
     }
 
     /// The rounds of deciding a scene: its ending clips played, its length and filling clips worked out from them, and
     /// a timeline made from what every clip draws, round after round until a round changes nothing.
-    fn settled_timeline(&self, deciding: &Deciding<'_, 'a>) -> Rendered<Timeline> {
+    fn converged_timeline(&self, deciding: &Deciding<'_, 'a>) -> Rendered<Timeline> {
         let scene = deciding.scene;
         let number = scene.number;
         let mut settled: Option<(Vec<Change>, Vec<Rational>)> = None;

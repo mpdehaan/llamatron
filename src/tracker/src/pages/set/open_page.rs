@@ -367,7 +367,7 @@ mod corrections_tests {
                 .expect("a new set"),
         );
         offer_corrected(&mut tracker.app, opened);
-        tracker.settle();
+        tracker.process_requests();
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
         assert!(

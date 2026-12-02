@@ -690,7 +690,7 @@ fn percussion_changes_only_while_unused_after_asking() {
         name: spec::FISH.to_string(),
     };
     edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
-    tracker.settle();
+    tracker.process_requests();
     let asked = named(
         messages::MSG_CHANGE_PERCUSSION_TITLE,
         &[(fill::NAME, spec::FISH.into())],
@@ -1033,7 +1033,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         .chosen_tabs
         .insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
-    tracker.settle();
+    tracker.process_requests();
     let source = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
     let destination = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
     let routed_lane = 2;

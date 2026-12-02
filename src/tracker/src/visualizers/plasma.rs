@@ -220,7 +220,7 @@ impl Painter for Plasma {
 
     fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture {
         self.hear(heard);
-        self.energy.settle(seconds);
+        self.energy.ease(seconds);
         self.nudge *= NUDGE_KEPT_PER_SECOND.powf(seconds);
         self.time +=
             seconds * heard.tempo_factor() * (1.0 + ENERGY_SPEED * self.energy.get_level());

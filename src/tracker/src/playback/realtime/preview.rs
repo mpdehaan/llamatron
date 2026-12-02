@@ -359,7 +359,7 @@ impl PatternPreview {
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let revision = document.get_revision();
         let mut said = None;
-        if self.transport.is_playing() && self.transport.edit_settled(revision) {
+        if self.transport.is_playing() && self.transport.is_edit_stable(revision) {
             said = match self.playing.clone() {
                 Some(Previewing::Pattern(pattern)) => {
                     self.follow_pattern(document, &pattern, revision)

@@ -148,11 +148,11 @@ impl ChoiceList {
     pub fn type_key(&mut self, key: &str) {
         let character = if key == keys::SPACE { SPACE } else { key };
         self.typed.push_str(character);
-        self.settle();
+        self.move_cursor_to_match();
     }
 
     /// Keep the cursor on a match, the first where it is on none.
-    fn settle(&mut self) {
+    fn move_cursor_to_match(&mut self) {
         let matches = self.matches();
         if !matches.is_empty() && !matches.contains(&self.current) {
             self.current = matches[0];
@@ -248,10 +248,10 @@ impl Widget for ChoiceList {
             self.type_key(key);
         } else if item.is(&PickerKeys::ERASE) {
             self.typed.pop();
-            self.settle();
+            self.move_cursor_to_match();
         } else if item.is(&PickerKeys::COMPLETE) {
             self.typed = self.completed();
-            self.settle();
+            self.move_cursor_to_match();
         } else {
             return Pressed::Passed;
         }

@@ -182,7 +182,7 @@ impl Scenario {
         let mut tracker = self.on_arrange();
         go_to_cell(&mut tracker, line_of, column_of);
         press(&mut tracker, opening);
-        tracker.settle();
+        tracker.process_requests();
         tracker
     }
 }

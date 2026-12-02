@@ -247,7 +247,7 @@ impl Named for PatternEditor {
 impl Keyed for PatternEditor {
     fn lay_out(&mut self, app: &App, screen: Size) {
         let room = body_room(&*self, app, screen.width, screen.height);
-        self.settle(app, screen.width, room);
+        self.clamp_cursor_and_scroll(app, screen.width, room);
     }
 
     /// The editor's own keys, the view's, and in the rows view the keys of the row the cursor is on.

@@ -15,7 +15,7 @@ fn clearing_the_notes_asks_first() {
     let editing = false;
     let page = NotesPage::new(&tracker.app, editing);
     tracker.app.show_page(Box::new(page));
-    tracker.settle();
+    tracker.process_requests();
     press(&mut tracker, &Keys::CLEAR);
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(messages::MSG_CLEAR_NOTES_TITLE), "{title}");
