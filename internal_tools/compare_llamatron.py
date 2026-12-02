@@ -12,8 +12,9 @@ Python made of the same file. The Rust side is src/target/release/llamatron-comp
 
 A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
 development/comparisons/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
-change the user asked for (.claude/rules/TESTING.md). The answers stand a folder a set, a file a step; a large step's
-answer is held by its fingerprint alone, and internal_tools/show_answer_change.sh shows where such an answer changed. A set with no answer of either kind to be held to fails, as a
+change the user asked for (.claude/rules/TESTING.md). One file there, checksums.json, holds a checksum
+for each step of each set, and each set's rendered notes stand whole beside it; make answer-change shows where an answer held
+by its checksum changed. A saved set is held to the set's own file, as text and, where the text differs, as data. A set with no answer of either kind to be held to fails, as a
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
 count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
 
@@ -49,8 +50,8 @@ ANSWERS = FROZEN / 'answers'
 # llamatron's own answers, for the sets changed or made since the freeze, committed in git.
 COMPARISONS = TOP / 'development' / 'comparisons'
 OWN_ANSWERS = COMPARISONS / 'answers'
-# What is shown of an answer held by its fingerprint alone that no longer matches.
-FINGERPRINT_DIFFERS = 'differs from the fingerprint of the approved answer: make answer-change STEP= SET= shows the lines'
+# What is shown of an answer held by its checksum alone that no longer matches.
+FINGERPRINT_DIFFERS = 'differs from the checksum of the approved answer: make answer-change STEP= SET= shows the lines'
 # The Python's frozen answers, each compressed.
 FROZEN_SUFFIX = '.json.gz'
 RECORD_FLAG = '--record-approved-export-change'
@@ -108,8 +109,7 @@ def own_answer(step, path):
 def record_answers(step, answers):
     """Write llamatron's answers for a step on sets as their approved answers, each for its set as it now stands,
     keeping the others recorded."""
-    for path, answer in answers.items():
-        record(OWN_ANSWERS, key_of(path), step, path.read_bytes(), answer)
+    record(OWN_ANSWERS, [(key_of(path), path.read_bytes(), answer) for path, answer in answers.items()], step)
 
 
 def same_answer(step, held, port):
