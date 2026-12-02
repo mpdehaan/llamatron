@@ -42,8 +42,7 @@ converted once.
 - OTH-29.24 A control bound to a setting holds its setting and its target. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more
   only where a control does something other than store its setting.
-- OTH-29.25 A page holds the `SettingsTarget` it shows and never tests which kind it was handed. A scene is known by
-  something that stays the same when scenes are moved.
+- OTH-29.25 A page holds the `SettingsTarget` it shows and never tests which kind it was handed.
 - OTH-29.26 A container owns its movement: a column its row, a tab box its tab and the place inside it, a row of
   buttons its button, a list its row and the Move mode it is in, which a page still keeps for its list. Since containers are built again at each
   layout, the page keeps each container's cursor between builds and hands it back, as a named place, never a number.

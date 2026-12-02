@@ -166,6 +166,16 @@ impl Scenario {
         self.opened_from_arrange((track, track), &ArrangeKeys::TRACK_SETTINGS)
     }
 
+    /// Arrange, after cutting a scene and pasting it below another.
+    pub(crate) fn with_scene_pasted_below(&self, scene: &str, below: &str) -> Tracker {
+        let mut tracker = self.on_arrange();
+        go_to_cell(&mut tracker, scene, scene);
+        press(&mut tracker, &ArrangeKeys::CUT_SCENE);
+        go_to_cell(&mut tracker, below, below);
+        press(&mut tracker, &ArrangeKeys::PASTE);
+        tracker
+    }
+
     /// The page a key opens from Arrange with the cursor's box on the line where one text stands and under the column
     /// where another stands.
     fn opened_from_arrange(

@@ -246,12 +246,13 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     messages::MSG_CHANGED_THE_SET.to_string()
 }
 
-/// What a step of the history renamed: the set's named things by section, each its old name and new, and the current song's
-/// tracks under "tracks" and scenes by their place, a scene's new name being none where its name was taken away.
+/// The renames and scene moves that an open page follows, so that it keeps showing the same thing. Each rename is a
+/// section, the old name and the new name; the current song's tracks are under "tracks".
 #[derive(Clone, Debug, Default)]
 pub struct Renames {
     pub named: Vec<(String, String, String)>,
-    pub scenes: Vec<(usize, Option<String>)>,
+    /// Each scene's new index, by its old index. It is empty if no scene moved.
+    moved_scenes: Vec<usize>,
     /// Whether the rename was made on a page just now, which a list's cursor follows, rather than by an undo or redo.
     pub made_here: bool,
 }
@@ -265,11 +266,16 @@ impl Renames {
             .map(|(_, _, after)| after.as_str())
     }
 
-    /// Note a rename made here and now, such as an editor's own.
+    /// The index a scene has now, given its old index.
+    pub fn scene_index(&self, old: usize) -> usize {
+        self.moved_scenes.get(old).copied().unwrap_or(old)
+    }
+
+    /// A rename made on a page just now.
     pub fn one(section: &str, old: &str, new: &str) -> Renames {
         Renames {
             named: vec![(section.to_string(), old.to_string(), new.to_string())],
-            scenes: Vec::new(),
+            moved_scenes: Vec::new(),
             made_here: true,
         }
     }
@@ -301,7 +307,7 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
             before.get(file_format::Section::TRACKS),
             after.get(file_format::Section::TRACKS),
         );
-        renames.scenes = renamed_scenes(
+        renames.moved_scenes = moved_scenes(
             before.get(file_format::Section::SCENES),
             after.get(file_format::Section::SCENES),
         );
@@ -332,28 +338,30 @@ fn add_renames(
     }
 }
 
-/// The scenes whose name alone changed, by their place, with the new name, which can be none.
-fn renamed_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<(usize, Option<String>)> {
+/// Each scene's new index, by its old index, if the step only changed the order of the scenes. Otherwise it is empty.
+fn moved_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<usize> {
     let before = leaving.and_then(Data::as_list).unwrap_or(&[]);
     let after = arriving.and_then(Data::as_list).unwrap_or(&[]);
-    if before.len() != after.len() {
+    if before == after || before.len() != after.len() {
         return Vec::new();
     }
-    let without_name = |scene: &Data| {
-        let mut scene = scene.clone();
-        scene.remove(file_format::FileLayout::NAME);
-        scene
-    };
-    let mut found = Vec::new();
-    for (place, (old, new)) in before.iter().zip(after).enumerate() {
-        if old != new && without_name(old) == without_name(new) {
-            found.push((
-                place,
-                new.get(file_format::FileLayout::NAME)
-                    .and_then(Data::as_str)
-                    .map(str::to_string),
-            ));
+    // A scene that did not move keeps its index, even if another scene is identical to it.
+    let mut taken: Vec<bool> = before
+        .iter()
+        .zip(after)
+        .map(|(old, new)| old == new)
+        .collect();
+    let mut new_indexes = Vec::new();
+    for (index, scene) in before.iter().enumerate() {
+        if after[index] == *scene {
+            new_indexes.push(index);
+            continue;
         }
+        let Some(found) = (0..after.len()).find(|new| !taken[*new] && after[*new] == *scene) else {
+            return Vec::new();
+        };
+        taken[found] = true;
+        new_indexes.push(found);
     }
-    found
+    new_indexes
 }

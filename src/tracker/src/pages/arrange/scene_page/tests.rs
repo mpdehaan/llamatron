@@ -9,7 +9,8 @@ use llamatron_strings::legends;
 use super::*;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
-    FieldPage as FieldKeys, PromptDialog as PromptKeys, ValueField as ValueKeys,
+    ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys,
+    PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
@@ -83,6 +84,28 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
             Some(file_format::SectionKind::VERSE.to_string())
         ]
     );
+}
+
+/// Undo and redo of a scene's move, from its Scene page, leave the page showing the same scene.
+#[test]
+fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
+    let intro = file_format::SectionKind::INTRO;
+    let verse = file_format::SectionKind::VERSE;
+    let names = |first: &str, second: &str| vec![Some(first.to_string()), Some(second.to_string())];
+    let mut tracker = Scenario::TWO_SCENES.with_scene_pasted_below(intro, verse);
+    press(&mut tracker, &ArrangeKeys::SCENE_SETTINGS);
+    tracker.process_requests();
+    let name_row = [labels::MSG_NAME_LABEL];
+    go_to(&mut tracker, &name_row);
+    let shown_name = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(name_row[0]);
+    assert_eq!(scene_names(&tracker), names(verse, intro));
+    assert_eq!(shown_name(&tracker).as_deref(), Some(intro));
+    press(&mut tracker, &PageKeys::UNDO);
+    assert_eq!(scene_names(&tracker), names(intro, verse));
+    assert_eq!(shown_name(&tracker).as_deref(), Some(intro));
+    press(&mut tracker, &PageKeys::REDO);
+    assert_eq!(scene_names(&tracker), names(verse, intro));
+    assert_eq!(shown_name(&tracker).as_deref(), Some(intro));
 }
 
 /// On the scene page's tab of other generators, Bksp on the Generators field takes every generator off the scene,
