@@ -37,7 +37,7 @@ sh build.sh                    # llamatron, its backend within it, built into sr
 ./llamatron.sh --list-visualizers                # the visualizer modes built, name and shown name, for the recorder
 ```
 
-`src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/ui/launch.rs` runs a launch, and `src/strings/src/texts/cli.rs`
+`src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/main/launch.rs` runs a launch, and `src/strings/src/texts/cli.rs`
 holds their words.
 
 ## User Scripts

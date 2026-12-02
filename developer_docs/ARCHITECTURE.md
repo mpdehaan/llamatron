@@ -143,7 +143,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `dialogs`, `document`, `fields`, `keys`, `music`, `pages`, `playback`, `preferences`, `screen`, `tables`, `ui`, `version`, `visualizers`, `widgets` |
+| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `pages`, `playback`, `preferences`, `screen`, `tables`, `ui`, `version`, `visualizers`, `widgets` |
 | compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `json`, `key_walk`, `layout_checks`, `players`, `renders`, `shots`, `steps`, `tour` |
 <!-- end of the generated diagram -->
 
@@ -228,9 +228,9 @@ being brought to llamatron's Rust, and its guide pages describe it as it was.
 
 ### The Interface
 
-The tracker crate is what a person sees and uses. The app
-(`src/tracker/src/ui/app.rs`) holds the open pages, one over another, and the
-document they edit. A page (`src/tracker/src/ui/page.rs`) draws itself as lines
+The tracker crate is what a person sees and uses. The tracker
+(`src/tracker/src/main/tracker.rs`) holds the open pages, one over another, and
+the app (`src/tracker/src/ui/app.rs`), which holds the document they edit. A page (`src/tracker/src/ui/page.rs`) draws itself as lines
 of styled text, a header, its body, the status line and the legend of its
 keys, and says what each key does. The pages are in folders by what they edit
 (`src/tracker/src/pages/`): the set's own pages, Arrange and its clip, scene

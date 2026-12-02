@@ -9,9 +9,9 @@ use super::*;
 use crate::document::settings::song_text;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
-use crate::ui::app::Tracker;
 
 /// ENTER on the Song page's Export button starts the export as Ctrl+X does: a set never saved is asked to be saved
 /// first.

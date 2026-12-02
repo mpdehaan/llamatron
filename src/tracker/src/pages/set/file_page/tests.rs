@@ -11,9 +11,9 @@ use llamatron_names::test_names;
 use super::*;
 use crate::document::settings::{hidden_visualizers, mode_name};
 use crate::document::Document;
+use crate::main::tracker::Tracker;
 use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
-use crate::ui::app::Tracker;
 
 fn new_set() -> App {
     let (melodic, drum) = (false, true);

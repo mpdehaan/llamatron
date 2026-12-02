@@ -8,9 +8,9 @@ use llamatron_names::page_names;
 use super::*;
 use crate::keybindings::Shared as SharedKeys;
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
-use crate::ui::app::Tracker;
 
 /// The Patterns page open on the set of grouped patterns.
 fn grouped_patterns_page() -> Tracker {
