@@ -13,6 +13,7 @@ use llamatron_names::characters;
 
 use crate::rename_only::is_rename_only;
 
+pub mod chains;
 pub mod parent_imports;
 pub mod rename_only;
 #[expect(

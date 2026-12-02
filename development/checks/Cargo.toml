@@ -39,6 +39,10 @@ path = "src/touched_functions.rs"
 name = "check-shared-keys"
 path = "src/shared_keys.rs"
 
+[[bin]]
+name = "audit-chains"
+path = "src/audit_chains.rs"
+
 [dependencies]
 llamatron-names = { path = "../../src/names" }
 toml_edit = "0.25"

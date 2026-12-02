@@ -11,7 +11,7 @@ use std::str::Chars;
 use crate::rust_names::KEYWORDS;
 
 /// What stands for any name in a shape.
-const NAME_MARK: &str = "_";
+pub(crate) const NAME_MARK: &str = "_";
 /// The quote that opens and closes a text, and the mark that escapes a character in one.
 const QUOTE: char = '"';
 const ESCAPE: char = '\\';

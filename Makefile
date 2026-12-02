@@ -14,7 +14,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 # The sets whose walk between them reaches every kind of page, for the key map.
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
 
-.PHONY: help setup check-tools build run test test-release check compare compare-all compare-tool shots site docs \
+.PHONY: help setup check-tools build run test test-release check audit-chains compare compare-all compare-tool shots site docs \
 	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
@@ -40,6 +40,9 @@ test-release:  ## every crate's tests, in the release build the push holds
 
 check:  ## the commit check: lints, tests, comparisons and the crash sweep
 	internal_tools/check_before_commit.sh
+
+audit-chains:  ## list the program's iterator chains by what each asks, to find the functions they want (S6)
+	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-checks --bin audit-chains
 
 compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python internal_tools/compare_llamatron.py $(STEP)
