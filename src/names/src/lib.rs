@@ -35,6 +35,5 @@ pub mod units;
 pub mod visualizer_names;
 pub mod wav;
 pub mod wire;
-pub mod workspace;
 pub mod xml_entities;
 pub mod yaml_words;

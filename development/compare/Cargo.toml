@@ -1,0 +1,30 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+# The workspace this crate is a member of, which stands with the program's crates.
+workspace = "../../src"
+name = "llamatron-compare"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "What llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the Python program"
+publish = false
+
+[[bin]]
+name = "llamatron-compare"
+path = "src/main.rs"
+
+[dependencies]
+llamatron-names = { path = "../../src/names" }
+llamatron-strings = { path = "../../src/strings" }
+llamatron-math = { path = "../../src/math" }
+llamatron-model = { path = "../../src/model" }
+llamatron-engine = { path = "../../src/engine" }
+llamatron-exporters = { path = "../../src/exporters" }
+llamatron-importers = { path = "../../src/importers" }
+llamatron-tracker = { path = "../../src/tracker" }
+llamatron-backend = { path = "../../src/backend" }
+
+[lints]
+workspace = true

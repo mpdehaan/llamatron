@@ -11,7 +11,7 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
-changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|examples/|py_legacy/frozen_test_data/|internal_tools/compare_llamatron\.py$)' || true)
+changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|internal_tools/compare_llamatron\.py$)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
     # commit check's own build, which the comparisons run (.claude/rules/RUST.md). The steps that take time run side by
@@ -70,7 +70,7 @@ if [ -n "$changed" ]; then
     # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
-    beside unused_dependencies cargo machete src
+    beside unused_dependencies cargo machete src development
     beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
     beside tests cargo test --manifest-path src/Cargo.toml --workspace --quiet
     beside build cargo build --manifest-path src/Cargo.toml --workspace --profile commit-check --quiet
@@ -81,7 +81,7 @@ if [ -n "$changed" ]; then
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/strings/*|src/development/compare/*|src/Cargo.*|examples/*|py_legacy/*|internal_tools/*)
+            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|py_legacy/*|internal_tools/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav screens ;;
             src/engine/*) add render timeline player midi live import wav screens ;;
             src/exporters/*) add midi live ;;

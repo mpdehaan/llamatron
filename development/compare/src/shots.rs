@@ -111,7 +111,7 @@ pub(super) enum Reach {
 }
 
 /// The set of the built-in synths' screenshots: an instrument on each engine, and a lead using every part.
-pub(super) const SYNTH_SET: &str = "src/development/compare/sets/synths.yml";
+pub(super) const SYNTH_SET: &str = "development/comparisons/sets/synths.yml";
 /// The most tabs a shot tries before it gives up on finding its place.
 pub(super) const MOST_TABS: usize = 16;
 /// The first field of an instrument's Oscillators tab, which finds it.

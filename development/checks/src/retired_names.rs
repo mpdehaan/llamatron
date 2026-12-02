@@ -14,7 +14,7 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 use syn::visit::Visit;
 use syn::Ident;
@@ -22,8 +22,8 @@ use syn::Ident;
 /// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour among
 /// them, and this check, which names what it looks for.
 const EXEMPT: [&str; 2] = [
-    "src/development/compare/",
-    "src/development/checks/src/retired_names.rs",
+    "development/compare/",
+    "development/checks/src/retired_names.rs",
 ];
 /// The words of a comment that speak of the retired program rather than of the language.
 const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", rust_names::FROZEN_TREE];
@@ -119,9 +119,7 @@ fn is_read(path: &str) -> bool {
 fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
-        let mut every = Vec::new();
-        every_file(std::path::Path::new(rust_names::SRC), &mut every);
-        every
+        every_rust_file()
     } else {
         named
     };

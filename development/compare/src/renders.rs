@@ -164,4 +164,4 @@ pub(super) fn exported_live(
 }
 
 /// A new set, as the Python's Setlist.new() makes one.
-pub(super) const NEW_SET: &str = include_str!("../sets/new_set.yml");
+pub(super) const NEW_SET: &str = include_str!("../../comparisons/sets/new_set.yml");

@@ -94,7 +94,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   discussion of how each uncovered feature is best shown: in new learning examples that sound good and keep the
   examples progressive, in a demo it serves, or, for what is too unusual for a person working through the examples, in
   test data (`.claude/rules/TESTING.md`).
-- OTH-31 **The development tools in a crate of their own**: `src/development/compare/` becomes `src/internal_tools/`, the one crate of
+- OTH-31 **The development tools in a crate of their own**: `development/compare/` becomes `src/internal_tools/`, the one crate of
   every tool not for users, building its own program, never the shipped `llamatron`: the comparisons, the screenshots,
   the key map's walk, with the screen tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) moved out of the tracker
   into it as its modules. The scripts in `internal_tools/` build and run it under its new name. With it, the port's
