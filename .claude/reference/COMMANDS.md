@@ -78,15 +78,18 @@ make audit-chains                                              # every chain of 
 .venv/bin/python internal_tools/check_shell_command.py   # B4 before every shell command Claude runs, from .claude/settings.json's hook: refuses a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect, the crash sweep, the screenshots taken into a scratch folder, the architecture diagram and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
+.venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
                                                  #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
                                                  #   or made since the freeze held to llamatron's own answers in development/comparisons/answers/, which the
                                                  #   flag records, only in the commit making a change the user asked for; wav, llamatron's
                                                  #   own step, holds the digest of the WAV of each song played on the built-in synths alone;
                                                  #   screens fails only on a stop outside those agreed to differ, kept in
-                                                 #   development/comparisons/answers/screens/ and committed, which --baseline retakes after a change the
-                                                 #   user agreed and each run shrinks as stops come to match
+                                                 #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
+                                                 #   user agreed and each run shrinks as stops come to match; the answers stand a folder a set,
+                                                 #   a file a step, the large steps as fingerprints; --print FILE prints the step's answer for one file
+make answer-change STEP=player SET=examples/learning/08_tie.yml   # internal_tools/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
+                                                 #   for an answer stored as a fingerprint: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
 make loc                                         # internal_tools/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes

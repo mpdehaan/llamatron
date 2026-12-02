@@ -55,9 +55,24 @@ makes with what the Python made of the same file:
 A few `llamatron-compare` processes, one for each core, answer set after set
 on their pipes, so a step takes a second or two. A set changed or made since
 the answers were frozen is held to llamatron's own answers, committed in
-`development/comparisons/answers/` as plain text that git diffs line by line, and changed
-only by `--record-approved-export-change`. The edits steps keep the first
-edit's set whole and each other edit's set as what differs from it.
+`development/comparisons/answers/` and changed only by
+`--record-approved-export-change`. Each set has a folder there, named for
+the set, with one file for each step and an index that says which set each
+answer was approved for. An answer is stored in the smallest way that still
+holds it:
+
+| Step | Stored as |
+| --- | --- |
+| `layout`, `migrate`, `save` | Nothing, where the answer is the set's own text; otherwise plain text. |
+| `load`, `render`, `midi`, `live`, `wav` | Plain text or indented JSON that git diffs line by line. |
+| `edits`, `pattern_edits`, `player`, `timeline`, `import` | The answer's SHA-512 fingerprint alone. |
+
+A fingerprint says that an answer changed, and not where.
+`make answer-change STEP=player SET=examples/learning/08_tie.yml` builds the
+last commit's llamatron in a scratch copy and prints, line by line, how the
+working tree's answer for that step on that set differs from the last
+commit's. The screen
+tour's agreed differences are kept in `development/comparisons/screens/`.
 
 ## The Walk and the Crash Sweep
 

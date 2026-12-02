@@ -14,7 +14,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 # The sets whose walk between them reaches every kind of page, for the key map.
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
 
-.PHONY: help setup check-tools build run test test-release check audit-chains compare compare-all compare-tool shots site docs \
+.PHONY: help setup check-tools build run test test-release check audit-chains answer-change compare compare-all compare-tool shots site docs \
 	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
@@ -46,6 +46,9 @@ audit-chains:  ## list the program's iterator chains by what each asks, to find 
 
 compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python internal_tools/compare_llamatron.py $(STEP)
+
+answer-change:  ## how an answer differs from the last commit's, line by line, STEP= and SET= such as examples/learning/08_tie.yml
+	sh internal_tools/show_answer_change.sh $(STEP) $(SET)
 
 compare-%: compare-tool
 	.venv/bin/python internal_tools/compare_llamatron.py $* > /dev/null
