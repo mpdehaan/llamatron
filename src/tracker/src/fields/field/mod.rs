@@ -6,15 +6,16 @@
 //! is handed that as an Edit to store, so that a setting's behavior is said once, in its kind.
 
 mod keys;
+mod steps;
 
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
 use llamatron_names::characters;
-use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
 pub(crate) use self::keys::{KeysAt, SlotKeys};
+pub use self::steps::{stepped, AtTheEnds, Steps};
 use crate::dialogs::MessageDialog;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
@@ -31,7 +32,6 @@ use crate::fields::question::{Made, Question};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::stepping::offset_place;
 use crate::ui::text::{cell_width, centered_start};
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
@@ -133,73 +133,6 @@ pub struct Field {
     pub writes: Option<String>,
     /// What the control does on each of its events.
     pub(crate) handlers: Handlers,
-}
-
-/// What a step does at either end of a list of choices: stops there, or goes round to the other end, as a short fixed
-/// cycle may.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AtTheEnds {
-    Stop,
-    GoRound,
-}
-
-/// The choices `[` and `]` step through, in order, the place of the current one, and what a step does at the ends.
-pub(crate) struct Steps {
-    pub(crate) choices: Vec<String>,
-    pub(crate) current: usize,
-    pub(crate) ends: AtTheEnds,
-}
-
-impl Steps {
-    /// Choices stepped from the current one, from the first where it is none of them, stopping at both ends.
-    pub(crate) fn from(choices: Vec<String>, current: &str) -> Steps {
-        let current = choices
-            .iter()
-            .position(|choice| choice == current)
-            .unwrap_or(0);
-        Steps {
-            choices,
-            current,
-            ends: AtTheEnds::Stop,
-        }
-    }
-
-    /// The choices a picker of choices offers, from the one it opens on, stopping at both ends; none for an edit that is
-    /// no picker of choices.
-    pub(crate) fn of_picker(asked: Question) -> Option<Steps> {
-        let Question::Choice {
-            picks, opens_on, ..
-        } = asked
-        else {
-            return None;
-        };
-        Some(Steps {
-            choices: picks.into_iter().map(|pick| pick.value).collect(),
-            current: opens_on,
-            ends: AtTheEnds::Stop,
-        })
-    }
-
-    /// The choice a signed count of places from the current one; none where there are no choices.
-    pub(crate) fn stepped(&self, offset: i64) -> Option<String> {
-        let count = self.choices.len();
-        let place = match self.ends {
-            AtTheEnds::Stop => offset_place(self.current, count, offset),
-            AtTheEnds::GoRound => {
-                (self.current as i64 + offset).rem_euclid(count.max(1) as i64) as usize
-            }
-        };
-        self.choices.get(place).cloned()
-    }
-}
-
-/// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
-pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
-    let place = values
-        .iter()
-        .position(|value| value == current)
-        .unwrap_or(values.len() / HALVES) as i64;
-    values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }
 
 impl Field {
