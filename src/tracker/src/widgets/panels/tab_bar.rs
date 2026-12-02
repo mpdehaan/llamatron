@@ -6,7 +6,6 @@
 
 use llamatron_strings::marks;
 
-use crate::fields::tab_box::{inner_width, Tab, INSET};
 use crate::screen::drawing::{padded, Style, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
@@ -15,10 +14,35 @@ use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 /// The line of the tabs' names in the tab row.
 pub(crate) const NAME_LINE: usize = 1;
 
+/// The space inside each side of the box under the tabs.
+pub(crate) const INSET: &str = SPACE;
+
+/// The width left inside a box of a width, its sides and the space inside each taken off.
+pub fn inner_width(width: usize) -> usize {
+    width.saturating_sub(BOX_SIDES + INSET.len() * BOX_SIDES)
+}
+
+/// A tab as the bar shows it: its name, and whether it is drawn dim.
+#[derive(Clone, Debug)]
+pub struct TabName {
+    pub name: String,
+    pub dim: bool,
+}
+
+impl TabName {
+    /// A tab drawn plainly under a name.
+    pub fn plain(name: &str) -> TabName {
+        TabName {
+            name: name.to_string(),
+            dim: false,
+        }
+    }
+}
+
 /// A row of tabs: the tabs, the chosen one, and whether the cursor is on the row.
 #[derive(Clone, Copy)]
 pub struct TabBar<'a> {
-    pub tabs: &'a [Tab],
+    pub tabs: &'a [TabName],
     pub chosen: usize,
     pub here: bool,
 }
@@ -48,20 +72,20 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
     let (names, shown_chosen) = tabs_shown(tabs, chosen, width);
     let widths: Vec<usize> = names
         .iter()
-        .map(|(name, _)| cell_width(&padded(name)))
+        .map(|tab| cell_width(&padded(&tab.name)))
         .collect();
     let frame = Frame::of(Weight::Light);
     let tops = frame.rule(Edge::Top, &widths);
     let mut middle = Text::plain(frame.bar());
-    for (place, (name, dim)) in names.iter().enumerate() {
+    for (place, tab) in names.iter().enumerate() {
         let mut style = Style::PLAIN.to_string();
         if place == shown_chosen {
             style = if here { Style::REVERSE } else { Style::BOLD }.to_string();
         }
-        if *dim {
+        if tab.dim {
             style = format!("{style} {}", Style::DIM).trim().to_string();
         }
-        middle.append(&padded(name), &style);
+        middle.append(&padded(&tab.name), &style);
         middle.append(frame.bar(), Style::PLAIN);
     }
     vec![
@@ -99,15 +123,11 @@ fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
     line.drawn()
 }
 
-fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>, usize) {
-    let names: Vec<(String, bool)> = tabs
-        .iter()
-        .map(|tab| (tab.shown_name(), tab.is_dim()))
-        .collect();
+fn tabs_shown(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
     let row_width = |first: usize, last: usize| {
         let mut total = 1 + names[first..=last]
             .iter()
-            .map(|(name, _)| cell_width(&padded(name)) + 1)
+            .map(|tab| cell_width(&padded(&tab.name)) + 1)
             .sum::<usize>();
         if first > 0 {
             total += cell_width(&padded(marks::MSG_TABS_HIDDEN_BEFORE)) + 1;
@@ -132,14 +152,14 @@ fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>
             break;
         }
     }
-    let mut shown: Vec<(String, bool)> = names[first..=last].to_vec();
+    let mut shown: Vec<TabName> = names[first..=last].to_vec();
     let mut shown_chosen = chosen - first;
     if first > 0 {
-        shown.insert(0, (marks::MSG_TABS_HIDDEN_BEFORE.to_string(), false));
+        shown.insert(0, TabName::plain(marks::MSG_TABS_HIDDEN_BEFORE));
         shown_chosen += 1;
     }
     if last + 1 < names.len() {
-        shown.push((marks::MSG_TABS_HIDDEN_AFTER.to_string(), false));
+        shown.push(TabName::plain(marks::MSG_TABS_HIDDEN_AFTER));
     }
     (shown, shown_chosen)
 }
