@@ -82,7 +82,7 @@ const EVERYTHING: &str = "--everything";
 const DEFINING_PLACES: [&str; 8] = [
     "src/names/",
     "src/strings/src/texts/",
-    "src/strings/src/plugin_texts/",
+    "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
     "src/model/src/fundamentals/tables/",
     "src/model/src/values/tables/",

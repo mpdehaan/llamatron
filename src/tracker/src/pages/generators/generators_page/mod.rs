@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::{characters, fill, generator_names, spec};
 use llamatron_strings::{errors, labels, legends, messages, named, names};
 
@@ -19,7 +19,7 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
-use crate::pages::generators::plugin_editor::PluginEditor;
+use crate::pages::generators::generator_editor::GeneratorEditor;
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -49,9 +49,9 @@ const COLUMNS: [TableColumn<'static>; 3] = [
     },
 ];
 
-/// A generator plugin's label, the word its pages call it by.
+/// A generator kind's label, the word its pages call it by.
 pub fn label_of(kind: &str) -> &'static str {
-    use llamatron_strings::plugin_texts::{
+    use llamatron_strings::generator_texts::{
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
@@ -132,20 +132,20 @@ fn usage_lines(uses: &[String]) -> Vec<String> {
 
 /// Each kind of generator with its section and its label, the chains among them.
 pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
-    let mut kinds: Vec<(&str, &str, &str)> = PLUGINS
+    let mut kinds: Vec<(&str, &str, &str)> = GENERATOR_REGISTRY
         .iter()
-        .map(|plugin| (plugin.name, plugin.section, label_of(plugin.name)))
+        .map(|entry| (entry.name, entry.section, label_of(entry.name)))
         .collect();
     kinds.push((CHAIN_KIND, Section::CHAINS, labels::MSG_CHAIN_LABEL));
     kinds.sort_by_key(|(_, _, label)| label.to_lowercase());
     kinds
 }
 
-/// The editor of a generator of a kind: a chain's list of steps, or a plugin's settings page.
+/// The editor of a generator of a kind: a chain's list of steps, or a generator kind's settings page.
 pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
-    match PLUGINS.iter().find(|plugin| plugin.name == kind) {
-        Some(plugin) => Box::new(FieldPage::new(PluginEditor {
-            kind: plugin.name,
+    match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
+        Some(entry) => Box::new(FieldPage::new(GeneratorEditor {
+            kind: entry.name,
             name: name.to_string(),
         })),
         None => Box::new(ListPage::new(ChainEditor {

@@ -12,7 +12,7 @@ use llamatron_strings::{errors, messages, named};
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
 use crate::schema::tables::file_format::{FileLayout, Section};
-use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// The key under which a set written by objects holds its chains.
 pub const OBJECT_CHAINS: &str = Section::CHAINS;
@@ -20,7 +20,7 @@ pub const OBJECT_CHAINS: &str = Section::CHAINS;
 pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;
 /// The key under which a chain written by objects holds its steps.
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
-pub const GENERATORS_WITHOUT_PLUGIN: &str = "generators without a plugin";
+pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators without a plugin";
 
 const LISTED_SECTIONS: &[&str] = &[
     Section::SCALES,
@@ -36,18 +36,18 @@ pub struct LayoutError {
     pub problem: InvalidValue,
 }
 
-fn plugin_of_section(section: &str) -> Option<&'static str> {
-    PLUGINS
+fn kind_of_section(section: &str) -> Option<&'static str> {
+    GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| plugin.section == section)
-        .map(|plugin| plugin.name)
+        .find(|entry| entry.section == section)
+        .map(|entry| entry.name)
 }
 
-fn section_of_plugin(name: &str) -> Option<&'static str> {
-    PLUGINS
+fn section_of_kind(name: &str) -> Option<&'static str> {
+    GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| plugin.name == name)
-        .map(|plugin| plugin.section)
+        .find(|entry| entry.name == name)
+        .map(|entry| entry.section)
 }
 
 fn map(pairs: Vec<(Data, Data)>) -> Data {
@@ -103,7 +103,7 @@ pub fn as_file_layout(data: &Data) -> Data {
     let mut generators: Vec<Data> = Vec::new();
     for (key, value) in data.as_map().unwrap_or(&[]) {
         let name = key.as_str().unwrap_or("");
-        if let Some(kind) = plugin_of_section(name) {
+        if let Some(kind) = kind_of_section(name) {
             generators.extend(generator_items(kind, value));
         } else if name == Section::CHAINS {
             for (chain_name, chain) in value.as_map().unwrap_or(&[]) {
@@ -346,11 +346,11 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .unwrap_or(Data::Null);
         let known = kind
             .as_str()
-            .is_some_and(|kind| kind == FileLayout::CHAIN || section_of_plugin(kind).is_some());
+            .is_some_and(|kind| kind == FileLayout::CHAIN || section_of_kind(kind).is_some());
         if !known && kind.as_str().is_none() {
-            let choices: Vec<&str> = PLUGINS
+            let choices: Vec<&str> = GENERATOR_REGISTRY
                 .iter()
-                .map(|plugin| plugin.name)
+                .map(|entry| entry.name)
                 .chain([FileLayout::CHAIN])
                 .collect();
             return Err(refusal(
@@ -391,11 +391,11 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 name.clone(),
                 chain_of_file(name, &map(own), &kinds)?,
             );
-        } else if let Some(section) = section_of_plugin(kind) {
+        } else if let Some(section) = section_of_kind(kind) {
             add(section, name.clone(), map(own));
         } else {
-            // A kind no plugin provides, as from a set made where another plugin was installed.
-            add(GENERATORS_WITHOUT_PLUGIN, name.clone(), Data::text(kind));
+            // A kind this program has no generator for.
+            add(GENERATORS_OF_UNKNOWN_KIND, name.clone(), Data::text(kind));
         }
     }
     Ok(read)

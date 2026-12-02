@@ -11,15 +11,15 @@ use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
-use crate::objects::named::plugin_table;
+use crate::objects::named::generator_setting_table;
 use crate::objects::setlist::Setlist;
 use crate::schema::checking::{time_signature, Context, InvalidValue};
 use crate::schema::tables::file_format::{
     ClipSlotSetting, DrawSetting, InstrumentKind, SceneSetting, Section, SongSetting, TrackSetting,
     DRAW_NAMES, VISUALIZER_NAMES,
 };
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
-use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
 use crate::schema::tables::{defaults, limits};
 use crate::values::time_signature::TimeSignature;
@@ -151,10 +151,14 @@ fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     let kept = built_ins
         .into_iter()
         .map(|(kind, settings)| {
-            let built_in = PLUGINS.iter().any(|plugin| {
-                plugin.built_in_place.is_some() && Some(plugin.name) == kind.as_str()
-            });
-            match (built_in, kind.as_str().and_then(plugin_table), &settings) {
+            let built_in = GENERATOR_REGISTRY
+                .iter()
+                .any(|entry| entry.built_in_place.is_some() && Some(entry.name) == kind.as_str());
+            match (
+                built_in,
+                kind.as_str().and_then(generator_setting_table),
+                &settings,
+            ) {
                 (true, Some(table), Data::Map(_)) => (
                     kind,
                     passed_over(&settings, &|setting| in_table(table, setting)),

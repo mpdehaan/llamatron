@@ -15,7 +15,7 @@ use crate::screen::text::Text;
 
 /// What a page of settings says of itself, besides what names and places it: its form, and what its edits do.
 pub trait Form: Identity + 'static {
-    /// The kind of thing the page edits, where one page edits several kinds, as the plugin editor does each kind of
+    /// The kind of thing the page edits, where one page edits several kinds, as the generator editor does each kind of
     /// generator, so that a walk of the program tells their fields apart; nothing where the page edits one kind.
     fn edited_kind(&self) -> String {
         String::new()

@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A generator's page: its name,
-//! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
+//! whether it is enabled, its mode where it has one, then each column of its kind's view as fields.
 
-mod made;
+mod generator_fields;
 mod tables;
 mod view_fields;
 mod views;
@@ -13,12 +13,12 @@ mod writing;
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::{fill, generator_names, spec};
 use llamatron_strings::{labels, marks, messages, named};
 
-use self::made::shows_in;
-pub use self::made::Made;
+use self::generator_fields::shows_in;
+pub use self::generator_fields::GeneratorFieldBuilder;
 pub(crate) use self::views::{acting, ROMAN_NUMERALS};
 pub(crate) use self::writing::octave_limits;
 use self::writing::{drift_choices, setting_limits};
@@ -28,7 +28,7 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::field_page::{map_fields, Form, Node};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::question::Question;
-use crate::keybindings::{Binding, KeyClass, PluginEditor as Keys};
+use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
@@ -50,14 +50,14 @@ const MOST_SWELL_PERCENT: i64 = 200;
 const NEW_OFFSET_STEPS: usize = 8;
 
 #[derive(Clone)]
-pub struct PluginEditor {
+pub struct GeneratorEditor {
     pub kind: &'static str,
     pub name: String,
 }
 
-/// A plugin's word for what its page edits.
+/// A generator kind's word for what its page edits.
 pub fn caption_word(kind: &str) -> &'static str {
-    use llamatron_strings::plugin_texts::{
+    use llamatron_strings::generator_texts::{
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
@@ -79,7 +79,7 @@ struct Cell {
     setting: String,
 }
 
-impl PluginEditor {
+impl GeneratorEditor {
     /// A cell of a table, which no view shows, with handlers writing the setting it names; any other field as it is.
     fn cell_handled(&self, field: Field) -> Field {
         if field.handlers.change.is_some() {
@@ -117,16 +117,16 @@ impl PluginEditor {
     }
 
     fn section(&self) -> &'static str {
-        PLUGINS
+        GENERATOR_REGISTRY
             .iter()
-            .find(|plugin| plugin.name == self.kind)
-            .map_or("", |plugin| plugin.section)
+            .find(|entry| entry.name == self.kind)
+            .map_or("", |entry| entry.section)
     }
 }
 
-impl Named for PluginEditor {
+impl Named for GeneratorEditor {
     fn name(&self) -> &'static str {
-        "PluginEditor"
+        "GeneratorEditor"
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -134,7 +134,7 @@ impl Named for PluginEditor {
     }
 }
 
-impl Identity for PluginEditor {
+impl Identity for GeneratorEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = self.section();
         follow_name(&mut self.name, section, renames);
@@ -163,7 +163,7 @@ impl Identity for PluginEditor {
     }
 }
 
-impl Form for PluginEditor {
+impl Form for GeneratorEditor {
     /// ENTER on the Name field and F2 ask for a new name for the generator, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
         let label = listed_kinds()
@@ -210,7 +210,7 @@ fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
     home.set_setting(app, setting, Some(row));
 }
 
-impl PluginEditor {
+impl GeneratorEditor {
     /// A setting of the generator as written.
     fn cell_written(&self, app: &App, setting: &str) -> Option<Data> {
         self.home().setting(app, setting)
@@ -297,7 +297,7 @@ impl PluginEditor {
             return Vec::new();
         };
         let data = settings.written_data();
-        let Some(mut made) = Made::of(app, self.kind, data, &self.home()) else {
+        let Some(mut made) = GeneratorFieldBuilder::of(app, self.kind, data, &self.home()) else {
             return Vec::new();
         };
         let view = made.view;

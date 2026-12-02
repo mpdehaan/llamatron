@@ -4,13 +4,13 @@
 //! A view shown only when a condition holds, which acts as the view it shows.
 
 use crate::fields::field::{Edit, Field};
-use crate::pages::generators::plugin_editor::views::{acting, View, Written};
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{acting, View, Written};
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::WhenView;
 
 impl View for WhenView {
     /// The fields of the view inside, each answering its own events, where the condition holds.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         if !made.holds(self.when) {
             return Vec::new();
         }

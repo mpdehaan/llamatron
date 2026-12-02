@@ -7,9 +7,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::plain_data;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ChoiceView;
 
 impl ChoiceView {
@@ -26,8 +26,8 @@ impl View for ChoiceView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let written = made.written(self.setting);
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = made.stored_value(self.setting);
         let current = written.map_or_else(|| plain_text(&self.default), data_text);
         let mut choices = Vec::new();
         let mut names = Vec::new();

@@ -30,8 +30,8 @@ pub use dialogs::{
 };
 pub use frameworks::{FieldPage, ListPage, NamedListPage, OneRowEditor, WizardPage};
 pub use generators::{
-    ChainEditor, ChordsEditor, GeneratorListPage, GeneratorsPage, GuitarBarEditor, OffsetsEditor,
-    PluginEditor, StepRowEditor,
+    ChainEditor, ChordsEditor, GeneratorEditor, GeneratorListPage, GeneratorsPage, GuitarBarEditor,
+    OffsetsEditor, StepRowEditor,
 };
 pub use main::{MainPage, StartScreen};
 pub use pattern::{

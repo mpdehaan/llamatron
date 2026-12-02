@@ -7,7 +7,7 @@
 use std::collections::VecDeque;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{messages, named};
 
@@ -123,14 +123,14 @@ impl History {
 }
 
 fn changed_word(section: &str) -> String {
-    use llamatron_strings::plugin_texts::{
+    use llamatron_strings::generator_texts::{
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
     };
-    let plugin = PLUGINS
+    let entry = GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| plugin.section == section)
-        .map(|plugin| plugin.name);
-    let word = match plugin {
+        .find(|entry| entry.section == section)
+        .map(|entry| entry.name);
+    let word = match entry {
         Some(generator_names::ARP) => arp::MSG_CHANGED_WORD,
         Some(generator_names::CHORDS) => chords::MSG_CHANGED_WORD,
         Some(spec::DRIFT) => drift::MSG_CHANGED_WORD,
