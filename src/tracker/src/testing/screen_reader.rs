@@ -40,6 +40,9 @@ pub(crate) struct Boxed {
     pub right: usize,
 }
 
+/// The characters boxes and grids are drawn with, which end a cell's text.
+const BOX_CHARACTERS: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257F}';
+
 /// The line of a dialog's box its title stands on, under its top edge.
 const TITLE_LINE: usize = 1;
 
@@ -109,6 +112,19 @@ impl Screen {
             .iter()
             .find(|line| line.contains(text))
             .map(String::as_str)
+    }
+
+    /// What stands after a name in the cell where the name is first drawn, up to the cell's edge: the mark a track's
+    /// heading shows after the track's name, or nothing.
+    pub(crate) fn mark_after(&self, name: &str) -> String {
+        let Some((line, column)) = self.place_of(name) else {
+            return String::new();
+        };
+        let after = self.lines[line].chars().skip(column + name.chars().count());
+        let in_cell: String = after
+            .take_while(|character| !BOX_CHARACTERS.contains(character))
+            .collect();
+        in_cell.trim().to_string()
     }
 
     /// Where a text first stands: its line, and its column in characters.
