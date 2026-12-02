@@ -9,7 +9,7 @@ use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Keyed, Named};
 use crate::screen::drawing::SPACE;
 use crate::widgets::panels::picker::completed_from;
@@ -26,13 +26,13 @@ impl Named for SoundDialog {
 
 impl Keyed for SoundDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        self.offers().keys(self, app)
+        self.key_table().keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         self.said.clear();
         let before = self.under_cursor();
-        if let Some(act) = self.offers().action_for(item) {
+        if let Some(act) = self.key_table().action_for(item) {
             act(self, app, &KeyPress { item, key });
         }
         // A sound being tried stops as the cursor leaves it, and as the dialog closes.
@@ -56,40 +56,40 @@ impl Keyed for SoundDialog {
 
 /// The keys while browsing: ESC, Up and Down, ENTER to choose a sound or open a group, `/` to search, and the keys that
 /// try the sound under the cursor.
-static BROWSING: Offers<SoundDialog> = Offers {
+static BROWSING: KeyTable<SoundDialog> = KeyTable {
     class: &SoundKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::OPEN,
             when: |dialog, _| dialog.on_group(),
             action: |dialog, _, _| dialog.open_flyout(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::CHOOSE,
             when: |dialog, _| !dialog.on_group(),
             action: |dialog, app, _| dialog.choose(app),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::SEARCH,
             when: always,
             action: |dialog, _, _| dialog.start_search(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::LISTEN,
             when: SoundDialog::can_listen,
             action: |dialog, app, _| dialog.listen(app),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::STOP_LISTENING,
             when: SoundDialog::is_listening,
             action: |_, app, _| app.preview.stop(),
@@ -99,30 +99,30 @@ static BROWSING: Offers<SoundDialog> = Offers {
 
 /// The keys while a group's flyout is open: ESC to close it, Up and Down among its sounds, ENTER to choose one, and the
 /// keys that try the sound under the cursor.
-static FLYOUT: Offers<SoundDialog> = Offers {
+static FLYOUT: KeyTable<SoundDialog> = KeyTable {
     class: &SoundKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::CLOSE,
             when: always,
             action: |dialog, _, _| dialog.close(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::MOVE_IN_FLYOUT,
             when: always,
             action: |dialog, _, press| dialog.move_in_flyout(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::CHOOSE,
             when: always,
             action: |dialog, app, _| dialog.choose(app),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::LISTEN,
             when: SoundDialog::can_listen,
             action: |dialog, app, _| dialog.listen(app),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::STOP_LISTENING,
             when: SoundDialog::is_listening,
             action: |_, app, _| app.preview.stop(),
@@ -132,35 +132,35 @@ static FLYOUT: Offers<SoundDialog> = Offers {
 
 /// The keys while searching: ESC to stop, Up and Down among the sounds found, ENTER to go to one, letters to type, and
 /// Bksp and Tab once something is typed.
-static SEARCHING: Offers<SoundDialog> = Offers {
+static SEARCHING: KeyTable<SoundDialog> = KeyTable {
     class: &SoundKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::CLOSE,
             when: always,
             action: |dialog, _, _| dialog.close(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_among_found(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::FIND,
             when: always,
             action: |dialog, _, _| dialog.go_to_found(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::TYPE,
             when: always,
             action: |dialog, _, press| dialog.type_key(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::ERASE,
             when: SoundDialog::has_typed,
             action: |dialog, _, _| dialog.erase(),
         },
-        Offer {
+        KeyEntry {
             binding: &SoundKeys::COMPLETE,
             when: SoundDialog::has_typed,
             action: |dialog, _, _| dialog.complete(),
@@ -263,7 +263,7 @@ impl SoundDialog {
     }
 
     /// The keys of what the dialog is doing: a search, an open flyout, or browsing.
-    pub(super) fn offers(&self) -> &'static Offers<SoundDialog> {
+    pub(super) fn key_table(&self) -> &'static KeyTable<SoundDialog> {
         if self.typed.is_some() {
             &SEARCHING
         } else if self.flyout.is_some() {

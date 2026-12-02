@@ -19,7 +19,7 @@ use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{Duration, Identity, Named};
-use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, ListPage, Listing, Row};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::screen::drawing::{Align, Style, INDENT};
 use crate::screen::text::Text;
@@ -304,13 +304,13 @@ impl Listing for OpenPage {
         ]
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 }
 
 /// The Open page's own key: ENTER opens the folder or the file under the cursor.
-static OFFERS: &[RowOffer<OpenPage>] = &[RowOffer {
+static OFFERS: &[ListKeyEntry<OpenPage>] = &[ListKeyEntry {
     binding: &Keys::OPEN,
     when: on_a_thing,
     action: OpenPage::open_row,

@@ -87,7 +87,7 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
     // Octave stands in the Defaults column, beside the General column's field on its line.
     go_to(&mut tracker, &[label]);
     go_right_to(&mut tracker, label);
-    assert!(!Screen::of(&tracker).offers(&FieldKeys::ENTER));
+    assert!(!Screen::of(&tracker).has_key(&FieldKeys::ENTER));
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
         press(&mut tracker, &FieldKeys::MORE);
     }

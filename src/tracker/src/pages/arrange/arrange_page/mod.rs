@@ -14,8 +14,8 @@ mod drawing;
 mod edits;
 mod fitting;
 mod headings;
+mod key_table;
 mod mute_solo;
-mod offers;
 mod picking;
 mod playing;
 mod scene_edits;
@@ -34,7 +34,7 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
 use crate::page_core::app::App;
-use crate::page_core::offers::KeyPress;
+use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPlace, DetailsLayout, Rooms};
@@ -370,7 +370,7 @@ impl Keyed for ArrangePage {
         if let Some(view) = &self.inset {
             return scene_view::KEYS.keys(view, app);
         }
-        self.offers(app).keys(self, app)
+        self.key_table(app).keys(self, app)
     }
 
     /// Do what the key does in the mode Arrange is in.
@@ -380,7 +380,7 @@ impl Keyed for ArrangePage {
             self.inset.take_if(|view| !view.is_open());
             return;
         }
-        if let Some(act) = self.offers(app).action_for(item) {
+        if let Some(act) = self.key_table(app).action_for(item) {
             act(self, app, &KeyPress { item, key });
         }
     }

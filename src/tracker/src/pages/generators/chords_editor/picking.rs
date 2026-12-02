@@ -75,7 +75,7 @@ impl ChordsEditor {
     /// tensions, scale and inversion; with no quality the chord is the scale's own triad.
     pub(super) fn pick_chord(&self, app: &mut App, place: usize) {
         use crate::dialogs::chord::{
-            ChordChoice, ChordDialog, ChordOffer, QUALITY_LIST, SCALE_LIST, TENSION_LIST,
+            ChordChoice, ChordDialog, ChordDialogOptions, QUALITY_LIST, SCALE_LIST, TENSION_LIST,
         };
         let rows = self.rows(app);
         let current = ChordChoice {
@@ -126,7 +126,7 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        let offer = ChordOffer {
+        let options = ChordDialogOptions {
             title: named(
                 messages::MSG_CHORD_DIALOG_TITLE,
                 &[(fill::WHERE, where_.as_str().into())],
@@ -155,7 +155,7 @@ impl ChordsEditor {
                 editor.store(app, rows);
             }),
         };
-        app.show_dialog(Box::new(ChordDialog::new(offer)));
+        app.show_dialog(Box::new(ChordDialog::new(options)));
     }
 
     /// Fill the chords with a progression as written, matched to the song's scale, every other row left blank, and

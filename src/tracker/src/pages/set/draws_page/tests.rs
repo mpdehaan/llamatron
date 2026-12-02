@@ -15,7 +15,7 @@ use crate::testing::screen_reader::Screen;
 #[test]
 fn space_types_into_a_slot_as_enter_does() {
     let mut tracker = Scenario::ONE_DRAW_STEPPING.on_draws();
-    let on_strip = |tracker: &Tracker| Screen::of(tracker).offers(&Keys::TYPE_SLOT);
+    let on_strip = |tracker: &Tracker| Screen::of(tracker).has_key(&Keys::TYPE_SLOT);
     let most_presses = 60;
     for _ in 0..most_presses {
         if on_strip(&tracker) {

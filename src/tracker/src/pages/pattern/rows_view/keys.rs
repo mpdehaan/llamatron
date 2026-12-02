@@ -48,7 +48,7 @@ pub(super) struct RowPlace<'a> {
 
 /// One key of a kind of row: its binding, whether it is offered at the cursor's step, what it does there, and its
 /// legend entry as the pattern shapes it.
-pub(super) struct RowOffer {
+pub(super) struct RowsViewKeyEntry {
     pub(super) binding: &'static bindings::Binding,
     when: fn(&Rows<'_>, RowPlace<'_>) -> bool,
     pub(super) action: fn(&Rows<'_>, RowPlace<'_>, &RowKey<'_>) -> RowEdit,
@@ -66,7 +66,7 @@ fn as_bound(_: &Rows<'_>, item: KeyItem) -> KeyItem {
 }
 
 /// `[`, which makes the row's value less by one as its kind of row steps.
-const LESS: RowOffer = RowOffer {
+const LESS: RowsViewKeyEntry = RowsViewKeyEntry {
     binding: &bindings::PatternRow::LESS,
     when: anywhere,
     action: |rows, place, _| rows.nudge(place.row, place.step, -1),
@@ -74,7 +74,7 @@ const LESS: RowOffer = RowOffer {
 };
 
 /// `]`, which makes the row's value more by one as its kind of row steps.
-const MORE: RowOffer = RowOffer {
+const MORE: RowsViewKeyEntry = RowsViewKeyEntry {
     binding: &bindings::PatternRow::MORE,
     when: anywhere,
     action: |rows, place, _| rows.nudge(place.row, place.step, 1),
@@ -82,8 +82,8 @@ const MORE: RowOffer = RowOffer {
 };
 
 /// A key that steps the row to its next choice.
-const fn next_choice(binding: &'static bindings::Binding) -> RowOffer {
-    RowOffer {
+const fn next_choice(binding: &'static bindings::Binding) -> RowsViewKeyEntry {
+    RowsViewKeyEntry {
         binding,
         when: anywhere,
         action: |rows, place, _| rows.nudge(place.row, place.step, 1),
@@ -92,8 +92,8 @@ const fn next_choice(binding: &'static bindings::Binding) -> RowOffer {
 }
 
 /// A key that takes the row's value out of the step, giving back its default.
-const fn taken_out(binding: &'static bindings::Binding) -> RowOffer {
-    RowOffer {
+const fn taken_out(binding: &'static bindings::Binding) -> RowsViewKeyEntry {
+    RowsViewKeyEntry {
         binding,
         when: anywhere,
         action: |_, place, _| RowEdit::write(place.row, None),
@@ -103,34 +103,34 @@ const fn taken_out(binding: &'static bindings::Binding) -> RowOffer {
 
 /// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with `[` and `]` and a note
 /// switched on, and Bksp where a note is written.
-static DEGREE_OFFERS: [RowOffer; 6] = [
-    RowOffer {
+static DEGREE_OFFERS: [RowsViewKeyEntry; 6] = [
+    RowsViewKeyEntry {
         binding: &bindings::DegreeRow::NOTE,
         when: |rows, _| rows.is_drum(),
         action: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
         shown: as_bound,
     },
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::DegreeRow::DEGREE,
         when: |rows, _| !rows.is_drum(),
         action: |rows, place, pressed| rows.degree_typed(place.step, pressed),
         shown: |rows, item| rows.degree_digits(item),
     },
-    RowOffer {
+    RowsViewKeyEntry {
         when: |rows, _| !rows.is_drum(),
         ..LESS
     },
-    RowOffer {
+    RowsViewKeyEntry {
         when: |rows, _| !rows.is_drum(),
         ..MORE
     },
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::DegreeRow::TOGGLE_NOTE,
         when: |rows, _| !rows.is_drum(),
         action: |rows, place, _| rows.note_switched(place.step),
         shown: as_bound,
     },
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::DegreeRow::CLEAR,
         when: |rows, place| rows.is_note(place.step),
         action: |_, _, _| RowEdit::sound_cleared(),
@@ -139,8 +139,8 @@ static DEGREE_OFFERS: [RowOffer; 6] = [
 ];
 
 /// The Octave row's keys: its digits, as the set's octave labels show them, `[` and `]`, and its default.
-static OCTAVE_OFFERS: [RowOffer; 4] = [
-    RowOffer {
+static OCTAVE_OFFERS: [RowsViewKeyEntry; 4] = [
+    RowsViewKeyEntry {
         binding: &bindings::OctaveRow::TYPE,
         when: anywhere,
         action: |rows, _, pressed| rows.octave_typed(pressed),
@@ -152,7 +152,7 @@ static OCTAVE_OFFERS: [RowOffer; 4] = [
 ];
 
 /// A Cycle row's keys: the next choice, `[` and `]`, and Bksp.
-static CYCLE_OFFERS: [RowOffer; 4] = [
+static CYCLE_OFFERS: [RowsViewKeyEntry; 4] = [
     next_choice(&bindings::CycleRow::NEXT),
     LESS,
     MORE,
@@ -160,14 +160,14 @@ static CYCLE_OFFERS: [RowOffer; 4] = [
 ];
 
 /// A toggle row's keys: Space or ENTER turns it over, and Bksp turns it off.
-static TOGGLE_OFFERS: [RowOffer; 2] = [
-    RowOffer {
+static TOGGLE_OFFERS: [RowsViewKeyEntry; 2] = [
+    RowsViewKeyEntry {
         binding: &bindings::ToggleRow::TOGGLE,
         when: anywhere,
         action: |rows, place, _| rows.toggle(place.row, place.step),
         shown: as_bound,
     },
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::ToggleRow::CLEAR,
         when: anywhere,
         action: |_, place, _| RowEdit::write(place.row, Some(Data::Bool(false))),
@@ -176,14 +176,14 @@ static TOGGLE_OFFERS: [RowOffer; 2] = [
 ];
 
 /// A keyswitch slot's row's keys: Space or ENTER switches the slot at the step, and Bksp switches it off.
-static KEYSWITCH_SLOT_OFFERS: [RowOffer; 2] = [
-    RowOffer {
+static KEYSWITCH_SLOT_OFFERS: [RowsViewKeyEntry; 2] = [
+    RowsViewKeyEntry {
         binding: &bindings::ToggleRow::TOGGLE,
         when: anywhere,
         action: |rows, place, _| rows.slot_switched(place),
         shown: as_bound,
     },
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::ToggleRow::CLEAR,
         when: anywhere,
         action: |rows, place, _| rows.slot_off(place),
@@ -192,8 +192,8 @@ static KEYSWITCH_SLOT_OFFERS: [RowOffer; 2] = [
 ];
 
 /// A chord row's keys: ENTER opens the Chord dialog on the row's list, the next choice, `[` and `]`, and Bksp.
-static CHORD_OFFERS: [RowOffer; 5] = [
-    RowOffer {
+static CHORD_OFFERS: [RowsViewKeyEntry; 5] = [
+    RowsViewKeyEntry {
         binding: &bindings::ChordRow::CHOOSE,
         when: anywhere,
         action: |_, place, _| chord_prompt(place.row),
@@ -206,10 +206,10 @@ static CHORD_OFFERS: [RowOffer; 5] = [
 ];
 
 /// The Gate row's keys: `[` and `]`, a length asked for up to the row's most, and one step.
-static GATE_OFFERS: [RowOffer; 4] = [
+static GATE_OFFERS: [RowsViewKeyEntry; 4] = [
     LESS,
     MORE,
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::GateRow::TYPE,
         when: anywhere,
         action: |rows, place, _| rows.gate_prompt(place),
@@ -220,8 +220,8 @@ static GATE_OFFERS: [RowOffer; 4] = [
 
 /// A number row's keys: digits typed into the cell, `[` and `]`, a number asked for within the row's bounds, and its
 /// default.
-static NUMBER_OFFERS: [RowOffer; 5] = [
-    RowOffer {
+static NUMBER_OFFERS: [RowsViewKeyEntry; 5] = [
+    RowsViewKeyEntry {
         binding: &bindings::NumberRow::TYPE,
         when: anywhere,
         action: |_, place, pressed| number_typed(place.row, pressed),
@@ -229,7 +229,7 @@ static NUMBER_OFFERS: [RowOffer; 5] = [
     },
     LESS,
     MORE,
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::NumberRow::ASK,
         when: anywhere,
         action: |rows, place, _| rows.number_prompt(place),
@@ -240,8 +240,8 @@ static NUMBER_OFFERS: [RowOffer; 5] = [
 
 /// A statement row's keys: ENTER picks its part's choice or asks for its number, the next choice, `[` and `]`, and Bksp
 /// clears its part of the statement.
-static STATEMENT_OFFERS: [RowOffer; 5] = [
-    RowOffer {
+static STATEMENT_OFFERS: [RowsViewKeyEntry; 5] = [
+    RowsViewKeyEntry {
         binding: &bindings::StatementRow::CHOOSE,
         when: anywhere,
         action: |rows, place, _| rows.statement_prompt(place),
@@ -250,7 +250,7 @@ static STATEMENT_OFFERS: [RowOffer; 5] = [
     next_choice(&bindings::StatementRow::NEXT),
     LESS,
     MORE,
-    RowOffer {
+    RowsViewKeyEntry {
         binding: &bindings::StatementRow::CLEAR,
         when: anywhere,
         action: |rows, place, _| rows.statement_part(place.row, place.step, None),
@@ -260,7 +260,7 @@ static STATEMENT_OFFERS: [RowOffer; 5] = [
 
 impl RowKind {
     /// The kind's keys, each with where it is offered and what it does, in the legend's order.
-    pub(super) fn offers(self) -> &'static [RowOffer] {
+    pub(super) fn key_entries(self) -> &'static [RowsViewKeyEntry] {
         match self {
             RowKind::Degree => &DEGREE_OFFERS,
             RowKind::Octave => &OCTAVE_OFFERS,
@@ -400,9 +400,9 @@ impl<'a> Rows<'a> {
         let class = kind.class(name);
         let place = RowPlace { row: name, step };
         let mut keys = Vec::new();
-        for offer in kind.offers() {
-            if (offer.when)(self, place) {
-                keys.push((offer.shown)(self, KeyItem::of(class, offer.binding)));
+        for entry in kind.key_entries() {
+            if (entry.when)(self, place) {
+                keys.push((entry.shown)(self, KeyItem::of(class, entry.binding)));
             }
         }
         in_order(class, keys)

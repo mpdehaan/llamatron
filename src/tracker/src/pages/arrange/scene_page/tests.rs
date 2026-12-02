@@ -45,7 +45,7 @@ fn the_legend_reads_enter_on_the_name_as_rename() {
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.offers_doing(&FieldKeys::ENTER, legends::What::RENAME),
+        screen.has_key_labeled(&FieldKeys::ENTER, legends::What::RENAME),
         "{:#?}",
         screen.legend()
     );

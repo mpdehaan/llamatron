@@ -5,7 +5,7 @@
 
 pub mod app;
 pub mod everywhere;
+pub(crate) mod key_table;
 pub(crate) mod move_mode;
-pub(crate) mod offers;
 pub mod page;
 pub(crate) mod typed_digits;

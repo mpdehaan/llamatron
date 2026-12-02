@@ -27,7 +27,7 @@ use llamatron_names::{fill, page_names, test_names};
 use llamatron_strings::{errors, marks};
 
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
-use super::matrix::{MatrixOffers, SourceCell};
+use super::matrix::{MatrixChoices, SourceCell};
 use super::values::{listed_types, part_label, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
@@ -104,10 +104,10 @@ fn instrument_of(data: &Data) -> Instrument {
 }
 
 /// What the Mod Matrix offers an instrument of an engine, its Modulators slots as given.
-fn matrix_offers(engine: &str, slots: &[Data]) -> MatrixOffers {
+fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
     let more = [(spec::LFOS, Data::List(slots.to_vec()))];
     let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(engine, &more))));
-    MatrixOffers::of(&sound)
+    MatrixChoices::of(&sound)
 }
 
 /// A built-in instrument on a ladder filter at a cutoff in hertz.
@@ -876,7 +876,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         let field = InstrumentEditor::destination_field(
             MSG_DESTINATION,
             spec::NONE,
-            &matrix_offers(engine, &[]),
+            &matrix_choices(engine, &[]),
         );
         field.choice_labels()
     };
@@ -897,17 +897,17 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
     let choices = |field: Field| -> Vec<String> { field.choices() };
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
-        let offers = matrix_offers(spec::BASIC, &slots);
+        let matrix_choices = matrix_choices(spec::BASIC, &slots);
         let cell = SourceCell {
             label: MSG_SOURCE,
             current: spec::NONE,
             via: false,
         };
-        let sources = choices(InstrumentEditor::source_field(&cell, &offers));
+        let sources = choices(InstrumentEditor::source_field(&cell, &matrix_choices));
         let destinations = choices(InstrumentEditor::destination_field(
             MSG_DESTINATION,
             spec::NONE,
-            &offers,
+            &matrix_choices,
         ));
         let has = |list: &[String], key: &str| list.iter().any(|choice| choice == key);
         assert_eq!(has(&sources, spec::LFO1_SLOWEST_Z), holds_snail);
@@ -930,7 +930,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
     let more = [(spec::LFOS, Data::List(vec![snail])), (spec::ENV1, adsr)];
     let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(spec::BASIC, &more))));
-    let offers = MatrixOffers::of(&sound);
+    let matrix_choices = MatrixChoices::of(&sound);
     let with_type = |shown: &str, kind: &str| {
         named(
             synths::MSG_MATRIX_CHOICE_WITH_TYPE,
@@ -944,7 +944,7 @@ fn the_matrix_pickers_name_each_slots_type() {
         current: spec::LFO1_SLOW_X,
         via: false,
     };
-    let source = InstrumentEditor::source_field(&cell, &offers);
+    let source = InstrumentEditor::source_field(&cell, &matrix_choices);
     let sources = listed(&source);
     let first_slot = 1;
     let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, first_slot.into())]);
@@ -959,7 +959,8 @@ fn the_matrix_pickers_name_each_slots_type() {
         "{sources:?}"
     );
     assert_eq!(source.value(), snail_output);
-    let destination = InstrumentEditor::destination_field(MSG_DESTINATION, spec::NONE, &offers);
+    let destination =
+        InstrumentEditor::destination_field(MSG_DESTINATION, spec::NONE, &matrix_choices);
     let snail_input = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
     let typed_input = snail_slot + &after_slot(&snail_input);
     let destinations = listed(&destination);
@@ -977,7 +978,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
             current: spec::NONE,
             via,
         };
-        let field = InstrumentEditor::source_field(&cell, &matrix_offers(engine, &[]));
+        let field = InstrumentEditor::source_field(&cell, &matrix_choices(engine, &[]));
         field.choice_labels()
     };
     let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);

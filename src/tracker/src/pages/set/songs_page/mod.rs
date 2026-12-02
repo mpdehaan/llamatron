@@ -17,7 +17,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, NamedWords, Row};
 use crate::pages::set::song_page::SongPage;
 use crate::preferences::track_instrument::for_new_track;
 use crate::screen::drawing::Align;
@@ -136,7 +136,7 @@ impl Listing for SongsPage {
             .then_some(errors::ERR_LAST_SONG_SHOWN)
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -194,13 +194,13 @@ fn new_track_instrument(app: &App, drum: bool) -> Data {
 
 /// The Songs page's own keys: Space makes a song current, where it is not already (`UX.md`'s `G2`), and ENTER opens its
 /// settings.
-static OFFERS: &[RowOffer<SongsPage>] = &[
-    RowOffer {
+static OFFERS: &[ListKeyEntry<SongsPage>] = &[
+    ListKeyEntry {
         binding: &Keys::CURRENT,
         when: SongsPage::on_another_song,
         action: SongsPage::make_current,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::SETTINGS,
         when: on_a_thing,
         action: SongsPage::open_settings,

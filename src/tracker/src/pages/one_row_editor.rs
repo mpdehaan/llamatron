@@ -40,7 +40,7 @@ pub struct RowPress<'a> {
 }
 
 /// One of a one-row editor's row's own keys: its binding, the steps it is offered on, and what it does there.
-pub struct StepOffer<R: 'static> {
+pub struct StepKeyEntry<R: 'static> {
     pub binding: &'static Binding,
     pub when: fn(&R, &App, usize) -> bool,
     pub action: fn(&mut R, &mut App, &RowPress<'_>),
@@ -80,7 +80,7 @@ pub trait OneRow: Identity + 'static {
         &Keys::MOVE
     }
     /// The row's own keys, each with the steps it is offered on and what it does there.
-    fn offers(&self) -> &'static [StepOffer<Self>]
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>]
     where
         Self: Sized,
     {
@@ -165,12 +165,12 @@ impl<R: OneRow> OneRowEditor<R> {
     /// One of the row's own keys, where the cursor's step offers it.
     fn press_own(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let step = self.keep_step(app);
-        let offers = self.row.offers();
-        let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
+        let entries = self.row.key_entries();
+        let Some(entry) = entries.iter().find(|entry| item.is(entry.binding)) else {
             return;
         };
-        if (offer.when)(&self.row, app, step) {
-            (offer.action)(&mut self.row, app, &RowPress { item, key, step });
+        if (entry.when)(&self.row, app, step) {
+            (entry.action)(&mut self.row, app, &RowPress { item, key, step });
         }
     }
 
@@ -308,9 +308,9 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
             if count > self.row.fewest_steps() {
                 keys.push(self.bind(self.row.remove()));
             }
-            for offer in self.row.offers() {
-                if (offer.when)(&self.row, app, self.step) {
-                    keys.push(self.bind(offer.binding));
+            for entry in self.row.key_entries() {
+                if (entry.when)(&self.row, app, self.step) {
+                    keys.push(self.bind(entry.binding));
                 }
             }
         }

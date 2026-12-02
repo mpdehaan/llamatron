@@ -15,7 +15,7 @@ use super::{
 };
 use crate::keybindings::ChordsEditor as Keys;
 use crate::page_core::app::App;
-use crate::pages::one_row_editor::{on_every_step, RowPress, StepOffer};
+use crate::pages::one_row_editor::{on_every_step, RowPress, StepKeyEntry};
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 fn cycle_of(choices: &[&str]) -> Vec<String> {
@@ -59,43 +59,43 @@ fn stepped_choice(
 /// The chords editor's own keys: `[` and `]` on every row; digits on the chord and the inversion; the next value on the
 /// accidental and the inversion; ENTER to choose, the next choice and Bksp on the quality, the tensions and the scale; and
 /// the key that picks a ready progression.
-pub(super) static OFFERS: &[StepOffer<ChordsEditor>] = &[
-    StepOffer {
+pub(super) static OFFERS: &[StepKeyEntry<ChordsEditor>] = &[
+    StepKeyEntry {
         binding: &Keys::LESS,
         when: on_every_step,
         action: |row, app, press| row.nudge(app, press.step, -1),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::MORE,
         when: on_every_step,
         action: ChordsEditor::nudge_up,
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::TYPE,
         when: ChordsEditor::on_a_typed_row,
         action: ChordsEditor::type_digit,
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::NEXT,
         when: ChordsEditor::on_a_cycled_row,
         action: ChordsEditor::nudge_up,
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::CHOOSE,
         when: ChordsEditor::on_a_stopping_row,
         action: |row, app, press| row.pick_chord(app, press.step),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::NEXT_CHOICE,
         when: ChordsEditor::on_a_stopping_row,
         action: ChordsEditor::nudge_up,
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::CLEAR,
         when: ChordsEditor::on_a_stopping_row,
         action: ChordsEditor::clear,
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::PICK,
         when: on_every_step,
         action: |row, app, _| row.pick_progression(app),

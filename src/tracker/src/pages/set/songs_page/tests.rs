@@ -15,12 +15,12 @@ fn space_is_offered_on_every_song_but_the_current_one() {
     let mut tracker = Scenario::TWO_SONGS.on_songs();
     let (first, second) = ("first", "second");
     go_to(&mut tracker, &[first]);
-    assert!(!Screen::of(&tracker).offers(&Keys::CURRENT));
+    assert!(!Screen::of(&tracker).has_key(&Keys::CURRENT));
     go_to(&mut tracker, &[second]);
-    assert!(Screen::of(&tracker).offers(&Keys::CURRENT));
+    assert!(Screen::of(&tracker).has_key(&Keys::CURRENT));
     press(&mut tracker, &Keys::CURRENT);
     assert_eq!(tracker.app.document.get_current_song_name(), second);
-    assert!(!Screen::of(&tracker).offers(&Keys::CURRENT));
+    assert!(!Screen::of(&tracker).has_key(&Keys::CURRENT));
 }
 
 /// Deleting a song asks first, with YES selected: ESC is NO, leaving the song and closing the dialog, and ENTER on

@@ -10,7 +10,7 @@ use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};
 
-use super::offers::MatrixOffers;
+use super::choices::MatrixChoices;
 use super::SourceCell;
 use crate::fields::controls::table_row::Caption;
 use crate::fields::field::{ChoiceField, Field, NumberField};
@@ -134,7 +134,7 @@ fn every_amount_label() -> Vec<String> {
 pub(super) struct Lane<'a> {
     pub(super) sound: &'a Sound,
     pub(super) number: usize,
-    pub(super) offers: &'a MatrixOffers,
+    pub(super) choices: &'a MatrixChoices,
 }
 
 impl Lane<'_> {
@@ -160,7 +160,7 @@ impl Lane<'_> {
             current: &text(&self.value(spec::SOURCE)),
             via: false,
         };
-        let field = InstrumentEditor::source_field(&cell, self.offers);
+        let field = InstrumentEditor::source_field(&cell, self.choices);
         wiring.wired(self.write(spec::SOURCE), field)
     }
 
@@ -171,7 +171,7 @@ impl Lane<'_> {
             current: &text(&self.value(spec::VIA)),
             via: true,
         };
-        let field = InstrumentEditor::source_field(&cell, self.offers);
+        let field = InstrumentEditor::source_field(&cell, self.choices);
         wiring.wired(self.write(spec::VIA), field)
     }
 
@@ -182,7 +182,7 @@ impl Lane<'_> {
             InstrumentEditor::destination_field(
                 &self.label(slot::DESTINATION.label),
                 &text(&self.value(spec::DESTINATION)),
-                self.offers,
+                self.choices,
             ),
         )
     }

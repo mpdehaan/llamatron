@@ -16,7 +16,7 @@ use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
@@ -179,45 +179,45 @@ impl Dialog for NewPatternDialog {
 
 /// The dialog's keys: ESC and Up and Down on every row; `[` and `]` and ENTER on the scale's length, `[` and `]` only for
 /// a pattern of notes; Space on Drum; Left and Right and ENTER on the buttons.
-static KEYS: Offers<NewPatternDialog> = Offers {
+static KEYS: KeyTable<NewPatternDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SELECT,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::LESS,
             when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
             action: |dialog, _, _| dialog.step(Step::Back),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MORE,
             when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
             action: |dialog, _, _| dialog.step(Step::Forward),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OK,
             when: |dialog, _| dialog.row == SCALE_LENGTH,
             action: |dialog, app, _| dialog.accept(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TOGGLE,
             when: |dialog, _| dialog.row == DRUM,
             action: |dialog, _, _| dialog.drum = !dialog.drum,
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CHOOSE_BUTTON,
             when: NewPatternDialog::on_buttons,
             action: |dialog, _, press| dialog.choose_button(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PRESS,
             when: NewPatternDialog::on_buttons,
             action: |dialog, app, _| dialog.press_button(app),

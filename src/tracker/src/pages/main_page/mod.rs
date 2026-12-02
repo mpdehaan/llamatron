@@ -18,7 +18,7 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, Direction};
 use crate::page_core::app::App;
 use crate::page_core::everywhere::quit_program;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
@@ -108,90 +108,90 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
 
 /// Every key of the main screen and what it does, in the order the page offers them: the pages it opens, the file's
 /// actions, then the cursor's keys, ENTER doing what the chosen button's own key does.
-static KEYS: Offers<MainPage> = Offers {
+static KEYS: KeyTable<MainPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::FILE,
             when: always,
             action: |_, app, _| open_file(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SONGS,
             when: always,
             action: |_, app, _| open_songs(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::WIZARD,
             when: always,
             action: |_, app, _| refuse_wizard(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PATTERNS,
             when: always,
             action: |_, app, _| open_patterns(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::GENERATORS,
             when: always,
             action: |_, app, _| open_generators(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SCALES,
             when: always,
             action: |_, app, _| open_scales(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::GROOVES,
             when: always,
             action: |_, app, _| open_grooves(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::INSTRUMENTS,
             when: always,
             action: |_, app, _| open_instruments(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::DRAWS,
             when: always,
             action: |_, app, _| open_draws(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::ARRANGE,
             when: always,
             action: |_, app, _| open_arrange(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN_SET_HERE,
             when: always,
             action: |_, app, _| App::open_set(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::EXPORT_HERE,
             when: always,
             action: |_, app, _| export(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::IMPORT_HERE,
             when: always,
             action: |_, app, _| open_import(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::QUIT,
             when: always,
             action: |_, app, _| quit_program(app),
         },
-        Offer {
+        KeyEntry {
             binding: &PageKeys::SAVE,
             when: offered_by_the_tracker,
             action: |_, app, _| save(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SELECT,
             when: always,
             action: |page, _, press| page.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN,
             when: always,
             action: MainPage::open_chosen,

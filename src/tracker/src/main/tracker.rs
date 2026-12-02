@@ -129,7 +129,7 @@ impl Tracker {
     }
 
     /// The keys the top page offers where its cursor is, each binding with the keys that press it.
-    pub fn offered_keys(&self) -> Vec<KeyItem> {
+    pub fn available_keys(&self) -> Vec<KeyItem> {
         self.top().page_key_table(&self.app)
     }
 

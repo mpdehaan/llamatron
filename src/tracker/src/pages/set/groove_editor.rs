@@ -24,7 +24,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -290,19 +290,19 @@ impl OneRow for GrooveEditor {
         lines
     }
 
-    fn offers(&self) -> &'static [StepOffer<Self>] {
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
         OFFERS
     }
 }
 
 /// The groove editor's own keys: the cells' length stepped, and `N` to rename the groove.
-static OFFERS: &[StepOffer<GrooveEditor>] = &[
-    StepOffer {
+static OFFERS: &[StepKeyEntry<GrooveEditor>] = &[
+    StepKeyEntry {
         binding: &Keys::CELL_LENGTH,
         when: on_every_step,
         action: |row, app, _| row.next_cell_length(app),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::RENAME,
         when: on_every_step,
         action: |row, app, _| row.rename(app),

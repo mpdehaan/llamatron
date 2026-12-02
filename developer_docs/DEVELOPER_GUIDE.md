@@ -172,12 +172,12 @@ bindings the legend and the help show. The table keeps a file for each area of
 pages (Arrange, the pattern editor, the set's pages, the generators, the
 dialogs), and its `mod.rs` holds the keys every page shares and those of the
 widgets, such as a list's cursor and the tab box's tabs. A page offers only its
-own class's bindings. A page pairs each of its own keys, where it is declared,
-with where the key is offered and what it does, in a table of offers
-(`src/tracker/src/page_core/offers.rs`), so that the keys it shows and the keys it
-answers cannot part; a list page's listing gives row offers, a one-row
-editor's row step offers, and a settings page's form the offers of its keys
-besides its fields'. After changing a key, `make keymap` writes
+own class's bindings. A page lists each of its own keys in a key table
+(`src/tracker/src/page_core/key_table.rs`): each entry holds the key's
+binding, when the key is available and what it does, so that the keys the
+legend shows and the keys the page answers are always the same; a list page,
+a one-row editor and a settings page each give the entries of their own keys
+besides the ones their rows and fields share. After changing a key, `make keymap` writes
 `.claude/reference/KEYMAP.md` again.
 
 Every text the program shows is a constant in `src/strings/src/texts/`, by how

@@ -14,7 +14,7 @@ use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_until_offered, go_to_cell, press, Screen};
+use crate::testing::screen_reader::{go_down_until_available, go_to_cell, press, Screen};
 
 /// What a group's + shows under the header.
 const PLUS: &str = "+";
@@ -270,7 +270,7 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
     press(&mut tracker, &Keys::PASTE);
     assert_eq!(status(&tracker), messages::MSG_PASTE_TRACK_AMONG_ITS_KIND);
     assert!(
-        Screen::of(&tracker).offers(&Keys::PASTE),
+        Screen::of(&tracker).has_key(&Keys::PASTE),
         "the track stays cut"
     );
     assert_eq!(
@@ -401,7 +401,7 @@ fn scenes_and_clips_are_cut_and_pasted() {
     press(&mut tracker, &Keys::CUT_CLIP);
     press(&mut tracker, &Keys::BACK);
     assert_eq!(status(&tracker), messages::MSG_CUT_LET_GO);
-    assert!(!Screen::of(&tracker).offers(&Keys::PASTE));
+    assert!(!Screen::of(&tracker).has_key(&Keys::PASTE));
     assert!(ArrangePage::clip(&tracker.app, in_chorus, bass).is_some());
 }
 
@@ -415,7 +415,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     tracker.press(llamatron_names::keys::RIGHT);
     press(&mut tracker, &Keys::SHOW_DETAILS);
     press(&mut tracker, &Keys::INTO_DETAILS);
-    go_down_until_offered(&mut tracker, &Keys::ADD_CHAIN);
+    go_down_until_available(&mut tracker, &Keys::ADD_CHAIN);
     press(&mut tracker, &Keys::ADD_CHAIN);
     let screen = Screen::of(&tracker);
     assert!(

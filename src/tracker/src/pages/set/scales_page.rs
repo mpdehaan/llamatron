@@ -13,7 +13,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, NamedWords, Row};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -110,7 +110,7 @@ impl Listing for ScalesPage {
         })
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -141,7 +141,7 @@ fn open_scale(app: &mut App, name: &str) {
 }
 
 /// The Scales page's own key: ENTER opens the scale under the cursor.
-static OFFERS: &[RowOffer<ScalesPage>] = &[RowOffer {
+static OFFERS: &[ListKeyEntry<ScalesPage>] = &[ListKeyEntry {
     binding: &Keys::EDIT,
     when: on_a_thing,
     action: ScalesPage::edit,

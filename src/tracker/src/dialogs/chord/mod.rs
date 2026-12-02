@@ -20,7 +20,7 @@ use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{stepped_place, Direction};
 use crate::page_core::app::App;
-use crate::page_core::offers::KeyPress;
+use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
@@ -74,7 +74,7 @@ pub type KeyboardOf = dyn Fn(&App, &ChordChoice) -> Option<Vec<Text>>;
 pub type ChoiceTaken = dyn Fn(&mut App, &ChordChoice);
 
 /// What the dialog offers, and what it does with the choice.
-pub struct ChordOffer {
+pub struct ChordDialogOptions {
     pub title: String,
     pub qualities: Vec<Option<String>>,
     pub quality_names: Vec<String>,
@@ -92,7 +92,7 @@ pub struct ChordOffer {
 
 /// Answers with a ChordChoice, or nothing when canceled.
 pub struct ChordDialog {
-    offer: ChordOffer,
+    options: ChordDialogOptions,
     doublings: Vec<Option<String>>,
     parts: Vec<usize>,
     picked: Vec<String>,
@@ -119,24 +119,24 @@ fn row_of_kind(kind: Option<&str>) -> usize {
 }
 
 impl ChordDialog {
-    pub fn new(offer: ChordOffer) -> ChordDialog {
-        let doublings = offer.doublings.clone().unwrap_or_else(|| vec![None]);
+    pub fn new(options: ChordDialogOptions) -> ChordDialog {
+        let doublings = options.doublings.clone().unwrap_or_else(|| vec![None]);
         let mut parts = vec![QUALITY_LIST, INVERSION_LIST];
-        if offer.doublings.is_some() {
+        if options.doublings.is_some() {
             parts.push(DOUBLE_LIST);
         }
         parts.extend([TENSION_LIST, SCALE_LIST]);
-        let current = offer.current.clone();
+        let current = options.current.clone();
         let place_of = |found: Option<usize>| found.unwrap_or(0);
         let places = [
             place_of(
-                offer
+                options
                     .qualities
                     .iter()
                     .position(|quality| *quality == current.quality),
             ),
             place_of(
-                offer
+                options
                     .inversions
                     .iter()
                     .position(|inversion| *inversion == current.inversion),
@@ -149,7 +149,7 @@ impl ChordDialog {
             0,
             row_of_kind(current.kind.as_deref()),
         ];
-        let part = offer.opens_on;
+        let part = options.opens_on;
         ChordDialog {
             doublings,
             parts,
@@ -161,7 +161,7 @@ impl ChordDialog {
             flyout_place: 0,
             shown: current,
             moved_once: false,
-            offer,
+            options,
         }
     }
 
@@ -185,8 +185,8 @@ impl ChordDialog {
             .filter(|tension| self.picked.contains(tension))
             .collect();
         ChordChoice {
-            quality: self.offer.qualities[self.places[QUALITY_LIST]].clone(),
-            inversion: self.offer.inversions[self.places[INVERSION_LIST]],
+            quality: self.options.qualities[self.places[QUALITY_LIST]].clone(),
+            inversion: self.options.inversions[self.places[INVERSION_LIST]],
             tensions: (!tensions.is_empty()).then_some(tensions),
             kind: self.shown_kind(),
             doubling: self.doublings[self.places[DOUBLE_LIST]].clone(),
@@ -196,8 +196,8 @@ impl ChordDialog {
     /// How many rows a list has.
     fn count(&self, part: usize) -> usize {
         match part {
-            QUALITY_LIST => self.offer.qualities.len(),
-            INVERSION_LIST => self.offer.inversions.len(),
+            QUALITY_LIST => self.options.qualities.len(),
+            INVERSION_LIST => self.options.inversions.len(),
             DOUBLE_LIST => self.doublings.len(),
             TENSION_LIST => TENSIONS.len(),
             _ => SCALE_CATEGORIES.len() + 1,
@@ -225,9 +225,9 @@ impl ChordDialog {
         if !self.moved_once {
             return;
         }
-        if let Some(moved) = &self.offer.moved {
+        if let Some(moved) = &self.options.moved {
             app.document.continue_edit();
-            moved(app, &self.offer.current);
+            moved(app, &self.options.current);
         }
     }
 
@@ -238,7 +238,7 @@ impl ChordDialog {
             app.document.continue_edit();
         }
         let choice = self.choice();
-        (self.offer.then)(app, &choice);
+        (self.options.then)(app, &choice);
     }
 
     /// Tab: the next list, the last going round to the first.
@@ -286,7 +286,7 @@ impl ChordDialog {
         if now == self.shown {
             return;
         }
-        if let Some(moved) = &self.offer.moved {
+        if let Some(moved) = &self.options.moved {
             if self.moved_once {
                 app.document.continue_edit();
             }
@@ -316,7 +316,7 @@ impl Keyed for ChordDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = self.offers().action_for(item) {
+        if let Some(act) = self.key_table().action_for(item) {
             act(self, app, &KeyPress { item, key });
         }
     }
@@ -333,7 +333,7 @@ impl Dialog for ChordDialog {
         };
         let dialog = DialogFrame {
             heading: Heading::Title {
-                text: &self.offer.title,
+                text: &self.options.title,
                 asks: Asks::ToConfirm,
             },
             lines: &lines,

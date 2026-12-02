@@ -36,7 +36,7 @@ pub trait Form: Identity + 'static {
 
     /// The page's own keys besides its fields', each with the rows it is offered on and what it does there; a key that
     /// asks something leaves the edit that asks it in the app's asking, which the field under the cursor then asks.
-    fn offers(&self) -> &'static [FormOffer<Self>]
+    fn key_entries(&self) -> &'static [FormKeyEntry<Self>]
     where
         Self: Sized,
     {
@@ -60,7 +60,7 @@ pub trait Form: Identity + 'static {
 }
 
 /// One of a settings page's own keys: its binding, the rows it is offered on, and what it does there.
-pub struct FormOffer<F: 'static> {
+pub struct FormKeyEntry<F: 'static> {
     pub binding: &'static Binding,
     pub when: fn(&F, &App, Option<&Field>) -> bool,
     pub action: fn(&mut F, &mut App, &FormKeyPress<'_>),

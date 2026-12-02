@@ -20,7 +20,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, ListPage, Listing, Row, MOST_USES_SHOWN};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
@@ -273,23 +273,23 @@ impl GeneratorsPage {
 }
 
 /// The Generators page's own keys: ENTER opens a generator, and `N`, `C` and Bksp rename, copy and delete it.
-static OFFERS: &[RowOffer<GeneratorsPage>] = &[
-    RowOffer {
+static OFFERS: &[ListKeyEntry<GeneratorsPage>] = &[
+    ListKeyEntry {
         binding: &Keys::EDIT,
         when: on_a_thing,
         action: GeneratorsPage::open,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::RENAME,
         when: on_a_thing,
         action: GeneratorsPage::rename,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::COPY,
         when: on_a_thing,
         action: GeneratorsPage::copy,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::DELETE,
         when: on_a_thing,
         action: GeneratorsPage::delete,
@@ -353,7 +353,7 @@ impl Listing for GeneratorsPage {
         rows
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 

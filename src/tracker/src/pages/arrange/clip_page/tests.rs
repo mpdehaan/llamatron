@@ -465,7 +465,7 @@ fn pgdn_turns_past_an_empty_tab() {
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     let empty_tab = labels::MSG_RESET_DRAWS_TAB;
     turn_to_tab(&mut tracker, page_down, empty_tab);
-    assert!(Screen::of(&tracker).offers(&FieldKeys::TAB_PAGES));
+    assert!(Screen::of(&tracker).has_key(&FieldKeys::TAB_PAGES));
     let chords_tab = chords::MSG_TAB_LABEL;
     tracker.press(page_down);
     let screen = Screen::of(&tracker);
@@ -485,7 +485,7 @@ fn the_legend_reads_enter_on_the_name_as_rename() {
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.offers_doing(&FieldKeys::ENTER, legends::What::RENAME),
+        screen.has_key_labeled(&FieldKeys::ENTER, legends::What::RENAME),
         "{:#?}",
         screen.legend()
     );

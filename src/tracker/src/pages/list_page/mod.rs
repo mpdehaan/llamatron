@@ -64,7 +64,7 @@ pub trait Listing: Identity + 'static {
     }
 
     /// The page's own keys, each with the rows it is offered on and what it does there.
-    fn offers(&self) -> &'static [RowOffer<Self>]
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>]
     where
         Self: Sized;
 
@@ -110,7 +110,7 @@ pub trait Listing: Identity + 'static {
     }
 
     /// The keys the row of tabs offers besides moving along it and into the chosen tab.
-    fn tab_offers(&self) -> &'static [RowOffer<Self>]
+    fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]
     where
         Self: Sized,
     {
@@ -175,7 +175,7 @@ const INSIDE_BELOW: usize = 1;
 
 /// One of a list page's own keys: its binding, the rows it is offered on, and what it does to the row under the cursor,
 /// None on the + row, saying the row the cursor goes to after, where it moves.
-pub struct RowOffer<L: 'static> {
+pub struct ListKeyEntry<L: 'static> {
     pub binding: &'static Binding,
     pub when: fn(&L, &App, Option<&str>) -> bool,
     pub action: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
@@ -328,12 +328,12 @@ impl<L: Listing> ListPage<L> {
 
     /// Do what the listing's own key does where the row under the cursor offers it, saying the row the cursor goes to.
     fn act_own(&mut self, app: &mut App, item: &KeyItem, current: Option<&str>) -> Option<String> {
-        let offers = self.listing.offers();
-        let offer = offers.iter().find(|offer| item.is(offer.binding))?;
-        if !(offer.when)(&self.listing, app, current) {
+        let entries = self.listing.key_entries();
+        let entry = entries.iter().find(|entry| item.is(entry.binding))?;
+        if !(entry.when)(&self.listing, app, current) {
             return None;
         }
-        (offer.action)(&mut self.listing, app, current)
+        (entry.action)(&mut self.listing, app, current)
     }
 
     /// The status line's `/ba` while searching, saying what is typed.
@@ -358,9 +358,9 @@ impl<L: Listing> ListPage<L> {
             keys.push(self.bind(&Keys::ADD));
         }
         let current = self.current(app);
-        for offer in self.listing.offers() {
-            if (offer.when)(&self.listing, app, current.as_deref()) {
-                keys.push(self.bind(offer.binding));
+        for entry in self.listing.key_entries() {
+            if (entry.when)(&self.listing, app, current.as_deref()) {
+                keys.push(self.bind(entry.binding));
             }
         }
         if let Some(row) = &current {

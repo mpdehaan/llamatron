@@ -21,7 +21,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, NamedWords, Row};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::screen::drawing::Align;
@@ -149,7 +149,7 @@ impl Listing for InstrumentsPage {
         })
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -209,7 +209,7 @@ fn open_instrument(app: &mut App, name: &str) {
 }
 
 /// The Instruments page's own key: ENTER opens the instrument under the cursor.
-static OFFERS: &[RowOffer<InstrumentsPage>] = &[RowOffer {
+static OFFERS: &[ListKeyEntry<InstrumentsPage>] = &[ListKeyEntry {
     binding: &Keys::EDIT,
     when: on_a_thing,
     action: InstrumentsPage::edit,

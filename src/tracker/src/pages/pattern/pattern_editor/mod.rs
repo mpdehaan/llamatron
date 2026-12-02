@@ -13,7 +13,7 @@ mod cursor;
 mod describing;
 mod drawing;
 mod header;
-mod offers;
+mod key_table;
 mod roll;
 mod roll_edits;
 mod row_edits;
@@ -40,7 +40,7 @@ use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use crate::page_core::app::App;
-use crate::page_core::offers::KeyPress;
+use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
     Keyed, Named, Page,

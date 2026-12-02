@@ -27,7 +27,7 @@ use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
 use crate::pages::generators::generator_editor::caption_word;
-use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
+use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
@@ -406,7 +406,7 @@ impl OneRow for ChordsEditor {
         lines
     }
 
-    fn offers(&self) -> &'static [StepOffer<Self>] {
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
         OFFERS
     }
 
