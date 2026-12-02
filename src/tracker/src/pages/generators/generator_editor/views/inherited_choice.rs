@@ -8,9 +8,9 @@ use llamatron_names::fill;
 use llamatron_strings::named;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::plain_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::plain_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::InheritedChoiceView;
 
 impl View for InheritedChoiceView {
@@ -18,9 +18,9 @@ impl View for InheritedChoiceView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let value = made.musician_own(self.setting);
-        let is_from_above = made.written(self.setting).is_none();
+        let is_from_above = made.stored_value(self.setting).is_none();
         let from_above = named(
             self.inherited_shown,
             &[(fill::VALUE, value.as_str().into())],

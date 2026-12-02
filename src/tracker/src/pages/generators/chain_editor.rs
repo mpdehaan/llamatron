@@ -7,7 +7,7 @@
 use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -86,9 +86,9 @@ impl ChainEditor {
     fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<GeneratorChosen>) {
         let setlist = app.document.get_setlist();
         let mut offered: Vec<(String, String)> = Vec::new();
-        for plugin in PLUGINS.iter() {
-            for (name, _) in setlist.items(plugin.section) {
-                offered.push((plugin.name.to_string(), name.clone()));
+        for entry in GENERATOR_REGISTRY.iter() {
+            for (name, _) in setlist.items(entry.section) {
+                offered.push((entry.name.to_string(), name.clone()));
             }
         }
         offered.sort_by_key(|(_, name)| name_order(name));

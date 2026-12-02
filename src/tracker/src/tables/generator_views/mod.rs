@@ -242,7 +242,7 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
         .map(|(_, view)| *view)
 }
 
-/// Each plugin's view by the plugin's name.
+/// Each generator kind's view, by the kind's name.
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
     (generator_names::ARP, &ARP),
     (generator_names::CHORDS, &CHORDS),

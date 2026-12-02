@@ -10,17 +10,17 @@ use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::guitar_bar_editor::{GuitarBar, GuitarBarEditor};
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::GuitarBarView;
 
 impl View for GuitarBarView {
     /// The bar by the name of the ready-made bar it is, or as its own, with its cells and their length.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let bar = GuitarBar::of(&|setting| made.written(setting).cloned());
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let bar = GuitarBar::of(&|setting| made.stored_value(setting).cloned());
         let name = match bar.ready_name() {
             Some(ready) => named_in(labels::MSG_READY_BAR_NAMES, ready),
             None => labels::MSG_OWN_BAR.to_string(),

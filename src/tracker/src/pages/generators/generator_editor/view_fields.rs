@@ -6,13 +6,13 @@
 use llamatron_model::schema::tables::file_format::TIME_CHOICES;
 use llamatron_strings::labels;
 
-use super::made::Made;
+use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
 
-impl<'a> Made<'a> {
+impl<'a> GeneratorFieldBuilder<'a> {
     /// A length of time chosen from the plain lengths, the first choice standing for none of its own.
     pub(super) fn time_field(&mut self, label: &str, setting: &str, first: &str) -> Field {
         let mut times: Vec<String> = TIME_CHOICES
@@ -20,7 +20,9 @@ impl<'a> Made<'a> {
             .filter(|time| **time != first)
             .map(|time| time.to_string())
             .collect();
-        let current = self.written(setting).map_or(first.to_string(), data_text);
+        let current = self
+            .stored_value(setting)
+            .map_or(first.to_string(), data_text);
         if current != first && !times.contains(&current) {
             times.push(current.clone());
         }

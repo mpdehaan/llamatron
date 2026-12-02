@@ -12,9 +12,9 @@ use llamatron_strings::marks;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::Field;
 use crate::page_core::app::App;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::SectionsView;
 use crate::widgets::panels::table::{widths, TableColumn};
 
@@ -30,15 +30,15 @@ fn used_kinds(app: &App) -> Vec<String> {
 
 impl SectionsView {
     /// One of the musician's settings for a kind of section, where it writes one.
-    fn own(&self, made: &Made<'_>, kind: &str, setting: &str) -> Option<Data> {
-        let by_section = made.written(generator_names::BY_SECTION)?;
+    fn own(&self, made: &GeneratorFieldBuilder<'_>, kind: &str, setting: &str) -> Option<Data> {
+        let by_section = made.stored_value(generator_names::BY_SECTION)?;
         let value = by_section.get(kind)?.get(setting)?;
         (!value.is_null()).then(|| value.clone())
     }
 
     /// The kinds of section the table has a row for: those the song's scenes are, and those the musician has a
     /// setting for.
-    fn kinds(&self, made: &Made<'_>) -> Vec<&'static str> {
+    fn kinds(&self, made: &GeneratorFieldBuilder<'_>) -> Vec<&'static str> {
         let used = used_kinds(made.app);
         let mut kinds = Vec::new();
         for kind in SECTION_KINDS {
@@ -69,7 +69,7 @@ impl SectionsView {
 
     /// The cells of a kind of section's row: whether the musician plays in it, and how much of it, or that it sits
     /// out.
-    fn cells(&self, made: &Made<'_>, kind: &str) -> Vec<Field> {
+    fn cells(&self, made: &GeneratorFieldBuilder<'_>, kind: &str) -> Vec<Field> {
         let plays = self.own(made, kind, self.plays);
         let on = plays.is_none_or(|value| value.is_true());
         let toggle = Field::toggle(self.plays_label, on);
@@ -96,7 +96,7 @@ impl SectionsView {
 
 impl View for SectionsView {
     /// A row a kind of section, the first under the table's caption and its columns' headings.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let widths = self.widths();
         let headings = vec![self.plays_label.to_string(), self.played_label.to_string()];
         let mut rows = Vec::new();

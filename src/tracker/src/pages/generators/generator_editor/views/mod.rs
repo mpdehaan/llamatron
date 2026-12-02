@@ -30,9 +30,9 @@ pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::OctaveEnd;
-use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::SettingView;
 
 /// A setting and the value an edit writes there, None leaving it out of the file.
@@ -46,7 +46,7 @@ pub(crate) trait View {
     }
 
     /// The fields the view shows, read from the generator's settings, the first of them the view's own.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field>;
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field>;
 
     /// Whether the first field the view shows is its own and answers the view's events: a view that only lays out
     /// other views, or a table of cells, shows none.

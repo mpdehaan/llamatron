@@ -6,9 +6,9 @@
 use llamatron_model::file::data::Data;
 
 use crate::fields::field::{Edit, Field};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::plain_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::plain_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ToggleView;
 
 impl ToggleView {
@@ -26,10 +26,10 @@ impl View for ToggleView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let mode = made.mode();
         let unwritten = self.on_unwritten(mode.as_deref());
-        let written = made.written(self.setting);
+        let written = made.stored_value(self.setting);
         let on = written.map_or(unwritten, Data::is_true);
         vec![Field::toggle(self.label, on)]
     }

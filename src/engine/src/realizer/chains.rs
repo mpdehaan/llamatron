@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, GeneratorKind, Restart, SceneSetting, TrackSetting, GENERATOR_ENABLED,
     GENERATOR_RESTART,
 };
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::fill;
 use llamatron_strings::{errors, names};
 
@@ -98,24 +98,24 @@ impl<'a> SongRealizer<'a> {
             return Ok(Vec::new());
         };
         let on_track = self.track(track)?;
-        let mut kinds: Vec<_> = PLUGINS
+        let mut kinds: Vec<_> = GENERATOR_REGISTRY
             .iter()
-            .filter(|plugin| plugin.built_in_place.is_some())
+            .filter(|entry| entry.built_in_place.is_some())
             .collect();
-        kinds.sort_by_key(|plugin| plugin.built_in_place);
+        kinds.sort_by_key(|entry| entry.built_in_place);
         let mut steps = Vec::new();
-        for plugin in kinds {
+        for entry in kinds {
             let held = [
                 clip_slot.get_written(ClipSlotSetting::BUILT_IN),
                 on_track.get_written(TrackSetting::BUILT_IN),
             ]
             .into_iter()
             .flatten()
-            .filter_map(|built_ins| built_ins.get(plugin.name))
+            .filter_map(|built_ins| built_ins.get(entry.name))
             .find(|settings| is_switched_on(settings));
             if let Some(settings) = held {
                 steps.push(chain_step(
-                    plugin.name,
+                    entry.name,
                     names::MSG_BUILT_IN_NAME,
                     settings.clone(),
                 )?);
@@ -149,10 +149,10 @@ impl<'a> SongRealizer<'a> {
             }
             return Ok(steps);
         }
-        for plugin in PLUGINS {
-            if self.setlist.get_item(plugin.section, name).is_some() {
-                return match self.generator_settings(plugin.name, name)? {
-                    Some(settings) => Ok(vec![chain_step(plugin.name, name, settings)?]),
+        for entry in GENERATOR_REGISTRY {
+            if self.setlist.get_item(entry.section, name).is_some() {
+                return match self.generator_settings(entry.name, name)? {
+                    Some(settings) => Ok(vec![chain_step(entry.name, name, settings)?]),
                     None => Ok(Vec::new()),
                 };
             }
@@ -165,10 +165,10 @@ impl<'a> SongRealizer<'a> {
 
     /// A named generator's settings, or None where it is switched off.
     fn generator_settings(&self, kind: &str, name: &str) -> Rendered<Option<Data>> {
-        let section = PLUGINS
+        let section = GENERATOR_REGISTRY
             .iter()
-            .find(|plugin| plugin.name == kind)
-            .map(|plugin| plugin.section)
+            .find(|entry| entry.name == kind)
+            .map(|entry| entry.section)
             .unwrap_or("");
         let Some(settings) = self.setlist.get_generator(section, name) else {
             return Err(refused(

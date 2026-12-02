@@ -9,18 +9,18 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, named};
 
-use super::made::Made;
+use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
-impl<'a> Made<'a> {
+impl<'a> GeneratorFieldBuilder<'a> {
     /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
     pub(super) fn musician_kind(&self) -> MusicianKind {
         let instrument = self
-            .written(file_format::TrackSetting::INSTRUMENT)
+            .stored_value(file_format::TrackSetting::INSTRUMENT)
             .map_or("rhythm guitarist".to_string(), data_text);
         *MUSICIAN_KINDS
             .iter()
@@ -30,7 +30,7 @@ impl<'a> Made<'a> {
 
     /// One of the musician's settings, or what the musician does with it left out.
     pub(super) fn musician_own(&self, setting: &str) -> String {
-        if let Some(written) = self.written(setting) {
+        if let Some(written) = self.stored_value(setting) {
             return data_text(written);
         }
         let kind = self.musician_kind();
@@ -62,10 +62,10 @@ impl<'a> Made<'a> {
         let part_label = |part: &str| named_in(labels::MSG_SHAPE_PART_LABELS, part);
         let is_set = SHAPE_PARTS
             .iter()
-            .any(|part| self.written(&setting(part)).is_some());
+            .any(|part| self.stored_value(&setting(part)).is_some());
         let mut fields = vec![Field::heading(&name, is_set)];
         for part in [file_format::RampPart::START, file_format::RampPart::END] {
-            let written = self.written(&setting(part)).and_then(Data::as_i64);
+            let written = self.stored_value(&setting(part)).and_then(Data::as_i64);
             let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
                 named(
                     marks::MSG_SHAPE_PERCENT_SHOWN,
@@ -97,7 +97,7 @@ impl<'a> Made<'a> {
                 .for_setting(&setting(file_format::RampPart::OVER)),
         );
         let then = self
-            .written(&setting(file_format::ShapePart::THEN))
+            .stored_value(&setting(file_format::ShapePart::THEN))
             .map_or(SHAPE_THENS[0].to_string(), data_text);
         fields.push(
             Field::choice(ChoiceField {

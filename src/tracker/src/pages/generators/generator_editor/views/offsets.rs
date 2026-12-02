@@ -9,10 +9,10 @@ use llamatron_strings::{legends, marks};
 use crate::fields::field::Field;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::{give_offsets, GeneratorFieldBuilder};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::{give_offsets, Made};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::OffsetsView;
 
@@ -31,8 +31,8 @@ impl View for OffsetsView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let offsets = made.written(self.setting).and_then(Data::as_list);
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let offsets = made.stored_value(self.setting).and_then(Data::as_list);
         let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), offsets_text);
         let field = Field::custom(self.label, &shown).with_enter(legends::What::EDIT);
         vec![field.with_clear(marks::MSG_NONE_SHOWN)]

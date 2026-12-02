@@ -17,7 +17,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb, named_exists};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 
 /// Where a generator lives.
 #[derive(Clone)]
@@ -56,7 +56,7 @@ impl GeneratorHome {
     /// The generator's mode, as its kind's view chooses it, where the view has one.
     pub fn mode(&self, app: &App, kind: &'static str) -> Option<String> {
         let data = self.data(app);
-        Made::of(app, kind, &data, self)?.mode()
+        GeneratorFieldBuilder::of(app, kind, &data, self)?.mode()
     }
 
     /// One of the generator's settings as written, where it is.

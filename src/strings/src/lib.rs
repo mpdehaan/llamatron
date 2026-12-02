@@ -5,7 +5,7 @@
 //! text's blanks by name.
 
 pub mod fill;
-pub mod plugin_texts;
+pub mod generator_texts;
 pub mod shown;
 pub mod spoken;
 pub mod texts;

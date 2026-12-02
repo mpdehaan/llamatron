@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
@@ -104,9 +104,9 @@ const FIRST_CHOICE: usize = 0;
 /// The names of every generator of the set, a chain among them, sorted by what the kind is called and then by name.
 fn generators_to_add(setlist: &Setlist) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
-    for plugin in PLUGINS.iter() {
-        for (name, _) in setlist.items(plugin.section) {
-            found.push((label_of(plugin.name), name.clone()));
+    for entry in GENERATOR_REGISTRY.iter() {
+        for (name, _) in setlist.items(entry.section) {
+            found.push((label_of(entry.name), name.clone()));
         }
     }
     for (name, _) in setlist.items(Section::CHAINS) {

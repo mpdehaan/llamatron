@@ -8,9 +8,9 @@ use llamatron_strings::{legends, marks};
 use crate::fields::field::Field;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::Made;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::StepsView;
@@ -20,7 +20,7 @@ impl View for StepsView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, _made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, _made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let field = Field::custom(self.label, marks::MSG_CONFIGURE_STEPS);
         vec![field.with_enter(legends::What::EDIT)]
     }

@@ -128,6 +128,28 @@ the place. The keys that work everywhere are listed once:
 - **File: Hide Visualizers**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 
 
+## GeneratorEditor
+
+- **arp Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
+- **arp Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
+- **arp Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `F2` rename
+- **arp Order**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **arp Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 1 · `F2` rename
+- **arp Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **arp Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `F2` rename
+- **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
+- **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
+- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **chords Every**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` 1 bar · `F2` rename
+- **chords Chords**: `ESC` back · `↑↓` move · `ENTER` edit · `F2` rename
+- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
+- **chords Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 2 · `F2` rename
+- **chords Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 4 · `F2` rename
+- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
+- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+
+
 ## GeneratorListPage
 
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
@@ -257,28 +279,6 @@ the place. The keys that work everywhere are listed once:
 ## PickManyDialog
 
 - **anywhere**: `ESC` CANCEL · `↑↓` move · `Space` toggle · `ENTER` done
-
-
-## PluginEditor
-
-- **arp Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **arp Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **arp Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `F2` rename
-- **arp Order**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **arp Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 1 · `F2` rename
-- **arp Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **arp Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `F2` rename
-- **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **chords Every**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` 1 bar · `F2` rename
-- **chords Chords**: `ESC` back · `↑↓` move · `ENTER` edit · `F2` rename
-- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 2 · `F2` rename
-- **chords Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 4 · `F2` rename
-- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
 
 
 ## PromptDialog

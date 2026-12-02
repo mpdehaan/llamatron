@@ -11,8 +11,8 @@ use llamatron_names::file_format::TrackSetting;
 use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
 use crate::page_core::app::App;
+use crate::pages::generators::generator_editor::{acting, octave_limits};
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::plugin_editor::{acting, octave_limits};
 use crate::tables::generator_views::view_of;
 
 /// An end of a range of octaves on a generator's page: the generator's kind, whose view holds the other end, and the

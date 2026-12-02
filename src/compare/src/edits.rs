@@ -21,11 +21,12 @@ use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let data = setlist.to_data();
-    let generator_sections: Vec<&str> = llamatron_model::schema::tables::plugins::PLUGINS
-        .iter()
-        .map(|plugin| plugin.section)
-        .chain([file_format::Section::CHAINS])
-        .collect();
+    let generator_sections: Vec<&str> =
+        llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY
+            .iter()
+            .map(|entry| entry.section)
+            .chain([file_format::Section::CHAINS])
+            .collect();
     let every_generator: Vec<String> = generator_sections
         .iter()
         .flat_map(|section| names_in(&data, section))
