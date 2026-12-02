@@ -115,7 +115,7 @@ impl Listing for GroovesPage {
                 marks::MSG_OWN_GROOVE_SHOWN
             };
             let uses = uses_of(setlist, Section::GROOVES, &name).len();
-            rows.push((
+            rows.push(Row::new(
                 name.clone(),
                 vec![
                     name,

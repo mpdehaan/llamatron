@@ -14,7 +14,7 @@ use crate::dialogs::{
 };
 use crate::fields::field::Edit;
 use crate::ui::app::App;
-use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
+use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 use crate::widgets::panels::pick_many::PickList;
 
 /// What a control asks in a dialog.
@@ -42,7 +42,7 @@ pub enum Question {
         options: Vec<String>,
         current: usize,
         choices: Vec<String>,
-        pages: Vec<(Option<String>, Vec<Vec<GridCell>>)>,
+        pages: Vec<GridPage>,
         details: Option<Vec<String>>,
     },
     /// A sound to pick from groups, each opening a flyout of its sounds, after rows of their own at the top; each sound a

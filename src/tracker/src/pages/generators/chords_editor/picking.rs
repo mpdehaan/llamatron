@@ -14,7 +14,7 @@ use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP_WRITTEN, TENSION_R
 use crate::music::chord_text::shape_of;
 use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
 use crate::ui::app::App;
-use crate::widgets::panels::grid_picker::GridChoices;
+use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 
 /// How many half steps a numeral of a named progression, such as bVII, is above the key's root.
 fn numeral_half_steps(numeral: &str) -> i64 {
@@ -211,7 +211,7 @@ impl ChordsEditor {
             .iter()
             .map(|(_, written)| shown_numerals(written))
             .collect();
-        let pages = vec![(None, grouped_grid(&columns))];
+        let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
         let first = 0;
         let grid = GridChoices::new(options, pages, first);
         let editor = ChordsEditor {

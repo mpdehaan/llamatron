@@ -127,7 +127,7 @@ impl Listing for InstrumentsPage {
                 continue;
             };
             let uses = uses_of(setlist, Section::INSTRUMENTS, name).len();
-            rows.push((
+            rows.push(Row::new(
                 name.clone(),
                 vec![
                     name.clone(),

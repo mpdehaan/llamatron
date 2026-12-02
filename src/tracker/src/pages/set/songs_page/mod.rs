@@ -114,7 +114,7 @@ impl Listing for SongsPage {
                 song.track_names().len().to_string(),
                 song.scenes().len().to_string(),
             ];
-            rows.push((name.to_string(), cells));
+            rows.push(Row::new(name.to_string(), cells));
         }
         rows
     }

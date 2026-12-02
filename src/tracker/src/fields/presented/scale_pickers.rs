@@ -13,7 +13,7 @@ use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
 use crate::music::scales::{scale_label, scale_notes};
 use crate::ui::app::App;
-use crate::widgets::panels::grid_picker::GridCell;
+use crate::widgets::panels::grid_picker::{GridCell, GridPage};
 
 /// A scale's root and kind as the file names them, both empty where no scale has the name.
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
@@ -175,7 +175,7 @@ pub(crate) fn root_picker(root: &str) -> Question {
         options: names.clone(),
         current: root_place(root).unwrap_or(0),
         choices: names,
-        pages: vec![(None, grid)],
+        pages: vec![GridPage::unnamed(grid)],
         details: None,
     }
 }
@@ -226,7 +226,7 @@ pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
         for groups in *columns {
             placed.push(placed_column(groups, &kinds));
         }
-        pages.push((Some(page.to_string()), grouped_grid(&placed)));
+        pages.push(GridPage::named(page, grouped_grid(&placed)));
     }
     Question::Grid {
         title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),

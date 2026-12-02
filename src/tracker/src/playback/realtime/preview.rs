@@ -64,8 +64,21 @@ pub enum Previewing {
     Sound(usize),
 }
 
+/// A sound tried in a picker: the MIDI notes played, the size of the step each takes, the General MIDI sound, or none
+/// for the drum kit, and whatever the picker tells one trial from another by, which playing_sound answers.
+pub struct SoundTrial<'a> {
+    pub numbers: &'a [i64],
+    pub step_size: &'a str,
+    pub sound: Option<i64>,
+    pub key: usize,
+}
+
 /// A copy of the set whose current song plays one clip, made for a Listen: the copy, its track's name and its scale.
-type OneClip = (Document, String, Option<String>);
+struct OneClip {
+    copy: Document,
+    track: String,
+    scale: Option<String>,
+}
 
 /// Plays one pattern again and again beside whatever the song's transport plays.
 #[derive(Default)]
@@ -158,14 +171,15 @@ impl PatternPreview {
     /// Play a pattern at once, again and again, in place of whatever the preview played.
     pub fn play_pattern(&mut self, document: &Document, pattern: &str) -> Result<(), String> {
         self.stop();
-        let (copy, track, scale) = pattern_copy(document, pattern)?;
+        let OneClip { copy, track, scale } = pattern_copy(document, pattern)?;
         let route = pattern_route(document, pattern);
+        let forever = true;
         self.transport.play_routed(
             &copy,
             PREVIEW_SCENE,
             vec![track.clone()],
             vec![(track, route)],
-            true,
+            forever,
         )?;
         self.transport.follows_revision(document.get_revision());
         self.playing = Some(Previewing::Pattern(pattern.to_string()));
@@ -239,14 +253,15 @@ impl PatternPreview {
     /// stopped, an edit to the instrument or the pattern heard on the next pass.
     pub fn play_instrument(&mut self, document: &Document, name: &str) -> Result<(), String> {
         self.stop();
-        let (copy, track, scale) = instrument_copy(document, name)?;
+        let OneClip { copy, track, scale } = instrument_copy(document, name)?;
         let route = instrument_route(&copy, name, &track);
+        let forever = true;
         self.transport.play_routed(
             &copy,
             PREVIEW_SCENE,
             vec![track.clone()],
             vec![(track, route)],
-            true,
+            forever,
         )?;
         self.transport.follows_revision(document.get_revision());
         self.playing = Some(Previewing::Instrument(name.to_string()));
@@ -299,34 +314,29 @@ impl PatternPreview {
         None
     }
 
-    /// Try a sound: play some MIDI notes once, a step each, through General MIDI in FluidSynth, in a General MIDI sound, or
-    /// on the drum kit where sound is None; without FluidSynth, on the song's Preview instrument, in the device's own sound.
-    /// key is whatever the picker tells one trial from another by, answered by playing_sound.
+    /// Try a sound: play its trial's notes once, a step each, through General MIDI in FluidSynth; without FluidSynth, on
+    /// the song's Preview instrument, in the device's own sound.
     pub fn play_sound(
         &mut self,
         document: &Document,
-        numbers: &[i64],
-        step_size: &str,
-        sound: Option<i64>,
-        key: usize,
+        trial: &SoundTrial<'_>,
     ) -> Result<(), String> {
         self.stop();
-        let (copy, track, _) = one_clip_copy(
-            document,
-            &trial_pattern(numbers, step_size),
-            TRIAL_PASSES,
-            None,
-        )?;
-        let route = sound_route(document, sound);
+        let pattern = trial_pattern(trial.numbers, trial.step_size);
+        let no_instrument = None;
+        let OneClip { copy, track, .. } =
+            one_clip_copy(document, &pattern, TRIAL_PASSES, no_instrument)?;
+        let route = sound_route(document, trial.sound);
+        let forever = false;
         self.transport.play_routed(
             &copy,
             PREVIEW_SCENE,
             vec![track.clone()],
             vec![(track, route)],
-            false,
+            forever,
         )?;
         self.transport.follows_revision(document.get_revision());
-        self.playing = Some(Previewing::Sound(key));
+        self.playing = Some(Previewing::Sound(trial.key));
         self.scale = None;
         Ok(())
     }
@@ -356,7 +366,7 @@ impl PatternPreview {
                     self.follow_pattern(document, &pattern, revision)
                 }
                 Some(Previewing::Instrument(name)) => match instrument_copy(document, &name) {
-                    Ok((copy, track, _)) => {
+                    Ok(OneClip { copy, track, .. }) => {
                         let route = instrument_route(&copy, &name, &track);
                         self.transport.follow(&copy, revision, vec![(track, route)])
                     }
@@ -386,7 +396,7 @@ impl PatternPreview {
         pattern: &str,
         revision: u64,
     ) -> Option<String> {
-        let Ok((copy, track, scale)) = pattern_copy(document, pattern) else {
+        let Ok(OneClip { copy, track, scale }) = pattern_copy(document, pattern) else {
             self.stop();
             return None;
         };
@@ -431,10 +441,7 @@ fn song_copy(document: &Document) -> Document {
 /// A copy of the set whose current song holds one scene, the pattern's clip on a track made for it, for as many passes
 /// as its direction takes to come round, in the scale of the first clip that uses it or the song's; with the track's name
 /// and the scale.
-fn pattern_copy(
-    document: &Document,
-    pattern: &str,
-) -> Result<(Document, String, Option<String>), String> {
+fn pattern_copy(document: &Document, pattern: &str) -> Result<OneClip, String> {
     let setlist = document.get_setlist();
     let song_name = document.get_current_song_name().to_string();
     let held = setlist
@@ -476,7 +483,7 @@ fn pattern_copy(
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
-    Ok((copy, track, scale))
+    Ok(OneClip { copy, track, scale })
 }
 
 /// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
@@ -567,7 +574,7 @@ fn one_clip_copy(
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
-    Ok((copy, track, scale))
+    Ok(OneClip { copy, track, scale })
 }
 
 /// The one clip a preview's song plays: its new track, through an instrument where one is named, whether the track is
@@ -904,7 +911,7 @@ mod tests {
         let new_set = Document::new_set(synth(for_a_notes_track), synth(for_a_drum_track))
             .expect("a new set");
         let first_instrument = "main1";
-        let (copy, track, _) =
+        let OneClip { copy, track, .. } =
             instrument_copy(&new_set, first_instrument).expect("the instrument is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE]
@@ -916,7 +923,7 @@ mod tests {
             Setlist::read_text(BUILT_IN_PREVIEW_SET).expect("the scenario's set is valid");
         let with_a_pattern = Document::new(setlist, None);
         let pattern = "tune";
-        let (copy, track, _) =
+        let OneClip { copy, track, .. } =
             pattern_copy(&with_a_pattern, pattern).expect("the pattern is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE]

@@ -148,7 +148,7 @@ impl Listing for GeneratorListPage {
         self.names(app)
             .iter()
             .enumerate()
-            .map(|(place, name)| (place.to_string(), vec![listed_generator(setlist, name)]))
+            .map(|(place, name)| Row::new(place.to_string(), vec![listed_generator(setlist, name)]))
             .collect()
     }
 
