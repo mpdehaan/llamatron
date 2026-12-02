@@ -64,9 +64,9 @@ converted once.
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.
 - OTH-29.31 Each kind of page has one key offer type, all of one shape: a binding, `on`, whether it is offered where
-  the cursor is, and `act`, what it does, handed one struct saying the press (the binding, the key and the row, step
-  or control the cursor is on) and handing nothing back. Still of another shape: the act of a list page's offer, which
-  is handed the row's name alone and hands back the row the cursor goes to. A bespoke screen's keys stay a table of offers, which gives its legend. A key
+  the cursor is, and `act`, what it does, handed one struct saying the press. Still of another shape: the act of a
+  list page's offer, which is handed the row's name alone; it hands back the row the cursor goes to, since a request
+  to the application would reach whichever page the act left on top. A bespoke screen's keys stay a table of offers, which gives its legend. A key
   class is one ordered list that includes other classes, with a mark on an entry F1 lists and the legend does not; no
   class repeats the everywhere keys or lists its keys twice, and an everywhere key carries its own action.
 - OTH-29.32 One dialog frame holds a dialog's title, buttons, box and what happens with its answer; a dialog gives its
