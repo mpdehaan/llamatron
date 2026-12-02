@@ -9,12 +9,11 @@ use llamatron_names::file_format::{ClipSlotSetting, Section};
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 
-use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW};
+use super::grid_cursor::{GridColumn, GridCursor, GridRow};
+use super::ArrangePage;
 use crate::dialogs::MessageDialog;
 use crate::page_core::app::App;
-use crate::pages::arrange::arrange_page::edits::{
-    ask_how_patterns_copy, confirm_delete, cursor_row,
-};
+use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::preferences::track_instrument::for_new_track;
 
 impl ArrangePage {
@@ -57,9 +56,9 @@ impl ArrangePage {
             app.refuse(&problem);
             return;
         }
-        self.row = HEADER_ROW;
-        if let Some(column) = Self::place_of(app, &name) {
-            self.column = column + FIRST_TRACK_COLUMN;
+        self.cursor.row = GridRow::Header;
+        if let Some(place) = Self::place_of(app, &name) {
+            self.cursor.column = GridColumn::Place(place);
         }
     }
 
@@ -73,7 +72,10 @@ impl ArrangePage {
             messages::MSG_COPY_TRACK_TITLE,
             &[(fill::NAME, name.as_str().into())],
         );
-        let (row, column) = (self.row, self.column);
+        let copy_at = GridCursor {
+            row: self.cursor.row,
+            column: self.cursor.column.right(),
+        };
         ask_how_patterns_copy(
             app,
             &title,
@@ -98,7 +100,7 @@ impl ArrangePage {
                         .collect();
                     ArrangePage::edited(app, |document| document.give_own_patterns(&clips));
                 }
-                app.cursor_to(&cursor_row(row, column + 1));
+                app.cursor_to(&copy_at.to_text());
             }),
         );
     }

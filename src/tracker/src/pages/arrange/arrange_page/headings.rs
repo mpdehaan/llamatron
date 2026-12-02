@@ -9,6 +9,7 @@ use llamatron_names::file_format::{SceneSetting, TrackSetting};
 use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named, shown};
 
+use super::grid_cursor::GridCursor;
 use super::{
     scene_name, ArrangePage, GridDrawing, Place, BAR_LINE, FIRST_DETAIL_LINE,
     FIRST_TRACK_DETAIL_LINE, FRAME_ROOM, FRAME_SIDES, LINES_UNDER_A_SCENE, LINES_UNDER_A_TRACK,
@@ -22,7 +23,7 @@ use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece};
+use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece, RuleUnder};
 
 /// A track's heading as drawn: its column's place and its name.
 #[derive(Clone, Copy)]
@@ -179,8 +180,7 @@ impl ArrangePage {
             });
         }
         // The rule under the headings is the frame's.
-        let framing = true;
-        lines[count - 1].push(self.grid_rule(grid, framing));
+        lines[count - 1].push(self.grid_rule(grid, RuleUnder::Headings));
     }
 
     /// A scene's heading: its name, its length bar, and its play button while the song plays in real time; and its
@@ -205,7 +205,7 @@ impl ArrangePage {
         });
         let open = self.cell_open(app, &CellPlace::Scene(index));
         if let Some(layout) = layout.filter(|_| open) {
-            let here = self.on_scene_name() && self.row == index as i64;
+            let here = self.cursor == GridCursor::on_name_of_scene(index);
             let end = count - LINES_UNDER_A_SCENE;
             let drawn = DetailsDrawn {
                 details: &layout.scene_details[index],
