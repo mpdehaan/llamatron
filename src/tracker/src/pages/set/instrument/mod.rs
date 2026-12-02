@@ -19,9 +19,8 @@ mod pickers;
 mod slots;
 #[cfg(test)]
 mod tests;
+mod wiring;
 mod writing;
-
-use std::rc::Rc;
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
@@ -46,14 +45,14 @@ use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
 use self::fields::condition_holds;
 use self::slots::Slot;
+use self::wiring::{Wiring, Write};
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
-use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
-use crate::fields::handlers::with_edit_handlers;
 use crate::fields::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::music::keyswitches::{keyswitches_of, Keyswitch};
@@ -196,28 +195,6 @@ fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// What a field of the page writes.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Write {
-    /// One of the instrument's own settings, the engine that plays it, whether it is percussion, its General MIDI sound.
-    Setting(&'static str),
-    EngineOf,
-    Percussion,
-    GmSound,
-    /// One of its sound's own settings, a part's type or setting, an item or entry of a part's list, or a setting of an
-    /// item of one of its sound's lists by its number from 1.
-    Sound(&'static str),
-    /// One of the voice's connections, such as To Amp's, shown on where the sound holds it unhooked as false.
-    Connection(&'static str),
-    PartType(&'static str),
-    Part(&'static str, &'static str),
-    /// A setting of an item of a part's list, by the item's number from 1, such as one of Basic's oscillators' Waves.
-    ListItem(&'static str, usize, &'static str),
-    /// An entry of a part's list of numbers, by its key and its place from 0, such as one of a drum's knobs.
-    ListEntry(&'static str, &'static str, usize),
-    Item(&'static str, usize, &'static str),
-}
-
 /// How far [ and ] step a gauge of times in milliseconds, coarser as they grow.
 const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 
@@ -234,32 +211,6 @@ const HERTZ_STRIDES: Strides = (
     500,
 );
 
-/// What makes the page's fields write: the editor each field that writes hands its edits to.
-struct Wiring {
-    editor: InstrumentEditor,
-    /// Each field that writes, with what it writes, for the tests to find it by.
-    #[cfg(test)]
-    wired: Vec<(Write, Field)>,
-}
-
-impl Wiring {
-    fn of(editor: &InstrumentEditor) -> Wiring {
-        Wiring {
-            editor: editor.clone(),
-            #[cfg(test)]
-            wired: Vec::new(),
-        }
-    }
-
-    /// A field with handlers writing what it is said to write.
-    fn wired(&mut self, write: Write, field: Field) -> Field {
-        let field = self.editor.handled(field, write);
-        #[cfg(test)]
-        self.wired.push((write, field.clone()));
-        field
-    }
-}
-
 /// The instrument the page shows, and its sound.
 pub(super) struct Shown<'a> {
     pub instrument: &'a Instrument,
@@ -267,26 +218,6 @@ pub(super) struct Shown<'a> {
 }
 
 impl InstrumentEditor {
-    /// A field with handlers writing what it is said to write.
-    fn handled(&self, field: Field, write: Write) -> Field {
-        let editor = self.clone();
-        let handled = with_edit_handlers(
-            field,
-            Rc::new(move |app: &mut App, edit: &Edit| editor.edit_write(app, write, edit)),
-        );
-        if !pickers::asks_for(write) {
-            return handled;
-        }
-        let asker = self.clone();
-        handled.asks(move |app| pickers::asked(asker.instrument(app), write))
-    }
-
-    /// One of the editor's methods as a handler of an event that gives no value, holding the editor.
-    fn event(&self, act: fn(&InstrumentEditor, &mut App)) -> impl Fn(&mut App) + 'static {
-        let editor = self.clone();
-        move |app| act(&editor, app)
-    }
-
     /// The page's fields, and what each that writes writes.
     /// Open the Keyswitch Map, whose ten slots go into the instrument together on OK, as one undo step; a slot with nothing
     /// in it is written as none, and a map with nothing in any slot leaves the setting out of the file.
