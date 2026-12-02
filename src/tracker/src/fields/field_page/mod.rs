@@ -27,8 +27,8 @@ use crate::fields::question::{Awaited, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
-use crate::ui::app::App;
-use crate::ui::page::{Drawn, Identity, Named, Page};
+use crate::page_core::app::App;
+use crate::page_core::page::{Drawn, Identity, Named, Page};
 use crate::widgets::map::Map;
 
 /// How wide a tab box is drawn before the page has been drawn at a width.

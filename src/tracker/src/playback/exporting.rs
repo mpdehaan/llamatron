@@ -17,9 +17,9 @@ use llamatron_strings::{errors, messages, named, names};
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
 use crate::document::uses::scene_label;
 use crate::document::Document;
+use crate::page_core::app::App;
+use crate::page_core::everywhere::save_as;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
-use crate::ui::app::App;
-use crate::ui::everywhere::save_as;
 use crate::widgets::panels::dialog::Asks;
 
 /// The digits a stem's number is written with.

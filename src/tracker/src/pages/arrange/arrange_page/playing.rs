@@ -8,8 +8,8 @@ use llamatron_strings::{errors, messages, named, shown};
 
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
+use crate::page_core::app::App;
 use crate::pages::listening::stop_every_preview;
-use crate::ui::app::App;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
     let scene = shown::scene_by_number(index + 1);

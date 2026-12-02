@@ -5,8 +5,8 @@
 //! top one taking the keys. The main screen is held apart from the layers over it, so that there is always a page under
 //! every dialog.
 
-use crate::ui::app::App;
-use crate::ui::page::{Dialog, Keyed, Layer, Page};
+use crate::page_core::app::App;
+use crate::page_core::page::{Dialog, Keyed, Layer, Page};
 use crate::widgets::geometry::Size;
 
 /// The main screen and the layers open over it, in the order opened.

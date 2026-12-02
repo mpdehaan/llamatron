@@ -17,13 +17,13 @@ use crate::fields::owner::TheSet;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Button, Column, Layout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::everywhere::shown_path;
+use crate::page_core::page::{Identity, Named};
 use crate::preferences::{Preferences, TrackInstrumentDefault};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::everywhere::shown_path;
-use crate::ui::page::{Identity, Named};
 
 pub struct FilePage;
 
@@ -42,13 +42,13 @@ fn change_track_instrument_default(app: &mut App, change: &Edit) {
 
 /// The Save button: the set saved, and the config file with it, since it holds the Global tab's settings.
 fn save_with_config(app: &mut App) {
-    crate::ui::everywhere::save(app, None);
+    crate::page_core::everywhere::save(app, None);
     save_config(app);
 }
 
 /// The Save As button: the set saved under a name asked for, and the config file with it.
 fn save_as_with_config(app: &mut App) {
-    crate::ui::everywhere::save_as(app, None);
+    crate::page_core::everywhere::save_as(app, None);
     save_config(app);
 }
 

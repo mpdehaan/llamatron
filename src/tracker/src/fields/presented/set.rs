@@ -23,8 +23,8 @@ use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TheSet};
 use crate::fields::presentation::{Names, Presentation};
 use crate::fields::question::Question;
+use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
-use crate::ui::app::App;
 
 pub static SETTINGS: &[Presentation<TheSet>] = &[
     Presentation::of(SetlistSetting::TITLE, labels::MSG_TITLE_LABEL),

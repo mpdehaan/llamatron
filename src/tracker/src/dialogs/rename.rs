@@ -11,7 +11,7 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::{Answer, PromptDialog};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// What stores a new name once it is accepted.
 pub type StoreName = Box<dyn Fn(&mut App, &str)>;

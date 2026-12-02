@@ -14,11 +14,11 @@ use super::ArrangePage;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers};
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
 
 /// The keys of the grid of tracks and scenes.
 pub(super) static GRID: Offers<ArrangePage> = Offers {

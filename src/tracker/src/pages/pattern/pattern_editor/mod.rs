@@ -39,14 +39,14 @@ use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, slot_name,
 use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
-use crate::pages::pattern::rows_view::Rows;
-use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::offers::Press;
-use crate::ui::page::{
+use crate::page_core::app::App;
+use crate::page_core::offers::Press;
+use crate::page_core::page::{
     body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
     Keyed, Named, Page,
 };
+use crate::pages::pattern::rows_view::Rows;
+use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
 /// The notes of a scale where none is known.

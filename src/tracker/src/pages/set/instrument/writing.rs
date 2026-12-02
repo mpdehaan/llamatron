@@ -21,9 +21,9 @@ use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::uses::tracks_naming;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
+use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, ENGINES_OF_ROLE};
-use crate::ui::app::App;
 use crate::widgets::panels::dialog::Asks;
 
 /// What a field writes, and the value it writes, or None to leave the setting out.

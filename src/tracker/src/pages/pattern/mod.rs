@@ -10,7 +10,7 @@ pub mod statements;
 pub mod whole_pattern;
 
 /// The page that edits a pattern.
-pub fn open_pattern(name: &str) -> Box<dyn crate::ui::page::Page> {
+pub fn open_pattern(name: &str) -> Box<dyn crate::page_core::page::Page> {
     Box::new(pattern_editor::PatternEditor::new(name))
 }
 
@@ -19,7 +19,7 @@ pub fn open_clip_pattern(
     name: &str,
     opener_crumbs: Vec<String>,
     track: &str,
-) -> Box<dyn crate::ui::page::Page> {
+) -> Box<dyn crate::page_core::page::Page> {
     Box::new(pattern_editor::PatternEditor::opened_from(
         name,
         opener_crumbs,
@@ -32,7 +32,7 @@ pub fn open_clip_pattern(
 pub fn open_preview_pattern(
     key: &str,
     opener_crumbs: Vec<String>,
-) -> Box<dyn crate::ui::page::Page> {
+) -> Box<dyn crate::page_core::page::Page> {
     Box::new(pattern_editor::PatternEditor::opened_for_preview(
         key,
         opener_crumbs,

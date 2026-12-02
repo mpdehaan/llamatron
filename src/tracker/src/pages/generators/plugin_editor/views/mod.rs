@@ -28,12 +28,12 @@ use llamatron_model::file::data::Data;
 
 pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
+use crate::page_core::app::App;
+use crate::page_core::page::Page;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::OctaveEnd;
 use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::SettingView;
-use crate::ui::app::App;
-use crate::ui::page::Page;
 
 /// A setting and the value an edit writes there, None leaving it out of the file.
 pub(crate) type Written = (&'static str, Option<Data>);

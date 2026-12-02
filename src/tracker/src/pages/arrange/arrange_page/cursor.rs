@@ -7,7 +7,7 @@ use llamatron_model::objects::song::ClipSlot;
 
 use super::{ArrangePage, Place, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 use crate::keys::stepping::{Direction, Step};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 impl ArrangePage {
     /// The tracks' names as Arrange shows them, the melodic tracks first and then the drum tracks.

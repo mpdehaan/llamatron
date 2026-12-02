@@ -15,8 +15,8 @@ use llamatron_names::playback_names;
 use llamatron_strings::{errors, named};
 
 use crate::dialogs::MessageDialog;
+use crate::page_core::app::App;
 use crate::playback::realtime::backend::device_port_names;
-use crate::ui::app::App;
 
 /// The names of the instruments some track of some song plays through, in the set's order.
 fn instruments_played(setlist: &Setlist) -> Vec<String> {

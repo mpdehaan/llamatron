@@ -24,8 +24,8 @@ use self::roll::body_width;
 use crate::keybindings::ArrangePage as ArrangeKeys;
 use crate::keys::stepping::{stepped_place, Direction, Step};
 use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes};
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers};
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::inset_window::InsetWindow;
 

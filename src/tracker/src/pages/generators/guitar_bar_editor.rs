@@ -16,14 +16,14 @@ use crate::document::settings::named_in;
 use crate::fields::field::stepped;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::caption_word;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;
 

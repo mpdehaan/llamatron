@@ -5,8 +5,8 @@
 //! scroll that keeps the cursor's cell among them.
 
 use super::{ArrangePage, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH};
+use crate::page_core::app::App;
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
-use crate::ui::app::App;
 
 /// A run of tracks, from one place to another, and the room of cells they are to fit.
 #[derive(Clone, Copy)]

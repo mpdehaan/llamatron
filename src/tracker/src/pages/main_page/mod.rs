@@ -16,6 +16,10 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, Direction};
+use crate::page_core::app::App;
+use crate::page_core::everywhere::quit_program;
+use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
 use crate::pages::list_page::ListPage;
@@ -32,10 +36,6 @@ use crate::screen::drawing::Style;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::everywhere::quit_program;
-use crate::ui::offers::{always, Offer, Offers, Press};
-use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -253,7 +253,7 @@ fn open_import(app: &mut App) {
 
 /// Save the set where it was opened from, asking where for a set never saved.
 fn save(app: &mut App) {
-    crate::ui::everywhere::save(app, None);
+    crate::page_core::everywhere::save(app, None);
 }
 
 fn same(first: &'static Binding, second: &'static Binding) -> bool {

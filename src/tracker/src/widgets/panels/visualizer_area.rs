@@ -9,8 +9,8 @@ use std::cell::RefCell;
 
 use llamatron_names::units::HALVES;
 
+use crate::page_core::app::App;
 use crate::screen::text::Text;
-use crate::ui::app::App;
 use crate::visualizers::showing::Showing;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

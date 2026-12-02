@@ -26,8 +26,8 @@ use crate::fields::pickers::{lined_up, name_asked, name_or_above_asked, FROM_ABO
 use crate::fields::presentation::{GivenBack, Presentation};
 use crate::fields::question::Question;
 use crate::fields::tab_box::{self, TabBox, TabColumn};
+use crate::page_core::app::App;
 use crate::screen::text::cell_width;
-use crate::ui::app::App;
 use crate::widgets::controls::from_above::FromAbove;
 
 /// Where a layout is built: the app it reads, and the owner whose settings it shows.

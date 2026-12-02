@@ -4,7 +4,7 @@
 //! The digits typed into a cell of a grid, where a second digit makes a number with the first and the whole number is
 //! one undo step.
 
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// Whether a digit goes on with the number being typed or starts a number of its own.
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -18,8 +18,8 @@ use super::{ask_text, change_pattern, confirm, rename, Place};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::shown_pattern_name;
+use crate::page_core::app::App;
 use crate::screen::text::{cell_width, padded};
-use crate::ui::app::App;
 
 /// The whole-pattern actions Reconfigure offers, in the order it lists them.
 #[derive(Clone, Copy)]

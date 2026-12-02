@@ -10,11 +10,11 @@ use super::{ChoiceDialog, Pick};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::screen::text::Text;
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers, Press};
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 
 /// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout

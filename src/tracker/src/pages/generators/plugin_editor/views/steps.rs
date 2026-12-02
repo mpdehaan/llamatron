@@ -6,14 +6,14 @@
 use llamatron_strings::{legends, marks};
 
 use crate::fields::field::Field;
+use crate::page_core::app::App;
+use crate::page_core::page::Page;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::StepsView;
-use crate::ui::app::App;
-use crate::ui::page::Page;
 
 impl View for StepsView {
     fn setting(&self) -> Option<&'static str> {
