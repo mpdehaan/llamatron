@@ -17,7 +17,7 @@ use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
 use crate::ui::text::{cell_width, centered_start};
-use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
+use crate::widgets::controls::section_heading::{GapAbove, InsideSet, SectionHeading, StartsOpen};
 
 /// What a number field is made of, each value named where the field is made: its label, the number it holds,
 /// its ends, the number it starts from where it holds none, its text where that is not the number, what the prompt
@@ -166,6 +166,15 @@ impl Field {
 
     /// A section's heading, closed until opened, marked where a value inside is set.
     pub fn heading(label: &str, is_set: bool) -> Field {
+        Field::heading_with_gap(label, is_set, GapAbove::FirstHeading)
+    }
+
+    /// A section's heading with a blank line above it wherever it stands, as each of the Draws page's has.
+    pub fn heading_apart(label: &str, is_set: bool) -> Field {
+        Field::heading_with_gap(label, is_set, GapAbove::EveryHeading)
+    }
+
+    fn heading_with_gap(label: &str, is_set: bool, gap_above: GapAbove) -> Field {
         let heading = SectionHeading {
             name: label.to_string(),
             starts_open: StartsOpen::No,
@@ -175,6 +184,7 @@ impl Field {
                 InsideSet::No
             },
             said: None,
+            gap_above,
         };
         let mut field = Field::plain(label, "", Box::new(heading));
         field.enter = Enter::doing(legends::What::EDIT);
