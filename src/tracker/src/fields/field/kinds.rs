@@ -4,9 +4,9 @@
 //! A field of each kind, as a page makes one: plain, a toggle, a name, a number, a choice, typed text, a button, a section's heading, the row of tabs, and a row of cells.
 
 use llamatron_names::characters;
-use llamatron_strings::{labels, legends, marks};
+use llamatron_strings::{labels, marks};
 
-use super::{Enter, Field};
+use super::Field;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
@@ -22,7 +22,8 @@ use crate::widgets::controls::section_heading::{GapAbove, InsideSet, SectionHead
 
 /// What a number field is made of, each value named where the field is made: its label, the number it holds,
 /// its ends, the number it starts from where it holds none, its text where that is not the number, what the prompt
-/// for a number typed into it asks where that is more than its label, and whether Space types into it as ENTER does.
+/// for a number typed into it asks where that is more than its label, the keys that type into it, and the strides
+/// `[` and `]` step it by where they grow with the number it holds.
 #[derive(Clone, Debug, Default)]
 pub struct NumberField<'a> {
     pub label: &'a str,
@@ -33,15 +34,17 @@ pub struct NumberField<'a> {
     pub shown: Option<String>,
     pub prompt: Option<String>,
     pub typed_with: TypedWith,
+    pub strides: Option<Strides>,
 }
 
 /// What a choice field is made of, each value named where the field is made: its label, its choices, the one
 /// chosen, its text where that is not the choice itself, and the choice that leaves the setting out, such as (none),
-/// where the list holds one.
+/// where the list holds one, and the names the picker shows for the choices where they are not the choices themselves.
 #[derive(Clone, Debug, Default)]
 pub struct ChoiceField<'a> {
     pub label: &'a str,
     pub choices: Vec<String>,
+    pub names: Option<Vec<String>>,
     pub current: &'a str,
     pub shown: Option<String>,
     pub leaves_out: Option<&'a str>,
@@ -72,15 +75,11 @@ impl Field {
 
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
-        let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
-        field.enter = Enter::with_legend(legends::What::TOGGLE);
-        field
+        Field::plain(label, toggle.shown(), Box::new(toggle))
     }
 
     pub fn name(value: &str) -> Field {
-        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
-        field.enter = Enter::with_legend(legends::What::RENAME);
-        field
+        Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl))
     }
 
     /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
@@ -94,26 +93,19 @@ impl Field {
             shown,
             prompt,
             typed_with,
+            strides,
         } = made;
         let held = Number {
             number,
             lowest,
             highest,
             start,
-            strides: STEPS_OF_ONE,
+            strides: strides.unwrap_or(STEPS_OF_ONE),
             prompt,
             typed_with,
         };
         let value = shown.unwrap_or_else(|| held.shown());
-        let mut field = Field::plain(label, &value, Box::new(held));
-        field.enter = Enter::with_legend(legends::What::EDIT);
-        field
-    }
-
-    /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
-    pub fn with_strides(mut self, steps: Strides) -> Field {
-        self.control.set_strides(steps);
-        self
+        Field::plain(label, &value, Box::new(held))
     }
 
     /// One of a fixed list of choices, shown as its text where given.
@@ -121,6 +113,7 @@ impl Field {
         let ChoiceField {
             label,
             choices,
+            names,
             current,
             shown,
             leaves_out,
@@ -130,12 +123,10 @@ impl Field {
             choices,
             current: current.to_string(),
             leaves_out: leaves_out.map(str::to_string),
-            names: None,
+            names,
             picked: None,
         };
-        let mut field = Field::plain(label, &value, Box::new(choice));
-        field.enter = Some(Enter::OpensPicker);
-        field
+        Field::plain(label, &value, Box::new(choice))
     }
 
     /// A line of text; a blank one shows (none), and Bksp blanks it.
@@ -146,17 +137,17 @@ impl Field {
         };
         let value = typed.shown().to_string();
         let mut field = Field::plain(label, &value, Box::new(typed));
-        field.enter = Enter::with_legend(legends::What::EDIT);
         field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
         field
     }
 
     /// A row that acts on ENTER, showing the key it stands for.
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
-        let key_name = key_name.to_string();
-        let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
-        field.enter = Enter::with_legend(enter_what);
-        field
+        let button = ButtonControl {
+            key_name: key_name.to_string(),
+            enter_what: enter_what.to_string(),
+        };
+        Field::plain(label, "", Box::new(button))
     }
 
     /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
@@ -189,9 +180,7 @@ impl Field {
             said: None,
             gap_above,
         };
-        let mut field = Field::plain(label, "", Box::new(heading));
-        field.enter = Enter::with_legend(legends::What::EDIT);
-        field
+        Field::plain(label, "", Box::new(heading))
     }
 
     /// The row of tabs, where the cursor stops.

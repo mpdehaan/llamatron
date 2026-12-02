@@ -402,13 +402,12 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
     let made = ChoiceField {
         label: labels::MSG_LIVE_RESPONSIVENESS_LABEL,
         choices,
+        names: Some(names),
         current: &response,
         shown: Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
         ..ChoiceField::default()
     };
-    Field::choice(made)
-        .with_choice_labels(names)
-        .on_change(change_response)
+    Field::choice(made).on_change(change_response)
 }
 
 /// ENTER on the Preview Instrument: a picker of the set's instruments, none first.
@@ -461,12 +460,12 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
     let made = ChoiceField {
         label: labels::MSG_VISUALIZER_LABEL,
         choices,
+        names: Some(names),
         current: visualizer.as_deref().unwrap_or(first),
         shown: Some(visualizer.as_deref().map_or(first.to_string(), mode_name)),
         leaves_out: Some(first),
     };
     Field::choice(made)
-        .with_choice_labels(names)
         .on_change(change_visualizer)
         .on_clear(take_sets_visualizer)
 }

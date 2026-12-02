@@ -313,7 +313,6 @@ fn octave_field(app: &App, track: &TrackRef, side: OctaveSide) -> Field {
     };
     let track = track.clone();
     Field::number(made)
-        .with_enter(legends::What::EDIT)
         .with_clear(&default.to_string())
         .on_change(move |app, change| change_octave(app, &track, side, change))
 }

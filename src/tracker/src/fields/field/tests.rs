@@ -24,5 +24,5 @@ fn a_button_of_two_faces_keeps_its_width_whichever_it_shows() {
     let long = Field::button_of_two_faces(legends::KeyName::L, &LONG, &SHORT);
     assert_eq!(cell_width(&short.label), cell_width(&long.label));
     assert_eq!(short.label.trim(), SHORT.name);
-    assert_eq!(short.enter, Enter::with_legend(SHORT.enter_what));
+    assert_eq!(short.control.enter(), Enter::with_legend(SHORT.enter_what));
 }

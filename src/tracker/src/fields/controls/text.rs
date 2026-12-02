@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A text field: a line of text typed with ENTER, shown as `(none)` while blank, which Bksp blanks.
 
-use llamatron_strings::marks;
+use llamatron_strings::{legends, marks};
 
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Edit, Enter, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
@@ -58,6 +58,10 @@ impl Widget for TypedText {
 impl Control for TypedText {
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
+    }
+
+    fn enter(&self) -> Option<Enter> {
+        Enter::with_legend(legends::What::EDIT)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {

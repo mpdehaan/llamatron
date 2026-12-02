@@ -4,7 +4,7 @@
 //! A button as a row's control: boxed, the key it stands for before its name; ENTER presses it.
 
 use crate::fields::controls::{Control, DrawOptions, RowDrawing};
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::{Edit, Enter, Field};
 use crate::screen::drawing::INDENT;
 use crate::screen::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
@@ -16,6 +16,8 @@ const NAME_LINE: usize = 1;
 pub(crate) struct ButtonControl {
     /// The name of the key the button stands for, nothing for a button with no key.
     pub(crate) key_name: String,
+    /// What the legend says ENTER does on it.
+    pub(crate) enter_what: String,
 }
 
 impl Control for ButtonControl {
@@ -40,6 +42,10 @@ impl Control for ButtonControl {
 
     fn as_button(&self, row: &Field) -> Option<Button> {
         Some(Button::new(&self.key_name, &row.label))
+    }
+
+    fn enter(&self) -> Option<Enter> {
+        Enter::with_legend(&self.enter_what)
     }
 
     fn press_edit(&self) -> Option<Edit> {

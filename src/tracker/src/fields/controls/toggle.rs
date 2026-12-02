@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A toggle: a setting on or off, shown `▣` or `□`, which Space and ENTER turn over.
 
+use llamatron_strings::legends;
+
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Field, KeysAt};
+use crate::fields::field::{Edit, Enter, Field, KeysAt};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -50,6 +52,10 @@ impl Control for Toggle {
 
     fn space_toggles(&self) -> bool {
         true
+    }
+
+    fn enter(&self) -> Option<Enter> {
+        Enter::with_legend(legends::What::TOGGLE)
     }
 
     fn enter_key(&self, _what: &str, at: &KeysAt) -> KeyItem {

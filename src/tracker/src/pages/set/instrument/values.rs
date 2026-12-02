@@ -49,19 +49,29 @@ pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
 
 /// A choice among values, each shown by its name.
 pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
+    Field::choice(named_choice(label, choices, names, current))
+}
+
+/// What a choice among values is made of, each value shown by its name.
+pub(super) fn named_choice<'a>(
+    label: &'a str,
+    choices: &[&str],
+    names: &[String],
+    current: &'a str,
+) -> ChoiceField<'a> {
     let place = choices
         .iter()
         .position(|choice| *choice == current)
         .unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
-    Field::choice(ChoiceField {
+    ChoiceField {
         label,
         choices: choices.iter().map(|choice| choice.to_string()).collect(),
+        names: Some(names.to_vec()),
         current,
         shown: Some(shown),
-        ..ChoiceField::default()
-    })
-    .with_choice_labels(names.to_vec())
+        leaves_out: None,
+    }
 }
 
 pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {
