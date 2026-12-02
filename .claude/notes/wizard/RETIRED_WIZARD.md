@@ -7,7 +7,7 @@ changed. Where it says what the code does, that is the retired code.
 
 ## The Parts
 
-All in the package `py_legacy/src/llamatron/wizards/create_song/`, since code that would ship with the program lives in `py_legacy/src/llamatron/` and `internal_tools/` holds only the scripts that launch things and the tools for builds and analysis (the user's rule). `py_legacy/internal_tools/song_wizard_compose.sh` (`py_legacy/internal_tools/song_wizard_compose.py`) runs it; its messages are in `py_legacy/src/llamatron/user_strings/song_wizard.py` and `py_legacy/src/llamatron/user_strings/errors.py`:
+All in the package `py_legacy/src/llamatron/wizards/create_song/`, since code that would ship with the program lives in `py_legacy/src/llamatron/` and `development/scripts/` holds only the scripts that launch things and the tools for builds and analysis (the user's rule). `py_legacy/internal_tools/song_wizard_compose.sh` (`py_legacy/internal_tools/song_wizard_compose.py`) runs it; its messages are in `py_legacy/src/llamatron/user_strings/song_wizard.py` and `py_legacy/src/llamatron/user_strings/errors.py`:
 
 - `composer.py`: an input made into a set's data. Its docstring lists an input's fields: what the song is called, its scales,
   tempo and feel, instruments, tracks, generators, chains, parts (a tune's lines, a drum's hits or a pattern as written), bands

@@ -1,13 +1,13 @@
 # Commands
 
-Reference notes for Claude: every script of `user_scripts/` and `internal_tools/` and every tool worth running again, with what
+Reference notes for Claude: every script of `user_scripts/` and `development/scripts/` and every tool worth running again, with what
 each is for. It isn't imported: read it when a script or a tool is needed, and update it in the same change when a script is
 added, renamed or changed. `CLAUDE.md` keeps only the commands every session needs. `docs/USER_SCRIPTS.md` explains the user
 scripts for people.
 
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
 only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
-them; `user_scripts/` is for anyone using llamatron, and `internal_tools/` (the support
+them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
 folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `python/requirements.txt`; `py_legacy/`
 holds the retired Python program and its frozen answers, read-only, and none of these scripts runs it.
 
@@ -51,7 +51,7 @@ sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain c
 sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUser GS SoundFont on a Mac, offering Homebrew first
 sh user_scripts/install_blackhole.sh             # BlackHole 2ch, the loopback device the recorder records from, offering Homebrew first
 sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served at http://localhost:4173/llamatron/ by
-                                                 #   internal_tools/serve_docs.py, built first where missing or older than a document
+                                                 #   development/scripts/serve_docs.py, built first where missing or older than a document
 sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through python/record.py (docs/RECORDING.md):
                                                  #   --sound daw|own|fluidsynth, --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
                                                  #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
@@ -62,10 +62,10 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-internal_tools/check_before_commit.sh            # before committing code: the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons on it with the crash sweep beside them; build.sh and the push build the release
-internal_tools/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
-internal_tools/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
-internal_tools/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
+development/scripts/check_before_commit.sh            # before committing code: the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons on it with the crash sweep beside them; build.sh and the push build the release
+development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
+development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
+development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
 src/target/release/check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
 src/target/release/check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it, from each file's syntax tree; the commit check runs it
 src/target/release/check-page-drawing [--widgets] [FILE ...]  # the pages that count characters, align text with a format's width or write a box character, and the widgets that count characters, from each file's syntax tree; the commit check runs it
@@ -74,11 +74,11 @@ src/target/release/check-lint-limits [OLDER NEWER]             # each crate's cl
 src/target/release/check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
 src/target/release/check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
 make audit-chains                                              # every chain of iterator steps in the Rust, counted by the question it asks, by what it starts from and by its steps, with each let holding a half-finished chain; an audit that reports and refuses nothing
-.venv/bin/python internal_tools/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
-.venv/bin/python internal_tools/check_shell_command.py   # B4 before every shell command Claude runs, from .claude/settings.json's hook: refuses a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
+.venv/bin/python development/scripts/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
+.venv/bin/python development/scripts/check_shell_command.py   # B4 before every shell command Claude runs, from .claude/settings.json's hook: refuses a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect, the crash sweep, the screenshots taken into a scratch folder, the architecture diagram and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
+.venv/bin/python development/scripts/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change] [--print FILE]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
                                                  #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
                                                  #   or made since the freeze held to llamatron's own answers in development/comparisons/answers/, which the
@@ -88,22 +88,22 @@ make audit-chains                                              # every chain of 
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
                                                  #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
-make answer-change STEP=player SET=examples/learning/08_tie.yml   # internal_tools/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
+make answer-change STEP=player SET=examples/learning/08_tie.yml   # development/scripts/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
                                                  #   for an answer stored as a checksum: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
-make loc                                         # internal_tools/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
+make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
-make shots                                       # internal_tools/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
+make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
                                                  #   keys are shots() in development/compare/src/main.rs, the synths' set development/comparisons/sets/synths.yml
-internal_tools/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
-                                                 #   staged by internal_tools/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
+development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
+                                                 #   staged by development/scripts/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
 make docs                                        # make shots, then make site
-internal_tools/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
+development/scripts/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make push                                        # the one way to push: on main, the version raised where the Rust changed, the release tests,
                                                  #   every comparison (make compare-all), make docs, main pushed, then make publish
-.venv/bin/python internal_tools/make_diagrams.py [--check]   # the crates diagram in developer_docs/ARCHITECTURE.md from the code
-internal_tools/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
+.venv/bin/python development/scripts/make_diagrams.py [--check]   # the crates diagram in developer_docs/ARCHITECTURE.md from the code
+development/scripts/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```
 
@@ -132,7 +132,7 @@ the recorder sets it for a take of the set's own sound.
 
 `src/tracker/src/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
-push by `make push` (its `make bump`, `internal_tools/bump_version.py --before-push`) when Rust under `src/` changed; by hand
+push by `make push` (its `make bump`, `development/scripts/bump_version.py --before-push`) when Rust under `src/` changed; by hand
 only with `make bump-now`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
 written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`

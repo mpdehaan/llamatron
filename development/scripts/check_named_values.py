@@ -22,17 +22,18 @@ import re
 import subprocess
 import sys
 
-TOP = pathlib.Path(__file__).resolve().parent.parent
+TOP = pathlib.Path(__file__).resolve().parent.parent.parent
 RUST = "src"
 RUST_SUFFIX = ".rs"
 PYTHON_SUFFIX = ".py"
 # The folders read: the tools and tests beside the program, in Python.
-READ_FOLDERS = ("internal_tools", "python")
+READ_FOLDERS = ("development/scripts", "python")
 SUFFIXES = (PYTHON_SUFFIX,)
 EVERYTHING = "--everything"
 # The git commands the check reads the change by: its diff from the last commit with no lines of context, and the files
 # git does not track yet, leaving out what it ignores.
 GIT, DIFF, LAST_COMMIT, NO_CONTEXT, PATHS_FOLLOW = "git", "diff", "HEAD", "-U0", "--"
+FOLLOW_MOVES = "--find-renames"
 LIST_FILES, UNTRACKED, STANDARD_IGNORES = "ls-files", "--others", "--exclude-standard"
 
 # Where a value is given its name, or where the program's shown text lives: the names crate, the strings crate's
@@ -133,16 +134,17 @@ def breakages(line: str, python: bool = False) -> list[str]:
 
 
 def added_lines() -> list[tuple[str, int, str]]:
-    """Every line the working tree adds to the last commit, and every line of a file not yet tracked, in the folders read."""
+    """Every line the working tree adds to the last commit, and every line of a file not yet tracked, in the folders read.
+    The whole change is read, so that a file moved into a folder from outside it adds only the lines the move changed."""
     lines = []
-    diff = subprocess.run([GIT, DIFF, LAST_COMMIT, NO_CONTEXT, PATHS_FOLLOW, *READ_FOLDERS], cwd=TOP, capture_output=True, text=True, check=True)
+    diff = subprocess.run([GIT, DIFF, FOLLOW_MOVES, LAST_COMMIT, NO_CONTEXT], cwd=TOP, capture_output=True, text=True, check=True)
     path, number = None, 0
     for line in diff.stdout.splitlines():
         if line.startswith("+++ "):
             path = line[len("+++ b/"):] if line.startswith("+++ b/") else None
         elif line.startswith("@@"):
             number = int(re.search(r"\+(\d+)", line).group(1))
-        elif line.startswith("+") and path and path.endswith(SUFFIXES):
+        elif line.startswith("+") and path and path.startswith(READ_FOLDERS) and path.endswith(SUFFIXES):
             lines.append((path, number, line[1:]))
             number += 1
     untracked = subprocess.run(

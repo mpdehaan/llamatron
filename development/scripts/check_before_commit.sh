@@ -11,7 +11,7 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
-changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|internal_tools/compare_llamatron\.py$)' || true)
+changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
     # commit check's own build, which the comparisons run (.claude/rules/RUST.md). The steps that take time run side by
@@ -62,9 +62,9 @@ if [ -n "$changed" ]; then
     # Every key that does the same job on many pages is written once in the key table (.claude/rules/STYLE.md, S19).
     "$built/check-shared-keys"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
-    # unused dependencies (internal_tools/install_check_tools.sh).
+    # unused dependencies (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
-        echo 'check before commit: the check needs its tools: run sh internal_tools/install_check_tools.sh' >&2
+        echo 'check before commit: the check needs its tools: run sh development/scripts/install_check_tools.sh' >&2
         exit 1
     fi
     # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
@@ -81,7 +81,7 @@ if [ -n "$changed" ]; then
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|py_legacy/*|internal_tools/*)
+            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|py_legacy/*|development/scripts/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav screens ;;
             src/engine/*) add render timeline player midi live import wav screens ;;
             src/exporters/*) add midi live ;;
@@ -98,7 +98,7 @@ if [ -n "$changed" ]; then
     LLAMATRON_COMPARER="$built/llamatron-compare"
     export LLAMATRON_COMPARER
     for step in $steps; do
-        beside "$step" .venv/bin/python internal_tools/compare_llamatron.py "$step"
+        beside "$step" .venv/bin/python development/scripts/compare_llamatron.py "$step"
     done
     # The crash sweep, beside the comparisons: every key every page offers, at each kind of place, on sets that between
     # them hold every kind of page, where the tracker changed; a key that panics fails the check, with the keys that
@@ -133,10 +133,10 @@ if [ -n "$changed" ]; then
     done
 fi
 # The Python tools and tests name their values too, until they are replaced.
-.venv/bin/python internal_tools/check_named_values.py
+.venv/bin/python development/scripts/check_named_values.py
 # The architecture diagram is made from the code, and fails the check where it is out of date.
-.venv/bin/python internal_tools/make_diagrams.py --check || { echo 'the architecture diagram is out of date: run internal_tools/make_diagrams.py'; exit 1; }
+.venv/bin/python development/scripts/make_diagrams.py --check || { echo 'the architecture diagram is out of date: run development/scripts/make_diagrams.py'; exit 1; }
 # Every path a document names must still exist, and no crate of the program may use a development tool's crate.
 .venv/bin/python -m unittest -q python.tests.test_doc_paths python.tests.test_record python.tests.test_check_named_values python.tests.test_bump_version python.tests.test_compare_answers python.tests.test_file_headers python.tests.test_tools_stay_out_of_the_program
-# Everything passed: the stamp of the files as they stand, which internal_tools/commit.sh asks for before committing code.
-sh internal_tools/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp
+# Everything passed: the stamp of the files as they stand, which development/scripts/commit.sh asks for before committing code.
+sh development/scripts/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp
