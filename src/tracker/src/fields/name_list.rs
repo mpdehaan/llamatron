@@ -20,14 +20,14 @@ use crate::keys::stepping::Step;
 use crate::ui::app::App;
 use crate::ui::move_mode::{say_carried, MoveMode};
 
-/// A list of names an owner keeps in one setting: its label, what adding to it asks, what opening one of its names
-/// does, by the name's place, and why its last name stays, where one must.
+/// A list of names an owner keeps in one setting: its label, what adding to it asks, and what opening one of its
+/// names and taking one out of the list do, by the name's place.
 pub struct NameList<O> {
     pub setting: &'static str,
     pub label: &'static str,
     pub add: fn(&mut App, &O),
     pub open: fn(&mut App, &O, usize),
-    pub last_stays: Option<&'static str>,
+    pub remove: fn(&mut App, &O, usize),
 }
 
 /// The names an owner lists in a setting, in the list's order.
@@ -43,29 +43,6 @@ pub fn write_names<O: Owner>(app: &mut App, owner: &O, setting: &str, names: &[S
     owner.write(app, setting, Some(list));
 }
 
-/// One row's name taken out of its owner's list.
-#[derive(Clone)]
-struct Removed<O> {
-    owner: O,
-    setting: &'static str,
-    last_stays: Option<&'static str>,
-    place: usize,
-}
-
-impl<O: Owner> Removed<O> {
-    /// Take the name out of the list, which deletes nothing it names; the last name stays where the list says why.
-    fn remove(&self, app: &mut App) {
-        let mut names = listed_names(app, &self.owner, self.setting);
-        match self.last_stays {
-            Some(refusal) if names.len() <= 1 => app.refuse(refusal),
-            _ => {
-                names.remove(self.place);
-                write_names(app, &self.owner, self.setting, &names);
-            }
-        }
-    }
-}
-
 /// One name's row: ENTER opens it, Bksp takes it out of the list; the first row carries the list's label.
 fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
@@ -75,13 +52,9 @@ fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Fie
     let open = list.open;
     let opened = owner.clone();
     field.handlers.open = Some(Rc::new(move |app| open(app, &opened, place)));
-    let removed = Removed {
-        owner: owner.clone(),
-        setting: list.setting,
-        last_stays: list.last_stays,
-        place,
-    };
-    field.handlers.clear = Some(Rc::new(move |app| removed.remove(app)));
+    let remove = list.remove;
+    let removed = owner.clone();
+    field.handlers.clear = Some(Rc::new(move |app| remove(app, &removed, place)));
     field
 }
 

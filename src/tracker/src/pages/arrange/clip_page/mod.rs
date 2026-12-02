@@ -8,20 +8,17 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
-use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, PatternSetting, Section, TrackSetting,
-};
+use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{errors, labels, messages, named, names};
+use llamatron_strings::{labels, messages, named, names};
 
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
+use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
-use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::fields::field_page::OwnOffer;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
-    write_names,
 };
 use crate::fields::owner::{ClipRef, Holder};
 use crate::fields::presented::clip::patterns_of_the_clips_kind;
@@ -71,7 +68,7 @@ const PATTERNS: NameList<ClipRef> = NameList {
     label: labels::MSG_PATTERNS_LABEL,
     add: ask_to_add,
     open: open_pattern,
-    last_stays: Some(errors::ERR_CLIP_NEEDS_A_PATTERN),
+    remove: remove_pattern,
 };
 
 impl SettingsPage for ClipPage {
@@ -463,9 +460,17 @@ fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &Answer) {
 
 /// Put a pattern at the end of the clip's list.
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
-    let mut names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
-    names.push(name.to_string());
-    write_names(app, clip, ClipSlotSetting::PATTERNS, &names);
+    app.document.add_clip_pattern(clip.scene, &clip.track, name);
+}
+
+/// Bksp on a pattern of the list: take it out of the list, where the document lets it go.
+fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
+    let removed = app
+        .document
+        .remove_clip_pattern(clip.scene, &clip.track, place);
+    if let Err(refusal) = removed {
+        app.refuse(refusal);
+    }
 }
 
 /// Make a blank pattern of the clip's kind, named as typed, and put it at the end of the clip's list; a name taken is
@@ -474,30 +479,17 @@ fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
     if name.is_empty() {
         return;
     }
-    let track = clip.track.as_str();
-    let names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
-    let setlist = app.document.get_setlist();
-    let first = names.first().and_then(|first| setlist.get_pattern(first));
-    let Some(first) = first.cloned() else {
-        return;
-    };
-    let steps = new_pattern_steps(app);
-    let scale_length = first.get_written(PatternSetting::SCALE_LENGTH);
-    let scale_length = scale_length.and_then(Data::as_i64);
-    let blank = BlankPattern {
+    let new = NewClipPattern {
         name,
-        steps,
-        group: Some(track),
-        drum: first.is_drum(),
-        scale_length,
+        steps: new_pattern_steps(app),
     };
-    let added = app.document.add_blank_pattern(&blank);
+    // Both changes are made under one key, and so are one undo step.
+    let added = app
+        .document
+        .add_new_clip_pattern(clip.scene, &clip.track, &new);
     if let Err(problem) = added {
         app.refuse(&problem);
-        return;
     }
-    // Both changes are made under one key, and so are one undo step.
-    add_named(app, clip, name);
 }
 
 #[cfg(test)]
