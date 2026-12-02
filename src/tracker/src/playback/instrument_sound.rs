@@ -7,6 +7,7 @@ use llamatron_backend::parts::{effects, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::InstrumentSetting;
+use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
 use crate::tables::sounds::{
@@ -40,10 +41,7 @@ impl PresetData for Preset {
 }
 
 fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
-    table
-        .iter()
-        .find(|(found, _)| *found == name)
-        .map(|(_, item)| *item)
+    lookup(table, &name).copied()
 }
 
 /// An instrument's sound as it holds it.

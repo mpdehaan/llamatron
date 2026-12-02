@@ -9,6 +9,7 @@ use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::spoken::as_words;
@@ -225,8 +226,8 @@ fn scale_chord_half_steps(scale: Option<&ChordScale>, degree: i64, places: &[i64
 
 fn fixed(symbol: Option<&str>) -> Option<&'static [i64]> {
     symbol
-        .and_then(|symbol| FIXED_CHORDS.iter().find(|(found, _)| *found == symbol))
-        .map(|(_, half_steps)| *half_steps)
+        .and_then(|symbol| lookup(FIXED_CHORDS, &symbol))
+        .copied()
 }
 
 fn own_half_steps(

@@ -15,6 +15,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_model::schema::tables::settings::Plain;
+use llamatron_names::pairs::lookup;
 use llamatron_names::{generator_names, spec};
 
 use self::arp::ARP;
@@ -236,10 +237,7 @@ impl SettingView {
 
 /// The view of a kind of generator, where one describes it.
 pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
-    VIEWS
-        .iter()
-        .find(|(name, _)| *name == kind)
-        .map(|(_, view)| *view)
+    lookup(VIEWS, &kind).copied()
 }
 
 /// Each generator kind's view, by the kind's name.

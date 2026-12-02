@@ -9,6 +9,7 @@
 
 use llamatron_math::Number;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, named, reprs, Value};
@@ -51,10 +52,7 @@ pub fn checked_length(length: Number) -> Result<Number, ValueError> {
 
 /// The half steps a spelling is above C, or None for a name the program does not know.
 pub fn semitones_above_c(name: &str) -> Option<i64> {
-    SEMITONES_ABOVE_C
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map(|(_, semitones)| *semitones)
+    lookup(SEMITONES_ABOVE_C, &name).copied()
 }
 
 /// The static spelling a name is, so that a note holds no text of its own.

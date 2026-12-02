@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::pairs::lookup;
 use llamatron_names::{file_format, fill, generator_names, spec};
 use llamatron_strings::{messages, named};
 
@@ -159,12 +160,7 @@ fn named_items(data: &Data, section: &str) -> Vec<(String, Data)> {
 fn differing_name(section: &str, leaving: &Data, arriving: &Data) -> Option<String> {
     let before = named_items(leaving, section);
     let after = named_items(arriving, section);
-    let of = |items: &[(String, Data)], name: &str| {
-        items
-            .iter()
-            .find(|(found, _)| found == name)
-            .map(|(_, item)| item.clone())
-    };
+    let of = |items: &[(String, Data)], name: &str| lookup(items, name).cloned();
     before
         .iter()
         .chain(after.iter())

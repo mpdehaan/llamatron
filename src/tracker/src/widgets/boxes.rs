@@ -5,6 +5,8 @@
 //! four arms, up, down, left and right, each light, heavy, double or absent, and the one junction function gives the
 //! character that has them. Where two frames or a frame and a rule cross, their arms add up in the cell.
 
+use llamatron_names::pairs::lookup;
+
 use crate::screen::drawing::{BoxCharacters as Box, SPACE};
 
 /// How heavy a line's arm is in a cell.
@@ -171,10 +173,7 @@ pub fn junction(cell: Arms) -> &'static str {
 
 /// The character with exactly these arms, where the tracker draws one.
 fn exactly(cell: Arms) -> Option<&'static str> {
-    JUNCTIONS
-        .iter()
-        .find(|(arms, _)| *arms == cell)
-        .map(|(_, character)| *character)
+    lookup(JUNCTIONS, &cell).copied()
 }
 
 /// One line of cells holding arms, where runs and joints are laid and add up, each cell's character worked out by the

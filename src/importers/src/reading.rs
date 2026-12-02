@@ -7,6 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_names::midi::DRUM_CHANNEL;
+use llamatron_names::pairs::lookup;
 use llamatron_names::{fill, midi};
 use llamatron_strings::{errors, importing, named};
 
@@ -315,15 +316,10 @@ fn parts_of_track(
     let mut parts = Vec::new();
     for (channel, mut notes) in notes_by_channel {
         notes.sort();
-        let controls = controls_by_channel
-            .iter()
-            .find(|(found, _)| *found == channel)
-            .map(|(_, controls)| controls.clone())
+        let controls = lookup(controls_by_channel, &channel)
+            .cloned()
             .unwrap_or_default();
-        let program = programs
-            .iter()
-            .find(|(found, _)| *found == channel)
-            .map(|(_, program)| *program);
+        let program = lookup(programs, &channel).copied();
         parts.push(MidiPart {
             name: name.to_string(),
             channel,
@@ -378,10 +374,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     }
     for part in &mut contents.parts {
         if part.program.is_none() {
-            part.program = programs_in_file
-                .iter()
-                .find(|(found, _)| *found == part.channel)
-                .map(|(_, program)| *program);
+            part.program = lookup(&programs_in_file, &part.channel).copied();
         }
     }
     contents

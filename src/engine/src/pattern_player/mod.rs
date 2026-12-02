@@ -31,6 +31,7 @@ use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{Direction, SCALE_CHORDS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, name_templates, problem_keys};
 use llamatron_strings::{errors, named};
@@ -661,10 +662,8 @@ impl<'a> PatternPlayer<'a> {
                         ],
                     ));
                 };
-                let above = SCALE_CHORDS
-                    .iter()
-                    .find(|(found, _)| *found == symbol)
-                    .map(|(_, above)| above.to_vec())
+                let above = lookup(SCALE_CHORDS, &symbol)
+                    .map(|above| above.to_vec())
                     .unwrap_or_default();
                 (
                     Some(scale),

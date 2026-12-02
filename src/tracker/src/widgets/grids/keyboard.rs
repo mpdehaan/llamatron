@@ -7,6 +7,7 @@
 
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, units};
 use llamatron_strings::{marks, named};
@@ -150,10 +151,7 @@ pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
 }
 
 fn black_after(pitch_class: i64) -> Option<i64> {
-    BLACK_KEY_AFTER
-        .iter()
-        .find(|(white, _)| *white == pitch_class)
-        .map(|(_, black)| *black)
+    lookup(&BLACK_KEY_AFTER, &pitch_class).copied()
 }
 
 /// Text centered as Python's str.center centers it.

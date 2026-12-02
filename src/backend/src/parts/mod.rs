@@ -7,6 +7,7 @@
 //! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
 //! spec from the descriptions, and the engine plays each part's sound.
 
+use llamatron_names::pairs::lookup;
 use llamatron_strings::synths;
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
@@ -46,10 +47,7 @@ impl Preset {
     /// The value a mapping holds under a name, where it is a mapping that holds one.
     pub fn get(self, name: &str) -> Option<Preset> {
         match self {
-            Preset::Map(pairs) => pairs
-                .iter()
-                .find(|(found, _)| *found == name)
-                .map(|(_, item)| *item),
+            Preset::Map(pairs) => lookup(pairs, &name).copied(),
             _ => None,
         }
     }

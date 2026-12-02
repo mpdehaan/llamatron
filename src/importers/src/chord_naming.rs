@@ -14,6 +14,7 @@ use llamatron_names::file_format;
 use llamatron_names::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 const SLASH_GAP: i64 = 7;
@@ -157,17 +158,13 @@ fn sounding(shape: &[i64], omission: Option<&str>, tension: Option<&str>) -> Opt
     let mut notes = vec![0];
     notes.extend(shape);
     let tension_steps = tension
-        .and_then(|tension| TENSIONS.iter().find(|(name, _)| *name == tension))
-        .map(|(_, steps)| *steps);
+        .and_then(|tension| lookup(TENSIONS, &tension))
+        .copied();
     if tension_steps.is_some_and(|steps| notes.contains(&steps)) {
         return None;
     }
     if let Some(omission) = omission {
-        let roles = OMITTED_ROLES
-            .iter()
-            .find(|(name, _)| *name == omission)
-            .map(|(_, roles)| *roles)
-            .unwrap_or(&[]);
+        let roles = lookup(OMITTED_ROLES, &omission).copied().unwrap_or(&[]);
         notes.retain(|note| role_of(*note).is_none_or(|role| !roles.contains(&role)));
     }
     if let Some(steps) = tension_steps {
