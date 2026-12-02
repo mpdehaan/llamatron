@@ -4,7 +4,8 @@
 //! The check of named values' reader of Rust (.claude/rules/STYLE.md, "Every value with a meaning is named"): each file
 //! named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line,
 //! as `path:line: literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by
-//! underscores, such as `osc2_pitch`), and a single character, are typed in place unless they stand where a value is
+//! underscores, such as `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they
+//! are a 2 or a half that multiplies or divides, or stand where a value is
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
 //! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
@@ -34,10 +35,12 @@ use llamatron_names::characters;
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprLit, Lit, Local, Macro, Token};
+use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
 
 /// The numbers that need no name, in their plain sense.
 const PLAIN_NUMBERS: [&str; 4] = ["0", "1", "0.0", "1.0"];
+/// The numbers written as they are where they multiply or divide: doubling and halving say all there is to say.
+const SCALING_NUMBERS: [&str; 3] = ["2", "2.0", "0.5"];
 /// The separator between words of a name.
 const WORD_JOINER: char = '_';
 /// The macros whose first argument is a format, shown text the check passes over, and those whose format follows a
@@ -195,9 +198,26 @@ fn reported(literal: &Lit) -> Option<String> {
             let value = String::from_utf8_lossy(&bytes.value()).to_string();
             is_name(&value).then(|| format!("b\"{value}\""))
         }
-        // A single character has a meaning, such as a separator or a mark drawn, and is named as a number is.
-        Lit::Char(character) => Some(format!("{:?}", character.value())),
+        // A character with a meaning, such as a digit or a mark drawn, is named as a number is; a punctuation
+        // character or a space in quotes already says what it is.
+        Lit::Char(character) => {
+            let value = character.value();
+            let says_itself = value.is_ascii_punctuation() || value == characters::SPACE;
+            (!says_itself).then(|| format!("{value:?}"))
+        }
         _ => None,
+    }
+}
+
+/// Whether an expression is one of the numbers written as they are where they multiply or divide.
+fn is_scaling_number(expression: &Expr) -> bool {
+    let Expr::Lit(ExprLit { lit, .. }) = expression else {
+        return false;
+    };
+    match lit {
+        Lit::Int(number) => SCALING_NUMBERS.contains(&number.base10_digits()),
+        Lit::Float(number) => SCALING_NUMBERS.contains(&number.base10_digits()),
+        _ => false,
     }
 }
 
@@ -344,6 +364,19 @@ impl<'tree> Visit<'tree> for Finder {
     /// A literal in an expression.
     fn visit_expr_lit(&mut self, literal: &'tree ExprLit) {
         self.note(&literal.lit, literal.lit.span());
+    }
+
+    /// A multiplication or a division, where a 2 or a half is written as it is; every other operand is read.
+    fn visit_expr_binary(&mut self, binary: &'tree syn::ExprBinary) {
+        let scales = matches!(
+            binary.op,
+            BinOp::Mul(_) | BinOp::Div(_) | BinOp::MulAssign(_) | BinOp::DivAssign(_)
+        );
+        for side in [&binary.left, &binary.right] {
+            if !(scales && is_scaling_number(side)) {
+                self.visit_expr(side);
+            }
+        }
     }
 
     /// A constant gives its numbers their names, and is read only for the names it retypes and for whether it only

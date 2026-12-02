@@ -43,8 +43,14 @@ fn sample(amount: f64, values: &[f64]) {
     let knobs = vec![0.0; 128]; // flagged
     let found = matches!(value, Some(3)); // flagged
     let octal = matches!(digit, '0'..='7'); // flagged
-    let words = name.split('_'); // flagged
+    let words = name.split('_');
+    let cells = name.split('│'); // flagged
     let joiner = '_';
+    let half = shown_rows / 2;
+    let twice = amount * 2.0;
+    let middle = amount * 0.5;
+    let third = shown_rows / 3; // flagged
+    let raised = amount + 2.0; // flagged
     let sum = [0; 3]; // flagged
     let blank = [0; CHANNELS];
 }
