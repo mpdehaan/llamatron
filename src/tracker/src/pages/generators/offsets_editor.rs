@@ -10,11 +10,11 @@ use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::document::history::Renames;
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -30,7 +30,7 @@ const MAX_GAUGE_LEVELS: usize = 7;
 
 /// The offsets of an arpeggiator, a named one or one built into a track or a clip.
 pub struct OffsetsEditor {
-    pub home: GeneratorHome,
+    pub generator_ref: GeneratorRef,
 }
 
 /// What an offset that moves its note nowhere is, as a new or a played-again step holds.
@@ -47,12 +47,13 @@ impl OffsetsEditor {
                     .collect(),
             )
         });
-        self.home.write(app, generator_names::OFFSETS, value);
+        self.generator_ref
+            .write(app, generator_names::OFFSETS, value);
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
         let written = self
-            .home
+            .generator_ref
             .stored_value(&app.document, generator_names::OFFSETS);
         let offsets = written.and_then(Data::as_list).unwrap_or(&[]);
         offsets.iter().map(Data::as_i64).collect()
@@ -110,20 +111,20 @@ impl Named for OffsetsEditor {
 
 impl Identity for OffsetsEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        self.home.follow_renames(renames);
+        self.generator_ref.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.exists(&app.document)
+        self.generator_ref.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        self.home.crumbs(labels::Crumb::OFFSETS)
+        self.generator_ref.crumbs(labels::Crumb::OFFSETS)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
         let what = arp::MSG_CAPTION_WORD;
-        Some(self.home.caption(app, what))
+        Some(self.generator_ref.caption(app, what))
     }
 
     fn theme(&self) -> Option<Color> {

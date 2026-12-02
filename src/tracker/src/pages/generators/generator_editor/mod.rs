@@ -23,13 +23,13 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{Form, Node};
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -71,8 +71,8 @@ pub fn caption_word(kind: &str) -> &'static str {
 
 impl GeneratorEditor {
     /// Where the generator lives: the set's section of its kind, by its name.
-    fn home(&self) -> GeneratorHome {
-        GeneratorHome::Named {
+    fn generator_ref(&self) -> GeneratorRef {
+        GeneratorRef::Named {
             section: self.section(),
             name: self.name.clone(),
         }
@@ -161,13 +161,13 @@ impl Form for GeneratorEditor {
 }
 
 /// Give a generator a row of offsets, each moving nothing, where it has none.
-fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
-    let written = home.stored_value(&app.document, setting);
+fn give_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
+    let written = generator_ref.stored_value(&app.document, setting);
     if written.is_some_and(|value| !value.is_null()) {
         return;
     }
     let row = Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS]);
-    home.write(app, setting, Some(row));
+    generator_ref.write(app, setting, Some(row));
 }
 
 impl GeneratorEditor {
@@ -179,7 +179,8 @@ impl GeneratorEditor {
             return Vec::new();
         };
         let data = settings.written_data();
-        let Some(mut made) = GeneratorFieldBuilder::of(app, self.kind, data, &self.home()) else {
+        let Some(mut made) = GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())
+        else {
             return Vec::new();
         };
         let view = made.view;

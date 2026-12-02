@@ -13,7 +13,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::fields::owner::TheSet;
+use crate::fields::settings_target::TheSet;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
@@ -198,9 +198,9 @@ impl Identity for FilePage {
 }
 
 impl SettingsPage for FilePage {
-    type Owner = TheSet;
+    type Target = TheSet;
 
-    fn owner(&self) -> TheSet {
+    fn target(&self) -> TheSet {
         TheSet
     }
 

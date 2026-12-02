@@ -20,10 +20,10 @@ use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::fields::owner::{Owner, TrackRef};
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
+use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 

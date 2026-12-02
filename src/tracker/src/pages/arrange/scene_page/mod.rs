@@ -18,11 +18,11 @@ use llamatron_strings::{labels, marks, messages, named, shown};
 
 use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
-use crate::fields::owner::{GeneratorHolder, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
+use crate::fields::settings_target::{GeneratorHolder, SceneRef};
 use crate::fields::tab_box::{self, columns_of_sections};
 use crate::fields::{ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
@@ -44,14 +44,14 @@ impl ScenePage {
     }
 
     fn scene_name(&self, app: &App) -> String {
-        scene_name(app, &self.owner())
+        scene_name(app, &self.target())
     }
 
     /// The Tempo ramps tab: a section for each way the scene's tempo ramps, in and out.
     fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::Tab {
         let ramps = TempoRamps {
             scene,
-            target: self.owner(),
+            target: self.target(),
             played: played_tempo(app, scene),
         };
         let mut fields = Vec::new();
@@ -175,9 +175,9 @@ impl Identity for ScenePage {
 }
 
 impl SettingsPage for ScenePage {
-    type Owner = SceneRef;
+    type Target = SceneRef;
 
-    fn owner(&self) -> SceneRef {
+    fn target(&self) -> SceneRef {
         SceneRef { index: self.index }
     }
 
@@ -186,13 +186,13 @@ impl SettingsPage for ScenePage {
             return PageLayout::default();
         };
         let data = scene.to_data();
-        let owner = self.owner();
+        let target = self.target();
         let velocity = VelocityTab {
             document: &app.document,
-            owner: &owner,
+            target: &target,
             above: None,
         };
-        let holder = GeneratorHolder::Scene(owner);
+        let holder = GeneratorHolder::Scene(target);
         let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![playing_column()],
@@ -202,7 +202,7 @@ impl SettingsPage for ScenePage {
             settings,
             TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data, &owner)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
             TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];

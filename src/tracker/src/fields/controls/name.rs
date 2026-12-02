@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The row of its owner's name, which ENTER asks a new name for.
+//! The row of the name of the page's target, which ENTER asks a new name for.
 
 use llamatron_strings::legends;
 

@@ -151,7 +151,7 @@ impl Field {
         self.control.is_heading()
     }
 
-    /// Whether the field is its owner's name, which ENTER renames.
+    /// Whether the field is the name of the page's target, which ENTER renames.
     pub fn is_name(&self) -> bool {
         self.control.is_name()
     }

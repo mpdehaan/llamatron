@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a settings page says it shows, built into the fields the settings framework draws and presses. Each field is
 //! made from its setting alone: the schema gives its kind, its range, its choices and its default, its presentation
-//! its label and names, and its owner the value it has now; what every key does to it, and how it is stored, is said
+//! its label and names, and its target the value it has now; what every key does to it, and how it is stored, is said
 //! here once for the whole program.
 
 use std::rc::Rc;
@@ -23,32 +23,32 @@ use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
 use crate::fields::name_list;
-use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_or_above_question, name_question, FROM_ABOVE};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
+use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::page_core::app::App;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::from_above::FromAbove;
 
-/// Where a layout is built: the app it reads, and the owner whose settings it shows.
-pub(crate) struct OwnerContext<'a, O> {
+/// Where a layout is built: the app it reads, and the target whose settings it shows.
+pub(crate) struct TargetContext<'a, T> {
     pub(crate) app: &'a App,
-    pub(crate) owner: &'a O,
+    pub(crate) target: &'a T,
 }
 
-/// A setting of an owner as it is stored: the value left out of the file, and what storing does.
+/// A setting of a target as it is stored: the value left out of the file, and what storing does.
 #[derive(Clone)]
-struct SettingWriter<O> {
-    owner: O,
-    spec: SettingSpec<O>,
+struct SettingWriter<T> {
+    target: T,
+    spec: SettingSpec<T>,
     omitted_default: Option<Data>,
 }
 
-impl<O: Owner> SettingWriter<O> {
+impl<T: SettingsTarget> SettingWriter<T> {
     fn write(&self, app: &mut App, value: Option<Data>) {
-        self.spec.store(app, &self.owner, value);
+        self.spec.store(app, &self.target, value);
     }
 
     /// A value as the file keeps it: None for the value the file leaves out.
@@ -88,11 +88,11 @@ impl<O: Owner> SettingWriter<O> {
     }
 }
 
-/// A setting of an owner as it stands now: where it is built, how it is stored, what the schema
-/// says of it, and the value its owner has written.
-struct BoundSetting<'a, O> {
-    context: &'a OwnerContext<'a, O>,
-    writer: SettingWriter<O>,
+/// A setting of a target as it stands now: where it is built, how it is stored, what the schema
+/// says of it, and the value its target has written.
+struct BoundSetting<'a, T> {
+    context: &'a TargetContext<'a, T>,
+    writer: SettingWriter<T>,
     schema: Option<&'static Described>,
     current: Option<Data>,
 }
@@ -126,13 +126,13 @@ fn stored_choices(choices: &[Plain]) -> Vec<String> {
     texts
 }
 
-impl<'a, O: Owner> BoundSetting<'a, O> {
-    fn of(field: &FieldLayout, context: &'a OwnerContext<'a, O>) -> BoundSetting<'a, O> {
-        let spec = context.owner.setting_spec(field.setting);
-        let schema = context.owner.described(field.setting);
+impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
+    fn of(field: &FieldLayout, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
+        let spec = context.target.setting_spec(field.setting);
+        let schema = context.target.described(field.setting);
         let default = spec.omitted_default.or(schema_default(schema));
         let writer = SettingWriter {
-            owner: context.owner.clone(),
+            target: context.target.clone(),
             spec,
             omitted_default: default.map(|plain| plain_data(&plain)),
         };
@@ -141,15 +141,18 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
             context,
             writer,
             schema,
-            current: context.owner.stored_value(document, field.setting).cloned(),
+            current: context
+                .target
+                .stored_value(document, field.setting)
+                .cloned(),
         }
     }
 
-    fn spec(&self) -> SettingSpec<O> {
+    fn spec(&self) -> SettingSpec<T> {
         self.writer.spec
     }
 
-    /// The owner's own value as text, where it has written one.
+    /// The target's own value as text, where it has written one.
     fn current_text(&self) -> Option<String> {
         let text = self.current.as_ref()?.as_str()?;
         Some(text.to_string())
@@ -158,21 +161,21 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
     /// The value from above, as the file writes it, where the setting takes one.
     fn inherited_value(&self) -> Option<String> {
         let inherited = self.spec().inherited?;
-        Some((inherited.value)(self.context.app, self.context.owner))
+        Some((inherited.value)(self.context.app, self.context.target))
     }
 
-    /// What the field shows where its owner has no value of its own: what it says for itself, the value from above
+    /// What the field shows where its target has no value of its own: what it says for itself, the value from above
     /// with where it comes from, or what Bksp gives back.
     fn unset_text(&self) -> String {
         let spec = self.spec();
         let text = spec
             .absent_text
-            .and_then(|absent| absent(self.context.app, self.context.owner));
+            .and_then(|absent| absent(self.context.app, self.context.target));
         if let Some(text) = text {
             return text;
         }
         if let Some(inherited) = spec.inherited {
-            let value = (inherited.value)(self.context.app, self.context.owner);
+            let value = (inherited.value)(self.context.app, self.context.target);
             let from_above = FromAbove {
                 value: &spec.choice_labels.label(&value),
                 above: inherited.source,
@@ -255,7 +258,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         field
     }
 
-    /// What a choice shows where its owner has written none: the choice that leaves it out, or the value the file
+    /// What a choice shows where its target has written none: the choice that leaves it out, or the value the file
     /// leaves out.
     fn unset_choice_label(&self) -> String {
         let spec = self.spec();
@@ -265,7 +268,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         }
     }
 
-    /// The value the setting has where its owner has written none: the one its presentation says it is assumed to
+    /// The value the setting has where its target has written none: the one its presentation says it is assumed to
     /// have, or the one the file leaves out.
     fn fallback_text(&self) -> String {
         let assumed = self.spec().fallback.map(|plain| plain_data(&plain));
@@ -329,12 +332,12 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
     /// nothing is offered and the presentation says why, ENTER says so in a dialog.
-    fn named_field(&self, offered: fn(&App, &O) -> Vec<String>) -> field::Field {
+    fn named_field(&self, offered: fn(&App, &T) -> Vec<String>) -> field::Field {
         let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
         let mut field = field::Field::picker(spec.label, &shown);
-        let names = sorted_names(&offered(self.context.app, self.context.owner));
+        let names = sorted_names(&offered(self.context.app, self.context.target));
         match spec.no_choices_explanation {
             Some(explained) if names.is_empty() => {
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
@@ -355,7 +358,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         field
     }
 
-    /// The owner's name as shown: its own, cut where long, or what it shows without one.
+    /// The target's name as shown: its own, cut where long, or what it shows without one.
     fn name_text(&self) -> String {
         match self.current_text().filter(|name| !name.is_empty()) {
             Some(name) => cut_name(name),
@@ -386,7 +389,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
     fn field(&self) -> field::Field {
         let spec = self.spec();
         if let Some(made) = spec.build_with {
-            return self.with_default_store_handlers(made(self.context.app, self.context.owner));
+            return self.with_default_store_handlers(made(self.context.app, self.context.target));
         }
         if let Some(offered) = spec.choices {
             return self.named_field(offered);
@@ -412,9 +415,9 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
     }
 }
 
-/// A new name asked for the page's owner: its setting's, or the name it is listed by in a section of the set.
-pub(crate) enum RenameAction<O> {
-    Setting(Box<NamePrompt<O>>),
+/// A new name asked for the page's target: its setting's, or the name it is listed by in a section of the set.
+pub(crate) enum RenameAction<T> {
+    Setting(Box<NamePrompt<T>>),
     Listed {
         section: &'static str,
         name: String,
@@ -422,12 +425,12 @@ pub(crate) enum RenameAction<O> {
     },
 }
 
-impl<O: Owner> RenameAction<O> {
+impl<T: SettingsTarget> RenameAction<T> {
     /// What ENTER on a layout's name asks, where the layout has one.
     pub(crate) fn of(
-        layout: PageLayout<O>,
-        context: &OwnerContext<'_, O>,
-    ) -> Option<RenameAction<O>> {
+        layout: PageLayout<T>,
+        context: &TargetContext<'_, T>,
+    ) -> Option<RenameAction<T>> {
         match layout.name? {
             NameLayout::Setting(setting) => {
                 let asked = NamePrompt::of(&FieldLayout::of(setting), context);
@@ -458,19 +461,19 @@ impl<O: Owner> RenameAction<O> {
     }
 }
 
-/// A new name asked for a setting that names the page's owner: the prompt's title, the name the prompt opens on, the
+/// A new name asked for a setting that names the page's target: the prompt's title, the name the prompt opens on, the
 /// most characters a name takes, the names it cannot be, and how it is stored.
-pub(crate) struct NamePrompt<O> {
+pub(crate) struct NamePrompt<T> {
     prompt: &'static str,
     name: String,
     most: usize,
     taken: Vec<String>,
-    writer: SettingWriter<O>,
+    writer: SettingWriter<T>,
 }
 
-impl<O: Owner> NamePrompt<O> {
-    /// What ENTER on the field of a setting that names the owner asks.
-    fn of(name: &FieldLayout, context: &OwnerContext<'_, O>) -> NamePrompt<O> {
+impl<T: SettingsTarget> NamePrompt<T> {
+    /// What ENTER on the field of a setting that names the target asks.
+    fn of(name: &FieldLayout, context: &TargetContext<'_, T>) -> NamePrompt<T> {
         let bound = BoundSetting::of(name, context);
         let spec = bound.spec();
         let prompt_initial = spec.prompt_initial;
@@ -479,10 +482,10 @@ impl<O: Owner> NamePrompt<O> {
             prompt: spec.title(),
             name: prompt_initial.map_or_else(
                 || bound.name_text(),
-                |name| name(context.app, context.owner),
+                |name| name(context.app, context.target),
             ),
             most: spec.max_length,
-            taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.owner)),
+            taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.target)),
             writer: bound.writer,
         }
     }
@@ -501,7 +504,10 @@ impl<O: Owner> NamePrompt<O> {
     }
 }
 
-fn build_column<O: Owner>(column: &ColumnLayout, context: &OwnerContext<'_, O>) -> TabColumn {
+fn build_column<T: SettingsTarget>(
+    column: &ColumnLayout,
+    context: &TargetContext<'_, T>,
+) -> TabColumn {
     let mut fields = Vec::new();
     for field in &column.fields {
         fields.push(BoundSetting::of(field, context).field());
@@ -509,7 +515,7 @@ fn build_column<O: Owner>(column: &ColumnLayout, context: &OwnerContext<'_, O>) 
     TabColumn::new(column.heading, fields)
 }
 
-fn build_tab<O: Owner>(tab: TabLayout, context: &OwnerContext<'_, O>) -> tab_box::Tab {
+fn build_tab<T: SettingsTarget>(tab: TabLayout, context: &TargetContext<'_, T>) -> tab_box::Tab {
     match tab {
         TabLayout::Custom(tab) => tab,
         TabLayout::Columns { label, columns } => {
@@ -522,10 +528,13 @@ fn build_tab<O: Owner>(tab: TabLayout, context: &OwnerContext<'_, O>) -> tab_box
     }
 }
 
-fn build_button<O: Owner>(button: ButtonLayout<O>, context: &OwnerContext<'_, O>) -> field::Field {
+fn build_button<T: SettingsTarget>(
+    button: ButtonLayout<T>,
+    context: &TargetContext<'_, T>,
+) -> field::Field {
     let ButtonLayout { mut face, press } = button;
-    let owner = context.owner.clone();
-    face.handlers.press = Some(Rc::new(move |app| press(app, &owner)));
+    let target = context.target.clone();
+    face.handlers.press = Some(Rc::new(move |app| press(app, &target)));
     face
 }
 
@@ -534,9 +543,9 @@ fn node(field: field::Field) -> Node {
 }
 
 /// A layout's Name field, where it has one.
-fn name_field<O: Owner>(
-    layout: &PageLayout<O>,
-    context: &OwnerContext<'_, O>,
+fn name_field<T: SettingsTarget>(
+    layout: &PageLayout<T>,
+    context: &TargetContext<'_, T>,
 ) -> Option<field::Field> {
     match layout.name.as_ref()? {
         NameLayout::Setting(setting) => {
@@ -549,9 +558,9 @@ fn name_field<O: Owner>(
 /// A layout as the settings framework's nodes: the list's rows, the settings outside any tab, the tab box, then the
 /// buttons. The name stands at the top of the first tab, so that every tab has the rows it would take above the box,
 /// or first on a page without tabs.
-pub(crate) fn build_nodes<O: Owner>(
-    layout: PageLayout<O>,
-    context: &OwnerContext<'_, O>,
+pub(crate) fn build_nodes<T: SettingsTarget>(
+    layout: PageLayout<T>,
+    context: &TargetContext<'_, T>,
 ) -> Vec<Node> {
     let mut nodes = Vec::new();
     let mut name = name_field(&layout, context);

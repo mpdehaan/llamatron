@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A settings page as its author writes it: the owner whose settings it shows, its layout, the lines under it, and its
+//! A settings page as its author writes it: the target whose settings it shows, its layout, the lines under it, and its
 //! own keys. The settings framework does the rest.
 
-use crate::fields::field_builder::{self, OwnerContext, RenameAction};
+use crate::fields::field_builder::{self, RenameAction, TargetContext};
 use crate::fields::field_page::{Form, FormKeyEntry, Node};
 use crate::fields::layout::PageLayout;
 use crate::fields::name_list::MoveModeState;
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::page::Identity;
@@ -16,14 +16,14 @@ use crate::screen::text::Text;
 
 /// What a settings page says of itself, besides what names and places it.
 pub trait SettingsPage: Identity + Sized + 'static {
-    /// The kind of owner whose settings the page shows.
-    type Owner: Owner;
+    /// The kind of target whose settings the page shows.
+    type Target: SettingsTarget;
 
-    /// The owner whose settings the page shows.
-    fn owner(&self) -> Self::Owner;
+    /// The target whose settings the page shows.
+    fn target(&self) -> Self::Target;
 
     /// What the page shows, top to bottom.
-    fn layout(&self, app: &App) -> PageLayout<Self::Owner>;
+    fn layout(&self, app: &App) -> PageLayout<Self::Target>;
 
     /// The lines under the settings and buttons.
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -48,11 +48,14 @@ pub trait SettingsPage: Identity + Sized + 'static {
 
 impl<P: SettingsPage> Form for P {
     fn form(&self, app: &App) -> Vec<Node> {
-        let owner = self.owner();
-        if !owner.exists(&app.document) {
+        let target = self.target();
+        if !target.exists(&app.document) {
             return Vec::new();
         }
-        let at = OwnerContext { app, owner: &owner };
+        let at = TargetContext {
+            app,
+            target: &target,
+        };
         field_builder::build_nodes(self.layout(app), &at)
     }
 
@@ -61,8 +64,11 @@ impl<P: SettingsPage> Form for P {
     }
 
     fn rename(&self, app: &mut App) -> Option<()> {
-        let owner = self.owner();
-        let at = OwnerContext { app, owner: &owner };
+        let target = self.target();
+        let at = TargetContext {
+            app,
+            target: &target,
+        };
         let asked = RenameAction::of(self.layout(app), &at)?;
         asked.ask(app);
         Some(())

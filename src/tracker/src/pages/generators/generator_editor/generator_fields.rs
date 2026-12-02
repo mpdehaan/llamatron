@@ -15,7 +15,7 @@ use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::app::App;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
 use crate::tables::generator_views::{
     view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
@@ -27,7 +27,7 @@ pub struct GeneratorFieldBuilder<'a> {
     data: &'a Data,
     table: &'static [Setting],
     /// Where the generator lives, which answers its fields' events; none for the shapes a scene or a clip holds.
-    pub(super) home: Option<GeneratorHome>,
+    pub(super) generator_ref: Option<GeneratorRef>,
     /// The generator's kind, as its view is named.
     pub(super) kind: &'static str,
     pub(super) view: &'static GeneratorView,
@@ -55,14 +55,14 @@ impl<'a> GeneratorFieldBuilder<'a> {
         app: &'a App,
         kind: &'static str,
         data: &'a Data,
-        home: &GeneratorHome,
+        generator_ref: &GeneratorRef,
     ) -> Option<GeneratorFieldBuilder<'a>> {
         let view = view_of(kind)?;
         let table = generator_setting_table(kind).unwrap_or(&[]);
         Some(GeneratorFieldBuilder {
             data,
             table,
-            home: Some(home.clone()),
+            generator_ref: Some(generator_ref.clone()),
             kind,
             view,
             app,
@@ -74,7 +74,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         GeneratorFieldBuilder {
             data,
             table: &[],
-            home: None,
+            generator_ref: None,
             kind: VIEWS[0].0,
             view: VIEWS[0].1,
             app,
@@ -89,7 +89,10 @@ impl<'a> GeneratorFieldBuilder<'a> {
     pub fn is_enabled(&self) -> bool {
         match self.stored_value(GENERATOR_ENABLED) {
             Some(value) => value.is_true(),
-            None => !self.home.as_ref().is_some_and(GeneratorHome::is_built_in),
+            None => !self
+                .generator_ref
+                .as_ref()
+                .is_some_and(GeneratorRef::is_built_in),
         }
     }
 
@@ -188,12 +191,12 @@ impl<'a> GeneratorFieldBuilder<'a> {
         self.stored_value(generator_names::TUNE_FROM).is_some()
     }
 
-    /// The fields a view shows, the one the view itself shows answering its events through the generator's home,
-    /// where it is known.
+    /// The fields a view shows, the one the view itself shows answering its events through the reference to the
+    /// generator, where there is one.
     pub(super) fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
         let view = acting(setting);
         let fields = view.fields(self);
-        let Some(home) = self.home.clone() else {
+        let Some(generator_ref) = self.generator_ref.clone() else {
             return fields;
         };
         if !view.answers_its_field() {
@@ -204,7 +207,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
             return handled;
         }
         let view_edit = ViewEdit {
-            home,
+            generator_ref,
             kind: self.kind,
             view: setting,
         };

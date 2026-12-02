@@ -12,7 +12,7 @@ use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
-use crate::fields::owner::GeneratorHolder;
+use crate::fields::settings_target::GeneratorHolder;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
