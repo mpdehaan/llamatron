@@ -20,6 +20,11 @@ use crate::document::Document;
 /// The cell length a factory groove's copy leaves out, its sixteenths.
 const SIXTEENTHS: (i128, i128) = (1, 16);
 
+/// Whether a groove is one of the factory grooves, which every set has and none holds.
+pub fn is_factory_groove(name: &str) -> bool {
+    FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
+}
+
 impl Document {
     /// The names in a section, in order: the current song's for its tracks, the set's otherwise, the factory grooves before
     /// the set's own.
