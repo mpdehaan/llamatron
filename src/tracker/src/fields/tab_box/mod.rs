@@ -11,10 +11,11 @@ mod layout;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-pub use self::drawing::{box_rows, drawn_tab_box, inner_width, spots_of, BoxView, BoxWindow};
-pub(crate) use self::drawing::{INSET, TAB_ROW_LINES};
+pub(crate) use self::drawing::TAB_ROW_LINES;
+pub use self::drawing::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 pub use self::layout::{BoxMove, TabLayout, TabPosition};
 use crate::fields::field::Field;
+use crate::widgets::panels::tab_bar::TabName;
 
 /// Where the cursor stands in a tab box: on its row of tabs, or on a field of the chosen tab, by its place among the
 /// tab's fields in the cursor's order.
@@ -117,6 +118,14 @@ impl Tab {
                 .iter()
                 .map(TabColumn::field_count)
                 .sum::<usize>()
+    }
+
+    /// The tab as the bar of tabs shows it.
+    pub fn tab_name(&self) -> TabName {
+        TabName {
+            name: self.shown_name(),
+            dim: self.is_dim(),
+        }
     }
 
     pub fn is_dim(&self) -> bool {

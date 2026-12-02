@@ -9,12 +9,12 @@ use llamatron_strings::marks;
 use crate::fields::controls::{Looks, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
-use crate::fields::tab_box::drawing::INSET;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::tab_bar::INSET;
 
 /// How many columns of a row too wide for its box are hidden at its left and at its right.
 #[derive(Clone, Copy, Default)]

@@ -4,8 +4,9 @@
 //! The theme colors: each kind of page has a color of its own, drawn as a stripe
 //! under the header in place of its rule.
 
+use llamatron_names::units::HALVES;
+
 use crate::screen::style::Style;
-use crate::visualizers::HALVES;
 
 pub type Color = (u8, u8, u8);
 
@@ -83,15 +84,16 @@ fn balanced_to(color: Color, target: f64) -> Color {
         (color, WHITE)
     };
     let (mut start, mut end) = (0.0, 1.0);
+    let halves = HALVES as f64;
     for _ in 0..BALANCE_STEPS {
-        let middle = (start + end) / HALVES;
+        let middle = (start + end) / halves;
         if luminance(mixed(low, high, middle)) < target {
             start = middle;
         } else {
             end = middle;
         }
     }
-    mixed(low, high, (start + end) / HALVES)
+    mixed(low, high, (start + end) / halves)
 }
 
 pub fn caption_color(theme: Color) -> Color {

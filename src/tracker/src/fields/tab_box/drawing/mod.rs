@@ -20,20 +20,14 @@ use crate::fields::field_column::FieldColumn;
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
-use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
+use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName, NAME_LINE};
 use crate::widgets::viewport::{Follow, Window};
 
 const MOST_REMARKS: usize = 3;
-/// The space inside each side of the box.
-pub(crate) const INSET: &str = SPACE;
 /// The tab row's lines over the box, the line of the tabs' names among them, and the blank line under the box.
 pub(crate) const TAB_ROW_LINES: usize = 3;
 const SPACE_UNDER: usize = 1;
-
-pub fn inner_width(width: usize) -> usize {
-    width.saturating_sub(BOX_SIDES + INSET.len() * BOX_SIDES)
-}
 
 /// How many of a tab box's rows are shown, where the box is taller than the space it is drawn in, and which comes first:
 /// the box shows that many rows of its tab, scrolled so that the cursor's row is among them, its bottom edge always
@@ -107,8 +101,9 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
         above: first_row,
         below: held_rows.saturating_sub(first_row + shown.len()),
     };
+    let names: Vec<TabName> = tab_box.tabs.iter().map(Tab::tab_name).collect();
     let bar = TabBar {
-        tabs: &tab_box.tabs,
+        tabs: &names,
         chosen,
         here: on_tabs,
     };

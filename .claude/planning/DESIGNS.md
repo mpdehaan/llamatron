@@ -78,10 +78,11 @@ converted once.
   playback; the widgets (the trait and geometry, controls, containers, grids, the header and legend); the settings
   controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
   application shell; testing. What two pages share moves down to the layer it belongs to. No folder is named for
-  nothing in particular. Still against it: the bar of tabs reads a tab box's tabs; how the set's settings are shown
-  opens the Notes page; the settings' fields open dialogs; `ui/` holds both the page trait every page uses and the
-  application shell, which uses the pages; the key tables stand in `tables/`, apart from the `keys` folder; the theme colors take a number from the visualizers; and the loose files beside the folders (the preferences, the shown
-  settings, a new track's instrument).
+  nothing in particular. Still against it: how the set's settings are shown opens the Notes page; the settings'
+  fields open dialogs; `ui/` holds both the page trait every page uses and the application shell, which uses the
+  pages; the key tables stand in `tables/`, apart from the `keys` folder; the visualizer's area among the widgets
+  reads the application; and the loose files beside the folders (the preferences, the shown settings, a new track's
+  instrument).
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
