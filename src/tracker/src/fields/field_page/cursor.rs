@@ -32,7 +32,7 @@ impl<F: Form> FieldPage<F> {
             BoxCursor::Tabs => row,
             BoxCursor::Field(here) => row + 1 + here,
         };
-        self.state.cursor = place;
+        self.state.put_cursor(place);
     }
 
     pub(super) fn in_box(&self, shown: &Shown) -> bool {
@@ -83,7 +83,7 @@ impl<F: Form> FieldPage<F> {
                     .box_place()
                     .map(|row| row + shown.box_field_count() + 1);
                 if let Some(below) = after_box.filter(|below| *below < shown.fields.len()) {
-                    self.state.cursor = below;
+                    self.state.put_cursor(below);
                 }
             }
         }
@@ -95,17 +95,17 @@ impl<F: Form> FieldPage<F> {
         let place = self.place(shown);
         if self.state.stacked_buttons {
             let count = shown.fields.len();
-            self.state.cursor = stepped_place(place, count, step);
+            self.state.put_cursor(stepped_place(place, count, step));
             return;
         }
         if place >= first_button {
             if step == Step::Back && first_button > 0 {
-                self.state.cursor = first_button - 1;
+                self.state.put_cursor(first_button - 1);
             }
             return;
         }
         let count = (first_button + 1).min(shown.fields.len());
-        self.state.cursor = stepped_place(place, count, step);
+        self.state.put_cursor(stepped_place(place, count, step));
     }
 
     /// Left or Right inside a tab box, to the nearest field of the column beside.
@@ -122,7 +122,8 @@ impl<F: Form> FieldPage<F> {
         let first_button = shown.first_button_place();
         let count = shown.fields.len() - first_button;
         let place = self.place(shown).saturating_sub(first_button);
-        self.state.cursor = first_button + stepped_place(place, count, step);
+        self.state
+            .put_cursor(first_button + stepped_place(place, count, step));
     }
 
     /// Left or Right along a row of cells.
@@ -168,7 +169,7 @@ impl<F: Form> FieldPage<F> {
             .filter(|each| shown.fields[*each].is_heading())
             .collect();
         if let Some(found) = heading_from(&headings, place, step) {
-            self.state.cursor = found;
+            self.state.put_cursor(found);
         }
     }
 }

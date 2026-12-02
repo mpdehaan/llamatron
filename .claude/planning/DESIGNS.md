@@ -51,6 +51,8 @@ converted once.
 - OTH-29.26 A container owns its movement: a column its row, a tab box its tab and the place inside it, a row of
   buttons its button, a list its row and the Move mode it is in, which a page still keeps for its list. Since containers are built again at each
   layout, the page keeps each container's cursor between builds and hands it back, as a named place, never a number.
+  Still to bring to it: the settings page keeps one number for all its rows, and finds its field again by its label
+  after each layout; each container is to keep a place of its own.
 - OTH-29.27 A value changes type at most once between the key and the set.
 - OTH-29.28 ENTER and `[` and `]` are two uses of the one picker. Every dialog's parts and answers are named values
   (YES, NO; save, discard, cancel). "From above", "(none)" and the + row are named cases, never an empty or a shown

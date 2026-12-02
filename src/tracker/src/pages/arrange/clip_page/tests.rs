@@ -220,6 +220,33 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     assert!(setlist.get_pattern(&added).is_none());
 }
 
+/// The cursor stays on its field when a row above it goes: with the cursor on Pattern order, Undo takes the pattern
+/// added last out of the list above, and the cursor is still on Pattern order.
+#[test]
+fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
+    let mut tracker = clip_of_two_patterns();
+    let before = clip_patterns(&tracker);
+    tracker.press(first_key(&Keys::ADD_PATTERN));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    for letter in file_format::SectionKind::BRIDGE.chars() {
+        tracker.press(&letter.to_string());
+    }
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    assert_ne!(clip_patterns(&tracker), before);
+    assert!(move_cursor_to(
+        &mut tracker,
+        &[labels::MSG_PATTERN_ORDER_LABEL]
+    ));
+    tracker.press(first_key(&Page::UNDO));
+    assert_eq!(clip_patterns(&tracker), before);
+    let screen = Screen::of(&tracker);
+    assert!(
+        screen.cursor_on(labels::MSG_PATTERN_ORDER_LABEL),
+        "{:#?}",
+        screen.lines()
+    );
+}
+
 /// Adding a pattern given up with ESC leaves nothing waiting: a choice stepped after it changes its own field, and no
 /// pattern is added.
 #[test]
