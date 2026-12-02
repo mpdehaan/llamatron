@@ -52,6 +52,10 @@ impl Widget for Choice {
 }
 
 impl Control for Choice {
+    fn steps(&self) -> bool {
+        true
+    }
+
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
     }

@@ -127,8 +127,8 @@ pub(crate) trait Control: Debug {
     }
 
     /// The keys the row offers while the cursor is on it: `[` and `]` where it steps.
-    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
-        if row.adjusts {
+    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        if self.steps() {
             return vec![at.bind(&Keys::MORE), at.bind(&Keys::LESS)];
         }
         Vec::new()
@@ -225,6 +225,14 @@ pub(crate) trait Control: Debug {
     /// Give the control the names its picker shows for its choices; a control that is no choice is left as it is.
     fn set_names(&mut self, _names: Vec<String>) {}
 
+    /// Whether `[` and `]` step the control.
+    fn steps(&self) -> bool {
+        false
+    }
+
+    /// Make the control one `[` and `]` step, where its page says whether they do; any other is left as it is.
+    fn set_stepped(&mut self) {}
+
     /// Give the control the strides `[` and `]` step it by; a control that is no number is left as it is.
     fn set_strides(&mut self, _strides: Strides) {}
 }
@@ -266,7 +274,7 @@ pub(crate) fn cells_keys(row: &Field, at: &KeysAt) -> Vec<KeyItem> {
     let mut keys = vec![at.bind(&Keys::ALONG_CELLS)];
     let last = row.cells.len().saturating_sub(1);
     let cell = row.cells.get(at.cell.min(last));
-    if row.control.steps_cells() && cell.is_some_and(|cell| cell.adjusts) {
+    if row.control.steps_cells() && cell.is_some_and(|cell| cell.control.steps()) {
         let (less, more) = at.slot_keys.unwrap_or((&Keys::LESS, &Keys::MORE));
         keys.push(at.bind(more));
         keys.push(at.bind(less));

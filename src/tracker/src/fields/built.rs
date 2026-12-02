@@ -300,8 +300,7 @@ impl<'a, O: Owner> Bound<'a, O> {
             None => self.absent_shown(),
         };
         let asked = self.choices_asked(choices, given);
-        let mut field = field::Field::custom(presentation.label, &shown);
-        field.adjusts = true;
+        let mut field = field::Field::custom(presentation.label, &shown).with_adjust();
         if let Some(mut steps) = Steps::of_picker(asked.clone()) {
             steps.ends = presentation.ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));

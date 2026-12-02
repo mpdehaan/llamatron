@@ -66,7 +66,7 @@ pub(super) fn centered_in(name: &str, room: usize) -> String {
 impl Field {
     /// A field whose keys the page says itself.
     pub fn custom(label: &str, value: &str) -> Field {
-        Field::plain(label, value, Box::new(PlainControl))
+        Field::plain(label, value, Box::new(PlainControl::default()))
     }
 
     pub fn toggle(label: &str, on: bool) -> Field {
@@ -105,7 +105,6 @@ impl Field {
         };
         let value = shown.unwrap_or_else(|| held.shown());
         let mut field = Field::plain(label, &value, Box::new(held));
-        field.adjusts = true;
         field.enter = Enter::doing(legends::What::EDIT);
         field
     }
@@ -134,7 +133,6 @@ impl Field {
             picked: None,
         };
         let mut field = Field::plain(label, &value, Box::new(choice));
-        field.adjusts = true;
         field.enter = Some(Enter::OpensPicker);
         field
     }
