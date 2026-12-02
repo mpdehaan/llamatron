@@ -10,6 +10,7 @@ pub mod everywhere;
 mod history_tests;
 pub mod keys;
 pub mod launch;
+pub(crate) mod move_mode;
 pub(crate) mod offers;
 pub mod page;
 pub mod page_stack;

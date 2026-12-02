@@ -74,7 +74,7 @@ impl<L: Listing> ListPage<L> {
                 }
             };
             let selected = !self.on_tabs && *place == cursor;
-            if selected && self.moving {
+            if selected && self.move_mode.is_carrying() {
                 lines.push(table.carried(&values, &style));
             } else {
                 lines.push(table.row(&values, &style, selected));
