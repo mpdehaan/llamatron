@@ -11,7 +11,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::settings::{
-    Described, Setting, CLIP_SLOT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
+    Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
 };
 use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 
@@ -91,6 +91,12 @@ pub struct TheSet;
 /// A scale of the set, by its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScaleRef {
+    pub name: String,
+}
+
+/// An instrument in the set, by name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstrumentRef {
     pub name: String,
 }
 
@@ -198,6 +204,31 @@ impl SettingsTarget for ScaleRef {
 
     fn exists(&self, document: &Document) -> bool {
         document.setlist().named_scale(&self.name).is_some()
+    }
+}
+
+impl SettingsTarget for InstrumentRef {
+    fn schema(&self) -> &'static [Setting] {
+        INSTRUMENT
+    }
+
+    fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
+        &[]
+    }
+
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        let instrument = document.setlist().instrument(&self.name)?;
+        instrument.stored_value(setting)
+    }
+
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+        if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
+            instrument.set_written(setting, value);
+        }
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        document.setlist().instrument(&self.name).is_some()
     }
 }
 
