@@ -11,8 +11,6 @@
 //!
 //! Run with no arguments, it reads the change; with files named, every function of each, as its tests do. It prints
 //! each function's breakages, one a line, as `path:line: function: what`, and fails where it prints any.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;

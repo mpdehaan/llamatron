@@ -14,10 +14,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - OTH-3 **The readers on their objects, and the Realizer by subject**: the accessors of `model/src/objects/reading.rs`
   move into each object's own file, and the Realizer is split into modules by subject (its tempo ramps, strums, chains
   and the draws' timelines), one commit a step, every export byte for byte the same and the render's time measured.
-- OTH-5 **Documentation comments where RU17 asks**: every type, trait, module and function another module uses
-  documented, those of fewest gaps first, held by a check of the checks crate that passes over constants. A constant
-  whose name and value say everything needs none, so the `missing_docs` lint, which asks a comment of every constant, is
-  turned on in no crate beyond those holding it today.
 - OTH-6 **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
   links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
   place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.

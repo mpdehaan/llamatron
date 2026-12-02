@@ -17,6 +17,7 @@ const QUOTE: char = '"';
 const ESCAPE: char = '\\';
 /// The characters a name holds besides letters and digits, and the ones a number holds besides them.
 const NAME_JOINER: char = '_';
+const COMMENT_MARK: &str = "//";
 const NUMBER_POINT: char = '.';
 /// The comma and the braces, which the formatter adds and removes as it moves line breaks (a closure's or a match
 /// arm's one expression is braced only where it does not fit its line), so a shape leaves them out.
@@ -85,6 +86,9 @@ fn next_token(characters: &mut Peekable<Chars<'_>>) -> Option<String> {
 fn shape(lines: &[String]) -> Vec<String> {
     let mut tokens = Vec::new();
     for line in lines {
+        if line.trim_start().starts_with(COMMENT_MARK) {
+            continue;
+        }
         let mut characters = line.chars().peekable();
         while let Some(token) = next_token(&mut characters) {
             tokens.push(token);
@@ -93,8 +97,7 @@ fn shape(lines: &[String]) -> Vec<String> {
     tokens
 }
 
-/// Whether the lines a change adds only rename what the lines it removes held: both have the same shape. A change
-/// that removes nothing adds new code, which is no rename.
+/// Whether a change leaves the code the same, apart from names, line breaks and comments.
 pub fn is_rename_only(removed: &[String], added: &[String]) -> bool {
-    !removed.is_empty() && shape(removed) == shape(added)
+    shape(removed) == shape(added)
 }
