@@ -38,7 +38,8 @@ fn stored(tracker: &Tracker, generator: &str, kind: &'static str, setting: &str)
         name: generator.to_string(),
     };
     let document = &tracker.app.document;
-    editor.home().stored_value(document, setting).cloned()
+    let generator_ref = editor.generator_ref();
+    generator_ref.stored_value(document, setting).cloned()
 }
 
 /// Where the cursor's row shows a text.

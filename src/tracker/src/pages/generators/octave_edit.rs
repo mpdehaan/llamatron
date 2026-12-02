@@ -10,10 +10,10 @@ use llamatron_names::file_format::TrackSetting;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::{acting, octave_limits};
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::view_of;
 
 /// An end of a range of octaves on a generator's page: the generator's kind, whose view holds the other end, and the
@@ -27,13 +27,18 @@ pub struct OctaveEnd {
 
 /// Write an end of a range of octaves typed or stepped, as the set's octave labels show it, saying whether the edit was
 /// one an octave answers.
-pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd, edit: &Edit) -> bool {
+pub fn edit_octave(
+    app: &mut App,
+    generator_ref: &GeneratorRef,
+    end: &OctaveEnd,
+    edit: &Edit,
+) -> bool {
     let Edit::Number(shown) = edit else {
         return false;
     };
     let octave = shown - shown_octave(app.document.setlist(), 0);
     let value = (octave != end.default).then_some(Data::whole(octave));
-    home.write(app, end.setting, value);
+    generator_ref.write(app, end.setting, value);
     true
 }
 

@@ -14,7 +14,7 @@ use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
 impl<'a> GeneratorFieldBuilder<'a> {
@@ -45,9 +45,9 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// A shape's section, stored in an owner: its heading, then its start and end, each a percentage, how long it
+    /// A shape's section, stored in a target: its heading, then its start and end, each a percentage, how long it
     /// takes, and what it does then.
-    pub fn shape_fields<O: Owner>(&mut self, shape: &str, owner: &O) -> Vec<Field> {
+    pub fn shape_fields<T: SettingsTarget>(&mut self, shape: &str, target: &T) -> Vec<Field> {
         let is_set = SHAPE_PARTS
             .iter()
             .any(|part| self.stored_value(&shape_setting(shape, part)).is_some());
@@ -67,7 +67,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         let mut fields = vec![heading];
         for (part, field) in parts {
             let labeled = field.with_label_override(&named_in(labels::MSG_SHAPE_PART_LABELS, part));
-            fields.push(labeled.stored_in(owner, &shape_setting(shape, part)));
+            fields.push(labeled.stored_in(target, &shape_setting(shape, part)));
         }
         fields
     }

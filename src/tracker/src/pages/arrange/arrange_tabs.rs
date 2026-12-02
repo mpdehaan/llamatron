@@ -20,13 +20,13 @@ use llamatron_strings::{labels, legends, marks, messages, named, shown};
 use crate::document::settings::{named_in, sorted_names};
 use crate::document::Document;
 use crate::fields::field::{Field, NumberField};
-use crate::fields::owner::{GeneratorHolder, Owner, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
+use crate::fields::settings_target::{GeneratorHolder, SceneRef, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::ListPage;
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -58,16 +58,16 @@ fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
 
 /// A Velocity tab being built: the set it reads, the scene or clip it shows, and the scene a clip takes its ramps from,
 /// where it shows a clip.
-pub struct VelocityTab<'a, O> {
+pub struct VelocityTab<'a, T> {
     pub document: &'a Document,
-    pub owner: &'a O,
+    pub target: &'a T,
     pub above: Option<SceneRef>,
 }
 
-impl<O: Owner> VelocityTab<'_, O> {
+impl<T: SettingsTarget> VelocityTab<'_, T> {
     /// A setting of the scene or clip itself.
     fn own(&self, setting: &str) -> Option<i64> {
-        let stored = self.owner.stored_value(self.document, setting)?;
+        let stored = self.target.stored_value(self.document, setting)?;
         stored.as_i64()
     }
 
@@ -102,7 +102,7 @@ impl<O: Owner> VelocityTab<'_, O> {
             ..NumberField::default()
         })
         .with_clear(&shown::percent(AS_WRITTEN))
-        .stored_in(self.owner, setting)
+        .stored_in(self.target, setting)
     }
 
     /// A ramp's section: its heading, marked where the ramp is set, its start and end, and how long it takes.
@@ -149,7 +149,7 @@ impl<O: Owner> VelocityTab<'_, O> {
         })
         .with_clear(&cleared)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(self.owner, setting)
+        .stored_in(self.target, setting)
     }
 
     /// How many bars a ramp takes: its own, the scene's where a clip takes it from there, or none.
@@ -183,16 +183,16 @@ impl<O: Owner> VelocityTab<'_, O> {
         })
         .with_clear(cleared)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(self.owner, setting)
+        .stored_in(self.target, setting)
     }
 }
 
 /// The Shapes tab: a column for each shape a scene or a clip, whose data is given, places on its notes.
-pub fn shapes_tab<O: Owner>(app: &App, data: &Data, owner: &O) -> Tab {
+pub fn shapes_tab<T: SettingsTarget>(app: &App, data: &Data, target: &T) -> Tab {
     let mut made = GeneratorFieldBuilder::over(app, data);
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES {
-        fields.extend(made.shape_fields(shape, owner));
+        fields.extend(made.shape_fields(shape, target));
     }
     Tab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }
@@ -333,9 +333,9 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
 
 /// A tab of a generator built into a track or a clip, made from its kind's view, its fields
 /// answering their own events through where the generator lives; None for a kind no view describes.
-pub fn built_in_tab(app: &App, home: &GeneratorHome, kind: &'static str) -> Option<Tab> {
-    let data = home.data(app);
-    let mut made = GeneratorFieldBuilder::of(app, kind, &data, home)?;
+pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str) -> Option<Tab> {
+    let data = generator_ref.data(app);
+    let mut made = GeneratorFieldBuilder::of(app, kind, &data, generator_ref)?;
     Some(made.tab(&tab_label_of(kind)))
 }
 

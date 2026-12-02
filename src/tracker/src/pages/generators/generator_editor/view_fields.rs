@@ -41,13 +41,13 @@ impl<'a> GeneratorFieldBuilder<'a> {
         .with_clear(&name(first))
     }
 
-    /// Whether the generator is on, switched where its home is known.
+    /// Whether the generator is on, switched where it is known which generator it is.
     pub(super) fn enabled_field(&mut self) -> Field {
         let on = self.is_enabled();
         let field = Field::toggle(labels::MSG_ENABLED_LABEL, on);
-        let Some(home) = self.home.clone() else {
+        let Some(generator_ref) = self.generator_ref.clone() else {
             return field;
         };
-        field.on_press(move |app| switch_enabled(app, &home, on))
+        field.on_press(move |app| switch_enabled(app, &generator_ref, on))
     }
 }

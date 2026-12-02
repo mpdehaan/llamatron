@@ -19,9 +19,9 @@ use crate::document::settings::{
 };
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
-use crate::fields::owner::{Owner, TheSet};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{ChoiceLabels, SettingSpec};
+use crate::fields::settings_target::{SettingsTarget, TheSet};
 use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
 

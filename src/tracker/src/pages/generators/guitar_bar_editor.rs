@@ -13,13 +13,13 @@ use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::stepped;
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_editor::caption_word;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -105,13 +105,13 @@ impl GuitarBar {
 
 /// The bar of strokes of a guitarify, a named one or one built into a track or a clip.
 pub struct GuitarBarEditor {
-    pub home: GeneratorHome,
+    pub generator_ref: GeneratorRef,
 }
 
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
         GuitarBar::of(&|name| {
-            self.home
+            self.generator_ref
                 .stored_value(&app.document, name)
                 .cloned()
                 .filter(|value| !value.is_null())
@@ -130,7 +130,7 @@ impl GuitarBarEditor {
                 Some(Data::Text(bar.cell)),
             ),
         ];
-        self.home.write_all(app, written);
+        self.generator_ref.write_all(app, written);
     }
 
     /// Ask which ready-made bar to take, opening on the one the bar is now where it is one, and take its cells.
@@ -144,7 +144,7 @@ impl GuitarBarEditor {
             .position(|ready| GuitarBar::ready(ready) == *bar)
             .unwrap_or(0);
         let page = GuitarBarEditor {
-            home: self.home.clone(),
+            generator_ref: self.generator_ref.clone(),
         };
         let mut picks = Vec::new();
         for (shown, ready) in options.iter().zip(READY_BARS) {
@@ -172,20 +172,20 @@ impl Named for GuitarBarEditor {
 
 impl Identity for GuitarBarEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        self.home.follow_renames(renames);
+        self.generator_ref.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.exists(&app.document)
+        self.generator_ref.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        self.home.crumbs(labels::Crumb::STROKES)
+        self.generator_ref.crumbs(labels::Crumb::STROKES)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
         Some(
-            self.home
+            self.generator_ref
                 .caption(app, caption_word(generator_names::GUITARIFY)),
         )
     }

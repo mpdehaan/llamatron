@@ -64,7 +64,7 @@ pub enum Question {
 }
 
 /// What a key makes of a control: an edit to apply, a question to ask first, whose answer is the edit, a new name to
-/// ask for the control's owner, or the control's section opened or closed.
+/// ask for the page's target, or the control's section opened or closed.
 #[derive(Clone, Debug, PartialEq)]
 pub enum KeyOutcome {
     Edit(Edit),

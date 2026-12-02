@@ -14,8 +14,8 @@ use crate::document::settings::named_in;
 use crate::document::uses::{
     clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming,
 };
-use crate::fields::owner::ScaleRef;
 use crate::fields::setting_specs::scale_pickers::root_and_kind;
+use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::{scale_label, scale_notes};
@@ -113,9 +113,9 @@ impl Identity for ScalePage {
 }
 
 impl SettingsPage for ScalePage {
-    type Owner = ScaleRef;
+    type Target = ScaleRef;
 
-    fn owner(&self) -> ScaleRef {
+    fn target(&self) -> ScaleRef {
         ScaleRef {
             name: self.name.clone(),
         }

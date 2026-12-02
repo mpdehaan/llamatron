@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An owner of settings: the set, a scale of it by its name, the current song, a track of it by its name, a scene by its place, or a clip by its scene's
-//! place and its track, each a type of its own. Each reads and writes its settings the one way, whichever page asks,
+//! What settings are read from and written to: the set, a scale of it by its name, the current song, a track of it by
+//! its name, a scene by its place, or a clip by its scene's place and its track. Each is a type of its own that says
+//! which thing is meant and holds none of its settings, which stay in the set. Each reads and writes its settings the one way, whichever page asks,
 //! knows the schema's description of each, and says how each is presented. A holder is a track, a scene or a clip, for
 //! what holds generators whichever it is.
 
@@ -32,43 +33,43 @@ impl EditedSet<'_> {
     }
 }
 
-/// What owns settings a page shows: it reads and writes them in the set, and says what the schema and its
-/// presentation say of each.
-pub trait Owner: Clone + 'static {
-    /// The schema's table of the owner's settings.
+/// A reference to what settings a page shows are read from and written to in the set, which says what the schema and
+/// its presentation say of each.
+pub trait SettingsTarget: Clone + 'static {
+    /// The schema's table of the target's settings.
     fn schema(&self) -> &'static [Setting];
 
-    /// How the owner's settings are presented, each one whose presentation is more than its schema says.
+    /// How the target's settings are presented, each one whose presentation is more than its schema says.
     fn setting_specs(&self) -> &'static [SettingSpec<Self>];
 
-    /// A setting as the owner writes it, where it holds one.
+    /// A setting as the target writes it, where it holds one.
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
 
-    /// Write a setting of the owner in the set being edited, or take it out of the file with None.
+    /// Write a setting of the target in the set being edited, or take it out of the file with None.
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>);
 
-    /// Whether the owner is still in the set, which an undo or a delete can take away.
+    /// Whether the target is still in the set, which an undo or a delete can take away.
     fn exists(&self, document: &Document) -> bool;
 
-    /// The schema's description of one of the owner's settings: its kind, its range, its choices and its default.
+    /// The schema's description of one of the target's settings: its kind, its range, its choices and its default.
     fn described(&self, setting: &str) -> Option<&'static Described> {
         let found = self.schema().iter().find(|each| each.name == setting)?;
         Some(&found.described)
     }
 
-    /// How one of the owner's settings is presented: its own entry, or the setting's name alone as its label.
+    /// How one of the target's settings is presented: its own entry, or the setting's name alone as its label.
     fn setting_spec(&self, setting: &'static str) -> SettingSpec<Self> {
         let entries = self.setting_specs().iter();
         let found = entries.copied().find(|each| each.setting == setting);
         found.unwrap_or(SettingSpec::of(setting, setting))
     }
 
-    /// Write a setting of the owner, or take it out of the file with None, as one edit of the set.
+    /// Write a setting of the target, or take it out of the file with None, as one edit of the set.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         self.write_all(app, vec![(setting, value)]);
     }
 
-    /// Write several settings of the owner, each taken out of the file with None, as one edit of the set.
+    /// Write several settings of the target, each taken out of the file with None, as one edit of the set.
     fn write_all(&self, app: &mut App, written: Vec<(&str, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
@@ -153,7 +154,7 @@ impl ClipRef {
     }
 }
 
-impl Owner for TheSet {
+impl SettingsTarget for TheSet {
     fn schema(&self) -> &'static [Setting] {
         SETLIST
     }
@@ -175,7 +176,7 @@ impl Owner for TheSet {
     }
 }
 
-impl Owner for ScaleRef {
+impl SettingsTarget for ScaleRef {
     fn schema(&self) -> &'static [Setting] {
         NAMED_SCALE
     }
@@ -200,7 +201,7 @@ impl Owner for ScaleRef {
     }
 }
 
-impl Owner for CurrentSong {
+impl SettingsTarget for CurrentSong {
     fn schema(&self) -> &'static [Setting] {
         SONG
     }
@@ -224,7 +225,7 @@ impl Owner for CurrentSong {
     }
 }
 
-impl Owner for TrackRef {
+impl SettingsTarget for TrackRef {
     fn schema(&self) -> &'static [Setting] {
         TRACK
     }
@@ -248,7 +249,7 @@ impl Owner for TrackRef {
     }
 }
 
-impl Owner for SceneRef {
+impl SettingsTarget for SceneRef {
     fn schema(&self) -> &'static [Setting] {
         SCENE
     }
@@ -272,7 +273,7 @@ impl Owner for SceneRef {
     }
 }
 
-impl Owner for ClipRef {
+impl SettingsTarget for ClipRef {
     fn schema(&self) -> &'static [Setting] {
         CLIP_SLOT
     }

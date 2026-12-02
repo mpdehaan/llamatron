@@ -31,7 +31,7 @@ use crate::fields::field::{Edit, Field};
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::octave_edit::OctaveEnd;
 use crate::tables::generator_views::SettingView;
 
@@ -76,7 +76,7 @@ pub(crate) trait View {
         &self,
         _app: &mut App,
         _kind: &'static str,
-        _home: GeneratorHome,
+        _generator_ref: GeneratorRef,
     ) -> Option<Box<dyn Page>> {
         None
     }

@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
-use crate::fields::owner::Owner;
 use crate::fields::question::Question;
+use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 
 /// What an event that gives no value does.
@@ -86,14 +86,14 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
 }
 
 impl Field {
-    /// A field storing what each edit makes of it in a setting of an owner.
-    pub(crate) fn stored_in<O: Owner>(self, owner: &O, setting: &str) -> Field {
+    /// A field storing what each edit makes of it in a setting of a target.
+    pub(crate) fn stored_in<T: SettingsTarget>(self, target: &T, setting: &str) -> Field {
         let control = self.control.cloned();
-        let owner = owner.clone();
+        let target = target.clone();
         let setting = setting.to_string();
         let store: OnEdit = Rc::new(move |app, edit| {
             if let Some(value) = control.value_to_store(edit) {
-                owner.write(app, &setting, value);
+                target.write(app, &setting, value);
             }
         });
         with_edit_handlers(self, store)

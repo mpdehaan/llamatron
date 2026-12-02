@@ -16,14 +16,14 @@ use llamatron_strings::{labels, marks, messages, named, names};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::fields::owner::{GeneratorHolder, Owner, TrackRef};
+use crate::fields::settings_target::{GeneratorHolder, SettingsTarget, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -70,12 +70,12 @@ impl TrackEditor {
 
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
-        let home = GeneratorHome::BuiltIn {
+        let generator_ref = GeneratorRef::BuiltIn {
             holder: GeneratorHolder::Track(TrackRef::named(&self.name)),
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
+        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();
@@ -170,9 +170,9 @@ impl Identity for TrackEditor {
 }
 
 impl SettingsPage for TrackEditor {
-    type Owner = TrackRef;
+    type Target = TrackRef;
 
-    fn owner(&self) -> TrackRef {
+    fn target(&self) -> TrackRef {
         TrackRef::named(&self.name)
     }
 
@@ -188,7 +188,7 @@ impl SettingsPage for TrackEditor {
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind).map(layout::TabLayout::Custom));
         }
-        let holder = GeneratorHolder::Track(self.owner());
+        let holder = GeneratorHolder::Track(self.target());
         let crumbs = self.crumbs(app);
         let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
         tabs.push(layout::TabLayout::Custom(generators));

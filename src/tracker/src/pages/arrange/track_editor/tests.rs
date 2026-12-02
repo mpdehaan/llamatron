@@ -85,7 +85,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
-    let owner = named(
+    let track = named(
         labels::MSG_TRACK_CAPTION_NAME,
         &[(fill::NAME, file_format::Row::BASS.into())],
     );
@@ -96,7 +96,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
                 fill::KIND,
                 file_format::FileLayout::TRACK.to_uppercase().into(),
             ),
-            (fill::NAME, owner.as_str().into()),
+            (fill::NAME, track.as_str().into()),
             (
                 fill::WHAT,
                 generator_names::ARPEGGIATOR.to_uppercase().into(),

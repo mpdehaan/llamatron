@@ -20,10 +20,10 @@ use llamatron_strings::{errors, labels, marks, messages, named};
 
 use crate::document::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
-use crate::fields::owner::{CurrentSong, Owner};
 use crate::fields::pickers::groove_names;
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
+use crate::fields::settings_target::{CurrentSong, SettingsTarget};
 use crate::page_core::app::App;
 
 pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[

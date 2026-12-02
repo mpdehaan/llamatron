@@ -20,11 +20,11 @@ use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
 };
-use crate::fields::owner::{ClipRef, GeneratorHolder};
 use crate::fields::setting_specs::clip::patterns_of_the_clips_kind;
+use crate::fields::settings_target::{ClipRef, GeneratorHolder};
 use crate::fields::{
-    tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList, Owner,
-    PageLayout, SettingsPage, TabLayout,
+    tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
+    PageLayout, SettingsPage, SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
@@ -34,7 +34,7 @@ use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{
     self, built_in_kinds, built_in_on, tab_label_of, VelocityTab,
 };
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
 use crate::screen::drawing::Style;
@@ -75,9 +75,9 @@ const PATTERNS: NameList<ClipRef> = NameList {
 };
 
 impl SettingsPage for ClipPage {
-    type Owner = ClipRef;
+    type Target = ClipRef;
 
-    fn owner(&self) -> ClipRef {
+    fn target(&self) -> ClipRef {
         ClipRef {
             scene: self.index,
             track: self.track.clone(),
@@ -85,25 +85,25 @@ impl SettingsPage for ClipPage {
     }
 
     fn layout(&self, app: &App) -> PageLayout<ClipRef> {
-        let owner = self.owner();
+        let target = self.target();
         let song = app.document.song();
-        let Some(clip) = owner.clip_in(song) else {
+        let Some(clip) = target.clip_in(song) else {
             return PageLayout::default();
         };
-        let holder = GeneratorHolder::Clip(owner.clone());
+        let holder = GeneratorHolder::Clip(target.clone());
         let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![order_column(clip), playing_column()],
         };
         let velocity = VelocityTab {
             document: &app.document,
-            owner: &owner,
-            above: Some(owner.scene_ref()),
+            target: &target,
+            above: Some(target.scene_ref()),
         };
         let mut tabs = vec![
             settings,
             TabLayout::Custom(velocity.build()),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &owner)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
         for kind in built_in_kinds() {
@@ -123,7 +123,7 @@ impl SettingsPage for ClipPage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let Some(clip) = self.owner().clip_in(app.document.song()) else {
+        let Some(clip) = self.target().clip_in(app.document.song()) else {
             return Vec::new();
         };
         let lengths = Lengths::of(app.document.setlist(), app.document.song());
@@ -179,7 +179,7 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
     FormKeyEntry {
         binding: &Keys::ADD_PATTERN,
         when: not_moving,
-        action: |page, app, _| ask_to_add(app, &page.owner()),
+        action: |page, app, _| ask_to_add(app, &page.target()),
     },
     FormKeyEntry {
         binding: &Keys::MOVE_PATTERN,
@@ -190,18 +190,18 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
         binding: &Keys::OPEN_PATTERN,
         when: not_moving,
         action: |page, app, pressed| {
-            open_pattern_under(app, &page.owner(), listed_place(pressed.row));
+            open_pattern_under(app, &page.target(), listed_place(pressed.row));
         },
     },
     FormKeyEntry {
         binding: &Keys::LISTEN,
         when: |page, app, row| not_moving(page, app, row) && !page.is_playing(app),
-        action: |page, app, _| listen_or_stop(app, &page.owner()),
+        action: |page, app, _| listen_or_stop(app, &page.target()),
     },
     FormKeyEntry {
         binding: &Keys::STOP_LISTENING,
         when: |page, app, row| not_moving(page, app, row) && page.is_playing(app),
-        action: |page, app, _| listen_or_stop(app, &page.owner()),
+        action: |page, app, _| listen_or_stop(app, &page.target()),
     },
 ];
 
@@ -248,17 +248,17 @@ fn has_built_in_on(built_ins: Option<&Data>, kind: &str) -> bool {
 impl ClipPage {
     /// A built-in generator's tab, saying so where the clip's own switched on overrides the track's.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
-        let home = GeneratorHome::BuiltIn {
-            holder: GeneratorHolder::Clip(self.owner()),
+        let generator_ref = GeneratorRef::BuiltIn {
+            holder: GeneratorHolder::Clip(self.target()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
+        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
         let document = &app.document;
         let own = self
-            .owner()
+            .target()
             .stored_value(document, ClipSlotSetting::BUILT_IN);
-        let track = self.owner().track_ref();
+        let track = self.target().track_ref();
         let tracks = track.stored_value(document, TrackSetting::BUILT_IN);
         if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
@@ -343,11 +343,11 @@ impl Identity for ClipPage {
 
     /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
     fn still_exists(&self, app: &App) -> bool {
-        self.owner().exists(&app.document)
+        self.target().exists(&app.document)
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        crumbs_of(app, &self.owner())
+        crumbs_of(app, &self.target())
     }
 
     fn caption(&self, app: &App) -> Option<String> {

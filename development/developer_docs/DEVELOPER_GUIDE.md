@@ -97,26 +97,27 @@ cursor, and handles the keys every field shares: stepping, typing, picking
 and clearing.
 
 A page whose fields are settings of one thing in the set is written as a
-layout. The thing is its owner (`src/tracker/src/fields/owner.rs`): the set,
-a scale, the current song, a track, a scene or a clip. An owner reads and writes its
-settings one way, and knows what the schema says of each. The Scene page is a
+layout. The thing is its target (`src/tracker/src/fields/settings_target.rs`):
+the set, a scale, the current song, a track, a scene, a clip or a generator. A
+target only says which thing is meant; its settings stay in the set, where the
+target reads and writes them one way, and knows what the schema says of each. The Scene page is a
 small example to read first
 (`src/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
 
-1. A type holding which owner the page edits, such as a scene's place, which
+1. A type holding which target the page edits, such as a scene's place, which
    implements `Named` and `Identity` (its name, its key class, its crumbs and
    its theme) and `SettingsPage`
-   (`src/tracker/src/fields/declared_page.rs`): its owner and its layout.
+   (`src/tracker/src/fields/declared_page.rs`): its target and its layout.
 2. Its layout (`src/tracker/src/fields/layout.rs`): its name, its settings
    one under another or in tabs of columns, each named by its setting alone,
    and its buttons. The settings framework makes each setting's field from
    the schema: a true-or-false setting is a toggle, a whole number is stepped
    and typed within its range, a choice is stepped and picked among its
    choices, and a text is typed.
-3. An entry in the owner's table of setting specs
+3. An entry in the target's table of setting specs
    (`src/tracker/src/fields/setting_specs/`) for each setting whose field says
    more than the schema does: its label, the names of its choices, where its
-   value comes from where the owner has none, what `Bksp` gives back, the
+   value comes from where the target has none, what `Bksp` gives back, the
    names it is picked among, or a field of its own where it is none of the
    schema's kinds.
 4. Its keys, as a class of its own in `src/tracker/src/keys/bindings/`
@@ -125,7 +126,7 @@ small example to read first
 6. A way in: the page or key that opens it calls
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
-A page of controls that are no settings of one owner, such as the Draws page
+A page of controls that are no settings of one target, such as the Draws page
 (`src/tracker/src/pages/set/draws_page/mod.rs`), implements `Form` instead and
 returns its fields itself, each made by one of `Field`'s constructors in
 `src/tracker/src/fields/field/mod.rs` with what its edits do declared on it
@@ -139,7 +140,7 @@ A setting added to a page written as a layout is three small changes:
    `src/model/src/schema/` holds every setting, and the setting's one check
    is what both reading a file and the field's edits ask.
 2. The setting's name in the page's layout, in the column it belongs to.
-3. Its entry in the owner's table of setting specs, with its label, a
+3. Its entry in the target's table of setting specs, with its label, a
    constant in `src/strings/src/texts/labels.rs`, and whatever else its field
    says beyond the schema.
 

@@ -12,7 +12,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::guitar_bar_editor::{GuitarBar, GuitarBarEditor};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::GuitarBarView;
@@ -38,8 +38,10 @@ impl View for GuitarBarView {
         &self,
         _app: &mut App,
         _kind: &'static str,
-        home: GeneratorHome,
+        generator_ref: GeneratorRef,
     ) -> Option<Box<dyn Page>> {
-        Some(Box::new(OneRowEditor::new(GuitarBarEditor { home })))
+        Some(Box::new(OneRowEditor::new(GuitarBarEditor {
+            generator_ref,
+        })))
     }
 }

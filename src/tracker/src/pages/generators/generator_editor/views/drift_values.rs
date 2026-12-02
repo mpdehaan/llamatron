@@ -12,13 +12,13 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{Edit, Field, Steps};
-use crate::fields::owner::Owner;
 use crate::fields::question::Question;
+use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::writing::setting_limits;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::DriftValuesView;
 
 /// The values a drift moves between, in the order of its rows.
@@ -40,7 +40,7 @@ const NO_NAME: &str = "";
 /// setting of the value, and the value's label.
 #[derive(Clone)]
 struct DriftCell {
-    home: GeneratorHome,
+    generator_ref: GeneratorRef,
     value: &'static str,
     setting: String,
     label: String,
@@ -55,14 +55,18 @@ impl DriftCell {
 
     /// The name written, or the one that stands for none.
     fn name(&self, app: &App) -> String {
-        let written = self.home.stored_value(&app.document, &self.setting);
+        let written = self
+            .generator_ref
+            .stored_value(&app.document, &self.setting);
         let name = written.and_then(Data::as_str);
         name.unwrap_or(NO_NAME).to_string()
     }
 
     /// The number written, or 0.
     fn number(&self, app: &App) -> i64 {
-        let written = self.home.stored_value(&app.document, &self.setting);
+        let written = self
+            .generator_ref
+            .stored_value(&app.document, &self.setting);
         written.and_then(Data::as_i64).unwrap_or(0)
     }
 
@@ -109,7 +113,7 @@ impl DriftCell {
     fn write_name(&self, app: &mut App, edit: &Edit) {
         if let Edit::Choice(name) = edit {
             let value = (name != NO_NAME).then(|| Data::text(name));
-            self.home.write(app, &self.setting, value);
+            self.generator_ref.write(app, &self.setting, value);
         }
     }
 
@@ -122,7 +126,7 @@ impl DriftCell {
             _ => return,
         };
         let value = (number != 0).then(|| Data::whole(number));
-        self.home.write(app, &self.setting, value);
+        self.generator_ref.write(app, &self.setting, value);
     }
 
     /// The field of a scale or a root, chosen in a picker or stepped.
@@ -159,17 +163,21 @@ impl DriftCell {
         };
         field
             .with_clear(legends::What::CLEAR)
-            .on_clear(move |app| cleared.home.write(app, &cleared.setting, None))
+            .on_clear(move |app| cleared.generator_ref.write(app, &cleared.setting, None))
     }
 }
 
 /// A value's row: a cell for each of the drift's two versions.
-fn row(made: &GeneratorFieldBuilder<'_>, home: &GeneratorHome, value: &'static str) -> Field {
+fn row(
+    made: &GeneratorFieldBuilder<'_>,
+    generator_ref: &GeneratorRef,
+    value: &'static str,
+) -> Field {
     let label = named_in(labels::MSG_DRIFT_VALUE_LABELS, value);
     let mut cells = Vec::new();
     for version in DRIFT_VERSIONS {
         let cell = DriftCell {
-            home: home.clone(),
+            generator_ref: generator_ref.clone(),
             value,
             setting: format!("{version}_{value}"),
             label: label.clone(),
@@ -181,12 +189,12 @@ fn row(made: &GeneratorFieldBuilder<'_>, home: &GeneratorHome, value: &'static s
 
 impl View for DriftValuesView {
     fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let Some(home) = made.home.clone() else {
+        let Some(generator_ref) = made.generator_ref.clone() else {
             return Vec::new();
         };
         let mut rows = Vec::new();
         for value in VALUES {
-            rows.push(row(made, &home, value));
+            rows.push(row(made, &generator_ref, value));
         }
         rows
     }

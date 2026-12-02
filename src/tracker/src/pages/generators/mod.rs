@@ -6,8 +6,8 @@
 pub mod chain_editor;
 pub mod chords_editor;
 pub mod generator_editor;
-pub mod generator_home;
 pub mod generator_list_page;
+pub mod generator_ref;
 pub mod generators_page;
 pub mod guitar_bar_editor;
 pub mod octave_edit;

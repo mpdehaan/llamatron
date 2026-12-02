@@ -9,12 +9,12 @@ use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
 use crate::document::history::Renames;
-use crate::fields::owner::Owner;
+use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_editor::caption_word;
-use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -28,7 +28,7 @@ const UNLIT_STEPS: usize = 4;
 pub struct StepRowEditor {
     /// The generator's kind, and where it lives.
     pub kind: &'static str,
-    pub home: GeneratorHome,
+    pub generator_ref: GeneratorRef,
     /// The setting that holds the row, the row's name and what the row does.
     pub setting: &'static str,
     pub row_name: &'static str,
@@ -37,7 +37,7 @@ pub struct StepRowEditor {
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let written = self.home.stored_value(&app.document, self.setting);
+        let written = self.generator_ref.stored_value(&app.document, self.setting);
         match written.and_then(Data::as_list) {
             Some(steps) => steps.iter().map(Data::is_true).collect(),
             None => vec![false; UNLIT_STEPS],
@@ -46,7 +46,7 @@ impl StepRowEditor {
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
         let row = Data::List(steps.into_iter().map(Data::Bool).collect());
-        self.home.write(app, self.setting, Some(row));
+        self.generator_ref.write(app, self.setting, Some(row));
     }
 }
 
@@ -62,19 +62,19 @@ impl Named for StepRowEditor {
 
 impl Identity for StepRowEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        self.home.follow_renames(renames);
+        self.generator_ref.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.exists(&app.document)
+        self.generator_ref.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        self.home.crumbs(labels::Crumb::STEPS)
+        self.generator_ref.crumbs(labels::Crumb::STEPS)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        Some(self.home.caption(app, caption_word(self.kind)))
+        Some(self.generator_ref.caption(app, caption_word(self.kind)))
     }
 
     fn theme(&self) -> Option<Color> {

@@ -15,8 +15,8 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::dialogs::MessageDialog;
 use crate::fields::field::{EndBehavior, Explanation};
-use crate::fields::owner::{ClipRef, Owner};
 use crate::fields::setting_spec::{ChoiceLabels, Inherited, ResetOption, SettingSpec};
+use crate::fields::settings_target::{ClipRef, SettingsTarget};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
