@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the Realizer keeps of one render so that nothing is played twice: of the draws, each scene's timeline and the
-//! plays that work it out; of the clips, each finished clip and what other clips ask of it. Both last as long as the
-//! Realizer, one render, so that nothing kept can go stale.
+//! The Realizer's caches for one render, so that nothing is played twice: for the draws, each scene's timeline and the
+//! plays that work it out; for the clips, each finished clip and what other clips ask of it. Each cache lives as long
+//! as the Realizer, one render, during which the set does not change, so that no entry can go stale.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -18,33 +18,33 @@ use crate::registers::{Change, DrawPlay, Timeline, Values};
 use crate::timing::NoteEvent;
 
 /// A clip played to count what its steps draw, with what they draw.
-pub(crate) type Counted = (Clip, Vec<Change>);
+pub(crate) type CountingRun = (Clip, Vec<Change>);
 
 /// What a Hocket deals out in a scene: the notes each track takes, by the track.
-pub(crate) type Dealt = Vec<(String, Vec<NoteEvent>)>;
+pub(crate) type HocketParts = Vec<(String, Vec<NoteEvent>)>;
 
-/// What the Realizer keeps of the patterns: each one's steps as a pass plays them, worked out the first time a pass plays it and
+/// The cache of the patterns: each one's steps as a pass plays them, worked out the first time a pass plays it and
 /// shared by every pass after. A set does not change while it is rendered, so that a pattern's values are its name's
 /// for the whole render.
 #[derive(Default)]
-pub(crate) struct PatternMemory {
+pub(crate) struct PatternCache {
     steps: RefCell<HashMap<String, Rc<PatternSteps>>>,
 }
 
-impl PatternMemory {
+impl PatternCache {
     /// A pattern's steps as a pass plays them, where a pass has played it.
     pub(crate) fn steps(&self, pattern: &str) -> Option<Rc<PatternSteps>> {
         self.steps.borrow().get(pattern).cloned()
     }
 
-    pub(crate) fn keep_steps(&self, pattern: &str, steps: Rc<PatternSteps>) {
-        let mut kept = self.steps.borrow_mut();
-        kept.insert(pattern.to_string(), steps);
+    pub(crate) fn cache_steps(&self, pattern: &str, steps: Rc<PatternSteps>) {
+        let mut cache = self.steps.borrow_mut();
+        cache.insert(pattern.to_string(), steps);
     }
 }
 
-/// A written scene's number and a track's name, which most of what is kept is found by.
-type Place = (i64, String);
+/// A written scene's number and a track's name: the key of most cache entries.
+type SceneTrack = (i64, String);
 
 /// How a scene still being settled guesses the draws its clips read: as if no other track drew, or from the timeline the
 /// last round made.
@@ -58,21 +58,21 @@ pub(crate) enum Guess {
     Trial(Rc<Timeline>),
 }
 
-/// What the Realizer keeps of the draws: what draws their random values for the whole render, each written scene's
+/// The cache of the draws: what draws their random values for the whole render, each written scene's
 /// timeline of their values, each clip played to count what it draws, how long each clip the draws can cut short lasts,
 /// and how a scene still being settled guesses.
-pub(crate) struct DrawMemory {
+pub(crate) struct DrawCache {
     chooser: RefCell<MersenneTwister>,
     timelines: RefCell<HashMap<i64, Rc<Timeline>>>,
-    counted: RefCell<HashMap<Place, Counted>>,
-    decided: RefCell<HashMap<Place, Rational>>,
+    counted: RefCell<HashMap<SceneTrack, CountingRun>>,
+    decided: RefCell<HashMap<SceneTrack, Rational>>,
     guesses: RefCell<HashMap<i64, Guess>>,
 }
 
-impl DrawMemory {
-    /// Nothing kept yet, the draws' random values drawn by a chooser.
-    pub(crate) fn new(chooser: MersenneTwister) -> DrawMemory {
-        DrawMemory {
+impl DrawCache {
+    /// An empty cache, the draws' random values drawn by a chooser.
+    pub(crate) fn new(chooser: MersenneTwister) -> DrawCache {
+        DrawCache {
             chooser: RefCell::new(chooser),
             timelines: RefCell::new(HashMap::new()),
             counted: RefCell::new(HashMap::new()),
@@ -86,7 +86,7 @@ impl DrawMemory {
         self.timelines.borrow().get(&scene).cloned()
     }
 
-    pub(crate) fn keep_timeline(&self, scene: i64, timeline: Rc<Timeline>) {
+    pub(crate) fn cache_timeline(&self, scene: i64, timeline: Rc<Timeline>) {
         self.timelines.borrow_mut().insert(scene, timeline);
     }
 
@@ -101,7 +101,7 @@ impl DrawMemory {
     }
 
     /// Where the render's chooser stands, for every round of deciding a scene to start its random values from.
-    pub(crate) fn chooser_now(&self) -> MersenneTwister {
+    pub(crate) fn chooser_snapshot(&self) -> MersenneTwister {
         self.chooser.borrow().clone()
     }
 
@@ -111,35 +111,35 @@ impl DrawMemory {
     }
 
     /// A track's clip in a scene played to count what it draws, where played.
-    pub(crate) fn counted(&self, scene: i64, track: &str) -> Option<Counted> {
+    pub(crate) fn counting_run(&self, scene: i64, track: &str) -> Option<CountingRun> {
         self.counted
             .borrow()
             .get(&(scene, track.to_string()))
             .cloned()
     }
 
-    pub(crate) fn keep_counted(&self, scene: i64, track: &str, counted: Counted) {
+    pub(crate) fn cache_counting_run(&self, scene: i64, track: &str, counted: CountingRun) {
         self.counted
             .borrow_mut()
             .insert((scene, track.to_string()), counted);
     }
 
-    /// Forget every clip of a scene played to count what it draws, for a round of deciding it to play them again.
-    pub(crate) fn forget_counted(&self, scene: i64) {
+    /// Evict every clip of a scene played to count what it draws, for a round of deciding it to play them again.
+    pub(crate) fn evict_counting_runs(&self, scene: i64) {
         self.counted
             .borrow_mut()
-            .retain(|(found, _), _| *found != scene);
+            .retain(|(cached_scene, _), _| *cached_scene != scene);
     }
 
     /// How long a track's clip that the draws can cut short lasts in a scene, where decided.
-    pub(crate) fn decided(&self, scene: i64, track: &str) -> Option<Rational> {
+    pub(crate) fn decided_length(&self, scene: i64, track: &str) -> Option<Rational> {
         self.decided
             .borrow()
             .get(&(scene, track.to_string()))
             .copied()
     }
 
-    pub(crate) fn keep_decided(&self, scene: i64, track: &str, length: Rational) {
+    pub(crate) fn cache_decided_length(&self, scene: i64, track: &str, length: Rational) {
         self.decided
             .borrow_mut()
             .insert((scene, track.to_string()), length);
@@ -162,7 +162,7 @@ impl DrawMemory {
 
     /// Settle a scene: its clips read a first guess of the draws while the work runs, and the guess is gone once it
     /// ends, whatever it ends with.
-    pub(crate) fn guessing<T>(&self, scene: i64, first: Guess, work: impl FnOnce() -> T) -> T {
+    pub(crate) fn with_guess<T>(&self, scene: i64, first: Guess, work: impl FnOnce() -> T) -> T {
         self.guesses.borrow_mut().insert(scene, first);
         let result = work();
         self.guesses.borrow_mut().remove(&scene);
@@ -170,19 +170,26 @@ impl DrawMemory {
     }
 }
 
-/// What the Realizer keeps of the clips: each finished clip, the state each generator left it in, what each Hocket deals
+/// One generator of a track's clip in a written scene.
+pub(crate) struct GeneratorOfClip<'a> {
+    pub(crate) scene: i64,
+    pub(crate) track: &'a str,
+    pub(crate) key: GeneratorKey,
+}
+
+/// The cache of the clips: each finished clip, the state each generator left it in, what each Hocket deals
 /// out, how many chords each finished clip holds, and how long each scene lasts; nothing at first.
 #[derive(Default)]
-pub(crate) struct ClipMemory {
-    clips: RefCell<HashMap<Place, Rc<Clip>>>,
+pub(crate) struct ClipCache {
+    clips: RefCell<HashMap<SceneTrack, Rc<Clip>>>,
     end_states: RefCell<HashMap<(i64, String, GeneratorKey), EndState>>,
-    dealt: RefCell<HashMap<Place, Dealt>>,
-    chord_counts: RefCell<HashMap<Place, i64>>,
-    chains: RefCell<HashMap<Place, Rc<Vec<ChainStep>>>>,
+    dealt: RefCell<HashMap<SceneTrack, HocketParts>>,
+    chord_counts: RefCell<HashMap<SceneTrack, i64>>,
+    chains: RefCell<HashMap<SceneTrack, Rc<Vec<ChainStep>>>>,
     lengths: RefCell<HashMap<i64, Rational>>,
 }
 
-impl ClipMemory {
+impl ClipCache {
     /// A track's finished clip in a scene, where played.
     pub(crate) fn clip(&self, scene: i64, track: &str) -> Option<Rc<Clip>> {
         self.clips
@@ -191,7 +198,7 @@ impl ClipMemory {
             .cloned()
     }
 
-    pub(crate) fn keep_clip(&self, scene: i64, track: &str, clip: Rc<Clip>) {
+    pub(crate) fn cache_clip(&self, scene: i64, track: &str, clip: Rc<Clip>) {
         self.clips
             .borrow_mut()
             .insert((scene, track.to_string()), clip);
@@ -208,27 +215,22 @@ impl ClipMemory {
         self.end_states.borrow().get(&place).cloned()
     }
 
-    pub(crate) fn keep_end_state(
-        &self,
-        scene: i64,
-        track: &str,
-        key: GeneratorKey,
-        state: EndState,
-    ) {
+    pub(crate) fn cache_end_state(&self, generator: GeneratorOfClip<'_>, state: EndState) {
+        let GeneratorOfClip { scene, track, key } = generator;
         self.end_states
             .borrow_mut()
             .insert((scene, track.to_string(), key), state);
     }
 
     /// What a Hocket, by its name, deals out in a scene, where worked out.
-    pub(crate) fn dealt(&self, scene: i64, hocket: &str) -> Option<Dealt> {
+    pub(crate) fn hocket_parts(&self, scene: i64, hocket: &str) -> Option<HocketParts> {
         self.dealt
             .borrow()
             .get(&(scene, hocket.to_string()))
             .cloned()
     }
 
-    pub(crate) fn keep_dealt(&self, scene: i64, hocket: &str, dealt: Dealt) {
+    pub(crate) fn cache_hocket_parts(&self, scene: i64, hocket: &str, dealt: HocketParts) {
         self.dealt
             .borrow_mut()
             .insert((scene, hocket.to_string()), dealt);
@@ -243,7 +245,7 @@ impl ClipMemory {
             .unwrap_or(0)
     }
 
-    pub(crate) fn keep_chord_count(&self, scene: i64, track: &str, count: i64) {
+    pub(crate) fn cache_chord_count(&self, scene: i64, track: &str, count: i64) {
         self.chord_counts
             .borrow_mut()
             .insert((scene, track.to_string()), count);
@@ -255,7 +257,7 @@ impl ClipMemory {
         chains.get(&(scene, track.to_string())).cloned()
     }
 
-    pub(crate) fn keep_chain(&self, scene: i64, track: &str, chain: Rc<Vec<ChainStep>>) {
+    pub(crate) fn cache_chain(&self, scene: i64, track: &str, chain: Rc<Vec<ChainStep>>) {
         let mut chains = self.chains.borrow_mut();
         chains.insert((scene, track.to_string()), chain);
     }
@@ -265,7 +267,7 @@ impl ClipMemory {
         self.lengths.borrow().get(&scene).copied()
     }
 
-    pub(crate) fn keep_length(&self, scene: i64, length: Rational) {
+    pub(crate) fn cache_length(&self, scene: i64, length: Rational) {
         self.lengths.borrow_mut().insert(scene, length);
     }
 }
