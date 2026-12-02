@@ -37,7 +37,7 @@ use crate::playback::exporting::loop_error_lines;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{output_port_names, BackendSender, OpenedPort};
 use crate::playback::realtime::clip_notes::HeardClipNote;
-use crate::playback::realtime::player::{Player, Sender};
+use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 use crate::playback::sound_spec::synth_spec;
@@ -190,11 +190,10 @@ impl Transport {
     pub fn play_clips(
         &mut self,
         document: &Document,
-        index: usize,
-        tracks: Vec<String>,
+        launch: ClipLaunch,
         instead: &[(String, String)],
-        forever: bool,
     ) -> Result<bool, String> {
+        let forever = launch.forever;
         if forever && self.is_playing() && !self.previewing {
             self.stop_all();
         }
@@ -203,7 +202,7 @@ impl Transport {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
-        let at = player.play_clips(sender, now, index, tracks, forever);
+        let at = player.play_clips(sender, now, launch);
         Ok(at > now + LAUNCH_LEAD_SECONDS)
     }
 
@@ -212,17 +211,15 @@ impl Transport {
     pub fn play_routed(
         &mut self,
         document: &Document,
-        index: usize,
-        tracks: Vec<String>,
+        launch: ClipLaunch,
         routes: Vec<(String, Route)>,
-        forever: bool,
     ) -> Result<bool, String> {
-        self.previewing = forever;
+        self.previewing = launch.forever;
         let now = self.ready_on(document, routes)?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
-        let at = player.play_clips(sender, now, index, tracks, forever);
+        let at = player.play_clips(sender, now, launch);
         Ok(at > now + LAUNCH_LEAD_SECONDS)
     }
 
@@ -385,7 +382,13 @@ impl Transport {
             .and_then(Data::as_str)
             .unwrap_or(defaults::DEFAULT_LIVE_RESPONSIVENESS)
             .to_string();
-        player.update_score(sender, now, score, &responsiveness, &scene_map, &track_map);
+        let update = ScoreUpdate {
+            score,
+            responsiveness: &responsiveness,
+            scene_map: &scene_map,
+            track_map: &track_map,
+        };
+        player.update_score(sender, now, update);
         following.routes = new_routes;
         following.scenes = new_scenes;
         following.tracks = new_tracks;
