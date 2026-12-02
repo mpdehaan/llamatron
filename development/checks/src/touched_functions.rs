@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that every function a change touches is brought up whole (.claude/rules/STYLE.md, S2): each function holding
 //! a line the working tree adds to the last commit, a change that only renames aside, or every function of a file git
-//! does not track yet, is read from the file's syntax tree and held to S4's and S8's numbers: at most four parameters,
-//! `self` among them; no bare `true` or `false` passed to a call; and three blocks deep at most. A function exempted
+//! does not track yet, is read from the file's syntax tree and held to what S4, S5, S6 and S8 can be counted by: at most four parameters,
+//! `self` among them; no `true` or `false` passed to a call bare or labelled by a `let`; three blocks deep at most; at
+//! most three steps of one chain given a closure; and no `let` holding a half-finished chain. A function exempted
 //! from one by an `#[expect]` of the matching lint, with its reason, as a timing path's allowance is written (S3), is
 //! passed over for that one.
 //!
@@ -16,6 +17,7 @@
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
+use llamatron_checks::chains::{block_chains, working_steps};
 use llamatron_checks::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 use llamatron_names::generator_names;
 use proc_macro2::Span;
@@ -37,25 +39,30 @@ const STORING_METHODS: [&str; 4] = [
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.
 const TOO_MANY_PARAMETERS: &str =
-    "takes more than four parameters: one plain struct names them (S8)";
+    "takes more than four parameters: the values of the thing are one type, and what is done to it another (S8)";
 const BARE_YES_OR_NO: &str =
-    "passes a bare true or false: a named let or a two-value enum says what it means (S8)";
+    "passes a bare true or false: a two-value enum or a named field says what it means (S8)";
+const LABELLED_YES_OR_NO: &str =
+    "labels a true or false with a let: a two-value enum or a named field says what it means (S8)";
 const TOO_DEEP: &str =
     "goes more than three blocks deep: a turn of a loop or a block is a function of its own (S4)";
+const TOO_MANY_WORKING_STEPS: &str =
+    "chains more than three steps that take a closure: a function named for what it gets holds them (S6)";
+const UNFINISHED_LET: &str = "holds a half-finished chain in a let: a let names a result (S5)";
+/// The most steps of one chain that take a closure.
+const MOST_WORKING_STEPS: usize = 3;
 
-/// A function's breakages, by what it breaks.
-struct Breakages {
-    parameters: bool,
-    bare: bool,
-    depth: bool,
-}
-
-/// The blocks a function's body goes into, and the bare yes or no it passes, read from the body.
+/// The blocks a function's body goes into, the yes or no it passes bare or labelled by a `let`, and its longest
+/// chain's working steps, read from the body.
 #[derive(Default)]
 struct BodyReader {
     depth: usize,
     deepest: usize,
     bare: bool,
+    /// The names of the `let`s whose whole value is a true or a false, and whether one is passed to a call.
+    labels: BTreeSet<String>,
+    labelled: bool,
+    most_working_steps: usize,
 }
 
 impl BodyReader {
@@ -67,19 +74,34 @@ impl BodyReader {
         self.depth -= 1;
     }
 
-    /// Note a bare yes or no among a call's arguments.
+    /// Note a bare yes or no among a call's arguments, and one a `let` only labels.
     fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {
         for argument in arguments {
-            let is_bare = matches!(
-                argument,
-                Expr::Lit(ExprLit {
-                    lit: Lit::Bool(_),
-                    ..
-                })
-            );
-            self.bare = self.bare || is_bare;
+            self.bare = self.bare || is_yes_or_no(argument);
+            let label = plain_name(argument);
+            let is_label = label.is_some_and(|name| self.labels.contains(&name));
+            self.labelled = self.labelled || is_label;
         }
     }
+}
+
+/// Whether an expression is a true or a false typed in place.
+fn is_yes_or_no(expression: &Expr) -> bool {
+    matches!(
+        expression,
+        Expr::Lit(ExprLit {
+            lit: Lit::Bool(_),
+            ..
+        })
+    )
+}
+
+/// The name an expression is, where it is one name alone.
+fn plain_name(expression: &Expr) -> Option<String> {
+    let Expr::Path(path) = expression else {
+        return None;
+    };
+    path.path.get_ident().map(ToString::to_string)
 }
 
 impl<'tree> Visit<'tree> for BodyReader {
@@ -127,7 +149,19 @@ impl<'tree> Visit<'tree> for BodyReader {
         if !STORING_METHODS.contains(&method.as_str()) {
             self.read_arguments(call.args.iter());
         }
+        self.most_working_steps = self.most_working_steps.max(working_steps(call));
         visit::visit_expr_method_call(self, call);
+    }
+
+    /// A `let` whose whole value is a true or a false gives it a name, which is a label where it is passed to a call.
+    fn visit_local(&mut self, local: &'tree syn::Local) {
+        let value = local.init.as_ref().map(|init| init.expr.as_ref());
+        if let (Some(value), syn::Pat::Ident(name)) = (value, &local.pat) {
+            if is_yes_or_no(value) {
+                self.labels.insert(name.ident.to_string());
+            }
+        }
+        visit::visit_local(self, local);
     }
 
     /// An item inside a body is read as a function of its own, if at all.
@@ -183,15 +217,27 @@ fn names_lint(attribute: &Attribute, lint: &str) -> bool {
 }
 
 /// What a function breaks, from its signature, its body and its attributes.
-fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> Breakages {
+fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> Vec<&'static str> {
     let mut reader = BodyReader::default();
     reader.visit_block(body);
-    Breakages {
-        parameters: signature.inputs.len() > MOST_PARAMETERS
-            && !expects(attributes, rust_names::TOO_MANY_ARGUMENTS),
-        bare: reader.bare && !expects(attributes, rust_names::FN_PARAMS_EXCESSIVE_BOOLS),
-        depth: reader.deepest > MOST_DEPTH && !expects(attributes, rust_names::EXCESSIVE_NESTING),
-    }
+    let chains = block_chains(body);
+    let too_many = signature.inputs.len() > MOST_PARAMETERS;
+    let allows_many = expects(attributes, rust_names::TOO_MANY_ARGUMENTS);
+    let allows_flags = expects(attributes, rust_names::FN_PARAMS_EXCESSIVE_BOOLS);
+    let allows_depth = expects(attributes, rust_names::EXCESSIVE_NESTING);
+    let rules = [
+        (too_many && !allows_many, TOO_MANY_PARAMETERS),
+        (reader.bare && !allows_flags, BARE_YES_OR_NO),
+        (reader.labelled && !allows_flags, LABELLED_YES_OR_NO),
+        (reader.deepest > MOST_DEPTH && !allows_depth, TOO_DEEP),
+        (
+            reader.most_working_steps > MOST_WORKING_STEPS,
+            TOO_MANY_WORKING_STEPS,
+        ),
+        (!chains.unfinished_lets.is_empty(), UNFINISHED_LET),
+    ];
+    let said_of_broken = |(breaks, said): &(bool, &'static str)| breaks.then_some(*said);
+    rules.iter().filter_map(said_of_broken).collect()
 }
 
 /// The functions of a file a change touches, each with what it breaks.
@@ -225,14 +271,8 @@ impl Finder<'_> {
         if !is_touched {
             return;
         }
-        let broken = breakages(signature, block, attributes);
         let name = signature.ident.to_string();
-        let what = [
-            (broken.parameters, TOO_MANY_PARAMETERS),
-            (broken.bare, BARE_YES_OR_NO),
-            (broken.depth, TOO_DEEP),
-        ];
-        for (_, said) in what.iter().filter(|(breaks, _)| *breaks) {
+        for said in breakages(signature, block, attributes) {
             self.found
                 .push(format!("{}:{first}: {name}: {said}", self.path));
         }
