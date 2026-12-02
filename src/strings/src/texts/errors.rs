@@ -63,7 +63,6 @@ pub const ERR_CHAIN_NO_SUCH_STEP: &str = "no step {place} in a chain of {steps} 
 pub const ERR_EXPECTED_ITEMS: &str = "expected a list, each item with a name, got {value!r}";
 pub const ERR_ITEM_NEEDS_NAME: &str = "each item needs a name, got {value!r}";
 pub const ERR_NAMED_TWICE: &str = "two items are called ({name})";
-pub const ERR_NO_PLUGIN: &str = "generator ({name}): no plugin of kind ({kind})";
 pub const ERR_NO_SUCH_KIND: &str = "generator ({name}): kind must be one of: {kinds}, got {value!r}";
 pub const ERR_NO_GENERATOR_CALLED: &str = "no generator called ({name})";
 pub const ERR_CHAIN_IN_CHAIN: &str = "chain ({name}): a chain runs generators, and ({step}) is a chain";
