@@ -19,12 +19,12 @@ use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
 use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, SharedKey};
+use crate::screen::drawing::Align;
+use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::drawing::Align;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::ui::stepping::Step;
-use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {

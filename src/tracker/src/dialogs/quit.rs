@@ -6,13 +6,13 @@
 use llamatron_strings::{labels, messages};
 
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
+use crate::screen::drawing::wrapped;
+use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::drawing::wrapped;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::ui::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 

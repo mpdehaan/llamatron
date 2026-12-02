@@ -6,9 +6,9 @@
 
 use llamatron_names::style_names;
 
-use crate::ui::drawing::{fit, Style as Styles, SPACE};
-use crate::ui::style::Style;
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{fit, Style as Styles, SPACE};
+use crate::screen::style::Style;
+use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;

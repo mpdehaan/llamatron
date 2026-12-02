@@ -17,13 +17,13 @@ use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Button, Column, Layout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::preferences::{Preferences, TrackInstrumentDefault};
+use crate::screen::drawing::Style;
+use crate::screen::text::Text;
+use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::drawing::Style;
 use crate::ui::everywhere::shown_path;
 use crate::ui::page::{Identity, Named};
-use crate::ui::text::Text;
-use crate::ui::themes::{self, Color};
 
 pub struct FilePage;
 

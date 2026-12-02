@@ -745,7 +745,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         show_everything(&mut tracker);
         let screen = home_hidden(crate::key_walk::composed(&tracker));
         let unique_id = format!("terminal-{}", shot.name);
-        let svg = llamatron_tracker::ui::svg::screen_svg(
+        let svg = llamatron_tracker::screen::svg::screen_svg(
             &screen,
             SHOT_COLUMNS,
             SCREENSHOT_TITLE,

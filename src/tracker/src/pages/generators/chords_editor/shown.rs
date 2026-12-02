@@ -15,8 +15,8 @@ use crate::music::chord_text::{
 };
 use crate::music::patterns::scale_root;
 use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
+use crate::screen::text::cell_width;
 use crate::ui::app::App;
-use crate::ui::text::cell_width;
 
 pub(super) fn tensions_shown(tensions: &[String]) -> String {
     if tensions.is_empty() {

@@ -7,10 +7,10 @@ use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
 use crate::keybindings::{Binding, HelpDialog as HelpKeys, KeyClass};
+use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::key_columns::KeyColumns;
 

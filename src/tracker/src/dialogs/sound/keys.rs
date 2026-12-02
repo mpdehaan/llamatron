@@ -6,8 +6,8 @@
 use crate::dialogs::sound::SoundDialog;
 use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
+use crate::screen::drawing::SPACE;
 use crate::ui::app::App;
-use crate::ui::drawing::SPACE;
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Keyed, Named};

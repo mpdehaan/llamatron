@@ -9,7 +9,7 @@ use llamatron_model::file::data::Data;
 use crate::fields::controls::{plainly_written, Control};
 use crate::fields::field::{stepped, Edit, Field};
 use crate::fields::question::{Made, Question};
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

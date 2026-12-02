@@ -25,9 +25,9 @@ use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
 use crate::music::scales::SPELLING_OCTAVE;
+use crate::screen::text::cell_width;
 use crate::settings::shown_octave;
 use crate::ui::app::App;
-use crate::ui::text::cell_width;
 
 /// What the roll needs to know of the pattern and its scale, gathered once a key or a drawing.
 pub(super) struct Roll<'a> {

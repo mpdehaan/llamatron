@@ -11,8 +11,8 @@ use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
 use crate::fields::tab_box::drawing::INSET;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
+use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 
@@ -307,7 +307,7 @@ fn beside_lines(
         match &beside.field {
             Some(field) => {
                 line.append(
-                    &crate::ui::text::padded(&beside.label, beside_label),
+                    &crate::screen::text::padded(&beside.label, beside_label),
                     label_style,
                 );
                 line.append(&padded(field.value()), Style::PLAIN);
@@ -318,7 +318,7 @@ fn beside_lines(
             }
             None => {
                 line.append(
-                    &crate::ui::text::padded(&beside.label, beside_label),
+                    &crate::screen::text::padded(&beside.label, beside_label),
                     Style::DIM,
                 );
                 line.append(

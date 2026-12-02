@@ -7,8 +7,8 @@
 
 use llamatron_strings::marks;
 
-use crate::ui::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Style, SPACE};
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Style, SPACE};
+use crate::screen::text::{cell_width, Text};
 
 /// A column of a table or a list: its heading, its width, or None for the room the other columns leave, how its values
 /// stand in it, and whether ENTER opens a picker there, which its mark after each value shows.

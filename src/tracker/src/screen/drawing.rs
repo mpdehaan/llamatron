@@ -7,8 +7,8 @@
 use llamatron_names::units::HALVES;
 use llamatron_names::{characters, style_names};
 
-use crate::ui::style::Style as RichStyle;
-use crate::ui::text::{cell_width, Text};
+use crate::screen::style::Style as RichStyle;
+use crate::screen::text::{cell_width, Text};
 
 /// A blank cell as text; a page's indent; and the drawing characters several grids draw with, a solid block, a light
 /// horizontal line and a dashed vertical one, a bar's line in a roll.

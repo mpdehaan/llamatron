@@ -9,9 +9,9 @@ use crate::fields::controls::{
     TABLE_CELL_GAP,
 };
 use crate::fields::field::{Field, KeysAt};
-use crate::ui::drawing::{cursor_text, Style, SPACE};
+use crate::screen::drawing::{cursor_text, Style, SPACE};
+use crate::screen::text::{cell_width, padded, Text};
 use crate::ui::keys::KeyItem;
-use crate::ui::text::{cell_width, padded, Text};
 use crate::widgets::panels::table::picker_suffix;
 
 /// What stands above a table's first row: the table's caption, over the rows' labels, and each column's heading.

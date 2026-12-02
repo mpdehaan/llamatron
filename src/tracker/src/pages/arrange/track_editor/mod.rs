@@ -21,12 +21,12 @@ use crate::fields::{layout, Column, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::generators::generator_home::GeneratorHome;
+use crate::screen::drawing::Style;
+use crate::screen::text::Text;
+use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::drawing::Style;
 use crate::ui::page::{editing_caption, follow_name, named_exists, Identity, Named};
-use crate::ui::text::Text;
-use crate::ui::themes::{self, Color};
 
 /// The most clips a built-in generator's tab lists as overriding it.
 const MOST_CLIPS_LISTED: usize = 3;

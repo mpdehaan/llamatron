@@ -8,9 +8,9 @@
 use llamatron_names::{characters, fill, keys};
 use llamatron_strings::{legends, named};
 
+use crate::screen::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::tables::keybindings::Binding;
 use crate::ui::app::Tracker;
-use crate::ui::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::widgets::geometry::Area;
 
 /// The most presses moving the cursor to a row takes before the row is taken as not on the page.

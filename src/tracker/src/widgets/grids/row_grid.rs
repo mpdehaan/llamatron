@@ -5,8 +5,8 @@
 //! across, and rows of a label and a cell per step, the cursor's cell reversed and reported in the map. The editor says
 //! what each line holds, and the grid draws it.
 
-use crate::ui::drawing::{fit, fit_aligned, Align};
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{fit, fit_aligned, Align};
+use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;

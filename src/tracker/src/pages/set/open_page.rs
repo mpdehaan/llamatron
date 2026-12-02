@@ -18,12 +18,12 @@ use crate::document::{Document, OpenedSet};
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
+use crate::screen::drawing::{Align, Style, INDENT};
+use crate::screen::text::Text;
+use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
-use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
 use crate::ui::page::{Duration, Identity, Named};
-use crate::ui::text::Text;
-use crate::ui::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::table::TableColumn;
 
