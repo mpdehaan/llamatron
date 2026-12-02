@@ -2,7 +2,7 @@
 
 A tour of llamatron's code for readers who won't edit it: its parts, how a
 song travels through them, and the rules the code keeps. The
-[guide](../docs/GUIDE.md) says how to use the program, and `CLAUDE.md` holds
+[guide](../../docs/GUIDE.md) says how to use the program, and `CLAUDE.md` holds
 the rules for whoever edits the code, with the detailed notes in `.claude/`.
 
 The source is at
@@ -214,7 +214,7 @@ which plays Listen, has its own transport
 (`src/tracker/src/playback/realtime/preview.rs`), so it plays beside the song.
 
 The backend sends each event at its moment (`src/backend/`, described in
-[Backend](../docs/BACKEND.md)), on threads of its own, so drawing a page never
+[Backend](../../docs/BACKEND.md)), on threads of its own, so drawing a page never
 makes a note late. On macOS it hands each event to CoreMIDI, the system's MIDI
 service, a little ahead and stamped with its moment; on other systems it sends
 each event as its moment comes. The same backend plays the built-in synths and

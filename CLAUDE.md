@@ -63,8 +63,8 @@ Ableton's Session View, the Elektron Monomachine, the Sequentix Cirklon and soft
 Cargo workspace in `src/`, a crate a layer (names, math, strings, model, engine, exporters, importers, backend,
 tracker) and two crates of development tools in `development/` (checks, compare), built with `sh build.sh` into
 `src/target/release/llamatron`. Its types are internal, not an API, and change freely. The retired Python program
-is in `py_legacy/`, read-only beside its frozen answers (`py_legacy/frozen_test_data/`); nothing in it is changed.
-`python/` holds the development tools' Python, with `.venv` made by `sh setup.sh`.
+is in `development/py_legacy/`, read-only beside its frozen answers (`development/py_legacy/frozen_test_data/`); nothing in it is changed.
+`development/python/` holds the development tools' Python, with `.venv` made by `sh setup.sh`.
 
 ## Where everything is
 
@@ -86,11 +86,11 @@ needs it:
 | A page's keys | its section of `.claude/reference/KEYMAP.md`, written by `make keymap`, rerun after changing a key |
 | A script, a tool, the version | `.claude/reference/COMMANDS.md` |
 | A word the user uses | `.claude/reference/GLOSSARY.md` |
-| How the checks work, where a test goes | `developer_docs/TESTING.md` |
+| How the checks work, where a test goes | `development/developer_docs/TESTING.md` |
 | Text the program shows or raises | `src/strings/src/texts/` |
 | The documents for people | `README.md`, `docs/`; the user edits them too (`.claude/rules/DOCS.md`) |
 
-`python/tests/test_doc_paths.py` checks that every path these documents name from a top folder of the repository
+`development/python/tests/test_doc_paths.py` checks that every path these documents name from a top folder of the repository
 exists.
 
 ## Compliance

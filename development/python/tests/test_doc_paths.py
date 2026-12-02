@@ -13,12 +13,12 @@ from pathlib import Path
 import re
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 DOCUMENTS = [
     ROOT / 'CLAUDE.md',
     ROOT / 'README.md',
     *sorted((ROOT / 'docs').rglob('*.md')),
-    *sorted((ROOT / 'developer_docs').rglob('*.md')),
+    *sorted((ROOT / 'development' / 'developer_docs').rglob('*.md')),
     # The synthesis notes name files in other projects' source trees, not ours, so no path in them is held.
     *sorted(path for path in (ROOT / '.claude').rglob('*.md') if 'synthesis' not in path.parts),
 ]
@@ -28,7 +28,7 @@ GUIDE = DOCS / 'GUIDE.md'
 GUIDE_LINK = ']({name})'
 TABLE_ROW = '|'
 # A path in backticks that starts in one of the repository's folders and ends in a file suffix.
-PATH_IN_BACKTICKS = re.compile(r'`((?:src|test|development|user_scripts|examples|docs|developer_docs|python)/[A-Za-z0-9_./-]+\.(?:py|rs|toml|yml|svg|sh|md|mid|als|ly))`')
+PATH_IN_BACKTICKS = re.compile(r'`((?:src|test|development|user_scripts|examples|docs)/[A-Za-z0-9_./-]+\.(?:py|rs|toml|yml|svg|sh|md|mid|als|ly))`')
 ENCODING = 'utf-8'
 USER_SCRIPTS = ROOT / 'user_scripts'
 USER_SCRIPTS_GUIDE = ROOT / 'docs' / 'USER_SCRIPTS.md'

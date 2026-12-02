@@ -107,4 +107,4 @@ hooks under transformation; groove; the energy curve, honest only as relative.
   making room for the tune, loudness by section and role, section plans, and
   families of progressions inside the style templates
   (`.claude/features/SONG_WIZARD.md`). The retired measuring tools are under
-  `py_legacy/internal_tools/analysis_and_generation/measuring/hearing/`.
+  `development/py_legacy/internal_tools/analysis_and_generation/measuring/hearing/`.

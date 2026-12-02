@@ -11,7 +11,7 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
-changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/)' || true)
+changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
     # commit check's own build, which the comparisons run (.claude/rules/RUST.md). The steps that take time run side by
@@ -81,7 +81,7 @@ if [ -n "$changed" ]; then
     add() { for step in "$@"; do case " $steps " in *" $step "*) ;; *) steps="$steps $step" ;; esac; done; }
     for path in $changed; do
         case "$path" in
-            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|py_legacy/*|development/scripts/*)
+            src/model/*|src/math/*|src/strings/*|development/compare/*|development/comparisons/*|src/Cargo.*|examples/*|development/py_legacy/*|development/scripts/*)
                 add load layout migrate save edits pattern_edits render timeline player midi live import wav screens ;;
             src/engine/*) add render timeline player midi live import wav screens ;;
             src/exporters/*) add midi live ;;
@@ -137,6 +137,6 @@ fi
 # The architecture diagram is made from the code, and fails the check where it is out of date.
 .venv/bin/python development/scripts/make_diagrams.py --check || { echo 'the architecture diagram is out of date: run development/scripts/make_diagrams.py'; exit 1; }
 # Every path a document names must still exist, and no crate of the program may use a development tool's crate.
-.venv/bin/python -m unittest -q python.tests.test_doc_paths python.tests.test_record python.tests.test_check_named_values python.tests.test_bump_version python.tests.test_compare_answers python.tests.test_file_headers python.tests.test_tools_stay_out_of_the_program
+.venv/bin/python -m unittest -q development.python.tests.test_doc_paths development.python.tests.test_record development.python.tests.test_check_named_values development.python.tests.test_bump_version development.python.tests.test_compare_answers development.python.tests.test_file_headers development.python.tests.test_tools_stay_out_of_the_program
 # Everything passed: the stamp of the files as they stand, which development/scripts/commit.sh asks for before committing code.
 sh development/scripts/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp

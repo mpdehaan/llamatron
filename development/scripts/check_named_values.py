@@ -27,7 +27,7 @@ RUST = "src"
 RUST_SUFFIX = ".rs"
 PYTHON_SUFFIX = ".py"
 # The folders read: the tools and tests beside the program, in Python.
-READ_FOLDERS = ("development/scripts", "python")
+READ_FOLDERS = ("development/scripts", "development/python")
 SUFFIXES = (PYTHON_SUFFIX,)
 EVERYTHING = "--everything"
 # The git commands the check reads the change by: its diff from the last commit with no lines of context, and the files
@@ -40,7 +40,7 @@ LIST_FILES, UNTRACKED, STANDARD_IGNORES = "ls-files", "--others", "--exclude-sta
 # texts, and the tables the schema and the tracker generate from them.
 DEFINING_PLACES = (
     "src/names/",
-    "python/tests/data/",
+    "development/python/tests/data/",
     "src/strings/src/texts/",
     "src/model/src/schema/tables/",
     "src/tracker/src/tables/",

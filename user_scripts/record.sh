@@ -9,4 +9,4 @@ set -eu
 # Plain sh. Run from the top folder, the one above this script's, wherever it is started from.
 cd "$(dirname "$0")/.."
 
-exec .venv/bin/python python/record.py "$@"
+exec .venv/bin/python development/python/record.py "$@"

@@ -70,8 +70,8 @@ More ideas around generation, arps and so on are in the pipe.
 ## Developer Documentation
 
 How the code is put together and how to change it is in the
-[Developer Guide](developer_docs/DEVELOPER_GUIDE.md), and how it is checked
-in [Testing](developer_docs/TESTING.md).
+[Developer Guide](development/developer_docs/DEVELOPER_GUIDE.md), and how it is checked
+in [Testing](development/developer_docs/TESTING.md).
 
 ## Credits
 

@@ -95,10 +95,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   examples progressive, in a demo it serves, or, for what is too unusual for a person working through the examples, in
   test data (`.claude/rules/TESTING.md`).
 - OTH-31 **The development tools in Rust**: as many of the development tools as makes sense are rewritten in Rust, in
-  the crates of `development/`, so that as much of the top-level `python/` folder as makes sense is removed. The screen
+  the crates of `development/`, so that as much of the top-level `development/python/` folder as makes sense is removed. The screen
   tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) move out of the tracker into the comparer as its modules,
   and the port's leftovers go from the shipped program: no page shows a Python class's name. The Python tools that
-  carry logic are rewritten: `compare_llamatron.py` with the `python/` package it uses, `bump_version.py`,
+  carry logic are rewritten: `compare_llamatron.py` with the `development/python/` package it uses, `bump_version.py`,
   `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` is replaced by the website builder's own preview
   server, and `check_named_values.py` and its test go once no Python tool is left.
   The shell scripts stay as thin starters.
@@ -251,7 +251,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   says the loop blocks export. For the code it would be read only by real-time playback and never by `SongRealizer` or the
   exporters. How it sits with a looping clip needs settling first, since a scene whose every clip loops already plays until
   the human starts something else, which stops an export today.
-- OTH-62 **Recording in Rust**: the recording tools ported to Rust from `user_scripts/record.sh` and `python/record.py`, with
+- OTH-62 **Recording in Rust**: the recording tools ported to Rust from `user_scripts/record.sh` and `development/python/record.py`, with
   the recorder's announcing of each song, its batch of takes and its scrolling title, the batch videos of every demo, and
   the visualizer's preview.
 - OTH-63 **Porting the helper scripts to Rust**: Porting the other helper scripts in user_scripts/ and development/scripts/ to Rust,
@@ -367,7 +367,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   Drift, saying chaos suits tame songs too), on harmony (the Harmonizer, the Hocket, Grab, chords, progressions, voice
   leading) and on density (Density, Swell and Articulate), each in `docs/` and in `docs/GUIDE.md`'s table of guides, linking
   the page chapters rather than repeating them, since each thing is described in one chapter only; and a chapter on the
-  render pipeline, linked from `developer_docs/ARCHITECTURE.md`, with every stage and its order of precedence.
+  render pipeline, linked from `development/developer_docs/ARCHITECTURE.md`, with every stage and its order of precedence.
   `docs/CONCEPTS.md` already covers part of the first three as recipes.
 - OTH-88 **Two tutorials from screenshots, for people starting from scratch**: A very easy walk-through for someone who has never
   opened llamatron, built around screenshots of the real tracker: starting a set, writing a simple song of a couple of
@@ -378,7 +378,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   repeat it. How they're written: by what's selected and what's seen, never by counted presses. "Select Patterns from the
   main menu and press ENTER", "on the Song page, select Tempo and type 124", not "go down three steps", because counts break
   the moment a row is added. Keystrokes are named where they help, in the words the legend uses, and every one of them has
-  to be kept true as keys change: a check like `python/tests/test_doc_paths.py`'s, reading the key names the tutorials quote
+  to be kept true as keys change: a check like `development/python/tests/test_doc_paths.py`'s, reading the key names the tutorials quote
   against the pages' `keys()`, would keep them honest, and `make shots` already regenerates the
   screenshots from the real tracker, so the tutorials' shots join its list and are retaken the same way. The song the
   tutorials build should be a set in `examples/`, so that each step's screenshot comes from a real file and the finished
