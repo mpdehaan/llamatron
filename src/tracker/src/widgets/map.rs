@@ -13,6 +13,17 @@ pub struct Spot {
     pub area: Area,
 }
 
+/// The parts of the screen every page has, and the dialog on top of the page, each the area it was drawn in, where it
+/// was drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Regions {
+    pub header: Option<Area>,
+    pub body: Option<Area>,
+    pub status: Option<Area>,
+    pub legend: Option<Area>,
+    pub dialog: Option<Area>,
+}
+
 /// What a layout drew where: its spots, and the area the cursor was drawn on, where a widget drew one.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Map {
@@ -21,9 +32,20 @@ pub struct Map {
     /// What kind of place the cursor is on, such as a clip on Arrange or a button on a settings page, as a walk of
     /// the program tells one place on a page from another; empty where the page has one kind of place.
     place: String,
+    /// The screen's parts, marked by what lays the whole screen out.
+    pub regions: Regions,
 }
 
 impl Map {
+    /// The map of a page a dialog stands over: its screen's parts alone, since no key reaches the page's own spots or
+    /// its cursor.
+    pub fn under_a_dialog(&self) -> Map {
+        Map {
+            regions: self.regions,
+            ..Map::default()
+        }
+    }
+
     /// Mark the area a widget drew the cursor on.
     pub fn mark_cursor(&mut self, area: Area) {
         self.cursor = Some(area);
@@ -61,6 +83,7 @@ impl Map {
                 .collect(),
             cursor: self.cursor.map(lowered),
             place: self.place.clone(),
+            regions: self.regions,
         }
     }
 
