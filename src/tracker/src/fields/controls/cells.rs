@@ -6,8 +6,8 @@
 use llamatron_strings::marks;
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
-    RowDrawing,
+    cell_style, cell_under_cursor, cells_keys, label_style, map_each, pad_right, Control,
+    DrawOptions, RowDrawing,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -19,8 +19,7 @@ const CELL_GAP: &str = "  ";
 
 #[derive(Clone, Debug)]
 pub(crate) struct CellsControl {
-    /// Whether `[` and `]` step the cell under the cursor, as a drift's two versions of a value do.
-    pub(crate) stepped: bool,
+    pub(crate) cells: Vec<Field>,
 }
 
 impl Control for CellsControl {
@@ -29,13 +28,12 @@ impl Control for CellsControl {
     }
 
     fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
-        let open = false;
-        let label = pad_right(&row.display_label(open), place.label_width);
+        let label = pad_right(&row.display_label(), place.label_width);
         let mut line = Text::default();
         line.append_text(&cursor_text(place.is_selected));
         line.append(&label, label_style(place.is_selected));
         let cell_here = cell_under_cursor(row, looks, place.is_selected);
-        for (at, cell) in row.cells.iter().enumerate() {
+        for (at, cell) in self.cells.iter().enumerate() {
             line.append(&padded(cell.value()), cell_style(cell_here == Some(at)));
             if cell.opens_picker() {
                 line.append(marks::MSG_PICKER_MARK, Style::DIM);
@@ -53,11 +51,15 @@ impl Control for CellsControl {
         true
     }
 
-    fn cells_are_steppable(&self) -> bool {
-        self.stepped
+    fn cells(&self) -> &[Field] {
+        &self.cells
     }
 
-    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
-        cells_keys(row, at)
+    fn map_cells(&mut self, change: &dyn Fn(Field) -> Field) {
+        map_each(&mut self.cells, change);
+    }
+
+    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(&self.cells, at)
     }
 }

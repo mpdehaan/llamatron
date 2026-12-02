@@ -208,7 +208,7 @@ fn column_lines(
         cursor,
         width: inner,
     };
-    let label_width = fields.label_width(looks);
+    let label_width = fields.label_width();
     let mut lines = Vec::new();
     if let Some(heading) = &column.heading {
         lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));

@@ -128,7 +128,7 @@ impl<F: Form> FieldPage<F> {
 
     /// Left or Right along a row of cells.
     pub(super) fn move_along_cells(&mut self, visible: &VisibleFields, step: Step) {
-        let count = visible.fields[self.cursor_row(visible)].cells.len();
+        let count = visible.fields[self.cursor_row(visible)].cells().len();
         let cell = self.state.cell;
         self.state.cell = stepped_place(cell, count, step);
     }

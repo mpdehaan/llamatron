@@ -17,7 +17,6 @@ pub(crate) use self::keys::{KeysAt, SlotKeys};
 pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
 pub use self::steps::{stepped, EndBehavior, Steps};
 use crate::dialogs::MessageDialog;
-use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::Control;
 use crate::fields::handlers::Handlers;
 use crate::fields::question::KeyOutcome;
@@ -92,7 +91,6 @@ pub struct Field {
     pub(crate) enter: Option<Enter>,
     /// What Bksp gives back, as the legend says it, or None where Bksp does nothing.
     pub(crate) clear: Option<String>,
-    pub cells: Vec<Field>,
     /// The setting the field writes, where its page stores it by name, as a drift's cells do.
     pub writes: Option<String>,
     /// What the control does on each of its events.
@@ -109,7 +107,6 @@ impl Field {
             control,
             enter: None,
             clear: None,
-            cells: Vec::new(),
             writes: None,
             handlers: Handlers::default(),
         }
@@ -121,14 +118,7 @@ impl Field {
         self
     }
 
-    /// A row of cells whose cell under the cursor [ and ] step, as a drift's two versions of a value.
-    pub fn with_steppable_cells(mut self) -> Field {
-        let stepped = true;
-        self.control = Box::new(CellsControl { stepped });
-        self
-    }
-
-    /// The field with a control of its page's own, as the Draws page's strip of slots is.
+    /// The field with a control of its page's own, as a list of names' rows are.
     pub(crate) fn with_control(mut self, control: impl Control + 'static) -> Field {
         self.control = Box::new(control);
         self
@@ -248,7 +238,12 @@ impl Field {
     }
 
     pub fn is_cells(&self) -> bool {
-        !self.cells.is_empty() || self.control.is_cells()
+        self.control.is_cells()
+    }
+
+    /// The settings side by side in the row, where it is cells.
+    pub fn cells(&self) -> &[Field] {
+        self.control.cells()
     }
 
     pub fn is_toggle(&self) -> bool {
@@ -275,9 +270,9 @@ impl Field {
         self.control.allows_gap_below()
     }
 
-    /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.
-    pub fn display_label(&self, open: bool) -> String {
-        self.control.label(self, open)
+    /// The label as drawn: its shown label where it has one, and a heading's after its mark.
+    pub fn display_label(&self) -> String {
+        self.control.label(self)
     }
 
     /// What [ or ] makes of the field: its widget's step, or the page's own where it has none.
