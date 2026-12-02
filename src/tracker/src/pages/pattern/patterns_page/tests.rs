@@ -9,10 +9,10 @@ use llamatron_names::page_names;
 use super::*;
 use crate::document::Document;
 use crate::keybindings::Shared as SharedKeys;
+use crate::keys::shown::first_key;
 use crate::pages::list_page::ListPage;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// Two groups, bass and leads, the leads holding hook and tune, and a pattern in no group.
 const GROUPED_PATTERNS: &str =

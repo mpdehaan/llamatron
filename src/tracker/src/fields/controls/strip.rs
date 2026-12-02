@@ -9,9 +9,9 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::fields::controls::{cell_under_cursor, cells_keys, ljust, Control, FieldPlace, Looks};
 use crate::fields::field::{Field, KeysAt};
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style};
 use crate::screen::text::{cell_width, Text};
-use crate::ui::keys::KeyItem;
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::viewport::Window;

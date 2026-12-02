@@ -6,7 +6,7 @@
 use crate::fields::controls::Control;
 use crate::fields::field::{Field, KeysAt};
 use crate::keybindings::FieldPage as Keys;
-use crate::ui::keys::KeyItem;
+use crate::keys::shown::KeyItem;
 
 #[derive(Clone, Debug)]
 pub(crate) struct TabRowControl;

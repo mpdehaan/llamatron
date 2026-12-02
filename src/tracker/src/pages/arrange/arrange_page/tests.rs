@@ -12,10 +12,10 @@ use llamatron_names::{label_keys, scenario, test_names, units};
 use super::*;
 use crate::document::Document;
 use crate::keybindings::{Binding, ChoiceDialog, MainPage as MainKeys, Page};
+use crate::keys::shown::{first_key, step_key};
+use crate::keys::stepping::Step;
 use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::{first_key, step_key};
-use crate::ui::stepping::Step;
 
 /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
 const TWO_BY_TWO_SET: &str =

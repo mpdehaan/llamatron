@@ -29,9 +29,9 @@ use crate::fields::controls::number::Strides;
 use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
 use crate::fields::question::Made;
 use crate::keybindings::FieldPage as Keys;
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::Text;
-use crate::ui::keys::KeyItem;
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 

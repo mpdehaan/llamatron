@@ -5,9 +5,9 @@
 //! and the keys it shows; as wide as it wants unless what it holds needs more, within the screen. A flyout is a second
 //! box of the same width drawn over the dialog, two cells down and to the right.
 
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{wrapped, Style, SPACE};
 use crate::screen::text::{cell_width, centered_start, Text};
-use crate::ui::keys::KeyItem;
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;

@@ -11,9 +11,9 @@ use llamatron_model::objects::setlist::Setlist;
 
 use crate::document::Document;
 use crate::keybindings::{ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys};
+use crate::keys::shown::first_key;
 use crate::testing::screen_reader::{move_box_to, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// Where the scenarios' sets are, under the tracker's crate.
 const SETS_FOLDER: &str = "tests/data";

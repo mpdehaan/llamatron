@@ -7,10 +7,10 @@ use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
 use crate::document::Document;
+use crate::keys::shown::first_key;
 use crate::pages::list_page::ListPage;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// A set of two songs, first and second, first current.
 const TWO_SONGS_SET: &str =

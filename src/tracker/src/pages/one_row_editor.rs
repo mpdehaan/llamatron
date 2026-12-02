@@ -8,10 +8,10 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
-use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::ui::typed_digits::{Digit, TypedDigits};
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};

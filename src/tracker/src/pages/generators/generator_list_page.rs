@@ -14,6 +14,7 @@ use llamatron_strings::{errors, labels, messages};
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::fields::owner::Holder;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
+use crate::keys::stepping::Step;
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_a_thing, Listing, Row, RowOffer, SharedKey};
@@ -21,7 +22,6 @@ use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
-use crate::ui::stepping::Step;
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {

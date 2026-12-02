@@ -7,11 +7,11 @@
 use crate::fields::field::Field;
 use crate::fields::field_page::nodes::Node;
 use crate::keybindings::Binding;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::Step;
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
-use crate::ui::stepping::Step;
 
 /// What a page of settings says of itself, besides what names and places it: its form, and what its edits do.
 pub trait Form: Identity + 'static {

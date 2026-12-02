@@ -9,10 +9,10 @@ use llamatron_strings::named;
 use llamatron_strings::texts::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};

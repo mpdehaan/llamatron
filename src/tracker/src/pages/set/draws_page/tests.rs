@@ -9,10 +9,10 @@ use super::*;
 use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
+use crate::keys::shown::first_key;
 use crate::screen::drawing::SELECTED_MARK;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// On a slot of the strip, Space opens the typing prompt as ENTER does.
 #[test]

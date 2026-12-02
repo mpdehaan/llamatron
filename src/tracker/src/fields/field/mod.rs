@@ -22,8 +22,8 @@ use crate::fields::controls::Control;
 use crate::fields::handlers::Handlers;
 use crate::fields::question::Made;
 use crate::keybindings::ValueField as ValueKeys;
+use crate::keys::shown::KeyItem;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::widgets::controls::button::Button;
 
 /// What a key did to a field, for its page to store or act on.

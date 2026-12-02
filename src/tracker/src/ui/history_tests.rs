@@ -9,10 +9,10 @@ use llamatron_names::{fill, scenario};
 use llamatron_strings::{errors, named};
 
 use crate::keybindings::Page as PageKeys;
+use crate::keys::shown::first_key;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// The scenario's scene, by its place in the song.
 const SCENE: usize = 0;

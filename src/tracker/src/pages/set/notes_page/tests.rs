@@ -9,9 +9,9 @@ use llamatron_names::test_names;
 use super::*;
 use crate::document::Document;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
+use crate::keys::shown::first_key;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
 #[test]

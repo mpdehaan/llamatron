@@ -54,7 +54,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   never going round. Only where it makes sense: whether it does, and when the button can be offered (a progression's chords
   are numbers in whatever scale a clip plays them under, so a scale has to be known), is to be discussed with the user
   first, on its own, with a drawing by Claude, once the other ideas of the current work are done. What it would mean for the
-  code: `Keyboard` and `chord_keys` in `src/tracker/src/ui/keys.rs` already draw one chord,
+  code: `Keyboard` and `chord_keys` in `src/tracker/src/keys/shown.rs` already draw one chord,
   `ChordsEditor.in_words` names each chord in the song's scale, and an Inset Window is the read-only window the tracker has
   for looking inside things.
 - UX-25 **Info about a set on the Open page, before opening it**: On the Open page, a key on a set's

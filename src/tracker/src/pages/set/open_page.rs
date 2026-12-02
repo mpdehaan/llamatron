@@ -339,11 +339,11 @@ impl OpenPage {
 mod corrections_tests {
     use super::*;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
+    use crate::keys::shown::first_key;
     use crate::preferences::TrackInstrumentDefault;
     use crate::testing::screen_reader::Screen;
     use crate::track_instrument::new_track_instrument;
     use crate::ui::app::Tracker;
-    use crate::ui::keys::first_key;
 
     /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
     /// then opens unsaved.
