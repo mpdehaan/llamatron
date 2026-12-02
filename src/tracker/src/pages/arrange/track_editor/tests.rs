@@ -199,13 +199,9 @@ fn the_track_editor_renames_its_track() {
         track_names(&tracker),
         vec![SongSetting::GROOVE, label_keys::LEAD]
     );
+    let header = Screen::of(&tracker).header();
     assert!(
-        tracker
-            .top_page()
-            .map(|page| page.identity().crumbs(&tracker.app))
-            .unwrap_or_default()
-            .iter()
-            .any(|crumb| crumb.contains(SongSetting::GROOVE)),
-        "the page follows the rename"
+        header.contains(SongSetting::GROOVE),
+        "the page follows the rename: {header}"
     );
 }

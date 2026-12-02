@@ -292,6 +292,16 @@ impl Screen {
         self.legend().iter().any(|line| line.contains(drawn.trim()))
     }
 
+    /// The header as the page drew it, its crumbs among its text, the lines joined by a space.
+    pub(crate) fn header(&self) -> String {
+        let lines: Vec<&str> = self
+            .lines_of(self.regions.header)
+            .iter()
+            .map(|line| line.trim())
+            .collect();
+        lines.join(characters::SPACE.to_string().as_str())
+    }
+
     /// The status line, as the page drew it.
     pub(crate) fn status(&self) -> String {
         let line = self.lines_of(self.regions.status).first();

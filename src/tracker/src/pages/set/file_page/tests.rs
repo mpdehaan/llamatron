@@ -150,5 +150,5 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     );
     press(&mut tracker, &ConfirmKeys::ANSWER);
     assert_eq!(tracker.app.document.get_path(), None);
-    assert_eq!(tracker.app.status.text(), messages::MSG_STARTED_NEW);
+    assert_eq!(Screen::of(&tracker).status(), messages::MSG_STARTED_NEW);
 }
