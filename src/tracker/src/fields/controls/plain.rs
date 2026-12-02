@@ -5,11 +5,22 @@
 
 use crate::fields::controls::Control;
 
-#[derive(Clone, Debug)]
-pub(crate) struct PlainControl;
+#[derive(Clone, Debug, Default)]
+pub(crate) struct PlainControl {
+    /// Whether `[` and `]` step the row, as its page says.
+    stepped: bool,
+}
 
 impl Control for PlainControl {
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
+    }
+
+    fn steps(&self) -> bool {
+        self.stepped
+    }
+
+    fn set_stepped(&mut self) {
+        self.stepped = true;
     }
 }

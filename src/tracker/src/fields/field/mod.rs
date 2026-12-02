@@ -88,7 +88,6 @@ pub struct Field {
     value: String,
     /// What the field's row is: how it is drawn and what its keys make of it.
     pub(crate) control: Box<dyn Control>,
-    pub adjusts: bool,
     /// What ENTER does on the field, or None where it does nothing.
     pub(crate) enter: Option<Enter>,
     /// What Bksp gives back, as the legend says it, or None where Bksp does nothing.
@@ -108,7 +107,6 @@ impl Field {
             shown_label: None,
             value: value.to_string(),
             control,
-            adjusts: false,
             enter: None,
             clear: None,
             cells: Vec::new(),
@@ -189,8 +187,9 @@ impl Field {
         self
     }
 
+    /// The field stepped with [ and ], where its control is one a page makes step, as a custom field's is.
     pub fn with_adjust(mut self) -> Field {
-        self.adjusts = true;
+        self.control.set_stepped();
         self
     }
 

@@ -98,6 +98,10 @@ impl Widget for Number {
 }
 
 impl Control for Number {
+    fn steps(&self) -> bool {
+        true
+    }
+
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
     }
