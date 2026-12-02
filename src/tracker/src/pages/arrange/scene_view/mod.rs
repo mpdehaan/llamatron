@@ -28,7 +28,7 @@ use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::inset_window::InsetWindow;
-use crate::widgets::viewport::{Follow, Window};
+use crate::widgets::viewport::ScrollingList;
 
 /// What a cell shows where more tracks share it than one digit counts.
 const MANY_TRACKS_MARK: char = '+';
@@ -447,12 +447,12 @@ impl SceneView {
         let keys = self.rows(app).len() - lanes;
         let key_rows = roll_height.saturating_sub(lanes).max(1);
         let cursor_key = if self.row < keys { self.row } else { self.top };
-        let window = Window {
-            count: keys,
-            room: key_rows,
-            start: self.top,
-            important: cursor_key,
+        let window = ScrollingList {
+            item_count: keys,
+            visible_count: key_rows,
+            previous_first: self.top,
+            cursor: cursor_key,
         };
-        self.top = window.first_visible(Follow::LeastScroll);
+        self.top = window.visible_items().start;
     }
 }

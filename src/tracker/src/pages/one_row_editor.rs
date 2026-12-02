@@ -16,7 +16,7 @@ use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
-use crate::widgets::viewport::{Follow, Window};
+use crate::widgets::viewport::ScrollingList;
 use crate::widgets::Widget;
 
 /// The room kept beside the grid.
@@ -226,17 +226,17 @@ impl<R: OneRow> OneRowEditor<R> {
 
     /// The first and last steps shown, from the first the layout settled on, the cursor's step among them.
     fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let steps = self.steps_window(count, shown).shown(Follow::LeastScroll);
+        let steps = self.steps_window(count, shown).visible_items();
         (steps.start, steps.end)
     }
 
     /// The window of steps a width shows, from the first step shown, keeping the cursor's step in it.
-    fn steps_window(&self, count: usize, shown: usize) -> Window {
-        Window {
-            count,
-            room: shown,
-            start: self.first_step,
-            important: self.step,
+    fn steps_window(&self, count: usize, shown: usize) -> ScrollingList {
+        ScrollingList {
+            item_count: count,
+            visible_count: shown,
+            previous_first: self.first_step,
+            cursor: self.step,
         }
     }
 
@@ -287,10 +287,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
         let count = self.row.values(app).len();
         self.keep_step(app);
         let shown = self.steps_room(screen.width);
-        self.first_step = self
-            .steps_window(count, shown)
-            .shown(Follow::LeastScroll)
-            .start;
+        self.first_step = self.steps_window(count, shown).visible_items().start;
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {

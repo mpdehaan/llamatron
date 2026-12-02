@@ -1,113 +1,88 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The one window onto a run of places longer than its room: a list's rows, a box's lines, an editor's steps. Every
-//! scrolled thing works out where its window starts here, by one of two ways of following the place that must be shown.
+//! Decides which items of a long list are visible on screen.
 
 use std::ops::Range;
 
-/// How a window follows the place that must be shown.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Follow {
-    /// Moves as little as keeps the place in sight: the settings pages, the tab box, the step editors.
-    LeastScroll,
-    /// Keeps the place in the middle where the run allows, the window full at either end: the list pages, the pickers.
-    Centered,
+/// The visible items, with one item in the middle unless it is near an end of the list.
+pub fn center_item(item_count: usize, item: usize, visible_count: usize) -> Range<usize> {
+    let last_first = item_count.saturating_sub(visible_count);
+    let first = item.saturating_sub(visible_count / 2).min(last_first);
+    first..(first + visible_count).min(item_count)
 }
 
-/// A window onto a run of places: how many places there are, how many the window has room for, where the window
-/// started before, and the place it must show.
+/// A list that scrolls only to keep the cursor visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Window {
-    pub count: usize,
-    pub room: usize,
-    pub start: usize,
-    pub important: usize,
+pub struct ScrollingList {
+    pub item_count: usize,
+    pub visible_count: usize,
+    pub previous_first: usize,
+    pub cursor: usize,
 }
 
-impl Window {
-    /// The places a window with room for so many shows of a run of places, centered on one of them.
-    pub fn centered_on(count: usize, important: usize, room: usize) -> Range<usize> {
-        let window = Window {
-            count,
-            room,
-            start: 0,
-            important,
-        };
-        window.shown(Follow::Centered)
+impl ScrollingList {
+    pub fn visible_items(&self) -> Range<usize> {
+        let first = self.first_visible();
+        first..(first + self.visible_count).min(self.item_count)
     }
 
-    /// The first place the window shows, followed the given way. A run that fits its room starts at its first place.
-    pub fn first_visible(&self, follow: Follow) -> usize {
-        let last_start = self.count.saturating_sub(self.room);
-        match follow {
-            Follow::Centered => self.important.saturating_sub(self.room / 2).min(last_start),
-            Follow::LeastScroll => self.least_scroll_start(last_start),
-        }
-    }
-
-    /// The places the window shows, followed the given way.
-    pub fn shown(&self, follow: Follow) -> Range<usize> {
-        let first = self.first_visible(follow);
-        first..(first + self.room).min(self.count)
-    }
-
-    /// The start that keeps the important place in sight, moved as little as it can from where it was.
-    fn least_scroll_start(&self, last_start: usize) -> usize {
-        let first = self.start.min(last_start);
-        if self.important < first {
-            self.important
-        } else if self.important >= first + self.room {
-            // A place past the run's end, as a page asks of a list that shrank, shows the run's end.
-            (self.important + 1 - self.room).min(last_start)
+    fn first_visible(&self) -> usize {
+        let last_first = self.item_count.saturating_sub(self.visible_count);
+        let first = self.previous_first.min(last_first);
+        if self.cursor < first {
+            self.cursor
+        } else if self.cursor >= first + self.visible_count {
+            // If the cursor is past the end of the list, show the end.
+            (self.cursor + 1 - self.visible_count).min(last_first)
         } else {
             first
         }
     }
 }
 
-/// A window onto a run of places of different sizes: how many places there are, the room the window has, and the size
-/// of any run of neighboring places, which need not be the sum of theirs, as a rule between two may be left out.
-pub struct SizedWindow<'a> {
-    pub count: usize,
-    pub room: usize,
+/// A scrolling list whose items have different sizes.
+pub struct VariableSizeList<'a> {
+    pub item_count: usize,
+    pub visible_size: usize,
+    /// Measures a range, not one item, because a list can draw lines between its items.
     pub size_of: &'a dyn Fn(Range<usize>) -> usize,
 }
 
-impl SizedWindow<'_> {
-    /// The first place shown, moved from where it was only as far as keeps a place in sight, where there is one to keep.
-    pub fn first_visible(&self, start: usize, important: Option<usize>) -> usize {
-        let last = self.count.saturating_sub(1);
-        let Some(important) = important.map(|place| place.min(last)) else {
-            return start.min(last);
+impl VariableSizeList<'_> {
+    /// Returns the first visible item.
+    pub fn scroll_to_cursor(&self, previous_first: usize, cursor: Option<usize>) -> usize {
+        let last = self.item_count.saturating_sub(1);
+        let Some(cursor) = cursor.map(|cursor| cursor.min(last)) else {
+            return previous_first.min(last);
         };
-        let mut first = start.min(important);
-        while first < important && !self.fits(first..important + 1) {
+        let mut first = previous_first.min(cursor);
+        while first < cursor && !self.fits(first..cursor + 1) {
             first += 1;
         }
         first
     }
 
-    /// A first place moved back while the run from it to the end still fits, so that no room is left empty after it.
-    pub fn filled_to_end(&self, first: usize) -> usize {
+    /// Scrolls back while there is enough empty space after the last item to show one more.
+    pub fn fill_empty_space(&self, first: usize) -> usize {
         let mut first = first;
-        while first > 0 && self.fits(first - 1..self.count) {
+        while first > 0 && self.fits(first - 1..self.item_count) {
             first -= 1;
         }
         first
     }
 
-    /// The places shown from the first on: as many as fit, and one at least where there are any.
-    pub fn shown_from(&self, first: usize) -> Range<usize> {
+    /// Includes the item at `first` even if it doesn't fit.
+    pub fn visible_items(&self, first: usize) -> Range<usize> {
         let mut end = first + 1;
-        while end < self.count && self.fits(first..end + 1) {
+        while end < self.item_count && self.fits(first..end + 1) {
             end += 1;
         }
-        first..end.min(self.count)
+        first..end.min(self.item_count)
     }
 
-    fn fits(&self, places: Range<usize>) -> bool {
-        (self.size_of)(places) <= self.room
+    fn fits(&self, items: Range<usize>) -> bool {
+        (self.size_of)(items) <= self.visible_size
     }
 }
 
@@ -115,125 +90,115 @@ impl SizedWindow<'_> {
 mod tests {
     use super::*;
 
-    /// The sizes of a run of places, the third larger than the rest.
     const SIZES: [usize; 5] = [1, 2, 4, 1, 1];
+    const TEST_LIMIT: usize = 9;
 
-    /// The total size of some of the places.
-    fn total_size(places: Range<usize>) -> usize {
-        SIZES[places].iter().sum()
+    fn total_size(items: Range<usize>) -> usize {
+        SIZES[items].iter().sum()
     }
 
-    /// A window onto the places with so much room.
-    fn sized_window(room: usize) -> SizedWindow<'static> {
-        SizedWindow {
-            count: SIZES.len(),
-            room,
+    fn variable_size_list(visible_size: usize) -> VariableSizeList<'static> {
+        VariableSizeList {
+            item_count: SIZES.len(),
+            visible_size,
             size_of: &total_size,
         }
     }
 
     #[test]
-    fn a_sized_window_shows_the_important_place_however_little_room_there_is() {
-        for room in 0..MOST {
-            let window = sized_window(room);
-            for start in 0..MOST {
-                for important in 0..SIZES.len() {
-                    let first = window.first_visible(start, Some(important));
-                    let shown = window.shown_from(first);
-                    assert!(shown.contains(&important), "{room} {start} {important}");
+    fn a_variable_size_list_shows_the_cursor_at_any_size() {
+        for visible_size in 0..TEST_LIMIT {
+            let list = variable_size_list(visible_size);
+            for previous_first in 0..TEST_LIMIT {
+                for cursor in 0..SIZES.len() {
+                    let first = list.scroll_to_cursor(previous_first, Some(cursor));
+                    let visible = list.visible_items(first);
+                    assert!(
+                        visible.contains(&cursor),
+                        "{visible_size} {previous_first} {cursor}"
+                    );
                 }
             }
         }
     }
 
     #[test]
-    fn a_sized_window_stays_where_it_was_while_the_place_is_in_sight() {
-        let room = total_size(0..SIZES.len());
-        let window = sized_window(room);
-        for start in 0..SIZES.len() {
-            assert_eq!(window.first_visible(start, None), start);
-            assert_eq!(window.first_visible(start, Some(SIZES.len() - 1)), start);
+    fn a_variable_size_list_does_not_scroll_while_the_cursor_is_visible() {
+        let list = variable_size_list(total_size(0..SIZES.len()));
+        for first in 0..SIZES.len() {
+            assert_eq!(list.scroll_to_cursor(first, None), first);
+            assert_eq!(list.scroll_to_cursor(first, Some(SIZES.len() - 1)), first);
         }
     }
 
     #[test]
-    fn a_sized_window_filled_to_its_end_leaves_no_room_for_one_more() {
-        for room in 0..MOST {
-            let window = sized_window(room);
-            let last = SIZES.len() - 1;
-            let first = window.filled_to_end(last);
-            assert_eq!(window.shown_from(first).end, SIZES.len());
-            assert!(first == 0 || total_size(first - 1..SIZES.len()) > room);
+    fn filling_empty_space_leaves_no_space_for_another_item() {
+        for visible_size in 0..TEST_LIMIT {
+            let list = variable_size_list(visible_size);
+            let first = list.fill_empty_space(SIZES.len() - 1);
+            assert_eq!(list.visible_items(first).end, SIZES.len());
+            assert!(first == 0 || total_size(first - 1..SIZES.len()) > visible_size);
         }
     }
 
-    /// The most of each number the tests try.
-    const MOST: usize = 9;
-
-    /// Every window of a run of so many places with room for so many: every start and every place inside the run.
-    fn windows_of(count: usize, room: usize) -> Vec<Window> {
-        let mut windows = Vec::new();
-        for start in 0..MOST {
-            for important in 0..count {
-                windows.push(Window {
-                    count,
-                    room,
-                    start,
-                    important,
+    fn lists_of_size(item_count: usize, visible_count: usize) -> Vec<ScrollingList> {
+        let mut lists = Vec::new();
+        for previous_first in 0..TEST_LIMIT {
+            for cursor in 0..item_count {
+                lists.push(ScrollingList {
+                    item_count,
+                    visible_count,
+                    previous_first,
+                    cursor,
                 });
             }
         }
-        windows
+        lists
     }
 
-    /// Every window up to a small bound.
-    fn every_window() -> Vec<Window> {
-        let mut windows = Vec::new();
-        for count in 1..MOST {
-            for room in 1..MOST {
-                windows.extend(windows_of(count, room));
+    fn every_small_list() -> Vec<ScrollingList> {
+        let mut lists = Vec::new();
+        for item_count in 1..TEST_LIMIT {
+            for visible_count in 1..TEST_LIMIT {
+                lists.extend(lists_of_size(item_count, visible_count));
             }
         }
-        windows
+        lists
     }
 
     #[test]
-    fn either_way_shows_the_important_place_and_no_blank_past_the_end() {
-        for window in every_window() {
-            for follow in [Follow::LeastScroll, Follow::Centered] {
-                let shown = window.shown(follow);
-                assert!(shown.contains(&window.important), "{window:?} {follow:?}");
-                assert_eq!(
-                    shown.len(),
-                    window.room.min(window.count),
-                    "{window:?} {follow:?}"
-                );
+    fn both_ways_show_the_cursor_and_leave_no_empty_space() {
+        for list in every_small_list() {
+            let centered = center_item(list.item_count, list.cursor, list.visible_count);
+            for visible in [list.visible_items(), centered] {
+                assert!(visible.contains(&list.cursor), "{list:?}");
+                let expected_count = list.visible_count.min(list.item_count);
+                assert_eq!(visible.len(), expected_count, "{list:?}");
             }
         }
     }
 
     #[test]
-    fn least_scroll_keeps_its_start_while_the_place_is_in_sight() {
-        for window in every_window() {
-            let first = window.first_visible(Follow::LeastScroll);
-            let kept = window.start.min(window.count.saturating_sub(window.room));
-            let in_sight = (kept..kept + window.room).contains(&window.important);
-            if in_sight {
-                assert_eq!(first, kept, "{window:?}");
+    fn a_scrolling_list_moves_only_when_the_cursor_is_not_visible() {
+        for list in every_small_list() {
+            let first = list.first_visible();
+            let last_first = list.item_count.saturating_sub(list.visible_count);
+            let unmoved = list.previous_first.min(last_first);
+            if (unmoved..unmoved + list.visible_count).contains(&list.cursor) {
+                assert_eq!(first, unmoved, "{list:?}");
             } else {
-                assert!(first == window.important || first + window.room == window.important + 1);
+                assert!(first == list.cursor || first + list.visible_count == list.cursor + 1);
             }
         }
     }
 
     #[test]
-    fn centered_keeps_the_place_nearest_the_middle_the_run_allows() {
-        for window in every_window() {
-            let first = window.first_visible(Follow::Centered);
-            let middle = window.room / 2;
-            let room_after = window.count.saturating_sub(window.room);
-            let wanted = window.important.saturating_sub(middle);
-            assert_eq!(first, wanted.min(room_after), "{window:?}");
+    fn centering_puts_the_cursor_in_the_middle_away_from_the_ends() {
+        for list in every_small_list() {
+            let visible = center_item(list.item_count, list.cursor, list.visible_count);
+            let last_first = list.item_count.saturating_sub(list.visible_count);
+            let wanted = list.cursor.saturating_sub(list.visible_count / 2);
+            assert_eq!(visible.start, wanted.min(last_first), "{list:?}");
         }
     }
 }

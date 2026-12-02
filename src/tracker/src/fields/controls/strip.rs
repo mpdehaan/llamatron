@@ -16,7 +16,7 @@ use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame};
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::center_item;
 
 /// The strip's two edges.
 const STRIP_EDGES: usize = 2;
@@ -47,7 +47,7 @@ impl VisibleSlots {
         let room = width.saturating_sub(taken) / (STRIP_CELL_WIDTH + 1);
         let count = room.min(slots).max(1);
         let first = match cell_here {
-            Some(cell) => Window::centered_on(slots, cell, count).start,
+            Some(cell) => center_item(slots, cell, count).start,
             None => 0,
         };
         VisibleSlots { first, count }

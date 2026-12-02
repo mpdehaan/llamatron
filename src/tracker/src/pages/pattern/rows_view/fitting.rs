@@ -7,7 +7,7 @@
 use llamatron_names::file_format::Row;
 
 use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
-use crate::widgets::viewport::SizedWindow;
+use crate::widgets::viewport::VariableSizeList;
 
 impl<'a> Rows<'a> {
     // The drawing.
@@ -81,24 +81,24 @@ impl<'a> Rows<'a> {
     pub fn scrolled_first(&self, height: usize, cursor: usize, first: usize) -> usize {
         let reachable = self.reachable();
         let rows = &reachable[PINNED_ROWS..];
-        let window = SizedWindow {
-            count: rows.len(),
-            room: self.scroll_room(height),
+        let window = VariableSizeList {
+            item_count: rows.len(),
+            visible_size: self.scroll_room(height),
             size_of: &|places| self.window_height(&rows[places]),
         };
-        window.first_visible(first, cursor.checked_sub(PINNED_ROWS))
+        window.scroll_to_cursor(first, cursor.checked_sub(PINNED_ROWS))
     }
 
     /// The scrolled rows that fit under the pinned ones, from the first shown.
     pub fn shown_from(&self, height: usize, first: usize) -> Vec<RowName> {
         let reachable = self.reachable();
         let rows = &reachable[PINNED_ROWS..];
-        let window = SizedWindow {
-            count: rows.len(),
-            room: self.scroll_room(height),
+        let window = VariableSizeList {
+            item_count: rows.len(),
+            visible_size: self.scroll_room(height),
             size_of: &|places| self.window_height(&rows[places]),
         };
         let first = first.min(rows.len().saturating_sub(1));
-        rows[window.shown_from(first)].to_vec()
+        rows[window.visible_items(first)].to_vec()
     }
 }

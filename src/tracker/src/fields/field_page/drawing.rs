@@ -15,7 +15,7 @@ use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;
-use crate::widgets::viewport::{Follow, Window};
+use crate::widgets::viewport::ScrollingList;
 
 /// The page's lines before they are cut to its height: the line the cursor is on, the rows inside its tab box where it
 /// has one, and what drawing them settled.
@@ -228,13 +228,13 @@ impl<F: Form> FieldPage<F> {
     /// The page's lines cut to its height, scrolled from the first line shown only as far as keeps the cursor's line in
     /// sight.
     fn cut_to_height(&self, form: FormLines, height: usize) -> FormDrawing {
-        let window = Window {
-            count: form.lines.len(),
-            room: height,
-            start: self.state.first_line,
-            important: form.selected,
+        let window = ScrollingList {
+            item_count: form.lines.len(),
+            visible_count: height,
+            previous_first: self.state.first_line,
+            cursor: form.selected,
         };
-        let in_view = window.shown(Follow::LeastScroll);
+        let in_view = window.visible_items();
         let metrics = LayoutMetrics {
             first_line: in_view.start,
             ..form.metrics
