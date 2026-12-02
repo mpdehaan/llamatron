@@ -3,30 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `song_page`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::SongSetting;
 
 use super::*;
 use crate::document::settings::song_text;
-use crate::document::Document;
-use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 use crate::ui::app::Tracker;
-
-/// A song of two tracks, bass and lead, and one scene, never saved.
-const TWO_TRACK_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/two_track_set.yml");
 
 /// ENTER on the Song page's Export button starts the export as Ctrl+X does: a set never saved is asked to be saved
 /// first.
 #[test]
 fn enter_on_the_export_button_starts_the_export() {
-    let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(SongPage)));
-    tracker.settle();
+    let mut tracker = Scenario::TWO_TRACKS.on_song();
     assert!(move_cursor_to(&mut tracker, &[labels::PageName::EXPORT]));
     tracker.press(first_key(&FieldKeys::ENTER));
     assert_eq!(
@@ -39,10 +30,7 @@ fn enter_on_the_export_button_starts_the_export() {
 /// back to the set's choice, which leaves the song holding none of its own.
 #[test]
 fn stepping_the_visualizer_back_to_the_sets_choice_leaves_the_songs_own_out() {
-    let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.app.show_page(Box::new(FieldPage::new(SongPage)));
-    tracker.settle();
+    let mut tracker = Scenario::TWO_TRACKS.on_song();
     let label = labels::MSG_VISUALIZER_LABEL;
     let sets_choice = labels::MSG_SETS_VISUALIZER_CHOICE;
     let shows_sets_choice = |tracker: &Tracker| {

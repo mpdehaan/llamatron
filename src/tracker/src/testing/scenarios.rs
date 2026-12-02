@@ -10,7 +10,9 @@ use std::path::Path;
 use llamatron_model::objects::setlist::Setlist;
 
 use crate::document::Document;
-use crate::keybindings::{ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys};
+use crate::keybindings::{
+    ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys, SongsPage as SongsKeys,
+};
 use crate::keys::shown::first_key;
 use crate::testing::screen_reader::{move_box_to, Screen};
 use crate::ui::app::Tracker;
@@ -59,6 +61,41 @@ impl Scenario {
         file: "refused/every_clip_loops.yml",
     };
 
+    /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
+    pub(crate) const TWO_BY_TWO: Scenario = Scenario {
+        file: "two_by_two_set.yml",
+    };
+    /// A song whose file holds a drum track, kick, before its melodic ones, lead and bass, with a drum pattern beat on
+    /// kick and a melodic pattern tune on lead in the verse.
+    pub(crate) const DRUMS_FIRST: Scenario = Scenario {
+        file: "drums_first_set.yml",
+    };
+    /// A song of drum tracks alone, kick and hat, and one scene, verse.
+    pub(crate) const DRUMS_ONLY: Scenario = Scenario {
+        file: "drums_only_set.yml",
+    };
+    /// A song of four tracks, lead first, each with a clip of tune in its one scene, verse: more details than Scene
+    /// View's sidebar shows on a short screen.
+    pub(crate) const FOUR_CLIP_SCENE: Scenario = Scenario {
+        file: "four_clip_scene.yml",
+    };
+    /// A song of one clip, with a generator the set holds that no clip runs yet.
+    pub(crate) const CLIP_AND_A_GENERATOR: Scenario = Scenario {
+        file: "clip_and_a_generator.yml",
+    };
+    /// A set of two songs, first and second, first current.
+    pub(crate) const TWO_SONGS: Scenario = Scenario {
+        file: "two_songs_set.yml",
+    };
+    /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
+    pub(crate) const MIXED_KINDS: Scenario = Scenario {
+        file: "mixed_kinds_set.yml",
+    };
+    /// Two groups of patterns, bass and leads, the leads holding hook and tune, and a pattern in no group.
+    pub(crate) const GROUPED_PATTERNS: Scenario = Scenario {
+        file: "grouped_patterns.yml",
+    };
+
     /// The tracker on the main screen, the scenario's set open and unsaved.
     pub(crate) fn open(&self) -> Tracker {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -69,10 +106,37 @@ impl Scenario {
         Tracker::new(Document::new(setlist, None))
     }
 
+    /// A page a key of the main screen opens, opened from it.
+    fn opened_from_main(&self, opening: &'static Binding) -> Tracker {
+        let mut tracker = self.open();
+        tracker.press(first_key(opening));
+        tracker
+    }
+
     /// Arrange, opened from the main screen.
     pub(crate) fn on_arrange(&self) -> Tracker {
-        let mut tracker = self.open();
-        tracker.press(first_key(&MainKeys::ARRANGE));
+        self.opened_from_main(&MainKeys::ARRANGE)
+    }
+
+    /// The Songs page, opened from the main screen.
+    pub(crate) fn on_songs(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::SONGS)
+    }
+
+    /// The Patterns page, opened from the main screen.
+    pub(crate) fn on_patterns(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::PATTERNS)
+    }
+
+    /// The Generators page, opened from the main screen.
+    pub(crate) fn on_generators(&self) -> Tracker {
+        self.opened_from_main(&MainKeys::GENERATORS)
+    }
+
+    /// The Song page of the set's first song, opened from the Songs page with the cursor on the song.
+    pub(crate) fn on_song(&self) -> Tracker {
+        let mut tracker = self.on_songs();
+        tracker.press(first_key(&SongsKeys::SETTINGS));
         tracker
     }
 
