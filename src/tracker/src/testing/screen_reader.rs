@@ -13,6 +13,7 @@ use crate::main::tracker::Tracker;
 use crate::screen::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::tables::keybindings::Binding;
 use crate::widgets::geometry::Area;
+use crate::widgets::map::Regions;
 
 /// What joins the texts a failed move names.
 const SOUGHT_JOIN: &str = ", ";
@@ -21,11 +22,12 @@ const MOST_PRESSES: usize = 60;
 /// What parts a field's value from the next column's label on a row: a value holds no two spaces together.
 const COLUMN_GAP: &str = "  ";
 
-/// A screen as drawn, a line of text for each of its rows, top to bottom, and the area its page's widgets drew the
-/// cursor on, where one did.
+/// A screen as drawn, a line of text for each of its rows, top to bottom, the area its page's widgets drew the
+/// cursor on, where one did, and where each part of the screen was drawn.
 pub(crate) struct Screen {
     lines: Vec<String>,
     cursor: Option<Area>,
+    regions: Regions,
 }
 
 /// The double-lined box drawn on a page, such as Arrange's cursor: its top and bottom lines and its left and right
@@ -37,6 +39,9 @@ pub(crate) struct Boxed {
     pub left: usize,
     pub right: usize,
 }
+
+/// The line of a dialog's box its title stands on, under its top edge.
+const TITLE_LINE: usize = 1;
 
 /// A row of tabs and the edge under it.
 const TAB_AND_EDGE: usize = 2;
@@ -73,6 +78,7 @@ impl Screen {
         Screen {
             lines: drawn.lines.iter().map(|line| line.text()).collect(),
             cursor: drawn.map.cursor(),
+            regions: drawn.map.regions,
         }
     }
 
@@ -205,15 +211,26 @@ impl Screen {
         )
     }
 
+    /// The lines a part of the screen was drawn on, where it was drawn.
+    fn lines_of(&self, part: Option<Area>) -> &[String] {
+        let Some(area) = part else {
+            return &[];
+        };
+        let end = (area.top + area.size.height).min(self.lines.len());
+        self.lines.get(area.top..end).unwrap_or(&[])
+    }
+
+    /// What a line shows between the sides of an area.
+    fn inside(line: &str, area: Area) -> String {
+        line.chars().skip(area.left).take(area.size.width).collect()
+    }
+
     /// The first line of the dialog drawn over the page that shows a text between the dialog's sides.
     fn in_dialog_with(&self, text: &str) -> Option<&str> {
-        let (top, left) = self.place_of(Boxes::HEAVY_TOP_LEFT)?;
-        let right = column_of(&self.lines[top], Boxes::HEAVY_TOP_RIGHT)?;
-        let inside =
-            |line: &String| -> String { line.chars().skip(left).take(right - left).collect() };
-        self.lines[top..]
+        let area = self.regions.dialog?;
+        self.lines_of(Some(area))
             .iter()
-            .find(|line| inside(line).contains(text))
+            .find(|line| Screen::inside(line, area).contains(text))
             .map(String::as_str)
     }
 
@@ -224,24 +241,18 @@ impl Screen {
         Some(face.trim().to_string())
     }
 
-    /// The title of the dialog drawn over the page: the first line inside its heavy box.
+    /// The title of the dialog drawn over the page: the first line inside its box, between its sides.
     pub(crate) fn dialog_title(&self) -> Option<String> {
-        let top = self
-            .lines
-            .iter()
-            .position(|line| line.contains(Boxes::HEAVY_TOP_LEFT))?;
-        let line = self.lines.get(top + 1)?;
-        let inside = line.split(Boxes::HEAVY_BAR).nth(1)?;
-        Some(inside.trim().to_string())
+        let area = self.regions.dialog?;
+        let line = self.lines_of(Some(area)).get(TITLE_LINE)?;
+        let inside = Screen::inside(line, area);
+        let title = inside.split(Boxes::HEAVY_BAR).nth(1)?;
+        Some(title.trim().to_string())
     }
 
-    /// The legend: the lines under the screen's last rule across its width.
+    /// The legend: the lines the page drew its legend on.
     pub(crate) fn legend(&self) -> Vec<String> {
-        let Some(rule) = self.last_rule() else {
-            return Vec::new();
-        };
-        let below = &self.lines[rule + 1..];
-        below
+        self.lines_of(self.regions.legend)
             .iter()
             .map(|line| line.trim().to_string())
             .filter(|line| !line.is_empty())
@@ -262,23 +273,10 @@ impl Screen {
         self.legend().iter().any(|line| line.contains(drawn.trim()))
     }
 
-    /// The status line: the line just above the legend's rule.
+    /// The status line, as the page drew it.
     pub(crate) fn status(&self) -> String {
-        let Some(rule) = self.last_rule().filter(|rule| *rule > 0) else {
-            return String::new();
-        };
-        self.lines[rule - 1].trim().to_string()
-    }
-
-    /// The place of the last line drawn as a rule and nothing else.
-    fn last_rule(&self) -> Option<usize> {
-        self.lines.iter().rposition(|line| {
-            let line = line.trim();
-            !line.is_empty()
-                && line
-                    .chars()
-                    .all(|character| Boxes::RULE.starts_with(character))
-        })
+        let line = self.lines_of(self.regions.status).first();
+        line.map(|line| line.trim().to_string()).unwrap_or_default()
     }
 }
 

@@ -25,8 +25,7 @@ use crate::playback::exporting::export;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
-use crate::widgets::panels::dialog::{fitted_to_height, laid_over};
+use crate::widgets::panels::dialog::{box_area, fitted_to_height, laid_over};
 
 /// Which way a step of the history goes.
 #[derive(Clone, Copy)]
@@ -446,7 +445,7 @@ impl Tracker {
         }
         lines = page.over_screen(&self.app, lines, Size { width, height });
         if under + 1 < self.pages.count() {
-            map = Map::default();
+            map = map.under_a_dialog();
             // Under a dialog the page's lines reach across the screen in the plain style, as a modal screen lays them.
             for line in lines.iter_mut() {
                 let short = width.saturating_sub(line.cell_len());
@@ -458,6 +457,8 @@ impl Tracker {
         }
         for dialog in self.pages.dialogs_over(under) {
             let boxed = fitted_to_height(dialog.box_lines(&self.app, width), height);
+            let screen = Size { width, height };
+            map.regions.dialog = Some(box_area(screen, &boxed, dialog.shift()));
             laid_over(&mut lines, &boxed, width, dialog.shift());
         }
         Drawn { lines, map }

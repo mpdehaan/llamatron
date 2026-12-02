@@ -9,6 +9,7 @@ use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{wrapped, Style, SPACE};
 use crate::screen::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
+use crate::widgets::geometry::{Area, Size};
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
@@ -194,14 +195,30 @@ fn stacked(under: &[Text], over: &[Text]) -> Vec<Text> {
         .collect()
 }
 
+/// Where a dialog's box stands on a screen: in the middle, a dialog with a flyout open placed by its own box alone,
+/// shift being how far the flyout reaches past it.
+pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> Area {
+    let box_width = boxed.iter().map(Text::cell_len).max().unwrap_or(0);
+    Area {
+        left: centered_start(screen.width, box_width.saturating_sub(shift)),
+        top: centered_start(screen.height, boxed.len().saturating_sub(shift)),
+        size: Size {
+            width: box_width,
+            height: boxed.len(),
+        },
+    }
+}
+
 /// The page's lines with a dialog's box laid over them in the middle of the screen, as a modal screen sits over its page; a
 /// dialog with a flyout open is placed by its own box alone, shift being how far the flyout reaches past it, so that the
 /// dialog stays where it was.
 pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
-    let height = lines.len();
-    let box_width = boxed.iter().map(Text::cell_len).max().unwrap_or(0);
-    let left = centered_start(width, box_width.saturating_sub(shift));
-    let top = centered_start(height, boxed.len().saturating_sub(shift));
+    let screen = Size {
+        width,
+        height: lines.len(),
+    };
+    let Area { left, top, size } = box_area(screen, boxed, shift);
+    let box_width = size.width;
     for (place, piece) in boxed.iter().enumerate() {
         let Some(line) = lines.get_mut(top + place) else {
             break;
