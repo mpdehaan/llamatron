@@ -79,8 +79,8 @@ converted once.
   program around them (`main/`); testing. What two pages share moves down to the layer it belongs to. No folder is named for
   nothing in particular. Still against it: how the set's settings are shown opens the Notes page; the settings'
   fields open dialogs; what every page is handed (`page_core/`) still holds what Save, Save As and Quit do, which
-  open dialogs, and the stand-in for a page not ported; the key tables stand in `tables/`, apart from the `keys`
-  folder; and the visualizer's area among the widgets reads the application.
+  open dialogs, and the stand-in for a page not ported; and the key tables stand in `tables/`, apart from the `keys`
+  folder.
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; the folders as their contents are reworked.

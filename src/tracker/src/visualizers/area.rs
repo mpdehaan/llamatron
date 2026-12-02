@@ -65,7 +65,7 @@ mod tests {
 
     /// A set that plays in real time, its one track playing a built-in synth, of one song and one scene.
     const REAL_TIME_SET: &str =
-        include_str!("../../../../../src/tracker/tests/data/real_time_set.yml");
+        include_str!("../../../../src/tracker/tests/data/real_time_set.yml");
 
     /// With no visualizer the area draws nothing; with each mode it fills the area it measures, the name of what the
     /// mode shows near its foot.

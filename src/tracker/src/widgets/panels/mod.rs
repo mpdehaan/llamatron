@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The panels: what holds and arranges other widgets, a bar of tabs, a list, a table, a frame, the header, the legend, the status line, a dialog's frame, an inset window, a tree, the pickers, the help's columns of keys, the title card and the visualizer's area.
+//! The panels: what holds and arranges other widgets, a bar of tabs, a list, a table, a frame, the header, the legend, the status line, a dialog's frame, an inset window, a tree, the pickers, the help's columns of keys and the title card.
 
 pub mod dialog;
 pub mod frame;
@@ -18,4 +18,3 @@ pub mod tab_bar;
 pub mod table;
 pub mod title_card;
 pub mod tree_view;
-pub mod visualizer_area;
