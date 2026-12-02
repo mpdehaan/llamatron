@@ -6,7 +6,7 @@
 use llamatron_model::objects::instrument_previews::preview_key;
 use llamatron_names::spec;
 
-use super::{change_instrument, InstrumentEditor};
+use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::page_core::app::App;
 use crate::page_core::page::Identity;
@@ -48,8 +48,10 @@ impl InstrumentEditor {
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
             let drum = self.role(app, instrument, &sound) == spec::PERCUSSION;
-            change_instrument(app, &self.name, |instrument| {
-                instrument.make_preview(drum);
+            app.document.change_set(|setlist| {
+                if let Some(instrument) = setlist.instrument_mut(&self.name) {
+                    instrument.make_preview(drum);
+                }
             });
         }
         let key = preview_key(&self.name);

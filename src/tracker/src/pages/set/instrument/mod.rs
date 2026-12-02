@@ -38,6 +38,7 @@ use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::field_page::{on_any_row, Form, FormKeyEntry, Node};
+use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::App;
@@ -50,15 +51,6 @@ pub struct InstrumentEditor {
     pub name: String,
 }
 
-/// Change the instrument of a name as one step to undo; nothing where the set holds no instrument of the name.
-fn change_instrument(app: &mut App, name: &str, change: impl FnOnce(&mut Instrument)) {
-    app.document.change_set(|setlist| {
-        if let Some(instrument) = setlist.instrument_mut(name) {
-            change(instrument);
-        }
-    });
-}
-
 /// The instrument the page shows, and its sound.
 pub(super) struct InstrumentView<'a> {
     pub instrument: &'a Instrument,
@@ -66,6 +58,13 @@ pub(super) struct InstrumentView<'a> {
 }
 
 impl InstrumentEditor {
+    /// The instrument that the page reads and writes settings in.
+    fn target(&self) -> InstrumentRef {
+        InstrumentRef {
+            name: self.name.clone(),
+        }
+    }
+
     fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
         let Some(instrument) = self.instrument(app) else {
             return (Vec::new(), Wiring::of(self));
