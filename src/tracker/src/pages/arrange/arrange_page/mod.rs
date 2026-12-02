@@ -40,6 +40,7 @@ use crate::pages::arrange::track_editor::TrackEditor;
 use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::Color;
 use crate::ui::app::App;
+use crate::ui::offers::Press;
 use crate::ui::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
@@ -380,7 +381,7 @@ impl Keyed for ArrangePage {
             return;
         }
         if let Some(act) = self.offers(app).act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }
@@ -476,7 +477,7 @@ impl Page for ArrangePage {
 /// Do what a key of Scene View does to the view.
 fn press_in_scene_view(view: &mut SceneView, app: &mut App, item: &KeyItem, key: &str) {
     if let Some(act) = scene_view::KEYS.act_of(item) {
-        act(view, app, item, key);
+        act(view, app, &Press { item, key });
     }
 }
 

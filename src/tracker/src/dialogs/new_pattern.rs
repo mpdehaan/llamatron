@@ -17,7 +17,7 @@ use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::screen::text::{cell_width, Text};
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine};
@@ -159,7 +159,7 @@ impl Keyed for NewPatternDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = KEYS.act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }
@@ -184,43 +184,43 @@ static KEYS: Offers<NewPatternDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::SELECT,
-            when: always,
-            act: |dialog, _, _, key| dialog.row = stepped_place(dialog.row, ROWS, arrow_step(key)),
+            on: always,
+            act: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::LESS,
-            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
-            act: |dialog, _, _, _| dialog.step(Step::Back),
+            on: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            act: |dialog, _, _| dialog.step(Step::Back),
         },
         Offer {
             binding: &Keys::MORE,
-            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
-            act: |dialog, _, _, _| dialog.step(Step::Forward),
+            on: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            act: |dialog, _, _| dialog.step(Step::Forward),
         },
         Offer {
             binding: &Keys::OK,
-            when: |dialog, _| dialog.row == SCALE_LENGTH,
-            act: |dialog, app, _, _| dialog.accept(app),
+            on: |dialog, _| dialog.row == SCALE_LENGTH,
+            act: |dialog, app, _| dialog.accept(app),
         },
         Offer {
             binding: &Keys::TOGGLE,
-            when: |dialog, _| dialog.row == DRUM,
-            act: |dialog, _, _, _| dialog.drum = !dialog.drum,
+            on: |dialog, _| dialog.row == DRUM,
+            act: |dialog, _, _| dialog.drum = !dialog.drum,
         },
         Offer {
             binding: &Keys::CHOOSE_BUTTON,
-            when: NewPatternDialog::on_buttons,
-            act: |dialog, _, _, key| dialog.choose_button(key),
+            on: NewPatternDialog::on_buttons,
+            act: |dialog, _, press| dialog.choose_button(press.key),
         },
         Offer {
             binding: &Keys::PRESS,
-            when: NewPatternDialog::on_buttons,
-            act: |dialog, app, _, _| dialog.press_button(app),
+            on: NewPatternDialog::on_buttons,
+            act: |dialog, app, _| dialog.press_button(app),
         },
     ],
 };
@@ -232,6 +232,11 @@ impl NewPatternDialog {
     }
 
     /// The button beside the one chosen.
+    /// Up or Down: the cursor to the row above or below, stopping at the first and the last.
+    fn move_cursor(&mut self, key: &str) {
+        self.row = stepped_place(self.row, ROWS, arrow_step(key));
+    }
+
     fn choose_button(&mut self, key: &str) {
         let buttons = labels::MSG_NEW_PATTERN_BUTTONS.len();
         self.button = stepped_place(self.button, buttons, arrow_step(key));
