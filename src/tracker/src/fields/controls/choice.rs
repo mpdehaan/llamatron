@@ -15,12 +15,14 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// One of a list of choices: the choices, the one held, the names the picker shows for them where those are not the
-/// choices themselves, and the one the picker opens on where that is not the one held.
+/// One of a list of choices: the choices, the one held, the one that leaves the setting out where the list holds one,
+/// the names the picker shows for them where those are not the choices themselves, and the one the picker opens on
+/// where that is not the one held.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub choices: Vec<String>,
     pub current: String,
+    pub leaves_out: Option<String>,
     pub names: Option<Vec<String>>,
     pub picked: Option<String>,
 }
@@ -74,6 +76,10 @@ impl Control for Choice {
         self.choices.clone()
     }
 
+    fn leaves_out(&self, chosen: &str) -> bool {
+        self.leaves_out.as_deref() == Some(chosen)
+    }
+
     fn names(&self) -> Vec<String> {
         self.names.clone().unwrap_or_default()
     }
@@ -91,9 +97,23 @@ mod tests {
         Choice {
             choices: choices.iter().map(|each| each.to_string()).collect(),
             current: current.to_string(),
+            leaves_out: None,
             names: None,
             picked: None,
         }
+    }
+
+    #[test]
+    fn only_the_choice_named_for_it_leaves_the_setting_out() {
+        let none = "(none)";
+        let piano = "piano";
+        let choice = Choice {
+            leaves_out: Some(none.to_string()),
+            ..choice_of(&[none, piano], piano)
+        };
+        assert!(choice.leaves_out(none));
+        assert!(!choice.leaves_out(piano));
+        assert!(!choice_of(&[none, piano], piano).leaves_out(none));
     }
 
     #[test]

@@ -96,6 +96,14 @@ pub(crate) fn with_edit_handlers_where_none(field: Field, on_edit: OnEdit) -> Fi
     field
 }
 
+/// The choice that leaves a control's setting out as the control's clear; any other edit as it is.
+fn left_out_as_clear(control: &dyn Control, edit: Edit) -> Edit {
+    match &edit {
+        Edit::Choice(chosen) if control.leaves_out(chosen) => Edit::Clear,
+        _ => edit,
+    }
+}
+
 impl Handlers {
     /// Hand an edit of a control to the handler for its event; nothing where the control has none.
     pub(crate) fn handle(
@@ -105,6 +113,7 @@ impl Handlers {
         edit: Edit,
     ) -> Option<Handled> {
         let edit = self.stepped_to_choice(app, edit);
+        let edit = left_out_as_clear(control, edit);
         let call = self.call_for(control, &edit)?;
         match call {
             Call::Event(event) => event(app),

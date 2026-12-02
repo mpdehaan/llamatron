@@ -104,13 +104,18 @@ fn notes_field(app: &App, _set: &TheSet) -> Field {
         .on_open(open_notes)
 }
 
-/// The set's visualizer chosen, (none) taking it out.
+/// The set's visualizer chosen.
 fn change_visualizer(app: &mut App, change: &Edit) {
     let Edit::Choice(chosen) = change else {
         return;
     };
-    let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
+    let value = Some(Data::text(chosen));
     TheSet.write(app, SetlistSetting::VISUALIZER, sensible_visualizer(value));
+}
+
+/// (none) chosen, which takes the set's visualizer out.
+fn take_out_visualizer(app: &mut App) {
+    TheSet.write(app, SetlistSetting::VISUALIZER, sensible_visualizer(None));
 }
 
 /// The set's visualizer, none first, each mode shown by its name.
@@ -129,10 +134,12 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
         choices,
         current: current.unwrap_or(first),
         shown: Some(current.map_or(first.to_string(), mode_name)),
+        leaves_out: Some(first),
     };
     Field::choice(made)
         .with_names(names)
         .on_change(change_visualizer)
+        .on_clear(take_out_visualizer)
 }
 
 /// The picker of the modes the visualizer key leaves out, in a list where each can be on or off.

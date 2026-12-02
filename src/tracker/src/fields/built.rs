@@ -250,6 +250,7 @@ impl<'a, O: Owner> Bound<'a, O> {
             choices,
             current: &current,
             shown: Some(shown),
+            ..ChoiceField::default()
         });
         let mut field = made.with_names(names);
         field.handlers.change = Some(self.stored.on_change());
