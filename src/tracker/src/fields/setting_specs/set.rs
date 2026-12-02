@@ -21,64 +21,64 @@ use crate::document::settings::{
 };
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TheSet};
-use crate::fields::presentation::{Names, Presentation};
 use crate::fields::question::Question;
+use crate::fields::setting_spec::{ChoiceLabels, SettingSpec};
 use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
 
-pub static SETTINGS: &[Presentation<TheSet>] = &[
-    Presentation::of(SetlistSetting::TITLE, labels::MSG_TITLE_LABEL),
-    Presentation::of(SetlistSetting::AUTHOR, labels::MSG_AUTHOR_LABEL),
-    Presentation::of(SetlistSetting::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL),
-    Presentation {
-        made: Some(notes_field),
-        ..Presentation::of(SetlistSetting::NOTES, labels::MSG_NOTES_LABEL)
+pub static SETTINGS: &[SettingSpec<TheSet>] = &[
+    SettingSpec::of(SetlistSetting::TITLE, labels::MSG_TITLE_LABEL),
+    SettingSpec::of(SetlistSetting::AUTHOR, labels::MSG_AUTHOR_LABEL),
+    SettingSpec::of(SetlistSetting::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL),
+    SettingSpec {
+        build_with: Some(notes_field),
+        ..SettingSpec::of(SetlistSetting::NOTES, labels::MSG_NOTES_LABEL)
     },
-    Presentation::of(SetlistSetting::PROTECTED, labels::MSG_PROTECTED_LABEL),
-    Presentation {
-        names: Names::Table(labels::MSG_OCTAVE_LABEL_NAMES),
-        assumed: Some(Plain::Text(defaults::DEFAULT_OCTAVE_LABELS)),
-        ..Presentation::of(
+    SettingSpec::of(SetlistSetting::PROTECTED, labels::MSG_PROTECTED_LABEL),
+    SettingSpec {
+        choice_labels: ChoiceLabels::Table(labels::MSG_OCTAVE_LABEL_NAMES),
+        fallback: Some(Plain::Text(defaults::DEFAULT_OCTAVE_LABELS)),
+        ..SettingSpec::of(
             SetlistSetting::OCTAVE_LABELS,
             labels::MSG_OCTAVE_LABELS_LABEL,
         )
     },
-    Presentation {
-        made: Some(visualizer_field),
-        ..Presentation::of(SetlistSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
+    SettingSpec {
+        build_with: Some(visualizer_field),
+        ..SettingSpec::of(SetlistSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
     },
-    Presentation {
-        made: Some(hidden_visualizers_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(hidden_visualizers_field),
+        ..SettingSpec::of(
             SetlistSetting::HIDDEN_VISUALIZERS,
             labels::MSG_HIDE_VISUALIZERS_LABEL,
         )
     },
-    Presentation {
-        names: Names::Table(labels::MSG_FOLLOW_ACTION_NAMES),
-        assumed: Some(Plain::Text(defaults::DEFAULT_FOLLOW_ACTION)),
-        ..Presentation::of(
+    SettingSpec {
+        choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
+        fallback: Some(Plain::Text(defaults::DEFAULT_FOLLOW_ACTION)),
+        ..SettingSpec::of(
             SetlistSetting::DEFAULT_FOLLOW_ACTION,
             labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
         )
     },
-    Presentation {
-        made: Some(default_drum_octave_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(default_drum_octave_field),
+        ..SettingSpec::of(
             SetlistSetting::DEFAULT_DRUM_OCTAVE,
             labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
         )
     },
-    Presentation {
-        made: Some(default_octave_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(default_octave_field),
+        ..SettingSpec::of(
             SetlistSetting::DEFAULT_OCTAVE,
             labels::MSG_DEFAULT_OCTAVE_LABEL,
         )
     },
-    Presentation {
-        made: Some(step_size_field),
-        ..Presentation::of(SetlistSetting::STEP_SIZE, labels::MSG_STEP_SIZE_LABEL)
+    SettingSpec {
+        build_with: Some(step_size_field),
+        ..SettingSpec::of(SetlistSetting::STEP_SIZE, labels::MSG_STEP_SIZE_LABEL)
     },
 ];
 
@@ -120,7 +120,7 @@ fn take_out_visualizer(app: &mut App) {
 
 /// The set's visualizer, none first, each mode shown by its name.
 fn visualizer_field(app: &App, set: &TheSet) -> Field {
-    let written = set.written(&app.document, SetlistSetting::VISUALIZER);
+    let written = set.stored_value(&app.document, SetlistSetting::VISUALIZER);
     let current = written.and_then(Data::as_str);
     let first = marks::MSG_NONE_SHOWN;
     let mut choices = vec![first.to_string()];

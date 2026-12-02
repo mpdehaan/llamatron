@@ -23,81 +23,81 @@ use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_asked, name_or_above_asked, FROM_ABOVE};
-use crate::fields::presentation::{GivenBack, Presentation};
 use crate::fields::question::Question;
+use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::page_core::app::App;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::from_above::FromAbove;
 
 /// Where a layout is built: the app it reads, and the owner whose settings it shows.
-pub(crate) struct At<'a, O> {
+pub(crate) struct OwnerContext<'a, O> {
     pub(crate) app: &'a App,
     pub(crate) owner: &'a O,
 }
 
 /// A setting of an owner as it is stored: the value left out of the file, and what storing does.
 #[derive(Clone)]
-struct Stored<O> {
+struct SettingWriter<O> {
     owner: O,
-    presentation: Presentation<O>,
-    left_out: Option<Data>,
+    spec: SettingSpec<O>,
+    omitted_default: Option<Data>,
 }
 
-impl<O: Owner> Stored<O> {
+impl<O: Owner> SettingWriter<O> {
     fn write(&self, app: &mut App, value: Option<Data>) {
-        self.presentation.store(app, &self.owner, value);
+        self.spec.store(app, &self.owner, value);
     }
 
     /// A value as the file keeps it: None for the value the file leaves out.
-    fn kept(&self, value: Data) -> Option<Data> {
-        (Some(&value) != self.left_out.as_ref()).then_some(value)
+    fn unless_default(&self, value: Data) -> Option<Data> {
+        (Some(&value) != self.omitted_default.as_ref()).then_some(value)
     }
 
     /// A text typed as the file keeps it: trimmed, and None for an empty one.
-    fn typed(&self, text: &str) -> Option<Data> {
+    fn text_to_store(&self, text: &str) -> Option<Data> {
         let text = text.trim();
         if text.is_empty() {
             return None;
         }
-        self.kept(Data::text(text))
+        self.unless_default(Data::text(text))
     }
 
     /// Store what a key made of the setting: a number, a choice, or the picker's first row, which gives it back.
     fn change(&self, app: &mut App, change: &Edit) {
         match change {
-            Edit::Number(number) => self.write(app, self.kept(Data::whole(*number))),
+            Edit::Number(number) => self.write(app, self.unless_default(Data::whole(*number))),
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
-            Edit::Choice(chosen) => self.write(app, self.kept(Data::text(chosen))),
-            Edit::Text(text) => self.write(app, self.typed(text)),
+            Edit::Choice(chosen) => self.write(app, self.unless_default(Data::text(chosen))),
+            Edit::Text(text) => self.write(app, self.text_to_store(text)),
             _ => {}
         }
     }
 
     fn on_change(&self) -> OnEdit {
-        let stored = self.clone();
-        Rc::new(move |app, change| stored.change(app, change))
+        let writer = self.clone();
+        Rc::new(move |app, change| writer.change(app, change))
     }
 
     /// What an event that stores one value does, None taking the setting out of the file.
     fn on_event(&self, value: Option<Data>) -> OnEvent {
-        let stored = self.clone();
-        Rc::new(move |app| stored.write(app, value.clone()))
+        let writer = self.clone();
+        Rc::new(move |app| writer.write(app, value.clone()))
     }
 }
 
 /// A setting of an owner as it stands now: where it is built, how it is stored, what the schema
 /// says of it, and the value its owner has written.
-struct Bound<'a, O> {
-    at: &'a At<'a, O>,
-    stored: Stored<O>,
-    described: Option<&'static Described>,
-    written: Option<Data>,
+struct BoundSetting<'a, O> {
+    context: &'a OwnerContext<'a, O>,
+    writer: SettingWriter<O>,
+    schema: Option<&'static Described>,
+    current: Option<Data>,
 }
 
 /// The value the schema leaves out of the file, where it names one.
-fn schema_default(described: Option<&Described>) -> Option<Plain> {
-    match described {
+fn schema_default(schema: Option<&Described>) -> Option<Plain> {
+    match schema {
         Some(Described::Choice { default, .. }) => *default,
         _ => None,
     }
@@ -114,105 +114,102 @@ fn cut_name(name: String) -> String {
 }
 
 /// The choices the schema lists, as the file writes them.
-fn written_choices(choices: &[Plain]) -> Vec<String> {
-    let mut written = Vec::new();
+fn stored_choices(choices: &[Plain]) -> Vec<String> {
+    let mut texts = Vec::new();
     for choice in choices {
         if let Plain::Text(text) = choice {
-            written.push(text.to_string());
+            texts.push(text.to_string());
         }
     }
-    written
+    texts
 }
 
-impl<'a, O: Owner> Bound<'a, O> {
-    fn of(field: &Field, at: &'a At<'a, O>) -> Bound<'a, O> {
-        let presentation = at.owner.presentation(field.setting);
-        let described = at.owner.described(field.setting);
-        let default = presentation.left_out.or(schema_default(described));
-        let stored = Stored {
-            owner: at.owner.clone(),
-            presentation,
-            left_out: default.map(|plain| plain_data(&plain)),
+impl<'a, O: Owner> BoundSetting<'a, O> {
+    fn of(field: &Field, context: &'a OwnerContext<'a, O>) -> BoundSetting<'a, O> {
+        let spec = context.owner.setting_spec(field.setting);
+        let schema = context.owner.described(field.setting);
+        let default = spec.omitted_default.or(schema_default(schema));
+        let writer = SettingWriter {
+            owner: context.owner.clone(),
+            spec,
+            omitted_default: default.map(|plain| plain_data(&plain)),
         };
-        let document = &at.app.document;
-        Bound {
-            at,
-            stored,
-            described,
-            written: at.owner.written(document, field.setting).cloned(),
+        let document = &context.app.document;
+        BoundSetting {
+            context,
+            writer,
+            schema,
+            current: context.owner.stored_value(document, field.setting).cloned(),
         }
     }
 
-    fn presentation(&self) -> Presentation<O> {
-        self.stored.presentation
+    fn spec(&self) -> SettingSpec<O> {
+        self.writer.spec
     }
 
     /// The owner's own value as text, where it has written one.
-    fn written_text(&self) -> Option<String> {
-        let text = self.written.as_ref()?.as_str()?;
+    fn current_text(&self) -> Option<String> {
+        let text = self.current.as_ref()?.as_str()?;
         Some(text.to_string())
     }
 
     /// The value from above, as the file writes it, where the setting takes one.
     fn inherited_value(&self) -> Option<String> {
-        let inherited = self.presentation().inherited?;
-        Some((inherited.value)(self.at.app, self.at.owner))
+        let inherited = self.spec().inherited?;
+        Some((inherited.value)(self.context.app, self.context.owner))
     }
 
     /// What the field shows where its owner has no value of its own: what it says for itself, the value from above
     /// with where it comes from, or what Bksp gives back.
-    fn absent_shown(&self) -> String {
-        let presentation = self.presentation();
-        let said = presentation
-            .absent
-            .and_then(|absent| absent(self.at.app, self.at.owner));
-        if let Some(said) = said {
-            return said;
+    fn unset_text(&self) -> String {
+        let spec = self.spec();
+        let text = spec
+            .absent_text
+            .and_then(|absent| absent(self.context.app, self.context.owner));
+        if let Some(text) = text {
+            return text;
         }
-        if let Some(inherited) = presentation.inherited {
-            let value = (inherited.value)(self.at.app, self.at.owner);
+        if let Some(inherited) = spec.inherited {
+            let value = (inherited.value)(self.context.app, self.context.owner);
             let from_above = FromAbove {
-                value: &presentation.names.shown(&value),
-                above: inherited.above,
+                value: &spec.choice_labels.label(&value),
+                above: inherited.source,
             };
             return from_above.shown();
         }
-        let given = presentation.given_back;
+        let given = spec.reset;
         given.map_or("", |given| given.option).to_string()
     }
 
     /// The field with Bksp giving the setting back, where its presentation says what Bksp gives back.
-    fn gives_back(&self, field: &mut field::Field) {
-        let Some(given) = self.presentation().given_back else {
+    fn attach_reset(&self, field: &mut field::Field) {
+        let Some(given) = self.spec().reset else {
             return;
         };
         field.clear = Some(given.legend.to_string());
-        field.handlers.clear = Some(self.stored.on_event(None));
+        field.handlers.clear = Some(self.writer.on_event(None));
     }
 
     /// The field with ENTER opening a picker.
-    fn asks(field: &mut field::Field, asked: Question) {
+    fn attach_question(field: &mut field::Field, asked: Question) {
         field.enter = Some(Enter::OpensPicker);
         field.handlers.question = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
     fn toggle_field(&self) -> field::Field {
-        let on_unless_written = self.stored.left_out == Some(Data::Bool(true));
-        let on = self
-            .written
-            .as_ref()
-            .map_or(on_unless_written, Data::is_truthy);
-        let mut field = field::Field::toggle(self.presentation().label, on);
-        let switched = self.stored.kept(Data::Bool(!on));
-        field.handlers.press = Some(self.stored.on_event(switched));
+        let on_by_default = self.writer.omitted_default == Some(Data::Bool(true));
+        let on = self.current.as_ref().map_or(on_by_default, Data::is_truthy);
+        let mut field = field::Field::toggle(self.spec().label, on);
+        let switched = self.writer.unless_default(Data::Bool(!on));
+        field.handlers.press = Some(self.writer.on_event(switched));
         field
     }
 
     fn number_field(&self, lowest: Option<i64>, highest: Option<i64>) -> field::Field {
-        let default = self.stored.left_out.as_ref().and_then(Data::as_i64);
-        let own = self.written.as_ref().and_then(Data::as_i64);
+        let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64);
+        let own = self.current.as_ref().and_then(Data::as_i64);
         let mut field = field::Field::number(NumberField {
-            label: self.presentation().label,
+            label: self.spec().label,
             number: own.or(default),
             lowest,
             highest,
@@ -220,57 +217,57 @@ impl<'a, O: Owner> Bound<'a, O> {
             shown: None,
             ..NumberField::default()
         });
-        field.handlers.change = Some(self.stored.on_change());
+        field.handlers.change = Some(self.writer.on_change());
         field
     }
 
     /// One of the schema's choices, stepped and picked among them alone.
     fn choice_field(&self, choices: Vec<String>) -> field::Field {
-        let presentation = self.presentation();
-        let own = self.written_text().filter(|text| !text.is_empty());
+        let spec = self.spec();
+        let own = self.current_text().filter(|text| !text.is_empty());
         let shown = match &own {
-            Some(own) => presentation.names.shown(own),
-            None if presentation.inherited.is_some() => self.absent_shown(),
-            None => self.left_out_shown(),
+            Some(own) => spec.choice_labels.label(own),
+            None if spec.inherited.is_some() => self.unset_text(),
+            None => self.unset_choice_label(),
         };
         let current = own
             .or_else(|| self.inherited_value())
-            .unwrap_or_else(|| self.unwritten_text());
+            .unwrap_or_else(|| self.fallback_text());
         let mut names = Vec::new();
         for choice in &choices {
-            names.push(presentation.names.shown(choice));
+            names.push(spec.choice_labels.label(choice));
         }
         let mut choices = choices;
-        if let Some(none) = presentation.none_shown {
+        if let Some(none) = spec.none_label {
             choices.insert(0, FROM_ABOVE.to_string());
             names.insert(0, none.to_string());
         }
         let made = field::Field::choice(ChoiceField {
-            label: presentation.label,
+            label: spec.label,
             choices,
             current: &current,
             shown: Some(shown),
             ..ChoiceField::default()
         });
         let mut field = made.with_choice_labels(names);
-        field.handlers.change = Some(self.stored.on_change());
+        field.handlers.change = Some(self.writer.on_change());
         field
     }
 
     /// What a choice shows where its owner has written none: the choice that leaves it out, or the value the file
     /// leaves out.
-    fn left_out_shown(&self) -> String {
-        let presentation = self.presentation();
-        match presentation.none_shown {
+    fn unset_choice_label(&self) -> String {
+        let spec = self.spec();
+        match spec.none_label {
             Some(none) => none.to_string(),
-            None => presentation.names.shown(&self.unwritten_text()),
+            None => spec.choice_labels.label(&self.fallback_text()),
         }
     }
 
     /// The value the setting has where its owner has written none: the one its presentation says it is assumed to
     /// have, or the one the file leaves out.
-    fn unwritten_text(&self) -> String {
-        let assumed = self.presentation().assumed.map(|plain| plain_data(&plain));
+    fn fallback_text(&self) -> String {
+        let assumed = self.spec().fallback.map(|plain| plain_data(&plain));
         match assumed.as_ref().and_then(Data::as_str) {
             Some(assumed) => assumed.to_string(),
             None => self.default_text(),
@@ -279,143 +276,143 @@ impl<'a, O: Owner> Bound<'a, O> {
 
     /// A line of text, typed with ENTER and blanked with Bksp.
     fn text_field(&self) -> field::Field {
-        let current = self.written_text().unwrap_or_default();
-        let mut field = field::Field::text(self.presentation().label, &current, "");
-        field.handlers.change = Some(self.stored.on_change());
+        let current = self.current_text().unwrap_or_default();
+        let mut field = field::Field::text(self.spec().label, &current, "");
+        field.handlers.change = Some(self.writer.on_change());
         field
     }
 
     /// The value the file leaves out, as text.
     fn default_text(&self) -> String {
-        let default = self.stored.left_out.as_ref().and_then(Data::as_str);
+        let default = self.writer.omitted_default.as_ref().and_then(Data::as_str);
         default.unwrap_or_default().to_string()
     }
 
     /// One of the schema's choices or the value from above, which the picker's first row and Bksp give back: `[` and
     /// `]` step through the picker's rows.
-    fn picked_field(&self, choices: &[String], given: GivenBack) -> field::Field {
-        let presentation = self.presentation();
-        let shown = match self.written_text() {
-            Some(own) => presentation.names.shown(&own),
-            None => self.absent_shown(),
+    fn picker_field(&self, choices: &[String], given: ResetOption) -> field::Field {
+        let spec = self.spec();
+        let shown = match self.current_text() {
+            Some(own) => spec.choice_labels.label(&own),
+            None => self.unset_text(),
         };
-        let asked = self.choices_asked(choices, given);
-        let mut field = field::Field::custom(presentation.label, &shown).with_adjust();
+        let asked = self.choices_question(choices, given);
+        let mut field = field::Field::custom(spec.label, &shown).with_adjust();
         if let Some(mut steps) = Steps::of_picker(asked.clone()) {
-            steps.ends = presentation.ends;
+            steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
         }
-        Self::asks(&mut field, asked);
-        self.gives_back(&mut field);
-        field.handlers.change = Some(self.stored.on_change());
+        Self::attach_question(&mut field, asked);
+        self.attach_reset(&mut field);
+        field.handlers.change = Some(self.writer.on_change());
         field
     }
 
     /// The picker of the schema's choices after the row that gives the setting back, each row saying what it does where
     /// the presentation describes the choices.
-    fn choices_asked(&self, choices: &[String], given: GivenBack) -> Question {
-        let presentation = self.presentation();
+    fn choices_question(&self, choices: &[String], given: ResetOption) -> Question {
+        let spec = self.spec();
         let mut options = vec![given.option.to_string()];
-        options.extend(choices.iter().map(|each| presentation.names.shown(each)));
-        if let Some(descriptions) = presentation.descriptions {
-            let mut said = vec![given.described.to_string()];
-            said.extend(choices.iter().map(|each| named_in(descriptions, each)));
-            let rows: Vec<(String, String)> = options.into_iter().zip(said).collect();
+        options.extend(choices.iter().map(|each| spec.choice_labels.label(each)));
+        if let Some(descriptions) = spec.descriptions {
+            let mut text = vec![given.description.to_string()];
+            text.extend(choices.iter().map(|each| named_in(descriptions, each)));
+            let rows: Vec<(String, String)> = options.into_iter().zip(text).collect();
             options = lined_up(&rows);
         }
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
-        let current = self.written_text().unwrap_or_default();
-        Question::choice_starting_at(presentation.title(), options, values, &current)
+        let current = self.current_text().unwrap_or_default();
+        Question::choice_starting_at(spec.title(), options, values, &current)
     }
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
     /// nothing is offered and the presentation says why, ENTER says so in a dialog.
     fn named_field(&self, offered: fn(&App, &O) -> Vec<String>) -> field::Field {
-        let presentation = self.presentation();
-        let own = self.written_text();
-        let shown = own.clone().unwrap_or_else(|| self.absent_shown());
-        let mut field = field::Field::custom(presentation.label, &shown);
-        let names = sorted_names(&offered(self.at.app, self.at.owner));
-        match presentation.nothing_offered {
+        let spec = self.spec();
+        let own = self.current_text();
+        let shown = own.clone().unwrap_or_else(|| self.unset_text());
+        let mut field = field::Field::custom(spec.label, &shown);
+        let names = sorted_names(&offered(self.context.app, self.context.owner));
+        match spec.no_choices_explanation {
             Some(explained) if names.is_empty() => {
                 field.enter = Some(Enter::OpensPicker);
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
             }
             _ => {
-                let title = presentation.title();
-                let asked = match presentation.given_back {
+                let title = spec.title();
+                let asked = match spec.reset {
                     Some(given) => name_or_above_asked(title, given.option, names, own.as_deref()),
                     None => name_asked(title, names, own.as_deref()),
                 };
-                Self::asks(&mut field, asked);
+                Self::attach_question(&mut field, asked);
             }
         }
-        self.gives_back(&mut field);
-        field.handlers.change = Some(self.stored.on_change());
+        self.attach_reset(&mut field);
+        field.handlers.change = Some(self.writer.on_change());
         field
     }
 
     /// The owner's name as shown: its own, cut where long, or what it shows without one.
-    fn name_shown(&self) -> String {
-        match self.written_text().filter(|name| !name.is_empty()) {
+    fn name_text(&self) -> String {
+        match self.current_text().filter(|name| !name.is_empty()) {
             Some(name) => cut_name(name),
-            None => self.absent_shown(),
+            None => self.unset_text(),
         }
     }
 
     fn name_field(&self) -> field::Field {
-        let mut field = field::Field::name(&self.name_shown());
-        self.gives_back(&mut field);
+        let mut field = field::Field::name(&self.name_text());
+        self.attach_reset(&mut field);
         field
     }
 
     /// A field its presentation made, storing what its keys make of it as any setting is stored, a number or a choice
     /// written unless it is the value the file leaves out and Bksp taking it out of the file, where the field says
     /// nothing else of them.
-    fn stored_unless_handled(&self, mut field: field::Field) -> field::Field {
+    fn with_default_store_handlers(&self, mut field: field::Field) -> field::Field {
         if field.handlers.change.is_none() {
-            field.handlers.change = Some(self.stored.on_change());
+            field.handlers.change = Some(self.writer.on_change());
         }
         if field.clear.is_some() && field.handlers.clear.is_none() {
-            field.handlers.clear = Some(self.stored.on_event(None));
+            field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
     }
 
     /// The field of the setting's kind.
     fn field(&self) -> field::Field {
-        let presentation = self.presentation();
-        if let Some(made) = presentation.made {
-            return self.stored_unless_handled(made(self.at.app, self.at.owner));
+        let spec = self.spec();
+        if let Some(made) = spec.build_with {
+            return self.with_default_store_handlers(made(self.context.app, self.context.owner));
         }
-        if let Some(offered) = presentation.offered {
+        if let Some(offered) = spec.choices {
             return self.named_field(offered);
         }
-        match self.described {
+        match self.schema {
             Some(Described::Flag { .. }) => self.toggle_field(),
             Some(Described::Text { .. }) => self.text_field(),
             Some(Described::WholeNumber {
                 lowest, highest, ..
             }) => self.number_field(*lowest, *highest),
             Some(Described::Choice { choices, .. }) => {
-                let choices = written_choices(choices);
-                match presentation.given_back {
-                    Some(given) => self.picked_field(&choices, given),
+                let choices = stored_choices(choices);
+                match spec.reset {
+                    Some(given) => self.picker_field(&choices, given),
                     None => self.choice_field(choices),
                 }
             }
             Some(Described::Checked {
                 check: Check::Name, ..
             }) => self.name_field(),
-            _ => field::Field::custom(presentation.label, &self.absent_shown()),
+            _ => field::Field::custom(spec.label, &self.unset_text()),
         }
     }
 }
 
 /// A new name asked for the page's owner: its setting's, or the name it is listed by in a section of the set.
-pub(crate) enum Renamed<O> {
-    Setting(Box<NameAsked<O>>),
+pub(crate) enum RenameAction<O> {
+    Setting(Box<NamePrompt<O>>),
     Listed {
         section: &'static str,
         name: String,
@@ -423,19 +420,19 @@ pub(crate) enum Renamed<O> {
     },
 }
 
-impl<O: Owner> Renamed<O> {
+impl<O: Owner> RenameAction<O> {
     /// What ENTER on a layout's name asks, where the layout has one.
-    pub(crate) fn of(layout: Layout<O>, at: &At<'_, O>) -> Option<Renamed<O>> {
+    pub(crate) fn of(layout: Layout<O>, context: &OwnerContext<'_, O>) -> Option<RenameAction<O>> {
         match layout.name? {
             Name::Setting(setting) => {
-                let asked = NameAsked::of(&Field::of(setting), at);
-                Some(Renamed::Setting(Box::new(asked)))
+                let asked = NamePrompt::of(&Field::of(setting), context);
+                Some(RenameAction::Setting(Box::new(asked)))
             }
             Name::Listed {
                 section,
                 name,
                 prompt,
-            } => Some(Renamed::Listed {
+            } => Some(RenameAction::Listed {
                 section,
                 name,
                 prompt,
@@ -446,8 +443,8 @@ impl<O: Owner> Renamed<O> {
     /// Ask for the name and store what is typed.
     pub(crate) fn ask(self, app: &mut App) {
         match self {
-            Renamed::Setting(asked) => asked.ask(app),
-            Renamed::Listed {
+            RenameAction::Setting(asked) => asked.ask(app),
+            RenameAction::Listed {
                 section,
                 name,
                 prompt,
@@ -458,56 +455,59 @@ impl<O: Owner> Renamed<O> {
 
 /// A new name asked for a setting that names the page's owner: the prompt's title, the name the prompt opens on, the
 /// most characters a name takes, the names it cannot be, and how it is stored.
-pub(crate) struct NameAsked<O> {
+pub(crate) struct NamePrompt<O> {
     prompt: &'static str,
     name: String,
     most: usize,
     taken: Vec<String>,
-    stored: Stored<O>,
+    writer: SettingWriter<O>,
 }
 
-impl<O: Owner> NameAsked<O> {
+impl<O: Owner> NamePrompt<O> {
     /// What ENTER on the field of a setting that names the owner asks.
-    fn of(name: &Field, at: &At<'_, O>) -> NameAsked<O> {
-        let bound = Bound::of(name, at);
-        let presentation = bound.presentation();
-        let typed_over = presentation.typed_over;
-        let taken = presentation.taken;
-        NameAsked {
-            prompt: presentation.title(),
-            name: typed_over.map_or_else(|| bound.name_shown(), |name| name(at.app, at.owner)),
-            most: presentation.longest,
-            taken: taken.map_or(Vec::new(), |taken| taken(at.app, at.owner)),
-            stored: bound.stored,
+    fn of(name: &Field, context: &OwnerContext<'_, O>) -> NamePrompt<O> {
+        let bound = BoundSetting::of(name, context);
+        let spec = bound.spec();
+        let prompt_initial = spec.prompt_initial;
+        let taken = spec.taken_names;
+        NamePrompt {
+            prompt: spec.title(),
+            name: prompt_initial.map_or_else(
+                || bound.name_text(),
+                |name| name(context.app, context.owner),
+            ),
+            most: spec.max_length,
+            taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.owner)),
+            writer: bound.writer,
         }
     }
 
     /// Ask for the name and store what is typed.
     fn ask(self, app: &mut App) {
-        let stored = self.stored;
+        let writer = self.writer;
         let rename = SongRename {
             prompt: self.prompt,
             name: &self.name,
             most: self.most,
             taken: self.taken,
-            store: Box::new(move |app, new| stored.write(app, Some(Data::text(new)))),
+            store: Box::new(move |app, new| writer.write(app, Some(Data::text(new)))),
         };
         ask_song_name(app, rename);
     }
 }
 
-fn built_column<O: Owner>(column: &Column, at: &At<'_, O>) -> TabColumn {
+fn build_column<O: Owner>(column: &Column, context: &OwnerContext<'_, O>) -> TabColumn {
     let mut fields = Vec::new();
     for field in &column.fields {
-        fields.push(Bound::of(field, at).field());
+        fields.push(BoundSetting::of(field, context).field());
     }
     TabColumn::new(column.heading, fields)
 }
 
 /// A field of a tab that lays out its own fields, storing in the page's owner the setting it names: each of its
 /// events that has no handler writes what the event makes of the field, and so do its cells'.
-fn stored_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field {
-    field.cells = stored_fields(field.cells, owner);
+fn store_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field {
+    field.cells = store_fields_in_owner(field.cells, owner);
     let Some(setting) = field.writes.clone() else {
         return field;
     };
@@ -522,40 +522,40 @@ fn stored_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field
 }
 
 /// Fields of a tab that lays out its own, each storing in the page's owner the setting it names.
-fn stored_fields<O: Owner>(fields: Vec<field::Field>, owner: &O) -> Vec<field::Field> {
-    let stored = fields.into_iter();
-    stored.map(|field| stored_in_owner(field, owner)).collect()
+fn store_fields_in_owner<O: Owner>(fields: Vec<field::Field>, owner: &O) -> Vec<field::Field> {
+    let writer = fields.into_iter();
+    writer.map(|field| store_in_owner(field, owner)).collect()
 }
 
 /// A tab that lays out its own fields, each of them storing in the page's owner the setting it names.
-fn made_tab<O: Owner>(mut tab: tab_box::Tab, owner: &O) -> tab_box::Tab {
-    tab.top = stored_fields(tab.top, owner);
+fn build_custom_tab<O: Owner>(mut tab: tab_box::Tab, owner: &O) -> tab_box::Tab {
+    tab.top = store_fields_in_owner(tab.top, owner);
     for column in &mut tab.columns {
-        column.fields = stored_fields(std::mem::take(&mut column.fields), owner);
+        column.fields = store_fields_in_owner(std::mem::take(&mut column.fields), owner);
         for beside in &mut column.beside {
             let field = beside.field.take();
-            beside.field = field.map(|field| stored_in_owner(field, owner));
+            beside.field = field.map(|field| store_in_owner(field, owner));
         }
     }
     tab
 }
 
-fn built_tab<O: Owner>(tab: Tab, at: &At<'_, O>) -> tab_box::Tab {
+fn build_tab<O: Owner>(tab: Tab, context: &OwnerContext<'_, O>) -> tab_box::Tab {
     match tab {
-        Tab::Made(made) => made_tab(made, at.owner),
+        Tab::Custom(made) => build_custom_tab(made, context.owner),
         Tab::Columns { label, columns } => {
             let mut built = Vec::new();
             for column in columns {
-                built.push(built_column(&column, at));
+                built.push(build_column(&column, context));
             }
             tab_box::Tab::new(label, built)
         }
     }
 }
 
-fn built_button<O: Owner>(button: Button<O>, at: &At<'_, O>) -> field::Field {
+fn build_button<O: Owner>(button: Button<O>, context: &OwnerContext<'_, O>) -> field::Field {
     let Button { mut face, press } = button;
-    let owner = at.owner.clone();
+    let owner = context.owner.clone();
     face.handlers.press = Some(Rc::new(move |app| press(app, &owner)));
     face
 }
@@ -565,9 +565,9 @@ fn node(field: field::Field) -> Node {
 }
 
 /// A layout's Name field, where it has one.
-fn name_field<O: Owner>(layout: &Layout<O>, at: &At<'_, O>) -> Option<field::Field> {
+fn name_field<O: Owner>(layout: &Layout<O>, context: &OwnerContext<'_, O>) -> Option<field::Field> {
     match layout.name.as_ref()? {
-        Name::Setting(setting) => Some(Bound::of(&Field::of(setting), at).name_field()),
+        Name::Setting(setting) => Some(BoundSetting::of(&Field::of(setting), context).name_field()),
         Name::Listed { name, .. } => Some(field::Field::name(name)),
     }
 }
@@ -575,21 +575,21 @@ fn name_field<O: Owner>(layout: &Layout<O>, at: &At<'_, O>) -> Option<field::Fie
 /// A layout as the settings framework's nodes: the list's rows, the settings outside any tab, the tab box, then the
 /// buttons. The name stands at the top of the first tab, so that every tab has the rows it would take above the box,
 /// or first on a page without tabs.
-pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
+pub(crate) fn build_nodes<O: Owner>(layout: Layout<O>, context: &OwnerContext<'_, O>) -> Vec<Node> {
     let mut nodes = Vec::new();
-    let mut name = name_field(&layout, at);
+    let mut name = name_field(&layout, context);
     if layout.tabs.is_empty() {
         nodes.extend(name.take().map(node));
     }
     if let Some(list) = &layout.list {
-        nodes.extend(name_list::rows(list, at).into_iter().map(node));
+        nodes.extend(name_list::rows(list, context).into_iter().map(node));
     }
     for field in &layout.fields {
-        nodes.push(node(Bound::of(field, at).field()));
+        nodes.push(node(BoundSetting::of(field, context).field()));
     }
     let mut tabs = Vec::new();
     for tab in layout.tabs {
-        let mut built = built_tab(tab, at);
+        let mut built = build_tab(tab, context);
         if let Some(name) = name.take() {
             built.top.insert(0, name);
         }
@@ -602,7 +602,7 @@ pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
         }));
     }
     for button in layout.buttons {
-        nodes.push(node(built_button(button, at)));
+        nodes.push(node(build_button(button, context)));
     }
     nodes
 }

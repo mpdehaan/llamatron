@@ -24,8 +24,8 @@ use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TrackRef};
 use crate::fields::pickers::{groove_answer, groove_asked};
-use crate::fields::presentation::Presentation;
 use crate::fields::question::Question;
+use crate::fields::setting_spec::SettingSpec;
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -35,54 +35,54 @@ const MOST_TRACK_ACCENT: i64 = 127;
 /// A track that does not transpose, which is left out of the file.
 const NO_TRANSPOSE: i64 = 0;
 
-pub static SETTINGS: &[Presentation<TrackRef>] = &[
-    Presentation {
-        absent: Some(no_instrument),
-        offered: Some(instruments_of_the_tracks_role),
-        ..Presentation::of(TrackSetting::INSTRUMENT, labels::MSG_INSTRUMENT_LABEL)
+pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
+    SettingSpec {
+        absent_text: Some(no_instrument),
+        choices: Some(instruments_of_the_tracks_role),
+        ..SettingSpec::of(TrackSetting::INSTRUMENT, labels::MSG_INSTRUMENT_LABEL)
     },
-    Presentation {
-        made: Some(kind_field),
-        ..Presentation::of(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
+    SettingSpec {
+        build_with: Some(kind_field),
+        ..SettingSpec::of(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Flag(false)),
-        ..Presentation::of(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
+    SettingSpec {
+        omitted_default: Some(Plain::Flag(false)),
+        ..SettingSpec::of(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
     },
-    Presentation {
-        made: Some(groove_field),
-        ..Presentation::of(TrackSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+    SettingSpec {
+        build_with: Some(groove_field),
+        ..SettingSpec::of(TrackSetting::GROOVE, labels::MSG_GROOVE_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Whole(NO_TRANSPOSE)),
-        made: Some(transpose_field),
-        ..Presentation::of(TrackSetting::TRANSPOSE, labels::MSG_TRANSPOSE_LABEL)
+    SettingSpec {
+        omitted_default: Some(Plain::Whole(NO_TRANSPOSE)),
+        build_with: Some(transpose_field),
+        ..SettingSpec::of(TrackSetting::TRANSPOSE, labels::MSG_TRANSPOSE_LABEL)
     },
-    Presentation {
-        made: Some(lowest_octave_field),
-        ..Presentation::of(TrackSetting::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL)
+    SettingSpec {
+        build_with: Some(lowest_octave_field),
+        ..SettingSpec::of(TrackSetting::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL)
     },
-    Presentation {
-        made: Some(highest_octave_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(highest_octave_field),
+        ..SettingSpec::of(
             TrackSetting::HIGHEST_OCTAVE,
             labels::MSG_HIGHEST_OCTAVE_LABEL,
         )
     },
-    Presentation {
-        made: Some(default_velocity_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(default_velocity_field),
+        ..SettingSpec::of(
             TrackSetting::DEFAULT_VELOCITY,
             labels::MSG_DEFAULT_VELOCITY_LABEL,
         )
     },
-    Presentation {
-        made: Some(accent_field),
-        ..Presentation::of(TrackSetting::ACCENT, labels::MSG_ACCENT_LABEL)
+    SettingSpec {
+        build_with: Some(accent_field),
+        ..SettingSpec::of(TrackSetting::ACCENT, labels::MSG_ACCENT_LABEL)
     },
-    Presentation {
-        made: Some(velocity_field),
-        ..Presentation::of(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
+    SettingSpec {
+        build_with: Some(velocity_field),
+        ..SettingSpec::of(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
     },
 ];
 
@@ -166,7 +166,7 @@ fn groove_shown(song: &Song, track: &Track) -> String {
 
 /// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
 fn track_groove_asked(app: &App, track: &TrackRef) -> Question {
-    let written = track.written(&app.document, TrackSetting::GROOVE);
+    let written = track.stored_value(&app.document, TrackSetting::GROOVE);
     let current = written.filter(|value| !value.is_null());
     groove_asked(
         app,
@@ -189,7 +189,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let held = track.track_in(song);
     let shown = held.map(|held| groove_shown(song, held));
-    let given_back = if scenes_choose_grooves(song) {
+    let reset_label = if scenes_choose_grooves(song) {
         legends::MSG_FROM_SCENE_OR_SONG_WHAT
     } else {
         legends::MSG_FROM_SONG_WHAT
@@ -199,7 +199,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
     Field::custom(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
         .with_adjust()
         .with_picker()
-        .with_clear(given_back)
+        .with_clear(reset_label)
         .with_stepped_question(move |app| track_groove_asked(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
 }
@@ -392,7 +392,7 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
 
 /// The track's Velocity, a percent its notes' velocities are scaled by.
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
-    let written = track.written(&app.document, TrackSetting::VELOCITY);
+    let written = track.stored_value(&app.document, TrackSetting::VELOCITY);
     let percent = written.and_then(Data::as_i64).unwrap_or(UNCHANGED_PERCENT);
     let made = NumberField {
         label: labels::MSG_VELOCITY_PERCENT_LABEL,

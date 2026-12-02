@@ -4,7 +4,7 @@
 //! A settings page as its author writes it: the owner whose settings it shows, its layout, the lines under it, and its
 //! own keys. The settings framework does the rest.
 
-use crate::fields::built::{self, At, Renamed};
+use crate::fields::field_builder::{self, OwnerContext, RenameAction};
 use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::layout::Layout;
 use crate::fields::name_list::Moving;
@@ -52,8 +52,8 @@ impl<P: SettingsPage> Form for P {
         if !owner.exists(&app.document) {
             return Vec::new();
         }
-        let at = At { app, owner: &owner };
-        built::nodes(self.layout(app), &at)
+        let at = OwnerContext { app, owner: &owner };
+        field_builder::build_nodes(self.layout(app), &at)
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
@@ -62,8 +62,8 @@ impl<P: SettingsPage> Form for P {
 
     fn rename(&self, app: &mut App) -> Option<()> {
         let owner = self.owner();
-        let at = At { app, owner: &owner };
-        let asked = Renamed::of(self.layout(app), &at)?;
+        let at = OwnerContext { app, owner: &owner };
+        let asked = RenameAction::of(self.layout(app), &at)?;
         asked.ask(app);
         Some(())
     }

@@ -113,8 +113,8 @@ small example to read first
    the schema: a true-or-false setting is a toggle, a whole number is stepped
    and typed within its range, a choice is stepped and picked among its
    choices, and a text is typed.
-3. An entry in the owner's table of presentations
-   (`src/tracker/src/fields/presented/`) for each setting whose field says
+3. An entry in the owner's table of setting specs
+   (`src/tracker/src/fields/setting_specs/`) for each setting whose field says
    more than the schema does: its label, the names of its choices, where its
    value comes from where the owner has none, what `Bksp` gives back, the
    names it is picked among, or a field of its own where it is none of the

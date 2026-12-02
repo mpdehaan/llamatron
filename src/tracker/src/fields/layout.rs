@@ -43,7 +43,7 @@ pub enum Tab {
         label: &'static str,
         columns: Vec<Column>,
     },
-    Made(tab_box::Tab),
+    Custom(tab_box::Tab),
 }
 
 /// A button under the settings: how it looks, and what pressing it does.

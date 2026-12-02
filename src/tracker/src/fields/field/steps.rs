@@ -11,7 +11,7 @@ use crate::keys::stepping::offset_place;
 /// What a step does at either end of a list of choices: stops there, or goes round to the other end, as a short fixed
 /// cycle may.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AtTheEnds {
+pub enum EndBehavior {
     Stop,
     GoRound,
 }
@@ -20,7 +20,7 @@ pub enum AtTheEnds {
 pub struct Steps {
     pub(crate) choices: Vec<String>,
     pub(crate) current: usize,
-    pub(crate) ends: AtTheEnds,
+    pub(crate) ends: EndBehavior,
 }
 
 impl Steps {
@@ -33,7 +33,7 @@ impl Steps {
         Steps {
             choices,
             current,
-            ends: AtTheEnds::Stop,
+            ends: EndBehavior::Stop,
         }
     }
 
@@ -49,7 +49,7 @@ impl Steps {
         Some(Steps {
             choices: picks.into_iter().map(|pick| pick.value).collect(),
             current: opens_on,
-            ends: AtTheEnds::Stop,
+            ends: EndBehavior::Stop,
         })
     }
 
@@ -57,8 +57,8 @@ impl Steps {
     pub(crate) fn stepped(&self, offset: i64) -> Option<String> {
         let count = self.choices.len();
         let place = match self.ends {
-            AtTheEnds::Stop => offset_place(self.current, count, offset),
-            AtTheEnds::GoRound => {
+            EndBehavior::Stop => offset_place(self.current, count, offset),
+            EndBehavior::GoRound => {
                 (self.current as i64 + offset).rem_euclid(count.max(1) as i64) as usize
             }
         };

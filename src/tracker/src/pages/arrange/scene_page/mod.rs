@@ -20,7 +20,7 @@ use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
 use crate::fields::owner::{Holder, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
-use crate::fields::presented::scene::{
+use crate::fields::setting_specs::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
 use crate::fields::tab_box::{self, columns_of_sections};
@@ -182,11 +182,11 @@ impl SettingsPage for ScenePage {
         let crumbs = self.crumbs(app);
         let tabs = vec![
             settings,
-            Tab::Made(arrange_tabs::velocity_tab(&own, &above)),
-            Tab::Made(self.tempo_ramps_tab(app, scene)),
-            Tab::Made(arrange_tabs::shapes_tab(app, &data)),
-            Tab::Made(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
-            Tab::Made(arrange_tabs::generators_tab(app, &holder, crumbs)),
+            Tab::Custom(arrange_tabs::velocity_tab(&own, &above)),
+            Tab::Custom(self.tempo_ramps_tab(app, scene)),
+            Tab::Custom(arrange_tabs::shapes_tab(app, &data)),
+            Tab::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
+            Tab::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];
         Layout {
             name: Some(Name::Setting(SceneSetting::NAME)),

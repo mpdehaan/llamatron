@@ -184,14 +184,14 @@ impl SettingsPage for TrackEditor {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![routing_column(), notes_column()],
         };
-        let mut tabs = vec![settings, layout::Tab::Made(self.cc_tab(track))];
+        let mut tabs = vec![settings, layout::Tab::Custom(self.cc_tab(track))];
         for kind in built_in_kinds() {
-            tabs.extend(self.built_in_tab(app, kind).map(layout::Tab::Made));
+            tabs.extend(self.built_in_tab(app, kind).map(layout::Tab::Custom));
         }
         let holder = Holder::Track(self.owner());
         let crumbs = self.crumbs(app);
         let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
-        tabs.push(layout::Tab::Made(generators));
+        tabs.push(layout::Tab::Custom(generators));
         let name = Name::Listed {
             section: Section::TRACKS,
             name: self.name.clone(),
@@ -261,7 +261,7 @@ fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
 /// A setting of a track by its name, as written, a null as none.
 fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
     TrackRef::named(track)
-        .written(&app.document, setting)
+        .stored_value(&app.document, setting)
         .filter(|value| !value.is_null())
         .cloned()
 }

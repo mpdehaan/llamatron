@@ -12,19 +12,19 @@ use llamatron_strings::spoken::as_words;
 
 use crate::fields::field::{Field, Steps};
 use crate::fields::owner::ScaleRef;
-use crate::fields::presentation::Presentation;
-use crate::fields::presented::scale_pickers::{kind_picker, root_and_kind, root_picker};
 use crate::fields::question::Question;
+use crate::fields::setting_spec::SettingSpec;
+use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, root_picker};
 use crate::page_core::app::App;
 
-pub static SETTINGS: &[Presentation<ScaleRef>] = &[
-    Presentation {
-        made: Some(root_field),
-        ..Presentation::of(ScaleSetting::ROOT, labels::MSG_ROOT_LABEL)
+pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
+    SettingSpec {
+        build_with: Some(root_field),
+        ..SettingSpec::of(ScaleSetting::ROOT, labels::MSG_ROOT_LABEL)
     },
-    Presentation {
-        made: Some(kind_field),
-        ..Presentation::of(ScaleSetting::TYPE, labels::MSG_KIND_LABEL)
+    SettingSpec {
+        build_with: Some(kind_field),
+        ..SettingSpec::of(ScaleSetting::TYPE, labels::MSG_KIND_LABEL)
     },
 ];
 

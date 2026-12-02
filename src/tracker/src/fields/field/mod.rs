@@ -15,7 +15,7 @@ use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeysAt, SlotKeys};
 pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
-pub use self::steps::{stepped, AtTheEnds, Steps};
+pub use self::steps::{stepped, EndBehavior, Steps};
 use crate::dialogs::MessageDialog;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::Control;
@@ -45,12 +45,12 @@ pub enum Edit {
 
 /// Why ENTER on a control asks nothing, told in a dialog: its title, and the line under it saying what to do.
 #[derive(Clone, Copy)]
-pub struct Explained {
+pub struct Explanation {
     pub title: &'static str,
     pub line: &'static str,
 }
 
-impl Explained {
+impl Explanation {
     /// Show the dialog explaining it.
     pub(crate) fn show(&self, app: &mut App) {
         let lines = vec![self.line.to_string()];

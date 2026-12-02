@@ -15,8 +15,8 @@ use llamatron_model::schema::tables::settings::{
 };
 
 use crate::document::Document;
-use crate::fields::presentation::Presentation;
-use crate::fields::presented;
+use crate::fields::setting_spec::SettingSpec;
+use crate::fields::setting_specs;
 use crate::page_core::app::App;
 
 /// The set as an edit changes it, with the name of its current song.
@@ -39,10 +39,10 @@ pub trait Owner: Clone + 'static {
     fn schema(&self) -> &'static [Setting];
 
     /// How the owner's settings are presented, each one whose presentation is more than its schema says.
-    fn presented(&self) -> &'static [Presentation<Self>];
+    fn setting_specs(&self) -> &'static [SettingSpec<Self>];
 
     /// A setting as the owner writes it, where it holds one.
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
 
     /// Write a setting of the owner in the set being edited, or take it out of the file with None.
     fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>);
@@ -57,10 +57,10 @@ pub trait Owner: Clone + 'static {
     }
 
     /// How one of the owner's settings is presented: its own entry, or the setting's name alone as its label.
-    fn presentation(&self, setting: &'static str) -> Presentation<Self> {
-        let entries = self.presented().iter();
+    fn setting_spec(&self, setting: &'static str) -> SettingSpec<Self> {
+        let entries = self.setting_specs().iter();
         let found = entries.copied().find(|each| each.setting == setting);
-        found.unwrap_or(Presentation::of(setting, setting))
+        found.unwrap_or(SettingSpec::of(setting, setting))
     }
 
     /// Write a setting of the owner, or take it out of the file with None, as one edit of the set.
@@ -151,11 +151,11 @@ impl Owner for TheSet {
         SETLIST
     }
 
-    fn presented(&self) -> &'static [Presentation<TheSet>] {
-        presented::set::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<TheSet>] {
+        setting_specs::set::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         document.get_setlist().get_written(setting)
     }
 
@@ -173,11 +173,11 @@ impl Owner for ScaleRef {
         NAMED_SCALE
     }
 
-    fn presented(&self) -> &'static [Presentation<ScaleRef>] {
-        presented::scale::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
+        setting_specs::scale::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         let scale = document.get_setlist().get_named_scale(&self.name)?;
         scale.get_written(setting)
     }
@@ -198,11 +198,11 @@ impl Owner for CurrentSong {
         SONG
     }
 
-    fn presented(&self) -> &'static [Presentation<CurrentSong>] {
-        presented::song::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<CurrentSong>] {
+        setting_specs::song::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         document.song().get_written(setting)
     }
 
@@ -222,11 +222,11 @@ impl Owner for TrackRef {
         TRACK
     }
 
-    fn presented(&self) -> &'static [Presentation<TrackRef>] {
-        presented::track::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
+        setting_specs::track::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         self.track_in(document.song())?.get_written(setting)
     }
 
@@ -246,11 +246,11 @@ impl Owner for SceneRef {
         SCENE
     }
 
-    fn presented(&self) -> &'static [Presentation<SceneRef>] {
-        presented::scene::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
+        setting_specs::scene::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         self.scene_in(document.song())?.get_written(setting)
     }
 
@@ -270,11 +270,11 @@ impl Owner for ClipRef {
         CLIP_SLOT
     }
 
-    fn presented(&self) -> &'static [Presentation<ClipRef>] {
-        presented::clip::SETTINGS
+    fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
+        setting_specs::clip::SETTINGS
     }
 
-    fn written<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
         self.clip_in(document.song())?.get_written(setting)
     }
 

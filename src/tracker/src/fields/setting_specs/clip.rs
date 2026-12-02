@@ -16,115 +16,115 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::dialogs::MessageDialog;
-use crate::fields::field::{AtTheEnds, Explained};
+use crate::fields::field::{EndBehavior, Explanation};
 use crate::fields::owner::{ClipRef, Owner};
-use crate::fields::presentation::{GivenBack, Inherited, Names, Presentation};
+use crate::fields::setting_spec::{ChoiceLabels, Inherited, ResetOption, SettingSpec};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
 /// Bksp, and a picker's first row, giving a setting back to nothing.
-const TO_NONE: GivenBack = GivenBack {
+const TO_NONE: ResetOption = ResetOption {
     legend: marks::MSG_NONE_SHOWN,
     option: marks::MSG_NONE_SHOWN,
-    described: "",
+    description: "",
 };
 
-pub static SETTINGS: &[Presentation<ClipRef>] = &[
-    Presentation {
+pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
+    SettingSpec {
         title: Some(messages::MSG_RENAME_CLIP_PROMPT),
-        longest: MAX_CLIP_NAME_LENGTH as usize,
+        max_length: MAX_CLIP_NAME_LENGTH as usize,
         inherited: Some(Inherited {
-            above: Above::Pattern,
+            source: Above::Pattern,
             value: first_pattern,
         }),
-        given_back: Some(GivenBack {
+        reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
             option: "",
-            described: "",
+            description: "",
         }),
-        ..Presentation::of(ClipSlotSetting::NAME, labels::MSG_NAME_LABEL)
+        ..SettingSpec::of(ClipSlotSetting::NAME, labels::MSG_NAME_LABEL)
     },
-    Presentation {
-        names: Names::Table(labels::MSG_PATTERN_ORDER_NAMES),
-        ..Presentation::of(
+    SettingSpec {
+        choice_labels: ChoiceLabels::Table(labels::MSG_PATTERN_ORDER_NAMES),
+        ..SettingSpec::of(
             ClipSlotSetting::PATTERN_ORDER,
             labels::MSG_PATTERN_ORDER_LABEL,
         )
     },
-    Presentation {
+    SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
-        names: Names::Words,
+        choice_labels: ChoiceLabels::Words,
         descriptions: Some(labels::MSG_DIRECTION_NAMES),
         inherited: Some(Inherited {
-            above: Above::Pattern,
+            source: Above::Pattern,
             value: pattern_direction,
         }),
-        absent: Some(each_patterns_direction),
-        given_back: Some(GivenBack {
+        absent_text: Some(each_patterns_direction),
+        reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
             option: labels::MSG_PATTERN_DIRECTION_OPTION,
-            described: legends::MSG_PATTERN_DIRECTION_WHAT,
+            description: legends::MSG_PATTERN_DIRECTION_WHAT,
         }),
-        ends: AtTheEnds::GoRound,
-        ..Presentation::of(ClipSlotSetting::DIRECTION, labels::MSG_DIRECTION_LABEL)
+        at_ends: EndBehavior::GoRound,
+        ..SettingSpec::of(ClipSlotSetting::DIRECTION, labels::MSG_DIRECTION_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Whole(DEFAULT_REPEAT)),
-        storing: Some(store_repeat),
-        ..Presentation::of(ClipSlotSetting::REPEAT, labels::MSG_REPEAT_LABEL)
+    SettingSpec {
+        omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
+        store_with: Some(store_repeat),
+        ..SettingSpec::of(ClipSlotSetting::REPEAT, labels::MSG_REPEAT_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Flag(false)),
-        ..Presentation::of(ClipSlotSetting::LOOP, labels::MSG_LOOP_LABEL)
+    SettingSpec {
+        omitted_default: Some(Plain::Flag(false)),
+        ..SettingSpec::of(ClipSlotSetting::LOOP, labels::MSG_LOOP_LABEL)
     },
-    Presentation {
-        given_back: Some(TO_NONE),
-        offered: Some(patterns_to_morph_to),
-        nothing_offered: Some(Explained {
+    SettingSpec {
+        reset: Some(TO_NONE),
+        choices: Some(patterns_to_morph_to),
+        no_choices_explanation: Some(Explanation {
             title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
             line: errors::ERR_ADD_ANOTHER_PATTERN,
         }),
-        storing: Some(store_morph),
-        ..Presentation::of(ClipSlotSetting::MORPH_TO, labels::MSG_MORPH_TO_LABEL)
+        store_with: Some(store_morph),
+        ..SettingSpec::of(ClipSlotSetting::MORPH_TO, labels::MSG_MORPH_TO_LABEL)
     },
-    Presentation::of(
+    SettingSpec::of(
         ClipSlotSetting::MORPH_STYLE,
         labels::MSG_MORPH_DIRECTION_LABEL,
     ),
-    Presentation {
-        names: Names::Table(labels::MSG_FOLLOW_ACTION_NAMES),
+    SettingSpec {
+        choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
         inherited: Some(Inherited {
-            above: Above::Set,
+            source: Above::Set,
             value: sets_follow_action,
         }),
-        ..Presentation::of(
+        ..SettingSpec::of(
             ClipSlotSetting::FOLLOW_ACTION,
             labels::MSG_FOLLOW_ACTION_LABEL,
         )
     },
-    Presentation {
+    SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
         inherited: Some(Inherited {
-            above: Above::Scene,
+            source: Above::Scene,
             value: scale_above,
         }),
-        given_back: Some(GivenBack {
+        reset: Some(ResetOption {
             legend: legends::MSG_FROM_SCENE_WHAT,
             option: labels::MSG_SCENE_OPTION,
-            described: "",
+            description: "",
         }),
-        offered: Some(scales),
-        ..Presentation::of(ClipSlotSetting::SCALE, labels::MSG_SCALE_LABEL)
+        choices: Some(scales),
+        ..SettingSpec::of(ClipSlotSetting::SCALE, labels::MSG_SCALE_LABEL)
     },
-    Presentation {
-        given_back: Some(TO_NONE),
-        offered: Some(other_tracks),
-        nothing_offered: Some(Explained {
+    SettingSpec {
+        reset: Some(TO_NONE),
+        choices: Some(other_tracks),
+        no_choices_explanation: Some(Explanation {
             title: errors::ERR_NO_OTHER_TRACKS_TITLE,
             line: errors::ERR_ADD_ANOTHER_TRACK,
         }),
-        storing: Some(store_grab_track),
-        ..Presentation::of(ClipSlotSetting::GRAB_TRACK, labels::MSG_GRAB_TRACK_LABEL)
+        store_with: Some(store_grab_track),
+        ..SettingSpec::of(ClipSlotSetting::GRAB_TRACK, labels::MSG_GRAB_TRACK_LABEL)
     },
 ];
 
