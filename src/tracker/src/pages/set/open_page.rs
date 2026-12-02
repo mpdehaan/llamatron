@@ -167,8 +167,8 @@ impl OpenPage {
     }
 }
 
-/// The most corrections the Corrections dialog lists, the rest counted, so that it always fits.
-const MOST_CORRECTIONS_SHOWN: usize = 5;
+/// The most corrections the Corrections dialog lists, the rest counted, so that it fits with each on two lines.
+const MOST_CORRECTIONS_SHOWN: usize = 4;
 
 /// Open a set in place of the set open now, and say so, or say what converting its older file changed.
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
@@ -374,7 +374,9 @@ mod corrections_tests {
             messages::MSG_CORRECTED_UNKNOWN_KIND,
             &[(fill::NAME, generator.into()), (fill::KIND, kind.into())],
         );
-        assert!(Screen::of(&tracker).shows(&said), "{said}");
+        // The line wraps in the dialog's box after its first clause.
+        let clause = said.split(',').next().expect("the line's first clause");
+        assert!(Screen::of(&tracker).shows(clause), "{said}");
         assert!(tracker.app.document.path().is_none());
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.path(), Some(path.as_path()));

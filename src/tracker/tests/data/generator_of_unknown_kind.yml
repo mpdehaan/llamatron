@@ -1,15 +1,18 @@
-# llamatron: a set for the tests of opening a set, one of whose generators, which nothing uses, is of a kind there is no
-# generator for.
+# llamatron: a set for the tests of opening a set, one of whose generators, which a chain, a clip, a track and the scene
+# use, is of a kind there is no generator for.
 scales:
   - { name: c_major, root: C, type: major }
 patterns:
   - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
 generators:
   - { name: ghost, kind: sparkler, depth: 3 }
+  - { name: climb, kind: drift }
+  - { name: both, kind: chain, generators: [{ name: climb }, { name: ghost }] }
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+    tracks: [{ name: lead, generators: [{ name: ghost }] }]
     scenes:
       - name: one
-        clips: [{ track: lead, pattern: tune }]
+        generators: [{ name: ghost }]
+        clips: [{ track: lead, pattern: tune, generators: [{ name: both }, { name: ghost }] }]

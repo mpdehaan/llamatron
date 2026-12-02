@@ -13,10 +13,11 @@ use llamatron_names::file_format::{
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::corrections::{corrected, generators_left_out, Correction};
+use crate::file::corrections::{corrected, Correction};
 use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
+use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{
@@ -150,17 +151,16 @@ impl Setlist {
         Setlist::from_data(&laid_out)
     }
 
-    /// A set from a file's text, with each value that cannot be used but has an allowed value near it changed to that value,
-    /// and the corrections made, each generator left out for its kind among them: none where the file reads as it is. A
-    /// problem with no allowed value near it still refuses
-    /// the file. The file itself is not changed.
+    /// A set from a file's text, with each value that cannot be used changed to the allowed value nearest it, or to its
+    /// setting's default, each generator of an unknown kind left out with its uses, and the corrections made: none where
+    /// the file reads as it is. Any other problem still refuses the file. The file itself is not changed.
     pub fn read_text_corrected(text: &str) -> Result<ReadSet, SongFileError> {
         let data = crate::file::data::loading::load(text)
             .map_err(|problem| SongFileError::plain(problem.0))?;
         let (moved, conversion) = migrated(data);
-        let laid_out = as_object_layout(&moved)
+        let (known, mut corrections) = without_unknown_kinds(&moved);
+        let laid_out = as_object_layout(&known)
             .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
-        let mut corrections = generators_left_out(&laid_out);
         let refusal = match Setlist::from_data(&laid_out) {
             Ok(setlist) => {
                 return Ok(ReadSet {
