@@ -22,7 +22,7 @@ use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
-use crate::pages::list_page::ListPage;
+use crate::pages::list_page::{ListPage, TabbedListPage};
 use crate::pages::pattern::patterns_page::PatternsPage;
 use crate::pages::set::draws_page::DrawsPage;
 use crate::pages::set::file_page::FilePage;
@@ -218,7 +218,7 @@ fn refuse_wizard(app: &mut App) {
 }
 
 fn open_patterns(app: &mut App) {
-    app.show_page(Box::new(ListPage::new(PatternsPage::default())));
+    app.show_page(Box::new(TabbedListPage::new(PatternsPage::default())));
 }
 
 fn open_generators(app: &mut App) {
