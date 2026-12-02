@@ -9,6 +9,7 @@
 //! pixels (`picture.rs`), two columns wide and one row tall; a few draw their own characters. Every mode keeps its picture
 //! under a limiter (`color.rs`), so that nothing ever strobes or flashes.
 
+pub mod area;
 pub mod color;
 pub mod cycle;
 pub mod fields;

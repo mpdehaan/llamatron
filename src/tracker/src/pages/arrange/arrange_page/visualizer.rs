@@ -11,10 +11,10 @@ use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::screen::text::Text;
 use crate::visualizers;
+use crate::visualizers::area::VisualizerArea;
 use crate::visualizers::showing::Showing;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::laid_over;
-use crate::widgets::panels::visualizer_area::VisualizerArea;
 use crate::widgets::Widget;
 
 impl ArrangePage {
