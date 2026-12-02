@@ -51,6 +51,8 @@ pub struct Document {
     saved: Option<Data>,
     /// Whether the next change continues the step before rather than making one of its own.
     continuing: bool,
+    /// How many undo steps the set's edits have made, so that an act of several keys knows whether it has made one.
+    steps_made: u64,
     /// A count moved by every change to the set or to the current song, which real-time playback follows to hear an edit
     /// made while playing.
     revision: u64,
@@ -79,6 +81,7 @@ impl Document {
             clean,
             saved,
             continuing: false,
+            steps_made: 0,
             revision: 0,
         }
     }
@@ -298,7 +301,16 @@ impl Document {
             self.dirty = self.setlist.to_data() != self.clean;
             return recorded;
         }
-        self.history.record(snapshot)
+        let recorded = self.history.record(snapshot);
+        if recorded {
+            self.steps_made += 1;
+        }
+        recorded
+    }
+
+    /// How many undo steps the set's edits have made.
+    pub fn get_steps_made(&self) -> u64 {
+        self.steps_made
     }
 
     /// Have the next change continue the step before, as the carries of one move do, so that undo takes them back at once.

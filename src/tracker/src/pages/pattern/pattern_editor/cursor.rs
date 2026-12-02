@@ -13,6 +13,7 @@ use crate::pages::pattern::rows_view::{RowName, Rows};
 use crate::ui::app::App;
 use crate::ui::page::header_lines;
 use crate::ui::stepping::{stepped_place, Direction, Step};
+use crate::ui::typed_digits::TypedDigits;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
@@ -25,7 +26,7 @@ pub(super) struct RowsCursor {
     pub(super) row: usize,
     pub(super) first_row: usize,
     pub(super) gauge_rows: usize,
-    pub(super) typed: String,
+    pub(super) typed: TypedDigits,
 }
 
 /// Where the piano roll's cursor is: the pitch it is on and the pitch at the top of the roll, None until the roll first
