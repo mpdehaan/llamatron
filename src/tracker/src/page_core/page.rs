@@ -9,11 +9,11 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::dialogs::Answer;
 use crate::document::history::Renames;
+use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
 use crate::page_core::app::App;
 use crate::pages::not_ported::NotPorted;
-use crate::pages::set::grooves_page::is_factory;
 use crate::screen::drawing::{self, Style};
 use crate::screen::text::Text;
 use crate::screen::themes::Color;
@@ -447,7 +447,7 @@ pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
     if section == Section::TRACKS {
         return app.document.song().get_track(name).is_some();
     }
-    if section == Section::GROOVES && is_factory(name) {
+    if section == Section::GROOVES && is_factory_groove(name) {
         return true;
     }
     app.document.get_setlist().get_item(section, name).is_some()

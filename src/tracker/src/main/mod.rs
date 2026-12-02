@@ -7,6 +7,7 @@
 mod history_tests;
 pub mod launch;
 pub mod page_stack;
+mod replacing_set;
 pub mod startup;
 pub mod terminal;
 pub mod tracker;

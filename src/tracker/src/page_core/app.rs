@@ -4,20 +4,16 @@
 //! What every page reaches: the set being edited, the status line every page shares, what the session remembers, and
 //! what a page asks of the stack of pages while its key is handled.
 
-use llamatron_strings::messages;
+use llamatron_names::{generator_names, page_names};
 
-use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
+use crate::dialogs::Answer;
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::page_core::page::{Dialog, Layer, Page};
-use crate::pages::pattern::rows_view::OPEN_AT_START;
-use crate::pages::set::open_page::OpenPage;
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;
-use crate::preferences::track_instrument::for_new_track;
 use crate::preferences::Preferences;
 use crate::widgets::geometry::Size;
-use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
@@ -57,6 +53,9 @@ impl StatusLine {
         self.refusal
     }
 }
+
+/// The pattern editor's sections open when the tracker starts.
+pub const OPEN_AT_START: [&str; 2] = [page_names::BASICS, generator_names::TIMING];
 
 /// What the session remembers of how the pages were left, which no file keeps.
 pub struct Session {
@@ -110,6 +109,10 @@ pub enum Request {
     CursorTo(String),
     /// A dialog's answer, for the page that is on top once the dialog has closed.
     Answer(Answer),
+    /// The Open page shown to pick a set file, after asking where the open set has unsaved changes.
+    OpenSet,
+    /// A new set started in place of the open one, after asking where it has unsaved changes.
+    NewSet,
 }
 
 /// What every page reaches: the set, the status line, what the session remembers, and the requests of the key in hand.
@@ -164,46 +167,12 @@ impl App {
     /// Show the Open page to pick a set file, which Ctrl+O and the File page's Open do; a set with unsaved changes asks
     /// first.
     pub fn open_set(&mut self) {
-        self.unless_unsaved(|app: &mut App| {
-            let page = OpenPage::new(app);
-            app.show_page(Box::new(page));
-        });
+        self.requests.push(Request::OpenSet);
     }
 
     /// Start a new set in place of the open one, after asking where it has unsaved changes, and say so.
     pub fn new_set(&mut self) {
-        self.unless_unsaved(|app: &mut App| {
-            let instrument =
-                |drum: bool| for_new_track(&app.preferences, app.fluidsynth_installed, drum);
-            let for_a_notes_track = false;
-            let for_a_drum_track = true;
-            let main = instrument(for_a_notes_track);
-            let drum = instrument(for_a_drum_track);
-            match Document::new_set(main, drum) {
-                Ok(document) => {
-                    app.document = document;
-                    app.say(messages::MSG_STARTED_NEW);
-                }
-                Err(problem) => app.refuse(&problem),
-            }
-        });
-    }
-
-    /// Do something that replaces the open set, at once, or after YES where the set has unsaved changes.
-    fn unless_unsaved(&mut self, then: impl Fn(&mut App) + 'static) {
-        if !self.document.is_dirty() {
-            then(self);
-            return;
-        }
-        let messages = vec![messages::MSG_UNSAVED_CONTINUE.to_string()];
-        let question = ConfirmDialog::new(
-            messages::MSG_UNSAVED_TITLE,
-            messages,
-            OpensOn::Yes,
-            Asks::ToConfirm,
-        );
-        let question = question.then(Box::new(move |app: &mut App, _answer: &Answer| then(app)));
-        self.show_dialog(Box::new(question));
+        self.requests.push(Request::NewSet);
     }
 
     pub fn go_back(&mut self) {

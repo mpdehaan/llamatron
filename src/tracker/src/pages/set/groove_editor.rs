@@ -17,6 +17,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
+use crate::document::named::is_factory_groove;
 use crate::document::settings::named_in;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::app::App;
@@ -24,7 +25,6 @@ use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
-use crate::pages::set::grooves_page::is_factory;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -187,7 +187,7 @@ impl OneRow for GrooveEditor {
     }
 
     fn can_edit(&self, _app: &App) -> bool {
-        !is_factory(&self.name)
+        !is_factory_groove(&self.name)
     }
 
     fn set_value(&mut self, app: &mut App, step: usize, value: Option<i64>) {
@@ -249,7 +249,7 @@ impl OneRow for GrooveEditor {
             )),
             GridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Style::DIM)),
         ];
-        if is_factory(&self.name) {
+        if is_factory_groove(&self.name) {
             lines.push(GridLine::Drawn(Text::styled(
                 messages::MSG_FACTORY_GROOVE_NOTE,
                 Style::DIM,

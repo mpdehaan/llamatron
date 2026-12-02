@@ -35,8 +35,6 @@ use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
-/// The sections open when the tracker starts.
-pub const OPEN_AT_START: [&str; 2] = [page_names::BASICS, generator_names::TIMING];
 const SECTIONS: [&str; 10] = [
     page_names::BASICS,
     page_names::CHORD_SECTION,

@@ -8,7 +8,7 @@ mod adding;
 mod arrangement;
 pub mod clips;
 pub mod history;
-mod named;
+pub mod named;
 pub mod new_set;
 pub mod patterns;
 pub mod settings;
