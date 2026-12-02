@@ -124,7 +124,7 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
         tracker.app.session.shows_arrange_details = launch.details;
         tracker.press(first_key(&MainPage::ARRANGE));
         if let Some(mode) = &launch.visualizer {
-            if let Some(page) = tracker.top_page() {
+            if let Some(page) = tracker.top_page().and_then(|page| page.animated()) {
                 page.launch_visualizer(&tracker.app, mode);
             }
         }

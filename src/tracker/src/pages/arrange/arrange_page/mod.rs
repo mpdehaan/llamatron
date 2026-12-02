@@ -38,7 +38,7 @@ use crate::pages::arrange::scene_view::{self, InsetDrawn, SceneView};
 use crate::pages::arrange::track_editor::TrackEditor;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{body_room, Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::ui::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -404,6 +404,17 @@ impl Identity for ArrangePage {
     }
 }
 
+impl Animated for ArrangePage {
+    fn frame_interval(&self) -> Option<std::time::Duration> {
+        self.shows_visualizer()
+            .then_some(visualizers::showing::FRAME_INTERVAL)
+    }
+
+    fn launch_visualizer(&self, app: &App, mode: &str) {
+        self.show_visualizer(app, mode);
+    }
+}
+
 impl Page for ArrangePage {
     fn go_to_row(&mut self, _app: &App, row: &str) {
         self.put_cursor_at(row);
@@ -419,13 +430,8 @@ impl Page for ArrangePage {
         }
     }
 
-    fn launch_visualizer(&self, app: &App, mode: &str) {
-        self.show_visualizer(app, mode);
-    }
-
-    fn frame_interval(&self) -> Option<std::time::Duration> {
-        self.shows_visualizer()
-            .then_some(visualizers::showing::FRAME_INTERVAL)
+    fn animated(&self) -> Option<&dyn Animated> {
+        Some(self)
     }
 
     fn over_screen(&self, app: &App, screen: Vec<Text>, size: Size) -> Vec<Text> {
