@@ -143,7 +143,7 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
 }
 
 /// The picker of the modes the visualizer key leaves out, in a list where each can be on or off.
-fn hidden_visualizers_asked(app: &App) -> Question {
+fn hidden_visualizers_question(app: &App) -> Question {
     let mut options = Vec::new();
     let mut names = Vec::new();
     for name in VISUALIZER_NAMES {
@@ -182,7 +182,7 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
     };
     Field::custom(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
         .with_picker()
-        .with_question(hidden_visualizers_asked)
+        .with_question(hidden_visualizers_question)
         .on_change(change_hidden_visualizers)
 }
 

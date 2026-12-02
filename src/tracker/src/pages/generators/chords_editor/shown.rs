@@ -18,7 +18,7 @@ use crate::page_core::app::App;
 use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
 use crate::screen::text::cell_width;
 
-pub(super) fn tensions_shown(tensions: &[String]) -> String {
+pub(super) fn tensions_text(tensions: &[String]) -> String {
     if tensions.is_empty() {
         return String::new();
     }
@@ -53,7 +53,7 @@ fn scale_kind(app: &App, name: &str) -> Option<String> {
 }
 
 /// A chord's scale as its cell shows it: the kind's words in title case, cut to the cell, or nothing for none.
-pub(super) fn scale_shown(kind: Option<&str>) -> String {
+pub(super) fn scale_text(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
         in_title_case(&as_words(kind))
             .chars()

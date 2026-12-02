@@ -200,7 +200,7 @@ fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Edit) {
 }
 
 /// What a draw's fields show, read from the current song, each setting's default where the draw names none.
-struct DrawShown {
+struct DrawDisplay {
     direction: String,
     slots: Vec<Option<i64>>,
     lowest: i64,
@@ -209,7 +209,7 @@ struct DrawShown {
 }
 
 /// What a draw of the current song shows.
-fn draw_shown(app: &App, name: &str) -> DrawShown {
+fn draw_display(app: &App, name: &str) -> DrawDisplay {
     let song = app.document.song();
     let draw = song
         .draws()
@@ -224,7 +224,7 @@ fn draw_shown(app: &App, name: &str) -> DrawShown {
         Some(slots) => slots.iter().map(Data::as_i64).collect(),
         None => vec![None; DEFAULT_SLOT_COUNT],
     };
-    DrawShown {
+    DrawDisplay {
         direction: written(DrawSetting::DIRECTION)
             .and_then(Data::as_str)
             .unwrap_or(DRAW_DIRECTIONS[0])
@@ -304,7 +304,7 @@ impl DrawsPage {
     /// A draw's fields: its Direction, Slots, lowest and highest values, whether conditions redraw, and its strip of
     /// slots, each with what its events do.
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
-        let shown = draw_shown(app, name);
+        let shown = draw_display(app, name);
         let fields = DrawFields {
             draw: name,
             lowest: shown.lowest,

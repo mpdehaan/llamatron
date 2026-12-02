@@ -83,7 +83,7 @@ impl RowEdit {
 }
 
 /// The Chord dialog opened on a chord row's own list.
-pub(super) fn chord_asked(row: &str) -> RowEdit {
+pub(super) fn chord_prompt(row: &str) -> RowEdit {
     use crate::dialogs::chord::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
     let opens_on = match row {
         _ if row == Row::TENSION => TENSION_LIST,
@@ -280,7 +280,7 @@ impl<'a> Rows<'a> {
     }
 
     /// The prompt for the Gate row's length at the step, up to the row's most.
-    pub(super) fn gate_asked(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn gate_prompt(&self, place: RowPlace<'_>) -> RowEdit {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
@@ -299,7 +299,7 @@ impl<'a> Rows<'a> {
     }
 
     /// The prompt for a number row's number at the step, within the row's bounds.
-    pub(super) fn number_asked(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn number_prompt(&self, place: RowPlace<'_>) -> RowEdit {
         let row = place.row;
         let (lowest, highest) = number_range(row);
         let label = named_in(labels::MSG_ROW_LABELS, row);

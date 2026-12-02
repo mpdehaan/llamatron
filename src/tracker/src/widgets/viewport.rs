@@ -40,7 +40,7 @@ impl Window {
     }
 
     /// The first place the window shows, followed the given way. A run that fits its room starts at its first place.
-    pub fn first_shown(&self, follow: Follow) -> usize {
+    pub fn first_visible(&self, follow: Follow) -> usize {
         let last_start = self.count.saturating_sub(self.room);
         match follow {
             Follow::Centered => self
@@ -53,7 +53,7 @@ impl Window {
 
     /// The places the window shows, followed the given way.
     pub fn shown(&self, follow: Follow) -> Range<usize> {
-        let first = self.first_shown(follow);
+        let first = self.first_visible(follow);
         first..(first + self.room).min(self.count)
     }
 
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn least_scroll_keeps_its_start_while_the_place_is_in_sight() {
         for window in every_window() {
-            let first = window.first_shown(Follow::LeastScroll);
+            let first = window.first_visible(Follow::LeastScroll);
             let kept = window.start.min(window.count.saturating_sub(window.room));
             let in_sight = (kept..kept + window.room).contains(&window.important);
             if in_sight {
@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn centered_keeps_the_place_nearest_the_middle_the_run_allows() {
         for window in every_window() {
-            let first = window.first_shown(Follow::Centered);
+            let first = window.first_visible(Follow::Centered);
             let middle = window.room / HALVES;
             let room_after = window.count.saturating_sub(window.room);
             let wanted = window.important.saturating_sub(middle);

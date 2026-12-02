@@ -285,7 +285,7 @@ impl<'a> Rows<'a> {
         self.scale_size().unwrap_or(GAUGE_ROWS_WITHOUT_SCALE)
     }
 
-    fn rows_shown(&self) -> usize {
+    fn visible_row_count(&self) -> usize {
         self.full_rows().min(self.gauge_rows.max(GAUGE_MIN_ROWS))
     }
 

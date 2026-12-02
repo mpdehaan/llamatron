@@ -100,7 +100,7 @@ pub(super) fn part_label(part: &str, setting: &str) -> String {
     )
 }
 
-pub(super) fn rate_shown(rate: i64) -> String {
+pub(super) fn rate_text(rate: i64) -> String {
     if rate == 0 {
         synths::MSG_RATE_OFF_SHOWN.to_string()
     } else {

@@ -29,7 +29,7 @@ pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
 ];
 
 /// ENTER on the Root: a picker of the roots, on the scale's.
-fn root_asked(app: &App, scale: &ScaleRef) -> Question {
+fn root_question(app: &App, scale: &ScaleRef) -> Question {
     let (root, _) = root_and_kind(app, &scale.name);
     root_picker(&root)
 }
@@ -57,11 +57,11 @@ fn root_field(app: &App, scale: &ScaleRef) -> Field {
         .with_adjust()
         .with_picker()
         .with_steps(move |app| root_steps(app, &stepped))
-        .with_question(move |app| root_asked(app, &opened))
+        .with_question(move |app| root_question(app, &opened))
 }
 
 /// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
-fn kind_asked(app: &App, scale: &ScaleRef) -> Question {
+fn kind_question(app: &App, scale: &ScaleRef) -> Question {
     let (root, kind) = root_and_kind(app, &scale.name);
     kind_picker(&root, &kind)
 }
@@ -81,5 +81,5 @@ fn kind_field(app: &App, scale: &ScaleRef) -> Field {
         .with_adjust()
         .with_picker()
         .with_steps(move |app| kind_steps(app, &stepped))
-        .with_question(move |app| kind_asked(app, &opened))
+        .with_question(move |app| kind_question(app, &opened))
 }

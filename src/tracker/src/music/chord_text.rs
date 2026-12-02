@@ -88,7 +88,7 @@ pub fn borrowed(scale: Option<&ChordScale>, kind: Option<&str>) -> Option<ChordS
 }
 
 /// A scale as a sentence names it, such as C Major.
-pub fn scale_shown(scale: &ChordScale) -> String {
+pub fn scale_text(scale: &ChordScale) -> String {
     named(
         marks::MSG_SCALE_NAMED,
         &[
@@ -102,7 +102,7 @@ pub fn scale_shown(scale: &ChordScale) -> String {
 }
 
 /// A degree as a sentence names it, its accidental's mark in front.
-pub fn degree_shown(degree: i64, accidental: Option<&str>) -> String {
+pub fn degree_text(degree: i64, accidental: Option<&str>) -> String {
     let mark = accidental
         .and_then(|accidental| {
             marks::MSG_ACCIDENTAL_MARKS
@@ -385,7 +385,7 @@ impl ChordInWords {
         let Some(scale) = &self.scale else {
             return vec![messages::MSG_CHORD_NO_SCALE_KNOWN.to_string()];
         };
-        let degree = degree_shown(self.degree, self.accidental.as_deref());
+        let degree = degree_text(self.degree, self.accidental.as_deref());
         let drawn_from =
             borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
         let doubled: Vec<String> = self
@@ -402,7 +402,7 @@ impl ChordInWords {
                 )
             })
             .collect();
-        let shown = scale_shown(&drawn_from);
+        let shown = scale_text(&drawn_from);
         if self.is_one_note() {
             let mut lines = vec![named(
                 messages::MSG_NOTE_SENTENCE,
@@ -428,7 +428,7 @@ impl ChordInWords {
             lines.push(named(
                 messages::MSG_CHORD_OWN_SENTENCE,
                 &[
-                    (fill::SCALE, scale_shown(scale).as_str().into()),
+                    (fill::SCALE, scale_text(scale).as_str().into()),
                     (fill::NAME, self.spelled(None).long_name.as_str().into()),
                 ],
             ));
@@ -489,10 +489,10 @@ impl ChordInWords {
             messages::MSG_CHORD_RESTING,
             &[
                 (fill::WHERE, place.into()),
-                (fill::SCALE, scale_shown(&drawn_from).as_str().into()),
+                (fill::SCALE, scale_text(&drawn_from).as_str().into()),
                 (
                     fill::DEGREE,
-                    degree_shown(self.degree, self.accidental.as_deref())
+                    degree_text(self.degree, self.accidental.as_deref())
                         .as_str()
                         .into(),
                 ),
@@ -507,7 +507,7 @@ impl ChordInWords {
             text.push_str(&named(
                 messages::MSG_CHORD_RESTING_OWN,
                 &[
-                    (fill::SCALE, scale_shown(scale).as_str().into()),
+                    (fill::SCALE, scale_text(scale).as_str().into()),
                     (fill::NAME, self.spelled(None).long_name.as_str().into()),
                 ],
             ));

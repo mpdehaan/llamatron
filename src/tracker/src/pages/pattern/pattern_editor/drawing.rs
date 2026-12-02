@@ -119,7 +119,7 @@ impl PatternEditor {
                 cursor_step,
                 in_range,
             };
-            let (edge, cell) = Self::step_shown(roll, &at);
+            let (edge, cell) = Self::step_cell(roll, &at);
             steps.push((each, edge, cell));
         }
         let last_edge = if on_row && (last == step || last == step + 1) {
@@ -138,7 +138,7 @@ impl PatternEditor {
 
     /// The edge before a step on a pitch's row and the step's cell: a note that starts or lasts there, a ghost of a
     /// chord's other notes, or nothing.
-    fn step_shown(roll: &Roll<'_>, at: &RollStep) -> (Edge, RollCell) {
+    fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (Edge, RollCell) {
         let RollStep {
             pitch,
             step,
@@ -230,13 +230,14 @@ impl PatternEditor {
         let pitch = self.cursor_pitch(&roll, &rows);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
-        let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
+        let (first, last) =
+            self.window_of_steps(count, self.visible_step_count(width, label_width));
         let span = PitchSpan {
             rows: &rows,
             pitch,
             room: height.saturating_sub(LINES_AROUND_ROWS).max(1),
         };
-        let pitches = self.roll.pitches_shown(&roll, &span);
+        let pitches = self.roll.visible_pitches(&roll, &span);
         let beats = self.beats(app, &roll);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step);
         let header = Header {
@@ -296,7 +297,8 @@ impl PatternEditor {
         let rows = self.rows(app);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
-        let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
+        let (first, last) =
+            self.window_of_steps(count, self.visible_step_count(width, label_width));
         let (_, cursor) = self.row_cursor(&rows);
         let shown = rows.shown_from(height, self.rows.first_row);
         let section = rows.section_of(&cursor);
@@ -312,7 +314,7 @@ impl PatternEditor {
                 })
                 .map(|(_, hint)| hint.to_string()),
         };
-        let extra = vec![hint.unwrap_or_else(|| self.scale_said(app, &roll))];
+        let extra = vec![hint.unwrap_or_else(|| self.scale_text(app, &roll))];
         let header = Header {
             roll: &roll,
             width,

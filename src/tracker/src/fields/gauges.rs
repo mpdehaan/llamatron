@@ -13,7 +13,7 @@ use crate::widgets::controls::horizontal_gauge::{
 };
 
 /// Hertz as a rate is read: tenths below ten, whole hertz below a thousand, then kilohertz.
-pub(crate) fn hertz_shown(hertz: f64) -> String {
+pub(crate) fn hertz_text(hertz: f64) -> String {
     let (tens, thousand) = (10.0, 1000.0);
     if hertz < tens {
         named(

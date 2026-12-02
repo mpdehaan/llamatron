@@ -90,7 +90,12 @@ fn item_names(app: &App, section: &str) -> Vec<String> {
 }
 
 /// A picker of names after a first row that leaves the setting out, opening on the current name.
-fn names_after_none_asked(title: &str, none: &str, names: Vec<String>, current: &str) -> Question {
+fn names_after_none_question(
+    title: &str,
+    none: &str,
+    names: Vec<String>,
+    current: &str,
+) -> Question {
     let mut options = vec![none.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![String::new()];
@@ -128,7 +133,7 @@ fn time_signature_steps(app: &App) -> Steps {
 }
 
 /// ENTER on the Time Signature: the song's typed anew.
-fn time_signature_asked(app: &App) -> Question {
+fn time_signature_question(app: &App) -> Question {
     Question::Text {
         title: messages::MSG_SONG_TIME_SIGNATURE_PROMPT.to_string(),
         value: app.document.song().get_time_signature().to_text(),
@@ -170,17 +175,17 @@ fn time_signature_field(app: &App, _song: &CurrentSong) -> Field {
         .with_enter(legends::What::EDIT)
         .on_change(change_time_signature)
         .with_steps(time_signature_steps)
-        .with_question(time_signature_asked)
+        .with_question(time_signature_question)
 }
 
 /// ENTER on the Entry Size: a picker of the sizes, one step first.
-fn entry_size_asked(app: &App) -> Question {
+fn entry_size_question(app: &App) -> Question {
     let mut sizes = Vec::new();
     for choice in STEP_SIZE_CHOICES {
         sizes.push(choice.to_string());
     }
     let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE);
-    names_after_none_asked(
+    names_after_none_question(
         labels::MSG_ENTRY_SIZE_LABEL,
         marks::MSG_ONE_STEP_SHOWN,
         sizes,
@@ -196,7 +201,7 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(marks::MSG_ONE_STEP_SHOWN)
-        .with_stepped_question(entry_size_asked)
+        .with_stepped_question(entry_size_question)
 }
 
 /// The scales `[` and `]` step through: none, the empty choice, then the set's scales.
@@ -208,7 +213,7 @@ fn scale_steps(app: &App) -> Steps {
 }
 
 /// ENTER on the Scale: a picker of the set's scales, refused where the set has none.
-fn scale_asked(app: &App) -> Result<Question, &'static str> {
+fn scale_question(app: &App) -> Result<Question, &'static str> {
     let names = item_names(app, Section::SCALES);
     if names.is_empty() {
         return Err(errors::ERR_ADD_A_SCALE_FIRST);
@@ -232,7 +237,7 @@ fn scale_field(app: &App, _song: &CurrentSong) -> Field {
         .with_picker()
         .with_clear(marks::MSG_NONE_SHOWN)
         .with_steps(scale_steps)
-        .with_question_unless(scale_asked)
+        .with_question_unless(scale_question)
 }
 
 /// The song's groove, the default where it names none.
@@ -242,7 +247,7 @@ fn current_groove(song: &Song) -> String {
 }
 
 /// ENTER on the Groove: a picker of the grooves.
-fn groove_asked(app: &App) -> Question {
+fn groove_question(app: &App) -> Question {
     let names = sorted_names(&groove_names(app));
     let current = current_groove(app.document.song());
     let title = messages::MSG_SONG_GROOVE_TITLE;
@@ -255,7 +260,7 @@ fn groove_field(app: &App, _song: &CurrentSong) -> Field {
     Field::custom(labels::MSG_GROOVE_LABEL, &shown)
         .with_adjust()
         .with_picker()
-        .with_stepped_question(groove_asked)
+        .with_stepped_question(groove_question)
 }
 
 /// Which of the song's style settings a field holds.
@@ -407,10 +412,10 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
 }
 
 /// ENTER on the Preview Instrument: a picker of the set's instruments, none first.
-fn preview_asked(app: &App) -> Question {
+fn preview_question(app: &App) -> Question {
     let names = item_names(app, Section::INSTRUMENTS);
     let current = song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT);
-    names_after_none_asked(
+    names_after_none_question(
         messages::MSG_PREVIEW_INSTRUMENT_TITLE,
         labels::MSG_PREVIEW_INSTRUMENT_UNSET,
         names,
@@ -426,7 +431,7 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
-        .with_stepped_question(preview_asked)
+        .with_stepped_question(preview_question)
 }
 
 /// The Visualizer chosen.

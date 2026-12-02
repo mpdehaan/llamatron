@@ -35,7 +35,7 @@ use super::*;
 use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
-use crate::fields::gauges::hertz_shown;
+use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
@@ -173,7 +173,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     assert_eq!(handled, EditOutcome::Done, "nothing asked");
     assert_eq!(
         cell_shown(&app, number_cell),
-        Some(InstrumentEditor::cc_shown(DEFAULT_CC))
+        Some(InstrumentEditor::cc_text(DEFAULT_CC))
     );
     let typed = 20;
     let number_id = number_cell;
@@ -386,7 +386,7 @@ fn tab_named(app: &App, label: &str) -> Tab {
 }
 
 /// The Voices field a sound's Oscillators tab shows over its oscillators, if any.
-fn voices_shown(sound: Data) -> Option<Field> {
+fn voices_field_of(sound: Data) -> Option<Field> {
     let app = engine_app(built_in_fish(sound), Played::ByNoTrack);
     let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
     tab.top
@@ -409,7 +409,8 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     let monosynths = [spec::ASHEVILLE, spec::SID, spec::POCKET, spec::ACID];
     let one = 1.to_string();
     for kind in monosynths {
-        let shown = voices_shown(oscillators_of(kind, &[])).expect("Voices over the oscillators");
+        let shown =
+            voices_field_of(oscillators_of(kind, &[])).expect("Voices over the oscillators");
         assert_eq!(shown.value(), one, "{kind} plays one voice");
         let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
         assert_eq!(
@@ -419,10 +420,10 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
         );
     }
     let basic =
-        voices_shown(oscillators_of(spec::BASIC, &[])).expect("Voices over Basic's oscillators");
+        voices_field_of(oscillators_of(spec::BASIC, &[])).expect("Voices over Basic's oscillators");
     assert_ne!(basic.value(), one, "Basic plays several voices");
     assert!(
-        voices_shown(oscillators_of(spec::DRUM, &[])).is_none(),
+        voices_field_of(oscillators_of(spec::DRUM, &[])).is_none(),
         "a drum shows no Voices"
     );
 }
@@ -749,7 +750,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
             (fill::PERCENT, percent.into()),
             (
                 fill::HERTZ,
-                hertz_shown(lfo_speed::hertz(spec::MEDIUM, percent as f64))
+                hertz_text(lfo_speed::hertz(spec::MEDIUM, percent as f64))
                     .as_str()
                     .into(),
             ),
@@ -1086,7 +1087,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
 }
 
 /// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.
-fn connection_shown(app: &App, key: &'static str) -> bool {
+fn is_connection_visible(app: &App, key: &'static str) -> bool {
     let field = field_writing(app, Write::Connection(key)).expect("the toggle is drawn");
     field.value() == marks::MSG_TOGGLE_ON
 }
@@ -1104,7 +1105,7 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     // Each edit is a step, as a key leaves one.
     app.document.record_edit();
     let (to_amp, to_filter) = (spec::DISCONNECT_AMP, spec::DISCONNECT_FILTER);
-    assert!(connection_shown(&app, to_amp) && connection_shown(&app, to_filter));
+    assert!(is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter));
     let amp_type = Write::PartType(spec::AMP);
     let to_amp_toggle = Write::Connection(to_amp);
     let gate = low_pass_gate::IN_AMP.name.to_string();
@@ -1114,11 +1115,14 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     app.document.record_edit();
     edit_field(&editor, &mut app, amp_type, Edit::Choice(gate.clone()));
     app.document.record_edit();
-    assert!(!connection_shown(&app, to_amp), "the hand-set On gives way");
-    assert!(!connection_shown(&app, to_filter));
+    assert!(
+        !is_connection_visible(&app, to_amp),
+        "choosing the low-pass gate hides To Amp, even when a person had switched it On"
+    );
+    assert!(!is_connection_visible(&app, to_filter));
     app.document.undo();
     assert!(
-        connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
+        is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter),
         "one undo step"
     );
     edit_field(&editor, &mut app, amp_type, Edit::Choice(gate));
@@ -1131,7 +1135,7 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     );
     app.document.record_edit();
     assert!(
-        connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
+        is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter),
         "back on"
     );
     edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(false));
@@ -1147,7 +1151,7 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     );
     app.document.record_edit();
     assert!(
-        !connection_shown(&app, to_amp),
+        !is_connection_visible(&app, to_amp),
         "switched off by hand, it stays off"
     );
 }
@@ -1179,7 +1183,7 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     let filter_type = Write::PartType(spec::FILTER);
     edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
     assert!(
-        connection_shown(&app, to_filter),
+        is_connection_visible(&app, to_filter),
         "back with a filter, on again"
     );
     let amp_type = Write::PartType(spec::AMP);
@@ -1190,7 +1194,7 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
         "a filter still stands on the Filter tab"
     );
     assert!(
-        !connection_shown(&app, to_filter),
+        !is_connection_visible(&app, to_filter),
         "switched off by the low-pass gate on the Amp tab"
     );
 }

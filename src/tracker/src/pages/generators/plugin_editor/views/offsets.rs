@@ -17,7 +17,7 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::OffsetsView;
 
 /// A row of offsets as its field shows it: each offset's number, or the mark of a step left out.
-fn row_shown(offsets: &[Data]) -> String {
+fn offsets_text(offsets: &[Data]) -> String {
     let mut shown = Vec::new();
     for offset in offsets {
         let number = offset.as_whole().map(|whole| whole.to_string());
@@ -33,7 +33,7 @@ impl View for OffsetsView {
 
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
         let offsets = made.written(self.setting).and_then(Data::as_list);
-        let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), row_shown);
+        let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), offsets_text);
         let field = Field::custom(self.label, &shown).with_enter(legends::What::EDIT);
         vec![field.with_clear(marks::MSG_NONE_SHOWN)]
     }

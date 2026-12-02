@@ -80,10 +80,10 @@ pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
 }
 
 fn plain_texts(choices: &[Plain]) -> Vec<String> {
-    choices.iter().map(plain_shown).collect()
+    choices.iter().map(plain_text).collect()
 }
 
-fn plain_shown(plain: &Plain) -> String {
+fn plain_text(plain: &Plain) -> String {
     match plain {
         Plain::Text(text) => text.to_string(),
         Plain::Whole(whole) => whole.to_string(),
@@ -94,7 +94,7 @@ fn plain_shown(plain: &Plain) -> String {
             "[{}]",
             items
                 .iter()
-                .map(plain_shown)
+                .map(plain_text)
                 .collect::<Vec<_>>()
                 .join(reprs::REPR_ITEMS_JOIN)
         ),

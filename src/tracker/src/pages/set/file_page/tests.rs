@@ -19,7 +19,7 @@ use crate::keybindings::{
 use crate::main::tracker::Tracker;
 use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
-use crate::testing::screen_reader::{go_right_to, go_to, press, press_until_shown, Screen};
+use crate::testing::screen_reader::{go_right_to, go_to, press, press_until_visible, Screen};
 
 fn new_set() -> App {
     let (melodic, drum) = (false, true);
@@ -51,7 +51,7 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
     tracker.settle();
     let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
     press(&mut tracker, &FieldKeys::INTO_TAB);
-    press_until_shown(&mut tracker, keys::PAGEDOWN, label);
+    press_until_visible(&mut tracker, keys::PAGEDOWN, label);
     let built_in = shown(TrackInstrumentDefault::BuiltIn);
     go_to(&mut tracker, &[label, &built_in]);
     press(&mut tracker, &FieldKeys::ENTER);

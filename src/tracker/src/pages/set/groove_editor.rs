@@ -178,7 +178,7 @@ impl OneRow for GrooveEditor {
         &Keys::REMOVE_CELL
     }
 
-    fn steps_shown(&self) -> &'static str {
+    fn steps_text(&self) -> &'static str {
         marks::MSG_CELLS_SHOWN
     }
 

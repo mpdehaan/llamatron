@@ -153,7 +153,7 @@ impl<'a> Rows<'a> {
                 };
                 let mut lines: Vec<String> = names
                     .into_iter()
-                    .take(self.rows_shown())
+                    .take(self.visible_row_count())
                     .collect::<Vec<_>>()
                     .into_iter()
                     .rev()
@@ -220,7 +220,7 @@ impl<'a> Rows<'a> {
         };
         if *name == Row::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
-            let mut lines = VerticalGauge::rising(degree, self.rows_shown()).cells();
+            let mut lines = VerticalGauge::rising(degree, self.visible_row_count()).cells();
             lines.push(self.cell_text(name, step));
             return lines;
         }
@@ -331,7 +331,7 @@ impl<'a> Rows<'a> {
         let Some(degree) = self.shown_degree(step) else {
             return String::new();
         };
-        let over = if degree > self.rows_shown() as i64 {
+        let over = if degree > self.visible_row_count() as i64 {
             marks::MSG_OVER_THE_TOP_MARK
         } else {
             ""

@@ -81,7 +81,7 @@ pub fn plays_through(instrument: &Instrument) -> String {
     }
 }
 
-fn channel_shown(instrument: &Instrument) -> String {
+fn channel_text(instrument: &Instrument) -> String {
     if kind_of(instrument) != file_format::InstrumentKind::MIDI {
         return synths::MSG_NO_CHANNEL_SHOWN.to_string();
     }
@@ -132,7 +132,7 @@ impl Listing for InstrumentsPage {
                 vec![
                     name.clone(),
                     plays_through(instrument),
-                    channel_shown(instrument),
+                    channel_text(instrument),
                     uses.to_string(),
                 ],
             ));

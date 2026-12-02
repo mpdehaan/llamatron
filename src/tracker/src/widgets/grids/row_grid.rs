@@ -45,7 +45,7 @@ pub enum GridLine {
     Heading {
         text: String,
         look: HeadingLook,
-        steps_shown: String,
+        steps_text: String,
     },
     /// A rule along or across the grid: top, across or bottom, crossing so many steps' cells.
     Rule { edge: Edge, count: usize },
@@ -81,8 +81,8 @@ impl RowGrid {
             GridLine::Heading {
                 text,
                 look,
-                steps_shown,
-            } => heading_line(text, *look, steps_shown, width),
+                steps_text,
+            } => heading_line(text, *look, steps_text, width),
         }
     }
 
@@ -138,15 +138,15 @@ impl RowGrid {
 }
 
 /// A heading's line, cut to leave room for the steps on screen at its right, where there are some.
-fn heading_line(text: &str, look: HeadingLook, steps_shown: &str, width: usize) -> Text {
+fn heading_line(text: &str, look: HeadingLook, steps_text: &str, width: usize) -> Text {
     let style = style_of(look.role());
-    if steps_shown.is_empty() {
+    if steps_text.is_empty() {
         return Text::styled(text, style);
     }
-    let room = width.saturating_sub(cell_width(steps_shown) + HEADING_GAP.len());
+    let room = width.saturating_sub(cell_width(steps_text) + HEADING_GAP.len());
     let mut line = Text::styled(&fit(text, room), style);
     line.append(HEADING_GAP, style);
-    line.append(steps_shown, style_of(Role::Remark));
+    line.append(steps_text, style_of(Role::Remark));
     line
 }
 
@@ -192,7 +192,7 @@ mod tests {
                 GridLine::Heading {
                     text: heading.to_string(),
                     look: HeadingLook::Dim,
-                    steps_shown: STEPS_SHOWN.to_string(),
+                    steps_text: STEPS_SHOWN.to_string(),
                 },
                 GridLine::Row {
                     label: label.to_string(),

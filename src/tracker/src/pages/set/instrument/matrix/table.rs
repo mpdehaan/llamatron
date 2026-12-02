@@ -34,31 +34,31 @@ pub(super) fn matrix_columns() -> Vec<MatrixColumn> {
     vec![
         MatrixColumn {
             heading: shown_name(&slot::SOURCE),
-            values: every_source_shown,
+            values: every_source_label,
             picker: true,
             cell: |lane, wiring| lane.source_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::VIA),
-            values: every_source_shown,
+            values: every_source_label,
             picker: true,
             cell: |lane, wiring| lane.via_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::DESTINATION),
-            values: every_destination_shown,
+            values: every_destination_label,
             picker: true,
             cell: |lane, wiring| lane.destination_cell(wiring),
         },
         MatrixColumn {
             heading: matrix::texts::MSG_POLARITY_HEADING,
-            values: every_polarity_shown,
+            values: every_polarity_label,
             picker: true,
             cell: |lane, wiring| lane.polarity_cell(wiring),
         },
         MatrixColumn {
             heading: shown_name(&slot::AMOUNT),
-            values: every_amount_shown,
+            values: every_amount_label,
             picker: false,
             cell: |lane, wiring| lane.amount_cell(wiring),
         },
@@ -104,29 +104,29 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
 }
 
 /// Every value a Source or Via cell can show: every source, MIDI CC, and a CC of the most digits.
-fn every_source_shown() -> Vec<String> {
+fn every_source_label() -> Vec<String> {
     let mut sources = names_of(labels::MSG_MATRIX_SOURCE_NAMES);
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-    sources.push(InstrumentEditor::cc_shown(MAX_CC_NUMBER));
+    sources.push(InstrumentEditor::cc_text(MAX_CC_NUMBER));
     sources
 }
 
 /// Every value a Moves cell can show: every destination.
-fn every_destination_shown() -> Vec<String> {
+fn every_destination_label() -> Vec<String> {
     names_of(labels::MSG_MATRIX_DESTINATION_NAMES)
 }
 
 /// Every value a polarity cell can show: each polarity's mark.
-fn every_polarity_shown() -> Vec<String> {
+fn every_polarity_label() -> Vec<String> {
     matrix::texts::MSG_POLARITY_MARKS
         .map(str::to_string)
         .to_vec()
 }
 
 /// Every value an Amount cell can show, counted at both ends.
-fn every_amount_shown() -> Vec<String> {
+fn every_amount_label() -> Vec<String> {
     [-slot::MOST_AMOUNT, slot::MOST_AMOUNT]
-        .map(InstrumentEditor::amount_shown)
+        .map(InstrumentEditor::amount_text)
         .to_vec()
 }
 
@@ -227,7 +227,7 @@ impl Lane<'_> {
                 lowest: Some(-highest),
                 highest: Some(highest),
                 start: slot::AMOUNT.default.whole().unwrap_or(0),
-                shown: Some(InstrumentEditor::amount_shown(amount)),
+                shown: Some(InstrumentEditor::amount_text(amount)),
                 ..NumberField::default()
             }),
         )

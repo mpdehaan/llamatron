@@ -35,8 +35,8 @@ fn a_use_draws_row_shows_what_each_step_does() {
         keyswitch_hint: String::new(),
     };
     let row = DRAW_NOTE_ROWS[0].1;
-    let steps_shown = 4;
-    let shown: Vec<String> = (0..steps_shown)
+    let visible_step_count = 4;
+    let shown: Vec<String> = (0..visible_step_count)
         .map(|step| rows.cell_text(row, step))
         .collect();
     let expected = [

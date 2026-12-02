@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::fill;
 use llamatron_strings::{legends, named};
 
-use super::edits::{chord_asked, number_typed, RowEdit};
+use super::edits::{chord_prompt, number_typed, RowEdit};
 use super::{RowName, Rows, DIGIT_KEYS};
 use crate::document::settings::shown_octave;
 use crate::keybindings::{self as bindings, KeyClass};
@@ -196,7 +196,7 @@ static CHORD_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::ChordRow::CHOOSE,
         on: anywhere,
-        act: |_, place, _| chord_asked(place.row),
+        act: |_, place, _| chord_prompt(place.row),
         shown: as_bound,
     },
     next_choice(&bindings::ChordRow::NEXT),
@@ -212,7 +212,7 @@ static GATE_OFFERS: [RowOffer; 4] = [
     RowOffer {
         binding: &bindings::GateRow::TYPE,
         on: anywhere,
-        act: |rows, place, _| rows.gate_asked(place),
+        act: |rows, place, _| rows.gate_prompt(place),
         shown: as_bound,
     },
     taken_out(&bindings::GateRow::ONE_STEP),
@@ -232,7 +232,7 @@ static NUMBER_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::NumberRow::ASK,
         on: anywhere,
-        act: |rows, place, _| rows.number_asked(place),
+        act: |rows, place, _| rows.number_prompt(place),
         shown: as_bound,
     },
     taken_out(&bindings::NumberRow::DEFAULT),
@@ -244,7 +244,7 @@ static STATEMENT_OFFERS: [RowOffer; 5] = [
     RowOffer {
         binding: &bindings::StatementRow::CHOOSE,
         on: anywhere,
-        act: |rows, place, _| rows.statement_asking(place),
+        act: |rows, place, _| rows.statement_prompt(place),
         shown: as_bound,
     },
     next_choice(&bindings::StatementRow::NEXT),

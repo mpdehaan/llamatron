@@ -82,7 +82,7 @@ impl InstrumentEditor {
     }
 
     /// A CC as a Source or Via cell shows it: "CC 74".
-    pub(super) fn cc_shown(number: i64) -> String {
+    pub(super) fn cc_text(number: i64) -> String {
         named(
             matrix::texts::MSG_CC_SHOWN,
             &[(fill::NUMBER, number.into())],
@@ -94,7 +94,7 @@ impl InstrumentEditor {
     pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
         let both_ways = polarity != spec::UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
         let low = if both_ways { -amount } else { 0 };
-        let (low, high) = (Self::amount_shown(low), Self::amount_shown(amount));
+        let (low, high) = (Self::amount_text(low), Self::amount_text(amount));
         named(
             synths::MSG_PERCENT_RANGE_SHOWN,
             &[
@@ -144,7 +144,7 @@ impl InstrumentEditor {
     }
 
     /// An amount as its cell shows it, with its sign, "+30%", and nothing, which moves neither way, without one: "0%".
-    pub(super) fn amount_shown(amount: i64) -> String {
+    pub(super) fn amount_text(amount: i64) -> String {
         let template = if amount == 0 {
             marks::MSG_PERCENT_SHOWN
         } else {
@@ -164,7 +164,7 @@ impl InstrumentEditor {
         let slot_text = |name: &str| text(&sound.matrix_setting(number, name));
         let source = slot_text(spec::SOURCE);
         let source_shown = match control_number(&source) {
-            Some(control) => Self::cc_shown(control),
+            Some(control) => Self::cc_text(control),
             None => named_in(labels::MSG_MATRIX_SOURCE_NAMES, &source),
         };
         let destination = named_in(
@@ -224,10 +224,10 @@ impl InstrumentEditor {
             lowest: Some(0),
             highest: Some(MAX_CC_NUMBER),
             start: DEFAULT_CC,
-            shown: Some(Self::cc_shown(control)),
+            shown: Some(Self::cc_text(control)),
             prompt: Some(messages::MSG_MIDI_CC_TITLE.to_string()),
             ..NumberField::default()
         })
-        .with_clear(&Self::cc_shown(DEFAULT_CC))
+        .with_clear(&Self::cc_text(DEFAULT_CC))
     }
 }

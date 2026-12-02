@@ -88,7 +88,7 @@ impl PatternEditor {
 
     /// What the header says about the scale, followed by the number of notes the pattern was written for where a scale it
     /// plays under has another number.
-    pub(super) fn scale_said(&self, app: &App, roll: &Roll<'_>) -> String {
+    pub(super) fn scale_text(&self, app: &App, roll: &Roll<'_>) -> String {
         let said = self.scale_named(app, roll);
         let Some(length) = roll
             .pattern
@@ -218,7 +218,7 @@ impl PatternEditor {
             marks::MSG_FROM_SONG_SHOWN
         };
         vec![
-            self.scale_said(app, roll),
+            self.scale_text(app, roll),
             named(
                 marks::MSG_ENTRY_SIZE_SHOWN,
                 &[
