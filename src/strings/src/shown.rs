@@ -7,7 +7,8 @@
 use llamatron_names::fill;
 
 use crate::fill::named;
-use crate::texts::{marks, messages, synths};
+use crate::spoken::as_words;
+use crate::texts::{labels, marks, messages, synths};
 
 /// A percentage, such as a velocity's or a share's: "80%".
 pub fn percent(percent: i64) -> String {
@@ -40,4 +41,20 @@ pub fn flyout_chosen(name: &str, chosen: &str) -> String {
 /// A flyout's row with no choice made inside it: "[ Common ]".
 pub fn flyout_closed(name: &str) -> String {
     named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
+}
+
+/// The pattern editor's heading for the scale its rows are drawn in, or for what stands in its place: "Scale C major".
+pub fn scale_heading(scale: &str) -> String {
+    named(labels::MSG_SCALE_HEADER, &[(fill::SCALE, scale.into())])
+}
+
+/// A scale's notes said as its root and its kind in words: "C harmonic minor".
+pub fn scale_root_and_kind(root: &str, kind: &str) -> String {
+    named(
+        marks::MSG_SCALE_NOTES_TEXT,
+        &[
+            (fill::ROOT, root.into()),
+            (fill::KIND, as_words(kind).as_str().into()),
+        ],
+    )
 }
