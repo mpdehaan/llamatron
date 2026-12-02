@@ -33,14 +33,8 @@ fn clip_name(tracker: &Tracker) -> Option<String> {
 #[test]
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
-    assert!(
-        tracker
-            .screen_drawn()
-            .map
-            .place()
-            .ends_with(labels::MSG_NAME_LABEL),
-        "the cursor on Name"
-    );
+    let name = [labels::MSG_NAME_LABEL];
+    assert!(move_cursor_to(&mut tracker, &name), "the cursor on Name");
     tracker.press(first_key(&FieldKeys::ENTER));
     let shown = FromAbove {
         value: spec::TUNE,

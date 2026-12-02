@@ -16,8 +16,8 @@ launched; an export gives it [a bar of silence](EXPORTING.md#export-contents).
 
 On Arrange, `ENTER` on a scene's name opens the Scene page.
 
-Under the Name, a box of tabs holds the rest, with the clip page's keys
-([Clips](CLIPS.md#clip-settings)): Settings, with Playing (Section, Repeat,
+A box of tabs holds the scene's settings, with the clip page's keys
+([Clips](CLIPS.md#clip-settings)): Settings, with the Name and Playing (Section, Repeat,
 Launch together, Scale, Groove, Tempo); Velocity, the Velocity field across
 its top and the two ramps as columns under it; Tempo Ramps; Shapes; Reset
 Draws, the draws the scene starts afresh

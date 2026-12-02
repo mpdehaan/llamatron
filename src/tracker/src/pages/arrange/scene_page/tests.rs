@@ -39,14 +39,8 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
 #[test]
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
-    assert!(
-        tracker
-            .screen_drawn()
-            .map
-            .place()
-            .ends_with(labels::MSG_NAME_LABEL),
-        "the cursor on Name"
-    );
+    let name = [labels::MSG_NAME_LABEL];
+    assert!(move_cursor_to(&mut tracker, &name), "the cursor on Name");
     tracker.press(first_key(&FieldKeys::ENTER));
     type_name(
         &mut tracker,

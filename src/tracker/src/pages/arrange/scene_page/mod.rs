@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene's page: its name, then its settings in tabs:
-//! what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
+//! A scene's page: its settings in tabs:
+//! its name and what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
 //! how long it plays.
 
 use llamatron_engine::units::percent_of;
