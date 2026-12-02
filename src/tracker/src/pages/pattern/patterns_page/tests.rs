@@ -3,30 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `patterns_page`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::page_names;
 
 use super::*;
-use crate::document::Document;
 use crate::keybindings::Shared as SharedKeys;
 use crate::keys::shown::first_key;
-use crate::pages::list_page::ListPage;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
 
-/// Two groups, bass and leads, the leads holding hook and tune, and a pattern in no group.
-const GROUPED_PATTERNS: &str =
-    include_str!("../../../../../../src/tracker/tests/data/grouped_patterns.yml");
-
 /// The Patterns page open on the set of grouped patterns.
 fn grouped_patterns_page() -> Tracker {
-    let setlist = Setlist::read_text(GROUPED_PATTERNS).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(Box::new(ListPage::new(PatternsPage::default())));
-    tracker.settle();
-    tracker
+    Scenario::GROUPED_PATTERNS.on_patterns()
 }
 
 /// Up from a tab's first pattern goes to the row of tabs, Right there chooses the next group, and Down goes into it,
