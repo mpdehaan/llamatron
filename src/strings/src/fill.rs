@@ -9,7 +9,6 @@
 use std::fmt::Write;
 
 use llamatron_names::characters::FIRST_PRINTABLE;
-use llamatron_names::units::HALVES;
 use llamatron_names::{characters, label_keys};
 
 /// The brace that opens a template's field, doubled where it stands for itself.
@@ -290,48 +289,84 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
         precision = places.parse::<usize>().ok();
     }
     let kind = characters.get(place).copied();
-    let body = match (value, kind, precision) {
-        (Value::Float(float), _, Some(places)) => format!("{:.*}", places, float.abs()),
-        (Value::Whole(whole), Some(FIXED_POINT), Some(places)) => {
-            format!("{:.*}", places, (*whole as f64).abs())
-        }
-        (Value::Whole(whole), _, _) => whole.unsigned_abs().to_string(),
-        (Value::Float(float), _, None) => shortest_float(float.abs()),
-        (Value::Text(text), _, _) => text.clone(),
-        (Value::Shown { shown, .. }, _, _) => shown.clone(),
+    let body = unsigned_text(value, kind, precision);
+    let numeric = !matches!(value, Value::Text(_));
+    let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
+    let padding = Padding {
+        width,
+        fill_character,
+        align,
     };
-    let negative = match value {
+    padding.around(sign_text(value, sign), &body)
+}
+
+/// A value's text without its sign: a number's size, to the places a precision gives, or a text as it is. A whole
+/// number takes a precision only where the spec's kind is fixed point.
+fn unsigned_text(value: &Value, kind: Option<char>, precision: Option<usize>) -> String {
+    match value {
+        Value::Float(float) => match precision {
+            Some(places) => format!("{:.*}", places, float.abs()),
+            None => shortest_float(float.abs()),
+        },
+        Value::Whole(whole) => match precision {
+            Some(places) if kind == Some(FIXED_POINT) => {
+                format!("{:.*}", places, (*whole as f64).abs())
+            }
+            _ => whole.unsigned_abs().to_string(),
+        },
+        Value::Text(text) => text.clone(),
+        Value::Shown { shown, .. } => shown.clone(),
+    }
+}
+
+/// The sign a value is shown with: a negative number's minus, or what the spec's sign asks of any other value.
+fn sign_text(value: &Value, sign: Option<char>) -> &'static str {
+    let is_negative = match value {
         Value::Whole(whole) => *whole < 0,
         Value::Float(float) => *float < 0.0,
         Value::Text(_) | Value::Shown { .. } => false,
     };
-    let sign_text = match (negative, sign) {
-        (true, _) => "-",
-        (false, Some(SIGN_ALWAYS)) => "+",
-        (false, Some(SIGN_SPACE)) => " ",
+    if is_negative {
+        return "-";
+    }
+    match sign {
+        Some(SIGN_ALWAYS) => "+",
+        Some(SIGN_SPACE) => " ",
         _ => "",
-    };
-    let numeric = !matches!(value, Value::Text(_));
-    let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
-    padded(sign_text, &body, width, fill_character, align)
+    }
 }
 
-fn padded(sign: &str, body: &str, width: usize, fill_character: char, align: char) -> String {
-    let length = sign.chars().count() + body.chars().count();
-    if length >= width {
-        return format!("{sign}{body}");
+/// The padding a format spec asks for: the width to fill, the character to fill it with, and where the value stands.
+struct Padding {
+    width: usize,
+    fill_character: char,
+    align: char,
+}
+
+impl Padding {
+    /// A value's sign and body padded out to the width, or as they are where they already fill it.
+    fn around(&self, sign: &str, body: &str) -> String {
+        let length = sign.chars().count() + body.chars().count();
+        if length >= self.width {
+            return format!("{sign}{body}");
+        }
+        let room = self.width - length;
+        let before = room / 2;
+        match self.align {
+            ALIGN_LEFT => format!("{sign}{body}{}", self.fill(room)),
+            ALIGN_CENTER => format!(
+                "{}{sign}{body}{}",
+                self.fill(before),
+                self.fill(room - before)
+            ),
+            ALIGN_AFTER_SIGN => format!("{sign}{}{body}", self.fill(room)),
+            _ => format!("{}{sign}{body}", self.fill(room)),
+        }
     }
-    let room = width - length;
-    let padding = |count: usize| fill_character.to_string().repeat(count);
-    match align {
-        ALIGN_LEFT => format!("{sign}{body}{}", padding(room)),
-        ALIGN_CENTER => format!(
-            "{}{sign}{body}{}",
-            padding(room / HALVES),
-            padding(room - room / HALVES)
-        ),
-        ALIGN_AFTER_SIGN => format!("{sign}{}{body}", padding(room)),
-        _ => format!("{}{sign}{body}", padding(room)),
+
+    /// The fill character repeated.
+    fn fill(&self, count: usize) -> String {
+        self.fill_character.to_string().repeat(count)
     }
 }
 
