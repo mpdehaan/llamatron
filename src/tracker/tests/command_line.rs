@@ -165,47 +165,46 @@ fn a_soloed_track_is_exported_alone() {
     );
 }
 
-/// A set holding a value that cannot be used is refused for export, the change it would make listed, until --force
-/// exports it with the nearest allowed value in its place; the set file is not changed.
+/// The option that exports a set holding what cannot be used.
+const FORCE: &str = "--force";
+
+/// What llamatron says of a set exported as MIDI into a folder, with the options given besides.
+fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output {
+    let kind = file_format::InstrumentKind::MIDI;
+    Command::new(env!("CARGO_BIN_EXE_llamatron"))
+        .arg(set)
+        .args(["--to", kind, "--replace", "--out"])
+        .arg(folder)
+        .args(options)
+        .output()
+        .expect("llamatron runs")
+}
+
+/// A set holding a value that cannot be used, or a generator of a kind there is no generator for, is refused for export,
+/// the change it would make listed, until --force exports it with the change made; the set file is not changed.
 #[test]
-fn a_set_with_a_value_out_of_range_exports_only_with_force() {
+fn a_set_that_opens_changed_exports_only_with_force() {
     let folder = fresh_folder(scenario::FORCE);
-    let set = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
-    let before = std::fs::read_to_string(&set).expect("the set reads");
-    let export = |force: bool| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron"));
-        command
-            .arg(&set)
-            .args([
-                "--to",
-                file_format::InstrumentKind::MIDI,
-                "--replace",
-                "--out",
-            ])
-            .arg(&folder);
-        if force {
-            command.arg("--force");
-        }
-        command.output().expect("llamatron runs")
-    };
-    let refused = export(false);
-    assert!(!refused.status.success());
-    let said = String::from_utf8_lossy(&refused.stderr);
+    let sets = ["velocity_too_loud.yml", "generator_of_unknown_kind.yml"];
     let would = llamatron_strings::cli::MSG_CLI_WOULD_CHANGE
         .split(FIELD_OPENING)
         .next()
         .expect("the line's start");
-    assert!(said.contains(would) && said.contains("--force"), "{said}");
-    let forced = export(true);
-    assert!(
-        forced.status.success(),
-        "{}",
-        String::from_utf8_lossy(&forced.stderr)
-    );
-    assert_eq!(
-        std::fs::read_to_string(&set).expect("the set reads"),
-        before
-    );
+    for name in sets {
+        let set = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data")
+            .join(name);
+        let before = std::fs::read_to_string(&set).expect("the set reads");
+        let refused = exported(&set, &folder, &[]);
+        assert!(!refused.status.success(), "{name}");
+        let said = String::from_utf8_lossy(&refused.stderr);
+        assert!(said.contains(would) && said.contains(FORCE), "{said}");
+        let forced = exported(&set, &folder, &[FORCE]);
+        let said = String::from_utf8_lossy(&forced.stderr);
+        assert!(forced.status.success(), "{said}");
+        let after = std::fs::read_to_string(&set).expect("the set reads");
+        assert_eq!(after, before, "{name}");
+    }
 }
 
 /// --template builds the Ableton Live set from the Live set named, and a template that cannot be read is refused,

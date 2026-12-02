@@ -341,8 +341,7 @@ mod corrections_tests {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::keys::shown::first_key;
     use crate::main::tracker::Tracker;
-    use crate::preferences::track_instrument::new_track_instrument;
-    use crate::preferences::TrackInstrumentDefault;
+    use crate::testing::scenarios::Scenario;
     use crate::testing::screen_reader::Screen;
 
     /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
@@ -350,24 +349,7 @@ mod corrections_tests {
     #[test]
     fn a_corrected_set_opens_unsaved_after_yes() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
-        let opened = Document::open_corrected(&path).expect("the set opens corrected");
-        let fluidsynth_installed = false;
-        let synth = |drum: bool| {
-            new_track_instrument(
-                TrackInstrumentDefault::BuiltIn,
-                drum,
-                fluidsynth_installed,
-                None,
-            )
-        };
-        let for_a_notes_track = false;
-        let for_a_drum_track = true;
-        let mut tracker = Tracker::new(
-            Document::new_set(synth(for_a_notes_track), synth(for_a_drum_track))
-                .expect("a new set"),
-        );
-        offer_corrected(&mut tracker.app, opened);
-        tracker.process_requests();
+        let mut tracker = tracker_offered(&path);
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
         assert!(
@@ -377,5 +359,35 @@ mod corrections_tests {
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.path(), Some(path.as_path()));
         assert!(tracker.app.document.is_dirty());
+    }
+
+    /// A set with a generator of a kind there is no generator for opens only after the dialog, which names the
+    /// generator and its kind, is answered YES, and then opens unsaved.
+    #[test]
+    fn a_generator_of_an_unknown_kind_is_named_before_the_set_opens() {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/generator_of_unknown_kind.yml");
+        let mut tracker = tracker_offered(&path);
+        let generator = "ghost";
+        let kind = "sparkler";
+        let said = named(
+            messages::MSG_CORRECTED_UNKNOWN_KIND,
+            &[(fill::NAME, generator.into()), (fill::KIND, kind.into())],
+        );
+        assert!(Screen::of(&tracker).shows(&said), "{said}");
+        assert!(tracker.app.document.path().is_none());
+        tracker.press(first_key(&ConfirmKeys::ANSWER));
+        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
+        assert!(tracker.app.document.is_dirty());
+    }
+
+    /// The tracker on a set with no file, offered a set whose file needed corrections.
+    fn tracker_offered(path: &Path) -> Tracker {
+        let opened = Document::open_corrected(path).expect("the set opens corrected");
+        assert!(!opened.corrections.is_empty());
+        let mut tracker = Scenario::MIXED_KINDS.open();
+        offer_corrected(&mut tracker.app, opened);
+        tracker.process_requests();
+        tracker
     }
 }
