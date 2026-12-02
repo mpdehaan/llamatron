@@ -15,6 +15,7 @@ use llamatron_strings::marks;
 use crate::document::settings::with_inner_setting;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::owner::Owner;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
@@ -47,10 +48,11 @@ impl SectionSettings {
     fn write(&self, app: &mut App, setting: &str, value: Data) {
         let default = lookup(self.defaults, &setting).map(plain_data);
         let written = (default.as_ref() != Some(&value)).then_some(value);
-        let by_section = self.home.setting(app, generator_names::BY_SECTION);
-        let changed = with_inner_setting(by_section.as_ref(), self.kind, setting, written);
-        self.home
-            .set_setting(app, generator_names::BY_SECTION, changed);
+        let by_section = self
+            .home
+            .stored_value(&app.document, generator_names::BY_SECTION);
+        let changed = with_inner_setting(by_section, self.kind, setting, written);
+        self.home.write(app, generator_names::BY_SECTION, changed);
     }
 }
 

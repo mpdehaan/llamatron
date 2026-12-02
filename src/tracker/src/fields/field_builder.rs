@@ -18,7 +18,7 @@ use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
 use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
-use crate::fields::handlers::{with_default_edit_handlers, OnEdit, OnEvent};
+use crate::fields::handlers::{OnEdit, OnEvent};
 use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
@@ -509,47 +509,9 @@ fn build_column<O: Owner>(column: &ColumnLayout, context: &OwnerContext<'_, O>) 
     TabColumn::new(column.heading, fields)
 }
 
-/// A field of a tab that lays out its own fields, storing in the page's owner the setting it names: each of its
-/// events that has no handler writes what the event makes of the field, and so do its cells'.
-fn store_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field {
-    field.control.map_cells(&|cell| store_in_owner(cell, owner));
-    let Some(setting) = field.writes.clone() else {
-        return field;
-    };
-    let control = field.control.cloned();
-    let owner = owner.clone();
-    let store: OnEdit = Rc::new(move |app, edit| {
-        if let Some(value) = control.value_to_store(edit) {
-            owner.write(app, &setting, value);
-        }
-    });
-    with_default_edit_handlers(field, store)
-}
-
-/// Fields of a tab that lays out its own, each storing in the page's owner the setting it names.
-fn store_fields_in_owner<O: Owner>(fields: Vec<field::Field>, owner: &O) -> Vec<field::Field> {
-    fields
-        .into_iter()
-        .map(|field| store_in_owner(field, owner))
-        .collect()
-}
-
-/// A tab that lays out its own fields, each of them storing in the page's owner the setting it names.
-fn build_custom_tab<O: Owner>(mut tab: tab_box::Tab, owner: &O) -> tab_box::Tab {
-    tab.top = store_fields_in_owner(tab.top, owner);
-    for column in &mut tab.columns {
-        column.fields = store_fields_in_owner(std::mem::take(&mut column.fields), owner);
-        for beside in &mut column.beside {
-            let field = beside.field.take();
-            beside.field = field.map(|field| store_in_owner(field, owner));
-        }
-    }
-    tab
-}
-
 fn build_tab<O: Owner>(tab: TabLayout, context: &OwnerContext<'_, O>) -> tab_box::Tab {
     match tab {
-        TabLayout::Custom(made) => build_custom_tab(made, context.owner),
+        TabLayout::Custom(tab) => tab,
         TabLayout::Columns { label, columns } => {
             let mut built = Vec::new();
             for column in columns {

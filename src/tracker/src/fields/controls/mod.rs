@@ -206,9 +206,6 @@ pub(crate) trait Control: Debug {
         &[]
     }
 
-    /// Change each cell by a function, where the row is cells.
-    fn map_cells(&mut self, _change: &dyn Fn(Field) -> Field) {}
-
     /// The row's place in a list of names among the settings, where it is one of the list's names.
     fn list_index(&self) -> Option<usize> {
         None
@@ -282,12 +279,6 @@ pub(crate) fn cells_keys(cells: &[Field], at: &KeysAt) -> Vec<KeyItem> {
         keys.push(at.bind(less));
     }
     keys
-}
-
-/// Change each field of a row by a function, in their places.
-pub(crate) fn map_each(fields: &mut Vec<Field>, change: &dyn Fn(Field) -> Field) {
-    let taken = std::mem::take(fields);
-    fields.extend(taken.into_iter().map(change));
 }
 
 /// What an edit writes whatever the control: a number or a toggle as it is, and Bksp the setting taken out of the file.

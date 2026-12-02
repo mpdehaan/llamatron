@@ -10,6 +10,7 @@ use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::document::history::Renames;
+use crate::fields::owner::Owner;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
@@ -46,12 +47,14 @@ impl OffsetsEditor {
                     .collect(),
             )
         });
-        self.home.set_setting(app, generator_names::OFFSETS, value);
+        self.home.write(app, generator_names::OFFSETS, value);
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        let written = self.home.setting(app, generator_names::OFFSETS);
-        let offsets = written.as_ref().and_then(Data::as_list).unwrap_or(&[]);
+        let written = self
+            .home
+            .stored_value(&app.document, generator_names::OFFSETS);
+        let offsets = written.and_then(Data::as_list).unwrap_or(&[]);
         offsets.iter().map(Data::as_i64).collect()
     }
 }
@@ -111,7 +114,7 @@ impl Identity for OffsetsEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.still_exists(app)
+        self.home.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

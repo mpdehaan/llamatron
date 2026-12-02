@@ -14,6 +14,7 @@ use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field, NumberField};
+use crate::fields::owner::Owner;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
 impl<'a> GeneratorFieldBuilder<'a> {
@@ -44,71 +45,102 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// A shape's section: its heading, then its start and end, each a percentage, how long it takes, and what it does then.
-    pub(super) fn shape_fields(&mut self, shape: &str) -> Vec<Field> {
-        let (lowest, highest) = match shape {
-            file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),
-            file_format::Shape::SWELL => (0, MOST_SWELL_PERCENT),
-            _ => (LEAST_SHAPE_PERCENT, MOST_SHAPE_PERCENT),
-        };
-        let name = named_in(labels::MSG_SHAPE_NAMES, shape);
-        let setting = |part: &str| format!("{shape}_{part}");
-        let label = |part: &str| {
-            named(
-                &named_in(labels::MSG_SHAPE_FIELD_LABELS, part),
-                &[(fill::SHAPE, name.as_str().into())],
-            )
-        };
-        let part_label = |part: &str| named_in(labels::MSG_SHAPE_PART_LABELS, part);
+    /// A shape's section, stored in an owner: its heading, then its start and end, each a percentage, how long it
+    /// takes, and what it does then.
+    pub fn shape_fields<O: Owner>(&mut self, shape: &str, owner: &O) -> Vec<Field> {
         let is_set = SHAPE_PARTS
             .iter()
-            .any(|part| self.stored_value(&setting(part)).is_some());
-        let mut fields = vec![Field::heading(&name, is_set)];
-        for part in [file_format::RampPart::START, file_format::RampPart::END] {
-            let written = self.stored_value(&setting(part)).and_then(Data::as_i64);
-            let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
-                named(
-                    marks::MSG_SHAPE_PERCENT_SHOWN,
-                    &[(fill::PERCENT, percent.into())],
-                )
-            });
-            fields.push(
-                Field::number(NumberField {
-                    label: &label(part),
-                    number: written,
-                    lowest: Some(lowest),
-                    highest: Some(highest),
-                    start: UNCHANGED_PERCENT,
-                    shown: Some(shown),
-                    ..NumberField::default()
-                })
-                .with_clear(legends::What::CLEAR)
-                .with_label_override(&part_label(part))
-                .for_setting(&setting(part)),
-            );
+            .any(|part| self.stored_value(&shape_setting(shape, part)).is_some());
+        let heading = Field::heading(&named_in(labels::MSG_SHAPE_NAMES, shape), is_set);
+        let parts = [
+            (
+                file_format::RampPart::START,
+                self.shape_end_field(shape, file_format::RampPart::START),
+            ),
+            (
+                file_format::RampPart::END,
+                self.shape_end_field(shape, file_format::RampPart::END),
+            ),
+            (file_format::RampPart::OVER, self.shape_over_field(shape)),
+            (file_format::ShapePart::THEN, self.shape_then_field(shape)),
+        ];
+        let mut fields = vec![heading];
+        for (part, field) in parts {
+            let labeled = field.with_label_override(&named_in(labels::MSG_SHAPE_PART_LABELS, part));
+            fields.push(labeled.stored_in(owner, &shape_setting(shape, part)));
         }
-        let over = self.time_field(
-            &label(file_format::RampPart::OVER),
-            &setting(file_format::RampPart::OVER),
-            labels::MSG_WHOLE_SPAN,
-        );
-        fields.push(
-            over.with_label_override(&part_label(file_format::RampPart::OVER))
-                .for_setting(&setting(file_format::RampPart::OVER)),
-        );
-        let then = self
-            .stored_value(&setting(file_format::ShapePart::THEN))
-            .map_or(SHAPE_THENS[0].to_string(), data_text);
-        fields.push(
-            Field::choice(ChoiceField {
-                label: &label(file_format::ShapePart::THEN),
-                choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
-                current: &then,
-                ..ChoiceField::default()
-            })
-            .with_label_override(&part_label(file_format::ShapePart::THEN))
-            .for_setting(&setting(file_format::ShapePart::THEN)),
-        );
         fields
+    }
+
+    /// A shape's start or end, a percentage.
+    fn shape_end_field(&self, shape: &str, part: &str) -> Field {
+        let stored = self.stored_value(&shape_setting(shape, part));
+        let percent = stored.and_then(Data::as_i64);
+        let shown = percent.map_or(marks::MSG_NONE_SHOWN.to_string(), shape_percent_text);
+        let (lowest, highest) = shape_percents(shape);
+        Field::number(NumberField {
+            label: &shape_label(shape, part),
+            number: percent,
+            lowest: Some(lowest),
+            highest: Some(highest),
+            start: UNCHANGED_PERCENT,
+            shown: Some(shown),
+            ..NumberField::default()
+        })
+        .with_clear(legends::What::CLEAR)
+    }
+
+    /// How long a shape takes.
+    fn shape_over_field(&mut self, shape: &str) -> Field {
+        let part = file_format::RampPart::OVER;
+        self.time_field(
+            &shape_label(shape, part),
+            &shape_setting(shape, part),
+            labels::MSG_WHOLE_SPAN,
+        )
+    }
+
+    /// What a shape does once it has run.
+    fn shape_then_field(&self, shape: &str) -> Field {
+        let part = file_format::ShapePart::THEN;
+        let stored = self.stored_value(&shape_setting(shape, part));
+        let then = stored.map_or(SHAPE_THENS[0].to_string(), data_text);
+        Field::choice(ChoiceField {
+            label: &shape_label(shape, part),
+            choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
+            current: &then,
+            ..ChoiceField::default()
+        })
+    }
+}
+
+/// The setting a shape's part is stored in.
+fn shape_setting(shape: &str, part: &str) -> String {
+    format!("{shape}_{part}")
+}
+
+/// A shape's part by its whole name, such as a prompt asks for it by.
+fn shape_label(shape: &str, part: &str) -> String {
+    let name = named_in(labels::MSG_SHAPE_NAMES, shape);
+    named(
+        &named_in(labels::MSG_SHAPE_FIELD_LABELS, part),
+        &[(fill::SHAPE, name.as_str().into())],
+    )
+}
+
+/// A shape's percentage as its field shows it.
+fn shape_percent_text(percent: i64) -> String {
+    named(
+        marks::MSG_SHAPE_PERCENT_SHOWN,
+        &[(fill::PERCENT, percent.into())],
+    )
+}
+
+/// The lowest and highest percentages a shape starts or ends at.
+fn shape_percents(shape: &str) -> (i64, i64) {
+    match shape {
+        file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),
+        file_format::Shape::SWELL => (0, MOST_SWELL_PERCENT),
+        _ => (LEAST_SHAPE_PERCENT, MOST_SHAPE_PERCENT),
     }
 }
