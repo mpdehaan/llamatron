@@ -13,9 +13,8 @@ use crate::document::Document;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys, SongsPage as SongsKeys,
 };
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
-use crate::testing::screen_reader::{move_box_to, Screen};
+use crate::testing::screen_reader::{go_to_cell, press};
 
 /// Where the scenarios' sets are, under the tracker's crate.
 const SETS_FOLDER: &str = "tests/data";
@@ -117,7 +116,7 @@ impl Scenario {
     /// A page a key of the main screen opens, opened from it.
     fn opened_from_main(&self, opening: &'static Binding) -> Tracker {
         let mut tracker = self.open();
-        tracker.press(first_key(opening));
+        press(&mut tracker, opening);
         tracker
     }
 
@@ -149,7 +148,7 @@ impl Scenario {
     /// The Song page of the set's first song, opened from the Songs page with the cursor on the song.
     pub(crate) fn on_song(&self) -> Tracker {
         let mut tracker = self.on_songs();
-        tracker.press(first_key(&SongsKeys::SETTINGS));
+        press(&mut tracker, &SongsKeys::SETTINGS);
         tracker
     }
 
@@ -181,12 +180,8 @@ impl Scenario {
         opening: &'static Binding,
     ) -> Tracker {
         let mut tracker = self.on_arrange();
-        assert!(
-            move_box_to(&mut tracker, line_of, column_of),
-            "no box on {line_of} under {column_of}: {:#?}",
-            Screen::of(&tracker).lines()
-        );
-        tracker.press(first_key(opening));
+        go_to_cell(&mut tracker, line_of, column_of);
+        press(&mut tracker, opening);
         tracker.settle();
         tracker
     }

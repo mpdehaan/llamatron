@@ -5,9 +5,8 @@
 
 use super::*;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
-use crate::keys::shown::first_key;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::Screen;
+use crate::testing::screen_reader::{press, Screen};
 
 /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
 #[test]
@@ -17,14 +16,14 @@ fn clearing_the_notes_asks_first() {
     let page = NotesPage::new(&tracker.app, editing);
     tracker.app.show_page(Box::new(page));
     tracker.settle();
-    tracker.press(first_key(&Keys::CLEAR));
+    press(&mut tracker, &Keys::CLEAR);
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(messages::MSG_CLEAR_NOTES_TITLE), "{title}");
     assert!(
         !stored_text(&tracker.app).is_empty(),
         "nothing cleared before the answer"
     );
-    tracker.press(first_key(&ConfirmKeys::SELECT));
-    tracker.press(first_key(&ConfirmKeys::ANSWER));
+    press(&mut tracker, &ConfirmKeys::SELECT);
+    press(&mut tracker, &ConfirmKeys::ANSWER);
     assert!(stored_text(&tracker.app).is_empty());
 }

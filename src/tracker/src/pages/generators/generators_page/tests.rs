@@ -8,10 +8,9 @@ use llamatron_strings::marks;
 
 use super::*;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::Screen;
+use crate::testing::screen_reader::{press, Screen};
 
 /// The Generators page open on the set of mixed kinds.
 fn mixed_kinds_page() -> Tracker {
@@ -55,9 +54,9 @@ fn the_cursor_is_on_a_generator_made_here_after_coming_back() {
     let mut tracker = mixed_kinds_page();
     let (_, section, _) = listed_kinds()[0];
     let names_before = tracker.app.document.names_of(section);
-    tracker.press(first_key(&Keys::ADD));
-    tracker.press(first_key(&ChoiceKeys::CHOOSE));
-    tracker.press(first_key(&Keys::BACK));
+    press(&mut tracker, &Keys::ADD);
+    press(&mut tracker, &ChoiceKeys::CHOOSE);
+    press(&mut tracker, &Keys::BACK);
     let names_after = tracker.app.document.names_of(section);
     let made = names_after
         .iter()

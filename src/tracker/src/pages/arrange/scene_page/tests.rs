@@ -10,21 +10,20 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
     FieldPage as FieldKeys, PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
-use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
+use crate::testing::screen_reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 
 /// Type a new name into the rename prompt over the old one, and press ENTER.
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     for _ in old.chars() {
-        tracker.press(first_key(&PromptKeys::ERASE));
+        press(tracker, &PromptKeys::ERASE);
     }
     for character in new.chars() {
         tracker.press(&character.to_string());
     }
-    tracker.press(first_key(&PromptKeys::DONE));
+    press(tracker, &PromptKeys::DONE);
 }
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
@@ -43,8 +42,8 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
     let name = [labels::MSG_NAME_LABEL];
-    assert!(move_cursor_to(&mut tracker, &name), "the cursor on Name");
-    tracker.press(first_key(&FieldKeys::ENTER));
+    go_to(&mut tracker, &name);
+    press(&mut tracker, &FieldKeys::ENTER);
     type_name(
         &mut tracker,
         file_format::SectionKind::INTRO,
@@ -84,21 +83,15 @@ fn bksp_on_generators_takes_them_off_the_scene() {
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.settle();
-    assert!(move_cursor_to(
-        &mut tracker,
-        &[labels::MSG_SCENE_SECTION_LABEL]
-    ));
-    tracker.press(first_key(&FieldKeys::TO_TABS));
-    assert!(press_until_tab(
+    go_to(&mut tracker, &[labels::MSG_SCENE_SECTION_LABEL]);
+    press(&mut tracker, &FieldKeys::TO_TABS);
+    turn_to_tab(
         &mut tracker,
         llamatron_names::keys::RIGHT,
-        labels::MSG_USER_TAB
-    ));
-    assert!(move_down_to(
-        &mut tracker,
-        labels::MSG_GENERATORS_FIELD_LABEL
-    ));
-    tracker.press(first_key(&FieldKeys::CLEAR));
+        labels::MSG_USER_TAB,
+    );
+    go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
+    press(&mut tracker, &FieldKeys::CLEAR);
     let song = tracker.app.document.song();
     assert_eq!(holder.written(song, holder.chains_setting()), None);
 }
@@ -132,20 +125,17 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.settle();
-    assert!(press_until_tab(
+    turn_to_tab(
         &mut tracker,
         llamatron_names::keys::RIGHT,
-        labels::MSG_VELOCITY_TAB
-    ));
-    assert!(move_down_to(
-        &mut tracker,
-        labels::MSG_VELOCITY_PERCENT_LABEL
-    ));
-    tracker.press(first_key(&ValueKeys::MORE));
+        labels::MSG_VELOCITY_TAB,
+    );
+    go_down_to(&mut tracker, labels::MSG_VELOCITY_PERCENT_LABEL);
+    press(&mut tracker, &ValueKeys::MORE);
     let stepped = Data::whole(AS_WRITTEN + 1);
     let song = tracker.app.document.song();
     assert_eq!(holder.written(song, velocity), Some(&stepped));
-    tracker.press(first_key(&ValueKeys::CLEAR));
+    press(&mut tracker, &ValueKeys::CLEAR);
     let song = tracker.app.document.song();
     assert_eq!(holder.written(song, velocity), None);
 }
