@@ -15,6 +15,38 @@ use super::{
     VERSION_PLACEHOLDER,
 };
 
+/// The most rows a screenshot is taken at.
+const MOST_SHOT_ROWS: usize = 50;
+
+/// What a screen shows, line by line, its blank lines left out, so that two heights of one screen compare.
+fn shown_lines(tracker: &llamatron_tracker::ui::app::Tracker) -> Vec<String> {
+    let mut lines = Vec::new();
+    for line in crate::key_walk::composed(tracker) {
+        let pieces: Vec<&str> = line.iter().map(|(piece, _)| piece.as_str()).collect();
+        let shown = pieces.concat().trim().to_string();
+        if !shown.is_empty() {
+            lines.push(shown);
+        }
+    }
+    lines
+}
+
+/// Give the screen the fewest rows, from a screenshot's usual to its most, at which it shows all it would show with
+/// more, so that nothing in a screenshot is cut: a page cut to fit, as a tab box taller than the screen is, gets the
+/// rows it needs, and so does a list or a grid that scrolls. A page that would show still more past the most rows
+/// keeps the usual rows.
+fn show_everything(tracker: &mut llamatron_tracker::ui::app::Tracker) {
+    tracker.resize(SHOT_COLUMNS, MOST_SHOT_ROWS + 1);
+    let everything = shown_lines(tracker);
+    for rows in SHOT_ROWS..=MOST_SHOT_ROWS {
+        tracker.resize(SHOT_COLUMNS, rows);
+        if shown_lines(tracker) == everything {
+            return;
+        }
+    }
+    tracker.resize(SHOT_COLUMNS, SHOT_ROWS);
+}
+
 /// A composed screen with the home folder written as `~`, read from the environment.
 pub(super) fn home_hidden(screen: Vec<Vec<(String, String)>>) -> Vec<Vec<(String, String)>> {
     match std::env::var(HOME_VARIABLE) {
@@ -710,6 +742,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         }
+        show_everything(&mut tracker);
         let screen = home_hidden(crate::key_walk::composed(&tracker));
         let unique_id = format!("terminal-{}", shot.name);
         let svg = llamatron_tracker::ui::svg::screen_svg(
