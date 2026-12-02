@@ -219,6 +219,8 @@ pub const MSG_KEYSWITCH_MAP_ROW: &str = " {slot:>2}  ";
 /// How many of a tab's columns a row that scrolls sideways hides at each side.
 pub const MSG_HIDDEN_LEFT: &str = "◀ {count} more";
 pub const MSG_HIDDEN_RIGHT: &str = "{count} more ▶";
+pub const MSG_HIDDEN_ABOVE: &str = "▲ {count} more";
+pub const MSG_HIDDEN_BELOW: &str = "{count} more ▼";
 pub const MSG_VELOCITY_AT_SHOWN: &str = "velocity {number}";
 /// A tuning in tenths of a cent, shown as cents to a tenth.
 use llamatron_names::{file_format, label_keys};

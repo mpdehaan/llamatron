@@ -98,21 +98,31 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
         dimmed(&mut lines);
     }
+    let held_rows = lines.len();
     while lines.len() < height {
         lines.push(Text::default());
     }
     let (shown, first_row) = windowed_rows(lines, selected, window);
+    let hidden_rows = HiddenRows {
+        above: first_row,
+        below: held_rows.saturating_sub(first_row + shown.len()),
+    };
     let bar = TabBar {
         tabs: &tab_box.tabs,
         chosen,
         here: on_tabs,
     };
     let mut result = boxed_tabs(bar, width, &shown);
-    // The columns hidden at either side are counted in the bottom edge, and what the cursor's row does is said there, so
-    // that neither takes a row of its own.
-    if hidden.any() || said.is_some() {
+    // The columns hidden at either side and the rows hidden above and below are counted in the bottom edge, and what
+    // the cursor's row does is said there, so that none takes a row of its own.
+    if hidden.any() || hidden_rows.any() || said.is_some() {
+        let says = EdgeSays {
+            said: said.as_deref(),
+            columns: hidden,
+            rows: hidden_rows,
+        };
         result.pop();
-        result.push(bottom_edge_saying(said.as_deref(), hidden, width));
+        result.push(bottom_edge_saying(&says, width));
     }
     let cursor_line = if on_tabs {
         Some(NAME_LINE)
@@ -280,24 +290,48 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<usize
     }
 }
 
+/// How many of a tab's rows a box cut to fit its page hides above the rows it shows, and below them.
+#[derive(Clone, Copy, Default)]
+struct HiddenRows {
+    above: usize,
+    below: usize,
+}
+
+impl HiddenRows {
+    /// Whether any row is hidden.
+    fn any(self) -> bool {
+        self.above > 0 || self.below > 0
+    }
+}
+
+/// What a tab box's bottom edge says: what the cursor's row does, where it says, and how many columns and rows are
+/// hidden.
+struct EdgeSays<'a> {
+    said: Option<&'a str>,
+    columns: Hidden,
+    rows: HiddenRows,
+}
+
+/// A count of hidden things as the edge says it, a space either side, or nothing where none is hidden.
+fn counted(count: usize, template: &str) -> String {
+    if count == 0 {
+        return String::new();
+    }
+    let said = named(template, &[(fill::COUNT, count.into())]);
+    format!("{SPACE}{said}{SPACE}")
+}
+
 /// A tab box's bottom edge of a width, saying in dim text along the rule what the cursor's row does, or else how many
-/// columns are hidden at the left, and how many at the right: `└─ ◀ 1 more ───── 3 more ▶ ─┘`.
-fn bottom_edge_saying(said: Option<&str>, hidden: Hidden, width: usize) -> Text {
-    let counted = |count: usize, template: &str| {
-        if count > 0 {
-            format!(
-                "{SPACE}{}{SPACE}",
-                named(template, &[(fill::COUNT, count.into())])
-            )
-        } else {
-            String::new()
-        }
-    };
-    let left = match said {
+/// columns are hidden at the left; then how many rows are hidden above and below; and, at its end, how many columns
+/// are hidden at the right: `└─ ◀ 1 more  ▲ 2 more  1 more ▼ ───── 3 more ▶ ─┘`.
+fn bottom_edge_saying(says: &EdgeSays<'_>, width: usize) -> Text {
+    let mut left = match says.said {
         Some(said) => format!("{SPACE}{said}{SPACE}"),
-        None => counted(hidden.left, marks::MSG_HIDDEN_LEFT),
+        None => counted(says.columns.left, marks::MSG_HIDDEN_LEFT),
     };
-    let right = counted(hidden.right, marks::MSG_HIDDEN_RIGHT);
+    left.push_str(&counted(says.rows.above, marks::MSG_HIDDEN_ABOVE));
+    left.push_str(&counted(says.rows.below, marks::MSG_HIDDEN_BELOW));
+    let right = counted(says.columns.right, marks::MSG_HIDDEN_RIGHT);
     // The edge's corners and the run of rule a cell long at either end, which the counts stand between.
     let frame = Frame::of(Weight::Light);
     let (lead, tail) = frame.corners_and_runs(Edge::Bottom);
