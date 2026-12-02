@@ -121,6 +121,11 @@ pub(crate) trait Control: Debug {
         false
     }
 
+    /// Whether the row is a heading with a blank line above it wherever it stands, not only where it is the first.
+    fn stands_apart(&self) -> bool {
+        false
+    }
+
     /// The keys the row offers while the cursor is on it: `[` and `]` where it steps.
     fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
         if row.adjusts {

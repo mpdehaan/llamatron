@@ -10,7 +10,7 @@ use crate::fields::question::Made;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
-use crate::widgets::controls::section_heading::{SectionHeading, StartsOpen};
+use crate::widgets::controls::section_heading::{GapAbove, SectionHeading, StartsOpen};
 
 impl Control for SectionHeading {
     fn cloned(&self) -> Box<dyn Control> {
@@ -60,5 +60,9 @@ impl Control for SectionHeading {
 
     fn starts_open(&self) -> bool {
         self.starts_open == StartsOpen::Yes
+    }
+
+    fn stands_apart(&self) -> bool {
+        self.gap_above == GapAbove::EveryHeading
     }
 }

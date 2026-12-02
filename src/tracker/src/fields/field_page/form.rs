@@ -53,11 +53,6 @@ pub trait Form: Identity + 'static {
         None
     }
 
-    /// Whether a blank line comes before every section's heading rather than before the first alone.
-    fn headings_apart(&self) -> bool {
-        false
-    }
-
     /// The page's keys that step the cell under the cursor in a row of cells that step, less then more, where it has such rows.
     fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         None

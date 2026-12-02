@@ -46,7 +46,7 @@ pub struct FormState {
     cursor: usize,
     /// The label of the field the cursor stood on when the page was last laid out, which the next layout finds it
     /// by; none once a key has moved the cursor, or where the cursor is on a row of a list, whose place is its number.
-    stands_on: Option<String>,
+    cursor_label: Option<String>,
     cell: usize,
     box_width: usize,
     stacked_buttons: bool,
@@ -59,7 +59,7 @@ impl FormState {
     /// Put the cursor on a row, as a key that moves it does.
     fn put_cursor(&mut self, row: usize) {
         self.cursor = row;
-        self.stands_on = None;
+        self.cursor_label = None;
     }
 }
 
@@ -260,7 +260,7 @@ impl<F: Form> FieldPage<F> {
 
     /// The label a field is found by at the next layout: its own, where it has one and is no row of a list, since a
     /// list's rows may share a name and are known by their number.
-    fn followed_label(field: &Field) -> Option<String> {
+    fn label_to_find(field: &Field) -> Option<String> {
         let listed = field.list_place().is_some() || field.ends_a_list();
         let label = field.label.trim();
         (!listed && !label.is_empty()).then(|| label.to_string())
@@ -268,14 +268,14 @@ impl<F: Form> FieldPage<F> {
 
     /// Put the cursor back on the field it stood on at the last layout, where rows have come or gone above it since,
     /// as an Undo takes a row out of a list: the nearest field with its label, or where it is, should none have it.
-    fn follow_field(&mut self, shown: &Shown) {
-        let Some(label) = self.state.stands_on.take() else {
+    fn find_cursor_row(&mut self, shown: &Shown) {
+        let Some(label) = self.state.cursor_label.take() else {
             return;
         };
         let place = self.place(shown);
         let rows = 0..shown.fields.len();
         let labeled =
-            rows.filter(|row| Self::followed_label(&shown.fields[*row]).as_ref() == Some(&label));
+            rows.filter(|row| Self::label_to_find(&shown.fields[*row]).as_ref() == Some(&label));
         if let Some(found) = labeled.min_by_key(|row| row.abs_diff(place)) {
             self.state.cursor = found;
         }
@@ -285,12 +285,12 @@ impl<F: Form> FieldPage<F> {
     /// and its next drawing.
     fn settle(&mut self, app: &App, width: usize, room: usize) {
         let shown = self.shown();
-        self.follow_field(&shown);
+        self.find_cursor_row(&shown);
         let place = self.place(&shown);
         self.state.cursor = place;
         if let Some(field) = shown.fields.get(place) {
             self.state.cell = self.cell_place(field);
-            self.state.stands_on = Self::followed_label(field);
+            self.state.cursor_label = Self::label_to_find(field);
         }
         let settled = self.draw(app, width, room).settled;
         if let Some(box_width) = settled.box_width {
