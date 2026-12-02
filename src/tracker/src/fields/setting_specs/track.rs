@@ -23,7 +23,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, shown};
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TrackRef};
-use crate::fields::pickers::{groove_answer, groove_asked};
+use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::page_core::app::App;
@@ -145,7 +145,7 @@ fn scenes_choose_grooves(song: &Song) -> bool {
 }
 
 /// The groove a track's field shows: its own, off, or the scene's or the song's where it has none.
-fn groove_shown(song: &Song, track: &Track) -> String {
+fn groove_text(song: &Song, track: &Track) -> String {
     match track.get_written(TrackSetting::GROOVE) {
         None | Some(Data::Null) if scenes_choose_grooves(song) => {
             marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string()
@@ -165,10 +165,10 @@ fn groove_shown(song: &Song, track: &Track) -> String {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
-fn track_groove_asked(app: &App, track: &TrackRef) -> Question {
+fn track_groove_question(app: &App, track: &TrackRef) -> Question {
     let written = track.stored_value(&app.document, TrackSetting::GROOVE);
     let current = written.filter(|value| !value.is_null());
-    groove_asked(
+    groove_question(
         app,
         messages::MSG_TRACK_GROOVE_TITLE,
         marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
@@ -188,7 +188,7 @@ fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
 fn groove_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let held = track.track_in(song);
-    let shown = held.map(|held| groove_shown(song, held));
+    let shown = held.map(|held| groove_text(song, held));
     let reset_label = if scenes_choose_grooves(song) {
         legends::MSG_FROM_SCENE_OR_SONG_WHAT
     } else {
@@ -200,7 +200,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(reset_label)
-        .with_stepped_question(move |app| track_groove_asked(app, &asking))
+        .with_stepped_question(move |app| track_groove_question(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
 }
 
@@ -368,7 +368,7 @@ fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
 }
 
 /// An accent as its field shows it.
-fn accent_shown(accent: i64) -> String {
+fn accent_text(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
 }
 
@@ -384,10 +384,10 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
         number: Some(accent),
         lowest: Some(0),
         highest: Some(MOST_TRACK_ACCENT),
-        shown: Some(accent_shown(accent)),
+        shown: Some(accent_text(accent)),
         ..NumberField::default()
     };
-    Field::number(made).with_clear(&accent_shown(DEFAULT_TRACK_ACCENT))
+    Field::number(made).with_clear(&accent_text(DEFAULT_TRACK_ACCENT))
 }
 
 /// The track's Velocity, a percent its notes' velocities are scaled by.

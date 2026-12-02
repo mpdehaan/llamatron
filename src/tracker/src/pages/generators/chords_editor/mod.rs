@@ -18,7 +18,7 @@ use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, messages, named};
 
 use self::keys::OFFERS;
-use self::shown::{accidental_mark, scale_shown, tensions_shown};
+use self::shown::{accidental_mark, scale_text, tensions_text};
 use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};
@@ -379,13 +379,13 @@ impl OneRow for ChordsEditor {
             qualities,
             selected(QUALITY_ROW),
         ));
-        let tensions = cells(&|place| tensions_shown(&rows.tensions[place]));
+        let tensions = cells(&|place| tensions_text(&rows.tensions[place]));
         lines.push(row(
             labels::MSG_PROGRESSION_TENSIONS_ROW_LABEL,
             tensions,
             selected(TENSION_ROW),
         ));
-        let scales = cells(&|place| scale_shown(rows.scales[place].as_deref()));
+        let scales = cells(&|place| scale_text(rows.scales[place].as_deref()));
         lines.push(row(
             labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
             scales,

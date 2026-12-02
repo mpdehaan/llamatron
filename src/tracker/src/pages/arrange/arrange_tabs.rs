@@ -33,7 +33,7 @@ use crate::widgets::controls::from_above::{Above, FromAbove};
 const OVER_PLACE: usize = 2;
 
 /// The bars a ramp takes as its field shows them.
-pub fn bars_shown(bars: i64) -> String {
+pub fn bars_text(bars: i64) -> String {
     if bars == MIN_RAMP_BARS {
         marks::MSG_RAMP_ONE_BAR_SHOWN.to_string()
     } else {
@@ -143,9 +143,9 @@ fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
     let RampReading { own, above } = *read;
     let taken = above(over);
     let shown = match (own(over), taken) {
-        (Some(bars), _) => bars_shown(bars),
+        (Some(bars), _) => bars_text(bars),
         (None, Some(bars)) => FromAbove {
-            value: &bars_shown(bars),
+            value: &bars_text(bars),
             above: Above::Scene,
         }
         .shown(),

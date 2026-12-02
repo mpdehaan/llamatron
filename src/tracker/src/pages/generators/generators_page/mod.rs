@@ -97,7 +97,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
         legends::MSG_GENERATOR_WHAT,
         &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
     );
-    let lines = uses_said(&uses_of(app.document.get_setlist(), section, name));
+    let lines = usage_lines(&uses_of(app.document.get_setlist(), section, name));
     let question = named(
         messages::MSG_DELETE_QUESTION,
         &[(fill::WHAT, what.as_str().into())],
@@ -114,7 +114,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
 }
 
 /// What a generator is taken out of, as the question to delete it says: up to a few uses, and how many more.
-fn uses_said(uses: &[String]) -> Vec<String> {
+fn usage_lines(uses: &[String]) -> Vec<String> {
     let mut lines = Vec::new();
     if uses.is_empty() {
         return lines;

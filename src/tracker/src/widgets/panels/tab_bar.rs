@@ -69,7 +69,7 @@ pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
 
 fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
     let TabBar { tabs, chosen, here } = bar;
-    let (names, shown_chosen) = tabs_shown(tabs, chosen, width);
+    let (names, shown_chosen) = visible_tabs(tabs, chosen, width);
     let widths: Vec<usize> = names
         .iter()
         .map(|tab| cell_width(&padded(&tab.name)))
@@ -123,7 +123,7 @@ fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
     line.drawn()
 }
 
-fn tabs_shown(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
+fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
     let row_width = |first: usize, last: usize| {
         let mut total = 1 + names[first..=last]
             .iter()

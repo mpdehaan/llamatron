@@ -43,7 +43,7 @@ pub struct ChainEditor {
 }
 
 /// A chain's steps as its list shows them, each its kind's name before its own, counted where it comes again.
-pub fn steps_shown(steps: &[(String, String)]) -> Vec<String> {
+pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
     let mut seen: Vec<(&(String, String), usize)> = Vec::new();
     let mut shown = Vec::new();
     for step in steps {
@@ -58,7 +58,7 @@ pub fn steps_shown(steps: &[(String, String)]) -> Vec<String> {
             }
         };
         let (kind, name) = step;
-        shown.push(step_shown(
+        shown.push(step_text(
             kind,
             name,
             (count >= FIRST_REPEAT).then_some(count),
@@ -95,7 +95,7 @@ impl ChainEditor {
         let a_new_one: Option<(String, String)> = None;
         let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, a_new_one)];
         for (kind, name) in offered {
-            let shown = step_shown(&kind, &name, None);
+            let shown = step_text(&kind, &name, None);
             picks.push(Pick::of(&shown, Some((kind, name))));
         }
         let first = 0;
@@ -123,7 +123,7 @@ fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut Chain)) {
 
 /// A step as the chain editor shows it: the generator's kind by its page's name, then its name, counted when count is
 /// given.
-fn step_shown(kind: &str, name: &str, count: Option<usize>) -> String {
+fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
     let label = label_of(kind);
     match count {
         Some(count) => named(
@@ -203,7 +203,7 @@ impl Listing for ChainEditor {
         let Some(chain) = app.document.get_setlist().get_chain(&self.name) else {
             return Vec::new();
         };
-        steps_shown(chain.get_steps())
+        step_texts(chain.get_steps())
             .into_iter()
             .enumerate()
             .map(|(place, text)| Row::new(place.to_string(), vec![text]))

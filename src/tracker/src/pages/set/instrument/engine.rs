@@ -16,7 +16,7 @@ use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
-use super::gm_sounds::gm_sound_shown;
+use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
 use super::values::{chosen, names_in};
 use super::wiring::{Wiring, Write};
@@ -146,7 +146,7 @@ impl InstrumentEditor {
         let sound = instrument
             .get_written(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_i64);
-        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_shown);
+        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_text);
         let lead = instrument
             .get_written(InstrumentSetting::KEYSWITCH_LEAD)
             .and_then(Data::as_i64)

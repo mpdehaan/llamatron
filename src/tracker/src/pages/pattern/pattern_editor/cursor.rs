@@ -65,7 +65,7 @@ impl RollCursor {
     }
 
     /// The pitches shown, from the one at the top, as many as there is room for.
-    pub(super) fn pitches_shown(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
+    pub(super) fn visible_pitches(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
         let PitchSpan { rows, room, .. } = *span;
         let top_pitch = self.top_pitch.unwrap_or(rows[0]);
         let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
@@ -115,7 +115,7 @@ impl PatternEditor {
         (place, reachable[place].clone())
     }
 
-    pub(super) fn steps_shown(&self, width: usize, label_width: usize) -> usize {
+    pub(super) fn visible_step_count(&self, width: usize, label_width: usize) -> usize {
         (width.saturating_sub(label_width + LABEL_GAP) / (CELL_WIDTH + 1)).max(1)
     }
 
@@ -142,7 +142,7 @@ impl PatternEditor {
         let roll = Roll::of(app, &self.name);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
-        let shown = self.steps_shown(width, label_width);
+        let shown = self.visible_step_count(width, label_width);
         let first = self
             .steps_window(count, shown)
             .shown(Follow::LeastScroll)

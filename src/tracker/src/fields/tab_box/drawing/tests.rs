@@ -25,7 +25,7 @@ fn tall_box(fields: usize) -> TabBox {
 }
 
 /// A count of hidden things as a bottom edge says it.
-fn count_said(template: &str, count: usize) -> String {
+fn count_text(template: &str, count: usize) -> String {
     named(template, &[(fill::COUNT, count.into())])
 }
 
@@ -69,8 +69,8 @@ fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
         );
         first_row = drawn.first_row;
         let below = held.saturating_sub(first_row + most_rows);
-        let above_said = count_said(marks::MSG_HIDDEN_ABOVE, first_row);
-        let below_said = count_said(marks::MSG_HIDDEN_BELOW, below);
+        let above_said = count_text(marks::MSG_HIDDEN_ABOVE, first_row);
+        let below_said = count_text(marks::MSG_HIDDEN_BELOW, below);
         assert_eq!(bottom.contains(&above_said), first_row > 0, "{bottom}");
         assert_eq!(bottom.contains(&below_said), below > 0, "{bottom}");
     }

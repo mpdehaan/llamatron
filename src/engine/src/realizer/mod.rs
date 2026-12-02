@@ -103,7 +103,7 @@ impl WrittenScene<'_> {
 }
 
 /// A circle of tracks as a refusal shows it: each waiting on the next, round to the first again.
-fn circle_shown(waiting: &[String], first: &str) -> String {
+fn circle_text(waiting: &[String], first: &str) -> String {
     let mut circle = waiting.to_vec();
     circle.push(first.to_string());
     circle.join(MSG_CIRCLE_ARROW)
@@ -648,7 +648,7 @@ impl<'a> SongRealizer<'a> {
         let mut waiting = self.grabbing.borrow().clone();
         waiting.push(track.to_string());
         if let Some(first) = waiting.iter().position(|name| name == other) {
-            let looped = circle_shown(&waiting[first..], other);
+            let looped = circle_text(&waiting[first..], other);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[
@@ -691,7 +691,7 @@ impl<'a> SongRealizer<'a> {
                 .iter()
                 .map(|(_, name)| name.clone())
                 .collect();
-            let looped = circle_shown(&names, source);
+            let looped = circle_text(&names, source);
             return Err(refused(
                 errors::ERR_CIRCULAR_FOLLOW,
                 &[

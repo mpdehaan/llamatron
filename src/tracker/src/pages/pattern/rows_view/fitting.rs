@@ -40,7 +40,7 @@ impl<'a> Rows<'a> {
     fn fixed_lines(&self) -> usize {
         let pinned = self.rows_height(&[RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)]);
         let gauge = if self.has_gauge() {
-            self.rows_shown()
+            self.visible_row_count()
         } else {
             0
         };
@@ -69,7 +69,7 @@ impl<'a> Rows<'a> {
     /// The lines the scrolled rows have under the pinned ones and the gauge.
     fn scroll_room(&self, height: usize) -> usize {
         let gauge = if self.has_gauge() {
-            self.rows_shown()
+            self.visible_row_count()
         } else {
             0
         };
