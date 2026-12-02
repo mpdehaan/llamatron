@@ -63,9 +63,8 @@ converted once.
 - OTH-29.30 One page trait: a settings page, a list page and a one-row editor are compositions of widgets; a page
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.
-- OTH-29.31 A key
-  class is one ordered list that includes other classes, with a mark on an entry F1 lists and the legend does not; no
-  class repeats the everywhere keys or lists its keys twice, and an everywhere key carries its own action.
+- OTH-29.31 A key class whose keys are another's and some of its own includes the other's rather than listing them
+  again, and an everywhere key carries its own action.
 - OTH-29.32 One dialog frame holds a dialog's title, buttons, box and what happens with its answer; a dialog gives its
   body, made of the same controls a page uses.
 - OTH-29.33 Behavior that varies by kind is a trait with a type for each kind, each in its own file, where a table is

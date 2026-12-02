@@ -10,12 +10,9 @@
 
 /// The main screen: a letter opens each page, the arrows and Enter do the same, and Q quits, here alone.
 pub mod MainPage {
-    pub use crate::keys::bindings::Page::ABOUT;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, PageName, What};
     pub static ARRANGE: Binding = Binding::one(keys::A, KeyName::A, PageName::ARRANGE);
-    pub use crate::keys::bindings::Page::BACK;
     pub static DRAWS: Binding = Binding::one(keys::D, KeyName::D, PageName::DRAWS);
-    pub use crate::keys::bindings::Page::EXPORT;
     pub static EXPORT_HERE: Binding = Binding::one(keys::X, KeyName::X, What::EXPORT);
     pub static FILE: Binding = Binding::one(keys::F, KeyName::F, PageName::FILE);
     pub static FOOTER_ABOUT: Binding =
@@ -24,47 +21,54 @@ pub mod MainPage {
         Binding::one(keys::F1, KeyName::F1, legends::MSG_HELP_FOOTER_WHAT);
     pub static GENERATORS: Binding = Binding::one(keys::G, KeyName::G, PageName::GENERATORS);
     pub static GROOVES: Binding = Binding::one(keys::V, KeyName::V, PageName::GROOVES);
-    pub use crate::keys::bindings::Page::HELP;
     pub static IMPORT_HERE: Binding = Binding::one(keys::L, KeyName::L, What::IMPORT_MIDI);
     pub static INSTRUMENTS: Binding = Binding::one(keys::I, KeyName::I, PageName::INSTRUMENTS);
-    pub use crate::keys::bindings::Page::OPEN_SET;
     pub use crate::keys::bindings::Shared::OPEN;
     pub static OPEN_SET_HERE: Binding = Binding::one(keys::O, KeyName::O, What::OPEN_SET);
     pub static PATTERNS: Binding = Binding::one(keys::P, KeyName::P, PageName::PATTERNS);
     pub static QUIT: Binding = Binding::one(keys::Q, KeyName::Q, What::QUIT);
-    pub use crate::keys::bindings::Page::{QUIT_NOW, REDO, SAVE};
     pub static SCALES: Binding = Binding::one(keys::Z, KeyName::Z, PageName::SCALES);
     pub use crate::keys::bindings::GridPicker::MOVE as SELECT;
-    pub use crate::keys::bindings::Page::SILENCE;
     pub static SONGS: Binding = Binding::one(keys::S, KeyName::S, PageName::SONGS);
-    pub use crate::keys::bindings::Page::UNDO;
     pub static WIZARD: Binding = Binding::one(keys::W, KeyName::W, PageName::WIZARD);
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &FILE,
-        &SONGS,
-        &WIZARD,
-        &PATTERNS,
-        &GENERATORS,
-        &SCALES,
-        &GROOVES,
-        &INSTRUMENTS,
-        &DRAWS,
-        &ARRANGE,
-        &OPEN_SET_HERE,
-        &EXPORT_HERE,
-        &IMPORT_HERE,
-        &QUIT,
-        &SELECT,
-        &OPEN,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[&SELECT, &OPEN, &FOOTER_HELP, &FOOTER_ABOUT];
     pub static CLASS: KeyClass = KeyClass {
         name: "MainPage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &FILE,
+            &SONGS,
+            &WIZARD,
+            &PATTERNS,
+            &GENERATORS,
+            &SCALES,
+            &GROOVES,
+            &INSTRUMENTS,
+            &DRAWS,
+            &ARRANGE,
+            &OPEN_SET_HERE,
+            &EXPORT_HERE,
+            &IMPORT_HERE,
+            &QUIT,
+            &SELECT,
+            &OPEN,
+            &FOOTER_HELP,
+            &FOOTER_ABOUT,
+        ],
+        help_only: &[
+            &FILE,
+            &SONGS,
+            &WIZARD,
+            &PATTERNS,
+            &GENERATORS,
+            &SCALES,
+            &GROOVES,
+            &INSTRUMENTS,
+            &DRAWS,
+            &ARRANGE,
+            &OPEN_SET_HERE,
+            &EXPORT_HERE,
+            &IMPORT_HERE,
+            &QUIT,
+        ],
     };
 }
 
@@ -72,11 +76,9 @@ pub mod MainPage {
 pub mod StartScreen {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static START: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::START);
-    pub static IN_HELP: &[&Binding] = &[&START];
-    pub static IN_LEGEND: &[&Binding] = &[&START];
     pub static CLASS: KeyClass = KeyClass {
         name: "StartScreen",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&START],
+        help_only: &[],
     };
 }

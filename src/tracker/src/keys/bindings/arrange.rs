@@ -10,63 +10,18 @@
 
 /// The scene page, with the settings keys alone.
 pub mod ScenePage {
-    pub use crate::keys::bindings::FieldPage::{
-        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
-        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
-    };
-    pub use crate::keys::bindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
-    };
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-        &RENAME,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-    ];
+    pub use crate::keys::bindings::FieldPage::RENAME;
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "ScenePage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::FieldPage::CLASS.keys,
+        help_only: &[&RENAME],
     };
 }
 
 /// The clip page: the settings keys, and J, which jumps to the clip's pattern in the pattern editor from any field, since the page has one pattern.
 pub mod ClipPage {
     pub use crate::keys::bindings::FieldPage::ACROSS;
-    pub use crate::keys::bindings::Page::ABOUT;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static ADD_PATTERN: Binding =
         Binding::one(keys::A, KeyName::A, legends::MSG_ADD_PATTERN_WHAT);
@@ -74,132 +29,58 @@ pub mod ClipPage {
         ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE,
     };
     pub use crate::keys::bindings::ListPage::{CARRY, DROP};
-    pub use crate::keys::bindings::Page::{BACK, EXPORT, HELP};
+    pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::LISTEN;
     pub static MOVE_PATTERN: Binding =
         Binding::one(keys::M, KeyName::M, legends::MSG_MOVE_PATTERN_WHAT);
     pub use crate::keys::bindings::FieldPage::{
         RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub use crate::keys::bindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &DROP,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-        &RENAME,
-        &CARRY,
-        &ADD_PATTERN,
-        &MOVE_PATTERN,
-        &OPEN_PATTERN,
-        &LISTEN,
-        &STOP_LISTENING,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &DROP,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-        &CARRY,
-        &ADD_PATTERN,
-        &MOVE_PATTERN,
-        &OPEN_PATTERN,
-        &LISTEN,
-        &STOP_LISTENING,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ClipPage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &BACK,
+            &DROP,
+            &SELECT,
+            &ALONG_BUTTONS,
+            &ALONG_CELLS,
+            &ALONG_TABS,
+            &ACROSS,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &ENTER,
+            &CLEAR,
+            &SECTION,
+            &TAB_PAGES,
+            &TO_TABS,
+            &INTO_TAB,
+            &RENAME,
+            &CARRY,
+            &ADD_PATTERN,
+            &MOVE_PATTERN,
+            &OPEN_PATTERN,
+            &LISTEN,
+            &STOP_LISTENING,
+        ],
+        help_only: &[&RENAME],
     };
 }
 
 /// The track editor: the settings keys.
 pub mod TrackEditor {
-    pub use crate::keys::bindings::FieldPage::{
-        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
-        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
-    };
-    pub use crate::keys::bindings::Page::{
-        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
-    };
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-        &RENAME,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &SELECT,
-        &ALONG_BUTTONS,
-        &ALONG_CELLS,
-        &ALONG_TABS,
-        &ACROSS,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &ENTER,
-        &CLEAR,
-        &SECTION,
-        &TAB_PAGES,
-        &TO_TABS,
-        &INTO_TAB,
-    ];
+    pub use crate::keys::bindings::FieldPage::RENAME;
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "TrackEditor",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: crate::keys::bindings::FieldPage::CLASS.keys,
+        help_only: &[&RENAME],
     };
 }
 
 /// Arrange: the keys change with what the cursor is on, a track's name, a scene's name, a clip or a +, so each meaning has a binding of its own.
 pub mod ArrangePage {
-    pub use crate::keys::bindings::Page::ABOUT;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ADD_CHAIN: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
@@ -237,10 +118,8 @@ pub mod ArrangePage {
         KeyName::ESCAPE,
         legends::MSG_OUT_OF_DETAILS_WHAT,
     );
-    pub use crate::keys::bindings::Page::EXPORT;
     pub use crate::keys::bindings::Shared::CLOSE as ESCAPE_INSET;
     pub static FRACTURE: Binding = Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
-    pub use crate::keys::bindings::Page::HELP;
     pub static HIDE_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_HIDE_DETAILS_WHAT);
     pub static INSERT_SCENE: Binding =
@@ -278,7 +157,6 @@ pub mod ArrangePage {
     pub static CUT_CLIP: Binding = Binding::one(keys::T, KeyName::T, What::CUT_CLIP);
     pub static CUT_SCENE: Binding = Binding::one(keys::T, KeyName::T, What::CUT_SCENE);
     pub static CUT_TRACK: Binding = Binding::one(keys::T, KeyName::T, What::CUT_TRACK);
-    pub use crate::keys::bindings::Page::OPEN_SET;
     pub use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
     pub static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
@@ -294,13 +172,11 @@ pub mod ArrangePage {
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SCENE_WHAT);
     pub static PLAY_SONG: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SONG_WHAT);
-    pub use crate::keys::bindings::Page::{QUIT_NOW, REDO};
     pub static REMOVE_CHAIN: Binding = Binding::one(
         keys::BACKSPACE,
         KeyName::BACKSPACE,
         legends::MSG_REMOVE_CHAIN_WHAT,
     );
-    pub use crate::keys::bindings::Page::SAVE;
     pub static SCENE_SETTINGS: Binding = Binding::one(
         keys::ENTER,
         KeyName::ENTER,
@@ -310,7 +186,6 @@ pub mod ArrangePage {
         Binding::one(keys::V, KeyName::V, legends::MSG_SCENE_VIEW_WHAT);
     pub static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
-    pub use crate::keys::bindings::Page::SILENCE;
     pub static STEP_VISUALIZER: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::LEFT_BRACKET],
@@ -333,121 +208,63 @@ pub mod ArrangePage {
         KeyName::ENTER,
         legends::MSG_TRACK_SETTINGS_WHAT,
     );
-    pub use crate::keys::bindings::Page::UNDO;
     pub static VISUALIZER: Binding =
         Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[
-        &BACK,
-        &TO_CLIPS,
-        &ESCAPE_CELL,
-        &ESCAPE_INSET,
-        &INSET_MOVE,
-        &INSET_BARS,
-        &TO_PLAYED,
-        &TO_WRITTEN,
-        &INSET_ZOOM,
-        &INSET_SCROLL,
-        &STEP_VISUALIZER,
-        &OUT_OF_DETAILS,
-        &MOVE,
-        &PICK_DETAIL,
-        &OPEN_DETAIL,
-        &ADD_CHAIN,
-        &REMOVE_CHAIN,
-        &CLOSE_DETAILS,
-        &PLAY_SONG,
-        &PLAY_SCENE,
-        &PLAY_CLIP,
-        &STOP_PLAYING,
-        &STOP_CLIP,
-        &TRACK_SETTINGS,
-        &COPY_TRACK,
-        &INSERT_TRACK,
-        &CUT_TRACK,
-        &DELETE_TRACK,
-        &SCENE_SETTINGS,
-        &SCENE_VIEW,
-        &COPY_SCENE,
-        &DELETE_SCENE,
-        &ADD_CLIP,
-        &BLANK_PATTERN,
-        &EDIT_CLIP,
-        &OPEN_PATTERN,
-        &CUT_CLIP,
-        &COPY_CLIP,
-        &DELETE_CLIP,
-        &PASTE,
-        &MUTE_TRACK,
-        &UNMUTE_TRACK,
-        &SOLO_TRACK,
-        &UNSOLO_TRACK,
-        &INSERT_SCENE,
-        &CUT_SCENE,
-        &SHOW_DETAILS,
-        &HIDE_DETAILS,
-        &INTO_DETAILS,
-        &VISUALIZER,
-        &FRACTURE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &BACK,
-        &TO_CLIPS,
-        &ESCAPE_CELL,
-        &ESCAPE_INSET,
-        &INSET_MOVE,
-        &INSET_BARS,
-        &TO_PLAYED,
-        &TO_WRITTEN,
-        &INSET_ZOOM,
-        &INSET_SCROLL,
-        &STEP_VISUALIZER,
-        &OUT_OF_DETAILS,
-        &MOVE,
-        &PICK_DETAIL,
-        &OPEN_DETAIL,
-        &ADD_CHAIN,
-        &REMOVE_CHAIN,
-        &CLOSE_DETAILS,
-        &PLAY_SONG,
-        &PLAY_SCENE,
-        &PLAY_CLIP,
-        &STOP_PLAYING,
-        &STOP_CLIP,
-        &TRACK_SETTINGS,
-        &COPY_TRACK,
-        &INSERT_TRACK,
-        &CUT_TRACK,
-        &DELETE_TRACK,
-        &SCENE_SETTINGS,
-        &SCENE_VIEW,
-        &COPY_SCENE,
-        &DELETE_SCENE,
-        &ADD_CLIP,
-        &BLANK_PATTERN,
-        &EDIT_CLIP,
-        &OPEN_PATTERN,
-        &CUT_CLIP,
-        &COPY_CLIP,
-        &DELETE_CLIP,
-        &PASTE,
-        &MUTE_TRACK,
-        &UNMUTE_TRACK,
-        &SOLO_TRACK,
-        &UNSOLO_TRACK,
-        &INSERT_SCENE,
-        &CUT_SCENE,
-        &SHOW_DETAILS,
-        &HIDE_DETAILS,
-        &INTO_DETAILS,
-        &VISUALIZER,
-        &FRACTURE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ArrangePage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &BACK,
+            &TO_CLIPS,
+            &ESCAPE_CELL,
+            &ESCAPE_INSET,
+            &INSET_MOVE,
+            &INSET_BARS,
+            &TO_PLAYED,
+            &TO_WRITTEN,
+            &INSET_ZOOM,
+            &INSET_SCROLL,
+            &STEP_VISUALIZER,
+            &OUT_OF_DETAILS,
+            &MOVE,
+            &PICK_DETAIL,
+            &OPEN_DETAIL,
+            &ADD_CHAIN,
+            &REMOVE_CHAIN,
+            &CLOSE_DETAILS,
+            &PLAY_SONG,
+            &PLAY_SCENE,
+            &PLAY_CLIP,
+            &STOP_PLAYING,
+            &STOP_CLIP,
+            &TRACK_SETTINGS,
+            &COPY_TRACK,
+            &INSERT_TRACK,
+            &CUT_TRACK,
+            &DELETE_TRACK,
+            &SCENE_SETTINGS,
+            &SCENE_VIEW,
+            &COPY_SCENE,
+            &DELETE_SCENE,
+            &ADD_CLIP,
+            &BLANK_PATTERN,
+            &EDIT_CLIP,
+            &OPEN_PATTERN,
+            &CUT_CLIP,
+            &COPY_CLIP,
+            &DELETE_CLIP,
+            &PASTE,
+            &MUTE_TRACK,
+            &UNMUTE_TRACK,
+            &SOLO_TRACK,
+            &UNSOLO_TRACK,
+            &INSERT_SCENE,
+            &CUT_SCENE,
+            &SHOW_DETAILS,
+            &HIDE_DETAILS,
+            &INTO_DETAILS,
+            &VISUALIZER,
+            &FRACTURE,
+        ],
+        help_only: &[],
     };
 }
