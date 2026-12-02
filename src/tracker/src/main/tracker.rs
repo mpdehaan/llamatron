@@ -59,48 +59,66 @@ impl HistoryDirection {
     }
 }
 
-/// What an everywhere key did: answered, bound everywhere with no answer, or no everywhere key at all.
-enum Everywhere {
-    Answered,
-    Unanswered,
-    NotOne,
+/// Whether what an everywhere key changes is recorded as an edit to undo: it is, but for a step of the history itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Recording {
+    Edit,
+    HistoryStep,
 }
 
-/// What an everywhere key does, by its binding. Undo and redo are answered apart, since they record no edit of their own.
-struct EverywhereAnswer {
+/// A key that works on every page, and what it does.
+struct EverywhereKey {
     binding: &'static Binding,
     action: fn(&mut Tracker),
+    recording: Recording,
 }
 
-/// The everywhere keys' answers.
-static EVERYWHERE_ANSWERS: &[EverywhereAnswer] = &[
-    EverywhereAnswer {
+/// The everywhere keys, in the order F1 lists them.
+static EVERYWHERE_KEYS: &[EverywhereKey] = &[
+    EverywhereKey {
         binding: &PageKeys::SAVE,
         action: |tracker| save(&mut tracker.app, None),
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
         binding: &PageKeys::OPEN_SET,
         action: |tracker| tracker.app.open_set(),
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
         binding: &PageKeys::EXPORT,
         action: |tracker| export(&mut tracker.app),
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
         binding: &PageKeys::SILENCE,
         action: Tracker::silence,
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
+        binding: &PageKeys::UNDO,
+        action: |tracker| tracker.step_history(HistoryDirection::Undo),
+        recording: Recording::HistoryStep,
+    },
+    EverywhereKey {
+        binding: &PageKeys::REDO,
+        action: |tracker| tracker.step_history(HistoryDirection::Redo),
+        recording: Recording::HistoryStep,
+    },
+    EverywhereKey {
         binding: &PageKeys::HELP,
         action: Tracker::show_help,
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
         binding: &PageKeys::ABOUT,
         action: |tracker| tracker.app.show_dialog(Box::new(AboutDialog::new())),
+        recording: Recording::Edit,
     },
-    EverywhereAnswer {
+    EverywhereKey {
         binding: &PageKeys::QUIT_NOW,
         action: |tracker| tracker.app.quitting = true,
+        recording: Recording::Edit,
     },
 ];
 
@@ -176,9 +194,9 @@ impl Tracker {
     }
 
     fn everywhere_keys(&self) -> Vec<KeyItem> {
-        PageKeys::EVERYWHERE
+        EVERYWHERE_KEYS
             .iter()
-            .map(|binding| KeyItem::of(&PageKeys::CLASS, binding))
+            .map(|key| KeyItem::of(&PageKeys::CLASS, key.binding))
             .collect()
     }
 
@@ -222,20 +240,15 @@ impl Tracker {
         if !self.pages.top_is_dialog() {
             self.app.status.clear();
         }
-        if item.is(&PageKeys::UNDO) || item.is(&PageKeys::REDO) {
-            let direction = if item.is(&PageKeys::UNDO) {
-                HistoryDirection::Undo
-            } else {
-                HistoryDirection::Redo
-            };
-            self.step_history(direction);
-            return;
+        let everywhere = EVERYWHERE_KEYS
+            .iter()
+            .find(|everywhere| item.is(everywhere.binding));
+        match everywhere {
+            Some(everywhere) => (everywhere.action)(self),
+            None => self.pages.top_mut().press(&mut self.app, &item, key),
         }
-        match self.press_everywhere(&item) {
-            Everywhere::Answered => {}
-            // Every everywhere key is answered; one added to the table without an answer does nothing.
-            Everywhere::Unanswered => return,
-            Everywhere::NotOne => self.pages.top_mut().press(&mut self.app, &item, key),
+        if everywhere.is_some_and(|everywhere| everywhere.recording == Recording::HistoryStep) {
+            return;
         }
         self.app.document.record_edit();
         self.process_requests();
@@ -260,27 +273,10 @@ impl Tracker {
         let page = self.pages.top();
         let mut table: Vec<KeyItem> = Vec::new();
         if !self.pages.top_is_dialog() {
-            for binding in PageKeys::EVERYWHERE {
-                table.push(KeyItem::of(&PageKeys::CLASS, binding));
-            }
+            table = self.everywhere_keys();
         }
         table.extend(page.page_key_table(&self.app));
         table.into_iter().find(|item| item.keys.contains(&key))
-    }
-
-    /// Do what an everywhere key does but undo and redo, and say whether the key was one.
-    fn press_everywhere(&mut self, item: &KeyItem) -> Everywhere {
-        let answer = EVERYWHERE_ANSWERS
-            .iter()
-            .find(|answer| item.is(answer.binding));
-        if let Some(answer) = answer {
-            (answer.action)(self);
-            return Everywhere::Answered;
-        }
-        if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
-            return Everywhere::Unanswered;
-        }
-        Everywhere::NotOne
     }
 
     /// F1: the keys of the page on top, in a dialog.
