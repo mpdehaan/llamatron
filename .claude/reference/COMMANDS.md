@@ -86,10 +86,10 @@ make audit-chains                                              # every chain of 
                                                  #   own step, holds the digest of the WAV of each song played on the built-in synths alone;
                                                  #   screens fails only on a stop outside those agreed to differ, kept in
                                                  #   development/comparisons/screens/ and committed, which --baseline retakes after a change the
-                                                 #   user agreed and each run shrinks as stops come to match; the answers stand a folder a set,
-                                                 #   a file a step, the large steps as fingerprints; --print FILE prints the step's answer for one file
+                                                 #   user agreed and each run shrinks as stops come to match; the answers are one file of checksums,
+                                                 #   a set's steps under its name, with each set's rendered notes whole beside it; --print FILE prints the step's answer for one file
 make answer-change STEP=player SET=examples/learning/08_tie.yml   # internal_tools/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
-                                                 #   for an answer stored as a fingerprint: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
+                                                 #   for an answer stored as a checksum: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
 make loc                                         # internal_tools/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes

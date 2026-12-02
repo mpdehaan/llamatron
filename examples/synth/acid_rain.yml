@@ -132,7 +132,6 @@ patterns:
     velocity: [98, ~, ~, 94, ~, ~, 100, ~, 118, ~, ~, ~, 96, ~, 94, ~, 100, ~, ~, 96, ~, ~, 98, ~, 102, ~, ~, ~, ~, ~, ~, ~]
     glide: [false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
     tie: [false, false, false, false, false, false, false, true, false, true, true, true, false, false, false, false, false, true, false, false, false, false, false, false, false, true, true, true, false, false, false, false]
-
   - name: kick
     steps: 4
     drum: true
@@ -163,29 +162,12 @@ patterns:
     velocity: [~, ~, ~, 90, ~, ~, 76, ~, ~, ~, ~, 90, ~, ~, ~, ~]
 
 instruments:
-  - name: squelch
-    kind: built_in
-    role: normal
-    sound:
-      engine: oh3
-      volume: 24
-      oscillators: { type: acid, acid_wave: saw }
-      envelopes: [{ type: acid_gate, circuit: modded, accent: 70, accent_sweep: 70, accent_decay: 180, amp_decay: 1200, soft_attack: 30 }, { type: adsr, attack: 0, hold: 0, decay: 320, snap: 0, sustain: 0, release: 320 }, { type: none }]
-      filter: { type: diode, circuit: stock, cutoff: 360, resonance: 78, env_amount: 70, key_track: 0, drive: 10 }
-      effects: [{ effect: drive, curve: soft, amount: 12 }]
-  - name: lead
-    kind: built_in
-    role: normal
-    sound:
-      engine: oh3
-      volume: 18
-      oscillators: { type: acid, acid_wave: square }
-      envelopes: [{ type: acid_gate, circuit: stock, accent: 50 }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }, { type: none }]
-      filter: { type: diode, circuit: stock, cutoff: 1300, resonance: 45, env_amount: 45, key_track: 50, drive: 0 }
-  - { name: kick, kind: built_in, role: percussion, sound: { engine: drum, volume: 62, oscillators: { type: drum, machine: synth_kick } } }
-  - { name: snare, kind: built_in, role: percussion, sound: { engine: drum, volume: 36, oscillators: { type: drum, machine: snare } } }
-  - { name: hats, kind: built_in, role: percussion, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: hats } } }
-  - { name: cowbell, kind: built_in, role: percussion, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: cowbell } } }
+  - { name: squelch, kind: built_in, sound: { engine: oh3, volume: 24, oscillators: { type: acid, acid_wave: saw }, envelopes: [{ type: acid_gate, circuit: modded, accent: 70, accent_sweep: 70, accent_decay: 180, amp_decay: 1200, soft_attack: 30 }, { type: adsr, attack: 0, hold: 0, decay: 320, snap: 0, sustain: 0, release: 320 }, { type: none }], filter: { type: diode, circuit: stock, cutoff: 360, resonance: 78, env_amount: 70, key_track: 0, drive: 10 }, effects: [{ effect: drive, curve: soft, amount: 12 }] }, role: normal }
+  - { name: lead, kind: built_in, sound: { engine: oh3, volume: 18, oscillators: { type: acid, acid_wave: square }, envelopes: [{ type: acid_gate, circuit: stock, accent: 50 }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }, { type: none }], filter: { type: diode, circuit: stock, cutoff: 1300, resonance: 45, env_amount: 45, key_track: 50, drive: 0 } }, role: normal }
+  - { name: kick, kind: built_in, sound: { engine: drum, volume: 62, oscillators: { type: drum, machine: synth_kick } }, role: percussion }
+  - { name: snare, kind: built_in, sound: { engine: drum, volume: 36, oscillators: { type: drum, machine: snare } }, role: percussion }
+  - { name: hats, kind: built_in, sound: { engine: drum, volume: 40, oscillators: { type: drum, machine: hats } }, role: percussion }
+  - { name: cowbell, kind: built_in, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: cowbell } }, role: percussion }
 
 songs:
   - name: acid_rain

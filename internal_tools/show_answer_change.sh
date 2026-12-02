@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: shows how llamatron's answer for one comparison step on one set differs from the answer the last commit
-# gave, line by line. It is for a step whose approved answer is stored as a fingerprint alone, which says that the
+# gave, line by line. It is for a step whose approved answer is stored as a checksum alone, which says that the
 # answer changed but not where: the last commit's llamatron is built in a scratch copy of the repository and run on the
 # last commit's set, the working tree's llamatron is run on the working tree's set, and the two answers are compared.
 #
