@@ -396,7 +396,7 @@ impl Progression {
     fn moved(&self, sound: &Sound, place: usize, scale: Option<&Scale>) -> Rendered<Sound> {
         Ok(match sound {
             Sound::Degree { .. } if scale.is_some() => {
-                self.moved(&settled(sound, scale)?, place, scale)?
+                self.moved(&resolve_degree(sound, scale)?, place, scale)?
             }
             Sound::Note(note) => Sound::Note(self.moved_note(*note, place, scale)),
             Sound::Chord { notes, .. } => {
@@ -488,7 +488,7 @@ impl Progression {
 }
 
 /// A degree made the note it plays in a scale; any other sound as it is.
-pub(crate) fn settled(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+pub(crate) fn resolve_degree(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     let (
         Sound::Degree {
             length,
@@ -502,6 +502,7 @@ pub(crate) fn settled(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     else {
         return Ok(sound.clone());
     };
+    let glide = false;
     scale_sound(
         scale,
         *number,
@@ -509,7 +510,7 @@ pub(crate) fn settled(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         octave * HALF_STEPS_PER_OCTAVE + half_steps,
         *length,
         None,
-        false,
+        glide,
     )
     .map(Sound::Note)
     .map_err(|problem| RenderError::Refused(problem.0))
@@ -587,7 +588,9 @@ fn followed(
     chords: &ChordSource,
 ) -> Rendered<Sound> {
     Ok(match sound {
-        Sound::Degree { .. } => followed(&settled(sound, Some(scale))?, start, scale, chords)?,
+        Sound::Degree { .. } => {
+            followed(&resolve_degree(sound, Some(scale))?, start, scale, chords)?
+        }
         Sound::Held { length, sound } => Sound::Held {
             length: *length,
             sound: Box::new(followed(sound, start, scale, chords)?),

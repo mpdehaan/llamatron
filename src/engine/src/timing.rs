@@ -271,7 +271,7 @@ fn place(
             Ok(())
         }
         other => {
-            slots.push((start, sounding_notes(&settled(other, scale)?)));
+            slots.push((start, sounding_notes(&resolve_degree(other, scale)?)));
             Ok(())
         }
     }
@@ -313,7 +313,7 @@ pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<Note
 }
 
 /// A degree as the note its scale plays; anything else as it is.
-fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+fn resolve_degree(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     match degree_note(position, scale)? {
         Some(note) => Ok(Sound::Note(note)),
         None => Ok(position.clone()),
