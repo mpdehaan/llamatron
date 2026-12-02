@@ -496,7 +496,7 @@ fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
         app.refuse(&problem);
         return;
     }
-    app.document.continue_edit();
+    // Both changes are made under one key, and so are one undo step.
     add_named(app, clip, name);
 }
 
