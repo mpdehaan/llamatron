@@ -38,7 +38,7 @@ converted once.
   after it, so that none can show an old value; nothing is built to draw or inside a key's handling, and nothing of
   them is kept past the next layout. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
-  the field record holds beside its control (its label and value, whether `[` and `]`, ENTER and Bksp do anything and
+  the field record holds beside its control (its label and value, whether ENTER and Bksp do anything and
   what the legend calls them, its cells, a table row's remark, a number's prompt, whether Space types, the setting it
   writes, and its handlers) moves into the control, each control answering its own keys rather than handing an edit
   back to its page, until no record stands for every kind of row.
@@ -82,7 +82,6 @@ converted once.
   pages; the key tables stand in `tables/`, apart from the `keys` folder; and the visualizer's area among the
   widgets reads the application.
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
-- OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; the folders as their contents are reworked.
 
