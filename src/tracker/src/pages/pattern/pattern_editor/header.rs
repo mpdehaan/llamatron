@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::file_format::PatternSetting;
 use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks, messages, named, names};
+use llamatron_strings::{labels, marks, messages, named, names, shown};
 
 use super::roll::Roll;
 use super::PatternEditor;
@@ -117,67 +117,12 @@ impl PatternEditor {
     /// none.
     fn scale_named(&self, app: &App, roll: &Roll<'_>) -> String {
         if roll.pattern.is_drum() {
-            return named(
-                labels::MSG_SCALE_HEADER,
-                &[(fill::SCALE, labels::MSG_NO_SCALE_NEEDED.into())],
-            );
+            return shown::scale_heading(labels::MSG_NO_SCALE_NEEDED);
         }
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
         match scales.as_slice() {
-            [] => named(
-                labels::MSG_SCALE_HEADER,
-                &[(fill::SCALE, messages::MSG_NO_SCALE.into())],
-            ),
-            [scale] => {
-                let root = scale_root(roll.setlist, scale);
-                let kind = match roll.setlist.get_named_scale(scale) {
-                    Some(found) => found.get_kind().as_str().unwrap_or("").to_string(),
-                    _ => String::new(),
-                };
-                let default = named(
-                    names::MSG_DEFAULT_SCALE_NAME,
-                    &[
-                        (fill::ROOT, root.as_str().into()),
-                        (fill::KIND, kind.as_str().into()),
-                    ],
-                );
-                let legacy = named(
-                    names::MSG_LEGACY_SCALE_NAME,
-                    &[
-                        (fill::ROOT, root.as_str().into()),
-                        (fill::KIND, as_title(&as_words(&kind)).as_str().into()),
-                    ],
-                );
-                if same_name(scale, &default) || same_name(scale, &legacy) {
-                    return named(
-                        labels::MSG_SCALE_HEADER,
-                        &[(fill::SCALE, scale.as_str().into())],
-                    );
-                }
-                let notes = named(
-                    marks::MSG_SCALE_NOTES_TEXT,
-                    &[
-                        (fill::ROOT, root.as_str().into()),
-                        (fill::KIND, as_words(&kind).as_str().into()),
-                    ],
-                );
-                let shown = patterns::shown_scale_name(scale);
-                named(
-                    labels::MSG_SCALE_HEADER,
-                    &[(
-                        file_format::SongSetting::SCALE,
-                        named(
-                            marks::MSG_SCALE_SHOWN,
-                            &[
-                                (fill::NAME, shown.as_str().into()),
-                                (fill::NOTES, notes.as_str().into()),
-                            ],
-                        )
-                        .as_str()
-                        .into(),
-                    )],
-                )
-            }
+            [] => shown::scale_heading(messages::MSG_NO_SCALE),
+            [scale] => one_scale_heading(roll, scale),
             _ => labels::MSG_SEVERAL_SCALES.to_string(),
         }
     }
@@ -283,4 +228,41 @@ impl PatternEditor {
             ),
         ]
     }
+}
+
+/// The heading for the one scale a pattern's rows are drawn in: its name, followed by its root and kind where the name
+/// is not the one the tracker makes from them.
+fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
+    let root = scale_root(roll.setlist, scale);
+    let kind = match roll.setlist.get_named_scale(scale) {
+        Some(found) => found.get_kind().as_str().unwrap_or("").to_string(),
+        _ => String::new(),
+    };
+    let default = named(
+        names::MSG_DEFAULT_SCALE_NAME,
+        &[
+            (fill::ROOT, root.as_str().into()),
+            (fill::KIND, kind.as_str().into()),
+        ],
+    );
+    let legacy = named(
+        names::MSG_LEGACY_SCALE_NAME,
+        &[
+            (fill::ROOT, root.as_str().into()),
+            (fill::KIND, as_title(&as_words(&kind)).as_str().into()),
+        ],
+    );
+    if same_name(scale, &default) || same_name(scale, &legacy) {
+        return shown::scale_heading(scale);
+    }
+    let notes = shown::scale_root_and_kind(&root, &kind);
+    let name = patterns::shown_scale_name(scale);
+    let with_notes = named(
+        marks::MSG_SCALE_SHOWN,
+        &[
+            (fill::NAME, name.as_str().into()),
+            (fill::NOTES, notes.as_str().into()),
+        ],
+    );
+    shown::scale_heading(&with_notes)
 }

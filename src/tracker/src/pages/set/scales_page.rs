@@ -6,9 +6,7 @@
 
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, legends, marks, messages, named, names};
+use llamatron_strings::{labels, legends, marks, messages, names, shown};
 
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
@@ -88,13 +86,7 @@ impl Listing for ScalesPage {
             };
             let root = scale.get_root().as_str().unwrap_or("").to_string();
             let kind = scale.get_kind().as_str().unwrap_or("").to_string();
-            let notes = named(
-                marks::MSG_SCALE_NOTES_TEXT,
-                &[
-                    (fill::ROOT, root.as_str().into()),
-                    (fill::KIND, as_words(&kind).as_str().into()),
-                ],
-            );
+            let notes = shown::scale_root_and_kind(&root, &kind);
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.get_shape().len());
             let uses = uses_of(setlist, Section::SCALES, name).len();
             rows.push(Row::new(
