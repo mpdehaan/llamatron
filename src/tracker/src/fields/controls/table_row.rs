@@ -5,8 +5,8 @@
 //! cursor reversed; the table's first row draws the table's caption and its columns' headings above itself.
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, Control, DrawOptions, RowDrawing,
-    TABLE_CELL_GAP,
+    cell_style, cell_under_cursor, cells_keys, label_style, map_each, Control, DrawOptions,
+    RowDrawing, TABLE_CELL_GAP,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -23,6 +23,7 @@ pub(crate) struct Caption {
 
 #[derive(Clone, Debug)]
 pub(crate) struct TableRowControl {
+    pub(crate) cells: Vec<Field>,
     /// Each column's width in cells.
     pub(crate) widths: Vec<usize>,
     /// The caption the row draws above itself, where it is the table's first.
@@ -48,13 +49,12 @@ impl TableRowControl {
 
     /// The row itself: the cursor's mark, its label in its column, then each cell as wide as its column.
     fn row_line(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Text {
-        let open = false;
-        let label = padded(&row.display_label(open), place.label_width);
+        let label = padded(&row.display_label(), place.label_width);
         let mut line = Text::default();
         line.append_text(&cursor_text(place.is_selected));
         line.append(&label, label_style(place.is_selected));
         let cell_here = cell_under_cursor(row, looks, place.is_selected);
-        for (at, cell) in row.cells.iter().enumerate() {
+        for (at, cell) in self.cells.iter().enumerate() {
             line.append(cell.value(), cell_style(cell_here == Some(at)));
             let mut used = cell_width(cell.value());
             if cell.opens_picker() {
@@ -96,12 +96,16 @@ impl Control for TableRowControl {
         true
     }
 
-    fn cells_are_steppable(&self) -> bool {
-        true
+    fn cells(&self) -> &[Field] {
+        &self.cells
     }
 
-    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
-        cells_keys(row, at)
+    fn map_cells(&mut self, change: &dyn Fn(Field) -> Field) {
+        map_each(&mut self.cells, change);
+    }
+
+    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(&self.cells, at)
     }
 
     fn is_table_row(&self) -> bool {

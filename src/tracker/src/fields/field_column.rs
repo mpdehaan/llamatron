@@ -27,11 +27,11 @@ pub struct DrawnFields {
 
 impl FieldColumn<'_> {
     /// How wide the column's labels are: the widest as drawn, then the gap.
-    pub fn label_width(&self, looks: &DrawOptions<'_>) -> usize {
+    pub fn label_width(&self) -> usize {
         let widest = self
             .fields
             .iter()
-            .map(|field| cell_width(&field.display_label((looks.open)(field))))
+            .map(|field| cell_width(&field.display_label()))
             .max()
             .unwrap_or(0);
         widest + cell_width(self.gap)
@@ -39,7 +39,7 @@ impl FieldColumn<'_> {
 
     /// The column drawn, each field in its place.
     pub fn drawn(&self, looks: &DrawOptions<'_>) -> DrawnFields {
-        let label_width = self.label_width(looks);
+        let label_width = self.label_width();
         let mut drawn = DrawnFields {
             lines: Vec::new(),
             selected: None,
@@ -89,7 +89,7 @@ mod tests {
             width,
         };
         let drawn = column.drawn(&looks);
-        let label_width = column.label_width(&looks);
+        let label_width = column.label_width();
         assert_eq!(label_width, cell_width(long_label) + cell_width(SPACE));
         assert_eq!(drawn.starts, [0, 1]);
         assert_eq!(drawn.selected, Some(1));

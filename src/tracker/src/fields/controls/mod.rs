@@ -76,7 +76,7 @@ pub(crate) trait Control: Debug {
     }
 
     /// The row's label as drawn: its shown label where it has one, else its label.
-    fn label(&self, row: &Field, _open: bool) -> String {
+    fn label(&self, row: &Field) -> String {
         let shown = row.label_override.clone();
         shown.unwrap_or_else(|| row.label.clone())
     }
@@ -197,10 +197,13 @@ pub(crate) trait Control: Debug {
         None
     }
 
-    /// Whether `[` and `]` step the cell under the cursor of the control's row of cells.
-    fn cells_are_steppable(&self) -> bool {
-        false
+    /// The settings side by side in the row, where it is cells.
+    fn cells(&self) -> &[Field] {
+        &[]
     }
+
+    /// Change each cell by a function, where the row is cells.
+    fn map_cells(&mut self, _change: &dyn Fn(Field) -> Field) {}
 
     /// The row's place in a list of names among the settings, where it is one of the list's names.
     fn list_index(&self) -> Option<usize> {
@@ -255,9 +258,8 @@ pub fn field_lines(field: &Field, looks: &DrawOptions<'_>, place: RowDrawing) ->
 
 /// A setting's row: its label and its value on one line, the cursor's mark before it.
 pub(crate) fn setting_lines(row: &Field, place: RowDrawing) -> Vec<Text> {
-    let open = false;
     let setting = SettingLine {
-        label: row.display_label(open),
+        label: row.display_label(),
         label_width: place.label_width,
         value: row.value().to_string(),
         here: place.is_selected,
@@ -275,16 +277,22 @@ pub(crate) fn clear_key(row: &Field, at: &KeysAt) -> Option<KeyItem> {
 
 /// The keys of a row of cells: Left and Right along it, and the keys that step the cell under the cursor, the page's
 /// own for a slot or `[` and `]` where it has none.
-pub(crate) fn cells_keys(row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+pub(crate) fn cells_keys(cells: &[Field], at: &KeysAt) -> Vec<KeyItem> {
     let mut keys = vec![at.bind(&Keys::ALONG_CELLS)];
-    let last = row.cells.len().saturating_sub(1);
-    let cell = row.cells.get(at.cell.min(last));
-    if row.control.cells_are_steppable() && cell.is_some_and(|cell| cell.control.is_steppable()) {
+    let last = cells.len().saturating_sub(1);
+    let cell = cells.get(at.cell.min(last));
+    if cell.is_some_and(|cell| cell.control.is_steppable()) {
         let (less, more) = at.slot_keys.unwrap_or((&Keys::LESS, &Keys::MORE));
         keys.push(at.bind(more));
         keys.push(at.bind(less));
     }
     keys
+}
+
+/// Change each field of a row by a function, in their places.
+pub(crate) fn map_each(fields: &mut Vec<Field>, change: &dyn Fn(Field) -> Field) {
+    let taken = std::mem::take(fields);
+    fields.extend(taken.into_iter().map(change));
 }
 
 /// What an edit writes whatever the control: a number or a toggle as it is, and Bksp the setting taken out of the file.
@@ -305,7 +313,7 @@ pub(crate) fn pad_right(text: &str, width: usize) -> String {
 /// The cell of a row the cursor is on, the row's last where the page's cell is past its end; none where the cursor is
 /// on another row.
 pub(crate) fn cell_under_cursor(row: &Field, looks: &DrawOptions<'_>, here: bool) -> Option<usize> {
-    let last = row.cells.len().saturating_sub(1);
+    let last = row.cells().len().saturating_sub(1);
     here.then_some(looks.cell.min(last))
 }
 

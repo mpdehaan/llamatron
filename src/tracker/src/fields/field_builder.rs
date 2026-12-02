@@ -514,7 +514,7 @@ fn build_column<O: Owner>(column: &ColumnLayout, context: &OwnerContext<'_, O>) 
 /// A field of a tab that lays out its own fields, storing in the page's owner the setting it names: each of its
 /// events that has no handler writes what the event makes of the field, and so do its cells'.
 fn store_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field {
-    field.cells = store_fields_in_owner(field.cells, owner);
+    field.control.map_cells(&|cell| store_in_owner(cell, owner));
     let Some(setting) = field.writes.clone() else {
         return field;
     };

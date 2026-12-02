@@ -133,17 +133,21 @@ impl InstrumentEditor {
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
             );
-            rows.push(Field::cells(&label, cells).with_control(TableRowControl {
+            let lane = TableRowControl {
+                cells,
                 widths: widths.clone(),
                 caption,
                 remark: Some(remark.clone()),
-            }));
-            if let Some(cc_cells) = Self::cc_cells(sound, number, wiring) {
-                rows.push(Field::cells("", cc_cells).with_control(TableRowControl {
+            };
+            rows.push(Field::row_of_cells(&label, lane));
+            if let Some(cells) = Self::cc_cells(sound, number, wiring) {
+                let cc_row = TableRowControl {
+                    cells,
                     widths: widths.clone(),
                     caption: None,
                     remark: Some(remark),
-                }));
+                };
+                rows.push(Field::row_of_cells("", cc_row));
             }
         }
         Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])

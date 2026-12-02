@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::fields::controls::{
-    cell_under_cursor, cells_keys, pad_right, Control, DrawOptions, RowDrawing,
+    cell_under_cursor, cells_keys, map_each, pad_right, Control, DrawOptions, RowDrawing,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -28,6 +28,8 @@ const VALUES_LINE: usize = 4;
 
 #[derive(Clone, Debug)]
 pub(crate) struct StripControl {
+    /// The slots' values.
+    pub(crate) cells: Vec<Field>,
     /// The slot lit while the song plays.
     pub(crate) lit: Option<usize>,
 }
@@ -40,8 +42,7 @@ struct VisibleSlots {
 
 impl VisibleSlots {
     /// The slots that fit a width, around the cursor's where the cursor is on the strip, else from the first.
-    fn of(strip: &Field, cell_here: Option<usize>, width: usize) -> VisibleSlots {
-        let slots = strip.cells.len();
+    fn of(slots: usize, cell_here: Option<usize>, width: usize) -> VisibleSlots {
         let taken = STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES;
         let room = width.saturating_sub(taken) / (STRIP_CELL_WIDTH + 1);
         let count = room.min(slots).max(1);
@@ -111,14 +112,14 @@ impl Control for StripControl {
 
     fn lines(&self, strip: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let cell_here = cell_under_cursor(strip, looks, place.is_selected);
-        let shown = VisibleSlots::of(strip, cell_here, place.width);
+        let shown = VisibleSlots::of(self.cells.len(), cell_here, place.width);
         let widths = shown.widths();
         let bar = Frame::of(Weight::Light).bar();
         let mut numbers = Text::plain(STRIP_PAD);
         numbers.append(&line_label(labels::MSG_DRAW_STRIP_SLOT_ROW), Style::DIM);
         let mut values = values_start(place.is_selected);
         values.append(&line_label(labels::MSG_DRAW_STRIP_VALUE_ROW), Style::DIM);
-        let shown_slots = strip.cells.iter().enumerate().skip(shown.first);
+        let shown_slots = self.cells.iter().enumerate().skip(shown.first);
         for (slot, cell) in shown_slots.take(shown.count) {
             numbers.append(bar, Style::DIM);
             numbers.append(&slot_text(&(slot + 1).to_string()), Style::DIM);
@@ -149,11 +150,15 @@ impl Control for StripControl {
         true
     }
 
-    fn cells_are_steppable(&self) -> bool {
-        true
+    fn cells(&self) -> &[Field] {
+        &self.cells
     }
 
-    fn row_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
-        cells_keys(row, at)
+    fn map_cells(&mut self, change: &dyn Fn(Field) -> Field) {
+        map_each(&mut self.cells, change);
+    }
+
+    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+        cells_keys(&self.cells, at)
     }
 }

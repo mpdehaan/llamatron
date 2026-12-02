@@ -66,7 +66,7 @@ fn row(made: &GeneratorFieldBuilder<'_>, value: &str) -> Field {
                 .for_setting(&setting),
         );
     }
-    Field::cells(&label, cells).with_steppable_cells()
+    Field::with_cells(&label, cells)
 }
 
 impl View for DriftValuesView {
