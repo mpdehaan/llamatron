@@ -175,17 +175,18 @@ fn owners(
                     .find(|(name, _)| name == own)
                     .map(|(_, text)| text)
             });
-            if let Some(text) = text.filter(|text| types.iter().any(|part| part.name == text)) {
-                // A constant of the folder's own names is named elsewhere through its folder.
-                let through = if paths.contains_key(named) {
-                    named.to_string()
-                } else {
-                    let folder_name = folder.file_name().unwrap_or_default().to_string_lossy();
-                    [folder_name.as_ref(), named].join(PATH_JOIN)
-                };
-                naming.insert(through, text.clone());
-                owners.insert(text, folder.clone());
-            }
+            let Some(text) = text.filter(|text| types.iter().any(|part| part.name == text)) else {
+                continue;
+            };
+            // A constant of the folder's own names is named elsewhere through its folder.
+            let through = if paths.contains_key(named) {
+                named.to_string()
+            } else {
+                let folder_name = folder.file_name().unwrap_or_default().to_string_lossy();
+                [folder_name.as_ref(), named].join(PATH_JOIN)
+            };
+            naming.insert(through, text.clone());
+            owners.insert(text, folder.clone());
         }
     }
     (owners, naming)
@@ -197,11 +198,12 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
     let mut keys = Vec::new();
     for part in types {
         keys.extend(part.settings.iter().map(|setting| setting.key));
-        if let Layout::List(list) = part.layout {
-            for item in list.items {
-                if let LayoutItem::Setting(setting) | LayoutItem::When(_, setting) = item {
-                    keys.push(setting.key);
-                }
+        let Layout::List(list) = part.layout else {
+            continue;
+        };
+        for item in list.items {
+            if let LayoutItem::Setting(setting) | LayoutItem::When(_, setting) = item {
+                keys.push(setting.key);
             }
         }
     }
