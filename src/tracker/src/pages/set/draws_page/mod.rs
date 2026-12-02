@@ -316,8 +316,8 @@ impl DrawsPage {
             .transport
             .draw_places()
             .and_then(|places| places.get(place).copied().flatten());
-        let strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
-        let strip = strip.drawn_as(StripControl { lit });
+        let strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).with_steppable_cells();
+        let strip = strip.with_control(StripControl { lit });
         vec![
             direction_field(&fields, &shown.direction),
             slot_count_field(&fields, shown.slots.len()),

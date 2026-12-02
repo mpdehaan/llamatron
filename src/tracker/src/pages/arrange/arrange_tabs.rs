@@ -71,7 +71,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         ..NumberField::default()
     })
     .with_clear(&shown::percent(AS_WRITTEN))
-    .writing(file_format::TrackSetting::VELOCITY);
+    .for_setting(file_format::TrackSetting::VELOCITY);
     let mut fields = Vec::new();
     let read = RampReading { own, above };
     for way in RAMP_WAYS {
@@ -134,8 +134,8 @@ fn ramp_end_field((way, part): (&str, &str), name: &str, read: &RampReading<'_>)
         ..NumberField::default()
     })
     .with_clear(&cleared)
-    .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-    .writing(name)
+    .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+    .for_setting(name)
 }
 
 /// How many bars a velocity ramp takes: its own, the scene's where a clip takes it from there, or none.
@@ -170,11 +170,11 @@ fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
         ..NumberField::default()
     })
     .with_clear(cleared)
-    .with_shown_label(&named_in(
+    .with_label_override(&named_in(
         labels::MSG_RAMP_PART_LABELS,
         file_format::RampPart::OVER,
     ))
-    .writing(over)
+    .for_setting(over)
 }
 
 /// The Shapes tab: a column for each shape a scene or a clip places on its notes.

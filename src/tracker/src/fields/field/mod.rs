@@ -68,12 +68,12 @@ pub(crate) enum Enter {
 
 impl Enter {
     /// ENTER doing what a legend's word says.
-    pub(crate) fn doing(what: &str) -> Option<Enter> {
+    pub(crate) fn with_legend(what: &str) -> Option<Enter> {
         Some(Enter::Does(what.to_string()))
     }
 
     /// What the legend says ENTER does.
-    pub(crate) fn what(&self) -> &str {
+    pub(crate) fn legend_word(&self) -> &str {
         match self {
             Enter::OpensPicker => legends::What::CHOOSE,
             Enter::Does(what) => what,
@@ -84,7 +84,7 @@ impl Enter {
 #[derive(Clone, Debug)]
 pub struct Field {
     pub label: String,
-    pub shown_label: Option<String>,
+    pub label_override: Option<String>,
     value: String,
     /// What the field's row is: how it is drawn and what its keys make of it.
     pub(crate) control: Box<dyn Control>,
@@ -104,7 +104,7 @@ impl Field {
     fn plain(label: &str, value: &str, control: Box<dyn Control>) -> Field {
         Field {
             label: label.to_string(),
-            shown_label: None,
+            label_override: None,
             value: value.to_string(),
             control,
             enter: None,
@@ -122,14 +122,14 @@ impl Field {
     }
 
     /// A row of cells whose cell under the cursor [ and ] step, as a drift's two versions of a value.
-    pub fn stepped(mut self) -> Field {
+    pub fn with_steppable_cells(mut self) -> Field {
         let stepped = true;
         self.control = Box::new(CellsControl { stepped });
         self
     }
 
     /// The field with a control of its page's own, as the Draws page's strip of slots is.
-    pub(crate) fn drawn_as(mut self, control: impl Control + 'static) -> Field {
+    pub(crate) fn with_control(mut self, control: impl Control + 'static) -> Field {
         self.control = Box::new(control);
         self
     }
@@ -145,13 +145,13 @@ impl Field {
     }
 
     /// The field's place in a list of names among the settings, where it is one of the list's names.
-    pub(crate) fn list_place(&self) -> Option<usize> {
-        self.control.list_place()
+    pub(crate) fn list_index(&self) -> Option<usize> {
+        self.control.list_index()
     }
 
     /// Whether the field is the last row of a list among the settings.
-    pub(crate) fn ends_a_list(&self) -> bool {
-        self.control.ends_a_list()
+    pub(crate) fn is_last_in_list(&self) -> bool {
+        self.control.is_last_in_list()
     }
 
     /// Whether the field is a row of a table of settings.
@@ -165,7 +165,7 @@ impl Field {
     }
 
     pub fn with_enter(mut self, what: &str) -> Field {
-        self.enter = Enter::doing(what);
+        self.enter = Enter::with_legend(what);
         self
     }
 
@@ -182,18 +182,18 @@ impl Field {
 
     /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field
     /// that is no choice is left as it is.
-    pub fn with_names(mut self, names: Vec<String>) -> Field {
-        self.control.set_names(names);
+    pub fn with_choice_labels(mut self, names: Vec<String>) -> Field {
+        self.control.set_choice_labels(names);
         self
     }
 
     /// The field stepped with [ and ], where its control is one a page makes step, as a custom field's is.
     pub fn with_adjust(mut self) -> Field {
-        self.control.set_stepped();
+        self.control.set_steppable();
         self
     }
 
-    pub fn writing(mut self, setting: &str) -> Field {
+    pub fn for_setting(mut self, setting: &str) -> Field {
         self.writes = Some(setting.to_string());
         self
     }
@@ -201,8 +201,8 @@ impl Field {
     /// The value an edit of a field that names its setting writes, None taking the setting out of the file, or None where
     /// the edit writes nothing so: a number or a toggle as it is, a choice as its text but the first choice, which stands for
     /// the setting left out.
-    pub fn written(&self, edit: &Edit) -> Option<Option<Data>> {
-        self.control.written(edit)
+    pub fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
+        self.control.value_to_store(edit)
     }
 
     /// The choices the field steps through, where it is a choice.
@@ -211,12 +211,12 @@ impl Field {
     }
 
     /// The names the field's picker shows for its choices, where they are not the choices themselves.
-    pub fn names(&self) -> Vec<String> {
-        self.control.names()
+    pub fn choice_labels(&self) -> Vec<String> {
+        self.control.choice_labels()
     }
 
-    pub fn with_shown_label(mut self, label: &str) -> Field {
-        self.shown_label = Some(label.to_string());
+    pub fn with_label_override(mut self, label: &str) -> Field {
+        self.label_override = Some(label.to_string());
         self
     }
 
@@ -234,13 +234,13 @@ impl Field {
     }
 
     /// Whether the field is a heading whose section is open until closed.
-    pub fn starts_open(&self) -> bool {
-        self.control.starts_open()
+    pub fn is_open_by_default(&self) -> bool {
+        self.control.is_open_by_default()
     }
 
     /// Whether the field is a heading with a blank line above it wherever it stands.
-    pub(crate) fn stands_apart(&self) -> bool {
-        self.control.stands_apart()
+    pub(crate) fn has_gap_above(&self) -> bool {
+        self.control.has_gap_above()
     }
 
     pub fn is_tab_row(&self) -> bool {
@@ -252,7 +252,7 @@ impl Field {
     }
 
     pub fn is_toggle(&self) -> bool {
-        self.control.turns_over()
+        self.control.space_toggles()
     }
 
     pub fn value(&self) -> &str {
@@ -266,52 +266,52 @@ impl Field {
     }
 
     /// Which of the lines the field draws holds the cursor.
-    pub fn selected_line(&self) -> usize {
+    pub fn cursor_line(&self) -> usize {
         self.control.cursor_line()
     }
 
     /// Whether a blank line may follow the field.
-    pub fn may_leave_a_gap(&self) -> bool {
-        self.control.may_leave_a_gap()
+    pub fn allows_gap_below(&self) -> bool {
+        self.control.allows_gap_below()
     }
 
     /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.
-    pub fn drawn_label(&self, open: bool) -> String {
+    pub fn display_label(&self, open: bool) -> String {
         self.control.label(self, open)
     }
 
     /// What [ or ] makes of the field: its widget's step, or the page's own where it has none.
-    pub fn adjusted(&self, offset: i64) -> Edit {
-        self.control.adjusted(offset)
+    pub fn step_edit(&self, offset: i64) -> Edit {
+        self.control.step_edit(offset)
     }
 
     /// What ENTER (or Space on a toggle) makes of the field: its widget's answer, a number's prompt titled by the
     /// field's own title where it has one.
-    pub fn entered(&self) -> Made {
-        self.control.entered(self)
+    pub fn enter_outcome(&self) -> Made {
+        self.control.enter_outcome(self)
     }
 
     /// What Bksp makes of the field.
-    pub fn cleared(&self) -> Edit {
-        self.control.cleared()
+    pub fn clear_edit(&self) -> Edit {
+        self.control.clear_edit()
     }
 
     /// What a value field's key makes of the field, by its binding: [ and ] step it, ENTER, or Space on a toggle, types,
     /// chooses or turns it over, and Bksp gives it back; any other key is none of the field's.
-    pub fn pressed(&self, item: &KeyItem) -> Option<Made> {
+    pub fn press_outcome(&self, item: &KeyItem) -> Option<Made> {
         let step_up = 1;
         let step_down = -1;
         if item.is(&ValueKeys::MORE) {
-            return Some(Made::Edit(self.adjusted(step_up)));
+            return Some(Made::Edit(self.step_edit(step_up)));
         }
         if item.is(&ValueKeys::LESS) {
-            return Some(Made::Edit(self.adjusted(step_down)));
+            return Some(Made::Edit(self.step_edit(step_down)));
         }
         if item.is(&ValueKeys::TOGGLE) || item.is(&ValueKeys::ENTER) {
-            return Some(self.entered());
+            return Some(self.enter_outcome());
         }
         if item.is(&ValueKeys::CLEAR) {
-            return Some(Made::Edit(self.cleared()));
+            return Some(Made::Edit(self.clear_edit()));
         }
         None
     }

@@ -61,7 +61,7 @@ pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &
         shown: Some(shown),
         ..ChoiceField::default()
     })
-    .with_names(names.to_vec())
+    .with_choice_labels(names.to_vec())
 }
 
 pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {

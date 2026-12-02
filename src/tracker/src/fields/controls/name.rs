@@ -15,7 +15,7 @@ impl Control for NameControl {
         Box::new(self.clone())
     }
 
-    fn entered(&self, _row: &Field) -> Made {
+    fn enter_outcome(&self, _row: &Field) -> Made {
         Made::Rename
     }
 

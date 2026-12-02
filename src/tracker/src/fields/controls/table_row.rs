@@ -5,7 +5,7 @@
 //! cursor reversed; the table's first row draws the table's caption and its columns' headings above itself.
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, Control, FieldPlace, Looks,
+    cell_style, cell_under_cursor, cells_keys, label_style, Control, DrawOptions, RowDrawing,
     TABLE_CELL_GAP,
 };
 use crate::fields::field::{Field, KeysAt};
@@ -47,13 +47,13 @@ impl TableRowControl {
     }
 
     /// The row itself: the cursor's mark, its label in its column, then each cell as wide as its column.
-    fn row_line(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Text {
+    fn row_line(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Text {
         let open = false;
-        let label = padded(&row.drawn_label(open), place.label_width);
+        let label = padded(&row.display_label(open), place.label_width);
         let mut line = Text::default();
-        line.append_text(&cursor_text(place.here));
-        line.append(&label, label_style(place.here));
-        let cell_here = cell_under_cursor(row, looks, place.here);
+        line.append_text(&cursor_text(place.is_selected));
+        line.append(&label, label_style(place.is_selected));
+        let cell_here = cell_under_cursor(row, looks, place.is_selected);
         for (at, cell) in row.cells.iter().enumerate() {
             line.append(cell.value(), cell_style(cell_here == Some(at)));
             let mut used = cell_width(cell.value());
@@ -75,7 +75,7 @@ impl Control for TableRowControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let mut lines = Vec::new();
         if let Some(caption) = &self.caption {
             lines.push(self.caption_line(caption, place.label_width));
@@ -88,7 +88,7 @@ impl Control for TableRowControl {
         usize::from(self.caption.is_some())
     }
 
-    fn may_leave_a_gap(&self) -> bool {
+    fn allows_gap_below(&self) -> bool {
         false
     }
 
@@ -96,7 +96,7 @@ impl Control for TableRowControl {
         true
     }
 
-    fn steps_cells(&self) -> bool {
+    fn cells_are_steppable(&self) -> bool {
         true
     }
 

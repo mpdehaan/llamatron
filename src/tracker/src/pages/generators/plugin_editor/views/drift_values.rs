@@ -60,9 +60,13 @@ fn row(made: &Made<'_>, value: &str) -> Field {
         } else {
             number_cell(made, &label, &setting)
         };
-        cells.push(made_cell.with_clear(legends::What::CLEAR).writing(&setting));
+        cells.push(
+            made_cell
+                .with_clear(legends::What::CLEAR)
+                .for_setting(&setting),
+        );
     }
-    Field::cells(&label, cells).stepped()
+    Field::cells(&label, cells).with_steppable_cells()
 }
 
 impl View for DriftValuesView {

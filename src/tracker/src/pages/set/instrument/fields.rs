@@ -47,7 +47,7 @@ impl InstrumentEditor {
         wiring.wired(
             Write::PartType(part),
             chosen(&label, &kinds, &names, &sound.part_type(part))
-                .with_shown_label(synths::MSG_PART_TYPE_LABEL),
+                .with_label_override(synths::MSG_PART_TYPE_LABEL),
         )
     }
 
@@ -127,7 +127,7 @@ impl InstrumentEditor {
                         cells: GAUGE_CELLS,
                     };
                     let field = Self::control_field(&place, wiring);
-                    field.with_shown_label(setting.shown.unwrap_or(setting.label))
+                    field.with_label_override(setting.shown.unwrap_or(setting.label))
                 })
                 .collect();
             columns.push(TabColumn::new(Some(&numbered(list.heading)), fields));
@@ -250,7 +250,7 @@ impl InstrumentEditor {
                 Self::control_field(&place, wiring)
             }
         };
-        field.with_shown_label(setting.shown.unwrap_or(setting.label))
+        field.with_label_override(setting.shown.unwrap_or(setting.label))
     }
 
     /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there, under
