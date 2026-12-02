@@ -152,10 +152,6 @@ impl Listing for GeneratorListPage {
             .collect()
     }
 
-    fn can_add(&self) -> bool {
-        true
-    }
-
     fn carries_rows(&self) -> bool {
         true
     }

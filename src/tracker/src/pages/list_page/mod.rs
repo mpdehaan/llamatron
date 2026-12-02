@@ -15,10 +15,8 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{fill, page_names, problem_keys};
 use llamatron_strings::{messages, named};
 
-pub use self::tabs::{choose_tab, chosen_tab};
-use crate::keybindings::{
-    Binding, KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys,
-};
+pub use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
+use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -103,28 +101,9 @@ pub trait Listing: Identity + 'static {
         Style::PLAIN.to_string()
     }
 
-    /// The labels of the page's row of tabs over its list, in order, or none for a page without one; the rows are the
-    /// chosen tab's, which `chosen_tab` names.
-    fn tabs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
-    }
-
-    /// The keys the row of tabs offers besides moving along it and into the chosen tab.
-    fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]
-    where
-        Self: Sized,
-    {
-        &[]
-    }
-
     /// Every row a search looks through: on a page of tabs, every tab's.
     fn every_row(&self, app: &App) -> Vec<Row> {
         self.rows(app)
-    }
-
-    /// The label of the tab a row is in, which a search's ENTER chooses, on a page of tabs.
-    fn tab_of(&self, _app: &App, _row: &str) -> Option<String> {
-        None
     }
 
     /// Lines the page shows over its table, such as the Open page's folder.
@@ -169,9 +148,12 @@ pub struct NamedWords {
 /// How many of the things that still use an item the refusal to delete it lists.
 pub const MOST_USES_SHOWN: usize = 5;
 
-/// The blank lines inside a row of tabs' box above and below the list.
-const INSIDE_ABOVE: usize = 1;
-const INSIDE_BELOW: usize = 1;
+/// Whether the list marks its cursor's row: it does while the cursor is on the list, and not on tabs over it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CursorMark {
+    Shown,
+    Hidden,
+}
 
 /// One of a list page's own keys: its binding, the rows it is offered on, and what it does to the row under the cursor,
 /// None on the + row, saying the row the cursor goes to after, where it moves.
@@ -228,8 +210,6 @@ pub struct ListPage<L: Listing> {
     list: ListCursor,
     /// Move mode: whether M has picked up the cursor's row.
     move_mode: MoveMode,
-    /// Whether the cursor is on the row of tabs, on a page with one.
-    on_tabs: bool,
 }
 
 impl<L: Listing> ListPage<L> {
@@ -238,9 +218,6 @@ impl<L: Listing> ListPage<L> {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
         if self.list.is_searching() {
             return page_names::SEARCHING.to_string();
-        }
-        if self.on_tabs {
-            return page_names::TABS.to_string();
         }
         let Some(row) = self.current(app) else {
             return page_names::NEW_ROW_PLACE.to_string();
@@ -253,7 +230,6 @@ impl<L: Listing> ListPage<L> {
             listing,
             list: ListCursor::default(),
             move_mode: MoveMode::default(),
-            on_tabs: false,
         }
     }
 
@@ -350,10 +326,6 @@ impl<L: Listing> ListPage<L> {
     fn list_keys(&self, app: &App) -> Vec<KeyItem> {
         let mut keys = vec![self.bind(&Keys::BACK)];
         keys.extend(self.list.keys(self.listing.class()));
-        if self.on_tabs {
-            keys.extend(self.tab_row_keys(app));
-            return keys;
-        }
         if self.listing.can_add() {
             keys.push(self.bind(&Keys::ADD));
         }
@@ -368,32 +340,29 @@ impl<L: Listing> ListPage<L> {
                 keys.push(self.bind(shared.binding()));
             }
         }
-        if self.has_tabs(app) {
-            keys.push(self.bind(&SharedBindings::TO_TABS));
-            keys.push(self.bind(&TabKeys::TAB_PAGES));
-        }
         keys
+    }
+
+    /// The keys F1 lists: Move mode's or the search's own, or the page's where the cursor is, given, with the search.
+    fn key_table_of(&self, app: &App, keys: Vec<KeyItem>) -> Vec<KeyItem> {
+        let class = self.listing.class();
+        if self.move_mode.is_carrying() {
+            return in_order(class, vec![self.bind(&Keys::DROP), self.bind(&Keys::CARRY)]);
+        }
+        if self.list.is_searching() {
+            return in_order(class, self.list.keys(class));
+        }
+        let mut table = in_order(class, keys);
+        if self.listing.can_add() && self.current(app).is_none() {
+            table.insert(1, self.bind(&Keys::ADD_HERE));
+        }
+        table.push(self.bind(&Keys::SEARCH));
+        in_order(class, table)
     }
 
     /// Whether the cursor is on the first row shown, not searching.
     fn on_first_row(&self, app: &App) -> bool {
         !self.list.is_searching() && self.matches(app).first() == Some(&self.list.place())
-    }
-
-    /// A search's start or its ENTER, on a page of tabs: the cursor stays on the row it was on, which a search finds among
-    /// every tab's rows and ENTER finds again in its own tab, which it chooses.
-    fn follow_search(&mut self, app: &mut App, item: &KeyItem, before: Option<String>) {
-        let Some(row) = before else {
-            return;
-        };
-        if item.is(&Keys::SEARCH_KEEP) {
-            if let Some(tab) = self.listing.tab_of(app, &row) {
-                choose_tab(app, self.listing.name(), &tab);
-            }
-        } else if !item.is(&Keys::SEARCH) {
-            return;
-        }
-        self.put_cursor_on(app, &row);
     }
 
     /// Put the cursor on the row of a name.
@@ -429,19 +398,7 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 
     fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        let class = self.listing.class();
-        if self.move_mode.is_carrying() {
-            return in_order(class, vec![self.bind(&Keys::DROP), self.bind(&Keys::CARRY)]);
-        }
-        if self.list.is_searching() {
-            return in_order(class, self.list.keys(class));
-        }
-        let mut table = in_order(class, self.list_keys(app));
-        if self.listing.can_add() && self.current(app).is_none() {
-            table.insert(1, self.bind(&Keys::ADD_HERE));
-        }
-        table.push(self.bind(&Keys::SEARCH));
-        in_order(class, table)
+        self.key_table_of(app, self.list_keys(app))
     }
 
     fn takes_text(&self) -> bool {
@@ -462,13 +419,6 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if self.on_tabs && self.press_on_tabs(app, item, key) {
-            return;
-        }
-        let tabbed = self.has_tabs(app);
-        if tabbed && !self.list.is_searching() && self.press_under_tabs(app, item, key) {
-            return;
-        }
         if self.press_shared(app, item, key) {
             return;
         }
@@ -482,20 +432,15 @@ impl<L: Listing> Keyed for ListPage<L> {
             names: &names,
             count,
         };
-        let before = self.current(app);
         match self.list.press(item, key, rows) {
             Pressed::Passed => self.press_listing_key(app, item),
             _ => self.show_search(app),
-        }
-        if tabbed {
-            self.follow_search(app, item, before);
         }
     }
 }
 
 impl<L: Listing> Page for ListPage<L> {
     fn go_to_row(&mut self, app: &App, row: &str) {
-        self.on_tabs = false;
         self.put_cursor_on(app, row);
     }
 
@@ -504,7 +449,7 @@ impl<L: Listing> Page for ListPage<L> {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
         Drawn {
-            lines: self.body_lines(app, width, height),
+            lines: self.table_lines(app, Size { width, height }, CursorMark::Shown),
             map,
         }
     }
