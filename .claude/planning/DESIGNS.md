@@ -85,9 +85,8 @@ converted once.
   settings, a new track's instrument).
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
-- OTH-29.37 Texts filled in more than one place get a typed helper beside their template: still filled in three or
-  four places each are a percentage, a number of hertz, a repeat's mark, a scene's name by its number, the pattern
-  editor's scale heading and a chosen flyout row.
+- OTH-29.37 Texts filled in more than one place get a typed helper beside their template, in the strings crate's
+  `shown` module: still filled in more than one place is the pattern editor's scale heading.
 - OTH-29.38 The order: the page trait and the key offer made one; controls and containers as living widgets, the settings page holding them; each page converted once onto them, the records and
   closures they replace deleted with the last; the folders as their contents are reworked.
 

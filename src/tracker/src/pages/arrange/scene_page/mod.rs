@@ -14,11 +14,11 @@ use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, marks, messages, named, shown};
 
 use crate::fields::field::{self, NumberField};
 use crate::fields::owner::{Holder, SceneRef};
-use crate::fields::pickers::{percent_shown, AS_WRITTEN};
+use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::presented::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
@@ -85,7 +85,7 @@ fn ramp_fields(scene: &Scene, way: &str, played: Rational) -> Vec<field::Field> 
 fn ramp_end_field(scene: &Scene, way: &str, part: &str, played: Rational) -> field::Field {
     let setting = labeled(TEMPO_RAMP_SETTINGS, way, part);
     let number = rational(scene.get_written(setting));
-    let blank = percent_and_tempo(&percent_shown(AS_WRITTEN), played);
+    let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), played);
     let shown = match number {
         None => blank.clone(),
         Some(percent) => percent_and_tempo(&percent_text(percent), percent_of(played, percent)),

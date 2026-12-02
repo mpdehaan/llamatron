@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages, named, shown};
 
 use crate::document::Document;
 use crate::keybindings::MainPage;
@@ -130,7 +130,8 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
         }
     }
     if launch.plays() && !tracker.app.transport.is_playing() {
-        let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
+        let first = 1;
+        let scene = shown::scene_by_number(first);
         let said = named(
             messages::MSG_PLAYING_FROM,
             &[(fill::SCENE, scene.as_str().into())],

@@ -7,7 +7,7 @@ use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::ClipSlotSetting;
 use llamatron_names::fill;
-use llamatron_strings::{marks, named};
+use llamatron_strings::{marks, named, shown};
 
 use super::{
     ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_ROOM,
@@ -50,13 +50,8 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
         shown.push_str(marks::MSG_LOOP_MARK);
     }
     if clip.get_repeat() > DEFAULT_REPEAT {
-        shown.push_str(&named(
-            marks::MSG_REPEAT_MARK,
-            &[(
-                fill::REPEAT,
-                repeats_left.unwrap_or_else(|| clip.get_repeat()).into(),
-            )],
-        ));
+        let repeat = repeats_left.unwrap_or_else(|| clip.get_repeat());
+        shown.push_str(&shown::repeat_mark(repeat));
     }
     if shown.is_empty() {
         return name;

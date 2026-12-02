@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::{SceneSetting, TrackSetting};
 use llamatron_names::{characters, fill};
-use llamatron_strings::{marks, named};
+use llamatron_strings::{marks, named, shown};
 
 use super::{
     scene_name, ArrangePage, GridDrawing, Place, BAR_LINE, FIRST_DETAIL_LINE,
@@ -37,10 +37,7 @@ impl ArrangePage {
         let mut name = scene_name(scene, index);
         if scene.get_repeat() > DEFAULT_REPEAT {
             name.push(characters::SPACE);
-            name.push_str(&named(
-                marks::MSG_REPEAT_MARK,
-                &[(fill::REPEAT, scene.get_repeat().into())],
-            ));
+            name.push_str(&shown::repeat_mark(scene.get_repeat()));
         }
         if matches!(
             scene.get_written(SceneSetting::LAUNCH_TOGETHER),

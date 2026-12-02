@@ -5,7 +5,7 @@
 //! and its legend.
 
 use llamatron_names::fill;
-use llamatron_strings::{marks, named};
+use llamatron_strings::{marks, named, shown};
 
 use crate::dialogs::sound::SoundDialog;
 use crate::keybindings::{Binding, SoundDialog as SoundKeys};
@@ -66,17 +66,8 @@ impl SoundDialog {
         }
         let (name, sounds) = &self.groups[row - self.top.len()];
         match sounds.iter().find(|(_, held)| *held == self.current) {
-            Some((chosen, _)) => named(
-                marks::MSG_FLYOUT_CHOSEN,
-                &[
-                    (fill::NAME, name.as_str().into()),
-                    (fill::CHOSEN, chosen.as_str().into()),
-                ],
-            ),
-            None => named(
-                marks::MSG_FLYOUT_CLOSED,
-                &[(fill::NAME, name.as_str().into())],
-            ),
+            Some((chosen, _)) => shown::flyout_chosen(name, chosen),
+            None => shown::flyout_closed(name),
         }
     }
 

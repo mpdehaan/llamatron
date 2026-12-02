@@ -4,7 +4,7 @@
 //! Playing from Arrange: the clip under the cursor, a scene, and the song from a scene on.
 
 use llamatron_names::fill;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages, named, shown};
 
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
@@ -12,10 +12,7 @@ use crate::pages::listening::stop_every_preview;
 use crate::ui::app::App;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
-    let scene = named(
-        messages::MSG_SCENE_NUMBER,
-        &[(fill::NUMBER, (index + 1).into())],
-    );
+    let scene = shown::scene_by_number(index + 1);
     let said = named(
         messages::MSG_PLAYING_FROM,
         &[(fill::SCENE, scene.as_str().into())],
