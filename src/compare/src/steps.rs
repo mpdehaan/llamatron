@@ -3,14 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
-use llamatron_names::{command_names, export_kinds, generator_names};
+use std::fmt::Write;
+use std::process::ExitCode;
+
+use llamatron_model::file::data::loading::load;
+use llamatron_names::{command_names, export_kinds, file_format, generator_names};
 use llamatron_tracker::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
+use super::edits::{edits_of, pattern_edits_of};
+use super::import::imported;
+use super::json::json;
+use super::players::players;
+use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
+use super::tour::toured;
 use super::{
-    edits_of, exported_live, exported_midi, file_format, imported, json, load, pattern_edits_of,
-    players, rendered_songs, timelines, toured, ExitCode, Write, DOES_NOT_APPLY, HEIGHT_PLACE,
-    KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED, SECONDS_PLACE, TICK_MILLISECONDS,
-    WIDTH_PLACE,
+    DOES_NOT_APPLY, HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED,
+    SECONDS_PLACE, TICK_MILLISECONDS, WIDTH_PLACE,
 };
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
