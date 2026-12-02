@@ -200,7 +200,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(given_back)
-        .asks_and_steps(move |app| track_groove_asked(app, &asking))
+        .with_stepped_question(move |app| track_groove_asked(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
 }
 

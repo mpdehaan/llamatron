@@ -95,7 +95,7 @@ fn names_after_none_asked(title: &str, none: &str, names: Vec<String>, current: 
     options.extend(names.iter().cloned());
     let mut choices = vec![String::new()];
     choices.extend(names);
-    Question::choice_on(title, options, choices, current)
+    Question::choice_starting_at(title, options, choices, current)
 }
 
 /// The song's Tempo, in beats a minute.
@@ -169,8 +169,8 @@ fn time_signature_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_enter(legends::What::EDIT)
         .on_change(change_time_signature)
-        .steps_through(time_signature_steps)
-        .asks(time_signature_asked)
+        .with_steps(time_signature_steps)
+        .with_question(time_signature_asked)
 }
 
 /// ENTER on the Entry Size: a picker of the sizes, one step first.
@@ -196,7 +196,7 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(marks::MSG_ONE_STEP_SHOWN)
-        .asks_and_steps(entry_size_asked)
+        .with_stepped_question(entry_size_asked)
 }
 
 /// The scales `[` and `]` step through: none, the empty choice, then the set's scales.
@@ -215,7 +215,12 @@ fn scale_asked(app: &App) -> Result<Question, &'static str> {
     }
     let current = app.document.song().get_scale_name().unwrap_or_default();
     let title = messages::MSG_SONG_SCALE_TITLE;
-    Ok(Question::choice_on(title, names.clone(), names, &current))
+    Ok(Question::choice_starting_at(
+        title,
+        names.clone(),
+        names,
+        &current,
+    ))
 }
 
 /// The song's Scale: one of the set's, or none, which Bksp gives back.
@@ -226,8 +231,8 @@ fn scale_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(marks::MSG_NONE_SHOWN)
-        .steps_through(scale_steps)
-        .asks_unless(scale_asked)
+        .with_steps(scale_steps)
+        .with_question_unless(scale_asked)
 }
 
 /// The song's groove, the default where it names none.
@@ -241,7 +246,7 @@ fn groove_asked(app: &App) -> Question {
     let names = sorted_names(&groove_names(app));
     let current = current_groove(app.document.song());
     let title = messages::MSG_SONG_GROOVE_TITLE;
-    Question::choice_on(title, names.clone(), names, &current)
+    Question::choice_starting_at(title, names.clone(), names, &current)
 }
 
 /// The song's Groove, one of the grooves, chosen in a picker that `[` and `]` step through.
@@ -250,7 +255,7 @@ fn groove_field(app: &App, _song: &CurrentSong) -> Field {
     Field::custom(labels::MSG_GROOVE_LABEL, &shown)
         .with_adjust()
         .with_picker()
-        .asks_and_steps(groove_asked)
+        .with_stepped_question(groove_asked)
 }
 
 /// Which of the song's style settings a field holds.
@@ -421,7 +426,7 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
         .with_adjust()
         .with_picker()
         .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
-        .asks_and_steps(preview_asked)
+        .with_stepped_question(preview_asked)
 }
 
 /// The Visualizer chosen.

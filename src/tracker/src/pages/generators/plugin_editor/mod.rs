@@ -100,7 +100,7 @@ impl PluginEditor {
             field,
             Rc::new(move |app: &mut App, edit: &Edit| editor.edit_cell(app, &cell, edit.clone())),
         )
-        .asks(move |app| asker.cell_asked(app, &label, &asked))
+        .with_question(move |app| asker.cell_asked(app, &label, &asked))
     }
 
     /// Write one of the generator's settings, or take it out of the file with None.
@@ -323,5 +323,5 @@ fn name_asked(app: &App, label: &str, setting: &str, current: &str) -> Question 
     options.extend(choices.iter().cloned());
     let mut answers = vec![String::new()];
     answers.extend(choices);
-    Question::choice_on(label, options, answers, current)
+    Question::choice_starting_at(label, options, answers, current)
 }

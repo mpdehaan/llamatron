@@ -6,7 +6,7 @@
 
 use crate::fields::controls::{clear_key, Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Field, KeysAt, SlotKeys};
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::keys::shown::KeyItem;
 use crate::screen::text::Text;
@@ -47,12 +47,12 @@ impl Control for SectionHeading {
         row: &Field,
         item: &KeyItem,
         slot_keys: Option<SlotKeys>,
-    ) -> Option<Made> {
+    ) -> Option<KeyOutcome> {
         if item.is(&TreeKeys::OPEN) || item.is(&TreeKeys::CLOSE) {
-            return Some(Made::Section);
+            return Some(KeyOutcome::Section);
         }
         let made = row.value_key_outcome(item, slot_keys);
-        made.map(|_| Made::Section)
+        made.map(|_| KeyOutcome::Section)
     }
 
     fn is_heading(&self) -> bool {

@@ -182,7 +182,7 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
     };
     Field::custom(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
         .with_picker()
-        .asks(hidden_visualizers_asked)
+        .with_question(hidden_visualizers_asked)
         .on_change(change_hidden_visualizers)
 }
 

@@ -5,9 +5,9 @@
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, so that a setting's behavior is said once, in its kind.
 
+mod event_handlers;
 mod keys;
 mod kinds;
-mod reacting;
 mod steps;
 
 use llamatron_model::file::data::Data;
@@ -20,7 +20,7 @@ use crate::dialogs::MessageDialog;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::Control;
 use crate::fields::handlers::Handlers;
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 use crate::keybindings::ValueField as ValueKeys;
 use crate::keys::shown::KeyItem;
 use crate::page_core::app::App;
@@ -287,7 +287,7 @@ impl Field {
 
     /// What ENTER (or Space on a toggle) makes of the field: its widget's answer, a number's prompt titled by the
     /// field's own title where it has one.
-    pub fn enter_outcome(&self) -> Made {
+    pub fn enter_outcome(&self) -> KeyOutcome {
         self.control.enter_outcome(self)
     }
 
@@ -298,20 +298,20 @@ impl Field {
 
     /// What a value field's key makes of the field, by its binding: [ and ] step it, ENTER, or Space on a toggle, types,
     /// chooses or turns it over, and Bksp gives it back; any other key is none of the field's.
-    pub fn press_outcome(&self, item: &KeyItem) -> Option<Made> {
+    pub fn press_outcome(&self, item: &KeyItem) -> Option<KeyOutcome> {
         let step_up = 1;
         let step_down = -1;
         if item.is(&ValueKeys::MORE) {
-            return Some(Made::Edit(self.step_edit(step_up)));
+            return Some(KeyOutcome::Edit(self.step_edit(step_up)));
         }
         if item.is(&ValueKeys::LESS) {
-            return Some(Made::Edit(self.step_edit(step_down)));
+            return Some(KeyOutcome::Edit(self.step_edit(step_down)));
         }
         if item.is(&ValueKeys::TOGGLE) || item.is(&ValueKeys::ENTER) {
             return Some(self.enter_outcome());
         }
         if item.is(&ValueKeys::CLEAR) {
-            return Some(Made::Edit(self.clear_edit()));
+            return Some(KeyOutcome::Edit(self.clear_edit()));
         }
         None
     }
