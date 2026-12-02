@@ -38,12 +38,12 @@ use crate::fields::field_page::FieldPage;
 use crate::fields::gauges::hertz_shown;
 use crate::fields::handlers::Handled;
 use crate::fields::tab_box::Tab;
+use crate::main::tracker::Tracker;
 use crate::pages::set::instruments_page::plays_through;
 use crate::playback::instrument_sound::{PresetData, ENVELOPE_PARTS};
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
-use crate::ui::app::Tracker;
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
 /// field's own handlers.

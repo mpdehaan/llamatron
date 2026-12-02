@@ -8,9 +8,9 @@ use llamatron_names::keys;
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
 use crate::keys::shown::first_key;
+use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::move_cursor_to;
-use crate::ui::app::Tracker;
 
 /// The set's instruments by name, in the file's order.
 fn instrument_names(tracker: &Tracker) -> Vec<String> {
