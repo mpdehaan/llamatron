@@ -16,9 +16,10 @@ clip reads `ARRANGE › pattern: bass line` when opened from Arrange,
 
 ## Clip Settings
 
-The clip page shows the clip's Name and its list of Patterns, then a box of
-tabs holding the rest of its settings, then a Listen button. The tabs are
-Settings, Velocity, Shapes and Reset Draws, then the generators in the order
+The clip page shows the clip's list of Patterns, then a box of tabs holding
+its settings, then a Listen button. A box too tall for the screen says in its
+bottom edge how many rows are hidden above and below. The tabs are Settings,
+with the clip's Name at its top, Velocity, Shapes and Reset Draws, then the generators in the order
 the clip runs them: Chords, Arp, Guitarify, Timing and Phrasing, the built-in
 generators, and last More Generators, whose generators run after every
 built-in, on what the built-ins made.

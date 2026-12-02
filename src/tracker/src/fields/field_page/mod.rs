@@ -420,7 +420,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         if let Some(field) = field {
             result.extend(field.value_keys(&at));
         }
-        if shown.every_field().any(Field::is_name) {
+        if shown.fields.iter().any(Field::is_name) {
             result.push(self.bind(&Keys::RENAME));
         }
         if place >= shown.first_button_place() && field.is_some() && !self.state.stacked_buttons {
@@ -471,11 +471,10 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::SECTION) {
             self.jump_section(&shown, step);
         } else if item.is(&Keys::RENAME) {
-            let named = |field: &Field| field.is_name();
-            if shown.every_field().any(named) {
-                let row = shown.fields.iter().position(named);
-                let name_at = row.map(|row| Cursor { row, cell: None });
-                self.rename_from_field(app, name_at);
+            // Rename is offered where the Name shows: on a page of tabs, on the tab that holds it.
+            let row = shown.fields.iter().position(Field::is_name);
+            if let Some(row) = row {
+                self.rename_from_field(app, Some(Cursor { row, cell: None }));
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
             let pressed = PressedKey {

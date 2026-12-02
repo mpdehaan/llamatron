@@ -528,16 +528,22 @@ fn node(field: field::Field) -> Node {
     Node::Field(Box::new(field))
 }
 
-/// A layout as the settings framework's nodes: the name, the list's rows, the tab box, then the buttons.
+/// A layout's Name field, where it has one.
+fn name_field<O: Owner>(layout: &Layout<O>, at: &At<'_, O>) -> Option<field::Field> {
+    match layout.name.as_ref()? {
+        Name::Setting(setting) => Some(Bound::of(&Field::of(setting), at).name_field()),
+        Name::Listed { name, .. } => Some(field::Field::name(name)),
+    }
+}
+
+/// A layout as the settings framework's nodes: the list's rows, the settings outside any tab, the tab box, then the
+/// buttons. The name stands at the top of the first tab, so that every tab has the rows it would take above the box,
+/// or first on a page without tabs.
 pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     let mut nodes = Vec::new();
-    match &layout.name {
-        Some(Name::Setting(setting)) => {
-            let name = Field::of(setting);
-            nodes.push(node(Bound::of(&name, at).name_field()));
-        }
-        Some(Name::Listed { name, .. }) => nodes.push(node(field::Field::name(name))),
-        None => {}
+    let mut name = name_field(&layout, at);
+    if layout.tabs.is_empty() {
+        nodes.extend(name.take().map(node));
     }
     if let Some(list) = &layout.list {
         nodes.extend(name_list::rows(list, at).into_iter().map(node));
@@ -547,7 +553,11 @@ pub(crate) fn nodes<O: Owner>(layout: Layout<O>, at: &At<'_, O>) -> Vec<Node> {
     }
     let mut tabs = Vec::new();
     for tab in layout.tabs {
-        tabs.push(built_tab(tab, at));
+        let mut built = built_tab(tab, at);
+        if let Some(name) = name.take() {
+            built.top.insert(0, name);
+        }
+        tabs.push(built);
     }
     if !tabs.is_empty() {
         nodes.push(Node::TabBox(TabBox {

@@ -187,14 +187,8 @@ fn the_track_editor_renames_its_track() {
         vec![file_format::Row::BASS, label_keys::LEAD],
         "a taken name is refused"
     );
-    assert!(
-        tracker
-            .screen_drawn()
-            .map
-            .place()
-            .ends_with(labels::MSG_NAME_LABEL),
-        "the cursor on Name"
-    );
+    let name = [labels::MSG_NAME_LABEL];
+    assert!(move_cursor_to(&mut tracker, &name), "the cursor on Name");
     tracker.press(first_key(&FieldKeys::ENTER));
     assert_eq!(tracker.top().name(), "PromptDialog");
     type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
