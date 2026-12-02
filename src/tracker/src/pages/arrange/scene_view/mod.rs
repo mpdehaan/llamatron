@@ -214,38 +214,38 @@ pub(crate) static KEYS: Offers<SceneView> = Offers {
     table: &[
         Offer {
             binding: &ArrangeKeys::ESCAPE_INSET,
-            on: always,
-            act: |view, _, _| view.open = false,
+            when: always,
+            action: |view, _, _| view.open = false,
         },
         Offer {
             binding: &ArrangeKeys::INSET_MOVE,
-            on: always,
-            act: |view, app, press| view.move_cursor(app, press.key),
+            when: always,
+            action: |view, app, press| view.move_cursor(app, press.key),
         },
         Offer {
             binding: &ArrangeKeys::INSET_BARS,
-            on: always,
-            act: |view, app, press| view.jump_bar(app, press.item.step_of(press.key)),
+            when: always,
+            action: |view, app, press| view.jump_bar(app, press.item.step_of(press.key)),
         },
         Offer {
             binding: &ArrangeKeys::TO_PLAYED,
-            on: |view, _| view.written,
-            act: |view, app, _| view.switch(app),
+            when: |view, _| view.written,
+            action: |view, app, _| view.switch(app),
         },
         Offer {
             binding: &ArrangeKeys::TO_WRITTEN,
-            on: |view, _| !view.written,
-            act: |view, app, _| view.switch(app),
+            when: |view, _| !view.written,
+            action: |view, app, _| view.switch(app),
         },
         Offer {
             binding: &ArrangeKeys::INSET_ZOOM,
-            on: always,
-            act: |view, _, press| view.zoom_by(press.item.step_of(press.key)),
+            when: always,
+            action: |view, _, press| view.zoom_by(press.item.step_of(press.key)),
         },
         Offer {
             binding: &ArrangeKeys::INSET_SCROLL,
-            on: always,
-            act: |view, _, press| view.scroll_sidebar(press.item.step_of(press.key)),
+            when: always,
+            action: |view, _, press| view.scroll_sidebar(press.item.step_of(press.key)),
         },
     ],
 };

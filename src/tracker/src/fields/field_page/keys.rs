@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings page under the keys: the keys it offers where the cursor is, and what pressing each does.
 
-use super::form::{Form, OwnKey};
+use super::form::{Form, FormKeyPress};
 use super::visible_fields::VisibleFields;
-use super::{toggle_section, Cursor, FieldPage, PressedKey, FIRST_SPOT};
+use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_SPOT};
 use crate::dialogs::Answer;
 use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::question::KeyOutcome;
@@ -24,9 +24,9 @@ impl<F: Form> FieldPage<F> {
         &mut self,
         app: &mut App,
         visible: &VisibleFields,
-        pressed: PressedKey<'_>,
+        pressed: FieldKeyPress<'_>,
     ) {
-        let PressedKey { field, item, key } = pressed;
+        let FieldKeyPress { field, item, key } = pressed;
         let at = self.cursor(visible);
         match field.key_outcome(item, self.form.slot_keys()) {
             Some(KeyOutcome::Rename) => self.rename_from_field(app, Some(at)),
@@ -39,11 +39,11 @@ impl<F: Form> FieldPage<F> {
 
     /// Press one of the page's own keys on the row under the cursor, ask what the key asks, and put the cursor where the
     /// page wants it.
-    pub(super) fn press_page_key(&mut self, app: &mut App, pressed: OwnKey<'_>) {
+    pub(super) fn press_page_key(&mut self, app: &mut App, pressed: FormKeyPress<'_>) {
         let offers = self.form.offers();
         let offer = offers.iter().find(|offer| pressed.item.is(offer.binding));
-        if let Some(offer) = offer.filter(|offer| (offer.on)(&self.form, app, pressed.row)) {
-            (offer.act)(&mut self.form, app, &pressed);
+        if let Some(offer) = offer.filter(|offer| (offer.when)(&self.form, app, pressed.row)) {
+            (offer.action)(&mut self.form, app, &pressed);
         }
         if let Some(step) = self.form.cursor_follows() {
             let place = self.state.cursor;
@@ -58,13 +58,13 @@ impl<F: Form> FieldPage<F> {
         visible: &'a VisibleFields,
         item: &'a KeyItem,
         key: &'a str,
-    ) -> OwnKey<'a> {
+    ) -> FormKeyPress<'a> {
         let place = self.cursor_row(visible);
-        OwnKey {
+        FormKeyPress {
             item,
             key,
             row: visible.fields.get(place),
-            place,
+            row_index: place,
         }
     }
 
@@ -76,7 +76,7 @@ impl<F: Form> FieldPage<F> {
     pub(super) fn own_keys(&self, app: &App, row: Option<&Field>) -> Vec<KeyItem> {
         let mut keys = Vec::new();
         for offer in self.form.offers() {
-            if (offer.on)(&self.form, app, row) {
+            if (offer.when)(&self.form, app, row) {
                 keys.push(self.bind(offer.binding));
             }
         }
@@ -218,7 +218,7 @@ impl<F: Form> Keyed for FieldPage<F> {
                 self.rename_from_field(app, Some(Cursor { row, cell: None }));
             }
         } else if let Some(field) = self.field_under_cursor(&visible).cloned() {
-            let pressed = PressedKey {
+            let pressed = FieldKeyPress {
                 field: &field,
                 item,
                 key,

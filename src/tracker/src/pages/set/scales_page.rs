@@ -143,8 +143,8 @@ fn open_scale(app: &mut App, name: &str) {
 /// The Scales page's own key: ENTER opens the scale under the cursor.
 static OFFERS: &[RowOffer<ScalesPage>] = &[RowOffer {
     binding: &Keys::EDIT,
-    on: on_a_thing,
-    act: ScalesPage::edit,
+    when: on_a_thing,
+    action: ScalesPage::edit,
 }];
 
 impl ScalesPage {

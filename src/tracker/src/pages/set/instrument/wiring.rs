@@ -77,9 +77,9 @@ impl InstrumentEditor {
     /// One of the editor's methods as a handler of an event that gives no value, holding the editor.
     pub(super) fn event(
         &self,
-        act: fn(&InstrumentEditor, &mut App),
+        action: fn(&InstrumentEditor, &mut App),
     ) -> impl Fn(&mut App) + 'static {
         let editor = self.clone();
-        move |app| act(&editor, app)
+        move |app| action(&editor, app)
     }
 }

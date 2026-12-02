@@ -341,28 +341,28 @@ impl OneRow for GuitarBarEditor {
 static OFFERS: &[StepOffer<GuitarBarEditor>] = &[
     StepOffer {
         binding: &Keys::LESS,
-        on: on_every_step,
-        act: |row, app, press| row.step_stroke(app, press.step, Step::Back),
+        when: on_every_step,
+        action: |row, app, press| row.step_stroke(app, press.step, Step::Back),
     },
     StepOffer {
         binding: &Keys::MORE,
-        on: on_every_step,
-        act: |row, app, press| row.step_stroke(app, press.step, Step::Forward),
+        when: on_every_step,
+        action: |row, app, press| row.step_stroke(app, press.step, Step::Forward),
     },
     StepOffer {
         binding: &Keys::ACCENT,
-        on: on_every_step,
-        act: |row, app, press| row.switch_accent(app, press.step),
+        when: on_every_step,
+        action: |row, app, press| row.switch_accent(app, press.step),
     },
     StepOffer {
         binding: &Keys::CELL_LENGTH,
-        on: on_every_step,
-        act: |row, app, _| row.next_cell_length(app),
+        when: on_every_step,
+        action: |row, app, _| row.next_cell_length(app),
     },
     StepOffer {
         binding: &Keys::READY_BARS,
-        on: on_every_step,
-        act: |row, app, _| row.pick_ready(app),
+        when: on_every_step,
+        action: |row, app, _| row.pick_ready(app),
     },
 ];
 

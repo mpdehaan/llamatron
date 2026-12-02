@@ -53,7 +53,7 @@ impl<L: Listing> ListPage<L> {
             self.bind(&SharedBindings::INTO_TAB),
         ];
         for offer in self.listing.tab_offers() {
-            if (offer.on)(&self.listing, app, None) {
+            if (offer.when)(&self.listing, app, None) {
                 keys.push(self.bind(offer.binding));
             }
         }
@@ -96,8 +96,8 @@ impl<L: Listing> ListPage<L> {
         let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
             return;
         };
-        if (offer.on)(&self.listing, app, None) {
-            (offer.act)(&mut self.listing, app, None);
+        if (offer.when)(&self.listing, app, None) {
+            (offer.action)(&mut self.listing, app, None);
         }
     }
 

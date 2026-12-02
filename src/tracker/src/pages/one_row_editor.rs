@@ -42,8 +42,8 @@ pub struct RowPress<'a> {
 /// One of a one-row editor's row's own keys: its binding, the steps it is offered on, and what it does there.
 pub struct StepOffer<R: 'static> {
     pub binding: &'static Binding,
-    pub on: fn(&R, &App, usize) -> bool,
-    pub act: fn(&mut R, &mut App, &RowPress<'_>),
+    pub when: fn(&R, &App, usize) -> bool,
+    pub action: fn(&mut R, &mut App, &RowPress<'_>),
 }
 
 /// A key offered on every step.
@@ -169,8 +169,8 @@ impl<R: OneRow> OneRowEditor<R> {
         let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
             return;
         };
-        if (offer.on)(&self.row, app, step) {
-            (offer.act)(&mut self.row, app, &RowPress { item, key, step });
+        if (offer.when)(&self.row, app, step) {
+            (offer.action)(&mut self.row, app, &RowPress { item, key, step });
         }
     }
 
@@ -309,7 +309,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
                 keys.push(self.bind(self.row.remove()));
             }
             for offer in self.row.offers() {
-                if (offer.on)(&self.row, app, self.step) {
+                if (offer.when)(&self.row, app, self.step) {
                     keys.push(self.bind(offer.binding));
                 }
             }
