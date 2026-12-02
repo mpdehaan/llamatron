@@ -11,14 +11,15 @@
 //! Reading a file stays strict. Only where it is refused does the program ask for the file corrected: the corrector
 //! walks the file's data, laid out as the objects are, with each part's table of settings, puts the nearest allowed value
 //! in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command line to show
-//! before anything opens. Nothing here changes a file.
+//! before anything opens. A generator of a kind there is no generator for does not refuse a file: it is left out as the
+//! file is read, and said among the corrections. Nothing here changes a file.
 
 use llamatron_names::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
 use llamatron_names::{fill, problem_keys, yaml_words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
-use crate::file::layout::OBJECT_SCENE_TRACKS;
+use crate::file::layout::{GENERATORS_OF_UNKNOWN_KIND, OBJECT_SCENE_TRACKS};
 use crate::objects::named::generator_setting_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -28,10 +29,50 @@ use crate::schema::tables::settings::{
 };
 use crate::schema::validation::{check, NearestValue};
 
+/// One thing of a file that opens otherwise than it is written: a value that cannot be used, or a generator of a kind
+/// there is no generator for, which is left out.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Correction {
+    Value(CorrectedValue),
+    UnknownKind { name: String, kind: String },
+}
+
+impl Correction {
+    /// One line saying what is corrected.
+    pub fn described(&self) -> String {
+        match self {
+            Correction::Value(value) => value.described(),
+            Correction::UnknownKind { name, kind } => named(
+                messages::MSG_CORRECTED_UNKNOWN_KIND,
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::KIND, kind.as_str().into()),
+                ],
+            ),
+        }
+    }
+}
+
+/// The generators of a file's data, laid out as the objects are, of kinds there is no generator for.
+pub fn generators_left_out(data: &Data) -> Vec<Correction> {
+    let left_out = data
+        .get(GENERATORS_OF_UNKNOWN_KIND)
+        .and_then(Data::as_map)
+        .unwrap_or(&[]);
+    let mut corrections = Vec::new();
+    for (name, kind) in left_out {
+        corrections.push(Correction::UnknownKind {
+            name: name.as_written(),
+            kind: kind.as_written(),
+        });
+    }
+    corrections
+}
+
 /// One value of a file that cannot be used, and what is used in its place: where it is, what a message calls it, what was
 /// found, what is used, None for the setting's default, and for a pattern's row, how many of its steps change.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Correction {
+pub struct CorrectedValue {
     pub place: String,
     pub name: String,
     pub found: Data,
@@ -39,7 +80,7 @@ pub struct Correction {
     pub count: Option<usize>,
 }
 
-impl Correction {
+impl CorrectedValue {
     /// One line saying where the value is, what was found and what is used in its place.
     pub fn described(&self) -> String {
         let place = self.place.as_str();
@@ -77,8 +118,8 @@ impl Correction {
 }
 
 /// A file's data, laid out as the objects are, with every value that cannot be used but has an allowed value near it
-/// changed to that value, and the corrections made.
-pub fn corrected(data: &Data) -> (Data, Vec<Correction>) {
+/// changed to that value, and the values corrected.
+pub fn corrected(data: &Data) -> (Data, Vec<CorrectedValue>) {
     let mut data = data.clone();
     let mut corrections = Vec::new();
     correct_settings(&mut data, SETLIST, names::MSG_THE_FILE, &mut corrections);
@@ -150,7 +191,7 @@ fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data
 }
 
 /// A song's own settings corrected, then its tracks', its draws', its scenes' and their clips'.
-fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<Correction>) {
+fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
     correct_settings(song, SONG, place, corrections);
     each_named(song, Section::TRACKS, |name, track| {
         correct_settings(
@@ -199,7 +240,7 @@ fn correct_settings(
     item: &mut Data,
     table: &'static [Setting],
     place: &str,
-    corrections: &mut Vec<Correction>,
+    corrections: &mut Vec<CorrectedValue>,
 ) {
     let Data::Map(pairs) = item else { return };
     let mut left_out = Vec::new();
@@ -221,7 +262,7 @@ fn correct_settings(
             NearestValue::LeftOut => None,
             NearestValue::Value(nearest) => Some(nearest),
         };
-        corrections.push(Correction {
+        corrections.push(CorrectedValue {
             place: place.to_string(),
             name: setting.name.to_string(),
             found: value.clone(),
@@ -238,7 +279,7 @@ fn correct_settings(
 
 /// A pattern's rows with each step that cannot be used brought within its row's limits, a row at once; a row holding a
 /// step with no allowed value near it is left for the file to refuse.
-fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Correction>) {
+fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
     let drum = pattern.get(PatternSetting::DRUM).is_some_and(Data::is_true);
     let Data::Map(pairs) = pattern else { return };
     for (key, values) in pairs.iter_mut() {
@@ -268,7 +309,7 @@ fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Correctio
             .zip(&used)
             .filter(|(before, after)| before != after)
             .count();
-        corrections.push(Correction {
+        corrections.push(CorrectedValue {
             place: place.to_string(),
             name: row.to_string(),
             found: values.clone(),

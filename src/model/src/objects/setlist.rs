@@ -13,7 +13,7 @@ use llamatron_names::file_format::{
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::corrections::{corrected, Correction};
+use crate::file::corrections::{corrected, generators_left_out, Correction};
 use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
@@ -151,7 +151,8 @@ impl Setlist {
     }
 
     /// A set from a file's text, with each value that cannot be used but has an allowed value near it changed to that value,
-    /// and the corrections made: none where the file reads as it is. A problem with no allowed value near it still refuses
+    /// and the corrections made, each generator left out for its kind among them: none where the file reads as it is. A
+    /// problem with no allowed value near it still refuses
     /// the file. The file itself is not changed.
     pub fn read_text_corrected(text: &str) -> Result<ReadSet, SongFileError> {
         let data = crate::file::data::loading::load(text)
@@ -159,20 +160,22 @@ impl Setlist {
         let (moved, conversion) = migrated(data);
         let laid_out = as_object_layout(&moved)
             .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
+        let mut corrections = generators_left_out(&laid_out);
         let refusal = match Setlist::from_data(&laid_out) {
             Ok(setlist) => {
                 return Ok(ReadSet {
                     setlist,
-                    corrections: Vec::new(),
+                    corrections,
                     conversion,
                 })
             }
             Err(refusal) => refusal,
         };
-        let (fixed, corrections) = corrected(&laid_out);
-        if corrections.is_empty() {
+        let (fixed, values) = corrected(&laid_out);
+        if values.is_empty() {
             return Err(refusal);
         }
+        corrections.extend(values.into_iter().map(Correction::Value));
         let setlist = Setlist::from_data(&fixed)?;
         Ok(ReadSet {
             setlist,
