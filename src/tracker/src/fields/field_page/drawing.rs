@@ -141,7 +141,7 @@ impl<F: Form> FieldPage<F> {
                 inside_box = self.push_tab_box(form, at, place);
                 continue;
             }
-            let apart = !seen_heading || self.form.headings_apart();
+            let apart = !seen_heading || field.stands_apart();
             if field.is_heading() && apart {
                 seen_heading = true;
                 if place > 0 {

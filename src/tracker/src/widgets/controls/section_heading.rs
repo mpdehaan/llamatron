@@ -29,14 +29,24 @@ pub enum InsideSet {
     No,
 }
 
-/// A section's heading: its name, whether it starts open, whether a value inside is set, and what it says after its
-/// name in place of the mark of a value set.
+/// Which of a page's headings have a blank line above them: the first alone, or every one, as headings that each
+/// open onto a row of slots do.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GapAbove {
+    #[default]
+    FirstHeading,
+    EveryHeading,
+}
+
+/// A section's heading: its name, whether it starts open, whether a value inside is set, what it says after its
+/// name in place of the mark of a value set, and which of its page's headings have a blank line above them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SectionHeading {
     pub name: String,
     pub starts_open: StartsOpen,
     pub inside: InsideSet,
     pub said: Option<String>,
+    pub gap_above: GapAbove,
 }
 
 impl SectionHeading {
@@ -109,6 +119,7 @@ mod tests {
             starts_open: StartsOpen::No,
             inside: InsideSet::Yes,
             said: None,
+            gap_above: GapAbove::default(),
         };
         let open = true;
         let closed = false;

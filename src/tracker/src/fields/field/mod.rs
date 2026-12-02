@@ -239,6 +239,11 @@ impl Field {
         self.control.starts_open()
     }
 
+    /// Whether the field is a heading with a blank line above it wherever it stands.
+    pub(crate) fn stands_apart(&self) -> bool {
+        self.control.stands_apart()
+    }
+
     pub fn is_tab_row(&self) -> bool {
         self.control.is_tab_row()
     }

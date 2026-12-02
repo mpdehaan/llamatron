@@ -366,7 +366,7 @@ impl Form for DrawsPage {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {
             let is_set = Self::is_set(app, name);
-            let heading = Field::heading(name, is_set);
+            let heading = Field::heading_apart(name, is_set);
             nodes.push(Node::Field(Box::new(heading)));
             nodes.extend(
                 Self::draw_fields(app, place, name)
@@ -375,10 +375,6 @@ impl Form for DrawsPage {
             );
         }
         nodes
-    }
-
-    fn headings_apart(&self) -> bool {
-        true
     }
 
     fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
