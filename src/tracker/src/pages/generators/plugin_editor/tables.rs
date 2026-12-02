@@ -83,8 +83,8 @@ impl<'a> Made<'a> {
                     ..NumberField::default()
                 })
                 .with_clear(legends::What::CLEAR)
-                .with_shown_label(&part_label(part))
-                .writing(&setting(part)),
+                .with_label_override(&part_label(part))
+                .for_setting(&setting(part)),
             );
         }
         let over = self.time_field(
@@ -93,8 +93,8 @@ impl<'a> Made<'a> {
             labels::MSG_WHOLE_SPAN,
         );
         fields.push(
-            over.with_shown_label(&part_label(file_format::RampPart::OVER))
-                .writing(&setting(file_format::RampPart::OVER)),
+            over.with_label_override(&part_label(file_format::RampPart::OVER))
+                .for_setting(&setting(file_format::RampPart::OVER)),
         );
         let then = self
             .written(&setting(file_format::ShapePart::THEN))
@@ -106,8 +106,8 @@ impl<'a> Made<'a> {
                 current: &then,
                 ..ChoiceField::default()
             })
-            .with_shown_label(&part_label(file_format::ShapePart::THEN))
-            .writing(&setting(file_format::ShapePart::THEN)),
+            .with_label_override(&part_label(file_format::ShapePart::THEN))
+            .for_setting(&setting(file_format::ShapePart::THEN)),
         );
         fields
     }

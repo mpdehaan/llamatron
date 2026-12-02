@@ -6,7 +6,7 @@
 
 use llamatron_strings::marks;
 
-use crate::fields::controls::{Looks, TABLE_CELL_GAP};
+use crate::fields::controls::{DrawOptions, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -31,7 +31,7 @@ impl Hidden {
 }
 
 pub(super) fn bands(
-    looks: &Looks<'_>,
+    looks: &DrawOptions<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<usize>,
@@ -106,7 +106,7 @@ fn band_lines(parts: &[&(Vec<Text>, Option<usize>)]) -> Vec<Text> {
 }
 
 pub(super) fn drawn_columns(
-    looks: &Looks<'_>,
+    looks: &DrawOptions<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<usize>,
@@ -191,7 +191,7 @@ pub(super) fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
 }
 
 fn column_lines(
-    looks: &Looks<'_>,
+    looks: &DrawOptions<'_>,
     column: &TabColumn,
     inner: usize,
     cursor: Option<usize>,
@@ -234,7 +234,7 @@ fn column_lines(
 /// The widest value a field can show, every choice included, with the picker's mark where it has one, so that what
 /// stands beside it never moves as the value changes.
 fn widest_value(field: &Field) -> usize {
-    let names = field.names();
+    let names = field.choice_labels();
     let shown = names.iter().map(|name| cell_width(name)).max();
     let mark = if field.opens_picker() {
         cell_width(marks::MSG_PICKER_MARK)

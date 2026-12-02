@@ -72,13 +72,13 @@ impl Field {
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
         let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
-        field.enter = Enter::doing(legends::What::TOGGLE);
+        field.enter = Enter::with_legend(legends::What::TOGGLE);
         field
     }
 
     pub fn name(value: &str) -> Field {
         let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
-        field.enter = Enter::doing(legends::What::RENAME);
+        field.enter = Enter::with_legend(legends::What::RENAME);
         field
     }
 
@@ -105,7 +105,7 @@ impl Field {
         };
         let value = shown.unwrap_or_else(|| held.shown());
         let mut field = Field::plain(label, &value, Box::new(held));
-        field.enter = Enter::doing(legends::What::EDIT);
+        field.enter = Enter::with_legend(legends::What::EDIT);
         field
     }
 
@@ -145,7 +145,7 @@ impl Field {
         };
         let value = typed.shown().to_string();
         let mut field = Field::plain(label, &value, Box::new(typed));
-        field.enter = Enter::doing(legends::What::EDIT);
+        field.enter = Enter::with_legend(legends::What::EDIT);
         field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
         field
     }
@@ -154,7 +154,7 @@ impl Field {
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
         let key_name = key_name.to_string();
         let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
-        field.enter = Enter::doing(enter_what);
+        field.enter = Enter::with_legend(enter_what);
         field
     }
 
@@ -189,7 +189,7 @@ impl Field {
             gap_above,
         };
         let mut field = Field::plain(label, "", Box::new(heading));
-        field.enter = Enter::doing(legends::What::EDIT);
+        field.enter = Enter::with_legend(legends::What::EDIT);
         field
     }
 

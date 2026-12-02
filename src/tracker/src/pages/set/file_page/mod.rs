@@ -161,7 +161,7 @@ impl FilePage {
             )),
             ..ChoiceField::default()
         });
-        field = field.with_names(
+        field = field.with_choice_labels(
             words
                 .iter()
                 .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))

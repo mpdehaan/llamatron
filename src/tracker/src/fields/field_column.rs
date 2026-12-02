@@ -4,7 +4,7 @@
 //! A field column: fields one under another, their labels as wide as the widest of them and a gap, so that their
 //! values start in line, the cursor's line known for the page to keep in sight.
 
-use crate::fields::controls::{field_lines, FieldPlace, Looks};
+use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
 use crate::screen::text::{cell_width, Text};
 
@@ -27,18 +27,18 @@ pub struct DrawnFields {
 
 impl FieldColumn<'_> {
     /// How wide the column's labels are: the widest as drawn, then the gap.
-    pub fn label_width(&self, looks: &Looks<'_>) -> usize {
+    pub fn label_width(&self, looks: &DrawOptions<'_>) -> usize {
         let widest = self
             .fields
             .iter()
-            .map(|field| cell_width(&field.drawn_label((looks.open)(field))))
+            .map(|field| cell_width(&field.display_label((looks.open)(field))))
             .max()
             .unwrap_or(0);
         widest + cell_width(self.gap)
     }
 
     /// The column drawn, each field in its place.
-    pub fn drawn(&self, looks: &Looks<'_>) -> DrawnFields {
+    pub fn drawn(&self, looks: &DrawOptions<'_>) -> DrawnFields {
         let label_width = self.label_width(looks);
         let mut drawn = DrawnFields {
             lines: Vec::new(),
@@ -48,11 +48,11 @@ impl FieldColumn<'_> {
         for (place, field) in self.fields.iter().enumerate() {
             let here = self.cursor == Some(place);
             if here {
-                drawn.selected = Some(drawn.lines.len() + field.selected_line());
+                drawn.selected = Some(drawn.lines.len() + field.cursor_line());
             }
             drawn.starts.push(drawn.lines.len());
-            let at = FieldPlace {
-                here,
+            let at = RowDrawing {
+                is_selected: here,
                 label_width,
                 width: self.width,
             };
@@ -77,7 +77,7 @@ mod tests {
         let long = Field::custom(long_label, long_value);
         let fields = [short, long];
         let open = |_: &Field| false;
-        let looks = Looks {
+        let looks = DrawOptions {
             cell: 0,
             open: &open,
         };

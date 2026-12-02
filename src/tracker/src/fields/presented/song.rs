@@ -397,7 +397,7 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
         ..ChoiceField::default()
     };
     Field::choice(made)
-        .with_names(names)
+        .with_choice_labels(names)
         .on_change(change_response)
 }
 
@@ -456,7 +456,7 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
         leaves_out: Some(first),
     };
     Field::choice(made)
-        .with_names(names)
+        .with_choice_labels(names)
         .on_change(change_visualizer)
         .on_clear(take_sets_visualizer)
 }

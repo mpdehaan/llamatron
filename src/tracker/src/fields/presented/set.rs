@@ -137,7 +137,7 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
         leaves_out: Some(first),
     };
     Field::choice(made)
-        .with_names(names)
+        .with_choice_labels(names)
         .on_change(change_visualizer)
         .on_clear(take_out_visualizer)
 }

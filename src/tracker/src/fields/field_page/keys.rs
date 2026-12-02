@@ -23,7 +23,7 @@ impl<F: Form> FieldPage<F> {
     pub(super) fn press_on_field(&mut self, app: &mut App, shown: &Shown, pressed: PressedKey<'_>) {
         let PressedKey { field, item, key } = pressed;
         let at = self.cursor(shown);
-        match field.made_of(item, self.form.slot_keys()) {
+        match field.key_outcome(item, self.form.slot_keys()) {
             Some(Made::Rename) => self.rename_from_field(app, Some(at)),
             Some(Made::Section) => toggle_section(app, &field.label),
             Some(Made::Edit(edit)) => self.apply_edit(app, at, edit),

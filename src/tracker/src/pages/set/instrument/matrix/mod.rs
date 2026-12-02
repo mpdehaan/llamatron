@@ -64,7 +64,7 @@ impl InstrumentEditor {
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         let listed = offers.picker_names(&choices, &names);
-        chosen(label, &choices, &names, current).with_names(listed)
+        chosen(label, &choices, &names, current).with_choice_labels(listed)
     }
 
     /// A Mod Matrix slot's Destination: every destination, those the oscillators and each Modulators slot give as their
@@ -78,7 +78,7 @@ impl InstrumentEditor {
             .collect();
         let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
         let listed = offers.picker_names(&destinations, &names);
-        chosen(label, &destinations, &names, current).with_names(listed)
+        chosen(label, &destinations, &names, current).with_choice_labels(listed)
     }
 
     /// A CC as a Source or Via cell shows it: "CC 74".
@@ -127,13 +127,13 @@ impl InstrumentEditor {
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
             );
-            rows.push(Field::cells(&label, cells).drawn_as(TableRowControl {
+            rows.push(Field::cells(&label, cells).with_control(TableRowControl {
                 widths: widths.clone(),
                 caption,
                 remark: Some(remark.clone()),
             }));
             if let Some(cc_cells) = Self::cc_cells(sound, number, wiring) {
-                rows.push(Field::cells("", cc_cells).drawn_as(TableRowControl {
+                rows.push(Field::cells("", cc_cells).with_control(TableRowControl {
                     widths: widths.clone(),
                     caption: None,
                     remark: Some(remark),

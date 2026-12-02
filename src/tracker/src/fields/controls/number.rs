@@ -98,7 +98,7 @@ impl Widget for Number {
 }
 
 impl Control for Number {
-    fn steps(&self) -> bool {
+    fn is_steppable(&self) -> bool {
         true
     }
 
@@ -106,11 +106,11 @@ impl Control for Number {
         Box::new(self.clone())
     }
 
-    fn adjusted(&self, offset: i64) -> Edit {
+    fn step_edit(&self, offset: i64) -> Edit {
         Number::adjusted(self, offset)
     }
 
-    fn entered(&self, row: &Field) -> Made {
+    fn enter_outcome(&self, row: &Field) -> Made {
         let title = self.prompt.as_deref().unwrap_or(&row.label);
         Made::Asks(Number::entered(self, title))
     }

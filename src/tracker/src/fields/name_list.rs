@@ -46,8 +46,8 @@ pub fn write_names<O: Owner>(app: &mut App, owner: &O, setting: &str, names: &[S
 /// One name's row: ENTER opens it, Bksp takes it out of the list; the first row carries the list's label.
 fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
-    let mut field = Field::custom(label, name).drawn_as(ListedControl::Name(place));
-    field.enter = Enter::doing(legends::What::EDIT);
+    let mut field = Field::custom(label, name).with_control(ListedControl::Name(place));
+    field.enter = Enter::with_legend(legends::What::EDIT);
     field.clear = Some(legends::What::REMOVE.to_string());
     let open = list.open;
     let opened = owner.clone();
@@ -60,8 +60,8 @@ fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Fie
 
 /// The + row, where ENTER adds to the list.
 fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
-    let mut field = Field::custom("", marks::MSG_NEW_ROW).drawn_as(ListedControl::Add);
-    field.enter = Enter::doing(legends::What::ADD);
+    let mut field = Field::custom("", marks::MSG_NEW_ROW).with_control(ListedControl::Add);
+    field.enter = Enter::with_legend(legends::What::ADD);
     let add = list.add;
     let owner = owner.clone();
     field.handlers.open = Some(Rc::new(move |app| add(app, &owner)));
@@ -81,7 +81,7 @@ pub(crate) fn rows<O: Owner>(list: &NameList<O>, at: &At<'_, O>) -> Vec<Field> {
 
 /// The place in the list of the row under the cursor, where it is one of the list's names.
 pub fn listed_place(row: Option<&Field>) -> Option<usize> {
-    row?.list_place()
+    row?.list_index()
 }
 
 /// What a page with a list of names keeps of Move mode: the mode, the place in the list of the row carried, and the
