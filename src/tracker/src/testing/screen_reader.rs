@@ -349,6 +349,18 @@ fn press_many(tracker: &mut Tracker, key: &str) {
     }
 }
 
+/// Move the cursor Down a grid, as a person goes down the pattern editor's rows, until the line the grid reports its
+/// cursor on shows a text, such as a row's label; whether it got there.
+pub(crate) fn move_down_to_line(tracker: &mut Tracker, text: &str) -> bool {
+    press_until(tracker, keys::DOWN, &|tracker| {
+        let screen = Screen::of(tracker);
+        let line = screen
+            .cursor_area()
+            .and_then(|area| screen.lines().get(area.top));
+        line.is_some_and(|line| line.contains(text))
+    })
+}
+
 /// Press a key until a text is drawn, as a person turns to the tab that holds a field; whether it came into sight.
 pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
     press_until(tracker, key, &|tracker| Screen::of(tracker).shows(text))
