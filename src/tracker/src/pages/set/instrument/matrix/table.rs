@@ -205,6 +205,7 @@ impl Lane<'_> {
                     .collect(),
                 current: &polarity,
                 shown: Some(mark),
+                ..ChoiceField::default()
             })
             .with_names(
                 matrix::texts::MSG_POLARITY_NAMES

@@ -33,6 +33,7 @@ impl<'a> Made<'a> {
             choices,
             current: &current,
             shown: Some(name(&current)),
+            ..ChoiceField::default()
         })
         .with_clear(&name(first));
         field = field.with_names(names);

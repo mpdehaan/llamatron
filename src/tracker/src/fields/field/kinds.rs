@@ -35,13 +35,15 @@ pub struct NumberField<'a> {
 }
 
 /// What a choice field is made of, each value named where the field is made: its label, its choices, the one
-/// chosen, and its text where that is not the choice itself.
+/// chosen, its text where that is not the choice itself, and the choice that leaves the setting out, such as (none),
+/// where the list holds one.
 #[derive(Clone, Debug, Default)]
 pub struct ChoiceField<'a> {
     pub label: &'a str,
     pub choices: Vec<String>,
     pub current: &'a str,
     pub shown: Option<String>,
+    pub leaves_out: Option<&'a str>,
 }
 
 /// One face of a button of two faces: the name it shows and what ENTER does then, as the legend says it.
@@ -121,11 +123,13 @@ impl Field {
             choices,
             current,
             shown,
+            leaves_out,
         } = made;
         let value = shown.unwrap_or_else(|| current.to_string());
         let choice = Choice {
             choices,
             current: current.to_string(),
+            leaves_out: leaves_out.map(str::to_string),
             names: None,
             picked: None,
         };

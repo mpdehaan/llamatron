@@ -159,6 +159,7 @@ impl FilePage {
                 labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES,
                 current,
             )),
+            ..ChoiceField::default()
         });
         field = field.with_names(
             words

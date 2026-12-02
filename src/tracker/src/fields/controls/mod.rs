@@ -212,6 +212,11 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
+    /// Whether a choice is the one that leaves the control's setting out, so that choosing it is the control's clear.
+    fn leaves_out(&self, _chosen: &str) -> bool {
+        false
+    }
+
     /// The names its picker shows for its choices, where they are not the choices themselves.
     fn names(&self) -> Vec<String> {
         Vec::new()
