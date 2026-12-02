@@ -343,12 +343,13 @@ mod corrections_tests {
     use crate::main::tracker::Tracker;
     use crate::testing::scenarios::Scenario;
     use crate::testing::screen_reader::Screen;
+    use crate::testing::sets::set_path;
 
     /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
     /// then opens unsaved.
     #[test]
     fn a_corrected_set_opens_unsaved_after_yes() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
+        let path = set_path("opening/velocity_too_loud.yml");
         let mut tracker = tracker_offered(&path);
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
@@ -365,8 +366,7 @@ mod corrections_tests {
     /// generator and its kind, is answered YES, and then opens unsaved.
     #[test]
     fn a_generator_of_an_unknown_kind_is_named_before_the_set_opens() {
-        let path =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/generator_of_unknown_kind.yml");
+        let path = set_path("opening/generator_of_unknown_kind.yml");
         let mut tracker = tracker_offered(&path);
         let generator = "ghost";
         let kind = "sparkler";

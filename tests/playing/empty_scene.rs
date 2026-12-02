@@ -13,8 +13,8 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{scenario, spec};
+use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::player::{Player, Sender};
 use llamatron_tracker::playback::realtime::score::Score;
@@ -31,21 +31,13 @@ const SECOND_TUNE_SECONDS: f64 = 3.0;
 const SONG_SECONDS: f64 = 4.0;
 
 /// The scenario's set: a tune, a scene with no clips, and the tune again.
-const TUNE_AROUND_AN_EMPTY_SCENE: &str = "empty_scene_between.yml";
+const TUNE_AROUND_AN_EMPTY_SCENE: &str = "playing/empty_scene_between.yml";
 /// The same with a bass looping the tune beside the lead in the first scene.
-const LOOPING_ABOVE_AN_EMPTY_SCENE: &str = "looping_above_an_empty_scene.yml";
-
-/// A scenario's set, by its file among the tests' data.
-fn scenario_set(file: &str) -> Setlist {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
-    let path = folder.join(file);
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    Setlist::read_text(&text).expect("the scenario's set is valid")
-}
+const LOOPING_ABOVE_AN_EMPTY_SCENE: &str = "playing/looping_above_an_empty_scene.yml";
 
 /// The scenario's song, rendered.
 fn tune_around_an_empty_scene() -> Grid {
-    let setlist = scenario_set(TUNE_AROUND_AN_EMPTY_SCENE);
+    let setlist = read_set(TUNE_AROUND_AN_EMPTY_SCENE);
     let song = setlist.song(spec::SONG).expect("the song");
     SongRealizer::new(&setlist, song, Some(SEED))
         .render()
@@ -133,7 +125,7 @@ impl Sender for ScenesSent {
 
 /// A player of a scenario's song, sending straight away.
 fn scenario_player(file: &str) -> Player {
-    let document = Document::new(scenario_set(file), None);
+    let document = Document::new(read_set(file), None);
     let score = Score::new(
         document.setlist(),
         document.song(),

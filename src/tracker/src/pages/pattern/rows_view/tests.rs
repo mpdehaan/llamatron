@@ -9,14 +9,13 @@ use llamatron_strings::marks;
 use super::*;
 use crate::keybindings::StatementRow;
 use crate::keys::shown::KeyItem;
+use crate::testing::sets::read_set;
 
 /// A Use Draws row shows each step's use of its draw: + for adding, - for subtracting, off for neither, and + for an
 /// older file's true.
 #[test]
 fn a_use_draws_row_shows_what_each_step_does() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/draw_uses.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+    let setlist = read_set("pages/draw_uses.yml");
     let song = setlist.song(spec::SONG).expect("the song");
     let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
@@ -50,10 +49,7 @@ fn a_use_draws_row_shows_what_each_step_does() {
 
 /// The scenario: a pattern whose every step mutes when draw BD is below 2.
 fn mute_statements() -> Setlist {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/mute_statements.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    Setlist::read_text(&text).expect("the scenario's set is valid")
+    read_set("pages/mute_statements.yml")
 }
 
 /// What ENTER on a row asks at the first step, through the rows the pattern editor shows.

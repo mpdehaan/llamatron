@@ -9,21 +9,25 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_names::test_names;
+use llamatron_tests::from_top;
 use llamatron_tracker::document::Document;
 
-/// The folders of sets the tests and the comparisons start from, and the demos' folder, whose sets stand in folders of
-/// their own, every one read.
-const SET_FOLDERS: [&str; 2] = ["tests/data", "../../development/comparisons/sets"];
-const DEMO_FOLDER: &str = "../../examples";
+/// The folders of sets the tests and the comparisons start from, from the repository's top folder.
+const SET_FOLDERS: [&str; 5] = [
+    "tests/data/opening",
+    "tests/data/playing",
+    "tests/data/exporting",
+    "tests/data/pages",
+    "development/comparisons/sets",
+];
 /// What the test reports of a thread whose set panicked as it played.
 const PANICKED: &str = "a set panicked as it opened or played";
 
 /// Every set file in the folders.
 fn every_set() -> Vec<PathBuf> {
-    let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut sets = Vec::new();
     for folder in SET_FOLDERS {
-        let entries = std::fs::read_dir(crate_folder.join(folder)).unwrap_or_else(|problem| {
+        let entries = std::fs::read_dir(from_top(folder)).unwrap_or_else(|problem| {
             #[expect(
                 clippy::panic,
                 reason = "a folder of sets the test cannot read is the test's own failure"
@@ -39,7 +43,8 @@ fn every_set() -> Vec<PathBuf> {
             }
         }
     }
-    sets_within(&crate_folder.join(DEMO_FOLDER), &mut sets);
+    // The demos stand in folders of their own, every one read.
+    sets_within(&from_top(test_names::DEMOS_FOLDER), &mut sets);
     sets.sort();
     sets
 }

@@ -40,6 +40,7 @@ pub const SET: &str = "set";
 pub const SHOW: &str = "show";
 pub const SRC: &str = "src";
 pub const DEVELOPMENT: &str = "development";
+pub const TESTS: &str = "tests";
 pub const RUST_EXTENSION: &str = "rs";
 pub const STD: &str = "std";
 pub const STORE: &str = "store";

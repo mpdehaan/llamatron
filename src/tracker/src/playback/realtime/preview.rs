@@ -891,7 +891,7 @@ mod tests {
 
     /// A song whose Preview instrument is a built-in synth, and a pattern to listen to.
     const BUILT_IN_PREVIEW_SET: &str =
-        include_str!("../../../../../src/tracker/tests/data/built_in_preview_set.yml");
+        include_str!("../../../../../tests/data/pages/built_in_preview_set.yml");
 
     /// Listening plays what is listened to: an instrument's preview copy and a pattern's each hold its clip in their one
     /// scene.
