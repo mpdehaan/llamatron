@@ -12,7 +12,8 @@ use llamatron_model::schema::tables::limits::MAX_ARPEGGIO_STEPS;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{marks, messages, named, synths};
 
-use super::{sound_families, Write};
+use super::gm_sounds::sound_families;
+use super::wiring::Write;
 use crate::fields::pickers::name_or_above_asked;
 use crate::fields::question::Question;
 use crate::playback::instrument_sound::Sound;

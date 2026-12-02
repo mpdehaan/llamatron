@@ -3,16 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
 
-use llamatron_names::file_format::InstrumentKind;
-use llamatron_names::page_names;
-
-use super::{
-    chosen, fill, gauge, gm_sound_shown, labels, marks, messages, named, names_in, spec, synths,
-    App, Data, Field, Growth, HorizontalGauge, Instrument, InstrumentEditor, InstrumentSetting,
-    NumberField, Shown, Tab, TabColumn, Wiring, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH_DEVICE,
-    GAUGE_CELLS, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_CHANNEL,
-    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::schema::tables::limits::{
+    MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
+    MIN_KEYSWITCH_LEAD, MIN_PAN,
 };
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
+use llamatron_names::{fill, page_names, spec};
+use llamatron_strings::{labels, marks, messages, named, synths};
+
+use super::gm_sounds::gm_sound_shown;
+use super::plays::ENGINES;
+use super::values::{chosen, names_in};
+use super::wiring::{Wiring, Write};
+use super::{InstrumentEditor, Shown};
+use crate::fields::field::{Field, NumberField};
+use crate::fields::gauges::gauge;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::ui::app::App;
+use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
 impl InstrumentEditor {
     /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a

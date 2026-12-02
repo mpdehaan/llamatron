@@ -3,17 +3,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields every tab is built from: a part's type, its settings by their kinds, and the voices.
 
-use llamatron_backend::parts::synth::oscillators as oscillator_types;
+use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::file_format::FILTER_SHARINGS;
+use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
+use llamatron_names::{fill, spec};
+use llamatron_strings::{labels, named, synths};
 
 use super::controls::ControlPlace;
-use super::{
-    arpeggio_field, chosen, fill, flag_or_on, gauge, glides_on, hertz_shown, labels, lfo_speed,
-    listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text, Breadth,
-    Data, Field, Growth, HorizontalGauge, InstrumentEditor, NumberField, Sound, TabColumn, Wiring,
-    WordedGauge, Write, FILTER_SHARINGS, GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
+use super::values::{
+    arpeggio_field, chosen, flag_or_on, glides_on, listed_types, names_in, part_label, part_list,
+    text, TIME_STRIDES,
 };
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::field::{Field, NumberField};
+use crate::fields::gauges::{gauge, hertz_shown};
+use crate::fields::tab_box::TabColumn;
+use crate::playback::instrument_sound::Sound;
+use crate::settings::named_in;
 use crate::tables::sounds::Control;
+use crate::widgets::controls::horizontal_gauge::{
+    Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
+};
 
 /// A Rate as it is shown: the label it is shown under, its value, the Speed it runs at, and how many cells its gauge
 /// takes.

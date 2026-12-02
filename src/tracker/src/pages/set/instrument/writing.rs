@@ -12,10 +12,11 @@ use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{errors, messages, named};
 
-use super::{
-    change_instrument, control_number, flag, part_list, starting_point, text, InstrumentEditor,
-    Write, CONTROL_PREFIX, DEFAULT_CC,
-};
+use super::effects::starting_point;
+use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
+use super::values::{flag, part_list, text};
+use super::wiring::Write;
+use super::{change_instrument, InstrumentEditor};
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::uses::tracks_naming;
 use crate::fields::field::Edit;

@@ -6,13 +6,17 @@
 //! a row of cells.
 
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
+use llamatron_model::file::data::Data;
+use llamatron_names::fill;
+use llamatron_strings::named;
 
-use super::controls::ControlPlace;
-use super::fields::RateShown;
-use super::{
-    condition_holds, fill, named, text, Data, Field, InstrumentEditor, Sound, Wiring, Write,
-    BLOCK_CELLS,
-};
+use super::controls::{ControlPlace, BLOCK_CELLS};
+use super::fields::{condition_holds, RateShown};
+use super::values::text;
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::field::Field;
+use crate::playback::instrument_sound::Sound;
 
 /// One setting of a slot as it is shown: the setting, the label it is shown under, and the sound it is read from.
 #[derive(Clone, Copy)]

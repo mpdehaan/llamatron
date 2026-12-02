@@ -4,12 +4,18 @@
 //! The Effects tab: each effect block, its effect's fields drawn from the effect's description (slots.rs), MultiTap's
 //! and its analog echo's by their own layout.
 
+use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_backend::parts::{effects, Layout};
+use llamatron_model::file::data::Data;
+use llamatron_names::{fill, spec};
+use llamatron_strings::{named, synths};
 
-use super::{
-    chosen, fill, named, spec, synths, text, InstrumentEditor, Slot, Sound, Tab, TabColumn, Wiring,
-    Write, EFFECT_BLOCKS,
-};
+use super::slots::Slot;
+use super::values::{chosen, text};
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::{PresetData, Sound};
 
 impl InstrumentEditor {
     pub(super) fn effects_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
@@ -59,4 +65,28 @@ impl InstrumentEditor {
         }
         Tab::new(synths::MSG_FX_TAB, columns)
     }
+}
+
+/// Where an effect block's settings start when one of them takes a value, as its effect's description says: every
+/// setting set with it, or nothing where the effect starts nowhere new on it.
+pub(super) fn starting_point(
+    sound: &Sound,
+    number: usize,
+    name: &str,
+    value: Option<&Data>,
+) -> Option<Vec<(&'static str, Data)>> {
+    let effect = text(&sound.effect_setting(number, spec::EFFECT));
+    let given = value.and_then(Data::as_str)?;
+    let part = effects::effect(&effect)?;
+    let change = part
+        .changes
+        .iter()
+        .find(|change| change.key == name && change.value == given)?;
+    Some(
+        change
+            .sets
+            .iter()
+            .map(|(key, preset)| (*key, preset.to_data()))
+            .collect(),
+    )
 }
