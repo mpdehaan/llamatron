@@ -33,6 +33,7 @@ use crate::document::Document;
 use crate::music::patterns::scales_of_pattern;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::output_port_names;
+use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::timeline::Route;
 use crate::playback::realtime::transport::{
     built_in_route, device_of, fluidsynth_port, instrument, is_built_in, Transport,
@@ -172,13 +173,14 @@ impl PatternPreview {
         self.stop();
         let OneClip { copy, track, scale } = pattern_copy(document, pattern)?;
         let route = pattern_route(document, pattern);
-        let forever = true;
         self.transport.play_routed(
             &copy,
-            PREVIEW_SCENE,
-            vec![track.clone()],
+            ClipLaunch {
+                scene: PREVIEW_SCENE,
+                tracks: vec![track.clone()],
+                forever: true,
+            },
             vec![(track, route)],
-            forever,
         )?;
         self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Pattern(pattern.to_string()));
@@ -200,10 +202,12 @@ impl PatternPreview {
         let route = clip_route(document, index, track);
         self.transport.play_routed(
             &copy,
-            index,
-            vec![track.to_string()],
+            ClipLaunch {
+                scene: index,
+                tracks: vec![track.to_string()],
+                forever: true,
+            },
             vec![(track.to_string(), route)],
-            true,
         )?;
         self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Clip(index, track.to_string()));
@@ -254,13 +258,14 @@ impl PatternPreview {
         self.stop();
         let OneClip { copy, track, scale } = instrument_copy(document, name)?;
         let route = instrument_route(&copy, name, &track);
-        let forever = true;
         self.transport.play_routed(
             &copy,
-            PREVIEW_SCENE,
-            vec![track.clone()],
+            ClipLaunch {
+                scene: PREVIEW_SCENE,
+                tracks: vec![track.clone()],
+                forever: true,
+            },
             vec![(track, route)],
-            forever,
         )?;
         self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Instrument(name.to_string()));
@@ -326,13 +331,14 @@ impl PatternPreview {
         let OneClip { copy, track, .. } =
             one_clip_copy(document, &pattern, TRIAL_PASSES, no_instrument)?;
         let route = sound_route(document, trial.sound);
-        let forever = false;
         self.transport.play_routed(
             &copy,
-            PREVIEW_SCENE,
-            vec![track.clone()],
+            ClipLaunch {
+                scene: PREVIEW_SCENE,
+                tracks: vec![track.clone()],
+                forever: false,
+            },
             vec![(track, route)],
-            forever,
         )?;
         self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Sound(trial.key));
