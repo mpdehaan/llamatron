@@ -64,12 +64,31 @@ pub struct Binding {
     pub what: &'static str,
 }
 
-/// A class of bindings: its name, every binding in the order the F1 dialog lists them, and those the legend shows.
+/// A class of bindings: its name, every binding in the order F1 and the legend list them, and those of them that F1
+/// lists and the legend does not.
 #[derive(Debug)]
 pub struct KeyClass {
     pub name: &'static str,
-    pub in_help: &'static [&'static Binding],
-    pub in_legend: &'static [&'static Binding],
+    pub keys: &'static [&'static Binding],
+    pub help_only: &'static [&'static Binding],
+}
+
+impl KeyClass {
+    /// Where a binding stands among the class's, or None for another class's.
+    pub fn position(&self, binding: &Binding) -> Option<usize> {
+        self.keys
+            .iter()
+            .position(|listed| std::ptr::eq(*listed, binding))
+    }
+
+    /// Whether the legend shows a binding: one of the class's that is not for F1 alone.
+    pub fn is_in_legend(&self, binding: &Binding) -> bool {
+        let is_help_only = self
+            .help_only
+            .iter()
+            .any(|listed| std::ptr::eq(*listed, binding));
+        !is_help_only && self.position(binding).is_some()
+    }
 }
 
 impl Binding {
@@ -112,12 +131,10 @@ pub mod Page {
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
-    pub static IN_HELP: &[&Binding] = &[&BACK];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK];
     pub static CLASS: KeyClass = KeyClass {
         name: "Page",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&BACK],
+        help_only: &[],
     };
 }
 
@@ -130,12 +147,10 @@ pub mod ListCursor {
     pub static KEEP: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::KEEP);
     pub static START: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
     pub use super::Picker::SEARCH as TYPE;
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START];
     pub static CLASS: KeyClass = KeyClass {
         name: "ListCursor",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START],
+        help_only: &[],
     };
 }
 
@@ -159,12 +174,10 @@ pub mod TabBar {
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static IN_HELP: &[&Binding] = &[&ALONG_TABS, &TAB_PAGES];
-    pub static IN_LEGEND: &[&Binding] = &[&ALONG_TABS, &TAB_PAGES];
     pub static CLASS: KeyClass = KeyClass {
         name: "TabBar",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&ALONG_TABS, &TAB_PAGES],
+        help_only: &[],
     };
 }
 
@@ -189,12 +202,10 @@ pub mod ValueField {
         KeyName::SPACE_ENTER,
         What::TOGGLE,
     );
-    pub static IN_HELP: &[&Binding] = &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR];
-    pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
         name: "ValueField",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR],
+        help_only: &[],
     };
 }
 
@@ -220,12 +231,10 @@ pub mod TreeView {
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_SECTION_WHAT,
     };
-    pub static IN_HELP: &[&Binding] = &[&OPEN, &CLOSE, &SECTION];
-    pub static IN_LEGEND: &[&Binding] = &[&OPEN, &CLOSE, &SECTION];
     pub static CLASS: KeyClass = KeyClass {
         name: "TreeView",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&OPEN, &CLOSE, &SECTION],
+        help_only: &[],
     };
 }
 
@@ -233,12 +242,10 @@ pub mod TreeView {
 pub mod Dialog {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CANCEL: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CANCEL);
-    pub static IN_HELP: &[&Binding] = &[&CANCEL];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL];
     pub static CLASS: KeyClass = KeyClass {
         name: "Dialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL],
+        help_only: &[],
     };
 }
 
@@ -250,12 +257,10 @@ pub mod ButtonRow {
     pub static ANSWER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
     pub static SELECT: Binding =
         Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
-    pub static IN_HELP: &[&Binding] = &[&SELECT, &ANSWER];
-    pub static IN_LEGEND: &[&Binding] = &[&SELECT, &ANSWER];
     pub static CLASS: KeyClass = KeyClass {
         name: "ButtonRow",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&SELECT, &ANSWER],
+        help_only: &[],
     };
 }
 
@@ -270,12 +275,10 @@ pub mod Picker {
     pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub static SEARCH: Binding =
         Binding::many(keys::SEARCH_TYPES, KeyName::SEARCH_CHARACTERS, What::SEARCH);
-    pub static IN_HELP: &[&Binding] = &[&MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
-    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static CLASS: KeyClass = KeyClass {
         name: "Picker",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE],
+        help_only: &[],
     };
 }
 
@@ -287,12 +290,10 @@ pub mod PickMany {
     pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
     pub static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
     pub use super::Picker::MOVE;
-    pub static IN_HELP: &[&Binding] = &[&MOVE, &FLIP, &DONE];
-    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &FLIP, &DONE];
     pub static CLASS: KeyClass = KeyClass {
         name: "PickMany",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&MOVE, &FLIP, &DONE],
+        help_only: &[],
     };
 }
 
@@ -315,12 +316,10 @@ pub mod GridPicker {
         name: KeyName::TAB_SHIFT_TAB,
         what: What::OTHER_PAGE,
     };
-    pub static IN_HELP: &[&Binding] = &[&MOVE, &CHOOSE, &OTHER_PAGE];
-    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &CHOOSE, &OTHER_PAGE];
     pub static CLASS: KeyClass = KeyClass {
         name: "GridPicker",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&MOVE, &CHOOSE, &OTHER_PAGE],
+        help_only: &[],
     };
 }
 

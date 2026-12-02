@@ -10,31 +10,24 @@
 
 /// A message: Enter or Esc closes it.
 pub mod MessageDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding =
         Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER, What::CLOSE);
-    pub static IN_HELP: &[&Binding] = &[&CLOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
         name: "MessageDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CLOSE],
+        help_only: &[],
     };
 }
 
 pub mod ConfirmDialog {
     pub use crate::keys::bindings::ButtonRow::{ANSWER, SELECT};
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::MessageDialog::CLOSE;
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::NO);
-    pub static IN_HELP: &[&Binding] = &[&NO, &SELECT, &ANSWER];
-    pub static IN_LEGEND: &[&Binding] = &[&NO, &SELECT, &ANSWER];
     pub static CLASS: KeyClass = KeyClass {
         name: "ConfirmDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NO, &SELECT, &ANSWER],
+        help_only: &[],
     };
 }
 
@@ -42,47 +35,37 @@ pub mod ConfirmDialog {
 pub mod QuitDialog {
     pub use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
     pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::MessageDialog::CLOSE;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static QUIT: Binding =
         Binding::one(keys::Q, KeyName::Q, legends::MSG_QUIT_WITHOUT_SAVING_WHAT);
     pub static SAVE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SAVE_THEN_QUIT_WHAT);
     pub use crate::keys::bindings::ButtonRow::SELECT;
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &SELECT, &PRESS, &QUIT, &SAVE];
-    pub static IN_LEGEND: &[&Binding] = &[&SELECT, &PRESS];
     pub static CLASS: KeyClass = KeyClass {
         name: "QuitDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &SELECT, &PRESS, &QUIT, &SAVE],
+        help_only: &[&CANCEL, &QUIT, &SAVE],
     };
 }
 
 /// The question asked before a set opens with its values corrected: the Yes or No dialog's keys.
 pub mod CorrectionsDialog {
     pub use crate::keys::bindings::ConfirmDialog::{ANSWER, NO, SELECT};
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::MessageDialog::CLOSE;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&NO, &SELECT, &ANSWER];
-    pub static IN_LEGEND: &[&Binding] = &[&NO, &SELECT, &ANSWER];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "CorrectionsDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&NO, &SELECT, &ANSWER],
+        help_only: &[],
     };
 }
 
 /// What an import made and what it had to change: Enter or Esc closes it, as its one OK button.
 pub mod ImportedDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::MessageDialog::CLOSE;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CLOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
         name: "ImportedDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CLOSE],
+        help_only: &[],
     };
 }
 
@@ -95,30 +78,19 @@ pub mod ImportDialog {
     pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::RENAME);
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::ValueField::TOGGLE;
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &RENAME,
-        &PRESS,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &RENAME,
-        &PRESS,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ImportDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &SELECT,
+            &CHOOSE_BUTTON,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &RENAME,
+            &PRESS,
+        ],
+        help_only: &[],
     };
 }
 
@@ -132,30 +104,19 @@ pub mod NewPatternDialog {
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::Shared::PRESS;
     pub use crate::keys::bindings::ValueField::TOGGLE;
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &OK,
-        &PRESS,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &OK,
-        &PRESS,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "NewPatternDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &SELECT,
+            &CHOOSE_BUTTON,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &OK,
+            &PRESS,
+        ],
+        help_only: &[],
     };
 }
 
@@ -169,30 +130,19 @@ pub mod NewRiffDialog {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static WRITE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_WRITE_RIFF_WHAT);
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &WRITE,
-        &PRESS,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &SELECT,
-        &CHOOSE_BUTTON,
-        &LESS,
-        &MORE,
-        &TOGGLE,
-        &WRITE,
-        &PRESS,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "NewRiffDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &SELECT,
+            &CHOOSE_BUTTON,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &WRITE,
+            &PRESS,
+        ],
+        help_only: &[],
     };
 }
 
@@ -200,34 +150,30 @@ pub mod NewRiffDialog {
 pub mod PromptDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Dialog::CANCEL;
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PickMany::DONE;
     pub use crate::keys::bindings::Picker::ERASE;
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &DONE, &ERASE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &DONE, &ERASE];
     pub static CLASS: KeyClass = KeyClass {
         name: "PromptDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &DONE, &ERASE],
+        help_only: &[],
     };
 }
 
 pub mod ChoiceDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Picker::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static CLASS: KeyClass = KeyClass {
         name: "ChoiceDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE],
+        help_only: &[],
     };
 }
 
 /// The PDF export page: the arrows move, Space or ENTER ticks a page or a track or presses a button, [ and ] step the
 pub mod PdfExportPage {
-    pub use crate::keys::bindings::Page::{ABOUT, BACK};
+    pub use crate::keys::bindings::Page::BACK;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
     pub static CHOOSE: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
@@ -235,21 +181,14 @@ pub mod PdfExportPage {
         What::CHOOSE,
     );
     pub use crate::keys::bindings::GridPicker::MOVE;
-    pub use crate::keys::bindings::Page::{EXPORT, HELP};
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
     pub static NEXT_PART: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_PART_WHAT);
-    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub use crate::keys::bindings::Picker::CHOOSE as PICK;
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
-    pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART];
     pub static CLASS: KeyClass = KeyClass {
         name: "PdfExportPage",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART],
+        help_only: &[],
     };
 }
 
@@ -263,30 +202,19 @@ pub mod ExportDialog {
     pub static EXPORT: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EXPORT_WHAT);
     pub use crate::keys::bindings::ChoiceDialog::{MOVE, SEARCH};
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE_FLYOUT,
-        &MOVE,
-        &CHOOSE,
-        &EXPORT,
-        &SEARCH,
-        &ERASE,
-        &COMPLETE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE_FLYOUT,
-        &MOVE,
-        &CHOOSE,
-        &EXPORT,
-        &SEARCH,
-        &ERASE,
-        &COMPLETE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ExportDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &CLOSE_FLYOUT,
+            &MOVE,
+            &CHOOSE,
+            &EXPORT,
+            &SEARCH,
+            &ERASE,
+            &COMPLETE,
+        ],
+        help_only: &[],
     };
 }
 
@@ -301,34 +229,21 @@ pub mod GroupedChoiceDialog {
         KeyName::SEARCH_CHARACTERS,
         What::SEARCH,
     );
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &OPEN,
-        &CLOSE,
-        &CHOOSE,
-        &SECTION,
-        &START_SEARCH,
-        &SEARCH,
-        &ERASE,
-        &COMPLETE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &OPEN,
-        &CLOSE,
-        &CHOOSE,
-        &SECTION,
-        &START_SEARCH,
-        &SEARCH,
-        &ERASE,
-        &COMPLETE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GroupedChoiceDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &MOVE,
+            &OPEN,
+            &CLOSE,
+            &CHOOSE,
+            &SECTION,
+            &START_SEARCH,
+            &SEARCH,
+            &ERASE,
+            &COMPLETE,
+        ],
+        help_only: &[],
     };
 }
 
@@ -368,61 +283,39 @@ pub mod SoundDialog {
         KeyName::NOTE_LETTERS,
         legends::MSG_TYPE_NOTE_WHAT,
     );
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE,
-        &MOVE,
-        &MOVE_IN_FLYOUT,
-        &OPEN,
-        &CHOOSE,
-        &SEARCH,
-        &TYPE,
-        &FIND,
-        &ERASE,
-        &COMPLETE,
-        &LISTEN,
-        &STOP_LISTENING,
-        &NOTE_LESS,
-        &NOTE_MORE,
-        &TYPE_NOTE,
-        &TAKE_NOTE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE,
-        &MOVE,
-        &MOVE_IN_FLYOUT,
-        &OPEN,
-        &CHOOSE,
-        &SEARCH,
-        &TYPE,
-        &FIND,
-        &ERASE,
-        &COMPLETE,
-        &LISTEN,
-        &STOP_LISTENING,
-        &NOTE_LESS,
-        &NOTE_MORE,
-        &TYPE_NOTE,
-        &TAKE_NOTE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "SoundDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &CLOSE,
+            &MOVE,
+            &MOVE_IN_FLYOUT,
+            &OPEN,
+            &CHOOSE,
+            &SEARCH,
+            &TYPE,
+            &FIND,
+            &ERASE,
+            &COMPLETE,
+            &LISTEN,
+            &STOP_LISTENING,
+            &NOTE_LESS,
+            &NOTE_MORE,
+            &TYPE_NOTE,
+            &TAKE_NOTE,
+        ],
+        help_only: &[],
     };
 }
 
 pub mod PickManyDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
+    use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PickMany::{DONE, FLIP, MOVE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
     pub static CLASS: KeyClass = KeyClass {
         name: "PickManyDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &FLIP, &DONE],
+        help_only: &[],
     };
 }
 
@@ -459,40 +352,24 @@ pub mod KeyswitchMapDialog {
         KeyName::TO_THE_RIGHT,
         legends::MSG_PLACE_NOTE_WHAT,
     );
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &TO_NOTE,
-        &TO_NAME,
-        &RENAME,
-        &NOTE,
-        &CLEAR,
-        &ALONG_BUTTONS,
-        &PRESS,
-        &PICK_NOTE,
-        &PICK_OCTAVE,
-        &TAKE_NOTE,
-        &CLOSE_PICKER,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &TO_NOTE,
-        &TO_NAME,
-        &RENAME,
-        &NOTE,
-        &CLEAR,
-        &ALONG_BUTTONS,
-        &PRESS,
-        &PICK_NOTE,
-        &PICK_OCTAVE,
-        &TAKE_NOTE,
-        &CLOSE_PICKER,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "KeyswitchMapDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &MOVE,
+            &TO_NOTE,
+            &TO_NAME,
+            &RENAME,
+            &NOTE,
+            &CLEAR,
+            &ALONG_BUTTONS,
+            &PRESS,
+            &PICK_NOTE,
+            &PICK_OCTAVE,
+            &TAKE_NOTE,
+            &CLOSE_PICKER,
+        ],
+        help_only: &[],
     };
 }
 
@@ -510,30 +387,19 @@ pub mod RowDialog {
         KeyName::BACKSPACE,
         legends::MSG_USUAL_ROW_WHAT,
     );
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &LESS,
-        &MORE,
-        &INSERT_CELL,
-        &REMOVE_CELL,
-        &USUAL,
-        &DONE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &MOVE,
-        &LESS,
-        &MORE,
-        &INSERT_CELL,
-        &REMOVE_CELL,
-        &USUAL,
-        &DONE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "RowDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &MOVE,
+            &LESS,
+            &MORE,
+            &INSERT_CELL,
+            &REMOVE_CELL,
+            &USUAL,
+            &DONE,
+        ],
+        help_only: &[],
     };
 }
 
@@ -558,12 +424,10 @@ pub mod KeyswitchDialog {
         KeyName::DIGITS,
         What::TOGGLE,
     );
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE];
     pub static CLASS: KeyClass = KeyClass {
         name: "KeyswitchDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE],
+        help_only: &[],
     };
 }
 
@@ -578,77 +442,58 @@ pub mod ChordDialog {
     pub static NEXT_LIST: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_LIST_WHAT);
     pub use crate::keys::bindings::TreeView::OPEN;
-    pub static IN_HELP: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE_FLYOUT,
-        &MOVE,
-        &NEXT_LIST,
-        &FLIP,
-        &OPEN,
-        &CHOOSE,
-    ];
-    pub static IN_LEGEND: &[&Binding] = &[
-        &CANCEL,
-        &CLOSE_FLYOUT,
-        &MOVE,
-        &NEXT_LIST,
-        &FLIP,
-        &OPEN,
-        &CHOOSE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ChordDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[
+            &CANCEL,
+            &CLOSE_FLYOUT,
+            &MOVE,
+            &NEXT_LIST,
+            &FLIP,
+            &OPEN,
+            &CHOOSE,
+        ],
+        help_only: &[],
     };
 }
 
 pub mod GridChoiceDialog {
-    pub use crate::keys::bindings::ChoiceDialog::{COMPLETE, ERASE, SEARCH};
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::GridPicker::{CHOOSE, MOVE, OTHER_PAGE};
-    use crate::keys::bindings::{Binding, KeyClass};
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE];
+    use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
         name: "GridChoiceDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE],
+        help_only: &[],
     };
 }
 
 /// The F1 dialog: Tab, Left and Right turn between its two panels, and F1 closes it like Enter and Esc, off the legend.
 pub mod HelpDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding = Binding::many(
         &[keys::ENTER, keys::ESCAPE, keys::F1],
         KeyName::ENTER_ESCAPE,
         What::CLOSE,
     );
-    pub static IN_HELP: &[&Binding] = &[&CLOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
         name: "HelpDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CLOSE],
+        help_only: &[],
     };
 }
 
 /// The About dialog: Enter or Esc closes it.
 pub mod AboutDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding = Binding::many(
         &[keys::ENTER, keys::ESCAPE],
         KeyName::ENTER_ESCAPE,
         What::CLOSE,
     );
-    pub static IN_HELP: &[&Binding] = &[&CLOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
         name: "AboutDialog",
-        in_help: IN_HELP,
-        in_legend: IN_LEGEND,
+        keys: &[&CLOSE],
+        help_only: &[],
     };
 }
