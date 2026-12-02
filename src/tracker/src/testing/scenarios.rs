@@ -46,6 +46,10 @@ impl Scenario {
     pub(crate) const TWO_TRACKS: Scenario = Scenario {
         file: "two_track_set.yml",
     };
+    /// A set of four instruments, in the file's order: sampled, away, here and unused.
+    pub(crate) const FOUR_INSTRUMENTS: Scenario = Scenario {
+        file: "silent_instruments.yml",
+    };
     /// A song of two scenes, intro and verse.
     pub(crate) const TWO_SCENES: Scenario = Scenario {
         file: "two_scene_set.yml",

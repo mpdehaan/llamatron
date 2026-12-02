@@ -8,6 +8,8 @@
 mod drawing;
 mod named_things;
 mod tabs;
+#[cfg(test)]
+mod tests;
 
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{fill, page_names, problem_keys};
@@ -20,6 +22,7 @@ use crate::keybindings::{
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
+use crate::ui::move_mode::MoveMode;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
@@ -213,10 +216,8 @@ pub struct ListPage<L: Listing> {
     pub listing: L,
     /// The cursor and the search, which the list cursor widget moves and answers.
     list: ListCursor,
-    /// Move mode: whether M has picked up the cursor's row, and whether it has been carried yet, so that one move is one
-    /// undo step.
-    moving: bool,
-    carried: bool,
+    /// Move mode: whether M has picked up the cursor's row.
+    move_mode: MoveMode,
     /// Whether the cursor is on the row of tabs, on a page with one.
     on_tabs: bool,
 }
@@ -241,8 +242,7 @@ impl<L: Listing> ListPage<L> {
         ListPage {
             listing,
             list: ListCursor::default(),
-            moving: false,
-            carried: false,
+            move_mode: MoveMode::default(),
             on_tabs: false,
         }
     }
@@ -424,7 +424,7 @@ impl<L: Listing> Keyed for ListPage<L> {
 
     fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
         let class = self.listing.class();
-        if self.moving {
+        if self.move_mode.is_carrying() {
             return in_order(class, vec![self.bind(&Keys::DROP), self.bind(&Keys::CARRY)]);
         }
         if self.list.is_searching() {

@@ -8,8 +8,7 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_names::fill;
-use llamatron_strings::{legends, marks, messages, named};
+use llamatron_strings::{legends, marks};
 
 use crate::fields::built::At;
 use crate::fields::controls::listed::ListedControl;
@@ -18,6 +17,7 @@ use crate::fields::field::{Enter, Field};
 use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
 use crate::ui::app::App;
+use crate::ui::move_mode::{say_carried, MoveMode};
 use crate::ui::stepping::Step;
 
 /// A list of names an owner keeps in one setting: its label, what adding to it asks, what opening one of its names
@@ -111,37 +111,24 @@ pub fn listed_place(row: Option<&Field>) -> Option<usize> {
     row?.list_place()
 }
 
-/// The row Move mode carries, by its place in the list, and whether it has moved, so that every carry of one move is
-/// one undo step.
-#[derive(Clone, Copy)]
-struct Carried {
-    place: usize,
-    moved: bool,
-}
-
-/// What a page with a list of names keeps of Move mode: the row carried, and the step the cursor takes with it after a carry.
+/// What a page with a list of names keeps of Move mode: the mode, the place in the list of the row carried, and the
+/// step the cursor takes with it after a carry.
 #[derive(Default)]
 pub struct Moving {
-    carried: Option<Carried>,
+    mode: MoveMode,
+    place: usize,
     follows: Option<Step>,
 }
 
 impl Moving {
     pub(crate) fn is_carrying(&self) -> bool {
-        self.carried.is_some()
+        self.mode.is_carrying()
     }
 
     /// The step the cursor takes with the row carried, once asked.
     pub(crate) fn take_follows(&mut self) -> Option<Step> {
         self.follows.take()
     }
-}
-
-/// Say which name Move mode carries.
-fn say_carried(app: &mut App, name: &str) {
-    let row = named(messages::MSG_MOVING_ROW, &[(fill::NAME, name.into())]);
-    let said = named(messages::MSG_MOVING, &[(fill::WHAT, row.as_str().into())]);
-    app.say(&said);
 }
 
 /// Whether the page is carrying a row of its list, when only the keys that carry and put down work.
@@ -160,20 +147,14 @@ pub fn on_a_listed_name<P: SettingsPage>(page: &P, app: &App, row: Option<&Field
 
 /// Pick up the name under the cursor, to carry it with the arrows.
 pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>) {
-    let Some(place) = listed_place(pressed.row) else {
+    let (Some(place), Some(row)) = (listed_place(pressed.row), pressed.row) else {
         return;
     };
     let Some(moving) = page.moving_mut() else {
         return;
     };
-    let not_moved = false;
-    moving.carried = Some(Carried {
-        place,
-        moved: not_moved,
-    });
-    if let Some(row) = pressed.row {
-        say_carried(app, row.value());
-    }
+    moving.place = place;
+    moving.mode.pick_up(app, row.value());
 }
 
 /// Carry the picked-up name one place up or down its list.
@@ -182,26 +163,23 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>)
     let Some(list) = page.layout(app).list else {
         return;
     };
-    let Some(moving) = page.moving_mut() else {
-        return;
-    };
-    let Some(carried) = moving.carried else {
+    let Some(moving) = page.moving_mut().filter(|moving| moving.is_carrying()) else {
         return;
     };
     let mut names = listed_names(app, &owner, list.setting);
     let step = pressed.item.step_of(pressed.key);
     let offset = step.offset() as isize;
-    let moved_to = carried.place.checked_add_signed(offset);
+    let from = moving.place;
+    let moved_to = from.checked_add_signed(offset);
     let Some(to) = moved_to.filter(|to| *to < names.len()) else {
         return;
     };
-    if carried.moved {
-        app.document.continue_edit();
-    }
-    names.swap(carried.place, to);
-    write_names(app, &owner, list.setting, &names);
-    let moved = true;
-    moving.carried = Some(Carried { place: to, moved });
+    names.swap(from, to);
+    moving.mode.carry(app, |app| {
+        write_names(app, &owner, list.setting, &names);
+        true
+    });
+    moving.place = to;
     moving.follows = Some(step);
     say_carried(app, &names[to]);
 }
@@ -209,6 +187,6 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, pressed: &OwnKey<'_>)
 /// Put the carried name down where it is.
 pub fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &OwnKey<'_>) {
     if let Some(moving) = page.moving_mut() {
-        moving.carried = None;
+        moving.mode.put_down();
     }
 }
