@@ -10,7 +10,7 @@ use llamatron_names::{generator_names, keys, label_keys};
 use super::*;
 use crate::document::settings::sorted_names;
 use crate::fields::pickers::groove_names;
-use crate::fields::presented::track::OctaveSide;
+use crate::fields::setting_specs::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;

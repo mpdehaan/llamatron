@@ -21,7 +21,7 @@ use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
 };
 use crate::fields::owner::{ClipRef, Holder};
-use crate::fields::presented::clip::patterns_of_the_clips_kind;
+use crate::fields::setting_specs::clip::patterns_of_the_clips_kind;
 use crate::fields::{
     tab_box, Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
 };
@@ -94,15 +94,15 @@ impl SettingsPage for ClipPage {
         };
         let mut tabs = vec![
             settings,
-            Tab::Made(velocity_tab(app, &owner)),
-            Tab::Made(arrange_tabs::shapes_tab(app, &clip.to_data())),
-            Tab::Made(arrange_tabs::reset_draws_tab(song, &holder)),
+            Tab::Custom(velocity_tab(app, &owner)),
+            Tab::Custom(arrange_tabs::shapes_tab(app, &clip.to_data())),
+            Tab::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
         for kind in built_in_kinds() {
-            tabs.extend(self.built_in_tab(app, kind).map(Tab::Made));
+            tabs.extend(self.built_in_tab(app, kind).map(Tab::Custom));
         }
         let crumbs = self.crumbs(app);
-        tabs.push(Tab::Made(arrange_tabs::generators_tab(
+        tabs.push(Tab::Custom(arrange_tabs::generators_tab(
             app, &holder, crumbs,
         )));
         Layout {
@@ -234,8 +234,8 @@ fn playing_column() -> Column {
 fn velocity_tab(app: &App, clip: &ClipRef) -> tab_box::Tab {
     let document = &app.document;
     let scene = clip.scene_ref();
-    let own = |name: &str| clip.written(document, name).and_then(Data::as_i64);
-    let above = |name: &str| scene.written(document, name).and_then(Data::as_i64);
+    let own = |name: &str| clip.stored_value(document, name).and_then(Data::as_i64);
+    let above = |name: &str| scene.stored_value(document, name).and_then(Data::as_i64);
     arrange_tabs::velocity_tab(&own, &above)
 }
 
@@ -254,9 +254,11 @@ impl ClipPage {
         };
         let mut tab = arrange_tabs::built_in_tab(app, &home, kind)?;
         let document = &app.document;
-        let own = self.owner().written(document, ClipSlotSetting::BUILT_IN);
+        let own = self
+            .owner()
+            .stored_value(document, ClipSlotSetting::BUILT_IN);
         let track = self.owner().track_ref();
-        let tracks = track.written(document, TrackSetting::BUILT_IN);
+        let tracks = track.stored_value(document, TrackSetting::BUILT_IN);
         if has_built_in_on(own, kind) && has_built_in_on(tracks, kind) {
             let word = tab_label_of(kind).to_lowercase();
             tab.remarks = vec![named(

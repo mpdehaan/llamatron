@@ -15,7 +15,7 @@ use crate::document::uses::{
     clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming,
 };
 use crate::fields::owner::ScaleRef;
-use crate::fields::presented::scale_pickers::root_and_kind;
+use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::{layout, Layout, Name, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::{scale_label, scale_notes};

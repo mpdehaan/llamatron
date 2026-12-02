@@ -8,10 +8,10 @@
 //! says what each key makes of it. Fields stand in a column (`field_column`) or in the columns of a box of tabs
 //! (`tab_box`). The settings page that shows them, moves its cursor and answers its keys is `field_page`.
 
-pub(crate) mod built;
 pub mod controls;
 pub mod declared_page;
 pub mod field;
+pub(crate) mod field_builder;
 pub mod field_column;
 pub mod field_page;
 pub mod gauges;
@@ -20,9 +20,9 @@ pub mod layout;
 pub mod name_list;
 pub mod owner;
 pub mod pickers;
-pub mod presentation;
-pub mod presented;
 pub mod question;
+pub mod setting_spec;
+pub mod setting_specs;
 pub mod tab_box;
 
 pub use crate::fields::declared_page::SettingsPage;
