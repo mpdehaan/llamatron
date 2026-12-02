@@ -4,9 +4,9 @@
 
 """Stage llamatron's guide and its chapters for the documentation website, which VitePress builds into output/web_docs/.
 
-    .venv/bin/python internal_tools/stage_docs_site.py --out .cache/docs_site/site
+    .venv/bin/python development/scripts/stage_docs_site.py --out .cache/docs_site/site
 
-internal_tools/build_docs.sh runs it before each build. It copies docs/GUIDE.md as the site's front page,
+development/scripts/build_docs.sh runs it before each build. It copies docs/GUIDE.md as the site's front page,
 index.md, every chapter in docs/ beside it, in the subfolders docs/ has them in, and docs/screenshots/,
 rewriting the links to the guide: a chapter's GUIDE.md becomes index.md (../GUIDE.md becoming ../index.md a
 folder down). It writes sidebar.json, the site's sidebar, from
@@ -24,7 +24,7 @@ import re
 import shutil
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / 'docs'
 GUIDE = DOCS / 'GUIDE.md'
 # The developer pages the website shows too, staged beside the chapters, where the guide's link to them is made one beside it.

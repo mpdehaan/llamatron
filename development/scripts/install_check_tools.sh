@@ -5,16 +5,16 @@
 
 # What it does: offer to install the tools the commit check runs besides Rust's own, each only on a yes
 #
-#     sh internal_tools/install_check_tools.sh          # asks before installing each tool
-#     sh internal_tools/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
+#     sh development/scripts/install_check_tools.sh          # asks before installing each tool
+#     sh development/scripts/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
-# The commit check (internal_tools/check_before_commit.sh) checks every dependency's license with cargo-deny and finds
+# The commit check (development/scripts/check_before_commit.sh) checks every dependency's license with cargo-deny and finds
 # unused dependencies with cargo-machete. Each goes in your home folder through cargo, and this script asks before
 # installing each. It also points
 # git blame at .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.
 
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 # The tools, by crate.
 DENY='cargo-deny'

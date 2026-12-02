@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The screen tour (internal_tools/compare_screens.py's ScreenTour) played again: the keys the Python tour pressed between
+//! The screen tour (development/scripts/compare_screens.py's ScreenTour) played again: the keys the Python tour pressed between
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 

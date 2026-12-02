@@ -8,7 +8,7 @@
 
 set -eu
 # Run from the top folder, the one above this script's, wherever it is started from.
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 # Everything in .cache/ is rebuilt by the tool that made it; output/ holds previews, recordings and the library, never removed here.
 rm -rf .cache

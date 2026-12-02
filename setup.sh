@@ -43,4 +43,4 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r python/requirements.txt
 sh build.sh
 # The tools the commit check runs, for working on llamatron rather than using it, each installed only on a yes.
-sh internal_tools/install_check_tools.sh
+sh development/scripts/install_check_tools.sh

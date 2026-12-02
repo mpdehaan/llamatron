@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: commits the files named, and only those, with the message read from its input; where any of them is
-# code, it refuses unless internal_tools/check_before_commit.sh passed on the files exactly as they stand now.
+# code, it refuses unless development/scripts/check_before_commit.sh passed on the files exactly as they stand now.
 #
-#     internal_tools/commit.sh FILE... <<'MESSAGE'
+#     development/scripts/commit.sh FILE... <<'MESSAGE'
 #     What the change does.
 #     MESSAGE
 
@@ -18,11 +18,11 @@ if [ "$#" = 0 ]; then
 fi
 # The stamp the commit check leaves where it passes.
 passed=/tmp/claude/llamatron/check_passed_stamp
-code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|internal_tools/|python/)' || true)
+code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|python/)' || true)
 if [ -n "$code" ]; then
-    now=$(sh internal_tools/tree_stamp.sh)
+    now=$(sh development/scripts/tree_stamp.sh)
     if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then
-        echo 'commit: the commit check has not passed on these files as they stand: run internal_tools/check_before_commit.sh' >&2
+        echo 'commit: the commit check has not passed on these files as they stand: run development/scripts/check_before_commit.sh' >&2
         exit 1
     fi
 fi

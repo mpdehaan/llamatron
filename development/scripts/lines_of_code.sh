@@ -5,7 +5,7 @@
 # What it does: lists the lines of Rust in each of llamatron's crates, and in all of them, counted by tokei: the lines
 # of code, of comments and blank. tokei is offered for install where it is missing, and installed only on a yes.
 
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 PATH="$HOME/.cargo/bin:$PATH"
 
 # Asks a yes or no question, and answers no when nobody is at the keyboard to say.

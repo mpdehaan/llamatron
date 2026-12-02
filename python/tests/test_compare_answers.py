@@ -12,7 +12,7 @@ import sys
 import unittest
 
 TOP = pathlib.Path(__file__).resolve().parent.parent.parent
-TOOL = TOP / "internal_tools" / "compare_llamatron.py"
+TOOL = TOP / "development/scripts" / "compare_llamatron.py"
 SPEC = importlib.util.spec_from_file_location("compare_llamatron", TOOL)
 COMPARE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(COMPARE)

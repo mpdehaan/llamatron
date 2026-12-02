@@ -8,7 +8,7 @@
 # after building the comparer it uses, so that no shot is taken from an older build.
 
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 if [ -n "$(git status --porcelain -- docs/screenshots)" ]; then
     echo "not retaken: docs/screenshots has changes that are not committed; commit or discard them first" >&2

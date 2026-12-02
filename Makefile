@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: one place for the commands a developer runs day to day. Each target is short, and a task made of
-# other tasks lists them as its prerequisites, which make runs in order; the scripts in internal_tools/ hold how a
+# other tasks lists them as its prerequisites, which make runs in order; the scripts in development/scripts/ hold how a
 # single task is done. `make` alone lists the targets.
 
 CARGO := PATH="$(HOME)/.cargo/bin:$$PATH" cargo
@@ -24,7 +24,7 @@ setup:  ## install make, the tools' environment and the check's tools, then buil
 	sh setup.sh
 
 check-tools:  ## offer to install the commit check's own tools, each on a yes
-	sh internal_tools/install_check_tools.sh
+	sh development/scripts/install_check_tools.sh
 
 build:  ## build the release of llamatron
 	sh build.sh
@@ -39,19 +39,19 @@ test-release:  ## every crate's tests, in the release build the push holds
 	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
 check:  ## the commit check: lints, tests, comparisons and the crash sweep
-	internal_tools/check_before_commit.sh
+	development/scripts/check_before_commit.sh
 
 audit-chains:  ## list the program's iterator chains by what each asks, to find the functions they want (S6)
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-checks --bin audit-chains
 
 compare: compare-tool  ## one comparison with the frozen answers, STEP= such as render
-	.venv/bin/python internal_tools/compare_llamatron.py $(STEP)
+	.venv/bin/python development/scripts/compare_llamatron.py $(STEP)
 
 answer-change:  ## how an answer differs from the last commit's, line by line, STEP= and SET= such as examples/learning/08_tie.yml
-	sh internal_tools/show_answer_change.sh $(STEP) $(SET)
+	sh development/scripts/show_answer_change.sh $(STEP) $(SET)
 
 compare-%: compare-tool
-	.venv/bin/python internal_tools/compare_llamatron.py $* > /dev/null
+	.venv/bin/python development/scripts/compare_llamatron.py $* > /dev/null
 
 compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
 
@@ -59,10 +59,10 @@ compare-tool:  ## build the comparer the screenshots and the key map are taken w
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-compare
 
 shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
-	internal_tools/retake_screenshots.sh
+	development/scripts/retake_screenshots.sh
 
 site:  ## build the documentation website into output/web_docs/
-	internal_tools/build_docs.sh
+	development/scripts/build_docs.sh
 
 docs: shots site  ## the screenshots, then the website
 
@@ -73,28 +73,28 @@ keymap: compare-tool  ## rewrite .claude/reference/KEYMAP.md from a walk of llam
 	$(COMPARER) keymap "$(WALKED)" .claude/reference/KEYMAP.md
 
 diagrams:  ## rewrite the architecture diagram from the code
-	.venv/bin/python internal_tools/make_diagrams.py
+	.venv/bin/python development/scripts/make_diagrams.py
 
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
-	sh internal_tools/lines_of_code.sh
+	sh development/scripts/lines_of_code.sh
 
 clean:  ## remove the tools' caches and the examples' exports
-	internal_tools/clean.sh
+	development/scripts/clean.sh
 
 on-main:
 	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo 'not pushed: only main is pushed and published' >&2; exit 1; }
 
 bump:  ## raise the version where the program's Rust changed since the last push, committing it
-	.venv/bin/python internal_tools/bump_version.py --before-push
+	.venv/bin/python development/scripts/bump_version.py --before-push
 	git diff --quiet -- src/tracker/src/version.rs || git commit -q -m 'The version is raised for the push.' -- src/tracker/src/version.rs
 
 bump-now:  ## raise the version's build number by hand, with today's date and the time now
-	.venv/bin/python internal_tools/bump_version.py
+	.venv/bin/python development/scripts/bump_version.py
 
 push-main:
 	git push origin main
 
 publish:  ## publish the built website to the gh-pages branch, once main is pushed
-	internal_tools/publish_docs.sh
+	development/scripts/publish_docs.sh
 
 push: on-main bump test-release compare-all docs push-main publish  ## check everything, push main, publish the website

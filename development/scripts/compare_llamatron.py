@@ -5,10 +5,10 @@
 retired: every example set and test set is put through a step by llamatron, and what it makes is compared with what the
 Python made of the same file. The Rust side is src/target/release/llamatron-compare.
 
-    .venv/bin/python internal_tools/compare_llamatron.py load      # every example's and test set's data, as both load it
-    .venv/bin/python internal_tools/compare_llamatron.py render    # every song rendered from one seed, each clip's notes
-    .venv/bin/python internal_tools/compare_llamatron.py screens   # the key tour's screens at 80x24 and 160x50
-    .venv/bin/python internal_tools/compare_llamatron.py load --only tie
+    .venv/bin/python development/scripts/compare_llamatron.py load      # every example's and test set's data, as both load it
+    .venv/bin/python development/scripts/compare_llamatron.py render    # every song rendered from one seed, each clip's notes
+    .venv/bin/python development/scripts/compare_llamatron.py screens   # the key tour's screens at 80x24 and 160x50
+    .venv/bin/python development/scripts/compare_llamatron.py load --only tie
 
 A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
 development/comparisons/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
@@ -18,7 +18,7 @@ by its checksum changed. A saved set is held to the set's own file, as text and,
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
 count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
 
-    .venv/bin/python internal_tools/compare_llamatron.py render --record-approved-export-change
+    .venv/bin/python development/scripts/compare_llamatron.py render --record-approved-export-change
 """
 
 import argparse
@@ -33,7 +33,7 @@ import shutil
 import subprocess
 import sys
 
-TOP = pathlib.Path(__file__).resolve().parent.parent
+TOP = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(TOP / 'python' / 'src'))
 from llamatron_tools.safe_yaml import load_safely  # noqa: E402
 from llamatron_tools.stored_answers import Fingerprint, approved, record  # noqa: E402

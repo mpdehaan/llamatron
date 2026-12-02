@@ -89,7 +89,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
      answers come from one list.
   With it, the tests the review found thin: the engine's, the exporters' and the importers' behavior tested at their own
   layer, the command line's tests through constants and a working folder of their own, and `synth_controls` made faster.
-- OTH-30 **The coverage report**: a tool in `internal_tools/`, run by the commit check as a warning, listing every setting of
+- OTH-30 **The coverage report**: a tool in `development/scripts/`, run by the commit check as a warning, listing every setting of
   every object and generator and every pattern row that no example uses, built from the file format's tables; then a
   discussion of how each uncovered feature is best shown: in new learning examples that sound good and keep the
   examples progressive, in a demo it serves, or, for what is too unusual for a person working through the examples, in
@@ -254,7 +254,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - OTH-62 **Recording in Rust**: the recording tools ported to Rust from `user_scripts/record.sh` and `python/record.py`, with
   the recorder's announcing of each song, its batch of takes and its scrolling title, the batch videos of every demo, and
   the visualizer's preview.
-- OTH-63 **Porting the helper scripts to Rust**: Porting the other helper scripts in user_scripts/ and internal_tools/ to Rust,
+- OTH-63 **Porting the helper scripts to Rust**: Porting the other helper scripts in user_scripts/ and development/scripts/ to Rust,
   which needs a discussion with the user first about which and why.
 - OTH-64 **A Delay row: a step's note played early or late**: A row in the pattern editor's Timing section that moves one step's
   note off the grid, earlier or later, by a share of the step, so a single snare can lag behind the beat or a single note
@@ -355,7 +355,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   offers it; and the pages on FluidSynth saying so.
 
 - OTH-86 **The website, what's left**: The site builds from `docs/GUIDE.md` and `docs/` with VitePress and is built into
-  `output/web_docs/`, which git ignores, and published by `internal_tools/publish_docs.sh`, as the `gh-pages` branch: - A landing page with a hero section and feature cards, in place of the guide's opening as the front page, which
+  `output/web_docs/`, which git ignores, and published by `development/scripts/publish_docs.sh`, as the `gh-pages` branch: - A landing page with a hero section and feature cards, in place of the guide's opening as the front page, which
   would need new text the user writes or confirms. - "Edit this page on GitHub" links, VitePress's `editLink`, pointing at
   each Markdown source. - A logo and a favicon. - Nicer addresses: the pages are named by their files, like
   `/llamatron/PATTERNS`; lower case would need the staging to rename the pages and rewrite the links. - Links from the

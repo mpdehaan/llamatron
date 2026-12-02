@@ -4,15 +4,15 @@ How the checks work, and where a test goes: `developer_docs/TESTING.md`.
 
 ```
 cargo test --manifest-path src/Cargo.toml --workspace             # every crate's tests, in the quick dev build
-.venv/bin/python internal_tools/compare_llamatron.py STEP          # llamatron held to the retired Python's frozen answers
-internal_tools/check_before_commit.sh                              # before committing code; read its real exit code
+.venv/bin/python development/scripts/compare_llamatron.py STEP          # llamatron held to the retired Python's frozen answers
+development/scripts/check_before_commit.sh                              # before committing code; read its real exit code
 ```
 
 ## Running and committing
 
 | Id | Rule | |
 | --- | --- | --- |
-| T1 | The check | Claude MUST NOT commit code, examples or tools unless `internal_tools/check_before_commit.sh` has passed. Claude MUST read the check's real exit code as 0, and MUST NOT pipe the check through `tail`. Claude MUST run the check in a step of its own, and MUST NOT chain it with the commit. `internal_tools/commit.sh` refuses code that the check has not passed as it stands. `.claude/settings.json` denies a plain `git commit`, `git add -A` and `git push`. |
+| T1 | The check | Claude MUST NOT commit code, examples or tools unless `development/scripts/check_before_commit.sh` has passed. Claude MUST read the check's real exit code as 0, and MUST NOT pipe the check through `tail`. Claude MUST run the check in a step of its own, and MUST NOT chain it with the commit. `development/scripts/commit.sh` refuses code that the check has not passed as it stands. `.claude/settings.json` denies a plain `git commit`, `git add -A` and `git push`. |
 | T2 | No hook | The repository has no git hook. Claude MUST NOT add one. |
 | T3 | Documents | Claude MAY commit documents and `.claude/` files without running the check, unless code is mid-change. Before committing a document that names paths, Claude MUST run `python/tests/test_doc_paths.py`. |
 | T4 | Push | `make push` MUST run every test and every comparison first, whatever changed, on the full release. |

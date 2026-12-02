@@ -18,7 +18,7 @@ dist/
 # Every cache a tool keeps, rebuilt by the tool: compare_exports/, constants_by_module.json, docs_site/.
 .cache/
 # What the test runs keep: how long each test class took, which tests/support/parallel.py starts the slowest first by, and
-# which classes run which source files, made by internal_tools/test_map.sh, with the coverage data it is made from.
+# which classes run which source files, made by development/scripts/test_map.sh, with the coverage data it is made from.
 tests/.cache/
 examples/**/*.wav
 .compare_screens/

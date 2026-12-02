@@ -12,7 +12,7 @@ import pathlib
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-TOOL = HERE.parent.parent / "internal_tools" / "check_named_values.py"
+TOOL = HERE.parent.parent / "development/scripts" / "check_named_values.py"
 SAMPLES = (HERE / "data" / "named_values_sample.py",)
 # The comment each sample marks a line the check must report with, in its language.
 FLAGGED_MARKS = {".rs": "// flagged", ".py": "# flagged"}

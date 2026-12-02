@@ -3,7 +3,7 @@
 Every script in this folder, what it is for, and how to run it. Run them from
 the project's top folder with `sh`, as shown. Each script also says what it
 does in its own `# What it does:` line. The scripts for developing llamatron
-are in `internal_tools/`.
+are in `development/scripts/`.
 
 | To | Run |
 | --- | --- |

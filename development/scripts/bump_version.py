@@ -7,12 +7,12 @@
 
 Run from the top folder:
 
-    .venv/bin/python internal_tools/bump_version.py           # 1.1.1 becomes 1.1.2, with today's date and the time now
-    .venv/bin/python internal_tools/bump_version.py --before-push   # the same, where Rust under src/ changed since the last push and the version did not
+    .venv/bin/python development/scripts/bump_version.py           # 1.1.1 becomes 1.1.2, with today's date and the time now
+    .venv/bin/python development/scripts/bump_version.py --before-push   # the same, where Rust under src/ changed since the last push and the version did not
 
 `make bump-now` runs the first, and make push the second, committing the bump before it runs every
 test: the version and the build date and time are raised once a push rather than with every commit. The version file
-is written whole from its template, `internal_tools/templates/version.rs.template`, never edited by hand or by a text
+is written whole from its template, `development/scripts/templates/version.rs.template`, never edited by hand or by a text
 replacement, since a replacement that matches nothing changes nothing and says nothing: two commits once went in
 without their bump that way.
 """
@@ -24,9 +24,9 @@ import string
 import subprocess
 import sys
 
-TOP = pathlib.Path(__file__).resolve().parent.parent
+TOP = pathlib.Path(__file__).resolve().parent.parent.parent
 VERSION_FILE = 'src/tracker/src/version.rs'
-TEMPLATE_FILE = TOP / 'internal_tools' / 'templates' / 'version.rs.template'
+TEMPLATE_FILE = TOP / 'development/scripts' / 'templates' / 'version.rs.template'
 SOURCE_FOLDER = 'src/'
 RUST_SUFFIX = '.rs'
 BEFORE_PUSH_FLAG = '--before-push'

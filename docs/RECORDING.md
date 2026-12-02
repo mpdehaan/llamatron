@@ -148,7 +148,7 @@ clips always records the older style.
 To watch a mode without recording:
 
 ```
-internal_tools/preview_visualizer.sh examples/learning/01_hello_world.yml
+development/scripts/preview_visualizer.sh examples/learning/01_hello_world.yml
 ```
 
 The preview is still to come back; this is how it worked. It set up the set as
@@ -159,7 +159,7 @@ which mode to show; its options were the recorder's `--use-driver` and
 `--track-assign`, and `--visualizer NAME`:
 
 ```
-internal_tools/preview_visualizer.sh examples/by_genre/electronic/minimal_techno.yml --visualizer lava_lamp
+development/scripts/preview_visualizer.sh examples/by_genre/electronic/minimal_techno.yml --visualizer lava_lamp
 ```
 
 ## Batch Recording

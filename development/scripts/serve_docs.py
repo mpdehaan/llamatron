@@ -4,12 +4,12 @@
 
 """Serve the built documentation website, output/web_docs/, on this computer, and open it in the browser.
 
-    .venv/bin/python internal_tools/serve_docs.py [--port 4173] [--no-browser]
+    .venv/bin/python development/scripts/serve_docs.py [--port PORT] [--no-browser]
 
 sh user_scripts/launch_docs.sh runs it, building the site first where it is not built. It serves with Python's own web
 server, answering as GitHub Pages does, under /llamatron/, a page's
 address without its .html (VitePress's clean addresses) finding the page. It listens on this computer
-alone, and Ctrl+C stops it. internal_tools/build_docs.sh rebuilds output/web_docs/ after the documents change.
+alone, and Ctrl+C stops it. development/scripts/build_docs.sh rebuilds output/web_docs/ after the documents change.
 """
 
 import argparse
@@ -20,7 +20,7 @@ import sys
 import urllib.parse
 import webbrowser
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SITE = ROOT / 'output' / 'web_docs'
 # The site's base, as GitHub Pages serves it and config.mts builds it.
 BASE = '/llamatron/'
@@ -37,7 +37,7 @@ CONTENT_LENGTH = 'Content-Length'
 NO_BODY = '0'
 MSG_SERVING = 'serving the documentation at {address}, Ctrl+C stops it'
 MSG_STOPPED = 'stopped'
-ERR_NOT_BUILT = 'no website in {folder}: run internal_tools/build_docs.sh first'
+ERR_NOT_BUILT = 'no website in {folder}: run development/scripts/build_docs.sh first'
 
 
 def file_for(*, path, root):

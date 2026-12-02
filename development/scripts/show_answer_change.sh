@@ -8,7 +8,7 @@
 # answer changed but not where: the last commit's llamatron is built in a scratch copy of the repository and run on the
 # last commit's set, the working tree's llamatron is run on the working tree's set, and the two answers are compared.
 #
-#     internal_tools/show_answer_change.sh player examples/learning/08_tie.yml
+#     development/scripts/show_answer_change.sh player examples/learning/08_tie.yml
 #
 # The set is named from the top folder. The first run builds the last commit's llamatron whole, which takes minutes;
 # later runs build only what changed between commits.
@@ -16,7 +16,7 @@
 set -e
 cd "$(git rev-parse --show-toplevel)"
 if [ $# -ne 2 ]; then
-    echo "usage: internal_tools/show_answer_change.sh STEP SET" >&2
+    echo "usage: development/scripts/show_answer_change.sh STEP SET" >&2
     exit 2
 fi
 step=$1
@@ -35,8 +35,8 @@ fi
 cargo build --manifest-path "$last/src/Cargo.toml" --release --quiet -p llamatron-compare
 cargo build --manifest-path src/Cargo.toml --release --quiet -p llamatron-compare
 LLAMATRON_COMPARER="$last/src/target/release/llamatron-compare" \
-    .venv/bin/python internal_tools/compare_llamatron.py "$step" --print "$last/$set_path" > "$scratch/before.txt"
-.venv/bin/python internal_tools/compare_llamatron.py "$step" --print "$set_path" > "$scratch/after.txt"
+    .venv/bin/python development/scripts/compare_llamatron.py "$step" --print "$last/$set_path" > "$scratch/before.txt"
+.venv/bin/python development/scripts/compare_llamatron.py "$step" --print "$set_path" > "$scratch/after.txt"
 if diff -u "$scratch/before.txt" "$scratch/after.txt"; then
     echo "the answer is the same as the last commit's"
 fi

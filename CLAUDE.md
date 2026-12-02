@@ -48,7 +48,7 @@ The rules broken most. Each is given in full at its id.
 | 2 | Claude MUST leave names that people see to the user, and MUST use a plain description meanwhile. | `D1` |
 | 3 | Claude MUST explain before it asks. | `A2` |
 | 4 | A reply that asks MUST have its header from `date`, numbered questions, and the open list last. | `A1`, `A4`, `A8` |
-| 5 | Claude MUST commit code, examples or tools only after the check exits 0, in a step of its own, through `internal_tools/commit.sh`, with each file named. | `T1`, `B3` |
+| 5 | Claude MUST commit code, examples or tools only after the check exits 0, in a step of its own, through `development/scripts/commit.sh`, with each file named. | `T1`, `B3` |
 | 6 | Claude MUST run `sh build.sh` after every change that reaches the program, and MUST NOT read anything from an older build. | `B8`, `B9` |
 | 7 | Claude MUST push only when asked, and only through `make push`. | `B5` |
 | 8 | Claude MUST NOT put a status or a plan of work in a tracked file. | `M4` |
@@ -102,7 +102,7 @@ exists.
 | Id | Rule | |
 | --- | --- | --- |
 | C1 | Scripts listed | `.claude/reference/COMMANDS.md` MUST list every script. A change that adds or changes a script MUST update that file and `docs/USER_SCRIPTS.md` in the same change. |
-| C2 | Where scripts live | A script for users MUST live in `user_scripts/`, and a script for development in `internal_tools/` (the "support folder"). The top folder MUST hold only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` and `Makefile`. Every script MUST run from the top folder, wherever it is started. |
+| C2 | Where scripts live | A script for users MUST live in `user_scripts/`, and a script for development in `development/scripts/` (the "support folder"). The top folder MUST hold only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` and `Makefile`. Every script MUST run from the top folder, wherever it is started. |
 | C3 | The Makefile | The Makefile MUST hold the developer's everyday commands, and each target MUST be short. A task made of other tasks MUST list them as its prerequisites. The documents, the rules and Claude's own work MUST use the Makefile's targets. |
 
 ```
@@ -111,7 +111,7 @@ sh setup.sh                                   # once: make, the tools' environme
 make build                                    # build llamatron; run it before asking the user to test
 ./llamatron.sh examples/learning/08_tie.yml   # the tracker, on a set
 make check                                    # before committing code; read its real exit code
-internal_tools/commit.sh FILE... <<'MESSAGE'  # the only way to commit
+development/scripts/commit.sh FILE... <<'MESSAGE'  # the only way to commit
 make compare STEP=render                      # llamatron held to the retired Python's frozen answers
 make keymap                                   # rewrite .claude/reference/KEYMAP.md after changing a key
 make docs                                     # the screenshots and the website, retaken only before a push

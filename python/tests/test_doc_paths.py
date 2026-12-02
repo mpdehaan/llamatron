@@ -4,7 +4,7 @@
 """Every source, test, tool, example and screenshot path the documents name exists.
 
 The documents for Claude and for people name files in backticks, like `src/llamatron/model/values/note.py`
-or `internal_tools/compare_exports.py`. When a module moves, those names go stale unless something notices,
+or `development/scripts/compare_exports.py`. When a module moves, those names go stale unless something notices,
 so this test reads every document and checks that each such path is a real file, so that a rename
 has to carry its documentation with it.
 """
@@ -28,7 +28,7 @@ GUIDE = DOCS / 'GUIDE.md'
 GUIDE_LINK = ']({name})'
 TABLE_ROW = '|'
 # A path in backticks that starts in one of the repository's folders and ends in a file suffix.
-PATH_IN_BACKTICKS = re.compile(r'`((?:src|test|internal_tools|user_scripts|examples|docs|developer_docs|python)/[A-Za-z0-9_./-]+\.(?:py|rs|toml|yml|svg|sh|md|mid|als|ly))`')
+PATH_IN_BACKTICKS = re.compile(r'`((?:src|test|development|user_scripts|examples|docs|developer_docs|python)/[A-Za-z0-9_./-]+\.(?:py|rs|toml|yml|svg|sh|md|mid|als|ly))`')
 ENCODING = 'utf-8'
 USER_SCRIPTS = ROOT / 'user_scripts'
 USER_SCRIPTS_GUIDE = ROOT / 'docs' / 'USER_SCRIPTS.md'

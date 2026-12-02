@@ -13,6 +13,6 @@ cd "$(dirname "$0")/.."
 # build offers to install Node.js first, as it needs it.
 SITE_PAGE='output/web_docs/index.html'
 if [ ! -f "$SITE_PAGE" ] || [ -n "$(find docs developer_docs -newer "$SITE_PAGE" -print -quit)" ]; then
-    sh internal_tools/build_docs.sh
+    sh development/scripts/build_docs.sh
 fi
-exec .venv/bin/python internal_tools/serve_docs.py "$@"
+exec .venv/bin/python development/scripts/serve_docs.py "$@"
