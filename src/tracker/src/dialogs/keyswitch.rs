@@ -19,7 +19,7 @@ use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::screen::drawing::{fit, Align, Style};
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -158,7 +158,7 @@ impl Keyed for KeyswitchDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = KEYS.act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }
@@ -184,28 +184,28 @@ static KEYS: Offers<KeyswitchDialog> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::MOVE,
-            when: always,
-            act: |dialog, _, _, key| dialog.move_cursor(key),
+            on: always,
+            act: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::FLIP,
-            when: always,
-            act: |dialog, _, _, _| dialog.flip(dialog.cursor),
+            on: always,
+            act: |dialog, _, _| dialog.flip(dialog.cursor),
         },
         Offer {
             binding: &Keys::DONE,
-            when: always,
-            act: |dialog, app, _, _| dialog.done(app),
+            on: always,
+            act: |dialog, app, _| dialog.done(app),
         },
         Offer {
             binding: &Keys::TOGGLE_SLOT,
-            when: always,
-            act: |dialog, _, _, key| dialog.flip_typed(key),
+            on: always,
+            act: |dialog, _, press| dialog.flip_typed(press.key),
         },
     ],
 };

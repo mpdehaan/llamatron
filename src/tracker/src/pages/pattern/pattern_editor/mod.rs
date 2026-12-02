@@ -42,6 +42,7 @@ use crate::music::patterns::{
 use crate::pages::pattern::rows_view::Rows;
 use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
+use crate::ui::offers::Press;
 use crate::ui::page::{
     body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
     Keyed, Named, Page,
@@ -263,7 +264,7 @@ impl Keyed for PatternEditor {
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let view = self.view(app);
         if let Some(act) = view.keys().act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         } else if view == View::Rows {
             self.press_cursor_row(app, item, key);
         }

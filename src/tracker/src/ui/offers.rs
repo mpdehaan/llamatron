@@ -9,15 +9,21 @@ use crate::keys::shown::KeyItem;
 use crate::ui::app::App;
 
 /// Whether a key is offered where the page's cursor is now.
-pub(crate) type When<P> = fn(&P, &App) -> bool;
+pub(crate) type OfferedOn<P> = fn(&P, &App) -> bool;
 
-/// What a key does to the page and the set, handed its binding and the key pressed.
-pub(crate) type Act<P> = fn(&mut P, &mut App, &KeyItem, &str);
+/// A key pressed on a page or a dialog: its binding, and the key as typed.
+pub(crate) struct Press<'a> {
+    pub(crate) item: &'a KeyItem,
+    pub(crate) key: &'a str,
+}
+
+/// What a key does to the page and the set, handed the press.
+pub(crate) type Act<P> = fn(&mut P, &mut App, &Press<'_>);
 
 /// One key of a page: its binding, where it is offered, and what it does.
 pub(crate) struct Offer<P: 'static> {
     pub(crate) binding: &'static Binding,
-    pub(crate) when: When<P>,
+    pub(crate) on: OfferedOn<P>,
     pub(crate) act: Act<P>,
 }
 
@@ -37,7 +43,7 @@ impl<P> Offers<P> {
     pub(crate) fn keys(&self, page: &P, app: &App) -> Vec<KeyItem> {
         let mut keys = Vec::new();
         for offer in self.table {
-            if (offer.when)(page, app) {
+            if (offer.on)(page, app) {
                 keys.push(KeyItem::of(self.class, offer.binding));
             }
         }

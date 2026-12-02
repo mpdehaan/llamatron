@@ -22,6 +22,7 @@ use crate::keys::stepping::{stepped_place, Direction};
 use crate::screen::text::Text;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::ui::app::App;
+use crate::ui::offers::Press;
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame, Heading, FLYOUT_SHIFT};
 
@@ -316,7 +317,7 @@ impl Keyed for ChordDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = self.offers().act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }

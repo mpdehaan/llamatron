@@ -11,7 +11,7 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -72,7 +72,7 @@ impl Keyed for QuitDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = KEYS.act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }
@@ -83,28 +83,28 @@ static KEYS: Offers<QuitDialog> = Offers {
     table: &[
         Offer {
             binding: &QuitKeys::CANCEL,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &QuitKeys::SELECT,
-            when: always,
-            act: |dialog, _, _, key| dialog.select(key),
+            on: always,
+            act: |dialog, _, press| dialog.select(press.key),
         },
         Offer {
             binding: &QuitKeys::PRESS,
-            when: always,
-            act: |dialog, app, _, _| dialog.answer(app, BUTTONS[dialog.choice]),
+            on: always,
+            act: |dialog, app, _| dialog.answer(app, BUTTONS[dialog.choice]),
         },
         Offer {
             binding: &QuitKeys::QUIT,
-            when: always,
-            act: |dialog, app, _, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
+            on: always,
+            act: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
         },
         Offer {
             binding: &QuitKeys::SAVE,
-            when: always,
-            act: |dialog, app, _, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),
+            on: always,
+            act: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),
         },
     ],
 };

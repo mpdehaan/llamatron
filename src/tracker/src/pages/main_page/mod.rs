@@ -34,7 +34,7 @@ use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
 use crate::ui::everywhere::quit_program;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
@@ -113,87 +113,87 @@ static KEYS: Offers<MainPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::FILE,
-            when: always,
-            act: |_, app, _, _| open_file(app),
+            on: always,
+            act: |_, app, _| open_file(app),
         },
         Offer {
             binding: &Keys::SONGS,
-            when: always,
-            act: |_, app, _, _| open_songs(app),
+            on: always,
+            act: |_, app, _| open_songs(app),
         },
         Offer {
             binding: &Keys::WIZARD,
-            when: always,
-            act: |_, app, _, _| refuse_wizard(app),
+            on: always,
+            act: |_, app, _| refuse_wizard(app),
         },
         Offer {
             binding: &Keys::PATTERNS,
-            when: always,
-            act: |_, app, _, _| open_patterns(app),
+            on: always,
+            act: |_, app, _| open_patterns(app),
         },
         Offer {
             binding: &Keys::GENERATORS,
-            when: always,
-            act: |_, app, _, _| open_generators(app),
+            on: always,
+            act: |_, app, _| open_generators(app),
         },
         Offer {
             binding: &Keys::SCALES,
-            when: always,
-            act: |_, app, _, _| open_scales(app),
+            on: always,
+            act: |_, app, _| open_scales(app),
         },
         Offer {
             binding: &Keys::GROOVES,
-            when: always,
-            act: |_, app, _, _| open_grooves(app),
+            on: always,
+            act: |_, app, _| open_grooves(app),
         },
         Offer {
             binding: &Keys::INSTRUMENTS,
-            when: always,
-            act: |_, app, _, _| open_instruments(app),
+            on: always,
+            act: |_, app, _| open_instruments(app),
         },
         Offer {
             binding: &Keys::DRAWS,
-            when: always,
-            act: |_, app, _, _| open_draws(app),
+            on: always,
+            act: |_, app, _| open_draws(app),
         },
         Offer {
             binding: &Keys::ARRANGE,
-            when: always,
-            act: |_, app, _, _| open_arrange(app),
+            on: always,
+            act: |_, app, _| open_arrange(app),
         },
         Offer {
             binding: &Keys::OPEN_SET_HERE,
-            when: always,
-            act: |_, app, _, _| App::open_set(app),
+            on: always,
+            act: |_, app, _| App::open_set(app),
         },
         Offer {
             binding: &Keys::EXPORT_HERE,
-            when: always,
-            act: |_, app, _, _| export(app),
+            on: always,
+            act: |_, app, _| export(app),
         },
         Offer {
             binding: &Keys::IMPORT_HERE,
-            when: always,
-            act: |_, app, _, _| open_import(app),
+            on: always,
+            act: |_, app, _| open_import(app),
         },
         Offer {
             binding: &Keys::QUIT,
-            when: always,
-            act: |_, app, _, _| quit_program(app),
+            on: always,
+            act: |_, app, _| quit_program(app),
         },
         Offer {
             binding: &PageKeys::SAVE,
-            when: offered_by_the_tracker,
-            act: |_, app, _, _| save(app),
+            on: offered_by_the_tracker,
+            act: |_, app, _| save(app),
         },
         Offer {
             binding: &Keys::SELECT,
-            when: always,
-            act: |page, _, _, key| page.move_cursor(key),
+            on: always,
+            act: |page, _, press| page.move_cursor(press.key),
         },
         Offer {
             binding: &Keys::OPEN,
-            when: always,
+            on: always,
             act: MainPage::open_chosen,
         },
     ],
@@ -324,10 +324,10 @@ impl MainPage {
     }
 
     /// ENTER: what the chosen button's own key does.
-    fn open_chosen(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+    fn open_chosen(&mut self, app: &mut App, press: &Press<'_>) {
         let chosen = KeyItem::of(&Keys::CLASS, self.chosen);
         if let Some(act) = KEYS.act_of(&chosen) {
-            act(self, app, item, key);
+            act(self, app, press);
         }
     }
 
@@ -441,7 +441,7 @@ impl Keyed for MainPage {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = KEYS.act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 }

@@ -17,7 +17,7 @@ use crate::screen::drawing::{wrapped, Style, INDENT};
 use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers};
+use crate::ui::offers::{always, Offer, Offers, Press};
 use crate::ui::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::geometry::Size;
@@ -236,23 +236,23 @@ static ON_BUTTONS: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |page, app, _, _| page.stop_editing(app),
+            on: always,
+            act: |page, app, _| page.stop_editing(app),
         },
         Offer {
             binding: &Keys::SELECT_BUTTON,
-            when: always,
-            act: |page, _, _, key| page.select_button(key),
+            on: always,
+            act: |page, _, press| page.select_button(press.key),
         },
         Offer {
             binding: &Keys::PRESS_BUTTON,
-            when: always,
-            act: |page, app, _, _| page.press_button(app),
+            on: always,
+            act: |page, app, _| page.press_button(app),
         },
         Offer {
             binding: &Keys::TO_TEXT,
-            when: always,
-            act: |page, _, _, _| page.on_buttons = false,
+            on: always,
+            act: |page, _, _| page.on_buttons = false,
         },
     ],
 };
@@ -263,28 +263,28 @@ static EDITING: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::CANCEL,
-            when: always,
-            act: |page, app, _, _| page.stop_editing(app),
+            on: always,
+            act: |page, app, _| page.stop_editing(app),
         },
         Offer {
             binding: &Keys::MOVE,
-            when: always,
-            act: |page, app, _, key| page.move_cursor(app, key),
+            on: always,
+            act: |page, app, press| page.move_cursor(app, press.key),
         },
         Offer {
             binding: &Keys::NEW_LINE,
-            when: always,
-            act: |page, app, _, _| page.new_line(app),
+            on: always,
+            act: |page, app, _| page.new_line(app),
         },
         Offer {
             binding: &Keys::ERASE,
-            when: always,
-            act: |page, app, _, _| page.erase(app),
+            on: always,
+            act: |page, app, _| page.erase(app),
         },
         Offer {
             binding: &Keys::TO_BUTTONS,
-            when: always,
-            act: |page, _, _, _| page.on_buttons = true,
+            on: always,
+            act: |page, _, _| page.on_buttons = true,
         },
     ],
 };
@@ -295,23 +295,23 @@ static READING: Offers<NotesPage> = Offers {
     table: &[
         Offer {
             binding: &Keys::BACK,
-            when: always,
-            act: |_, app, _, _| app.go_back(),
+            on: always,
+            act: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &Keys::SCROLL,
-            when: always,
-            act: |page, _, item, key| page.scroll(item.step_of(key)),
+            on: always,
+            act: |page, _, press| page.scroll(press.item.step_of(press.key)),
         },
         Offer {
             binding: &Keys::EDIT,
-            when: |_, app| !is_protected(app),
-            act: |page, app, _, _| page.edit(app),
+            on: |_, app| !is_protected(app),
+            act: |page, app, _| page.edit(app),
         },
         Offer {
             binding: &Keys::CLEAR,
-            when: |_, app| !is_protected(app),
-            act: |_, app, _, _| clear_if_any(app),
+            on: |_, app| !is_protected(app),
+            act: |_, app, _| clear_if_any(app),
         },
     ],
 };
@@ -383,7 +383,7 @@ impl Keyed for NotesPage {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(act) = self.offers().act_of(item) {
-            act(self, app, item, key);
+            act(self, app, &Press { item, key });
         }
     }
 
