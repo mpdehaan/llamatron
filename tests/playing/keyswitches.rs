@@ -14,8 +14,8 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{scenario, spec};
+use llamatron_tests::read_set;
 use llamatron_tracker::playback::realtime::timeline::{song_timeline, Route};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
@@ -25,9 +25,7 @@ const SEED: i64 = 7;
 
 /// The scenario's song, rendered.
 fn keyswitched() -> Grid {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/keyswitched.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+    let setlist = read_set("playing/keyswitched.yml");
     let song = setlist.song(spec::SONG).expect("the song");
     SongRealizer::new(&setlist, song, Some(SEED))
         .render()

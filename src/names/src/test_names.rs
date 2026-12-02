@@ -13,6 +13,9 @@ pub const BEFORE: &str = "before";
 pub const CHANGED: &str = "changed";
 pub const C_MAJOR: &str = "c_major";
 pub const DAWN: &str = "dawn";
+/// The folder of the demos in the repository, and of the tests' sets in their crate.
+pub const DEMOS_FOLDER: &str = "examples";
+pub const SETS_FOLDER: &str = "data";
 pub const FOO: &str = "foo";
 pub const HAT: &str = "hat";
 pub const HOOK: &str = "hook";

@@ -39,13 +39,15 @@ fn instruments_played(setlist: &Setlist) -> Vec<String> {
         .collect()
 }
 
+/// What an instrument can sound through on this computer: FluidSynth where it is installed, and the ports connected.
+pub struct Outputs {
+    pub fluidsynth_installed: bool,
+    pub connected: Vec<String>,
+}
+
 /// The dialog's lines: FluidSynth's once, where an instrument played through uses it and it is not installed, then each
 /// instrument played through whose device is not connected.
-pub fn silent_instrument_lines(
-    setlist: &Setlist,
-    fluidsynth_installed: bool,
-    connected: &[String],
-) -> Vec<String> {
+pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
     let mut lines = Vec::new();
     let played: Vec<(String, &str)> = instruments_played(setlist)
         .into_iter()
@@ -54,7 +56,7 @@ pub fn silent_instrument_lines(
             Some((name, device))
         })
         .collect();
-    if !fluidsynth_installed
+    if !outputs.fluidsynth_installed
         && played
             .iter()
             .any(|(_, device)| *device == FLUIDSYNTH_DEVICE)
@@ -62,7 +64,8 @@ pub fn silent_instrument_lines(
         lines.push(errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string());
     }
     for (name, device) in &played {
-        if *device != FLUIDSYNTH_DEVICE && !connected.iter().any(|port| port == device) {
+        let is_connected = outputs.connected.iter().any(|port| port == device);
+        if *device != FLUIDSYNTH_DEVICE && !is_connected {
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
                 &[
@@ -77,9 +80,11 @@ pub fn silent_instrument_lines(
 
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub fn warn_of_silent_instruments(app: &mut App) {
-    let connected = device_port_names();
-    let lines =
-        silent_instrument_lines(app.document.setlist(), app.fluidsynth_installed, &connected);
+    let outputs = Outputs {
+        fluidsynth_installed: app.fluidsynth_installed,
+        connected: device_port_names(),
+    };
+    let lines = silent_instrument_lines(app.document.setlist(), &outputs);
     if !lines.is_empty() {
         app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_SILENT_INSTRUMENTS_TITLE,
@@ -91,19 +96,19 @@ pub fn warn_of_silent_instruments(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::sets::read_set;
 
     /// A set's instruments are told where FluidSynth is missing and where a device is not connected, an instrument no
     /// track plays through and a connected device never.
     #[test]
     fn only_instruments_played_through_and_unheard_are_told() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/data/silent_instruments.yml");
-        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+        let setlist = read_set("pages/silent_instruments.yml");
         let connected = vec!["a connected port".to_string()];
-        let fluidsynth_installed = true;
-        let fluidsynth_missing = false;
-        let lines = silent_instrument_lines(&setlist, fluidsynth_missing, &connected);
+        let without_fluidsynth = Outputs {
+            fluidsynth_installed: false,
+            connected: connected.clone(),
+        };
+        let lines = silent_instrument_lines(&setlist, &without_fluidsynth);
         let missing = named(
             errors::ERR_DEVICE_WILL_NOT_SOUND,
             &[
@@ -115,7 +120,11 @@ mod tests {
             lines,
             vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]
         );
-        let told = silent_instrument_lines(&setlist, fluidsynth_installed, &connected);
+        let with_fluidsynth = Outputs {
+            fluidsynth_installed: true,
+            connected,
+        };
+        let told = silent_instrument_lines(&setlist, &with_fluidsynth);
         assert_eq!(told.len(), 1);
     }
 }

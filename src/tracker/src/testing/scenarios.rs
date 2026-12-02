@@ -5,21 +5,15 @@
 //! the main screen, by the keys a person presses, so that tests of the same thing start alike and a page is tested
 //! as a person reaches it.
 
-use std::path::Path;
-
-use llamatron_model::objects::setlist::Setlist;
-
 use crate::document::Document;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys, SongsPage as SongsKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::testing::screen_reader::{go_to_cell, press};
+use crate::testing::sets::read_set;
 
-/// Where the scenarios' sets are, under the tracker's crate.
-const SETS_FOLDER: &str = "tests/data";
-
-/// A set a page test starts from, by its file among the tests' data.
+/// A set a page test starts from, by its folder and file among the tests' sets.
 pub(crate) struct Scenario {
     file: &'static str,
 }
@@ -27,33 +21,33 @@ pub(crate) struct Scenario {
 impl Scenario {
     /// A song of one track, lead, whose one scene, one, plays the pattern tune.
     pub(crate) const ONE_CLIP: Scenario = Scenario {
-        file: "one_clip_set.yml",
+        file: "pages/one_clip_set.yml",
     };
     /// A song whose lead clip in the scene one plays tune then hook, the set also holding bridge and the drum
     /// pattern beat.
     pub(crate) const CLIP_OF_TWO_PATTERNS: Scenario = Scenario {
-        file: "clip_of_two_patterns.yml",
+        file: "pages/clip_of_two_patterns.yml",
     };
     /// A song of two tracks whose bass clip in the scene one grabs from the lead.
     pub(crate) const GRAB_FROM_THE_LEAD: Scenario = Scenario {
-        file: "grab_into_a_circle.yml",
+        file: "pages/grab_into_a_circle.yml",
     };
     /// A song whose lead clip in the scene one plays tune four times, beside a pattern other.
     pub(crate) const REPEATING_CLIP: Scenario = Scenario {
-        file: "repeating_clip_and_another_pattern.yml",
+        file: "pages/repeating_clip_and_another_pattern.yml",
     };
 
     /// A song of two tracks, bass and lead, and one scene, one.
     pub(crate) const TWO_TRACKS: Scenario = Scenario {
-        file: "two_track_set.yml",
+        file: "pages/two_track_set.yml",
     };
     /// A set of four instruments, in the file's order: sampled, away, here and unused.
     pub(crate) const FOUR_INSTRUMENTS: Scenario = Scenario {
-        file: "silent_instruments.yml",
+        file: "pages/silent_instruments.yml",
     };
     /// A song of two scenes, intro and verse.
     pub(crate) const TWO_SCENES: Scenario = Scenario {
-        file: "two_scene_set.yml",
+        file: "pages/two_scene_set.yml",
     };
     /// A song whose one scene, one, cannot be played, since its every clip loops.
     pub(crate) const EVERY_CLIP_LOOPS: Scenario = Scenario {
@@ -62,60 +56,55 @@ impl Scenario {
 
     /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
     pub(crate) const TWO_BY_TWO: Scenario = Scenario {
-        file: "two_by_two_set.yml",
+        file: "pages/two_by_two_set.yml",
     };
     /// A song whose file holds a drum track, kick, before its melodic ones, lead and bass, with a drum pattern beat on
     /// kick and a melodic pattern tune on lead in the verse.
     pub(crate) const DRUMS_FIRST: Scenario = Scenario {
-        file: "drums_first_set.yml",
+        file: "pages/drums_first_set.yml",
     };
     /// A song of drum tracks alone, kick and hat, and one scene, verse.
     pub(crate) const DRUMS_ONLY: Scenario = Scenario {
-        file: "drums_only_set.yml",
+        file: "pages/drums_only_set.yml",
     };
     /// A song of four tracks, lead first, each with a clip of tune in its one scene, verse: more details than Scene
     /// View's sidebar shows on a short screen.
     pub(crate) const FOUR_CLIP_SCENE: Scenario = Scenario {
-        file: "four_clip_scene.yml",
+        file: "pages/four_clip_scene.yml",
     };
     /// A song of one clip, with a generator the set holds that no clip runs yet.
     pub(crate) const CLIP_AND_A_GENERATOR: Scenario = Scenario {
-        file: "clip_and_a_generator.yml",
+        file: "pages/clip_and_a_generator.yml",
     };
     /// A set whose one pattern draws AD on each of its four steps, AD running forward through four slots.
     pub(crate) const ONE_DRAW_STEPPING: Scenario = Scenario {
-        file: "one_draw_stepping.yml",
+        file: "pages/one_draw_stepping.yml",
     };
     /// A song whose lead clip in the scene one plays tune, written for a scale of five notes, under C major, of seven.
     pub(crate) const PENTATONIC_UNDER_MAJOR: Scenario = Scenario {
-        file: "pentatonic_pattern_under_major.yml",
+        file: "pages/pentatonic_pattern_under_major.yml",
     };
     /// A set of two songs, first and second, first current.
     pub(crate) const TWO_SONGS: Scenario = Scenario {
-        file: "two_songs_set.yml",
+        file: "pages/two_songs_set.yml",
     };
     /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
     pub(crate) const MIXED_KINDS: Scenario = Scenario {
-        file: "mixed_kinds_set.yml",
+        file: "pages/mixed_kinds_set.yml",
     };
     /// A set of shapes whose Density starts at 10% and lasts the shortest length, a musician with a setting for the verse,
     /// the song's one kind of section, and the drift climb, which writes nothing.
     pub(crate) const GENERATORS_WITH_CELLS: Scenario = Scenario {
-        file: "generators_with_cells.yml",
+        file: "pages/generators_with_cells.yml",
     };
     /// Two groups of patterns, bass and leads, the leads holding hook and tune, and a pattern in no group.
     pub(crate) const GROUPED_PATTERNS: Scenario = Scenario {
-        file: "grouped_patterns.yml",
+        file: "pages/grouped_patterns.yml",
     };
 
     /// The tracker on the main screen, the scenario's set open and unsaved.
     pub(crate) fn open(&self) -> Tracker {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(SETS_FOLDER)
-            .join(self.file);
-        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-        Tracker::new(Document::new(setlist, None))
+        Tracker::new(Document::new(read_set(self.file), None))
     }
 
     /// A page a key of the main screen opens, opened from it.

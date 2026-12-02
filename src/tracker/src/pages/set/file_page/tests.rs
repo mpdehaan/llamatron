@@ -20,6 +20,7 @@ use crate::main::tracker::Tracker;
 use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::{go_right_to, go_to, press, press_until_visible, Screen};
+use crate::testing::sets::set_path;
 
 fn new_set() -> App {
     let (melodic, drum) = (false, true);
@@ -130,8 +131,7 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
 /// The New button asks first where the set has unsaved changes, and on YES starts a new set in its place.
 #[test]
 fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/clip_of_two_patterns.yml");
+    let path = set_path("pages/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
         setlist.set_written(SetlistSetting::TITLE, Some(Data::text(test_names::CHANGED)));

@@ -1,0 +1,64 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The tests that read a set or use several crates (.claude/rules/TESTING.md, T24), a test program a subject, each in a
+# folder of its own. No part of it is built into llamatron.
+[package]
+# The workspace this crate is a member of, which stands with the program's crates.
+workspace = "../src"
+name = "llamatron-tests"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The tests of llamatron as a whole: sets read, played and exported, the built-in synths, and the program run as a person runs it"
+publish = false
+autotests = false
+
+[lib]
+name = "llamatron_tests"
+path = "support/lib.rs"
+test = false
+doctest = false
+
+# llamatron itself, built again under a name of its own, since cargo tells a test where a program is only where the
+# program is of the test's own crate.
+[[bin]]
+name = "llamatron-under-test"
+path = "../src/tracker/src/bin/llamatron.rs"
+test = false
+doc = false
+
+[[test]]
+name = "reading"
+path = "reading/main.rs"
+
+[[test]]
+name = "playing"
+path = "playing/main.rs"
+
+[[test]]
+name = "synths"
+path = "synths/main.rs"
+
+[[test]]
+name = "registries"
+path = "registries/main.rs"
+
+[[test]]
+name = "command_line"
+path = "command_line/main.rs"
+
+[dependencies]
+llamatron-names = { path = "../src/names" }
+llamatron-math = { path = "../src/math" }
+llamatron-strings = { path = "../src/strings" }
+llamatron-model = { path = "../src/model" }
+llamatron-engine = { path = "../src/engine" }
+llamatron-exporters = { path = "../src/exporters" }
+llamatron-importers = { path = "../src/importers" }
+llamatron-backend = { path = "../src/backend" }
+llamatron-tracker = { path = "../src/tracker" }
+
+[lints]
+workspace = true

@@ -15,18 +15,17 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
+use llamatron_tests::set_text;
+use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
     modded_only, offered_types, setting_control, type_settings, Control, VOICE_PARTS,
 };
-use support::{built_in, list, settings};
 
 /// The knobs a drum machine's voice has.
 const DRUM_KNOBS: usize = 5;
 /// How many notes the test plays.
 const NOTES_PLAYED: usize = 8;
-
-mod support;
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
 const RATE: f64 = 48000.0;
@@ -62,9 +61,8 @@ const BEATING_SWING: f64 = 1.3;
 const NOTES_HELD: i64 = 2;
 const PLAYED_HELD: i64 = 3;
 const OVERLAPS_PLAYED: i64 = 2;
-use support::DRUMS_FROM;
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
-const TRIALS_FILE: &str = "tests/data/sounds/synth_trials.yml";
+const TRIALS_FILE: &str = "sounds/synth_trials.yml";
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
 const TRIED_ATTACK_MS: i128 = 10;
@@ -122,9 +120,7 @@ fn route(source: &str, destination: &str, amount: i128) -> Data {
 
 /// The trials of the controls tried apart, from their data file: each control's name, and a sound before and after.
 fn trials() -> Vec<(String, Data, Data)> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(TRIALS_FILE);
-    let held = std::fs::read_to_string(&path).expect("the trials' file reads");
-    let data = load(&held).expect("the trials' file is YAML");
+    let data = load(&set_text(TRIALS_FILE)).expect("the trials' file is YAML");
     let entries = data
         .get(scenario::TRIALS)
         .and_then(Data::as_list)

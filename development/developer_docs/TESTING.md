@@ -23,12 +23,25 @@ every check, whatever changed, before any push.
 
 ## The Rust's Own Tests
 
-Each crate's tests sit beside its code: a unit test inside the file it tests,
-in a `tests` module at the bottom, and a test of a crate as a whole in the
-crate's `tests/` folder. They test what the compiler can't: that a filter
-stays bounded at full resonance, that a note begins on its exact sample, that
-a random number is drawn exactly as before, that a set file reads back as it
-was written. One reads the code itself: `src/backend/tests/no_part_names_another.rs`
+A unit test sits inside the file it tests, in a `tests` module at the bottom,
+and a test of one crate alone in the crate's `tests/` folder. A test that
+reads a set or uses several crates sits in the `tests/` crate of the top
+folder, in the folder of its subject:
+
+| Folder | What it holds |
+| --- | --- |
+| `tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
+| `tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
+| `tests/synths/` | The built-in synths, played as the tracker writes their sounds. |
+| `tests/registries/` | Every part of a sound and every kind of generator, known to each layer that uses it. |
+| `tests/command_line/` | llamatron run as a person runs it. |
+| `tests/support/` | What the tests share: finding and reading a set, and making a sound. |
+| `tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `pages/`. |
+
+No test is built into llamatron. The tests check what the compiler can't: that
+a filter stays bounded at full resonance, that a note begins on its exact
+sample, that a random number is drawn exactly as before, that a set file reads
+back as it was written. One reads the code itself: `src/backend/tests/no_part_names_another.rs`
 fails where a part of a voice or an effect is named outside its own folder
 and its kind's files, or anywhere in the tracker but its tables of ready-made
 sounds, so that no part or page decides by another part's name.
