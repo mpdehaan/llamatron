@@ -12,10 +12,10 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::Step;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::move_mode::say_carried;
-use crate::ui::stepping::Step;
 use crate::widgets::panels::dialog::Asks;
 
 /// Refuse to delete a named thing of a section that anything still uses, listing up to a few of the uses, and otherwise

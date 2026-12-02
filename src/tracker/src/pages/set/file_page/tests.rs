@@ -39,8 +39,8 @@ fn new_set() -> App {
 fn track_inst_default_offers_fluidsynth_only_where_installed() {
     use crate::fields::field_page::FieldPage;
     use crate::keybindings::{ChoiceDialog as PickerKeys, FieldPage as FieldKeys};
+    use crate::keys::shown::first_key;
     use crate::testing::screen_reader::{move_cursor_to, press_until_shown, Screen};
-    use crate::ui::keys::first_key;
     use llamatron_names::keys;
     let shown = |choice: TrackInstrumentDefault| {
         named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, choice.word())
@@ -81,8 +81,8 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
 fn default_octave_steps_to_the_highest_octave_and_stops() {
     use crate::fields::field_page::FieldPage;
     use crate::keybindings::FieldPage as FieldKeys;
+    use crate::keys::shown::first_key;
     use crate::testing::screen_reader::{move_cursor_to, move_right_to, Screen};
-    use crate::ui::keys::first_key;
     let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
@@ -105,8 +105,8 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
 fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
     use crate::fields::field_page::FieldPage;
     use crate::keybindings::{FieldPage as FieldKeys, PickManyDialog as PickKeys};
+    use crate::keys::shown::first_key;
     use crate::testing::screen_reader::{move_cursor_to, Screen};
-    use crate::ui::keys::first_key;
     let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.settle();
@@ -139,8 +139,8 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
 fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     use crate::fields::field_page::FieldPage;
     use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
+    use crate::keys::shown::first_key;
     use crate::testing::screen_reader::{move_cursor_to, Screen};
-    use crate::ui::keys::first_key;
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/data/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");

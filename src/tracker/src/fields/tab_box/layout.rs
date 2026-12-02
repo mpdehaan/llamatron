@@ -6,7 +6,7 @@
 //! Left and Right go to the nearest field of the column beside, stopping at the sides; a tab turned to keeps the cursor
 //! where it stood as near as it can.
 
-use crate::ui::stepping::Step;
+use crate::keys::stepping::Step;
 
 /// The band of the fields across a tab's top.
 pub(super) const TOP_BAND: i64 = -1;

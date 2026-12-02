@@ -8,10 +8,10 @@ use llamatron_names::{fill, keys};
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::Picker as PickerKeys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::screen::drawing::{fit, marked_row, Style, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::Window;

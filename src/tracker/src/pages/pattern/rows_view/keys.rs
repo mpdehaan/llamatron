@@ -15,9 +15,9 @@ use llamatron_strings::{legends, named};
 use super::edits::{chord_asked, number_typed, RowEdit};
 use super::{RowName, Rows, DIGIT_KEYS};
 use crate::keybindings::{self as bindings, KeyClass};
+use crate::keys::shown::{in_order, keys_of, KeyItem};
 use crate::music::keyswitches::slot_of_row;
 use crate::settings::shown_octave;
-use crate::ui::keys::{in_order, keys_of, KeyItem};
 
 /// The kinds of row, each with its own keys and what they do.
 #[derive(Clone, Copy)]

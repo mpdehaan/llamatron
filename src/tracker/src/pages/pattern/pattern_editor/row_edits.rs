@@ -12,10 +12,10 @@ use llamatron_strings::{errors, labels, named};
 use super::PatternEditor;
 use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
 use crate::keybindings::SectionRow;
+use crate::keys::shown::KeyItem;
 use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementAsking};
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::typed_digits::Digit;
 
 /// Give a step the statement an edit holds, as one change, or say why it was refused.

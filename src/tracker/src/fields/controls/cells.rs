@@ -9,9 +9,9 @@ use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, ljust, Control, FieldPlace, Looks,
 };
 use crate::fields::field::{Field, KeysAt};
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{cursor_text, padded, Style};
 use crate::screen::text::Text;
-use crate::ui::keys::KeyItem;
 
 /// The space after each cell.
 const CELL_GAP: &str = "  ";

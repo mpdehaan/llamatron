@@ -10,11 +10,11 @@ use llamatron_names::{keys, label_keys};
 use super::*;
 use crate::document::Document;
 use crate::keybindings::{Page as PageKeys, PatternEditor as EditorKeys};
+use crate::keys::shown::first_key;
 use crate::pages::pattern::open_clip_pattern;
 use crate::settings::named_in;
 use crate::testing::screen_reader::{move_down_to_line, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
 #[test]

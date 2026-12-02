@@ -31,6 +31,7 @@ pub use playing::play_through;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
+use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPlace, DetailsLayout, Rooms};
@@ -39,7 +40,6 @@ use crate::pages::arrange::track_editor::TrackEditor;
 use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::Color;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};

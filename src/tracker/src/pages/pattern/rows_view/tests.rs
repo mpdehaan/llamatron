@@ -8,7 +8,7 @@ use llamatron_strings::marks;
 
 use super::*;
 use crate::keybindings::StatementRow;
-use crate::ui::keys::KeyItem;
+use crate::keys::shown::KeyItem;
 
 /// A Use Draws row shows each step's use of its draw: + for adding, - for subtracting, off for neither, and + for an
 /// older file's true.

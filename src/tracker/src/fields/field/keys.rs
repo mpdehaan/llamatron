@@ -7,7 +7,7 @@
 use crate::fields::field::Field;
 use crate::fields::question::Made;
 use crate::keybindings::{Binding, KeyClass};
-use crate::ui::keys::KeyItem;
+use crate::keys::shown::KeyItem;
 
 /// A page's own keys that step the cell of a slot under the cursor, less then more.
 pub(crate) type SlotKeys = (&'static Binding, &'static Binding);

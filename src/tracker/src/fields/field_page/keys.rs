@@ -11,10 +11,10 @@ use crate::fields::field::{Edit, Field, KeysAt};
 use crate::fields::question::Made;
 use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::arrow_step;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{body_room, Keyed};
-use crate::ui::stepping::arrow_step;
 use crate::widgets::geometry::Size;
 
 impl<F: Form> FieldPage<F> {

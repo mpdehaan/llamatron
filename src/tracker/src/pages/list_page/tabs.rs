@@ -5,9 +5,9 @@
 
 use super::{ListPage, Listing};
 use crate::keybindings::{ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_step, stepped_place, Step};
 
 /// The label of a page's chosen tab: the one the session holds for the page, or the first.
 pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {

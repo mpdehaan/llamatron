@@ -10,10 +10,10 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
     FieldPage as FieldKeys, PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
+use crate::keys::shown::first_key;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
 use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH};
-use crate::ui::keys::first_key;
 
 /// Type a new name into the rename prompt over the old one, and press ENTER.
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {

@@ -26,8 +26,8 @@ use crate::fields::handlers::Handled;
 use crate::fields::question::{Awaited, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
+use crate::keys::shown::KeyItem;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Named, Page};
 use crate::widgets::map::Map;
 

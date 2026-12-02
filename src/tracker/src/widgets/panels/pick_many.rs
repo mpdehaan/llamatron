@@ -8,9 +8,9 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::PickMany as PickKeys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::screen::text::Text;
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

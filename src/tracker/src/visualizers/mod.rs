@@ -155,9 +155,9 @@ mod tests {
     use super::*;
     use crate::document::Document;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
+    use crate::keys::shown::first_key;
     use crate::testing::screen_reader::Screen;
     use crate::ui::app::Tracker;
-    use crate::ui::keys::first_key;
 
     /// What a frame hears while a bass note and a drum hit start, on two tracks.
     fn two_notes() -> Hearing {

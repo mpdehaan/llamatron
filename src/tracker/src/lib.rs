@@ -6,6 +6,7 @@
 pub mod dialogs;
 pub mod document;
 pub mod fields;
+pub mod keys;
 pub mod music;
 pub mod pages;
 pub mod playback;

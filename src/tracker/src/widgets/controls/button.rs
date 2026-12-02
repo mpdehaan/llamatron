@@ -9,10 +9,10 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::ButtonRow as RowKeys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::screen::drawing::{cursor_text, padded, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;

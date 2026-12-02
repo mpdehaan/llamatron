@@ -11,13 +11,13 @@ use super::*;
 use crate::fields::pickers::groove_names;
 use crate::fields::presented::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
+use crate::keys::shown::first_key;
 use crate::settings::sorted_names;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,
 };
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// The tracker on the track editor of the bass track.
 fn on_the_bass_track() -> Tracker {

@@ -5,10 +5,10 @@
 
 use crate::dialogs::chord::{ChordDialog, QUALITY_LIST, SCALE_LIST, TENSION_LIST};
 use crate::keybindings::ChordDialog as Keys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_direction, stepped_place, Direction};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
-use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
 
 /// The keys of the lists: ESC, the arrows, Tab to the next list, ENTER to choose, Space on a tension, and ENTER on a
 /// scale's row to open its flyout; which list offers each is `offered_on_list`.

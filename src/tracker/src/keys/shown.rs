@@ -9,7 +9,7 @@ use llamatron_names::keys;
 use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
-use crate::ui::stepping::Step;
+use crate::keys::stepping::Step;
 
 #[derive(Clone, Debug)]
 pub struct KeyItem {
