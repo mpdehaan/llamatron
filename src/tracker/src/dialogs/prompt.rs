@@ -13,7 +13,7 @@ use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::offers::{always, KeyPress, Offer, Offers};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
@@ -84,8 +84,8 @@ impl Keyed for PromptDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = KEYS.act_of(item) {
-            act(self, app, &Press { item, key });
+        if let Some(act) = KEYS.action_for(item) {
+            act(self, app, &KeyPress { item, key });
         }
     }
 
@@ -158,23 +158,23 @@ static KEYS: Offers<PromptDialog> = Offers {
     table: &[
         Offer {
             binding: &PromptKeys::CANCEL,
-            on: always,
-            act: |_, app, _| app.go_back(),
+            when: always,
+            action: |_, app, _| app.go_back(),
         },
         Offer {
             binding: &PromptKeys::MOVE,
-            on: always,
-            act: |dialog, _, press| dialog.move_cursor(press.key),
+            when: always,
+            action: |dialog, _, press| dialog.move_cursor(press.key),
         },
         Offer {
             binding: &PromptKeys::DONE,
-            on: always,
-            act: |dialog, app, _| dialog.done(app),
+            when: always,
+            action: |dialog, app, _| dialog.done(app),
         },
         Offer {
             binding: &PromptKeys::ERASE,
-            on: always,
-            act: |dialog, _, _| dialog.erase(),
+            when: always,
+            action: |dialog, _, _| dialog.erase(),
         },
     ],
 };

@@ -36,7 +36,7 @@ pub trait Form: Identity + 'static {
 
     /// The page's own keys besides its fields', each with the rows it is offered on and what it does there; a key that
     /// asks something leaves the edit that asks it in the app's asking, which the field under the cursor then asks.
-    fn offers(&self) -> &'static [OwnOffer<Self>]
+    fn offers(&self) -> &'static [FormOffer<Self>]
     where
         Self: Sized,
     {
@@ -60,10 +60,10 @@ pub trait Form: Identity + 'static {
 }
 
 /// One of a settings page's own keys: its binding, the rows it is offered on, and what it does there.
-pub struct OwnOffer<F: 'static> {
+pub struct FormOffer<F: 'static> {
     pub binding: &'static Binding,
-    pub on: fn(&F, &App, Option<&Field>) -> bool,
-    pub act: fn(&mut F, &mut App, &OwnKey<'_>),
+    pub when: fn(&F, &App, Option<&Field>) -> bool,
+    pub action: fn(&mut F, &mut App, &FormKeyPress<'_>),
 }
 
 /// A key offered wherever the cursor is.
@@ -74,10 +74,10 @@ pub fn on_any_row<F>(_form: &F, _app: &App, _row: Option<&Field>) -> bool {
 /// One of a page's own keys as pressed: its binding, the key's own name, and the row the cursor is on, where it is
 /// on one.
 #[derive(Clone, Copy)]
-pub struct OwnKey<'a> {
+pub struct FormKeyPress<'a> {
     pub item: &'a KeyItem,
     pub key: &'a str,
     pub row: Option<&'a Field>,
-    /// The cursor's place among the fields shown.
-    pub place: usize,
+    /// The index of the cursor's row among the visible fields.
+    pub row_index: usize,
 }
