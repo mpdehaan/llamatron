@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mod Matrix tab: each slot's source, destination, amount and polarity.
 
-mod offers;
+mod choices;
 pub(super) mod sources;
 mod table;
 
@@ -14,7 +14,7 @@ use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
-pub(super) use self::offers::MatrixOffers;
+pub(super) use self::choices::MatrixChoices;
 use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};
 use self::table::{matrix_columns, Lane, MatrixColumn};
 use crate::document::settings::named_in;
@@ -38,7 +38,7 @@ impl InstrumentEditor {
     /// A Mod Matrix slot's Source or Via: the usual sources, then MIDI CC, whose number stands on a row under the slot.
     /// The oscillators and each Modulators slot give the sources their types offer; Per Note S&H, held for the whole
     /// note, is a source and never a Via.
-    pub(super) fn source_field(cell: &SourceCell<'_>, offers: &MatrixOffers) -> Field {
+    pub(super) fn source_field(cell: &SourceCell<'_>, matrix_choices: &MatrixChoices) -> Field {
         let SourceCell {
             label,
             current,
@@ -47,8 +47,8 @@ impl InstrumentEditor {
         let sources: Vec<&str> = MATRIX_SOURCES
             .iter()
             .copied()
-            .filter(|source| *source == current || offers.slots.offers(source))
-            .filter(|source| offers.oscillators.offers(source))
+            .filter(|source| *source == current || matrix_choices.slots.allows(source))
+            .filter(|source| matrix_choices.oscillators.allows(source))
             .filter(|source| !via || !SOURCES_ONLY.contains(source))
             .collect();
         let mut choices: Vec<&str> = sources.clone();
@@ -61,21 +61,29 @@ impl InstrumentEditor {
         };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-        let listed = offers.picker_names(&choices, &names);
+        let listed = matrix_choices.picker_names(&choices, &names);
         chosen(label, &choices, &names, current).with_choice_labels(listed)
     }
 
     /// A Mod Matrix slot's Destination: every destination, those the oscillators and each Modulators slot give as their
     /// types offer them.
-    pub(super) fn destination_field(label: &str, current: &str, offers: &MatrixOffers) -> Field {
+    pub(super) fn destination_field(
+        label: &str,
+        current: &str,
+        matrix_choices: &MatrixChoices,
+    ) -> Field {
         let destinations: Vec<&str> = MATRIX_DESTINATIONS
             .iter()
             .copied()
-            .filter(|destination| *destination == current || offers.slots.offers(destination))
-            .filter(|destination| *destination == current || offers.oscillators.offers(destination))
+            .filter(|destination| {
+                *destination == current || matrix_choices.slots.allows(destination)
+            })
+            .filter(|destination| {
+                *destination == current || matrix_choices.oscillators.allows(destination)
+            })
             .collect();
         let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
-        let listed = offers.picker_names(&destinations, &names);
+        let listed = matrix_choices.picker_names(&destinations, &names);
         chosen(label, &destinations, &names, current).with_choice_labels(listed)
     }
 
@@ -105,7 +113,7 @@ impl InstrumentEditor {
     /// The Mod Matrix tab: a table of its lanes, one a row, each cell a setting of its slot, and under the table what the
     /// cursor's lane does.
     pub(super) fn matrix_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
-        let offers = MatrixOffers::of(sound);
+        let matrix_choices = MatrixChoices::of(sound);
         let widths = MatrixColumn::widths();
         let columns = matrix_columns();
         let mut rows = Vec::new();
@@ -113,7 +121,7 @@ impl InstrumentEditor {
             let lane = Lane {
                 sound,
                 number,
-                offers: &offers,
+                choices: &matrix_choices,
             };
             let cells = columns
                 .iter()

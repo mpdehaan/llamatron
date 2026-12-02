@@ -37,7 +37,7 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
-use crate::fields::field_page::{on_any_row, Form, FormOffer, Node};
+use crate::fields::field_page::{on_any_row, Form, FormKeyEntry, Node};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::App;
@@ -193,24 +193,24 @@ impl Form for InstrumentEditor {
         nodes
     }
 
-    fn offers(&self) -> &'static [FormOffer<Self>] {
+    fn key_entries(&self) -> &'static [FormKeyEntry<Self>] {
         OWN_KEYS
     }
 }
 
 /// The Instrument page's own keys: the keyswitch map, and the key that plays or stops the instrument.
-static OWN_KEYS: &[FormOffer<InstrumentEditor>] = &[
-    FormOffer {
+static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
+    FormKeyEntry {
         binding: &Keys::KEYSWITCH_MAP,
         when: on_any_row,
         action: |page, app, _| page.open_keyswitch_map(app),
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::LISTEN,
         when: |page, app, _| !page.is_listening(app),
         action: |page, app, _| page.listen_or_stop(app),
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::STOP_LISTENING,
         when: |page, app, _| page.is_listening(app),
         action: |page, app, _| page.listen_or_stop(app),

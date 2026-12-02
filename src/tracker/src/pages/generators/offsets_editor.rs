@@ -15,7 +15,7 @@ use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
+use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
@@ -260,19 +260,19 @@ impl OneRow for OffsetsEditor {
         lines
     }
 
-    fn offers(&self) -> &'static [StepOffer<Self>] {
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
         OFFERS
     }
 }
 
 /// The offsets editor's own keys: a step with an offset is silenced, and a silent step plays again with none.
-static OFFERS: &[StepOffer<OffsetsEditor>] = &[
-    StepOffer {
+static OFFERS: &[StepKeyEntry<OffsetsEditor>] = &[
+    StepKeyEntry {
         binding: &Keys::SILENT,
         when: OffsetsEditor::on_a_playing_step,
         action: |row, app, press| row.switch_silent(app, press.step),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::PLAY,
         when: |row, app, step| !row.on_a_playing_step(app, step),
         action: |row, app, press| row.switch_silent(app, press.step),

@@ -24,7 +24,7 @@ use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{Align, Style};
 use crate::screen::text::Text;
@@ -289,11 +289,11 @@ impl Named for KeyswitchMapDialog {
 
 impl Keyed for KeyswitchMapDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        self.offers().keys(self, app)
+        self.key_table().keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = self.offers().action_for(item) {
+        if let Some(act) = self.key_table().action_for(item) {
             act(self, app, &KeyPress { item, key });
         }
     }
@@ -319,50 +319,50 @@ impl Dialog for KeyswitchMapDialog {
 
 /// The keys of the rows: ESC and Up and Down everywhere; on a keyswitch, Left or Right to the other cell, `N` to name it,
 /// ENTER to pick its note and Bksp to clear it; on the buttons, Left and Right along them and ENTER.
-static ROWS: Offers<KeyswitchMapDialog> = Offers {
+static ROWS: KeyTable<KeyswitchMapDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::ALONG_BUTTONS,
             when: |dialog, _| dialog.on_buttons(),
             action: |dialog, _, press| dialog.along_buttons(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PRESS,
             when: |dialog, _| dialog.on_buttons(),
             action: |dialog, app, _| dialog.press_button(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_NOTE,
             when: |dialog, _| !dialog.on_buttons() && dialog.cell == NAME_CELL,
             action: |dialog, _, _| dialog.cell = NOTE_CELL,
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_NAME,
             when: |dialog, _| !dialog.on_buttons() && dialog.cell != NAME_CELL,
             action: |dialog, _, _| dialog.cell = NAME_CELL,
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::RENAME,
             when: |dialog, _| !dialog.on_buttons(),
             action: |dialog, app, _| dialog.rename(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::NOTE,
             when: |dialog, _| !dialog.on_buttons(),
             action: |dialog, _, _| dialog.open_picker(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CLEAR,
             when: |dialog, _| !dialog.on_buttons(),
             action: |dialog, _, _| dialog.clear_slot(),
@@ -371,25 +371,25 @@ static ROWS: Offers<KeyswitchMapDialog> = Offers {
 };
 
 /// The keys while the note picker is open: ESC closes it, the arrows move the note and its octave, ENTER takes it.
-static PICKER: Offers<KeyswitchMapDialog> = Offers {
+static PICKER: KeyTable<KeyswitchMapDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CLOSE_PICKER,
             when: always,
             action: |dialog, _, _| dialog.picking = None,
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PICK_NOTE,
             when: always,
             action: |dialog, _, press| dialog.pick_note(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PICK_OCTAVE,
             when: always,
             action: |dialog, _, press| dialog.pick_octave(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TAKE_NOTE,
             when: always,
             action: |dialog, _, _| dialog.take_note(),
@@ -399,7 +399,7 @@ static PICKER: Offers<KeyswitchMapDialog> = Offers {
 
 impl KeyswitchMapDialog {
     /// The keys of what the dialog shows: an open note picker, or its rows.
-    fn offers(&self) -> &'static Offers<KeyswitchMapDialog> {
+    fn key_table(&self) -> &'static KeyTable<KeyswitchMapDialog> {
         if self.picking.is_some() {
             &PICKER
         } else {

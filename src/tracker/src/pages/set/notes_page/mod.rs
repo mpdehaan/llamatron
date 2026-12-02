@@ -14,7 +14,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::screen::drawing::{wrapped, Style, INDENT};
 use crate::screen::text::{cell_width, Text};
@@ -231,25 +231,25 @@ impl NotesPage {
 }
 
 /// The keys on the buttons under the draft.
-static ON_BUTTONS: Offers<NotesPage> = Offers {
+static ON_BUTTONS: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |page, app, _| page.stop_editing(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SELECT_BUTTON,
             when: always,
             action: |page, _, press| page.select_button(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PRESS_BUTTON,
             when: always,
             action: |page, app, _| page.press_button(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_TEXT,
             when: always,
             action: |page, _, _| page.on_buttons = false,
@@ -258,30 +258,30 @@ static ON_BUTTONS: Offers<NotesPage> = Offers {
 };
 
 /// The keys while the draft is edited.
-static EDITING: Offers<NotesPage> = Offers {
+static EDITING: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |page, app, _| page.stop_editing(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |page, app, press| page.move_cursor(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::NEW_LINE,
             when: always,
             action: |page, app, _| page.new_line(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::ERASE,
             when: always,
             action: |page, app, _| page.erase(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_BUTTONS,
             when: always,
             action: |page, _, _| page.on_buttons = true,
@@ -290,25 +290,25 @@ static EDITING: Offers<NotesPage> = Offers {
 };
 
 /// The keys while the notes are read.
-static READING: Offers<NotesPage> = Offers {
+static READING: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::BACK,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SCROLL,
             when: always,
             action: |page, _, press| page.scroll(press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::EDIT,
             when: |_, app| !is_protected(app),
             action: |page, app, _| page.edit(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CLEAR,
             when: |_, app| !is_protected(app),
             action: |_, app, _| clear_if_any(app),
@@ -325,7 +325,7 @@ fn clear_if_any(app: &mut App) {
 
 impl NotesPage {
     /// The keys of what the page is doing: the draft's buttons, the draft, or the notes read.
-    fn offers(&self) -> &'static Offers<NotesPage> {
+    fn key_table(&self) -> &'static KeyTable<NotesPage> {
         if self.draft.is_none() {
             &READING
         } else if self.on_buttons {
@@ -378,11 +378,11 @@ impl Keyed for NotesPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        self.offers().keys(self, app)
+        self.key_table().keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if let Some(act) = self.offers().action_for(item) {
+        if let Some(act) = self.key_table().action_for(item) {
             act(self, app, &KeyPress { item, key });
         }
     }

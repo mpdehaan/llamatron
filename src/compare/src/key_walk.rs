@@ -450,7 +450,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
                 drawn.map.place().to_string(),
             ];
             let mut shown: Vec<(String, String)> = Vec::new();
-            for item in tracker.offered_keys() {
+            for item in tracker.available_keys() {
                 let key = (item.label.clone(), item.what);
                 if !shown.contains(&key) {
                     shown.push(key);
@@ -520,7 +520,7 @@ fn stops_at_limits(item: &KeyItem) -> bool {
 /// the keys of it the walk presses, each once; a binding whose job ends at an edge or a limit is left out.
 fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
     let mut found: Vec<(String, Vec<String>)> = Vec::new();
-    for item in tracker.offered_keys() {
+    for item in tracker.available_keys() {
         if stops_at_limits(&item) {
             continue;
         }
@@ -543,7 +543,7 @@ fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
 /// and on a page, not a dialog, the keys that work everywhere.
 fn keys_to_press(tracker: &Tracker) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
-    for item in tracker.offered_keys() {
+    for item in tracker.available_keys() {
         for key in pressed_of(&item) {
             if !keys.iter().any(|known| known == key) {
                 keys.push(key.to_string());

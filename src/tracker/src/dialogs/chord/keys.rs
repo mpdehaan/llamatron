@@ -8,39 +8,39 @@ use crate::keybindings::ChordDialog as Keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, stepped_place, Direction};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 
 /// The keys of the lists: ESC, the arrows, Tab to the next list, ENTER to choose, Space on a tension, and ENTER on a
 /// scale's row to open its flyout; which list offers each is `offered_on_list`.
-pub(super) static LIST_KEYS: Offers<ChordDialog> = Offers {
+pub(super) static LIST_KEYS: KeyTable<ChordDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |dialog, app, _| dialog.cancel(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |dialog, app, press| dialog.move_and_show(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::NEXT_LIST,
             when: always,
             action: |dialog, app, _| dialog.next_list_and_show(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN,
             when: always,
             action: |dialog, app, _| dialog.open_and_show(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::FLIP,
             when: always,
             action: |dialog, app, _| dialog.flip_and_show(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CHOOSE,
             when: always,
             action: |dialog, app, _| dialog.choose(app),
@@ -49,20 +49,20 @@ pub(super) static LIST_KEYS: Offers<ChordDialog> = Offers {
 };
 
 /// The keys while a scale row's flyout is open: ESC or Left to close it, Up and Down among its kinds, ENTER to choose.
-pub(super) static FLYOUT: Offers<ChordDialog> = Offers {
+pub(super) static FLYOUT: KeyTable<ChordDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CLOSE_FLYOUT,
             when: always,
             action: |dialog, app, _| dialog.close_flyout(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |dialog, app, press| dialog.move_in_flyout(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CHOOSE,
             when: always,
             action: |dialog, app, _| dialog.choose_in_flyout(app),
@@ -72,7 +72,7 @@ pub(super) static FLYOUT: Offers<ChordDialog> = Offers {
 
 /// Whether a list offers a key: ENTER opens a scale's row and chooses on every other list, and Space switches only a
 /// tension.
-fn offered_on_list(item: &KeyItem, part: usize) -> bool {
+fn is_available_on_list(item: &KeyItem, part: usize) -> bool {
     if item.is(&Keys::OPEN) {
         return part == SCALE_LIST;
     }
@@ -87,7 +87,7 @@ fn offered_on_list(item: &KeyItem, part: usize) -> bool {
 
 impl ChordDialog {
     /// The keys of what the dialog shows: an open flyout, or its lists.
-    pub(super) fn offers(&self) -> &'static Offers<ChordDialog> {
+    pub(super) fn key_table(&self) -> &'static KeyTable<ChordDialog> {
         if self.flyout.is_some() {
             &FLYOUT
         } else {
@@ -98,9 +98,9 @@ impl ChordDialog {
     /// The keys a list offers, for the list the cursor is on and for sizing the legend to the list with the most.
     pub(super) fn list_keys(&self, part: usize) -> Vec<KeyItem> {
         let mut keys = Vec::new();
-        for offer in LIST_KEYS.table {
-            let item = KeyItem::of(LIST_KEYS.class, offer.binding);
-            if offered_on_list(&item, part) {
+        for entry in LIST_KEYS.table {
+            let item = KeyItem::of(LIST_KEYS.class, entry.binding);
+            if is_available_on_list(&item, part) {
                 keys.push(item);
             }
         }

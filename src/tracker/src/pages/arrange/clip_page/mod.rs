@@ -16,7 +16,7 @@ use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
 use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
-use crate::fields::field_page::FormOffer;
+use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
 };
@@ -141,7 +141,7 @@ impl SettingsPage for ClipPage {
         lines
     }
 
-    fn own_keys(&self) -> &'static [FormOffer<Self>] {
+    fn own_keys(&self) -> &'static [FormKeyEntry<Self>] {
         OWN_KEYS
     }
 
@@ -157,40 +157,40 @@ impl SettingsPage for ClipPage {
 /// The clip page's own keys: in Move mode only the arrows carrying the pattern and the keys putting it down; otherwise
 /// a key to add a pattern, `M` on a pattern to move it, a key to open a pattern, and the key that plays or stops the
 /// clip.
-static OWN_KEYS: &[FormOffer<ClipPage>] = &[
-    FormOffer {
+static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
+    FormKeyEntry {
         binding: &Keys::CARRY,
         when: is_moving,
         action: carry,
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::DROP,
         when: is_moving,
         action: put_down,
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::ADD_PATTERN,
         when: not_moving,
         action: |page, app, _| ask_to_add(app, &page.owner()),
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::MOVE_PATTERN,
         when: on_a_listed_name,
         action: pick_up,
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::OPEN_PATTERN,
         when: not_moving,
         action: |page, app, pressed| {
             open_pattern_under(app, &page.owner(), listed_place(pressed.row));
         },
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::LISTEN,
         when: |page, app, row| not_moving(page, app, row) && !page.is_playing(app),
         action: |page, app, _| listen_or_stop(app, &page.owner()),
     },
-    FormOffer {
+    FormKeyEntry {
         binding: &Keys::STOP_LISTENING,
         when: |page, app, row| not_moving(page, app, row) && page.is_playing(app),
         action: |page, app, _| listen_or_stop(app, &page.owner()),

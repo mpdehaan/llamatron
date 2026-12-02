@@ -211,9 +211,9 @@ impl<'a> Rows<'a> {
     /// What a key on a row does at a step.
     pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
         let place = RowPlace { row, step };
-        let offers = Self::kind_of(row).offers();
-        match offers.iter().find(|offer| pressed.item.is(offer.binding)) {
-            Some(offer) => (offer.action)(self, place, pressed),
+        let entries = Self::kind_of(row).key_entries();
+        match entries.iter().find(|entry| pressed.item.is(entry.binding)) {
+            Some(entry) => (entry.action)(self, place, pressed),
             None => RowEdit::default(),
         }
     }

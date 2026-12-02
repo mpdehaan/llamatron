@@ -52,9 +52,9 @@ impl<L: Listing> ListPage<L> {
             self.bind(&TabKeys::ALONG_TABS),
             self.bind(&SharedBindings::INTO_TAB),
         ];
-        for offer in self.listing.tab_offers() {
-            if (offer.when)(&self.listing, app, None) {
-                keys.push(self.bind(offer.binding));
+        for entry in self.listing.tab_key_entries() {
+            if (entry.when)(&self.listing, app, None) {
+                keys.push(self.bind(entry.binding));
             }
         }
         keys.push(self.bind(&TabKeys::TAB_PAGES));
@@ -92,12 +92,12 @@ impl<L: Listing> ListPage<L> {
 
     /// One of the listing's own keys on the row of tabs, where the chosen tab offers it.
     fn act_on_tabs(&mut self, app: &mut App, item: &KeyItem) {
-        let offers = self.listing.tab_offers();
-        let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
+        let entries = self.listing.tab_key_entries();
+        let Some(entry) = entries.iter().find(|entry| item.is(entry.binding)) else {
             return;
         };
-        if (offer.when)(&self.listing, app, None) {
-            (offer.action)(&mut self.listing, app, None);
+        if (entry.when)(&self.listing, app, None) {
+            (entry.action)(&mut self.listing, app, None);
         }
     }
 

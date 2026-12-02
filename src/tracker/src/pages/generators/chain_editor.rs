@@ -24,7 +24,7 @@ use crate::page_core::page::{
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
-use crate::pages::list_page::{anywhere, on_a_thing, Listing, Row, RowOffer, SharedKey};
+use crate::pages::list_page::{anywhere, on_a_thing, ListKeyEntry, Listing, Row, SharedKey};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -229,7 +229,7 @@ impl Listing for ChainEditor {
         true
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -272,23 +272,23 @@ impl ChainEditor {
 
 /// The chain editor's own keys: ENTER changes the step under the cursor, `C` copies it, Bksp removes it, and `N` renames
 /// the chain wherever the cursor is.
-static OFFERS: &[RowOffer<ChainEditor>] = &[
-    RowOffer {
+static OFFERS: &[ListKeyEntry<ChainEditor>] = &[
+    ListKeyEntry {
         binding: &Keys::CHANGE,
         when: on_a_thing,
         action: ChainEditor::change,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::COPY,
         when: on_a_thing,
         action: ChainEditor::copy,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::REMOVE,
         when: on_a_thing,
         action: ChainEditor::remove,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::RENAME,
         when: anywhere,
         action: ChainEditor::rename,

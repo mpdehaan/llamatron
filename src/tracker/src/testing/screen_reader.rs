@@ -276,13 +276,13 @@ impl Screen {
     }
 
     /// Whether the legend offers a binding: its key's label and what it does, as the legend draws them.
-    pub(crate) fn offers(&self, binding: &Binding) -> bool {
-        self.offers_doing(binding, binding.what)
+    pub(crate) fn has_key(&self, binding: &Binding) -> bool {
+        self.has_key_labeled(binding, binding.what)
     }
 
     /// Whether the legend offers a binding's key as doing what a word says, where the place the cursor is on gives the
     /// key a word of its own, as ENTER on a Name reads rename.
-    pub(crate) fn offers_doing(&self, binding: &Binding, what: &str) -> bool {
+    pub(crate) fn has_key_labeled(&self, binding: &Binding, what: &str) -> bool {
         let label = named(
             legends::MSG_LEGEND_LABEL,
             &[(fill::LABEL, binding.name.into())],
@@ -409,14 +409,14 @@ fn press_until(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Tracker) -> boo
 
 /// Move the cursor Down until the legend offers a binding, as a person moves on until the key they want shows; whether
 /// it came to.
-fn can_go_down_until_offered(tracker: &mut Tracker, binding: &Binding) -> bool {
+fn can_go_down_until_available(tracker: &mut Tracker, binding: &Binding) -> bool {
     for _ in 0..MOST_PRESSES {
-        if Screen::of(tracker).offers(binding) {
+        if Screen::of(tracker).has_key(binding) {
             return true;
         }
         tracker.press(keys::DOWN);
     }
-    Screen::of(tracker).offers(binding)
+    Screen::of(tracker).has_key(binding)
 }
 
 /// Whether the drawn row holding the cursor, or the button drawn selected, shows each of some texts.
@@ -483,7 +483,7 @@ pub(crate) fn press_until_visible(tracker: &mut Tracker, key: &str, text: &str) 
 }
 
 /// Go Down until the legend offers a binding, as a person moves on until the key they want shows.
-pub(crate) fn go_down_until_offered(tracker: &mut Tracker, binding: &Binding) {
-    let reached = can_go_down_until_offered(tracker, binding);
+pub(crate) fn go_down_until_available(tracker: &mut Tracker, binding: &Binding) {
+    let reached = can_go_down_until_available(tracker, binding);
     must(tracker, reached, binding.name);
 }

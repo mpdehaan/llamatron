@@ -14,7 +14,7 @@ use super::roll_edits::RollPlace;
 use super::{PatternEditor, View};
 use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Mode, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
@@ -22,7 +22,7 @@ use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
 
 /// The rows view's keys, group by group in the legend's order; the row under the cursor adds its own after them.
-pub(super) static ROWS: Mode<PatternEditor> = Mode(&[
+pub(super) static ROWS: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &BACK,
     &ROWS_MOVING,
     &VIEW_SWITCH,
@@ -31,7 +31,7 @@ pub(super) static ROWS: Mode<PatternEditor> = Mode(&[
 ]);
 
 /// The piano roll's keys, group by group in the legend's order.
-pub(super) static ROLL: Mode<PatternEditor> = Mode(&[
+pub(super) static ROLL: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &BACK,
     &ROLL_MOVING,
     &VIEW_SWITCH,
@@ -40,9 +40,9 @@ pub(super) static ROLL: Mode<PatternEditor> = Mode(&[
 ]);
 
 /// The editor's ESC, first in both views.
-static BACK: Offers<PatternEditor> = Offers {
+static BACK: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
-    table: &[Offer {
+    table: &[KeyEntry {
         binding: &Keys::BACK,
         when: always,
         action: |_, app, _| app.go_back(),
@@ -50,15 +50,15 @@ static BACK: Offers<PatternEditor> = Offers {
 };
 
 /// The key to the other view.
-static VIEW_SWITCH: Offers<PatternEditor> = Offers {
+static VIEW_SWITCH: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_ROLL,
             when: |page, app| !page.on_roll(app) && page.is_melodic(app),
             action: |_, app, _| switch_view(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_EDITOR,
             when: |page, app| page.on_roll(app),
             action: |_, app, _| switch_view(app),
@@ -67,35 +67,35 @@ static VIEW_SWITCH: Offers<PatternEditor> = Offers {
 };
 
 /// The keys of the whole pattern, and listening to it.
-static WHOLE_PATTERN: Offers<PatternEditor> = Offers {
+static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::RESIZE,
             when: always,
             action: |page, app, _| page.ask_size(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MUNGE,
             when: always,
             action: |page, app, _| page.ask_munge(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::RECONFIGURE,
             when: always,
             action: |page, app, _| page.ask_reconfigure(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::RENAME,
             when: always,
             action: |page, app, _| page.ask_rename(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::LISTEN,
             when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Listen),
             action: |page, app, _| listen_to_pattern(app, &page.name),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::STOP_LISTENING,
             when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Stop),
             action: |_, app, _| stop_listening_to_pattern(app),
@@ -104,20 +104,20 @@ static WHOLE_PATTERN: Offers<PatternEditor> = Offers {
 };
 
 /// The rows view's arrows, ends and jump between sections.
-static ROWS_MOVING: Offers<PatternEditor> = Offers {
+static ROWS_MOVING: KeyTable<PatternEditor> = KeyTable {
     class: &RowsKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &RowsKeys::MOVE,
             when: always,
             action: |page, app, press| page.move_in_rows(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &RowsKeys::ENDS,
             when: always,
             action: |page, app, press| page.jump_to_end(app, press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &RowsKeys::SECTION,
             when: always,
             action: |page, app, press| page.jump_section(app, press.item.step_of(press.key)),
@@ -126,15 +126,15 @@ static ROWS_MOVING: Offers<PatternEditor> = Offers {
 };
 
 /// The rows view's keys that insert and remove a step.
-static ROWS_STEPS: Offers<PatternEditor> = Offers {
+static ROWS_STEPS: KeyTable<PatternEditor> = KeyTable {
     class: &RowsKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &RowsKeys::INSERT_STEP,
             when: always,
             action: |page, app, _| page.insert_step_here(app),
         },
-        Offer {
+        KeyEntry {
             binding: &RowsKeys::REMOVE_STEP,
             when: PatternEditor::removes_step_here,
             action: |page, app, _| page.remove_step_here(app),
@@ -143,15 +143,15 @@ static ROWS_STEPS: Offers<PatternEditor> = Offers {
 };
 
 /// The piano roll's arrows and ends.
-static ROLL_MOVING: Offers<PatternEditor> = Offers {
+static ROLL_MOVING: KeyTable<PatternEditor> = KeyTable {
     class: &RollKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &RollKeys::MOVE,
             when: always,
             action: |page, app, press| page.move_roll(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::ENDS,
             when: always,
             action: |page, app, press| page.jump_to_end(app, press.item.step_of(press.key)),
@@ -160,55 +160,55 @@ static ROLL_MOVING: Offers<PatternEditor> = Offers {
 };
 
 /// The piano roll's keys that edit the notes at the cursor.
-static ROLL_EDITS: Offers<PatternEditor> = Offers {
+static ROLL_EDITS: KeyTable<PatternEditor> = KeyTable {
     class: &RollKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &RollKeys::PLACE,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::place_or_take_out),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::CHORD,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::chord_here),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::KEYSWITCH,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::keyswitches_here),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::SHORTER,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::shorten),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::LONGER,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::lengthen),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::KNIFE,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::split),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::ACCIDENTAL,
             when: always,
             action: |page, app, _| page.cycle_accidental_here(app),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::ERASE,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::take_out),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::GRAB,
             when: always,
             action: |page, app, _| page.at_roll_place(app, PatternEditor::toggle_grab),
         },
-        Offer {
+        KeyEntry {
             binding: &RollKeys::ENTRY_SIZE,
             when: always,
             action: |page, app, _| page.pick_entry_size(app),
@@ -218,7 +218,7 @@ static ROLL_EDITS: Offers<PatternEditor> = Offers {
 
 impl View {
     /// The view's keys, group by group in the legend's order.
-    pub(super) fn keys(self) -> &'static Mode<PatternEditor> {
+    pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
         match self {
             View::Rows => &ROWS,
             View::Roll => &ROLL,

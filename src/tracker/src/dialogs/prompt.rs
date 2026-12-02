@@ -13,7 +13,7 @@ use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
@@ -153,25 +153,25 @@ pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Opti
 }
 
 /// The prompt's keys: ESC, the arrows along the text, ENTER to answer and Bksp to erase.
-static KEYS: Offers<PromptDialog> = Offers {
+static KEYS: KeyTable<PromptDialog> = KeyTable {
     class: &PromptKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &PromptKeys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &PromptKeys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &PromptKeys::DONE,
             when: always,
             action: |dialog, app, _| dialog.done(app),
         },
-        Offer {
+        KeyEntry {
             binding: &PromptKeys::ERASE,
             when: always,
             action: |dialog, _, _| dialog.erase(),

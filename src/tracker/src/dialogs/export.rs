@@ -11,7 +11,7 @@ use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::screen::text::Text;
@@ -158,20 +158,20 @@ impl Dialog for ExportDialog {
 }
 
 /// The keys while the MIDI flyout is open: ESC or Left to close it, the arrows along its kinds, ENTER to export one.
-static FLYOUT: Offers<ExportDialog> = Offers {
+static FLYOUT: KeyTable<ExportDialog> = KeyTable {
     class: &ExportKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &ExportKeys::CLOSE_FLYOUT,
             when: always,
             action: |dialog, _, _| dialog.flyout_open = false,
         },
-        Offer {
+        KeyEntry {
             binding: &ExportKeys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_in_flyout(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &ExportKeys::EXPORT,
             when: always,
             action: |dialog, app, _| dialog.answer(app, MIDI_KINDS[dialog.flyout_place]),

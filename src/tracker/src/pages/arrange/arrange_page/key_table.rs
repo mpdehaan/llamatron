@@ -15,186 +15,186 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
 
 /// The keys of the grid of tracks and scenes.
-pub(super) static GRID: Offers<ArrangePage> = Offers {
+pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::BACK,
             when: always,
             action: |page, app, _| page.back(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |page, app, press| page.move_cursor(app, arrow_direction(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PLAY_SONG,
             when: ArrangePage::starts_song_here,
             action: |_, app, _| play_from_scene(app, 0),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PLAY_SCENE,
             when: ArrangePage::starts_scene_here,
             action: |page, app, _| play_from_scene(app, page.scene_index()),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::STOP_PLAYING,
             when: ArrangePage::stops_playing_here,
             action: |_, app, _| stop_playing(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PLAY_CLIP,
             when: ArrangePage::starts_clip_here,
             action: |page, app, _| page.play_clip(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::STOP_CLIP,
             when: ArrangePage::stops_clip_here,
             action: |page, app, _| page.stop_clip(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TRACK_SETTINGS,
             when: ArrangePage::on_track_name,
             action: |page, app, _| page.open_track_settings(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::COPY_TRACK,
             when: ArrangePage::on_track_name,
             action: |page, app, _| page.copy_track(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::INSERT_TRACK,
             when: ArrangePage::on_track_heading,
             action: |page, app, _| page.insert_track(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CUT_TRACK,
             when: ArrangePage::on_track_name,
             action: |page, app, _| page.start_cut(app, super::Moving::Track),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::DELETE_TRACK,
             when: ArrangePage::on_track_name,
             action: |page, app, _| page.delete_track(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MUTE_TRACK,
             when: |page, app| page.track_flag_here(app, TrackSetting::MUTE) == Some(false),
             action: |page, app, _| page.toggle_column_mute(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::UNMUTE_TRACK,
             when: |page, app| page.track_flag_here(app, TrackSetting::MUTE) == Some(true),
             action: |page, app, _| page.toggle_column_mute(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SOLO_TRACK,
             when: |page, app| page.track_flag_here(app, TrackSetting::SOLO) == Some(false),
             action: |page, app, _| page.toggle_column_solo(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::UNSOLO_TRACK,
             when: |page, app| page.track_flag_here(app, TrackSetting::SOLO) == Some(true),
             action: |page, app, _| page.toggle_column_solo(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SCENE_SETTINGS,
             when: |page, _| page.on_scene_name(),
             action: |page, app, _| page.open_scene_settings(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SCENE_VIEW,
             when: |page, _| page.on_scene_name(),
             action: |page, app, _| page.open_scene_view(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CUT_SCENE,
             when: |page, _| page.on_scene_name(),
             action: |page, app, _| page.start_cut(app, super::Moving::Scene),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::COPY_SCENE,
             when: |page, _| page.on_scene_name(),
             action: |page, app, _| page.copy_scene(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::DELETE_SCENE,
             when: |page, _| page.on_scene_name(),
             action: |page, app, _| page.delete_scene(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::INSERT_SCENE,
             when: |page, _| !page.on_header(),
             action: |page, app, _| page.insert_scene(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::ADD_CLIP,
             when: ArrangePage::on_empty_cell,
             action: |page, app, _| page.add_clip(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::BLANK_PATTERN,
             when: ArrangePage::on_empty_cell,
             action: |page, app, _| page.blank_pattern_here(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::EDIT_CLIP,
             when: ArrangePage::on_clip,
             action: |page, app, _| page.open_clip_settings(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN_PATTERN,
             when: ArrangePage::on_clip,
             action: |page, app, _| page.open_clip_pattern(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CUT_CLIP,
             when: ArrangePage::on_clip,
             action: |page, app, _| page.start_cut(app, super::Moving::Clip),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::COPY_CLIP,
             when: ArrangePage::on_clip,
             action: |page, app, _| page.copy_clip(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::DELETE_CLIP,
             when: ArrangePage::on_clip,
             action: |page, app, _| page.delete_clip(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PASTE,
             when: ArrangePage::pastes_here,
             action: |page, app, _| page.paste(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::INTO_DETAILS,
             when: |page, app| page.cursor_cell(app).is_some(),
             action: |page, app, _| page.start_picking(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SHOW_DETAILS,
             when: |_, app| !ArrangePage::shows_details(app),
             action: |page, app, _| page.switch_details(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::HIDE_DETAILS,
             when: |_, app| ArrangePage::shows_details(app),
             action: |page, app, _| page.switch_details(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::VISUALIZER,
             when: |_, app| ArrangePage::real_time_on(app),
             action: |page, app, _| page.next_visualizer(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::FRACTURE,
             when: always,
             action: |_, app, _| super::edits::ask_fracture(app),
@@ -203,40 +203,40 @@ pub(super) static GRID: Offers<ArrangePage> = Offers {
 };
 
 /// The keys while Tab has locked into a cell to pick one of its details.
-pub(super) static PICKING: Offers<ArrangePage> = Offers {
+pub(super) static PICKING: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::ESCAPE_CELL,
             when: always,
             action: |page, _, _| page.stop_picking(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OUT_OF_DETAILS,
             when: always,
             action: |page, _, _| page.stop_picking(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PICK_DETAIL,
             when: |page, app| !page.pickable(app).is_empty(),
             action: |page, app, press| page.pick_detail(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN_DETAIL,
             when: |page, app| page.picked_kind(app).is_some_and(|kind| kind != ADD_CHAIN),
             action: |page, app, _| page.open_picked(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::ADD_CHAIN,
             when: |page, app| page.picked_kind(app) == Some(ADD_CHAIN),
             action: |page, app, _| page.add_cell_chain(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::REMOVE_CHAIN,
             when: |page, app| page.picked_kind(app) == Some(file_format::Section::CHAINS),
             action: |page, app, _| page.remove_picked_chain(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CLOSE_DETAILS,
             when: always,
             action: |page, app, _| page.close_details(app),
@@ -245,20 +245,20 @@ pub(super) static PICKING: Offers<ArrangePage> = Offers {
 };
 
 /// The keys while a visualizer shows over the clips.
-pub(super) static VISUALIZER: Offers<ArrangePage> = Offers {
+pub(super) static VISUALIZER: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::TO_CLIPS,
             when: always,
             action: |page, _, _| page.hide_visualizer(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::STEP_VISUALIZER,
             when: always,
             action: |page, app, press| page.step_visualizer(app, press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::VISUALIZER,
             when: always,
             action: |page, app, _| page.next_visualizer(app),
@@ -275,7 +275,7 @@ fn stop_playing(app: &mut App) {
 /// Where each key is offered, by what the cursor is on.
 impl ArrangePage {
     /// The keys of the mode Arrange is in.
-    pub(super) fn offers(&self, app: &App) -> &'static Offers<ArrangePage> {
+    pub(super) fn key_table(&self, app: &App) -> &'static KeyTable<ArrangePage> {
         if self.shows_visualizer() {
             &VISUALIZER
         } else if self.picking(app) {

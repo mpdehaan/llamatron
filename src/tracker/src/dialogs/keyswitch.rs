@@ -17,7 +17,7 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{fit, Align, Style};
 use crate::screen::text::Text;
@@ -179,30 +179,30 @@ impl Dialog for KeyswitchDialog {
 
 /// The dialog's keys: ESC, the arrows along the slots, Space to switch the cursor's, a digit to switch its slot, and
 /// ENTER to answer.
-static KEYS: Offers<KeyswitchDialog> = Offers {
+static KEYS: KeyTable<KeyswitchDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::FLIP,
             when: always,
             action: |dialog, _, _| dialog.flip(dialog.cursor),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::DONE,
             when: always,
             action: |dialog, app, _| dialog.done(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TOGGLE_SLOT,
             when: always,
             action: |dialog, _, press| dialog.flip_typed(press.key),

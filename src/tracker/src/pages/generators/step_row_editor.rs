@@ -14,7 +14,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
@@ -176,7 +176,7 @@ impl OneRow for StepRowEditor {
         ]
     }
 
-    fn offers(&self) -> &'static [StepOffer<Self>] {
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
         OFFERS
     }
 
@@ -195,7 +195,7 @@ impl OneRow for StepRowEditor {
 }
 
 /// The step row editor's own key: Space switches the cursor's step on or off.
-static OFFERS: &[StepOffer<StepRowEditor>] = &[StepOffer {
+static OFFERS: &[StepKeyEntry<StepRowEditor>] = &[StepKeyEntry {
     binding: &Keys::TOGGLE,
     when: on_every_step,
     action: |row, app, press| row.switch(app, press.step),
