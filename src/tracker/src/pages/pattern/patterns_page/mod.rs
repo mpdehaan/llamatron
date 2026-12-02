@@ -25,7 +25,9 @@ use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock_exact, Identity, Named};
-use crate::pages::list_page::{chosen_tab, ListKeyEntry, Listing, NamedWords, Row, SharedKey};
+use crate::pages::list_page::{
+    chosen_tab, ListKeyEntry, Listing, NamedWords, Row, SharedKey, TabbedListing,
+};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
@@ -377,6 +379,22 @@ impl Identity for PatternsPage {
     }
 }
 
+impl TabbedListing for PatternsPage {
+    fn tabs(&self, app: &App) -> Vec<String> {
+        self.pattern_tabs(app).iter().map(Self::tab_label).collect()
+    }
+
+    fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>] {
+        TAB_OFFERS
+    }
+
+    /// A pattern's tab: its group's, or Ungrouped.
+    fn tab_of(&self, app: &App, row: &str) -> String {
+        let group = Self::group_of_pattern(app, row);
+        group.unwrap_or_else(|| labels::MSG_UNGROUPED.to_string())
+    }
+}
+
 impl Listing for PatternsPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
@@ -436,14 +454,6 @@ impl Listing for PatternsPage {
         OFFERS
     }
 
-    fn tabs(&self, app: &App) -> Vec<String> {
-        self.pattern_tabs(app).iter().map(Self::tab_label).collect()
-    }
-
-    fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        TAB_OFFERS
-    }
-
     /// Every group's patterns, then those in no group, as the tabs list them.
     fn every_row(&self, app: &App) -> Vec<Row> {
         let mut rows = Vec::new();
@@ -455,12 +465,6 @@ impl Listing for PatternsPage {
             }
         }
         rows
-    }
-
-    /// A pattern's tab: its group's, or Ungrouped.
-    fn tab_of(&self, app: &App, row: &str) -> Option<String> {
-        let group = Self::group_of_pattern(app, row);
-        Some(group.unwrap_or_else(|| labels::MSG_UNGROUPED.to_string()))
     }
 
     /// A pattern, a group's + (New) row, or the button that makes a group.

@@ -1,18 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A list page's drawing: its table, under its row of tabs where it has one.
+//! A list page's drawing: its table, and the lines the page shows over it.
 
 use llamatron_strings::marks;
 
-use super::tabs::chosen_tab;
-use super::{ListPage, Listing, HEADING_LINES, INSIDE_ABOVE, INSIDE_BELOW};
-use crate::fields::tab_box::TAB_ROW_LINES;
+use super::{CursorMark, ListPage, Listing, HEADING_LINES};
 use crate::page_core::app::App;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
+use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::ListTable;
-use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName};
 use crate::widgets::viewport::Window;
 
 impl<L: Listing> ListPage<L> {
@@ -25,31 +23,11 @@ impl<L: Listing> ListPage<L> {
         )
     }
 
-    /// The lines between the header and the status line: the list, inside a row of tabs' box where the page has tabs.
-    pub(super) fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let tabs = self.listing.tabs(app);
-        if tabs.is_empty() {
-            return self.table_lines(app, width, height);
-        }
-        let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
-        let mut lines = vec![Text::default(); INSIDE_ABOVE];
-        lines.extend(self.table_lines(app, inner_width(width), room));
-        lines.extend(vec![Text::default(); INSIDE_BELOW]);
-        let chosen = chosen_tab(app, self.listing.name(), &tabs);
-        let shown: Vec<TabName> = tabs.iter().map(|tab| TabName::plain(tab)).collect();
-        let bar = TabBar {
-            tabs: &shown,
-            chosen: tabs.iter().position(|tab| *tab == chosen).unwrap_or(0),
-            here: self.on_tabs,
-        };
-        boxed_tabs(bar, width, &lines)
-    }
-
-    /// The list's headings and the rows that fit under them, the cursor's row marked.
-    fn table_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let table = self.table(width);
+    /// The list's headings and the rows that fit under them, the cursor's row marked where the cursor is on the list.
+    pub(super) fn table_lines(&self, app: &App, size: Size, mark: CursorMark) -> Vec<Text> {
+        let table = self.table(size.width);
         let mut lines = self.listing.lines_above(app);
-        let height = height.saturating_sub(lines.len());
+        let height = size.height.saturating_sub(lines.len());
         lines.extend(table.heading_lines());
         let rows = self.rows_with_plus(app);
         let matches = self.matches(app);
@@ -73,7 +51,7 @@ impl<L: Listing> ListPage<L> {
                     (plus, Style::PLAIN.to_string())
                 }
             };
-            let selected = !self.on_tabs && *place == cursor;
+            let selected = mark == CursorMark::Shown && *place == cursor;
             if selected && self.move_mode.is_carrying() {
                 lines.push(table.carried(&values, &style));
             } else {
