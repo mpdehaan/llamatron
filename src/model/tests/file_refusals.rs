@@ -4,6 +4,7 @@
 //! What a set file refuses as it opens: each small set in `tests/data/refused/` holds one thing the file format does not
 //! allow, and opening it fails with the message saying what.
 
+use llamatron_model::file::corrections::Correction;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::MIN_MORPH_REPEAT;
 use llamatron_model::schema::tables::limits;
@@ -116,6 +117,17 @@ fn each_refused_set_says_why_it_does_not_open() {
     }
 }
 
+/// How many steps each corrected value changes, where it counts them.
+fn counts_of(corrections: &[Correction]) -> Vec<Option<usize>> {
+    let mut counts = Vec::new();
+    for correction in corrections {
+        if let Correction::Value(value) = correction {
+            counts.push(value.count);
+        }
+    }
+    counts
+}
+
 /// A set refused only for values that have an allowed value near them opens corrected, each correction listed: a row's
 /// steps brought within its limits at once, counted.
 #[test]
@@ -134,8 +146,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
         Some(&loudest)
     );
     let changed_steps = 1;
-    assert_eq!(corrections.len(), 1);
-    assert_eq!(corrections[0].count, Some(changed_steps));
+    assert_eq!(counts_of(&corrections), [Some(changed_steps)]);
     let unfixable =
         std::fs::read_to_string(folder.join("degree_not_a_degree.yml")).expect("the set is there");
     assert!(Setlist::read_text_corrected(&unfixable).is_err());
@@ -158,6 +169,5 @@ fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
     let glide = pattern.row(file_format::Row::GLIDE).expect("the Glide row");
     assert_eq!(glide, &[on, off.clone(), off.clone(), off]);
     let empty_steps = 2;
-    assert_eq!(read.corrections.len(), 1);
-    assert_eq!(read.corrections[0].count, Some(empty_steps));
+    assert_eq!(counts_of(&read.corrections), [Some(empty_steps)]);
 }
