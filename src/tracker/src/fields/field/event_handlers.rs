@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use super::{Edit, Field, Steps};
-use crate::fields::handlers::Handled;
+use crate::fields::handlers::EditOutcome;
 use crate::fields::question::Question;
 use crate::page_core::app::App;
 
@@ -37,17 +37,17 @@ impl Field {
 
     /// The control with what ENTER asks for, a picker or a prompt: the page asks it, and the answer comes back to the
     /// control's change handler.
-    pub(crate) fn asks(mut self, asked: impl Fn(&App) -> Question + 'static) -> Field {
-        self.handlers.asks = Some(Rc::new(move |app| Ok(asked(app))));
+    pub(crate) fn with_question(mut self, asked: impl Fn(&App) -> Question + 'static) -> Field {
+        self.handlers.question = Some(Rc::new(move |app| Ok(asked(app))));
         self
     }
 
     /// The control with a picker of choices as what ENTER asks for, which `[` and `]` also step through, stopping at
     /// both ends: the answer and each step come back to the control's change handler as the choice.
-    pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Question + 'static) -> Field {
+    pub(crate) fn with_stepped_question(self, asked: impl Fn(&App) -> Question + 'static) -> Field {
         let asked = Rc::new(asked);
         let stepping = asked.clone();
-        let mut field = self.asks(move |app| asked(app));
+        let mut field = self.with_question(move |app| asked(app));
         field.handlers.step = Some(Rc::new(move |app, offset| {
             Steps::of_picker(stepping(app))?.stepped(offset)
         }));
@@ -56,23 +56,23 @@ impl Field {
 
     /// The control with the choices `[` and `]` step through, worked out from the set as each step is taken; each step
     /// comes back to the control's change handler as the choice.
-    pub(crate) fn steps_through(mut self, steps: impl Fn(&App) -> Steps + 'static) -> Field {
+    pub(crate) fn with_steps(mut self, steps: impl Fn(&App) -> Steps + 'static) -> Field {
         self.handlers.step = Some(Rc::new(move |app, offset| steps(app).stepped(offset)));
         self
     }
 
     /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list
     /// the set has nothing in.
-    pub(crate) fn asks_unless(
+    pub(crate) fn with_question_unless(
         mut self,
         asked: impl Fn(&App) -> Result<Question, &'static str> + 'static,
     ) -> Field {
-        self.handlers.asks = Some(Rc::new(asked));
+        self.handlers.question = Some(Rc::new(asked));
         self
     }
 
     /// Hand an edit to the handler for its event; nothing where the field has none.
-    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Option<Handled> {
+    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Option<EditOutcome> {
         self.handlers.handle(app, self.control.as_ref(), edit)
     }
 }

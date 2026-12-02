@@ -36,7 +36,7 @@ use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
 use crate::fields::gauges::hertz_shown;
-use crate::fields::handlers::Handled;
+use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
 use crate::pages::set::instruments_page::plays_through;
@@ -47,7 +47,7 @@ use crate::testing::screen_reader::{go_to, press, Screen};
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
 /// field's own handlers.
-fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> Handled {
+fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
     let field = field_writing(app, write).expect("the field");
     let handled = field.handle(app, edit);
     let Some(handled) = handled else {
@@ -170,7 +170,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         Edit::Choice(page_names::MIDI_CC.to_string()),
     );
     assert_eq!(source_read(&app), first);
-    assert_eq!(handled, Handled::Done, "nothing asked");
+    assert_eq!(handled, EditOutcome::Done, "nothing asked");
     assert_eq!(
         cell_shown(&app, number_cell),
         Some(InstrumentEditor::cc_shown(DEFAULT_CC))
@@ -195,7 +195,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         first,
         "] steps onto InstrumentKind::MIDI CC"
     );
-    assert_eq!(handled, Handled::Done, "stepping opens nothing");
+    assert_eq!(handled, EditOutcome::Done, "stepping opens nothing");
 }
 
 /// The Filter field, a note's own or one shared, shows only on an instrument of more than one voice.

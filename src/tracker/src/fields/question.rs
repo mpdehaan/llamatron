@@ -66,16 +66,16 @@ pub enum Question {
 /// What a key makes of a control: an edit to apply, a question to ask first, whose answer is the edit, a new name to
 /// ask for the control's owner, or the control's section opened or closed.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Made {
+pub enum KeyOutcome {
     Edit(Edit),
-    Asks(Question),
+    OpenDialog(Question),
     Rename,
     Section,
 }
 
 /// What the answer to a question asked means: one of its choices, a number between its bounds, its text, or several of
 /// its choices.
-pub(crate) enum Awaited {
+pub(crate) enum PendingAnswer {
     Choice,
     Number(Option<i64>, Option<i64>),
     Text,
@@ -85,7 +85,7 @@ pub(crate) enum Awaited {
 impl Question {
     /// The picker of a choice: its title, the options shown, the values they give, and the current value, which the
     /// picker opens on, or the first where the value is none of them.
-    pub(crate) fn choice_on(
+    pub(crate) fn choice_starting_at(
         title: &str,
         options: Vec<String>,
         choices: Vec<String>,
@@ -104,7 +104,7 @@ impl Question {
     }
 
     /// Open the dialog that asks the question; what its answer will mean.
-    pub(crate) fn ask(self, app: &mut App) -> Awaited {
+    pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
         match self {
             Question::Choice {
                 title,
@@ -113,7 +113,7 @@ impl Question {
             } => {
                 let dialog = ChoiceDialog::answering(&title, picks, opens_on);
                 app.show_dialog(Box::new(dialog));
-                Awaited::Choice
+                PendingAnswer::Choice
             }
             Question::Grid {
                 title,
@@ -127,7 +127,7 @@ impl Question {
                 let when_chosen = WhenChosen::Answers(choices);
                 let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
-                Awaited::Choice
+                PendingAnswer::Choice
             }
             Question::Sound {
                 title,
@@ -136,7 +136,7 @@ impl Question {
                 current,
             } => {
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
-                Awaited::Choice
+                PendingAnswer::Choice
             }
             Question::Number {
                 title,
@@ -145,11 +145,11 @@ impl Question {
                 highest,
             } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
-                Awaited::Number(lowest, highest)
+                PendingAnswer::Number(lowest, highest)
             }
             Question::Text { title, value } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
-                Awaited::Text
+                PendingAnswer::Text
             }
             Question::Many {
                 title,
@@ -164,30 +164,30 @@ impl Question {
                     cursor: 0,
                 };
                 app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
-                Awaited::Many
+                PendingAnswer::Many
             }
         }
     }
 }
 
-impl Awaited {
+impl PendingAnswer {
     /// The edit an answer to what was asked makes, or none where the answer does not fit it or a number typed is
     /// refused.
-    pub(crate) fn edit_of(self, app: &mut App, answer: Answer) -> Option<Edit> {
+    pub(crate) fn edit_from_answer(self, app: &mut App, answer: Answer) -> Option<Edit> {
         match (self, answer) {
-            (Awaited::Choice, Answer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
-            (Awaited::Number(lowest, highest), Answer::Typed(text)) => {
-                number_answered(app, &text, lowest, highest)
+            (PendingAnswer::Choice, Answer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
+            (PendingAnswer::Number(lowest, highest), Answer::Typed(text)) => {
+                parse_number_answer(app, &text, lowest, highest)
             }
-            (Awaited::Text, Answer::Typed(text)) => Some(Edit::Text(text)),
-            (Awaited::Many, Answer::Picked(picked)) => Some(Edit::Picked(picked)),
+            (PendingAnswer::Text, Answer::Typed(text)) => Some(Edit::Text(text)),
+            (PendingAnswer::Many, Answer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,
         }
     }
 }
 
 /// A number typed into a prompt, refused on the status line where it is no integer or falls outside the bounds given.
-fn number_answered(
+fn parse_number_answer(
     app: &mut App,
     text: &str,
     lowest: Option<i64>,
@@ -201,15 +201,15 @@ fn number_answered(
     }
     let words = [
         (fill::NUMBER, number.into()),
-        (fill::LOW, bound_shown(lowest).as_str().into()),
-        (fill::HIGH, bound_shown(highest).as_str().into()),
+        (fill::LOW, bound_text(lowest).as_str().into()),
+        (fill::HIGH, bound_text(highest).as_str().into()),
     ];
     app.refuse(&named(errors::ERR_OUT_OF_RANGE, &words));
     None
 }
 
 /// A prompt's bound as the refusal of a number out of range shows it.
-fn bound_shown(bound: Option<i64>) -> String {
+fn bound_text(bound: Option<i64>) -> String {
     match bound {
         Some(bound) => bound.to_string(),
         None => marks::MSG_NO_BOUND_SHOWN.to_string(),

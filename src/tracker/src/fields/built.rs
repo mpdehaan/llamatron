@@ -18,7 +18,7 @@ use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
 use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{self, ChoiceField, Edit, Enter, NumberField, Steps};
 use crate::fields::field_page::Node;
-use crate::fields::handlers::{with_edit_handlers_where_none, OnEdit, OnEvent};
+use crate::fields::handlers::{with_default_edit_handlers, OnEdit, OnEvent};
 use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
@@ -193,7 +193,7 @@ impl<'a, O: Owner> Bound<'a, O> {
     /// The field with ENTER opening a picker.
     fn asks(field: &mut field::Field, asked: Question) {
         field.enter = Some(Enter::OpensPicker);
-        field.handlers.asks = Some(Rc::new(move |_| Ok(asked.clone())));
+        field.handlers.question = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
     fn toggle_field(&self) -> field::Field {
@@ -326,7 +326,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
         let current = self.written_text().unwrap_or_default();
-        Question::choice_on(presentation.title(), options, values, &current)
+        Question::choice_starting_at(presentation.title(), options, values, &current)
     }
 
     /// A name of something of the set, picked among the names offered after the row that gives the setting back; where
@@ -518,7 +518,7 @@ fn stored_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field
             owner.write(app, &setting, value);
         }
     });
-    with_edit_handlers_where_none(field, store)
+    with_default_edit_handlers(field, store)
 }
 
 /// Fields of a tab that lays out its own, each storing in the page's owner the setting it names.

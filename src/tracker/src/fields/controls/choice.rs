@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 
 use crate::fields::controls::{plain_value_to_store, Control};
 use crate::fields::field::{stepped, Edit, Field};
-use crate::fields::question::{Made, Question};
+use crate::fields::question::{KeyOutcome, Question};
 use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -37,7 +37,7 @@ impl Choice {
     pub fn entered(&self, title: &str) -> Question {
         let opens_on = self.picked.as_deref().unwrap_or(&self.current);
         let options = self.names.clone().unwrap_or_else(|| self.choices.clone());
-        Question::choice_on(title, options, self.choices.clone(), opens_on)
+        Question::choice_starting_at(title, options, self.choices.clone(), opens_on)
     }
 }
 
@@ -64,8 +64,8 @@ impl Control for Choice {
         Choice::adjusted(self, offset)
     }
 
-    fn enter_outcome(&self, row: &Field) -> Made {
-        Made::Asks(Choice::entered(self, &row.label))
+    fn enter_outcome(&self, row: &Field) -> KeyOutcome {
+        KeyOutcome::OpenDialog(Choice::entered(self, &row.label))
     }
 
     fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {

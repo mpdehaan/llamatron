@@ -48,7 +48,7 @@ pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>)
         Some(Data::Text(name)) => name.as_str(),
         _ => FROM_ABOVE,
     };
-    Question::choice_on(title, options, choices, current)
+    Question::choice_starting_at(title, options, choices, current)
 }
 
 /// The groove choice a groove picker's answer stores: None from above, false off, or the groove's name.
@@ -72,14 +72,14 @@ pub fn name_or_above_asked(
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string()];
     choices.extend(names);
-    Question::choice_on(title, options, choices, current.unwrap_or(FROM_ABOVE))
+    Question::choice_starting_at(title, options, choices, current.unwrap_or(FROM_ABOVE))
 }
 
 /// The picker of a name among some, with nothing from above to take, as a track's instrument, which is changed but
 /// never taken away: it opens on the current name, or on the first where there is none.
 pub fn name_asked(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
     let first = names.first().cloned().unwrap_or_default();
-    Question::choice_on(title, names.clone(), names, current.unwrap_or(&first))
+    Question::choice_starting_at(title, names.clone(), names, current.unwrap_or(&first))
 }
 
 /// The value a picker's answer stores: the name chosen, or None for the first row.

@@ -5,7 +5,7 @@
 
 use crate::fields::controls::Control;
 use crate::fields::field::Field;
-use crate::fields::question::Made;
+use crate::fields::question::KeyOutcome;
 
 #[derive(Clone, Debug)]
 pub(crate) struct NameControl;
@@ -15,8 +15,8 @@ impl Control for NameControl {
         Box::new(self.clone())
     }
 
-    fn enter_outcome(&self, _row: &Field) -> Made {
-        Made::Rename
+    fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
+        KeyOutcome::Rename
     }
 
     fn is_name(&self) -> bool {

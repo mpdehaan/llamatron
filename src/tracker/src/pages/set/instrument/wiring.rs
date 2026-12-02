@@ -71,7 +71,7 @@ impl InstrumentEditor {
             return handled;
         }
         let asker = self.clone();
-        handled.asks(move |app| pickers::asked(asker.instrument(app), write))
+        handled.with_question(move |app| pickers::asked(asker.instrument(app), write))
     }
 
     /// One of the editor's methods as a handler of an event that gives no value, holding the editor.
