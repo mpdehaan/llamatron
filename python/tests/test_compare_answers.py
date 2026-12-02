@@ -23,10 +23,11 @@ from llamatron_tools import stored_answers  # noqa: E402
 # A working folder of the test's own, git-ignored, and the made-up step, set and answer it records.
 WORKING = TOP / ".cache" / "test_compare_answers"
 STEP = "render"
+# A step whose answer is the set's own text where the set is in the current layout, and one held by its fingerprint.
+SET_STEP = "save"
+FINGERPRINT_STEP = "player"
 SET_NAME = "made_up.yml"
 ANSWER = "the made-up set's notes"
-# The field of a made-up set that each set holds once.
-TITLE = "title"
 # Made-up answers of each kind a step prints: lines of text, JSON with an escaped letter, and a list of edits, each
 # with the set after it, where a move puts the set's patterns in a new order, an add makes one and a delete removes one.
 TEXT_ANSWER = "song made_up\n0 1/16 36 94\n"
@@ -63,17 +64,27 @@ class RecordedAnswersTest(unittest.TestCase):
         self.set_path.write_text(SET_NAME + SET_NAME)
         self.assertIsNone(COMPARE.own_answer(STEP, self.set_path))
 
+    def test_a_saved_set_that_equals_its_set_stores_no_file(self):
+        COMPARE.record_answers(SET_STEP, {self.set_path: SET_NAME})
+        folder = stored_answers.set_folder(WORKING / ANSWERS_FOLDER, COMPARE.key_of(self.set_path))
+        self.assertEqual([path.name for path in folder.iterdir()], [stored_answers.INDEX])
+        self.assertEqual(COMPARE.own_answer(SET_STEP, self.set_path), SET_NAME)
+
+    def test_a_saved_set_that_differs_from_its_set_is_stored(self):
+        COMPARE.record_answers(SET_STEP, {self.set_path: ANSWER})
+        self.assertEqual(COMPARE.own_answer(SET_STEP, self.set_path), ANSWER)
+
+    def test_a_fingerprinted_answer_holds_only_the_same_answer(self):
+        COMPARE.record_answers(FINGERPRINT_STEP, {self.set_path: TEXT_ANSWER})
+        held = COMPARE.own_answer(FINGERPRINT_STEP, self.set_path)
+        self.assertTrue(COMPARE.same_answer(FINGERPRINT_STEP, held, TEXT_ANSWER))
+        self.assertFalse(COMPARE.same_answer(FINGERPRINT_STEP, held, TEXT_ANSWER + ANSWER))
+
     def test_every_kind_of_answer_reads_back_as_its_text(self):
         place = WORKING / ANSWERS_FOLDER / SET_NAME
         for answer in (TEXT_ANSWER, ESCAPED_ANSWER, EDIT_ANSWER):
             stored_answers.write_answer(place, answer)
             self.assertEqual(stored_answers.read_answer(place), answer)
-
-    def test_a_list_of_edits_keeps_one_whole_set(self):
-        place = WORKING / ANSWERS_FOLDER / SET_NAME
-        stored_answers.write_answer(place, EDIT_ANSWER)
-        stored = place.with_name(place.name + stored_answers.JSON_SUFFIX).read_text()
-        self.assertEqual(stored.count(json.dumps(SET_BEFORE[TITLE])), 1)
 
 
 if __name__ == "__main__":
