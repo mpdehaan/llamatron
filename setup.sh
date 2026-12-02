@@ -9,7 +9,7 @@
 #
 #     sh setup.sh
 #
-# It makes .venv, a Python environment for the development tools, with what python/requirements.txt names, then runs
+# It makes .venv, a Python environment for the development tools, with what development/python/requirements.txt names, then runs
 # build.sh, which offers to install Rust and builds llamatron. FluidSynth, for General MIDI sound, is installed apart by
 # user_scripts/install_fluidsynth.sh. It offers make, which the Makefile's everyday tasks need, through Homebrew on a
 # Mac or on Linux where make is missing. Last it offers the tools the commit check runs, each asked about on its own.
@@ -40,7 +40,7 @@ else
 fi
 
 python3 -m venv .venv
-.venv/bin/python -m pip install -r python/requirements.txt
+.venv/bin/python -m pip install -r development/python/requirements.txt
 sh build.sh
 # The tools the commit check runs, for working on llamatron rather than using it, each installed only on a yes.
 sh development/scripts/install_check_tools.sh

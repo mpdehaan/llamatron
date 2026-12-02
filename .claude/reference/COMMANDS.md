@@ -8,13 +8,13 @@ scripts for people.
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
 only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
-folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `python/requirements.txt`; `py_legacy/`
+folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `development/python/requirements.txt`; `development/py_legacy/`
 holds the retired Python program and its frozen answers, read-only, and none of these scripts runs it.
 
 ## The Top Folder
 
 ```
-sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from python/requirements.txt, then sh build.sh
+sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from development/python/requirements.txt, then sh build.sh
 make                           # the Makefile's targets, each a short wrapper of a script, with what it does
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
                                #   with the development tools (llamatron-compare and the checks), which refuse to run when older than the code;
@@ -47,12 +47,12 @@ sh user_scripts/demos_to_midi.sh [SET ...]       # every example, or the sets na
 sh user_scripts/demos_to_wavs.sh [MIDI ...]      # those previews played through FluidSynth into WAV files beside them, made first where missing
 sh user_scripts/demos_to_live_sets.sh            # every example as a Live set beside it (--to ableton --replace)
 sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain corpus into output/corpus/, through
-                                                 #   python/src/llamatron_tools/fetch_corpus.py, asking before each collection
+                                                 #   development/python/src/llamatron_tools/fetch_corpus.py, asking before each collection
 sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUser GS SoundFont on a Mac, offering Homebrew first
 sh user_scripts/install_blackhole.sh             # BlackHole 2ch, the loopback device the recorder records from, offering Homebrew first
 sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served at http://localhost:4173/llamatron/ by
                                                  #   development/scripts/serve_docs.py, built first where missing or older than a document
-sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through python/record.py (docs/RECORDING.md):
+sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through development/python/record.py (docs/RECORDING.md):
                                                  #   --sound daw|own|fluidsynth, --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
                                                  #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
                                                  #   --max-seconds N, --window-id N
@@ -102,7 +102,7 @@ make docs                                        # make shots, then make site
 development/scripts/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make push                                        # the one way to push: on main, the version raised where the Rust changed, the release tests,
                                                  #   every comparison (make compare-all), make docs, main pushed, then make publish
-.venv/bin/python development/scripts/make_diagrams.py [--check]   # the crates diagram in developer_docs/ARCHITECTURE.md from the code
+.venv/bin/python development/scripts/make_diagrams.py [--check]   # the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 development/scripts/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 ```

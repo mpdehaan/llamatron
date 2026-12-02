@@ -11,7 +11,7 @@ import pathlib
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-TOP = HERE.parent.parent
+TOP = HERE.parent.parent.parent
 TOOL = TOP / "development/scripts" / "check_shell_command.py"
 SPEC = importlib.util.spec_from_file_location("check_shell_command", TOOL)
 CHECK = importlib.util.module_from_spec(SPEC)

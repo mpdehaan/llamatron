@@ -1655,7 +1655,7 @@ or work is named anywhere in the wizard or its data.
 ## WIZ-65 The corpus digest: tables measured once
 
 - WIZ-65.1 The public-domain corpus is measured once, by a development tool in
-  `python/` that is run by hand, never by the check or a test, and fetches
+  `development/python/` that is run by hand, never by the check or a test, and fetches
   nothing. It writes, through a template, readable tables of named constants
   into the data of the style they describe. Nothing of the corpus is
   committed: no score, no list of pieces, no record of one piece. Nothing

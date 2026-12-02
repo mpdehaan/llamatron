@@ -1,6 +1,6 @@
 # How llamatron Is Tested
 
-How the checks work, and where a test goes: `developer_docs/TESTING.md`.
+How the checks work, and where a test goes: `development/developer_docs/TESTING.md`.
 
 ```
 cargo test --manifest-path src/Cargo.toml --workspace             # every crate's tests, in the quick dev build
@@ -14,9 +14,9 @@ development/scripts/check_before_commit.sh                              # before
 | --- | --- | --- |
 | T1 | The check | Claude MUST NOT commit code, examples or tools unless `development/scripts/check_before_commit.sh` has passed. Claude MUST read the check's real exit code as 0, and MUST NOT pipe the check through `tail`. Claude MUST run the check in a step of its own, and MUST NOT chain it with the commit. `development/scripts/commit.sh` refuses code that the check has not passed as it stands. `.claude/settings.json` denies a plain `git commit`, `git add -A` and `git push`. |
 | T2 | No hook | The repository has no git hook. Claude MUST NOT add one. |
-| T3 | Documents | Claude MAY commit documents and `.claude/` files without running the check, unless code is mid-change. Before committing a document that names paths, Claude MUST run `python/tests/test_doc_paths.py`. |
+| T3 | Documents | Claude MAY commit documents and `.claude/` files without running the check, unless code is mid-change. Before committing a document that names paths, Claude MUST run `development/python/tests/test_doc_paths.py`. |
 | T4 | Push | `make push` MUST run every test and every comparison first, whatever changed, on the full release. |
-| T5 | Held answers | Every example and test set MUST be held, step by step, to the retired program's frozen answers (`py_legacy/frozen_test_data/`). A set changed or made since those answers were frozen MUST be held to llamatron's own answers in `development/comparisons/answers/`, and Claude MUST commit those answers in the same change. A set held to neither MUST fail the comparison. |
+| T5 | Held answers | Every example and test set MUST be held, step by step, to the retired program's frozen answers (`development/py_legacy/frozen_test_data/`). A set changed or made since those answers were frozen MUST be held to llamatron's own answers in `development/comparisons/answers/`, and Claude MUST commit those answers in the same change. A set held to neither MUST fail the comparison. |
 | T6 | Changing an answer | Claude MUST change the answers of the renders and exports only through `--record-approved-export-change`, run in the commit that makes the change the user asked for. An answer MUST NOT be kept on one computer only, and a plain run MUST NOT rewrite one. An answer that stands is approved. Claude MUST fix a difference that no request explains, or name it in the recap. |
 | T7 | Music left alone | Before and after a change that should leave the music alone, Claude MUST compare every export byte for byte, the version line aside. |
 | T8 | Screens | Page tests that read the page MUST hold the screens (`T19`). Claude MUST NOT add a whole-screen baseline. The key tour MUST keep its crash sweep (every key on every page, no panic) and the key map's walk. |

@@ -9,7 +9,7 @@
 set -e
 cd "$(git rev-parse --show-toplevel)"
 # The folders the commit check reads, the code, the examples, the frozen answers and the tools.
-checked='src development examples py_legacy/frozen_test_data python'
+checked='src development examples'
 index=/tmp/claude/llamatron/stamp_index
 mkdir -p /tmp/claude/llamatron
 rm -f "$index"

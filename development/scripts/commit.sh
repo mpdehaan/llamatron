@@ -18,7 +18,8 @@ if [ "$#" = 0 ]; then
 fi
 # The stamp the commit check leaves where it passes.
 passed=/tmp/claude/llamatron/check_passed_stamp
-code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/|py_legacy/frozen_test_data/|python/)' || true)
+# The documents for developers stand beside the tools and are documents still, committed as any other.
+code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/)' | grep -v '^development/developer_docs/' || true)
 if [ -n "$code" ]; then
     now=$(sh development/scripts/tree_stamp.sh)
     if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then

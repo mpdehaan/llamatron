@@ -37,7 +37,7 @@ sounds, so that no part or page decides by another part's name.
 
 llamatron replaced a Python program, and it is still held to that program's
 last answers, frozen before the Python retired, in
-`py_legacy/frozen_test_data/`. `make compare STEP=...` puts
+`development/py_legacy/frozen_test_data/`. `make compare STEP=...` puts
 every example set and test set through one step and compares what llamatron
 makes with what the Python made of the same file:
 

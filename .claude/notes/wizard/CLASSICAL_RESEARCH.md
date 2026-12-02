@@ -15,7 +15,7 @@ Nothing in the repository was changed. This file is the only thing written.
   Energy", `genres/SOUNDTRACK.md`, the README, and the headings of the rest),
   the documents of the Chords, Arpeggiator, Phrasing, Shapes, Musician and
   Hocket generators, Draws, Clips, Scenes, Scales, and
-  `user_scripts/fetch_corpus.sh` with `python/src/llamatron_tools/fetch_corpus.py`,
+  `user_scripts/fetch_corpus.sh` with `development/python/src/llamatron_tools/fetch_corpus.py`,
   `docs/CREDITS.md` and `docs/USER_SCRIPTS.md`.
 - **Counted**: the files of the corpus folder on this computer.
 - **Not run**: no part of llamatron was run. Every statement of what a
@@ -313,7 +313,7 @@ of the tool checks that no stored entry is longer than that.
 
 ### 1.6 Computed Once, Stored as Data
 
-- The digest is a development tool in `python/`, using the score-reading
+- The digest is a development tool in `development/python/`, using the score-reading
   library the retired corpus tools already used (music21, open source), held
   to the program's standards (`STYLE.md`). It is run by hand, never by the
   check or a test, and it fetches nothing.
@@ -651,7 +651,7 @@ each operation is drawn.
 
 A checker and a writer, both in `music_theory`, both knowing nothing of the
 wizard. The retired tree has a measuring file for counterpoint
-(`py_legacy/internal_tools/analysis_and_generation/measuring/hearing/counterpoint.py`),
+(`development/py_legacy/internal_tools/analysis_and_generation/measuring/hearing/counterpoint.py`),
 which may be read for what it measured.
 
 **Rules as refusals** (the few that are nearly never broken in the styles at

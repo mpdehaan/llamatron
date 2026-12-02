@@ -1,7 +1,7 @@
 # How llamatron's Code Is Written
 
 These rules cover all the code, in any language: the program in `src/`, and the tools in `development/`,
-`development/scripts/` and `python/`. The code MUST be easy for people to maintain without AI: plain code, comments that
+`development/scripts/` and `development/python/`. The code MUST be easy for people to maintain without AI: plain code, comments that
 explain why, tests that read clearly. Every tool, script and test MUST meet exactly the program's standard. No rule
 here, in `RUST.md` or in `TESTING.md` is relaxed for them, and the checks read them as they read the program.
 

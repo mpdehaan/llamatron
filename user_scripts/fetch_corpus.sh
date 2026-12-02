@@ -17,4 +17,4 @@ set -eu
 # Run from the top folder, one above this script's, wherever it is started from.
 cd "$(dirname "$0")/.."
 
-exec .venv/bin/python python/src/llamatron_tools/fetch_corpus.py "$@"
+exec .venv/bin/python development/python/src/llamatron_tools/fetch_corpus.py "$@"

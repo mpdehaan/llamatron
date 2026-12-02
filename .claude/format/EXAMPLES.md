@@ -6,7 +6,7 @@ The rules for the sets in `examples/`, each with its ID.
 
 | Id | Rule | |
 | --- | --- | --- |
-| EX1 | For musicians | `examples/` is for people interested in music, who may not be technical and may never develop the program. Every set there MUST be musically interesting to them. A set that exists only to test the program MUST NOT live there (`T17`). Test data MUST live beside the tests, in each crate's `tests/data/` and in `py_legacy/frozen_test_data/test_data/`. |
+| EX1 | For musicians | `examples/` is for people interested in music, who may not be technical and may never develop the program. Every set there MUST be musically interesting to them. A set that exists only to test the program MUST NOT live there (`T17`). Test data MUST live beside the tests, in each crate's `tests/data/` and in `development/py_legacy/frozen_test_data/test_data/`. |
 | EX2 | One song | A demo MUST hold one song. Where a feature seems to need more than one song, or a shape that no demo has, Claude MUST ask first and MUST keep to what was asked. |
 | EX3 | Track order | A new song, made by Claude or by the song wizard, MUST order its tracks with the chord tracks first, then the lead and the backing tracks, then the bass (Claude's choice), and the drums last. Existing examples MUST keep their order. |
 | EX4 | Learning | `examples/learning/` MUST hold the demos in the order a newcomer learns. Each file MUST be numbered in that order, zero-padded so that the files sort (`01_hello_world.yml`). When a demo moves into, out of or within the order, Claude MUST renumber the learning demos after it, together with every reference to their files. A demo's song, and its sections and anchors in the documents, MUST go by the name after the number. |

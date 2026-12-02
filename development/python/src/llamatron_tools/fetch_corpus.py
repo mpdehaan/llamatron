@@ -28,8 +28,8 @@ import urllib.error
 import urllib.request
 import zipfile
 
-# The top folder, three above this file (python/src/llamatron_tools/), and the corpus's folder under it.
-ROOT = pathlib.Path(__file__).resolve().parents[3] / 'output' / 'corpus'
+# The top folder, three above this file (development/python/src/llamatron_tools/), and the corpus's folder under it.
+ROOT = pathlib.Path(__file__).resolve().parents[4] / 'output' / 'corpus'
 SCORE_SUFFIX = '.krn'
 # The most one download may come to, in bytes.
 ALLOWED_BYTES = 50 * 1000 * 1000
