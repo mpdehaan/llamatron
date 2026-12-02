@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The row of its owner's name, which ENTER asks a new name for.
 
+use llamatron_strings::legends;
+
 use crate::fields::controls::Control;
-use crate::fields::field::Field;
+use crate::fields::field::{Enter, Field};
 use crate::fields::question::KeyOutcome;
 
 #[derive(Clone, Debug)]
@@ -13,6 +15,10 @@ pub(crate) struct NameControl;
 impl Control for NameControl {
     fn cloned(&self) -> Box<dyn Control> {
         Box::new(self.clone())
+    }
+
+    fn enter(&self) -> Option<Enter> {
+        Enter::with_legend(legends::What::RENAME)
     }
 
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {

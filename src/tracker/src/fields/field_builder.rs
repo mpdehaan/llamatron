@@ -194,7 +194,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
 
     /// The field with ENTER opening a picker.
     fn attach_question(field: &mut field::Field, asked: Question) {
-        field.enter = Some(Enter::OpensPicker);
+        field.control.set_enter(Enter::OpensPicker);
         field.handlers.question = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
@@ -244,14 +244,14 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
             choices.insert(0, FROM_ABOVE.to_string());
             names.insert(0, none.to_string());
         }
-        let made = field::Field::choice(ChoiceField {
+        let mut field = field::Field::choice(ChoiceField {
             label: spec.label,
             choices,
+            names: Some(names),
             current: &current,
             shown: Some(shown),
             ..ChoiceField::default()
         });
-        let mut field = made.with_choice_labels(names);
         field.handlers.change = Some(self.writer.on_change());
         field
     }
@@ -338,7 +338,7 @@ impl<'a, O: Owner> BoundSetting<'a, O> {
         let names = sorted_names(&offered(self.context.app, self.context.owner));
         match spec.no_choices_explanation {
             Some(explained) if names.is_empty() => {
-                field.enter = Some(Enter::OpensPicker);
+                field.control.set_enter(Enter::OpensPicker);
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
             }
             _ => {

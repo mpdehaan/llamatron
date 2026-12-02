@@ -21,7 +21,7 @@ use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::pages::set::instrument::values::{chosen, names_in, text};
+use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
@@ -62,7 +62,9 @@ impl InstrumentEditor {
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         let listed = matrix_choices.picker_names(&choices, &names);
-        chosen(label, &choices, &names, current).with_choice_labels(listed)
+        let mut source = named_choice(label, &choices, &names, current);
+        source.names = Some(listed);
+        Field::choice(source)
     }
 
     /// A Mod Matrix slot's Destination: every destination, those the oscillators and each Modulators slot give as their
@@ -84,7 +86,9 @@ impl InstrumentEditor {
             .collect();
         let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
         let listed = matrix_choices.picker_names(&destinations, &names);
-        chosen(label, &destinations, &names, current).with_choice_labels(listed)
+        let mut destination = named_choice(label, &destinations, &names, current);
+        destination.names = Some(listed);
+        Field::choice(destination)
     }
 
     /// A CC as a Source or Via cell shows it: "CC 74".

@@ -8,7 +8,7 @@ use llamatron_names::{label_keys, page_names};
 use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Field, KeysAt};
+use crate::fields::field::{Edit, Enter, Field, KeysAt};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -41,12 +41,14 @@ pub fn within(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
     highest.map_or(number, |high| number.min(high))
 }
 
-/// The keys that ask for a number to be typed: ENTER, or Space too where Space has nothing else to do there.
+/// The keys that ask for a number to be typed: ENTER, or Space too where Space has nothing else to do there, or no key
+/// for a number that is only stepped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TypedWith {
     #[default]
     Enter,
     SpaceOrEnter,
+    NoKey,
 }
 
 /// A whole number: the number it holds, if any, its ends, the number it starts from where it holds none, how far
@@ -115,17 +117,20 @@ impl Control for Number {
         KeyOutcome::OpenDialog(Number::entered(self, title))
     }
 
+    fn enter(&self) -> Option<Enter> {
+        match self.typed_with {
+            TypedWith::NoKey => None,
+            TypedWith::Enter | TypedWith::SpaceOrEnter => Enter::with_legend(legends::What::EDIT),
+        }
+    }
+
     fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {
         let enter = at.bind(&Keys::ENTER).saying(what);
-        if self.typed_with == TypedWith::Enter {
+        if self.typed_with != TypedWith::SpaceOrEnter {
             return enter;
         }
         let space_too = enter.with_keys(vec![label_keys::SPACE, page_names::ENTER]);
         space_too.named(legends::KeyName::SPACE_ENTER)
-    }
-
-    fn set_strides(&mut self, strides: Strides) {
-        self.strides = strides;
     }
 }
 

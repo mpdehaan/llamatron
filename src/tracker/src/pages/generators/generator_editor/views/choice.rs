@@ -41,15 +41,12 @@ impl View for ChoiceView {
         let named = ChoiceField {
             label: self.label,
             choices,
+            names: self.names.map(|_| names),
             current: &current,
             shown: self.names.map(|_| self.name_of(&current)),
             ..ChoiceField::default()
         };
-        let field = Field::choice(named);
-        if self.names.is_none() {
-            return vec![field];
-        }
-        vec![field.with_choice_labels(names)]
+        vec![Field::choice(named)]
     }
 
     /// A choice is written as the view's own value of it, and left out where it is the default.

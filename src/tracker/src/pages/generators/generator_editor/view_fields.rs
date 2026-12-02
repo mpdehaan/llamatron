@@ -30,16 +30,15 @@ impl<'a> GeneratorFieldBuilder<'a> {
         choices.extend(times);
         let name = |choice: &str| named_in(labels::MSG_TIME_NAMES, choice);
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
-        let mut field = Field::choice(ChoiceField {
+        Field::choice(ChoiceField {
             label,
             choices,
+            names: Some(names),
             current: &current,
             shown: Some(name(&current)),
             ..ChoiceField::default()
         })
-        .with_clear(&name(first));
-        field = field.with_choice_labels(names);
-        field
+        .with_clear(&name(first))
     }
 
     /// Whether the generator is on, switched where its home is known.

@@ -73,6 +73,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
             ],
         )),
         typed_with: TypedWith::SpaceOrEnter,
+        strides: None,
     })
     .with_clear(legends::What::CLEAR)
     .on_change(move |app, change| change_slot(app, &changed, slot, change))

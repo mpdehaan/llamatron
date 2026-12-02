@@ -17,6 +17,7 @@ use llamatron_strings::{labels, legends, marks, messages};
 use crate::document::settings::{
     choice_of, hidden_visualizers, mode_name, shown_octave, text_of, whole_of,
 };
+use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TheSet};
 use crate::fields::question::Question;
@@ -130,12 +131,12 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
     let made = ChoiceField {
         label: labels::MSG_VISUALIZER_LABEL,
         choices,
+        names: Some(names),
         current: current.unwrap_or(first),
         shown: Some(current.map_or(first.to_string(), mode_name)),
         leaves_out: Some(first),
     };
     Field::choice(made)
-        .with_choice_labels(names)
         .on_change(change_visualizer)
         .on_clear(take_out_visualizer)
 }
@@ -213,12 +214,10 @@ impl DefaultOctave {
             lowest: Some(shown(MIN_OCTAVE)),
             highest: Some(shown(MAX_OCTAVE)),
             start: shown(self.default),
-            shown: None,
+            typed_with: TypedWith::NoKey,
             ..NumberField::default()
         };
-        Field::number(made)
-            .steps_only()
-            .on_change(move |app, change| change_default_octave(app, self, change))
+        Field::number(made).on_change(move |app, change| change_default_octave(app, self, change))
     }
 }
 

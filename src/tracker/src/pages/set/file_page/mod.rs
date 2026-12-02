@@ -151,9 +151,14 @@ impl FilePage {
             .preferences
             .track_instrument_default(app.fluidsynth_installed)
             .word();
-        let mut field = Field::choice(ChoiceField {
+        let names = words
+            .iter()
+            .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))
+            .collect();
+        let field = Field::choice(ChoiceField {
             label: labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
-            choices: words.clone(),
+            choices: words,
+            names: Some(names),
             current,
             shown: Some(named_in(
                 labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES,
@@ -161,12 +166,6 @@ impl FilePage {
             )),
             ..ChoiceField::default()
         });
-        field = field.with_choice_labels(
-            words
-                .iter()
-                .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))
-                .collect(),
-        );
         vec![field.on_change(change_track_instrument_default)]
     }
 }

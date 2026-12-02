@@ -7,6 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{named, shown, synths};
 
+use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -66,7 +67,13 @@ pub(crate) fn bounded_gauge(label: &str, bounded: &Bounded<'_>) -> Field {
 
 /// A field of an id and a label drawn as a gauge, which steps and is typed as its number between the gauge's ends.
 pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
+    strided_gauge(label, gauge, STEPS_OF_ONE)
+}
+
+/// A field drawn as a gauge, which `[` and `]` step by strides that grow with its number.
+pub(crate) fn strided_gauge(label: &str, gauge: &HorizontalGauge<'_>, strides: Strides) -> Field {
     Field::number(NumberField {
+        strides: Some(strides),
         label,
         number: Some(gauge.number),
         lowest: Some(gauge.lowest),

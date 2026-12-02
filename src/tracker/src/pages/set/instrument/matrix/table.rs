@@ -195,6 +195,9 @@ impl Lane<'_> {
             .position(|each| *each == polarity)
             .unwrap_or(0);
         let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
+        let names = matrix::texts::MSG_POLARITY_NAMES
+            .map(str::to_string)
+            .to_vec();
         wiring.wired(
             self.write(spec::POLARITY),
             Field::choice(ChoiceField {
@@ -203,15 +206,11 @@ impl Lane<'_> {
                     .iter()
                     .map(|each| each.to_string())
                     .collect(),
+                names: Some(names),
                 current: &polarity,
                 shown: Some(mark),
                 ..ChoiceField::default()
-            })
-            .with_choice_labels(
-                matrix::texts::MSG_POLARITY_NAMES
-                    .map(str::to_string)
-                    .to_vec(),
-            ),
+            }),
         )
     }
 

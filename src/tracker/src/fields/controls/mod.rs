@@ -25,8 +25,7 @@ use std::fmt::Debug;
 
 use llamatron_model::file::data::Data;
 
-use crate::fields::controls::number::Strides;
-use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
+use crate::fields::field::{Edit, Enter, Field, KeysAt, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -134,6 +133,14 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
+    /// What ENTER does on the control, or None where it does nothing.
+    fn enter(&self) -> Option<Enter> {
+        None
+    }
+
+    /// Say what ENTER does on the control, where its page says it; any other control is left as it is.
+    fn set_enter(&mut self, _enter: Enter) {}
+
     /// The key that enters the control: ENTER saying what it does there.
     fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {
         at.bind(&Keys::ENTER).saying(what)
@@ -143,7 +150,7 @@ pub(crate) trait Control: Debug {
     /// saying what it gives back where it gives something back.
     fn value_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
         let mut keys = Vec::new();
-        if let Some(enter) = &row.enter {
+        if let Some(enter) = self.enter() {
             keys.push(self.enter_key(enter.legend_word(), at));
         }
         keys.extend(clear_key(row, at));
@@ -230,9 +237,6 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
-    /// Give the control the names its picker shows for its choices; a control that is no choice is left as it is.
-    fn set_choice_labels(&mut self, _names: Vec<String>) {}
-
     /// Whether `[` and `]` step the control.
     fn is_steppable(&self) -> bool {
         false
@@ -240,9 +244,6 @@ pub(crate) trait Control: Debug {
 
     /// Make the control one `[` and `]` step, where its page says whether they do; any other is left as it is.
     fn set_steppable(&mut self) {}
-
-    /// Give the control the strides `[` and `]` step it by; a control that is no number is left as it is.
-    fn set_strides(&mut self, _strides: Strides) {}
 }
 
 impl Clone for Box<dyn Control> {
