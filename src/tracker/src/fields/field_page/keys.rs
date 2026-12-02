@@ -43,7 +43,7 @@ impl<F: Form> FieldPage<F> {
         if let Some(step) = self.form.cursor_follows() {
             let place = self.state.cursor;
             let followed = place.checked_add_signed(step.offset() as isize);
-            self.state.cursor = followed.unwrap_or(place);
+            self.state.put_cursor(followed.unwrap_or(place));
         }
     }
 
