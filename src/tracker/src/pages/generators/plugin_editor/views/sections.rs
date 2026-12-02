@@ -103,7 +103,7 @@ impl View for SectionsView {
         for (place, kind) in self.kinds(made).into_iter().enumerate() {
             let caption = (place == 0).then(|| self.captioned(&headings));
             let row = Field::cells(kind, self.cells(made, kind));
-            rows.push(row.drawn_as(TableRowControl {
+            rows.push(row.with_control(TableRowControl {
                 widths: widths.clone(),
                 caption,
                 remark: None,

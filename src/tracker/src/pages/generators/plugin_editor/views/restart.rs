@@ -31,7 +31,7 @@ impl View for RestartView {
             shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
             ..ChoiceField::default()
         });
-        vec![field.with_names(names)]
+        vec![field.with_choice_labels(names)]
     }
 
     /// The first way of starting again leaves the setting out.

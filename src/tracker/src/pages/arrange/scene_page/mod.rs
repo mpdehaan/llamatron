@@ -101,8 +101,8 @@ fn ramp_end_field(scene: &Scene, way: &str, part: &str, played: Rational) -> fie
     };
     field::Field::number(made)
         .with_clear(&blank)
-        .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .writing(setting)
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+        .for_setting(setting)
 }
 
 /// The bars a ramp takes, or none.
@@ -119,8 +119,8 @@ fn ramp_bars_field(way: &str, over: Option<i64>) -> field::Field {
     };
     field::Field::number(made)
         .with_clear(marks::MSG_NONE_SHOWN)
-        .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .writing(labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+        .for_setting(labeled(TEMPO_RAMP_SETTINGS, way, part))
 }
 
 impl Named for ScenePage {

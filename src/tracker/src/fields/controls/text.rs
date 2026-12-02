@@ -60,11 +60,11 @@ impl Control for TypedText {
         Box::new(self.clone())
     }
 
-    fn entered(&self, row: &Field) -> Made {
+    fn enter_outcome(&self, row: &Field) -> Made {
         Made::Asks(TypedText::entered(self, &row.label))
     }
 
-    fn cleared(&self) -> Edit {
+    fn clear_edit(&self) -> Edit {
         TypedText::cleared(self)
     }
 }

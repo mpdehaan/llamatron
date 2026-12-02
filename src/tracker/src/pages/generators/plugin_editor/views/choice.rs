@@ -47,7 +47,7 @@ impl View for ChoiceView {
         if self.names.is_none() {
             return vec![field];
         }
-        vec![field.with_names(names)]
+        vec![field.with_choice_labels(names)]
     }
 
     /// A choice is written as the view's own value of it, and left out where it is the default.

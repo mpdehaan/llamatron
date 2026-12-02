@@ -70,7 +70,7 @@ impl fmt::Debug for Handlers {
 /// kind, such as a generator's views or an instrument's writes, says what every edit does: a value stepped, typed or chosen,
 /// Bksp, ENTER, and a toggle switched or a button pressed.
 pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
-    let pressed = field.control.pressed();
+    let pressed = field.control.press_edit();
     let changed = Rc::clone(&on_edit);
     let cleared = Rc::clone(&on_edit);
     let opened = Rc::clone(&on_edit);
@@ -99,7 +99,7 @@ pub(crate) fn with_edit_handlers_where_none(field: Field, on_edit: OnEdit) -> Fi
 /// The choice that leaves a control's setting out as the control's clear; any other edit as it is.
 fn left_out_as_clear(control: &dyn Control, edit: Edit) -> Edit {
     match &edit {
-        Edit::Choice(chosen) if control.leaves_out(chosen) => Edit::Clear,
+        Edit::Choice(chosen) if control.is_unset_choice(chosen) => Edit::Clear,
         _ => edit,
     }
 }

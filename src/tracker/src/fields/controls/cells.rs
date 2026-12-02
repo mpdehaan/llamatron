@@ -6,7 +6,8 @@
 use llamatron_strings::marks;
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, ljust, Control, FieldPlace, Looks,
+    cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
+    RowDrawing,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -27,13 +28,13 @@ impl Control for CellsControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let open = false;
-        let label = ljust(&row.drawn_label(open), place.label_width);
+        let label = pad_right(&row.display_label(open), place.label_width);
         let mut line = Text::default();
-        line.append_text(&cursor_text(place.here));
-        line.append(&label, label_style(place.here));
-        let cell_here = cell_under_cursor(row, looks, place.here);
+        line.append_text(&cursor_text(place.is_selected));
+        line.append(&label, label_style(place.is_selected));
+        let cell_here = cell_under_cursor(row, looks, place.is_selected);
         for (at, cell) in row.cells.iter().enumerate() {
             line.append(&padded(cell.value()), cell_style(cell_here == Some(at)));
             if cell.opens_picker() {
@@ -44,7 +45,7 @@ impl Control for CellsControl {
         vec![line]
     }
 
-    fn may_leave_a_gap(&self) -> bool {
+    fn allows_gap_below(&self) -> bool {
         false
     }
 
@@ -52,7 +53,7 @@ impl Control for CellsControl {
         true
     }
 
-    fn steps_cells(&self) -> bool {
+    fn cells_are_steppable(&self) -> bool {
         self.stepped
     }
 

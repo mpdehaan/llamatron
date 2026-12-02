@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A button as a row's control: boxed, the key it stands for before its name; ENTER presses it.
 
-use crate::fields::controls::{Control, FieldPlace, Looks};
+use crate::fields::controls::{Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Edit, Field};
 use crate::screen::drawing::INDENT;
 use crate::screen::text::Text;
@@ -23,9 +23,9 @@ impl Control for ButtonControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, _looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    fn lines(&self, row: &Field, _looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let button = Button::new(&self.key_name, &row.label);
-        let selected = place.here.then_some(0);
+        let selected = place.is_selected.then_some(0);
         let boxed = ButtonRow::new(vec![button], selected);
         boxed.boxed_lines().iter().map(indented).collect()
     }
@@ -42,7 +42,7 @@ impl Control for ButtonControl {
         Some(Button::new(&self.key_name, &row.label))
     }
 
-    fn pressed(&self) -> Option<Edit> {
+    fn press_edit(&self) -> Option<Edit> {
         Some(Edit::Enter)
     }
 }

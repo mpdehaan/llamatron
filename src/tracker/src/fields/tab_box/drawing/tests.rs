@@ -36,7 +36,7 @@ fn count_said(template: &str, count: usize) -> String {
 fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
     let (fields, most_rows, wide) = (20, 5, 80);
     let tab_box = tall_box(fields);
-    let looks = Looks {
+    let looks = DrawOptions {
         cell: 0,
         open: &|_| false,
     };
@@ -81,7 +81,7 @@ fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);
     let tab_box = tall_box(fields);
-    let looks = Looks {
+    let looks = DrawOptions {
         cell: 0,
         open: &|_| false,
     };
@@ -108,7 +108,7 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
     let mut column = TabColumn::new(None, vec![Field::toggle(label, false)]);
     column.boxed = true;
     let tab = Tab::new("LFOs", vec![column]);
-    let looks = Looks {
+    let looks = DrawOptions {
         cell: 0,
         open: &|_| false,
     };

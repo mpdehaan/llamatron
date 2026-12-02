@@ -189,7 +189,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     edit_field(&editor, &mut app, source_cell, Edit::Choice(last_source));
     let on_last = field_writing(&app, source).expect("the Source cell");
     assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
-    let handled = edit_field(&editor, &mut app, source_cell, on_last.adjusted(1));
+    let handled = edit_field(&editor, &mut app, source_cell, on_last.step_edit(1));
     assert_eq!(
         source_read(&app),
         first,
@@ -827,7 +827,7 @@ fn no_field_shows_an_unfilled_placeholder() {
                 .columns
                 .iter()
                 .flat_map(|column| column.fields.iter())
-                .flat_map(|field| [field.drawn_label(open), field.value().to_string()]);
+                .flat_map(|field| [field.display_label(open), field.value().to_string()]);
             for text in drawn {
                 assert!(
                     !text.contains(unfilled),
@@ -878,7 +878,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
             spec::NONE,
             &matrix_offers(engine, &[]),
         );
-        field.names()
+        field.choice_labels()
     };
     let shown = |key: &str| named_in(labels::MSG_MATRIX_DESTINATION_NAMES, key);
     let asheville = names(spec::ASHEVILLE);
@@ -937,7 +937,7 @@ fn the_matrix_pickers_name_each_slots_type() {
             &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
         )
     };
-    let listed = |field: &Field| field.names();
+    let listed = |field: &Field| field.choice_labels();
     let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
     let cell = SourceCell {
         label: MSG_SOURCE,
@@ -978,7 +978,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
             via,
         };
         let field = InstrumentEditor::source_field(&cell, &matrix_offers(engine, &[]));
-        field.names()
+        field.choice_labels()
     };
     let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);
     let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
@@ -1245,7 +1245,9 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     edit_field(&editor, &mut app, field, Edit::Number(typed));
     assert_eq!(release(&app), typed, "typed, it is taken as typed");
     edit_field(&editor, &mut app, field, Edit::Number(held));
-    let step = field_writing(&app, field).expect("the Release").adjusted(1);
+    let step = field_writing(&app, field)
+        .expect("the Release")
+        .step_edit(1);
     edit_field(&editor, &mut app, field, step);
     assert_eq!(release(&app), stepped, "] steps it by its stride");
 }

@@ -100,7 +100,7 @@ impl InstrumentEditor {
         };
         let field = Self::described_field(&shown, slot, wiring);
         match setting.shown {
-            Some(shown) => field.with_shown_label(shown),
+            Some(shown) => field.with_label_override(shown),
             None => field,
         }
     }
@@ -130,8 +130,8 @@ impl InstrumentEditor {
         }
         let shown_label = named(row.shown_label, &[(fill::TAP, row.place.into())]);
         Field::cells(&placed(row.label), cells)
-            .stepped()
-            .with_shown_label(&shown_label)
+            .with_steppable_cells()
+            .with_label_override(&shown_label)
     }
 
     /// The setting a row's cell shows, and the width it is padded to: a plain cell's own at no width, or the one of a

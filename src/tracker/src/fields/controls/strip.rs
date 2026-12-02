@@ -7,7 +7,9 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::fields::controls::{cell_under_cursor, cells_keys, ljust, Control, FieldPlace, Looks};
+use crate::fields::controls::{
+    cell_under_cursor, cells_keys, pad_right, Control, DrawOptions, RowDrawing,
+};
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style};
@@ -72,7 +74,7 @@ fn rule(edge: Edge, widths: &[usize]) -> Text {
 /// A line's label in its column, after the strip's left edge.
 fn line_label(name: &str) -> String {
     let bar = Frame::of(Weight::Light).bar();
-    let label = ljust(&padded(name), STRIP_LABEL_WIDTH);
+    let label = pad_right(&padded(name), STRIP_LABEL_WIDTH);
     format!("{bar}{label}")
 }
 
@@ -107,14 +109,14 @@ impl Control for StripControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, strip: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
-        let cell_here = cell_under_cursor(strip, looks, place.here);
+    fn lines(&self, strip: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
+        let cell_here = cell_under_cursor(strip, looks, place.is_selected);
         let shown = Shown::of(strip, cell_here, place.width);
         let widths = shown.widths();
         let bar = Frame::of(Weight::Light).bar();
         let mut numbers = Text::plain(STRIP_PAD);
         numbers.append(&line_label(labels::MSG_DRAW_STRIP_SLOT_ROW), Style::DIM);
-        let mut values = values_start(place.here);
+        let mut values = values_start(place.is_selected);
         values.append(&line_label(labels::MSG_DRAW_STRIP_VALUE_ROW), Style::DIM);
         let shown_slots = strip.cells.iter().enumerate().skip(shown.first);
         for (slot, cell) in shown_slots.take(shown.count) {
@@ -139,7 +141,7 @@ impl Control for StripControl {
         VALUES_LINE
     }
 
-    fn may_leave_a_gap(&self) -> bool {
+    fn allows_gap_below(&self) -> bool {
         false
     }
 
@@ -147,7 +149,7 @@ impl Control for StripControl {
         true
     }
 
-    fn steps_cells(&self) -> bool {
+    fn cells_are_steppable(&self) -> bool {
         true
     }
 

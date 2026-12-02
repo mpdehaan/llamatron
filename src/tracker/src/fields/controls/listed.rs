@@ -19,14 +19,14 @@ impl Control for ListedControl {
         Box::new(self.clone())
     }
 
-    fn list_place(&self) -> Option<usize> {
+    fn list_index(&self) -> Option<usize> {
         match self {
             ListedControl::Name(place) => Some(*place),
             ListedControl::Add => None,
         }
     }
 
-    fn ends_a_list(&self) -> bool {
+    fn is_last_in_list(&self) -> bool {
         matches!(self, ListedControl::Add)
     }
 }

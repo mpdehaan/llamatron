@@ -15,7 +15,7 @@ use self::columns::{
 };
 use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
-use crate::fields::controls::{field_lines, FieldPlace, Looks};
+use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field_column::FieldColumn;
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
@@ -39,7 +39,7 @@ pub struct BoxWindow {
 }
 
 /// The rows inside a tab box, the tallest tab's, so that changing tab never moves what is under the box.
-pub fn box_rows(looks: &Looks<'_>, tab_box: &TabBox, width: usize) -> usize {
+pub fn box_rows(looks: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
     tab_box
         .tabs
@@ -71,7 +71,7 @@ pub struct DrawnBox {
 }
 
 /// A tab box drawn as a view of it says.
-pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> DrawnBox {
+pub fn drawn_tab_box(looks: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView) -> DrawnBox {
     let BoxView {
         chosen,
         cursor,
@@ -173,15 +173,15 @@ struct SpotPlace {
 /// place after the column's own.
 fn column_spots(
     column: &TabColumn,
-    looks: &Looks<'_>,
+    looks: &DrawOptions<'_>,
     inner: usize,
     at: SpotPlace,
 ) -> Vec<TabPosition> {
     let mut spots = Vec::new();
     let mut line = usize::from(column.boxed) + usize::from(column.heading.is_some());
     let mut lines = Vec::new();
-    let place = FieldPlace {
-        here: false,
+    let place = RowDrawing {
+        is_selected: false,
         label_width: 0,
         width: inner,
     };
@@ -190,7 +190,7 @@ fn column_spots(
         spots.push(TabPosition {
             band: at.band,
             column: at.column,
-            line: (line + field.selected_line()) as i64,
+            line: (line + field.cursor_line()) as i64,
         });
         line += field_lines(field, looks, place).len();
     }
@@ -208,7 +208,7 @@ fn column_spots(
 }
 
 /// Where each of a tab's fields is drawn in a box of a width.
-pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<TabPosition> {
+pub fn spots_of(looks: &DrawOptions<'_>, tab: &Tab, width: usize) -> Vec<TabPosition> {
     let inner = inner_width(width);
     let mut spots: Vec<TabPosition> = (0..tab.top.len())
         .map(|place| TabPosition {
@@ -247,7 +247,12 @@ struct Contents {
     said: Option<String>,
 }
 
-fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<usize>) -> Contents {
+fn tab_contents(
+    looks: &DrawOptions<'_>,
+    tab: &Tab,
+    inner: usize,
+    cursor: Option<usize>,
+) -> Contents {
     let mut lines = vec![Text::default()];
     let top = FieldColumn {
         fields: &tab.top,

@@ -282,7 +282,7 @@ impl PluginEditor {
                 );
             }
             edit => {
-                if let Some(value) = cell.field.written(&edit) {
+                if let Some(value) = cell.field.value_to_store(&edit) {
                     self.write(app, setting, value);
                 }
             }

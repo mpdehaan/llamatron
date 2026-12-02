@@ -4,7 +4,7 @@
 //! A section's heading as a row's control: its open or closed mark and its name, marked where a value inside is set;
 //! Space or ENTER opens or closes its section.
 
-use crate::fields::controls::{clear_key, Control, FieldPlace, Looks};
+use crate::fields::controls::{clear_key, Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Field, KeysAt, SlotKeys};
 use crate::fields::question::Made;
 use crate::keybindings::TreeView as TreeKeys;
@@ -17,12 +17,12 @@ impl Control for SectionHeading {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let open = (looks.open)(row);
-        vec![self.line(open, place.here, place.label_width)]
+        vec![self.line(open, place.is_selected, place.label_width)]
     }
 
-    fn may_leave_a_gap(&self) -> bool {
+    fn allows_gap_below(&self) -> bool {
         false
     }
 
@@ -42,11 +42,16 @@ impl Control for SectionHeading {
     }
 
     /// The key that opens or closes its section does so, and so does any key of a value.
-    fn made_of(&self, row: &Field, item: &KeyItem, slot_keys: Option<SlotKeys>) -> Option<Made> {
+    fn key_outcome(
+        &self,
+        row: &Field,
+        item: &KeyItem,
+        slot_keys: Option<SlotKeys>,
+    ) -> Option<Made> {
         if item.is(&TreeKeys::OPEN) || item.is(&TreeKeys::CLOSE) {
             return Some(Made::Section);
         }
-        let made = row.value_made_of(item, slot_keys);
+        let made = row.value_key_outcome(item, slot_keys);
         made.map(|_| Made::Section)
     }
 
@@ -54,15 +59,15 @@ impl Control for SectionHeading {
         true
     }
 
-    fn turns_over(&self) -> bool {
+    fn space_toggles(&self) -> bool {
         true
     }
 
-    fn starts_open(&self) -> bool {
+    fn is_open_by_default(&self) -> bool {
         self.starts_open == StartsOpen::Yes
     }
 
-    fn stands_apart(&self) -> bool {
+    fn has_gap_above(&self) -> bool {
         self.gap_above == GapAbove::EveryHeading
     }
 }

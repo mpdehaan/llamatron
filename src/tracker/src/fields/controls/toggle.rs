@@ -48,7 +48,7 @@ impl Control for Toggle {
         Box::new(*self)
     }
 
-    fn turns_over(&self) -> bool {
+    fn space_toggles(&self) -> bool {
         true
     }
 
@@ -56,11 +56,11 @@ impl Control for Toggle {
         at.bind(&Keys::TOGGLE)
     }
 
-    fn entered(&self, _row: &Field) -> Made {
+    fn enter_outcome(&self, _row: &Field) -> Made {
         Made::Edit(Toggle::entered(self))
     }
 
-    fn pressed(&self) -> Option<Edit> {
+    fn press_edit(&self) -> Option<Edit> {
         Some(Edit::Toggle(!self.on))
     }
 }

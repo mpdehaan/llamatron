@@ -207,7 +207,7 @@ impl Lane<'_> {
                 shown: Some(mark),
                 ..ChoiceField::default()
             })
-            .with_names(
+            .with_choice_labels(
                 matrix::texts::MSG_POLARITY_NAMES
                     .map(str::to_string)
                     .to_vec(),

@@ -6,7 +6,7 @@
 
 use llamatron_model::file::data::Data;
 
-use crate::fields::controls::{plainly_written, Control};
+use crate::fields::controls::{plain_value_to_store, Control};
 use crate::fields::field::{stepped, Edit, Field};
 use crate::fields::question::{Made, Question};
 use crate::screen::text::Text;
@@ -52,7 +52,7 @@ impl Widget for Choice {
 }
 
 impl Control for Choice {
-    fn steps(&self) -> bool {
+    fn is_steppable(&self) -> bool {
         true
     }
 
@@ -60,17 +60,17 @@ impl Control for Choice {
         Box::new(self.clone())
     }
 
-    fn adjusted(&self, offset: i64) -> Edit {
+    fn step_edit(&self, offset: i64) -> Edit {
         Choice::adjusted(self, offset)
     }
 
-    fn entered(&self, row: &Field) -> Made {
+    fn enter_outcome(&self, row: &Field) -> Made {
         Made::Asks(Choice::entered(self, &row.label))
     }
 
-    fn written(&self, edit: &Edit) -> Option<Option<Data>> {
+    fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
         let Edit::Choice(chosen) = edit else {
-            return plainly_written(edit);
+            return plain_value_to_store(edit);
         };
         let is_first = self.choices.first() == Some(chosen);
         Some((!is_first).then(|| Data::text(chosen)))
@@ -80,15 +80,15 @@ impl Control for Choice {
         self.choices.clone()
     }
 
-    fn leaves_out(&self, chosen: &str) -> bool {
+    fn is_unset_choice(&self, chosen: &str) -> bool {
         self.leaves_out.as_deref() == Some(chosen)
     }
 
-    fn names(&self) -> Vec<String> {
+    fn choice_labels(&self) -> Vec<String> {
         self.names.clone().unwrap_or_default()
     }
 
-    fn set_names(&mut self, names: Vec<String>) {
+    fn set_choice_labels(&mut self, names: Vec<String>) {
         self.names = Some(names);
     }
 }
@@ -115,9 +115,9 @@ mod tests {
             leaves_out: Some(none.to_string()),
             ..choice_of(&[none, piano], piano)
         };
-        assert!(choice.leaves_out(none));
-        assert!(!choice.leaves_out(piano));
-        assert!(!choice_of(&[none, piano], piano).leaves_out(none));
+        assert!(choice.is_unset_choice(none));
+        assert!(!choice.is_unset_choice(piano));
+        assert!(!choice_of(&[none, piano], piano).is_unset_choice(none));
     }
 
     #[test]

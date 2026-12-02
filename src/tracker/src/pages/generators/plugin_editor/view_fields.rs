@@ -36,7 +36,7 @@ impl<'a> Made<'a> {
             ..ChoiceField::default()
         })
         .with_clear(&name(first));
-        field = field.with_names(names);
+        field = field.with_choice_labels(names);
         field
     }
 

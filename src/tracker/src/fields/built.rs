@@ -252,7 +252,7 @@ impl<'a, O: Owner> Bound<'a, O> {
             shown: Some(shown),
             ..ChoiceField::default()
         });
-        let mut field = made.with_names(names);
+        let mut field = made.with_choice_labels(names);
         field.handlers.change = Some(self.stored.on_change());
         field
     }
@@ -514,7 +514,7 @@ fn stored_in_owner<O: Owner>(mut field: field::Field, owner: &O) -> field::Field
     let control = field.control.cloned();
     let owner = owner.clone();
     let store: OnEdit = Rc::new(move |app, edit| {
-        if let Some(value) = control.written(edit) {
+        if let Some(value) = control.value_to_store(edit) {
             owner.write(app, &setting, value);
         }
     });

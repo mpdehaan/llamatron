@@ -16,11 +16,11 @@ impl Control for PlainControl {
         Box::new(self.clone())
     }
 
-    fn steps(&self) -> bool {
+    fn is_steppable(&self) -> bool {
         self.stepped
     }
 
-    fn set_stepped(&mut self) {
+    fn set_steppable(&mut self) {
         self.stepped = true;
     }
 }

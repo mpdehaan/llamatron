@@ -35,7 +35,7 @@ impl InstrumentEditor {
                 &names,
                 &text(&sound.lfo_setting(number, spec::TYPE)),
             )
-            .with_shown_label(&named_in(
+            .with_label_override(&named_in(
                 labels::MSG_LFO_SHOWN_LABELS,
                 synths::MSG_LFO_TYPE_LABEL,
             )),

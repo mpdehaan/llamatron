@@ -188,7 +188,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn is_open(app: &App, field: &Field) -> bool {
-        app.session.open_field_sections.is_open(&field.label) != field.starts_open()
+        app.session.open_field_sections.is_open(&field.label) != field.is_open_by_default()
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
@@ -261,7 +261,7 @@ impl<F: Form> FieldPage<F> {
     /// The label a field is found by at the next layout: its own, where it has one and is no row of a list, since a
     /// list's rows may share a name and are known by their number.
     fn label_to_find(field: &Field) -> Option<String> {
-        let listed = field.list_place().is_some() || field.ends_a_list();
+        let listed = field.list_index().is_some() || field.is_last_in_list();
         let label = field.label.trim();
         (!listed && !label.is_empty()).then(|| label.to_string())
     }

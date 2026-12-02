@@ -6,7 +6,7 @@
 
 use super::shown::Shown;
 use super::{FieldPage, Form, Settled, FEWEST_BOX_ROWS};
-use crate::fields::controls::{field_lines, FieldPlace, Looks};
+use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
 use crate::fields::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow, TabLayout};
 use crate::page_core::app::App;
@@ -43,7 +43,7 @@ struct ButtonLines {
 /// width, the page's width, and the tab box's window where it is cut to fit.
 struct SettingsAt<'a> {
     shown: &'a Shown,
-    looks: &'a Looks<'a>,
+    looks: &'a DrawOptions<'a>,
     cursor: usize,
     label_width: usize,
     width: usize,
@@ -51,8 +51,8 @@ struct SettingsAt<'a> {
 }
 
 impl<F: Form> FieldPage<F> {
-    fn looks<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> Looks<'a> {
-        Looks {
+    fn looks<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> DrawOptions<'a> {
+        DrawOptions {
             cell: self.state.cell,
             open,
         }
@@ -73,7 +73,7 @@ impl<F: Form> FieldPage<F> {
         shown
             .every_field()
             .filter(|field| !field.is_button())
-            .map(|field| cell_width(&field.drawn_label(Self::is_open(app, field))))
+            .map(|field| cell_width(&field.display_label(Self::is_open(app, field))))
             .max()
             .unwrap_or(0)
             + LABEL_GAP
@@ -139,7 +139,7 @@ impl<F: Form> FieldPage<F> {
                 inside_box = self.push_tab_box(form, at, place);
                 continue;
             }
-            let apart = !seen_heading || field.stands_apart();
+            let apart = !seen_heading || field.has_gap_above();
             if field.is_heading() && apart {
                 seen_heading = true;
                 if place > 0 {
@@ -154,15 +154,15 @@ impl<F: Form> FieldPage<F> {
     fn push_field(&self, form: &mut FormLines, at: &SettingsAt<'_>, place: usize) {
         let field = &at.shown.fields[place];
         if place == at.cursor {
-            form.selected = form.lines.len() + field.selected_line();
+            form.selected = form.lines.len() + field.cursor_line();
         }
-        let drawn_at = FieldPlace {
-            here: place == at.cursor,
+        let drawn_at = RowDrawing {
+            is_selected: place == at.cursor,
             label_width: at.label_width,
             width: at.width,
         };
         form.lines.extend(field_lines(field, at.looks, drawn_at));
-        if field.may_leave_a_gap() && self.has_gap_after(place, field, at.shown) {
+        if field.allows_gap_below() && self.has_gap_after(place, field, at.shown) {
             form.lines.push(Text::default());
         }
     }
@@ -248,7 +248,7 @@ impl<F: Form> FieldPage<F> {
         if place == 0 && field.is_name() && shown.fields.len() > 1 && !shown.fields[1].is_button() {
             return true;
         }
-        field.ends_a_list()
+        field.is_last_in_list()
     }
 
     /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
