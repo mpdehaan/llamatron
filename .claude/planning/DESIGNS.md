@@ -64,7 +64,7 @@ converted once.
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.
 - OTH-29.31 A key class whose keys are another's and some of its own includes the other's rather than listing them
-  again, and an everywhere key carries its own action.
+  again.
 - OTH-29.32 One dialog frame holds a dialog's title, buttons, box and what happens with its answer; a dialog gives its
   body, made of the same controls a page uses.
 - OTH-29.33 Behavior that varies by kind is a trait with a type for each kind, each in its own file, where a table is

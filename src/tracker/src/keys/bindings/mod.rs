@@ -128,9 +128,6 @@ pub mod Page {
     pub static SAVE: Binding = Binding::one(keys::CTRL_S, KeyName::CTRL_S, What::SAVE);
     pub static SILENCE: Binding = Binding::one(keys::CTRL_T, KeyName::CTRL_T, What::SILENCE);
     pub static UNDO: Binding = Binding::one(keys::CTRL_Z, KeyName::CTRL_Z, What::UNDO);
-    pub static EVERYWHERE: &[&Binding] = &[
-        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "Page",
         keys: &[&BACK],
