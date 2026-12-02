@@ -50,7 +50,7 @@ use crate::ui::drawing::BoxCharacters;
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> Handled {
     let field = field_writing(app, write).expect("the field");
     let handled = field.handle(app, edit);
-    let Ok(handled) = handled else {
+    let Some(handled) = handled else {
         panic!("the field answers the edit");
     };
     handled

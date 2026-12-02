@@ -4,8 +4,6 @@
 //! What a page of settings says of itself, which the settings page then draws and moves its cursor over: its form,
 //! what its edits do, and its own keys, each with the rows it is offered on and what it does there.
 
-use llamatron_model::file::data::Data;
-
 use crate::fields::field::Field;
 use crate::fields::field_page::nodes::Node;
 use crate::keybindings::Binding;
@@ -28,12 +26,6 @@ pub trait Form: Identity + 'static {
     /// The lines under the settings and buttons.
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         Vec::new()
-    }
-
-    /// Write a setting that a field names, where the page keeps the settings it edits in one place, None taking it out
-    /// of the file; false where the page keeps none so.
-    fn store(&self, _app: &mut App, _setting: &str, _value: Option<Data>) -> bool {
-        false
     }
 
     /// Ask for a new name for what the page shows, as ENTER on its Name field and F2 do; None where the page's Name is

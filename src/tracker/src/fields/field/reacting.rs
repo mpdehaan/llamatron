@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use super::{Edit, Field, Steps};
-use crate::fields::handlers::{Change, Handled, Unhandled};
+use crate::fields::handlers::{Change, Handled};
 use crate::fields::question::Question;
 use crate::ui::app::App;
 
@@ -71,8 +71,8 @@ impl Field {
         self
     }
 
-    /// Hand an edit to the handler for its event, or hand it back where the field has none.
-    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Result<Handled, Unhandled> {
+    /// Hand an edit to the handler for its event; nothing where the field has none.
+    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Option<Handled> {
         self.handlers.handle(app, self.control.as_ref(), edit)
     }
 }

@@ -4,8 +4,6 @@
 //! A settings page as its author writes it: the owner whose settings it shows, its layout, the lines under it, and its
 //! own keys. The settings framework does the rest.
 
-use llamatron_model::file::data::Data;
-
 use crate::fields::built::{self, At, Renamed};
 use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::layout::Layout;
@@ -60,12 +58,6 @@ impl<P: SettingsPage> Form for P {
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
         SettingsPage::remarks(self, app, width)
-    }
-
-    /// A field of a tab that lays out its own fields stores its setting in the page's owner.
-    fn store(&self, app: &mut App, setting: &str, value: Option<Data>) -> bool {
-        self.owner().write(app, setting, value);
-        true
     }
 
     fn rename(&self, app: &mut App) -> Option<()> {
