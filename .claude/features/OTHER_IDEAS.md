@@ -94,14 +94,13 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   discussion of how each uncovered feature is best shown: in new learning examples that sound good and keep the
   examples progressive, in a demo it serves, or, for what is too unusual for a person working through the examples, in
   test data (`.claude/rules/TESTING.md`).
-- OTH-31 **The development tools in a crate of their own**: `development/compare/` becomes `src/internal_tools/`, the one crate of
-  every tool not for users, building its own program, never the shipped `llamatron`: the comparisons, the screenshots,
-  the key map's walk, with the screen tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) moved out of the tracker
-  into it as its modules. The scripts in `internal_tools/` build and run it under its new name. With it, the port's
-  leftovers go from the shipped program: no page shows a
-  Python class's name. The Python tools that carry logic are rewritten in it: `compare_llamatron.py` with the
-  `python/` package it uses, `bump_version.py`, `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` gives way
-  to the website builder's own preview server, and `check_named_values.py` and its test go once no Python tool is left.
+- OTH-31 **The development tools in Rust**: as many of the development tools as makes sense are rewritten in Rust, in
+  the crates of `development/`, so that as much of the top-level `python/` folder as makes sense is removed. The screen
+  tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) move out of the tracker into the comparer as its modules,
+  and the port's leftovers go from the shipped program: no page shows a Python class's name. The Python tools that
+  carry logic are rewritten: `compare_llamatron.py` with the `python/` package it uses, `bump_version.py`,
+  `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` is replaced by the website builder's own preview
+  server, and `check_named_values.py` and its test go once no Python tool is left.
   The shell scripts stay as thin starters.
 - OTH-32 **The tracker's tables named for what they are**: the key bindings of `src/tracker/src/keys/bindings/` are
   split by page group, each key a `Key::` constant
