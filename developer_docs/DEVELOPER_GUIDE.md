@@ -58,7 +58,7 @@ project.
 | A generator | `src/engine/src/generators/` |
 | An export | `src/exporters/src/` |
 | A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |
-| A key | `src/tracker/src/tables/keybindings/` |
+| A key | `src/tracker/src/keys/bindings/` |
 | A word the program shows | `src/strings/src/texts/` |
 | Real-time playback | `src/tracker/src/playback/realtime/` and `src/backend/` |
 
@@ -119,7 +119,7 @@ small example to read first
    value comes from where the owner has none, what `Bksp` gives back, the
    names it is picked among, or a field of its own where it is none of the
    schema's kinds.
-4. Its keys, as a class of its own in `src/tracker/src/tables/keybindings/`
+4. Its keys, as a class of its own in `src/tracker/src/keys/bindings/`
    that takes the settings page's shared bindings and adds its own.
 5. Its words, as constants in `src/strings/src/texts/`.
 6. A way in: the page or key that opens it calls
@@ -165,7 +165,7 @@ legend ask the control and never test which kind a row is.
 
 ## Keys and Words
 
-Every key binding is in one table, `src/tracker/src/tables/keybindings/`:
+Every key binding is in one table, `src/tracker/src/keys/bindings/`:
 a module for each page, dialog and component, each binding the keys that press
 it, the name the legend shows and what it does, and lists saying which
 bindings the legend and the help show. The table keeps a file for each area of

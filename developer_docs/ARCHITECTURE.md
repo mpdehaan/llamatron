@@ -246,7 +246,7 @@ with a name, the current song's scenes, tracks and clips, the patterns, and
 what is added new. Undo and redo keep the set as each key left it
 (`src/tracker/src/document/history.rs`). Every key binding is in one table, a
 class for each page, dialog and component
-(`src/tracker/src/tables/keybindings/`).
+(`src/tracker/src/keys/bindings/`).
 
 ### Foundations
 

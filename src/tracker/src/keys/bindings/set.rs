@@ -10,19 +10,19 @@
 
 /// The Songs page: Space makes the selected song the current one, and Enter opens its settings.
 pub mod SongsPage {
-    pub use crate::tables::keybindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK};
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
+    pub use crate::keys::bindings::Page::{ABOUT, BACK};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
     pub static CURRENT: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_MAKE_CURRENT_WHAT);
-    pub use crate::tables::keybindings::ListPage::{
+    pub use crate::keys::bindings::ListPage::{
         DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE,
         SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE};
+    pub use crate::keys::bindings::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE};
     pub static SETTINGS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::SETTINGS);
-    pub use crate::tables::keybindings::ListPage::SORT;
-    pub use crate::tables::keybindings::Page::{SILENCE, UNDO};
+    pub use crate::keys::bindings::ListPage::SORT;
+    pub use crate::keys::bindings::Page::{SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -83,14 +83,14 @@ pub mod SongsPage {
 
 /// The Scales page, with the list keys alone.
 pub mod ScalesPage {
-    pub use crate::tables::keybindings::ListPage::{
+    pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
         SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -149,15 +149,15 @@ pub mod ScalesPage {
 
 /// The page that opens a set file: Enter opens the file or the directory under the cursor.
 pub mod OpenPage {
-    pub use crate::tables::keybindings::ListPage::{
+    pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
         SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::Shared::OPEN;
-    use crate::tables::keybindings::{Binding, KeyClass};
+    pub use crate::keys::bindings::Shared::OPEN;
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -198,14 +198,14 @@ pub mod OpenPage {
 
 /// The Instruments page, with the list keys alone.
 pub mod InstrumentsPage {
-    pub use crate::tables::keybindings::ListPage::{
+    pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
         SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -264,14 +264,14 @@ pub mod InstrumentsPage {
 
 /// The Grooves page: a factory groove can only be viewed and copied.
 pub mod GroovesPage {
-    pub use crate::tables::keybindings::ListPage::{
+    pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
         SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static VIEW: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_VIEW_WHAT);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -333,14 +333,14 @@ pub mod GroovesPage {
 
 /// The File page: its New and Save As buttons have no key.
 pub mod FilePage {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -388,14 +388,14 @@ pub mod FilePage {
 
 /// The Song page, with the settings keys alone.
 pub mod SongPage {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -443,14 +443,14 @@ pub mod SongPage {
 
 /// The Scale page, with the settings keys alone.
 pub mod ScalePage {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use crate::tables::keybindings::{Binding, KeyClass};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -498,16 +498,16 @@ pub mod ScalePage {
 
 /// The Draws page: each draw a section of settings over its strip, where Left and Right move between slots and [ and ] change one.
 pub mod DrawsPage {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::Shared::TYPE_DIGITS as TYPE_SLOT;
-    pub use crate::tables::keybindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
-    use crate::tables::keybindings::{Binding, KeyClass};
+    pub use crate::keys::bindings::Shared::TYPE_DIGITS as TYPE_SLOT;
+    pub use crate::keys::bindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -548,18 +548,18 @@ pub mod DrawsPage {
 
 /// The instrument editor: the settings keys, K, which opens the Keyswitch Map from any field, as its button does, and L, which
 pub mod InstrumentEditor {
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB,
     };
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK, EXPORT, HELP};
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName};
+    pub use crate::keys::bindings::Page::{ABOUT, BACK, EXPORT, HELP};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static KEYSWITCH_MAP: Binding =
         Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
-    pub use crate::tables::keybindings::FieldPage::{
+    pub use crate::keys::bindings::FieldPage::{
         LESS, MORE, RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
-    pub use crate::tables::keybindings::Shared::{LISTEN, STOP_LISTENING};
+    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
+    pub use crate::keys::bindings::Shared::{LISTEN, STOP_LISTENING};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -613,18 +613,18 @@ pub mod InstrumentEditor {
 
 /// The Description page: reading, it scrolls and E edits; editing, Tab moves between the text and the Save and Cancel buttons.
 pub mod NotesPage {
-    pub use crate::tables::keybindings::ListPage::SEARCH_CANCEL as CANCEL;
-    pub use crate::tables::keybindings::Page::{ABOUT, BACK};
-    pub use crate::tables::keybindings::ValueField::CLEAR;
-    use crate::tables::keybindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub use crate::keys::bindings::ListPage::SEARCH_CANCEL as CANCEL;
+    pub use crate::keys::bindings::Page::{ABOUT, BACK};
+    pub use crate::keys::bindings::ValueField::CLEAR;
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static EDIT: Binding = Binding::one(keys::E, KeyName::E, What::EDIT);
-    pub use crate::tables::keybindings::GridPicker::MOVE;
-    pub use crate::tables::keybindings::Page::{EXPORT, HELP};
-    pub use crate::tables::keybindings::Picker::ERASE;
+    pub use crate::keys::bindings::GridPicker::MOVE;
+    pub use crate::keys::bindings::Page::{EXPORT, HELP};
+    pub use crate::keys::bindings::Picker::ERASE;
     pub static NEW_LINE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_LINE_WHAT);
-    pub use crate::tables::keybindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE};
-    pub use crate::tables::keybindings::Picker::CHOOSE as PRESS_BUTTON;
+    pub use crate::keys::bindings::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE};
+    pub use crate::keys::bindings::Picker::CHOOSE as PRESS_BUTTON;
     pub static SCROLL: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::UP],
@@ -633,12 +633,12 @@ pub mod NotesPage {
         name: KeyName::UP_DOWN,
         what: What::SCROLL,
     };
-    pub use crate::tables::keybindings::ButtonRow::SELECT as SELECT_BUTTON;
-    pub use crate::tables::keybindings::Page::SILENCE;
+    pub use crate::keys::bindings::ButtonRow::SELECT as SELECT_BUTTON;
+    pub use crate::keys::bindings::Page::SILENCE;
     pub static TO_BUTTONS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_BUTTONS_WHAT);
     pub static TO_TEXT: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TEXT_WHAT);
-    pub use crate::tables::keybindings::Page::UNDO;
+    pub use crate::keys::bindings::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -679,13 +679,13 @@ pub mod NotesPage {
 
 /// The groove editor, one row of a groove's cells, with S for the cell length and N to rename.
 pub mod GrooveEditor {
-    pub use crate::tables::keybindings::ListPage::RENAME;
-    pub use crate::tables::keybindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
-    pub use crate::tables::keybindings::Page::{
+    pub use crate::keys::bindings::ListPage::RENAME;
+    pub use crate::keys::bindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
+    pub use crate::keys::bindings::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    pub use crate::tables::keybindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
-    use crate::tables::keybindings::{Binding, KeyClass};
+    pub use crate::keys::bindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
+    use crate::keys::bindings::{Binding, KeyClass};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
