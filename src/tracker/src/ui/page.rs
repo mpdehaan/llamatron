@@ -204,6 +204,15 @@ impl Layer {
     }
 }
 
+/// What only a page that animates does, such as Arrange under a visualizer.
+pub trait Animated {
+    /// How often the page wants its screen drawn again while nothing is pressed, or None while nothing on it moves.
+    fn frame_interval(&self) -> Option<std::time::Duration>;
+
+    /// Show a visualizer mode by its name in a set file, as the command line's --visualizer asks.
+    fn launch_visualizer(&self, app: &App, mode: &str);
+}
+
 /// A page: a full screen, its header, its body, the status line and the legend.
 pub trait Page: Keyed {
     /// The lines between the header and the status line, with the map of what its widgets drew where, the cursor's area
@@ -225,10 +234,6 @@ pub trait Page: Keyed {
             .collect()
     }
 
-    fn shows_legend(&self) -> bool {
-        true
-    }
-
     /// Put the cursor on a row by its key, where the page has rows.
     fn go_to_row(&mut self, _app: &App, _row: &str) {}
 
@@ -237,13 +242,8 @@ pub trait Page: Keyed {
         String::new()
     }
 
-    /// Show a visualizer mode by its name in a set file, as the command line's --visualizer asks of Arrange; a page with no
-    /// visualizer does nothing.
-    fn launch_visualizer(&self, _app: &App, _mode: &str) {}
-
-    /// How often the page wants its screen drawn again while nothing is pressed, such as a visualizer's frames; None for a
-    /// page drawn only when something changes.
-    fn frame_interval(&self) -> Option<std::time::Duration> {
+    /// What the page does as one that animates, or None for a page drawn only when something changes.
+    fn animated(&self) -> Option<&dyn Animated> {
         None
     }
 
@@ -292,15 +292,10 @@ pub fn clock_exact(seconds: Rational) -> String {
 /// The lines a page's body has on a screen of a size: what the header, the status line, and the rule and the legend
 /// under it leave, at least one.
 pub fn body_room(page: &dyn Page, app: &App, width: usize, height: usize) -> usize {
-    let legend_lines = if page.shows_legend() {
-        Legend {
-            keys: &arrows_joined(page.shown_keys(app)),
-        }
-        .lines(width)
-        .len()
-    } else {
-        0
+    let legend = Legend {
+        keys: &arrows_joined(page.shown_keys(app)),
     };
+    let legend_lines = legend.lines(width).len();
     let rule_lines = usize::from(legend_lines > 0);
     let status_lines = 1;
     let taken = header_lines(page, height) + rule_lines + legend_lines + status_lines;
@@ -316,14 +311,10 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
 /// screen's top.
 pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Drawn {
     let top = header(page, app, width, height);
-    let bottom = if page.shows_legend() {
-        Legend {
-            keys: &arrows_joined(page.shown_keys(app)),
-        }
-        .lines(width)
-    } else {
-        Vec::new()
+    let legend = Legend {
+        keys: &arrows_joined(page.shown_keys(app)),
     };
+    let bottom = legend.lines(width);
     let rule = if bottom.is_empty() {
         Vec::new()
     } else {

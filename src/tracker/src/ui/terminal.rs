@@ -113,6 +113,7 @@ pub(crate) fn run_keys(
             let lights_due = playing && drawn.elapsed() >= LIGHTS;
             let frame_due = tracker
                 .top_page()
+                .and_then(|page| page.animated())
                 .and_then(|page| page.frame_interval())
                 .is_some_and(|interval| drawn.elapsed() >= interval);
             if changed || lights_due || frame_due {
