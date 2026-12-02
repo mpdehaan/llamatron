@@ -189,7 +189,7 @@ impl PatternsPage {
                 clock_exact(seconds),
                 uses.to_string(),
             ];
-            rows.push((name, cells));
+            rows.push(Row::new(name, cells));
         }
         rows
     }
@@ -386,14 +386,17 @@ impl Listing for PatternsPage {
     /// button.
     fn rows(&self, app: &App) -> Vec<Row> {
         match self.chosen(app) {
-            PatternTab::New => vec![(
+            PatternTab::New => vec![Row::new(
                 BUTTON_ROW.to_string(),
                 Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
             )],
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push((BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
+                rows.push(Row::new(
+                    BUTTON_ROW.to_string(),
+                    Self::one_cell(marks::MSG_NEW_ROW),
+                ));
                 rows
             }
         }

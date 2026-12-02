@@ -10,7 +10,7 @@ mod keys;
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::playback::realtime::preview::PatternPreview;
+use crate::playback::realtime::preview::{PatternPreview, SoundTrial};
 use crate::ui::app::App;
 
 /// A sound and the value choosing it answers with.
@@ -114,10 +114,13 @@ impl SoundDialog {
         run.push(low + HALF_STEPS_PER_OCTAVE);
         let down: Vec<i64> = run[..run.len() - 1].iter().rev().copied().collect();
         run.extend(down);
-        if let Err(problem) =
-            app.preview
-                .play_sound(&app.document, &run, RUN_STEP, Some(value as i64), value)
-        {
+        let trial = SoundTrial {
+            numbers: &run,
+            step_size: RUN_STEP,
+            sound: Some(value as i64),
+            key: value,
+        };
+        if let Err(problem) = app.preview.play_sound(&app.document, &trial) {
             self.said = problem;
         }
     }

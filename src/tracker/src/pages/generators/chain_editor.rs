@@ -204,7 +204,7 @@ impl Listing for ChainEditor {
         steps_shown(chain.get_steps())
             .into_iter()
             .enumerate()
-            .map(|(place, text)| (place.to_string(), vec![text]))
+            .map(|(place, text)| Row::new(place.to_string(), vec![text]))
             .collect()
     }
 

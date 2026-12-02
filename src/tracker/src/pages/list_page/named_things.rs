@@ -169,7 +169,7 @@ impl<L: Listing> ListPage<L> {
     fn shown_name(&self, app: &App) -> String {
         let rows = self.listed_rows(app);
         let row = rows.get(self.list.place());
-        row.and_then(|(_, cells)| cells.first().cloned())
+        row.and_then(|row| row.cells.first().cloned())
             .unwrap_or_default()
     }
 }

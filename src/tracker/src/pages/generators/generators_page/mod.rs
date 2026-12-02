@@ -348,7 +348,7 @@ impl Listing for GeneratorsPage {
         for (section, label, name) in generators {
             let uses = uses_of(setlist, section, &name).len();
             let cells = vec![name.clone(), label.to_string(), uses.to_string()];
-            rows.push((name, cells));
+            rows.push(Row::new(name, cells));
         }
         rows
     }

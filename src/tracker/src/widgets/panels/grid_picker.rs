@@ -27,7 +27,25 @@ const CHOICE_SPACES: usize = 2;
 const CHOICE_ROOM: usize = 3;
 
 /// A page of a grid picker: its name on the top line, or none where the grid is all one page, and its rows of cells.
-pub type GridPage = (Option<String>, Vec<Vec<GridCell>>);
+#[derive(Clone, Debug, PartialEq)]
+pub struct GridPage {
+    pub name: Option<String>,
+    pub rows: Vec<Vec<GridCell>>,
+}
+
+impl GridPage {
+    /// A page with no name, as the one page of a grid that has no others.
+    pub fn unnamed(rows: Vec<Vec<GridCell>>) -> GridPage {
+        GridPage { name: None, rows }
+    }
+
+    pub fn named(name: &str, rows: Vec<Vec<GridCell>>) -> GridPage {
+        GridPage {
+            name: Some(name.to_string()),
+            rows,
+        }
+    }
+}
 
 /// A grid of choices on pages: the choices' names, the pages, the page shown and the choice the cursor is on.
 pub struct GridPicker<'a> {
@@ -41,7 +59,7 @@ impl GridPicker<'_> {
     /// The page's lines, made up to the tallest page's height.
     pub fn lines(&self) -> Vec<Text> {
         let sizes = self.column_widths();
-        let (_, grid) = &self.pages[self.page];
+        let grid = &self.pages[self.page].rows;
         let mut lines: Vec<Text> = grid
             .iter()
             .map(|cells| self.grid_line(cells, &sizes))
@@ -49,7 +67,7 @@ impl GridPicker<'_> {
         let tallest = self
             .pages
             .iter()
-            .map(|(_, grid)| grid.len())
+            .map(|page| page.rows.len())
             .max()
             .unwrap_or(0);
         lines.resize(tallest.max(lines.len()), Text::default());
@@ -68,7 +86,7 @@ impl GridPicker<'_> {
     /// Each column's width: its widest cell on any page, and room past it.
     fn column_widths(&self) -> Vec<usize> {
         let mut sizes: Vec<usize> = Vec::new();
-        for cells in self.pages.iter().flat_map(|(_, grid)| grid) {
+        for cells in self.pages.iter().flat_map(|page| &page.rows) {
             if sizes.len() < cells.len() {
                 sizes.resize(cells.len(), 0);
             }
@@ -130,7 +148,7 @@ impl GridChoices {
     /// A grid opened on a choice, on the first page that holds it.
     pub fn new(options: Vec<String>, pages: Vec<GridPage>, current: usize) -> GridChoices {
         let page_cells: Vec<Vec<Vec<GridCell>>> =
-            pages.iter().map(|(_, grid)| padded_grid(grid)).collect();
+            pages.iter().map(|page| padded_grid(&page.rows)).collect();
         let page = page_cells
             .iter()
             .position(|cells| find_in(cells, current).is_some())
@@ -367,7 +385,7 @@ mod tests {
                 GridCell::Heading(heading.to_string()),
             ],
         ];
-        let pages = vec![(None, first), (None, second)];
+        let pages = vec![GridPage::unnamed(first), GridPage::unnamed(second)];
         let picker = GridPicker {
             options: &options,
             pages: &pages,
@@ -391,7 +409,10 @@ mod tests {
         let third = 2;
         let first_page = vec![vec![GridCell::Choice(0), GridCell::Choice(1)]];
         let second_page = vec![vec![GridCell::Choice(third)]];
-        let pages = vec![(None, first_page), (None, second_page)];
+        let pages = vec![
+            GridPage::unnamed(first_page),
+            GridPage::unnamed(second_page),
+        ];
         let mut grid = GridChoices::new(options, pages, 0);
         let moving = KeyItem::of(&GridKeys::CLASS, &GridKeys::MOVE);
         let choosing = KeyItem::of(&GridKeys::CLASS, &GridKeys::CHOOSE);
