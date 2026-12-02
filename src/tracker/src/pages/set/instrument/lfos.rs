@@ -5,11 +5,18 @@
 
 use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::Layout;
+use llamatron_model::schema::tables::limits::LFO_COUNT;
+use llamatron_names::{fill, spec};
+use llamatron_strings::{labels, named, synths};
 
-use super::{
-    chosen, fill, labels, named, named_in, spec, synths, text, Field, InstrumentEditor, Slot,
-    Sound, Tab, TabColumn, Wiring, Write, LFO_COUNT,
-};
+use super::slots::Slot;
+use super::values::{chosen, text};
+use super::wiring::{Wiring, Write};
+use super::InstrumentEditor;
+use crate::fields::field::Field;
+use crate::fields::tab_box::{Tab, TabColumn};
+use crate::playback::instrument_sound::Sound;
+use crate::settings::named_in;
 
 impl InstrumentEditor {
     /// A Modulators slot's Type: what the slot holds, each type its modulators' registry names.
