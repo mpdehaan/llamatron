@@ -16,7 +16,7 @@ use llamatron_names::file_format::{
     VISUALIZER_NAMES,
 };
 use llamatron_names::{characters, fill};
-use llamatron_strings::{errors, labels, legends, marks, messages, named};
+use llamatron_strings::{errors, labels, marks, messages, named};
 
 use crate::document::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
@@ -170,9 +170,7 @@ fn change_time_signature(app: &mut App, change: &Edit) {
 /// The song's Time Signature, stepped along the usual ones and typed with ENTER.
 fn time_signature_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = app.document.song().time_signature().to_text();
-    Field::custom(labels::MSG_TIME_SIGNATURE_LABEL, &shown)
-        .with_adjust()
-        .with_enter(legends::What::EDIT)
+    Field::stepped_prompt(labels::MSG_TIME_SIGNATURE_LABEL, &shown)
         .on_change(change_time_signature)
         .with_steps(time_signature_steps)
         .with_question(time_signature_question)
@@ -197,9 +195,7 @@ fn entry_size_question(app: &App) -> Question {
 fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
     let written = song_text(app.document.song(), SongSetting::ENTRY_SIZE);
     let shown = written.unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
-    Field::custom(labels::MSG_ENTRY_SIZE_LABEL, &shown)
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_ENTRY_SIZE_LABEL, &shown)
         .with_clear(marks::MSG_ONE_STEP_SHOWN)
         .with_stepped_question(entry_size_question)
 }
@@ -232,9 +228,7 @@ fn scale_question(app: &App) -> Result<Question, &'static str> {
 fn scale_field(app: &App, _song: &CurrentSong) -> Field {
     let scale = app.document.song().scale_name();
     let shown = scale.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-    Field::custom(labels::MSG_SCALE_LABEL, &shown)
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_SCALE_LABEL, &shown)
         .with_clear(marks::MSG_NONE_SHOWN)
         .with_steps(scale_steps)
         .with_question_unless(scale_question)
@@ -257,10 +251,7 @@ fn groove_question(app: &App) -> Question {
 /// The song's Groove, one of the grooves, chosen in a picker that `[` and `]` step through.
 fn groove_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = current_groove(app.document.song());
-    Field::custom(labels::MSG_GROOVE_LABEL, &shown)
-        .with_adjust()
-        .with_picker()
-        .with_stepped_question(groove_question)
+    Field::stepped_picker(labels::MSG_GROOVE_LABEL, &shown).with_stepped_question(groove_question)
 }
 
 /// Which of the song's style settings a field holds.
@@ -426,9 +417,7 @@ fn preview_question(app: &App) -> Question {
 fn preview_field(app: &App, _song: &CurrentSong) -> Field {
     let written = song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT);
     let shown = written.unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
-    Field::custom(labels::MSG_PREVIEW_INSTRUMENT_LABEL, &shown)
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_PREVIEW_INSTRUMENT_LABEL, &shown)
         .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
         .with_stepped_question(preview_question)
 }

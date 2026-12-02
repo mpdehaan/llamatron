@@ -34,9 +34,9 @@ pub enum Edit {
     Text(String),
     /// The setting left out, Bksp's.
     Clear,
-    /// A custom field's [ or ] , by its direction.
+    /// A plain field's [ or ], by its direction.
     Adjust(i64),
-    /// A custom field's or a button's ENTER, or a name's rename.
+    /// A plain field's or a button's ENTER, or a name's rename.
     Enter,
     /// The values picked together in a picker of several, in its options' order.
     Picked(Vec<String>),
@@ -96,25 +96,6 @@ pub struct Field {
 }
 
 impl Field {
-    /// A field of a control, with a label and a value, that no key does anything to yet.
-    fn plain(label: &str, value: &str, control: Box<dyn Control>) -> Field {
-        Field {
-            label: label.to_string(),
-            label_override: None,
-            value: value.to_string(),
-            control,
-            clear: None,
-            writes: None,
-            handlers: Handlers::default(),
-        }
-    }
-
-    /// The field with a control of its page's own, as a list of names' rows are.
-    pub(crate) fn with_control(mut self, control: impl Control + 'static) -> Field {
-        self.control = Box::new(control);
-        self
-    }
-
     /// What the row says it does, shown under its table while the cursor is on it, where it says anything.
     pub(crate) fn remark(&self) -> Option<&str> {
         self.control.remark()
@@ -145,27 +126,9 @@ impl Field {
         self
     }
 
-    /// The field with ENTER doing what the legend then says, where its control is one a page says this of.
-    pub fn with_enter(mut self, what: &str) -> Field {
-        self.control.set_enter(Enter::Does(what.to_string()));
-        self
-    }
-
-    /// The field with ENTER opening a picker, where its control is one a page says this of.
-    pub fn with_picker(mut self) -> Field {
-        self.control.set_enter(Enter::OpensPicker);
-        self
-    }
-
     /// Whether ENTER opens a picker on the field, which it shows by a mark after its value.
     pub(crate) fn opens_picker(&self) -> bool {
         self.control.enter() == Some(Enter::OpensPicker)
-    }
-
-    /// The field stepped with [ and ], where its control is one a page makes step, as a custom field's is.
-    pub fn with_adjust(mut self) -> Field {
-        self.control.set_steppable();
-        self
     }
 
     pub fn for_setting(mut self, setting: &str) -> Field {

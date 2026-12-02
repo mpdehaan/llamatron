@@ -129,7 +129,7 @@ fn kind_field(app: &App, track: &TrackRef) -> Field {
     } else {
         labels::MSG_MELODIC_TRACK_KIND
     };
-    Field::custom(labels::MSG_KIND_LABEL, kind)
+    Field::fixed(labels::MSG_KIND_LABEL, kind)
 }
 
 /// Whether any scene of a song chooses a groove of its own, which a track with none then plays in that scene.
@@ -194,9 +194,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
     };
     let asking = track.clone();
     let changing = track.clone();
-    Field::custom(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
-        .with_adjust()
-        .with_picker()
+    Field::stepped_picker(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
         .with_clear(reset_label)
         .with_stepped_question(move |app| track_groove_question(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))
@@ -206,7 +204,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
 fn transpose_field(app: &App, track: &TrackRef) -> Field {
     let held = track.track_in(app.document.song());
     if is_drum(held) {
-        return Field::custom(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
+        return Field::fixed(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
     }
     let written = held.and_then(|held| held.stored_value(TrackSetting::TRANSPOSE));
     let number = written.and_then(Data::as_i64).unwrap_or(NO_TRANSPOSE);
@@ -331,7 +329,7 @@ fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let setlist = app.document.setlist();
     let Some(held) = track.track_in(song) else {
-        return Field::custom(labels::MSG_DEFAULT_VELOCITY_LABEL, "");
+        return Field::fixed(labels::MSG_DEFAULT_VELOCITY_LABEL, "");
     };
     let velocity_above = song.default_velocity_of(held, setlist);
     let has_instrument = song.instrument_of(held, setlist).is_some();
@@ -373,7 +371,7 @@ fn accent_text(accent: i64) -> String {
 fn accent_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let Some(held) = track.track_in(song) else {
-        return Field::custom(labels::MSG_ACCENT_LABEL, "");
+        return Field::fixed(labels::MSG_ACCENT_LABEL, "");
     };
     let accent = song.accent_of(held, app.document.setlist());
     let made = NumberField {

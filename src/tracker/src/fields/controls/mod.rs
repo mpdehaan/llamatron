@@ -138,9 +138,6 @@ pub(crate) trait Control: Debug {
         None
     }
 
-    /// Say what ENTER does on the control, where its page says it; any other control is left as it is.
-    fn set_enter(&mut self, _enter: Enter) {}
-
     /// The key that enters the control: ENTER saying what it does there.
     fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {
         at.bind(&Keys::ENTER).saying(what)
@@ -241,9 +238,6 @@ pub(crate) trait Control: Debug {
     fn is_steppable(&self) -> bool {
         false
     }
-
-    /// Make the control one `[` and `]` step, where its page says whether they do; any other is left as it is.
-    fn set_steppable(&mut self) {}
 }
 
 impl Clone for Box<dyn Control> {

@@ -105,7 +105,7 @@ impl InstrumentEditor {
             } else {
                 synths::MSG_AUTO_CHANNEL_SHOWN
             };
-            Field::custom(synths::MSG_CHANNEL_LABEL, shown)
+            Field::fixed(synths::MSG_CHANNEL_LABEL, shown)
         } else {
             let channel = instrument
                 .stored_value(InstrumentSetting::CHANNEL)
@@ -168,19 +168,16 @@ impl InstrumentEditor {
         let mut fields = vec![
             wiring.wired(
                 Write::Setting(InstrumentSetting::DEVICE),
-                Field::custom(
+                Field::picker(
                     synths::MSG_DEVICE_LABEL,
                     device.unwrap_or(marks::MSG_NONE_SHOWN),
                 )
-                .with_picker()
                 .with_clear(marks::MSG_NONE_SHOWN),
             ),
             channel,
             wiring.wired(
                 Write::GmSound,
-                Field::custom(synths::MSG_GM_SOUND_LABEL, &sound_shown)
-                    .with_adjust()
-                    .with_picker()
+                Field::stepped_picker(synths::MSG_GM_SOUND_LABEL, &sound_shown)
                     .with_clear(marks::MSG_NONE_SHOWN),
             ),
             Self::pan_field(instrument, wiring),
