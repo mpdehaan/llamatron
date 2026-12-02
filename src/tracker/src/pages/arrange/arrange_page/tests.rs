@@ -109,7 +109,7 @@ fn main_tracks_show_first_and_drums_after_the_double_line() {
 /// I inserts after the cursor: on a melodic track a melodic track after it, on a scene a scene after it, and on the
 /// drum group's + the song's first drum track, the + then gone.
 #[test]
-fn i_inserts_after_the_cursor_and_on_a_plus_makes_its_groups_first_track() {
+fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     let mut tracker = arranged();
     at(&mut tracker, label_keys::LEAD, label_keys::LEAD);
     press(&mut tracker, &Keys::INSERT_TRACK);
@@ -321,7 +321,7 @@ fn a_clip_pastes_only_onto_its_patterns_kind() {
 
 /// M anywhere in a track's column mutes the track and unmutes it again; a muted track is silent.
 #[test]
-fn m_mutes_the_track_of_the_cursors_column() {
+fn muting_anywhere_in_a_column_mutes_its_track() {
     let bass = file_format::Row::BASS;
     let mut tracker = arranged();
     at(&mut tracker, file_format::SectionKind::CHORUS, bass);
@@ -337,7 +337,7 @@ fn m_mutes_the_track_of_the_cursors_column() {
 
 /// S solos one track at a time, every other track silent; soloing another moves the solo, and S again lifts it.
 #[test]
-fn s_solos_one_track_at_a_time() {
+fn one_track_is_soloed_at_a_time() {
     let (verse, lead, bass) = (
         file_format::SectionKind::VERSE,
         label_keys::LEAD,
@@ -376,7 +376,7 @@ fn scene_names(tracker: &Tracker) -> Vec<String> {
 /// T cuts and P pastes: a scene goes after the scene under the cursor, a clip into the empty cell under it, each as
 /// one step to undo, and ESC lets go of a cut with nothing moved.
 #[test]
-fn t_cuts_and_p_pastes_scenes_and_clips() {
+fn scenes_and_clips_are_cut_and_pasted() {
     let (verse, chorus) = (
         file_format::SectionKind::VERSE,
         file_format::SectionKind::CHORUS,
