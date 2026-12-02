@@ -49,6 +49,7 @@ fn sample(amount: f64, values: &[f64]) {
     let half = shown_rows / 2;
     let twice = amount * 2.0;
     let middle = amount * 0.5;
+    let mirrored = -2.0 * amount;
     let third = shown_rows / 3; // flagged
     let raised = amount + 2.0; // flagged
     let sum = [0; 3]; // flagged

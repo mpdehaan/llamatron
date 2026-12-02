@@ -4,7 +4,6 @@
 //! The header over every page: the crumbs, llamatron centered, the set and the save mark; the song and its length;
 //! then a heavy rule, or the page's theme stripe with its caption and a blank line under it where the screen has room.
 
-use llamatron_names::units::HALVES;
 use llamatron_names::{characters, file_format, style_names};
 
 use crate::screen::drawing::{fit, Style};
@@ -57,7 +56,7 @@ impl HeaderLine<'_> {
         let mut left_end = names_start as i64 - HEADER_GAP.len() as i64;
         let center_text = self.center.unwrap_or("");
         let center_length = cell_width(center_text);
-        let center_start = width.saturating_sub(center_length) / HALVES;
+        let center_start = width.saturating_sub(center_length) / 2;
         let left_length = cell_width(self.left);
         if self.center.is_some_and(|text| !text.is_empty())
             && left_length + HEADER_GAP.len() <= center_start

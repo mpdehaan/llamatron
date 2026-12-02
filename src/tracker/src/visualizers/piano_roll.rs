@@ -18,7 +18,7 @@ use llamatron_names::{fill, style_names, visualizer_names};
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
-use super::{FrameClock, FrameInput, Mode, HALVES, REFERENCE_SECONDS_PER_BEAT};
+use super::{FrameClock, FrameInput, Mode, REFERENCE_SECONDS_PER_BEAT};
 use crate::screen::drawing::LINE_CHARACTER;
 use crate::screen::style::Style;
 use crate::screen::text::Text;
@@ -210,7 +210,7 @@ impl PianoRoll {
             return;
         };
         let wanted = if ((highest - lowest) as usize) < pitch_rows {
-            (lowest + highest) as f64 / HALVES
+            (lowest + highest) as f64 / 2.0
         } else {
             let sounding: Vec<i64> = self
                 .notes
@@ -384,7 +384,7 @@ impl Mode for PianoRoll {
         let lanes = visualizers::MSG_PIANO_ROLL_DRUM_LANES.len();
         let pitch_rows = height.saturating_sub(LEGEND_ROWS + if drums { lanes } else { 0 });
         self.follow(elapsed, pitch_rows);
-        let top = ((self.center + pitch_rows as f64 / HALVES).round() as i64)
+        let top = ((self.center + pitch_rows as f64 / 2.0).round() as i64)
             .clamp(LOWEST_PITCH + pitch_rows as i64 - 1, MAX_MIDI_NUMBER);
         let mut cells = vec![vec![BLANK; width]; height];
         Self::draw_grid(&mut cells, top, pitch_rows, drums);

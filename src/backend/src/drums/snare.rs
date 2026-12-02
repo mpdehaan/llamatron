@@ -6,11 +6,11 @@
 use std::f64::consts::PI;
 
 use super::{clip, length, Phase, Strike, T60};
-use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q, TWICE};
+use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q};
 
 /// A triangle wave at a phase, from the arcsine of its sine, scaled to full.
 fn triangle(angle: f64) -> f64 {
-    TWICE / PI * angle.sin().asin()
+    2.0 / PI * angle.sin().asin()
 }
 
 /// The snare's voicing: its lower tone's lowest pitch in hertz and the factor Pitch spans; its upper tone's ratio to it,

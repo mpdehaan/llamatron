@@ -14,9 +14,8 @@ use crate::protocol::values::number;
 /// Where Bax's shelves turn over, in hertz, fixed as on a hi-fi tone control.
 const BASS_TURNOVER_HERTZ: f64 = 100.0;
 const TREBLE_TURNOVER_HERTZ: f64 = 10_000.0;
-/// The circuit's level and the matched filter's: the band's top at half the rate; the quadratic's halving, doubling and
-/// four; and the smallest outer coefficient divided by, under which the shelf is flat.
-const HALVES: f64 = 2.0;
+/// The circuit's level and the matched filter's: the quadratic's four, and the smallest outer coefficient divided by,
+/// under which the shelf is flat.
 const QUADRATIC_FOUR: f64 = 4.0;
 const FLAT_SHELF: f64 = 1e-12;
 
@@ -109,19 +108,19 @@ impl Shelf {
         };
         let matched = cutoff.min(HIGHEST_SHARE * rate);
         let bottom = circuit_power(0.0, gain, cutoff, end);
-        let top = circuit_power(rate / HALVES, gain, cutoff, end);
+        let top = circuit_power(rate / 2.0, gain, cutoff, end);
         let middle = circuit_power(matched, gain, cutoff, end);
         let cosine = (TAU * matched / rate).cos();
-        let (low_share, high_share) = ((1.0 + cosine) / HALVES, (1.0 - cosine) / HALVES);
+        let (low_share, high_share) = ((1.0 + cosine) / 2.0, (1.0 - cosine) / 2.0);
         let outer = bottom * low_share + top * high_share - middle;
-        let inner = HALVES * (bottom * low_share - top * high_share - middle * cosine);
+        let inner = 2.0 * (bottom * low_share - top * high_share - middle * cosine);
         let back = if outer.abs() < FLAT_SHELF {
             0.0
         } else {
             let root = (inner * inner - QUADRATIC_FOUR * outer * outer)
                 .max(0.0)
                 .sqrt();
-            let first = (-inner + root) / (HALVES * outer);
+            let first = (-inner + root) / (2.0 * outer);
             if first.abs() <= 1.0 {
                 first
             } else {
@@ -131,8 +130,8 @@ impl Shelf {
         let at_bottom = bottom.sqrt() * (1.0 + back);
         let at_top = top.sqrt() * (1.0 - back);
         Shelf {
-            forward: (at_bottom + at_top) / HALVES,
-            forward_last: (at_bottom - at_top) / HALVES,
+            forward: (at_bottom + at_top) / 2.0,
+            forward_last: (at_bottom - at_top) / 2.0,
             back,
             last_in: 0.0,
             last_out: 0.0,

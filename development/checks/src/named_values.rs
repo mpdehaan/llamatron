@@ -209,8 +209,12 @@ fn reported(literal: &Lit) -> Option<String> {
     }
 }
 
-/// Whether an expression is one of the numbers written as they are where they multiply or divide.
+/// Whether an expression is one of the numbers written as they are where they multiply or divide, negated or not,
+/// such as the `-2.0` of `-2.0 * cosine`.
 fn is_scaling_number(expression: &Expr) -> bool {
+    if let Expr::Unary(negated) = expression {
+        return matches!(negated.op, syn::UnOp::Neg(_)) && is_scaling_number(&negated.expr);
+    }
     let Expr::Lit(ExprLit { lit, .. }) = expression else {
         return false;
     };

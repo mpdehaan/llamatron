@@ -4,7 +4,6 @@
 //! What every screen draws with: the styles, the box characters, and the helpers
 //! that fit text to a width.
 
-use llamatron_names::units::HALVES;
 use llamatron_names::{characters, style_names};
 
 use crate::screen::style::Style as RichStyle;
@@ -169,7 +168,7 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
         Align::Right => format!("{}{text}", " ".repeat(room)),
         // Python's str.center puts the odd space on the right, unless the text's length is odd and the room odd too.
         Align::Center => {
-            let left = room / HALVES + (room & width & 1);
+            let left = room / 2 + (room & width & 1);
             format!("{}{text}{}", " ".repeat(left), " ".repeat(room - left))
         }
         Align::Left => format!("{text}{}", " ".repeat(room)),

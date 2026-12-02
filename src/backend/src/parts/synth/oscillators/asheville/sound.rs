@@ -316,7 +316,7 @@ fn classic(wave: Wave, place: f64, step: f64, width_moved: f64) -> f64 {
     let width = |base: f64| (base + width_moved).clamp(NARROWEST, WIDEST);
     match wave {
         Wave::Triangle => triangle(place, step),
-        Wave::SharkTooth => HALF * (triangle(place, step) + saw(place, step)),
+        Wave::SharkTooth => 0.5 * (triangle(place, step) + saw(place, step)),
         Wave::Saw => saw(place, step),
         Wave::ReverseSaw => -saw(place, step),
         Wave::Square => pulse(place, step, width(HALF)),
@@ -333,12 +333,12 @@ fn continuous(shape: f64, place: f64, step: f64, width_moved: f64) -> f64 {
     if shape < third {
         let along = shape / third;
         triangle(place, step) * (1.0 - along) + saw(place, step) * along
-    } else if shape < TWICE * third {
+    } else if shape < 2.0 * third {
         let along = (shape - third) / third;
         saw(place, step) * (1.0 - along)
             + pulse(place, step, (HALF + width_moved).clamp(NARROWEST, WIDEST)) * along
     } else {
-        let along = (shape - TWICE * third) / third;
+        let along = (shape - 2.0 * third) / third;
         let width = HALF + (NARROW_WIDTH - HALF) * along + width_moved;
         pulse(place, step, width.clamp(NARROWEST, WIDEST))
     }
@@ -369,7 +369,7 @@ impl Asheville {
         let seed = f64::from_bits(number.wrapping_mul(GOLDEN_GAMMA) | 1);
         for place in 0..OSCILLATOR_COUNT {
             self.spread[place] =
-                TWICE * crate::parts::synth::oscillators::free_phase(seed, place) - 1.0;
+                2.0 * crate::parts::synth::oscillators::free_phase(seed, place) - 1.0;
             // Each wandering's phase a draw past the spreads', the first's past every spread, the second's past those.
             let (first, second) = (
                 place + OSCILLATOR_COUNT,

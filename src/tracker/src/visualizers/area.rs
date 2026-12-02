@@ -7,8 +7,6 @@
 
 use std::cell::RefCell;
 
-use llamatron_names::units::HALVES;
-
 use crate::page_core::app::App;
 use crate::screen::text::Text;
 use crate::visualizers::showing::Showing;
@@ -48,7 +46,7 @@ impl Widget for VisualizerArea<'_> {
         let Some(row) = self.height.checked_sub(1 + NAME_ROWS_UP) else {
             return lines;
         };
-        let start = width.saturating_sub(name.cell_len()) / HALVES;
+        let start = width.saturating_sub(name.cell_len()) / 2;
         if let Some(line) = lines.get_mut(row) {
             *line = laid_over(line, start, &name);
         }

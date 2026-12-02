@@ -5,7 +5,7 @@
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
 use llamatron_names::characters;
-use llamatron_names::units::{HALVES, PAIR};
+use llamatron_names::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
 use crate::screen::style::Style;
@@ -13,7 +13,7 @@ use crate::screen::style::Style;
 /// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the
 /// odd cell after it.
 pub fn centered_start(room: usize, length: usize) -> usize {
-    room.saturating_sub(length) / HALVES
+    room.saturating_sub(length) / 2
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]

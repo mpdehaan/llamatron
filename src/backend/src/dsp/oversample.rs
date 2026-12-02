@@ -16,7 +16,7 @@
 
 use std::f64::consts::{PI, TAU};
 
-use super::{HALF, SQUARED};
+use super::SQUARED;
 
 /// The all-pass coefficients, the even ones for one chain and the odd ones for the other, from hiir's design by its
 /// elliptic method for eight coefficients and a transition band of 0.04 of the rate.
@@ -87,7 +87,7 @@ impl Halfband {
     #[inline]
     pub fn down(&mut self, first: f64, second: f64) -> f64 {
         let (later, earlier) = self.down_chains.run(second, first);
-        HALF * (later + earlier)
+        0.5 * (later + earlier)
     }
 }
 

@@ -17,7 +17,7 @@ use llamatron_names::visualizer_names;
 
 use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
-use super::{squared, FrameInput, HALF, HALVES, MAX_VELOCITY};
+use super::{squared, FrameInput, HALF, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each
@@ -241,7 +241,7 @@ impl Painter for Plasma {
                     + (TAU * DOWN_WAVES * stretch * down + time * DOWN_SPEED).sin()
                     + (TAU * DIAGONAL_WAVES * (across + down) + time * DIAGONAL_SPEED).sin()
                     + (TAU * RING_WAVES * stretch * ring - time * RING_SPEED).sin();
-                let place = (((value + WAVE_COUNT) / (HALVES * WAVE_COUNT))
+                let place = (((value + WAVE_COUNT) / (2.0 * WAVE_COUNT))
                     * (PALETTE_SIZE - 1) as f64) as usize;
                 let lift = brightness * self.edges[row * self.columns + column];
                 cells.push(

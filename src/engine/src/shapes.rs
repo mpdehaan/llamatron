@@ -274,7 +274,7 @@ fn plays_at(density: Rational, level: i64) -> bool {
         BAR_MIDDLE => Rational::new(DENSITY_STEP, QUARTERS_A_WHOLE_NOTE),
         ON_A_BEAT => Rational::new(DENSITY_STEP, HALVES),
         ON_AN_EIGHTH => Rational::whole(DENSITY_STEP),
-        ON_A_SIXTEENTH => Rational::whole(DENSITY_STEP * HALVES),
+        ON_A_SIXTEENTH => Rational::whole(DENSITY_STEP * 2),
         _ => return density >= Rational::whole(FULL),
     };
     density >= Rational::whole(FULL) || density > above

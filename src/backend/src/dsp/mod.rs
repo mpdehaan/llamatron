@@ -54,10 +54,9 @@ pub const NOISE_SEED_SCALE: f64 = 1e9;
 /// How a Unipolar route of a source from -1 to 1 moves its destination from 0 to its amount: by half the amount, lifted
 /// by half.
 pub const UNIPOLAR_HALVING: f64 = 2.0;
-/// Twice, by which the sound code doubles a value: a biquad's cosine and Q, a share from 0 to 1 made one from -1 to 1,
-/// a trapezoidal integrator's step.
+/// Twice, in the two per-sample functions that scale a one-pole's noise by it.
 pub const TWICE: f64 = 2.0;
-/// Half, by which the sound code halves a value: the mean of two, half a cycle, an even mix.
+/// Half, as a level or a place the sound code names: the middle of a cycle, of a knob's travel or of a mix.
 pub const HALF: f64 = 0.5;
 /// The power a value is raised to when squared, for its energy or to give a knob's top more of its range.
 pub const SQUARED: i32 = 2;
@@ -120,8 +119,8 @@ impl Biquad {
     pub fn low_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
         Biquad::normalized(
-            [(1.0 - cosine) / TWICE, 1.0 - cosine, (1.0 - cosine) / TWICE],
-            [1.0 + alpha, -TWICE * cosine, 1.0 - alpha],
+            [(1.0 - cosine) / 2.0, 1.0 - cosine, (1.0 - cosine) / 2.0],
+            [1.0 + alpha, -2.0 * cosine, 1.0 - alpha],
         )
     }
 
@@ -129,12 +128,8 @@ impl Biquad {
     pub fn high_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
         Biquad::normalized(
-            [
-                (1.0 + cosine) / TWICE,
-                -(1.0 + cosine),
-                (1.0 + cosine) / TWICE,
-            ],
-            [1.0 + alpha, -TWICE * cosine, 1.0 - alpha],
+            [(1.0 + cosine) / 2.0, -(1.0 + cosine), (1.0 + cosine) / 2.0],
+            [1.0 + alpha, -2.0 * cosine, 1.0 - alpha],
         )
     }
 
@@ -143,7 +138,7 @@ impl Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
         Biquad::normalized(
             [alpha, 0.0, -alpha],
-            [1.0 + alpha, -TWICE * cosine, 1.0 - alpha],
+            [1.0 + alpha, -2.0 * cosine, 1.0 - alpha],
         )
     }
 
@@ -174,7 +169,7 @@ impl Biquad {
 fn angle(frequency: f64, quality: f64, rate: f64) -> (f64, f64) {
     let frequency = frequency.clamp(1.0, HIGHEST_SHARE * rate);
     let w = TAU * frequency / rate;
-    (w.cos(), w.sin() / (TWICE * quality))
+    (w.cos(), w.sin() / (2.0 * quality))
 }
 
 /// A xorshift's next draw from -1 to 1, its state the caller's own, restarted from a seed of the caller's where it is
@@ -262,7 +257,7 @@ impl Random {
         }
         let first = self.uniform().max(SMALLEST_DRAW);
         let second = self.uniform();
-        let radius = (-TWICE * first.ln()).sqrt();
+        let radius = (-2.0 * first.ln()).sqrt();
         let angle = TAU * second;
         self.spare = Some(radius * angle.sin());
         radius * angle.cos()

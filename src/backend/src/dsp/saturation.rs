@@ -4,8 +4,6 @@
 //! The curves several parts saturate through, and their anti-aliased forms: the log of the hyperbolic cosine, the
 //! antiderivative of tanh, a tanh averaged over each sample's span by it, and a cheap soft limit close to tanh.
 
-use super::TWICE;
-
 /// Two inputs closer than this are one: the antiderivative's difference over them would lose its precision, so the
 /// curve is read at their middle instead.
 pub const CLOSEST_INPUTS: f64 = 1e-6;
@@ -14,7 +12,7 @@ pub const CLOSEST_INPUTS: f64 = 1e-6;
 #[inline]
 pub fn log_cosh(x: f64) -> f64 {
     let size = x.abs();
-    size + (-TWICE * size).exp().ln_1p() - std::f64::consts::LN_2
+    size + (-2.0 * size).exp().ln_1p() - std::f64::consts::LN_2
 }
 
 /// The soft limit's ends, where it reaches one, and its Padé coefficients: x(27 + x²)/(27 + 9x²).
@@ -56,7 +54,7 @@ impl SmoothTanh {
     pub fn process(&mut self, input: f64) -> f64 {
         let span = input - self.previous;
         if span.abs() < CLOSEST_INPUTS {
-            let out = ((input + self.previous) / TWICE).tanh();
+            let out = ((input + self.previous) / 2.0).tanh();
             self.previous = input;
             self.curve_known = false;
             return out;
@@ -90,7 +88,7 @@ mod tests {
         for input in inputs {
             let span: f64 = input - previous;
             let average = if span.abs() < CLOSEST_INPUTS {
-                ((input + previous) / TWICE).tanh()
+                ((input + previous) / 2.0).tanh()
             } else {
                 (log_cosh(input) - log_cosh(previous)) / span
             };

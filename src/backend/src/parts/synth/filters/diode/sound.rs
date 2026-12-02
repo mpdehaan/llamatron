@@ -18,7 +18,7 @@ use std::f64::consts::TAU;
 
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
 use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HALF, HIGHEST_SHARE, OCTAVE, TWICE};
+use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HIGHEST_SHARE, OCTAVE};
 
 /// How many times the sample rate the filter runs at.
 pub const OVERSAMPLING: usize = 4;
@@ -77,13 +77,13 @@ pub fn envelope_mapping(cutoff: f64, amount: f64) -> (f64, f64) {
 fn band_reject(center: f64, octaves: f64, rate: f64) -> Biquad {
     let w = TAU * center / rate;
     let (sine, cosine) = w.sin_cos();
-    let alpha = sine * (HALF * OCTAVE.ln() * octaves * w / sine).sinh();
+    let alpha = sine * (0.5 * OCTAVE.ln() * octaves * w / sine).sinh();
     let scale = 1.0 / (1.0 + alpha);
     Biquad {
         b0: scale,
-        b1: -TWICE * cosine * scale,
+        b1: -2.0 * cosine * scale,
         b2: scale,
-        a1: -TWICE * cosine * scale,
+        a1: -2.0 * cosine * scale,
         a2: (1.0 - alpha) * scale,
         s1: 0.0,
         s2: 0.0,
@@ -192,13 +192,13 @@ impl AcidFilterState {
         let b0 = self.b0;
         let [y1, y2, y3, y4] = &mut self.stages;
         let y0 = input - self.feedback_highpass.process(self.k * *y4);
-        *y1 += TWICE * b0 * (y0 - *y1 + *y2);
-        *y2 += b0 * (*y1 - TWICE * *y2 + *y3);
-        *y3 += b0 * (*y2 - TWICE * *y3 + *y4);
-        *y4 += b0 * (*y3 - TWICE * *y4);
+        *y1 += 2.0 * b0 * (y0 - *y1 + *y2);
+        *y2 += b0 * (*y1 - 2.0 * *y2 + *y3);
+        *y3 += b0 * (*y2 - 2.0 * *y3 + *y4);
+        *y4 += b0 * (*y3 - 2.0 * *y4);
         for stage in self.stages.iter_mut() {
             *stage = flushed(*stage);
         }
-        TWICE * self.g * self.stages[LAST_STAGE]
+        2.0 * self.g * self.stages[LAST_STAGE]
     }
 }

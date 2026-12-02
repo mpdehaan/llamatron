@@ -42,8 +42,6 @@ const PROCESS_ID_SHIFT: u32 = 64;
 const SMALL_SAMPLE: usize = 5;
 const SAMPLE_GROWTH: f64 = 3.0;
 const SAMPLE_BASE: usize = 4;
-/// Twice, as the Box-Muller transform takes the angle's turn and the radius's logarithm.
-const TWICE: f64 = 2.0;
 
 /// A seed as Python takes one.
 #[derive(Clone, Copy)]
@@ -325,8 +323,8 @@ impl MersenneTwister {
         let drawn = match self.gauss_next.take() {
             Some(kept) => kept,
             None => {
-                let angle = self.random() * TWICE * PI;
-                let radius = (-TWICE * (1.0 - self.random()).ln()).sqrt();
+                let angle = self.random() * 2.0 * PI;
+                let radius = (-2.0 * (1.0 - self.random()).ln()).sqrt();
                 self.gauss_next = Some(angle.sin() * radius);
                 angle.cos() * radius
             }
