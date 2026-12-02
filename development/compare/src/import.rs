@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The import step: the choices a MIDI file is imported with, and what it becomes.
 
+use llamatron_exporters::midi;
 use llamatron_model::file::data::Data;
 use llamatron_names::{file_format, problem_keys, spec};
 
@@ -137,8 +138,7 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
                     .render()
                     .map_err(|problem| format!("{problem:?}"))?;
             let base = format!("{stem}_{name}");
-            let general_midi = false;
-            let (_, bytes) = llamatron_exporters::midi::song_file(&grid, &base, general_midi)
+            let (_, bytes) = midi::song_file(&grid, &base, midi::SongFileKind::Plain)
                 .map_err(|problem| format!("{problem:?}"))?;
             inputs.push((base, bytes));
         }

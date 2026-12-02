@@ -247,12 +247,34 @@ fn crate_fixed_chords() -> &'static [(&'static str, &'static [i64])] {
     llamatron_engine::tables::FIXED_CHORDS
 }
 
-fn voiced_chord(
-    pitches: &[i64],
-    hearing: &Hearing,
+/// The changes a reading of a chord makes to its plain form: a note left out, a tension added, both or neither.
+#[derive(Clone, Copy)]
+struct Changes {
     omitted: bool,
     tensioned: bool,
-) -> Option<NamedChord> {
+}
+
+impl Changes {
+    const NONE: Changes = Changes {
+        omitted: false,
+        tensioned: false,
+    };
+    const AN_OMISSION: Changes = Changes {
+        omitted: true,
+        tensioned: false,
+    };
+    const A_TENSION: Changes = Changes {
+        omitted: false,
+        tensioned: true,
+    };
+    const BOTH: Changes = Changes {
+        omitted: true,
+        tensioned: true,
+    };
+}
+
+fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<NamedChord> {
+    let Changes { omitted, tensioned } = changes;
     let mut unique = pitches.to_vec();
     unique.dedup();
     if pitches.len() < FEWEST_NOTES || unique.len() != pitches.len() {
@@ -366,12 +388,8 @@ fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
     all
 }
 
-fn doubled_chord(
-    pitches: &[i64],
-    hearing: &Hearing,
-    omitted: bool,
-    tensioned: bool,
-) -> Option<NamedChord> {
+fn doubled_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<NamedChord> {
+    let Changes { omitted, tensioned } = changes;
     for doubling in DOUBLINGS.iter().copied() {
         let Some(undoubled) = undoubled_pitches(pitches, doubling) else {
             continue;
@@ -391,7 +409,7 @@ fn doubled_chord(
                 tension: None,
             });
         }
-        if let Some(named) = voiced_chord(&undoubled, hearing, omitted, tensioned) {
+        if let Some(named) = voiced_chord(&undoubled, hearing, changes) {
             return Some(NamedChord {
                 doubling: Some(doubling),
                 ..named
@@ -402,19 +420,19 @@ fn doubled_chord(
 }
 
 fn plain_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    voiced_chord(pitches, hearing, false, false)
+    voiced_chord(pitches, hearing, Changes::NONE)
 }
 
 fn chord_with_one_change(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    doubled_chord(pitches, hearing, false, false)
-        .or_else(|| voiced_chord(pitches, hearing, true, false))
-        .or_else(|| voiced_chord(pitches, hearing, false, true))
+    doubled_chord(pitches, hearing, Changes::NONE)
+        .or_else(|| voiced_chord(pitches, hearing, Changes::AN_OMISSION))
+        .or_else(|| voiced_chord(pitches, hearing, Changes::A_TENSION))
 }
 
 fn chord_with_two_changes(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    doubled_chord(pitches, hearing, true, false)
-        .or_else(|| doubled_chord(pitches, hearing, false, true))
-        .or_else(|| voiced_chord(pitches, hearing, true, true))
+    doubled_chord(pitches, hearing, Changes::AN_OMISSION)
+        .or_else(|| doubled_chord(pitches, hearing, Changes::A_TENSION))
+        .or_else(|| voiced_chord(pitches, hearing, Changes::BOTH))
 }
 
 fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {

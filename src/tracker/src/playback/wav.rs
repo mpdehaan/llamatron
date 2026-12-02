@@ -13,7 +13,9 @@ use llamatron_backend::daemon::{render, Output};
 use llamatron_backend::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::{Grid, GridColumn};
-use llamatron_exporters::midi::{song_file_of, song_seconds, timed_track, TimedTrack};
+use llamatron_exporters::midi::{
+    song_file_of, song_seconds, timed_track, SongFileKind, TimedTrack,
+};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE};
@@ -128,10 +130,14 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     let scratch = Scratch::new()?;
     let mut parts = Vec::new();
     if through_fluidsynth {
-        let general_midi = true;
         let kept = |column: &GridColumn| on_fluidsynth.contains(&column.name);
-        let (_, midi) =
-            song_file_of(grid, &document.export_name(), general_midi, &kept).map_err(refusal)?;
+        let (_, midi) = song_file_of(
+            grid,
+            &document.export_name(),
+            SongFileKind::GeneralMidi,
+            &kept,
+        )
+        .map_err(refusal)?;
         parts.push(read_wave(&render_fluidsynth(&scratch.folder, &midi)?)?);
     }
     if !built_in.is_empty() {

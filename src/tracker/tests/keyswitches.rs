@@ -11,7 +11,7 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
-use llamatron_exporters::midi::song_file;
+use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
@@ -77,8 +77,8 @@ fn each_slot_sends_its_note_as_long_as_the_note_is_written() {
 #[test]
 fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out() {
     let grid = keyswitched();
-    let pitches = |general_midi: bool| -> Vec<i64> {
-        let (_, bytes) = song_file(&grid, spec::SONG, general_midi).expect("the file writes");
+    let pitches = |kind: SongFileKind| -> Vec<i64> {
+        let (_, bytes) = song_file(&grid, spec::SONG, kind).expect("the file writes");
         let contents = read_midi(&bytes).expect("the file reads back");
         let lead = contents
             .parts
@@ -87,12 +87,12 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
             .expect("the lead's part");
         lead.notes.iter().map(|note| note.pitch).collect()
     };
-    let midi = pitches(false);
+    let midi = pitches(SongFileKind::Plain);
     assert!(
         midi.contains(&SUSTAIN_NOTE) && midi.contains(&STACCATO_NOTE),
         "{midi:?}"
     );
-    let general = pitches(true);
+    let general = pitches(SongFileKind::GeneralMidi);
     assert!(
         !general.contains(&SUSTAIN_NOTE) && !general.contains(&STACCATO_NOTE),
         "{general:?}"

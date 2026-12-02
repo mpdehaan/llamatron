@@ -10,7 +10,7 @@
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
-use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track};
+use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
@@ -78,8 +78,8 @@ fn starts_a_bar_apart() -> Vec<Rational> {
 #[test]
 fn the_midi_files_give_a_scene_with_no_clips_a_bar() {
     let grid = tune_around_an_empty_scene();
-    for general_midi in [false, true] {
-        let (name, bytes) = song_file(&grid, spec::SONG, general_midi).expect("the file writes");
+    for kind in [SongFileKind::Plain, SongFileKind::GeneralMidi] {
+        let (name, bytes) = song_file(&grid, spec::SONG, kind).expect("the file writes");
         assert_eq!(lead_starts(&bytes), starts_a_bar_apart(), "{name}");
     }
 }

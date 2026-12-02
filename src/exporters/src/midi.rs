@@ -554,11 +554,19 @@ fn sounding(grid: &Grid) -> Vec<&GridColumn> {
     grid.columns.iter().filter(|column| !column.mute).collect()
 }
 
+/// Which file of the whole song is written: the plain one, every track on one channel with nothing chosen for it,
+/// or the General MIDI one, which gives each track a channel, a sound and a pan.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SongFileKind {
+    Plain,
+    GeneralMidi,
+}
+
 /// The whole song as one file of type 1: the tempo track named after the song, then a track per unmuted track; with
 /// general_midi, each track on a channel of its own, drums on channel 10, and a program change giving it its sound.
 /// A scene with no clips lasts a bar.
-pub fn song_file(grid: &Grid, name: &str, general_midi: bool) -> Rendered<MidiExport> {
-    song_file_of(grid, name, general_midi, &|_| true)
+pub fn song_file(grid: &Grid, name: &str, kind: SongFileKind) -> Rendered<MidiExport> {
+    song_file_of(grid, name, kind, &|_| true)
 }
 
 /// The whole song as song_file writes it, with only the unmuted tracks kept, as the WAV export keeps those that play
@@ -566,9 +574,10 @@ pub fn song_file(grid: &Grid, name: &str, general_midi: bool) -> Rendered<MidiEx
 pub fn song_file_of(
     grid: &Grid,
     name: &str,
-    general_midi: bool,
+    kind: SongFileKind,
     kept: &dyn Fn(&GridColumn) -> bool,
 ) -> Rendered<MidiExport> {
+    let general_midi = kind == SongFileKind::GeneralMidi;
     let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks = vec![Track::of(

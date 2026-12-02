@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_engine::error::RenderError;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
-use llamatron_exporters::midi::{clip_tree, song_file, stems};
+use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
 use llamatron_names::file_format::{InstrumentKind, Row};
 use llamatron_names::{export_kinds, fill, name_templates};
 use llamatron_strings::{errors, messages, named, names};
@@ -208,11 +208,11 @@ pub fn export_song(
         }
         export_kinds::STEMS => stems(&grid, &name).map_err(refused)?,
         InstrumentKind::MIDI => {
-            vec![song_file(&grid, &name, false).map_err(refused)?]
+            vec![song_file(&grid, &name, SongFileKind::Plain).map_err(refused)?]
         }
         export_kinds::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,
         export_kinds::GM => {
-            vec![song_file(&grid, &name, true).map_err(refused)?]
+            vec![song_file(&grid, &name, SongFileKind::GeneralMidi).map_err(refused)?]
         }
         _ => {
             crate::playback::wav::export(

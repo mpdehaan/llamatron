@@ -119,9 +119,13 @@ pub(super) fn exported_midi(
             .render()?;
         let base = format!("{stem}_{name}");
         let mut files = midi::clip_tree(&grid, &base)?;
-        files.push(midi::song_file(&grid, &base, false)?);
+        files.push(midi::song_file(&grid, &base, midi::SongFileKind::Plain)?);
         files.extend(midi::stems(&grid, &base)?);
-        files.push(midi::song_file(&grid, &base, true)?);
+        files.push(midi::song_file(
+            &grid,
+            &base,
+            midi::SongFileKind::GeneralMidi,
+        )?);
         for (filename, bytes) in files {
             let digest: String = llamatron_math::sha512::sha512(&bytes)
                 .iter()
