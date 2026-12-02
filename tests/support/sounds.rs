@@ -11,10 +11,10 @@ use llamatron_names::file_format::{FileLayout, InstrumentKind, InstrumentRole, I
 use llamatron_names::scenario;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
-pub(crate) const DRUMS_FROM: i64 = 36;
+pub const DRUMS_FROM: i64 = 36;
 
 /// A map of settings, built as data.
-pub(crate) fn settings(pairs: &[(&str, Data)]) -> Data {
+pub fn settings(pairs: &[(&str, Data)]) -> Data {
     Data::Map(
         pairs
             .iter()
@@ -24,12 +24,12 @@ pub(crate) fn settings(pairs: &[(&str, Data)]) -> Data {
 }
 
 /// A list of settings maps, built as data.
-pub(crate) fn list(items: Vec<Data>) -> Data {
+pub fn list(items: Vec<Data>) -> Data {
     Data::List(items)
 }
 
 /// A built-in instrument, made up for a test, playing a sound.
-pub(crate) fn built_in(sound: Data) -> Instrument {
+pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(scenario::TRIED)),
         (

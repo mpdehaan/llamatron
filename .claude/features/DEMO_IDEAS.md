@@ -37,7 +37,7 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   one song, perhaps at another tempo, scale or time signature, and with each song adding patterns of its own. It should use
   plenty of the other features too, chosen because the music wants them, like the other demos do. Nothing in `examples/`
   plays in 3/4 or 6/8 yet, so at least one song should. It gets an entry in `docs/DEMOS.md`, a description that says what to
-  keep when changing it, and a place in `HAND_WRITTEN` in `src/tracker/tests/every_set_plays.rs`. The genre and the tunes are to be decided with the user first.
+  keep when changing it, and a place in `HAND_WRITTEN` in `tests/playing/every_set.rs`. The genre and the tunes are to be decided with the user first.
 - DEM-16 **Demo videos, recorded by Claude in batches**: The user's idea: Claude says which videos would help the documents, and
   better, asks the user and then records them itself in a batch, for the user to upload to YouTube; then the user asks
   Claude to scan the channel, and Claude asks where each video should go before linking it. The batch includes every demo

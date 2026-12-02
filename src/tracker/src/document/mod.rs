@@ -474,13 +474,13 @@ fn conversion_note(conversion: &Conversion) -> Option<String> {
 #[cfg(test)]
 mod conversion_tests {
     use super::*;
+    use crate::testing::sets::set_path;
 
     /// A file saved by an older version opens converted, unsaved, its note for the status line saying so; a current file
     /// opens with no note.
     #[test]
     fn an_older_file_opens_converted_and_unsaved() {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
-        let older = Document::open_corrected(&folder.join("older_version.yml"))
+        let older = Document::open_corrected(&set_path("opening/older_version.yml"))
             .expect("the older set opens");
         assert!(
             older
@@ -491,7 +491,7 @@ mod conversion_tests {
             older.note
         );
         assert!(older.document.is_dirty());
-        let current = Document::open_corrected(&folder.join("clip_of_two_patterns.yml"))
+        let current = Document::open_corrected(&set_path("pages/clip_of_two_patterns.yml"))
             .expect("the set opens");
         assert_eq!(current.note, None);
     }
@@ -500,9 +500,7 @@ mod conversion_tests {
     /// again with nothing to correct.
     #[test]
     fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/data")
-            .join("generator_of_unknown_kind.yml");
+        let path = set_path("opening/generator_of_unknown_kind.yml");
         let opened = Document::open_corrected(&path).expect("the set opens corrected");
         assert_eq!(opened.corrections.len(), 1);
         let chain = "both";

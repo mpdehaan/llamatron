@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a set file refuses as it opens: each small set in `tests/data/refused/` holds one thing the file format does not
-//! allow, and opening it fails with the message saying what.
+//! What a set file refuses as it opens: each small set in `data/refused/` that is named here holds one thing the file
+//! format does not allow, and opening it fails with the message saying what.
 
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::objects::setlist::Setlist;
@@ -10,6 +10,7 @@ use llamatron_model::objects::song::MIN_MORPH_REPEAT;
 use llamatron_model::schema::tables::limits;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::{errors, named};
+use llamatron_tests::set_text;
 
 /// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.
 const TIED_STEP: i64 = 2;
@@ -100,13 +101,16 @@ fn refusals() -> Vec<(&'static str, String)> {
     ]
 }
 
+/// The text of a refused set.
+fn refused(file: &str) -> String {
+    set_text(&format!("refused/{file}"))
+}
+
 /// Every refused set fails to open, saying why.
 #[test]
 fn each_refused_set_says_why_it_does_not_open() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
     for (file, message) in refusals() {
-        let text = std::fs::read_to_string(folder.join(file)).expect("the refused set is there");
-        match Setlist::read_text(&text) {
+        match Setlist::read_text(&refused(file)) {
             Ok(_) => panic!("{file} opened"),
             Err(problem) => assert!(
                 problem.message.contains(&message),
@@ -132,9 +136,7 @@ fn counts_of(corrections: &[Correction]) -> Vec<Option<usize>> {
 /// steps brought within its limits at once, counted.
 #[test]
 fn a_set_with_values_out_of_range_opens_corrected() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
-    let text = std::fs::read_to_string(folder.join("velocity_out_of_range.yml"))
-        .expect("the set is there");
+    let text = refused("velocity_out_of_range.yml");
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
     let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
@@ -147,8 +149,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     );
     let changed_steps = 1;
     assert_eq!(counts_of(&corrections), [Some(changed_steps)]);
-    let unfixable =
-        std::fs::read_to_string(folder.join("degree_not_a_degree.yml")).expect("the set is there");
+    let unfixable = refused("degree_not_a_degree.yml");
     assert!(Setlist::read_text_corrected(&unfixable).is_err());
 }
 
@@ -156,9 +157,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
 /// saying so.
 #[test]
 fn a_set_with_a_value_of_no_kind_opens_with_its_default() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
-    let text =
-        std::fs::read_to_string(folder.join("shape_over_no_length.yml")).expect("the set is there");
+    let text = refused("shape_over_no_length.yml");
     assert!(Setlist::read_text(&text).is_err());
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let [Correction::Value(value)] = read.corrections.as_slice() else {
@@ -172,9 +171,7 @@ fn a_set_with_a_value_of_no_kind_opens_with_its_default() {
 /// off, the row's change counted once, so that a set written that way still opens and plays.
 #[test]
 fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
-    let text =
-        std::fs::read_to_string(folder.join("glide_left_empty.yml")).expect("the set is there");
+    let text = refused("glide_left_empty.yml");
     assert!(Setlist::read_text(&text).is_err());
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let pattern = read.setlist.pattern(spec::TUNE).expect("the pattern");

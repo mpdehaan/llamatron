@@ -16,8 +16,8 @@ use std::process::ExitCode;
 use llamatron_checks::chains::{chains_of, Chain};
 use llamatron_checks::{every_rust_file, FAILED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 
-/// The folder of a crate's tests, which the audit passes over.
-const TESTS_FOLDER: &str = "/tests/";
+/// The folder of a crate's tests, and the tests' own crate, which the audit passes over.
+const TESTS_FOLDER: &str = "tests/";
 /// The fewest places a group is listed for, and how many of its places are shown.
 const FEWEST_PLACES: usize = 3;
 const SHOWN_PLACES: usize = 4;

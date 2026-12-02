@@ -10,7 +10,7 @@ use super::*;
 use crate::document::Document;
 
 /// A song of a drum track and a notes track, neither with an instrument, and a drum track with one.
-const TRACKS_SET: &str = include_str!("../../../../../src/tracker/tests/data/tracks_set.yml");
+const TRACKS_SET: &str = include_str!("../../../../../tests/data/pages/tracks_set.yml");
 
 /// Listen on a drum track with no instrument plays FluidSynth's drum kit without asking, where FluidSynth is installed;
 /// a notes track, a drum track with an instrument of its own, or no FluidSynth, still go the usual way.

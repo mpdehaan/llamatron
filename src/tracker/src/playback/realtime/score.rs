@@ -445,14 +445,12 @@ fn in_time_order(event: &Playing) -> (Rational, i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::sets::read_set;
 
     /// Each step that draws lights the slot it took, from the step's time on, and nothing is lit before the first draw.
     #[test]
     fn draw_places_follow_each_step_that_draws() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/data/one_draw_stepping.yml");
-        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+        let setlist = read_set("pages/one_draw_stepping.yml");
         let song = setlist.song(spec::SONG).expect("the song");
         let score = Score::new(&setlist, song, &[], None).expect("the song renders");
         let first_draw = 0;

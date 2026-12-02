@@ -1,0 +1,12 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Sets played into clips: every set and every demo, every setting, and songs made to hold one thing each.
+
+mod a_clip_plays_in_its_scale;
+mod a_clip_runs_through_its_chain;
+mod a_pattern_played_again;
+mod empty_scene;
+mod every_set;
+mod every_setting;
+mod keyswitches;
