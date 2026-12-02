@@ -102,7 +102,6 @@ impl Field {
             value: value.to_string(),
             control: Box::new(control),
             clear: None,
-            writes: None,
             handlers: Handlers::default(),
         }
     }

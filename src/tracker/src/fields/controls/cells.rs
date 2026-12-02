@@ -6,8 +6,8 @@
 use llamatron_strings::marks;
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, map_each, pad_right, Control,
-    DrawOptions, RowDrawing,
+    cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
+    RowDrawing,
 };
 use crate::fields::field::{Field, KeysAt};
 use crate::keys::shown::KeyItem;
@@ -53,10 +53,6 @@ impl Control for CellsControl {
 
     fn cells(&self) -> &[Field] {
         &self.cells
-    }
-
-    fn map_cells(&mut self, change: &dyn Fn(Field) -> Field) {
-        map_each(&mut self.cells, change);
     }
 
     fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {

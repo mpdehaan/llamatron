@@ -6,15 +6,21 @@
 //! in their crumbs and title, through it.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::generator_setting_table;
+use llamatron_model::objects::song::Song;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_model::schema::tables::settings::Setting;
 use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
 use crate::document::settings::{named_in, with_inner_setting};
-use crate::fields::owner::{ClipRef, GeneratorHolder, TrackRef};
+use crate::document::Document;
+use crate::fields::owner::{ClipRef, EditedSet, GeneratorHolder, Owner, TrackRef};
+use crate::fields::setting_spec::SettingSpec;
 use crate::page_core::app::App;
-use crate::page_core::page::{editing_caption, follow_name, item_crumb, named_exists};
+use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 
@@ -46,7 +52,8 @@ impl GeneratorHome {
                 .generator(section, name)
                 .map(|settings| settings.written_data().clone()),
             GeneratorHome::BuiltIn { holder, kind, .. } => {
-                built_ins_of(app, holder).and_then(|built_ins| built_ins.get(kind).cloned())
+                let built_ins = built_ins_in(app.document.song(), holder);
+                built_ins.and_then(|built_ins| built_ins.get(kind).cloned())
             }
         };
         written.unwrap_or_else(|| Data::Map(Vec::new()))
@@ -58,53 +65,11 @@ impl GeneratorHome {
         GeneratorFieldBuilder::of(app, kind, &data, self)?.mode()
     }
 
-    /// One of the generator's settings as written, where it is.
-    pub fn setting(&self, app: &App, setting: &str) -> Option<Data> {
+    /// The generator's kind.
+    fn kind(&self) -> Option<&'static str> {
         match self {
-            GeneratorHome::Named { section, name } => {
-                let settings = app.document.setlist().generator(section, name)?;
-                settings.stored_value(setting).cloned()
-            }
-            GeneratorHome::BuiltIn { holder, kind, .. } => {
-                let built_ins = built_ins_of(app, holder)?;
-                built_ins.get(kind)?.get(setting).cloned()
-            }
-        }
-    }
-
-    /// Write one of the generator's settings, or take it out of the file with None, as one edit of the set.
-    pub fn set_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        self.set_settings(app, vec![(setting, value)]);
-    }
-
-    /// Write several of the generator's settings, each taken out of the file with None, as one edit of the set.
-    pub fn set_settings(&self, app: &mut App, written: Vec<(&str, Option<Data>)>) {
-        match self {
-            GeneratorHome::Named { section, name } => {
-                app.document.change_set(|setlist| {
-                    let Some(settings) = setlist.generator_mut(section, name) else {
-                        return;
-                    };
-                    for (setting, value) in written {
-                        settings.set_written(setting, value);
-                    }
-                });
-            }
-            GeneratorHome::BuiltIn { holder, kind, .. } => {
-                let mut built_ins = built_ins_of(app, holder);
-                for (setting, value) in written {
-                    built_ins = with_inner_setting(built_ins.as_ref(), kind, setting, value);
-                }
-                store_built_ins(app, holder, built_ins);
-            }
-        }
-    }
-
-    /// Whether what holds the generator is still there.
-    pub fn still_exists(&self, app: &App) -> bool {
-        match self {
-            GeneratorHome::Named { section, name } => named_exists(app, section, name),
-            GeneratorHome::BuiltIn { holder, .. } => holder_exists(app, holder),
+            GeneratorHome::Named { section, .. } => kind_of_section(section),
+            GeneratorHome::BuiltIn { kind, .. } => Some(kind),
         }
     }
 
@@ -158,22 +123,71 @@ impl GeneratorHome {
     }
 }
 
-/// A track's or a clip's built-in generators as written; a scene holds none.
-fn built_ins_of(app: &App, holder: &GeneratorHolder) -> Option<Data> {
-    let setting = holder.built_in_setting()?;
-    holder.written(app.document.song(), setting).cloned()
-}
+impl Owner for GeneratorHome {
+    fn schema(&self) -> &'static [Setting] {
+        let table = self.kind().and_then(generator_setting_table);
+        table.unwrap_or(&[])
+    }
 
-/// Write a track's or a clip's built-in generators, or take them out of the file with None, as one edit of the set.
-fn store_built_ins(app: &mut App, holder: &GeneratorHolder, value: Option<Data>) {
-    if let Some(setting) = holder.built_in_setting() {
-        holder.write(app, setting, value);
+    fn setting_specs(&self) -> &'static [SettingSpec<GeneratorHome>] {
+        &[]
+    }
+
+    fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
+        match self {
+            GeneratorHome::Named { section, name } => {
+                let settings = document.setlist().generator(section, name)?;
+                settings.stored_value(setting)
+            }
+            GeneratorHome::BuiltIn { holder, kind, .. } => {
+                let built_ins = built_ins_in(document.song(), holder)?;
+                built_ins.get(kind)?.get(setting)
+            }
+        }
+    }
+
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
+        match self {
+            GeneratorHome::Named { section, name } => {
+                if let Some(settings) = edited.setlist.generator_mut(section, name) {
+                    settings.set_written(setting, value);
+                }
+            }
+            GeneratorHome::BuiltIn { holder, kind, .. } => {
+                let Some(built_in_setting) = holder.built_in_setting() else {
+                    return;
+                };
+                let Some(song) = edited.song() else {
+                    return;
+                };
+                let built_ins = built_ins_in(song, holder);
+                let changed = with_inner_setting(built_ins, kind, setting, value);
+                holder.write_in(edited, built_in_setting, changed);
+            }
+        }
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        match self {
+            GeneratorHome::Named { section, name } => {
+                document.setlist().generator(section, name).is_some()
+            }
+            GeneratorHome::BuiltIn { holder, .. } => holder.exists(document.song()),
+        }
     }
 }
 
-/// Whether a track, or a clip, is still in the current song.
-fn holder_exists(app: &App, holder: &GeneratorHolder) -> bool {
-    holder.exists(app.document.song())
+/// The kind of the generators a section of a set holds.
+fn kind_of_section(section: &str) -> Option<&'static str> {
+    let entry = GENERATOR_REGISTRY
+        .iter()
+        .find(|entry| entry.section == section)?;
+    Some(entry.name)
+}
+
+/// A track's or a clip's built-in generators as written in a song; a scene holds none.
+fn built_ins_in<'a>(song: &'a Song, holder: &GeneratorHolder) -> Option<&'a Data> {
+    holder.written(song, holder.built_in_setting()?)
 }
 
 /// What holds a built-in generator as a title names it: the word for its kind, and its name in parentheses.

@@ -13,6 +13,7 @@ use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::stepped;
+use crate::fields::owner::Owner;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -111,7 +112,8 @@ impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
         GuitarBar::of(&|name| {
             self.home
-                .setting(app, name)
+                .stored_value(&app.document, name)
+                .cloned()
                 .filter(|value| !value.is_null())
         })
     }
@@ -128,7 +130,7 @@ impl GuitarBarEditor {
                 Some(Data::Text(bar.cell)),
             ),
         ];
-        self.home.set_settings(app, written);
+        self.home.write_all(app, written);
     }
 
     /// Ask which ready-made bar to take, opening on the one the bar is now where it is one, and take its cells.
@@ -174,7 +176,7 @@ impl Identity for GuitarBarEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.home.still_exists(app)
+        self.home.exists(&app.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
