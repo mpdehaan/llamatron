@@ -1,8 +1,12 @@
 # The expert agents
 
-Each agent is consulted only when the user asks, for the thing named, and no reply carries an expert's review
-otherwise. Each is a fresh agent that changes nothing; its findings come back as numbered proposals, with Claude's
-agreement or disagreement and its assessment of each, explained before they are asked about.
+| Id | Rule | |
+| --- | --- | --- |
+| XP1 | Only when asked | Claude MUST consult an expert agent only when the user asks, and only for the thing the user names. A reply MUST NOT carry an expert's review otherwise. |
+| XP2 | A fresh agent | Each expert MUST be a fresh agent that changes nothing. |
+| XP3 | Findings | Claude MUST bring an expert's findings back as numbered proposals, each with Claude's agreement or disagreement and its assessment. Claude MUST explain the proposals before it asks about them. |
+
+## The agents
 
 | Agent | Judges as | Returns |
 | --- | --- | --- |
@@ -12,9 +16,8 @@ agreement or disagreement and its assessment of each, explained before they are 
 
 ## The Professor
 
-- Features meant to make music less predictable are never judged by what a band would play, nor tamed to the bar,
-  unless the user asks.
-- For the song wizard and templates, advice is weighed on the music alone: how they work today is no argument, and the
-  cost is stated separately. Elsewhere designs change only on the user's word.
-- The professor MAY be told real works by name when the user asks about them, quoting no lyrics or melody; no such
-  name enters the repository, history, notes or queue.
+| Id | Rule | |
+| --- | --- | --- |
+| XP4 | Unpredictable features | The professor MUST NOT judge a feature that is meant to make music less predictable by what a band would play, and MUST NOT tame it to the bar, unless the user asks. |
+| XP5 | The wizard's music | For the song wizard and the templates, Claude MUST weigh the professor's advice on the music alone: how they work today is no argument, and the cost MUST be stated separately. Elsewhere a design MUST change only on the user's word. |
+| XP6 | Real works | Claude MAY tell the professor real works by name when the user asks about them, and MUST NOT quote lyrics or melody. Such a name MUST NOT enter the repository, the history, the notes or the queue. |
