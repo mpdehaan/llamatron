@@ -22,7 +22,7 @@ pub(crate) use self::nodes::map_fields;
 pub use self::nodes::Node;
 use self::shown::Shown;
 use crate::fields::field::{Edit, Field};
-use crate::fields::handlers::{Handled, Unhandled};
+use crate::fields::handlers::Handled;
 use crate::fields::question::{Awaited, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
@@ -162,32 +162,18 @@ impl<F: Form> FieldPage<F> {
         self.asking = Some((at, question.ask(app)));
     }
 
-    /// Hand an edit to its control's handler, or, where the control declares none and names the setting it writes, store
-    /// it through the page; then ask what the handler asks for, or refuse as it refuses.
+    /// Hand an edit to its control's handler, then ask what the handler asks for, or refuse as it refuses; an edit
+    /// the control has no handler for does nothing.
     fn apply_edit(&mut self, app: &mut App, at: Cursor, edit: Edit) {
         let shown = self.shown();
         let Some(field) = Self::field_at(&shown, at) else {
             return;
         };
         match field.handle(app, edit) {
-            Ok(Handled::Done) => {}
-            Ok(Handled::Asks(question)) => self.ask(app, at, question),
-            Ok(Handled::Refused(refusal)) => app.refuse(refusal),
-            Err(Unhandled(edit)) => {
-                self.store_written(app, field, &edit);
-            }
+            Some(Handled::Asks(question)) => self.ask(app, at, question),
+            Some(Handled::Refused(refusal)) => app.refuse(refusal),
+            Some(Handled::Done) | None => {}
         }
-    }
-
-    /// Write what an edit gives a field that names its setting, where the page stores it; whether it was written.
-    fn store_written(&self, app: &mut App, field: &Field, edit: &Edit) -> bool {
-        let Some(setting) = field.writes.as_deref() else {
-            return false;
-        };
-        let Some(value) = field.written(edit) else {
-            return false;
-        };
-        self.form.store(app, setting, value)
     }
 
     fn is_open(app: &App, field: &Field) -> bool {

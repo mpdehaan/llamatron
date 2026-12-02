@@ -111,27 +111,34 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     field.on_press(move |app| on_edit(app, &pressed))
 }
 
-/// An edit a control's handlers did not take, handed back for its page to apply.
-pub(crate) struct Unhandled(pub(crate) Box<Edit>);
+/// A field whose events that have no handler yet go to one function as edits, the handlers it has kept.
+pub(crate) fn with_edit_handlers_where_none(field: Field, on_edit: OnEdit) -> Field {
+    let own = field.handlers.clone();
+    let mut field = with_edit_handlers(field, on_edit);
+    let filled = &mut field.handlers;
+    filled.press = own.press.or(filled.press.take());
+    filled.change = own.change.or(filled.change.take());
+    filled.clear = own.clear.or(filled.clear.take());
+    filled.open = own.open.or(filled.open.take());
+    field
+}
 
 impl Handlers {
-    /// Hand an edit of a control to the handler for its event, or hand it back where the control has none.
+    /// Hand an edit of a control to the handler for its event; nothing where the control has none.
     pub(crate) fn handle(
         &self,
         app: &mut App,
         control: &dyn Control,
         edit: Edit,
-    ) -> Result<Handled, Unhandled> {
+    ) -> Option<Handled> {
         let edit = self.stepped_to_choice(app, edit);
-        let Some(call) = self.call_for(control, &edit) else {
-            return Err(Unhandled(Box::new(edit)));
-        };
+        let call = self.call_for(control, &edit)?;
         match call {
             Call::Event(event) => event(app),
             Call::Change(on_change, change) => on_change(app, &change),
-            Call::Ask(asks) => return Ok(asked(asks(app))),
+            Call::Ask(asks) => return Some(asked(asks(app))),
         }
-        Ok(Handled::Done)
+        Some(Handled::Done)
     }
 
     /// The handler an edit goes to, with the value it gives, where the control has one for its event.
