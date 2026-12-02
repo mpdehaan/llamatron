@@ -7,12 +7,12 @@ use llamatron_strings::marks;
 
 use super::tabs::chosen_tab;
 use super::{ListPage, Listing, HEADING_LINES, INSIDE_ABOVE, INSIDE_BELOW};
-use crate::fields::tab_box::{inner_width, Tab, TAB_ROW_LINES};
+use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::widgets::panels::list::ListTable;
-use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
+use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName};
 use crate::widgets::viewport::Window;
 
 impl<L: Listing> ListPage<L> {
@@ -36,7 +36,7 @@ impl<L: Listing> ListPage<L> {
         lines.extend(self.table_lines(app, inner_width(width), room));
         lines.extend(vec![Text::default(); INSIDE_BELOW]);
         let chosen = chosen_tab(app, self.listing.name(), &tabs);
-        let shown: Vec<Tab> = tabs.iter().map(|tab| Tab::new(tab, Vec::new())).collect();
+        let shown: Vec<TabName> = tabs.iter().map(|tab| TabName::plain(tab)).collect();
         let bar = TabBar {
             tabs: &shown,
             chosen: tabs.iter().position(|tab| *tab == chosen).unwrap_or(0),
