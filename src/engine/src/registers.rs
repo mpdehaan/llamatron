@@ -323,7 +323,7 @@ impl Registers {
     }
 
     /// Every change noted, for a clip played to count them.
-    pub fn get_changes(&self) -> Vec<Change> {
+    pub fn recorded_changes(&self) -> Vec<Change> {
         self.changes()
             .map(|changes| changes.borrow().clone())
             .unwrap_or_default()

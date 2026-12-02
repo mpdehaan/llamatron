@@ -170,7 +170,7 @@ pub fn shown_name(name: &str) -> String {
 }
 
 pub fn scene_name(scene: &Scene, index: usize) -> String {
-    scene.get_name().unwrap_or_else(|| {
+    scene.name().unwrap_or_else(|| {
         named(
             names::MSG_NEW_SCENE_NAME,
             &[(fill::NUMBER, (index + 1).into())],
@@ -200,7 +200,7 @@ impl ArrangePage {
                         .song()
                         .scenes()
                         .get(self.row as usize)?
-                        .get_clip_slot(&track)
+                        .clip_slot(&track)
                         .cloned()
                 })
                 .is_some();
@@ -290,14 +290,14 @@ impl ArrangePage {
     fn real_time_on(app: &App) -> bool {
         app.document
             .song()
-            .plays_in_real_time(app.document.get_setlist())
+            .plays_in_real_time(app.document.setlist())
     }
 
     /// Change the current song, as one edit of the set.
     fn change_song(app: &mut App, change: impl FnOnce(&mut Song)) {
-        let name = app.document.get_current_song_name().to_string();
+        let name = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
-            if let Some(song) = setlist.get_song_mut(&name) {
+            if let Some(song) = setlist.song_mut(&name) {
                 change(song);
             }
         });
@@ -399,9 +399,7 @@ impl Identity for ArrangePage {
         if let Some(playing) = app.transport.playing_clock() {
             return Duration::Clock(playing);
         }
-        Duration::Seconds(
-            Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds(),
-        )
+        Duration::Seconds(Lengths::of(app.document.setlist(), app.document.song()).song_seconds())
     }
 }
 
@@ -439,7 +437,7 @@ impl Page for ArrangePage {
         let Some(inset) = &self.inset else {
             return screen;
         };
-        let index = inset.get_index();
+        let index = inset.index();
         let title = named(
             marks::MSG_SCENE_VIEW_TITLE,
             &[(

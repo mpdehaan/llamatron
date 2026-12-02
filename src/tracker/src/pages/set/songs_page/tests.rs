@@ -19,7 +19,7 @@ fn space_is_offered_on_every_song_but_the_current_one() {
     go_to(&mut tracker, &[second]);
     assert!(Screen::of(&tracker).has_key(&Keys::CURRENT));
     press(&mut tracker, &Keys::CURRENT);
-    assert_eq!(tracker.app.document.get_current_song_name(), second);
+    assert_eq!(tracker.app.document.current_song_name(), second);
     assert!(!Screen::of(&tracker).has_key(&Keys::CURRENT));
 }
 

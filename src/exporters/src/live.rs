@@ -125,8 +125,8 @@ fn set_value(element: &mut Element, path: &str, value: &str) -> Rendered<()> {
 
 /// A time signature as Live's code for it: the beats less one, and 99 for each doubling of the unit.
 fn live_time_signature(signature: &TimeSignature) -> i64 {
-    let doublings = (u64::BITS - 1) as i64 - (signature.get_unit() as u64).leading_zeros() as i64;
-    (signature.get_beats() - 1) + LIVE_SIGNATURE_UNIT_STEP * doublings
+    let doublings = (u64::BITS - 1) as i64 - (signature.unit() as u64).leading_zeros() as i64;
+    (signature.beats() - 1) + LIVE_SIGNATURE_UNIT_STEP * doublings
 }
 
 /// A song's grid as a Live set's XML, from a template saved by Live 12.
@@ -633,12 +633,12 @@ fn set_clip_time_signature(element: &mut Element, signature: &TimeSignature) -> 
     set_value(
         element,
         live_xml::TIME_SIGNATURE_TIME_SIGNATURES_REMOTEABLE_TIME_SIGNATURE_NUMERATOR,
-        &signature.get_beats().to_string(),
+        &signature.beats().to_string(),
     )?;
     set_value(
         element,
         live_xml::TIME_SIGNATURE_TIME_SIGNATURES_REMOTEABLE_TIME_SIGNATURE_DENOMINATOR,
-        &signature.get_unit().to_string(),
+        &signature.unit().to_string(),
     )
 }
 

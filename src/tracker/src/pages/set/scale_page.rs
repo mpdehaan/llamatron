@@ -45,7 +45,7 @@ impl ScalePage {
     }
 
     fn uses_line(&self, app: &App) -> String {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let counts = [
             (
                 songs_naming(setlist, Section::SCALES, &self.name).len(),
@@ -147,8 +147,7 @@ impl SettingsPage for ScalePage {
                 (fill::NOTES, scale_notes(&root, &kind).as_str().into()),
             ],
         );
-        let half_steps =
-            scale_kind_name(&kind).map_or(Vec::new(), |kind| kind.get_shape().to_vec());
+        let half_steps = scale_kind_name(&kind).map_or(Vec::new(), |kind| kind.shape().to_vec());
         let mut lines = vec![
             Text::styled(&format!("{INDENT}{notes}"), Style::DIM),
             Text::styled(&self.uses_line(app), Style::DIM),

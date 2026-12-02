@@ -152,7 +152,7 @@ pub(super) fn scene_edits(
     use llamatron_model::objects::edits::{added_scene, copied_scene, removed_clip, removed_scene};
     let mut results = Vec::new();
     let scenes = setlist
-        .get_song(song)
+        .song(song)
         .map_or(Vec::new(), |held| held.scenes().to_vec());
     let Some(scene) = scenes.first() else {
         return results;
@@ -318,7 +318,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
     let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
         return results;
     };
-    let Some(song) = setlist.get_song(&song_name) else {
+    let Some(song) = setlist.song(&song_name) else {
         return results;
     };
     for index in 0..song.scenes().len() {
@@ -490,7 +490,7 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
         let llamatron_model::objects::setlist::Item::Pattern(original) = item else {
             continue;
         };
-        let steps = original.get_steps() as usize;
+        let steps = original.step_count() as usize;
         let from = EditedFrom {
             original,
             steps,
@@ -524,7 +524,7 @@ pub(super) fn first_chord_scale(
             llamatron_model::objects::setlist::Item::Scale(held) => {
                 llamatron_tracker::music::chord_text::ChordScale::new(
                     &llamatron_tracker::music::patterns::scale_root(setlist, scale),
-                    held.get_kind().as_str()?,
+                    held.kind().as_str()?,
                 )
             }
             _ => None,
@@ -757,7 +757,7 @@ pub(super) fn chord_tone_results(
     name: &str,
     original: &llamatron_model::objects::pattern::Pattern,
 ) -> Vec<Data> {
-    let steps = original.get_steps() as usize;
+    let steps = original.step_count() as usize;
     let mut results = Vec::new();
     let first_scale = first_chord_scale(setlist);
     let scales: Vec<Option<llamatron_tracker::music::chord_text::ChordScale>> =

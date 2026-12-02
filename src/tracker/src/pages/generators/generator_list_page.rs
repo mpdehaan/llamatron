@@ -61,7 +61,7 @@ impl GeneratorListPage {
 /// where the list is the page under the picker; a set with none says so.
 pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, puts_cursor: bool) {
     {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let offered = generators_to_add(setlist);
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
@@ -144,7 +144,7 @@ impl Listing for GeneratorListPage {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         self.names(app)
             .iter()
             .enumerate()

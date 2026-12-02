@@ -94,15 +94,15 @@ impl PatternPreview {
     /// instrument, but for a drum pattern, which always plays General MIDI's drum kit.
     pub fn instrument_of(document: &Document, pattern: &str) -> Option<String> {
         if document
-            .get_setlist()
-            .get_pattern(pattern)
+            .setlist()
+            .pattern(pattern)
             .is_some_and(|held| held.is_drum())
         {
             return None;
         }
         document
             .song()
-            .get_written(SongSetting::PREVIEW_INSTRUMENT)
+            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
             .and_then(Data::as_str)
             .map(str::to_string)
     }
@@ -180,7 +180,7 @@ impl PatternPreview {
             vec![(track, route)],
             forever,
         )?;
-        self.transport.follows_revision(document.get_revision());
+        self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Pattern(pattern.to_string()));
         self.scale = scale;
         self.pattern_set = Some(copy);
@@ -205,7 +205,7 @@ impl PatternPreview {
             vec![(track.to_string(), route)],
             true,
         )?;
-        self.transport.follows_revision(document.get_revision());
+        self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Clip(index, track.to_string()));
         self.scale = None;
         Ok(())
@@ -219,7 +219,7 @@ impl PatternPreview {
             return None;
         }
         let kind = held
-            .get_written(InstrumentSetting::KIND)
+            .stored_value(InstrumentSetting::KIND)
             .and_then(Data::as_str)
             .unwrap_or(InstrumentKind::MIDI);
         let Some(device) = device_of(held).filter(|_| kind == InstrumentKind::MIDI) else {
@@ -262,7 +262,7 @@ impl PatternPreview {
             vec![(track, route)],
             forever,
         )?;
-        self.transport.follows_revision(document.get_revision());
+        self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Instrument(name.to_string()));
         self.scale = scale;
         Ok(())
@@ -284,7 +284,7 @@ impl PatternPreview {
         }
         let Some(name) = document
             .song()
-            .get_written(SongSetting::PREVIEW_INSTRUMENT)
+            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
             .and_then(Data::as_str)
         else {
             return Some(errors::ERR_NOTHING_TO_TRY_A_SOUND_WITH.to_string());
@@ -334,7 +334,7 @@ impl PatternPreview {
             vec![(track, route)],
             forever,
         )?;
-        self.transport.follows_revision(document.get_revision());
+        self.transport.follows_revision(document.revision());
         self.playing = Some(Previewing::Sound(trial.key));
         self.scale = None;
         Ok(())
@@ -357,7 +357,7 @@ impl PatternPreview {
     /// Hear an edit to the set made while the preview plays, once it has settled, by playing a copy made afresh; and plan
     /// ahead. What the status line says of an edit that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
-        let revision = document.get_revision();
+        let revision = document.revision();
         let mut said = None;
         if self.transport.is_playing() && self.transport.is_edit_stable(revision) {
             said = match self.playing.clone() {
@@ -432,8 +432,8 @@ impl PatternPreview {
 
 /// A copy of the set, its current song the document's.
 fn song_copy(document: &Document) -> Document {
-    let mut copy = Document::new(document.get_setlist().clone(), None);
-    copy.select_song(document.get_current_song_name());
+    let mut copy = Document::new(document.setlist().clone(), None);
+    copy.select_song(document.current_song_name());
     copy
 }
 
@@ -441,10 +441,10 @@ fn song_copy(document: &Document) -> Document {
 /// as its direction takes to come round, in the scale of the first clip that uses it or the song's; with the track's name
 /// and the scale.
 fn pattern_copy(document: &Document, pattern: &str) -> Result<OneClip, String> {
-    let setlist = document.get_setlist();
-    let song_name = document.get_current_song_name().to_string();
+    let setlist = document.setlist();
+    let song_name = document.current_song_name().to_string();
     let held = setlist
-        .get_pattern(pattern)
+        .pattern(pattern)
         .ok_or_else(|| pattern.to_string())?;
     let drum = held.is_drum();
     let scales = if drum {
@@ -454,11 +454,11 @@ fn pattern_copy(document: &Document, pattern: &str) -> Result<OneClip, String> {
     };
     let scale = scales.first().cloned();
     let direction = held
-        .get_written(file_format::ClipSlotSetting::DIRECTION)
+        .stored_value(file_format::ClipSlotSetting::DIRECTION)
         .and_then(Data::as_str)
         .unwrap_or(file_format::Direction::FORWARD)
         .to_string();
-    let passes = passes_to_come_round(held.get_steps() as usize, &direction);
+    let passes = passes_to_come_round(held.step_count() as usize, &direction);
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let mut data = setlist.to_data();
@@ -489,7 +489,7 @@ fn pattern_copy(document: &Document, pattern: &str) -> Result<OneClip, String> {
 /// through the instrument: a drum pattern under no scale, any other under the hidden chromatic scale on C.
 fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
     let held = instrument(document, name).ok_or_else(|| name.to_string())?;
-    let pattern = match held.get_preview() {
+    let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
         None => {
             let sound = Sound::of(held);
@@ -511,8 +511,8 @@ fn one_clip_copy(
     passes: i64,
     instrument: Option<&str>,
 ) -> Result<OneClip, String> {
-    let setlist = document.get_setlist();
-    let song_name = document.get_current_song_name().to_string();
+    let setlist = document.setlist();
+    let song_name = document.current_song_name().to_string();
     let drum = matches!(
         pattern.get(file_format::TrackSetting::DRUM),
         Some(Data::Bool(true))
@@ -708,7 +708,7 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
     let device = held.and_then(device_of).unwrap_or_default();
     if device == FLUIDSYNTH_DEVICE {
         let sound = held
-            .and_then(|held| held.get_written(InstrumentSetting::GM_SOUND))
+            .and_then(|held| held.stored_value(InstrumentSetting::GM_SOUND))
             .and_then(Data::as_whole)
             .map(|sound| sound as i64 - MIN_GM_SOUND);
         // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
@@ -720,7 +720,7 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
     }
     device_route(
         device,
-        held.and_then(|held| held.get_written(InstrumentSetting::CHANNEL))
+        held.and_then(|held| held.stored_value(InstrumentSetting::CHANNEL))
             .and_then(Data::as_whole),
     )
 }
@@ -731,13 +731,13 @@ fn sound_route(document: &Document, sound: Option<i64>) -> Route {
     if !fluidsynth_installed() {
         let held = document
             .song()
-            .get_written(SongSetting::PREVIEW_INSTRUMENT)
+            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
             .and_then(Data::as_str)
             .and_then(|name| instrument(document, name));
         let device = held.and_then(device_of).unwrap_or_default();
         return device_route(
             device,
-            held.and_then(|held| held.get_written(InstrumentSetting::CHANNEL))
+            held.and_then(|held| held.stored_value(InstrumentSetting::CHANNEL))
                 .and_then(Data::as_whole),
         );
     }
@@ -802,8 +802,8 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
         early: 0.0,
     };
     if document
-        .get_setlist()
-        .get_pattern(pattern)
+        .setlist()
+        .pattern(pattern)
         .is_some_and(|held| held.is_drum())
     {
         return fluid(i64::from(DRUM_CHANNEL), None);
@@ -821,7 +821,7 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
     let device = device_of(&held).unwrap_or_default();
     if device == FLUIDSYNTH_DEVICE {
         let sound = held
-            .get_written(InstrumentSetting::GM_SOUND)
+            .stored_value(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_whole)
             .map(|sound| sound as i64 - MIN_GM_SOUND);
         return Route {
@@ -830,7 +830,7 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
         };
     }
     let channel = held
-        .get_written(InstrumentSetting::CHANNEL)
+        .stored_value(InstrumentSetting::CHANNEL)
         .and_then(Data::as_i64)
         .unwrap_or(1)
         - MIN_CHANNEL;
@@ -849,16 +849,12 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
 /// pattern, the piano otherwise.
 fn clip_route(document: &Document, index: usize, track: &str) -> Route {
     let song = document.song();
-    let drum_track = song.get_track(track).is_some_and(|held| held.is_drum());
+    let drum_track = song.track(track).is_some_and(|held| held.is_drum());
     let drum_pattern = song
         .scenes()
         .get(index)
-        .and_then(|scene| scene.get_clip_slot(track))
-        .and_then(|clip| {
-            document
-                .get_setlist()
-                .get_pattern(&clip.first_pattern_name())
-        })
+        .and_then(|scene| scene.clip_slot(track))
+        .and_then(|clip| document.setlist().pattern(&clip.first_pattern_name()))
         .is_some_and(|held| held.is_drum());
     let (channel, program) = if drum_track || drum_pattern {
         (i64::from(DRUM_CHANNEL), None)
@@ -914,7 +910,7 @@ mod tests {
             instrument_copy(&new_set, first_instrument).expect("the instrument is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE]
-                .get_clip_slot(&track)
+                .clip_slot(&track)
                 .is_some(),
             "an instrument's preview"
         );
@@ -926,7 +922,7 @@ mod tests {
             pattern_copy(&with_a_pattern, pattern).expect("the pattern is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE]
-                .get_clip_slot(&track)
+                .clip_slot(&track)
                 .is_some(),
             "a pattern's preview"
         );

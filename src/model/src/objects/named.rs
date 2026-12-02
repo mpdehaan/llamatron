@@ -49,11 +49,11 @@ impl NamedScale {
         })
     }
 
-    pub fn get_root(&self) -> &Data {
+    pub fn root(&self) -> &Data {
         &self.root
     }
 
-    pub fn get_kind(&self) -> &Data {
+    pub fn kind(&self) -> &Data {
         &self.kind
     }
 
@@ -66,7 +66,7 @@ impl NamedScale {
     }
 
     /// One of the scale's two settings, as written.
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         if name == ScaleSetting::ROOT {
             return Some(&self.root);
         }
@@ -133,11 +133,11 @@ impl Groove {
         })
     }
 
-    pub fn get_cells(&self) -> &Data {
+    pub fn cells(&self) -> &Data {
         &self.cells
     }
 
-    pub fn get_cell_length(&self) -> Option<&Data> {
+    pub fn cell_length(&self) -> Option<&Data> {
         self.cell_length.as_ref()
     }
 
@@ -189,7 +189,7 @@ impl Chain {
         Ok(Chain { steps })
     }
 
-    pub fn get_steps(&self) -> &[(String, String)] {
+    pub fn steps(&self) -> &[(String, String)] {
         &self.steps
     }
 
@@ -322,11 +322,11 @@ impl GeneratorSettings {
         Ok(GeneratorSettings { table, data })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.data.get(name)
     }
 
-    pub fn get_table(&self) -> &'static [Setting] {
+    pub fn table(&self) -> &'static [Setting] {
         self.table
     }
 
@@ -356,7 +356,7 @@ impl NamedScale {
     pub fn scale_type(&self) -> Option<ScaleType> {
         ScaleType::named(
             &self
-                .get_kind()
+                .kind()
                 .as_written()
                 .trim()
                 .to_uppercase()
@@ -366,7 +366,7 @@ impl NamedScale {
 
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
-        let written = self.get_root().as_written();
+        let written = self.root().as_written();
         let spelling = Spelling {
             name: &written,
             octave,
@@ -375,7 +375,7 @@ impl NamedScale {
         let kind = self.scale_type().ok_or_else(|| {
             ValueError(named(
                 errors::ERR_NO_SUCH_SCALE_TYPE,
-                &[(fill::KIND, (self.get_kind().as_written()).into())],
+                &[(fill::KIND, (self.kind().as_written()).into())],
             ))
         })?;
         Ok(Scale::new(root, kind))

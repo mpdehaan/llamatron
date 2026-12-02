@@ -107,7 +107,7 @@ impl SceneView {
         let mut places: Vec<usize> = (0..tracks.len()).collect();
         if tracks.len() > every {
             let scene = &song.scenes()[self.index];
-            places.retain(|each| scene.get_clip_slot(&tracks[*each].0).is_some());
+            places.retain(|each| scene.clip_slot(&tracks[*each].0).is_some());
         }
         let drums: Vec<usize> = places
             .iter()
@@ -162,12 +162,12 @@ impl SceneView {
         let Some(effective) = effective_values(song, self.index) else {
             return lines;
         };
-        let signature = song.get_time_signature();
+        let signature = song.time_signature();
         let shown_signature = named(
             marks::MSG_SCENE_VIEW_SIGNATURE,
             &[
-                (fill::BEATS, signature.get_beats().into()),
-                (fill::UNIT, signature.get_unit().into()),
+                (fill::BEATS, signature.beats().into()),
+                (fill::UNIT, signature.unit().into()),
             ],
         );
         let values = named(
@@ -194,7 +194,7 @@ impl SceneView {
         let scale = effective
             .scale
             .as_deref()
-            .and_then(|name| chord_scale(app.document.get_setlist(), name));
+            .and_then(|name| chord_scale(app.document.setlist(), name));
         let mut body = self.chord_lines(&notes, scale.as_ref(), room.columns);
         body.extend(self.roll_lines(app, &notes, room));
         let sidebar = self.sidebar(app, body.len());
@@ -414,7 +414,7 @@ impl SceneView {
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
-            let octave = shown_octave(app.document.get_setlist(), pitch / HALF_STEPS_PER_OCTAVE);
+            let octave = shown_octave(app.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
             let shown = named(
                 visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
                 &[(fill::OCTAVE, octave.into())],

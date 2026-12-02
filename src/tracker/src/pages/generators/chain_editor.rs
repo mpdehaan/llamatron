@@ -70,8 +70,8 @@ pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
 impl ChainEditor {
     /// The chain's steps, each (kind of generator, its name).
     fn steps(&self, app: &App) -> Vec<(String, String)> {
-        match app.document.get_setlist().get_chain(&self.name) {
-            Some(chain) => chain.get_steps().to_vec(),
+        match app.document.setlist().chain(&self.name) {
+            Some(chain) => chain.steps().to_vec(),
             _ => Vec::new(),
         }
     }
@@ -84,7 +84,7 @@ impl ChainEditor {
     /// Ask for a generator to run: a new one first, then every generator the set has in one list by name, as the Generators
     /// page lists them; then takes the kind and name of the one chosen, and a new one is made first and its editor opened.
     fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<GeneratorChosen>) {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let mut offered: Vec<(String, String)> = Vec::new();
         for entry in GENERATOR_REGISTRY.iter() {
             for (name, _) in setlist.items(entry.section) {
@@ -115,7 +115,7 @@ impl ChainEditor {
 /// Change a chain by its name, as one edit of the set.
 fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut Chain)) {
     app.document.change_set(|setlist| {
-        if let Some(chain) = setlist.get_chain_mut(name) {
+        if let Some(chain) = setlist.chain_mut(name) {
             change(chain);
         }
     });
@@ -200,10 +200,10 @@ impl Listing for ChainEditor {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let Some(chain) = app.document.get_setlist().get_chain(&self.name) else {
+        let Some(chain) = app.document.setlist().chain(&self.name) else {
             return Vec::new();
         };
-        step_texts(chain.get_steps())
+        step_texts(chain.steps())
             .into_iter()
             .enumerate()
             .map(|(place, text)| Row::new(place.to_string(), vec![text]))
@@ -252,9 +252,9 @@ impl ChainEditor {
             change_chain(app, &chain, |held| held.add_step(kind, name));
             let steps = app
                 .document
-                .get_setlist()
-                .get_chain(&chain)
-                .map_or(0, |held| held.get_steps().len());
+                .setlist()
+                .chain(&chain)
+                .map_or(0, |held| held.steps().len());
             app.cursor_to(&steps.saturating_sub(1).to_string());
         });
         self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);

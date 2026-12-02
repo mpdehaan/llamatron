@@ -246,7 +246,7 @@ impl KeyswitchMapDialog {
             ),
         };
         let octave = shown_octave(
-            app.document.get_setlist(),
+            app.document.setlist(),
             picking.div_euclid(HALF_STEPS_PER_OCTAVE),
         );
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];

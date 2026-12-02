@@ -58,7 +58,7 @@ const COLUMNS: [TableColumn<'static>; 4] = [
 /// What an instrument is: off, a file_format::InstrumentKind::MIDI device and channel, or a sound llamatron makes; a file that leaves it out means file_format::InstrumentKind::MIDI.
 fn kind_of(instrument: &Instrument) -> &str {
     instrument
-        .get_written(InstrumentSetting::KIND)
+        .stored_value(InstrumentSetting::KIND)
         .and_then(Data::as_str)
         .unwrap_or(file_format::InstrumentKind::MIDI)
 }
@@ -74,7 +74,7 @@ pub fn plays_through(instrument: &Instrument) -> String {
         }
         file_format::InstrumentKind::OFF => synths::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
         _ => instrument
-            .get_written(InstrumentSetting::DEVICE)
+            .stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
             .unwrap_or(marks::MSG_NONE_SHOWN)
             .to_string(),
@@ -86,7 +86,7 @@ fn channel_text(instrument: &Instrument) -> String {
         return synths::MSG_NO_CHANNEL_SHOWN.to_string();
     }
     let channel = instrument
-        .get_written(InstrumentSetting::CHANNEL)
+        .stored_value(InstrumentSetting::CHANNEL)
         .and_then(Data::as_i64)
         .unwrap_or(DEFAULT_CHANNEL);
     channel.to_string()
@@ -120,7 +120,7 @@ impl Listing for InstrumentsPage {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let mut rows = Vec::new();
         for (name, item) in setlist.items(Section::INSTRUMENTS) {
             let Item::Instrument(instrument) = item else {
@@ -176,7 +176,7 @@ fn ask_new_instrument(app: &mut App) {
 
 /// Make an instrument of a role, switched off and named as new instruments are, and open it.
 fn add_instrument(app: &mut App, role: &str) {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let taken: Vec<String> = setlist
         .items(Section::INSTRUMENTS)
         .iter()

@@ -46,8 +46,8 @@ pub(super) fn accidental_mark(accidental: Option<&str>) -> &'static str {
 
 /// The scale kind a named scale is, by its name in a file.
 fn scale_kind(app: &App, name: &str) -> Option<String> {
-    match app.document.get_setlist().get_named_scale(name) {
-        Some(scale) => scale.get_kind().as_str().map(str::to_string),
+    match app.document.setlist().named_scale(name) {
+        Some(scale) => scale.kind().as_str().map(str::to_string),
         _ => None,
     }
 }
@@ -66,8 +66,8 @@ impl ChordsEditor {
     /// The song's scale, which the chords are named in.
     pub(super) fn scale(app: &App) -> Option<ChordScale> {
         let song = app.document.song();
-        let name = song.get_scale_name()?;
-        let setlist = app.document.get_setlist();
+        let name = song.scale_name()?;
+        let setlist = app.document.setlist();
         ChordScale::new(
             &scale_root(setlist, &name),
             scale_kind(app, &name)?.as_str(),

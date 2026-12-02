@@ -91,8 +91,8 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
         press(&mut tracker, &FieldKeys::MORE);
     }
-    let setlist = tracker.app.document.get_setlist();
-    let written = setlist.get_written(SetlistSetting::DEFAULT_OCTAVE);
+    let setlist = tracker.app.document.setlist();
+    let written = setlist.stored_value(SetlistSetting::DEFAULT_OCTAVE);
     assert_eq!(written.and_then(Data::as_i64), Some(MAX_OCTAVE));
 }
 
@@ -115,15 +115,15 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
         press(tracker, &PickKeys::DONE);
     };
     flip_the_mode(&mut tracker);
-    let hidden = hidden_visualizers(tracker.app.document.get_setlist());
+    let hidden = hidden_visualizers(tracker.app.document.setlist());
     assert_eq!(hidden, vec![hidden_mode.to_string()]);
     assert!(Screen::of(&tracker)
         .value_at_cursor(label)
         .is_some_and(|shown| shown.starts_with(&shown_mode)));
     flip_the_mode(&mut tracker);
-    let setlist = tracker.app.document.get_setlist();
+    let setlist = tracker.app.document.setlist();
     assert!(setlist
-        .get_written(SetlistSetting::HIDDEN_VISUALIZERS)
+        .stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
         .is_none());
 }
 
@@ -144,11 +144,11 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(messages::MSG_UNSAVED_TITLE), "{title}");
     assert_eq!(
-        tracker.app.document.get_path(),
+        tracker.app.document.path(),
         Some(path.as_path()),
         "nothing changes before the answer"
     );
     press(&mut tracker, &ConfirmKeys::ANSWER);
-    assert_eq!(tracker.app.document.get_path(), None);
+    assert_eq!(tracker.app.document.path(), None);
     assert_eq!(Screen::of(&tracker).status(), messages::MSG_STARTED_NEW);
 }

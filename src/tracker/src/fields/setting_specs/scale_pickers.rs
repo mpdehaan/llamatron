@@ -17,10 +17,10 @@ use crate::widgets::panels::grid_picker::{GridCell, GridPage};
 
 /// A scale's root and kind as the file names them, both empty where no scale has the name.
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
-    match app.document.get_setlist().get_named_scale(scale) {
+    match app.document.setlist().named_scale(scale) {
         Some(found) => (
-            found.get_root().as_str().unwrap_or("").to_string(),
-            found.get_kind().as_str().unwrap_or("").to_string(),
+            found.root().as_str().unwrap_or("").to_string(),
+            found.kind().as_str().unwrap_or("").to_string(),
         ),
         None => (String::new(), String::new()),
     }

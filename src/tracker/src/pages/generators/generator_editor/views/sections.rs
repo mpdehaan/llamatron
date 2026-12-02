@@ -22,7 +22,7 @@ use crate::widgets::panels::table::{widths, TableColumn};
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
     for scene in app.document.song().scenes() {
-        let written = scene.get_written(SceneSetting::SECTION);
+        let written = scene.stored_value(SceneSetting::SECTION);
         kinds.extend(written.and_then(Data::as_str).map(str::to_string));
     }
     kinds

@@ -37,7 +37,7 @@ impl View for OctaveView {
         let written = |setting: &str| made.stored_value(setting).and_then(Data::as_i64);
         let octave = written(end.setting).unwrap_or(end.default);
         let (lowest, highest) = end.range(&written);
-        let setlist = made.app.document.get_setlist();
+        let setlist = made.app.document.setlist();
         let shown = |octave| shown_octave(setlist, octave);
         let default = shown(end.default);
         let field = Field::number(NumberField {

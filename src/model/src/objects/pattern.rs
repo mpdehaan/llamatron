@@ -211,7 +211,7 @@ impl Pattern {
         Ok(())
     }
 
-    pub fn get_steps(&self) -> i128 {
+    pub fn step_count(&self) -> i128 {
         self.steps
     }
 
@@ -221,7 +221,7 @@ impl Pattern {
             .is_some_and(Data::is_truthy)
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -249,14 +249,14 @@ impl Pattern {
 
     /// How many steps from a place onward hold anything, which shortening the pattern there would lose.
     pub fn steps_with_anything_from(&self, start: usize) -> usize {
-        (start..self.get_steps().max(0) as usize)
+        (start..self.step_count().max(0) as usize)
             .filter(|step| self.holds_anything(*step))
             .count()
     }
 
     /// Whether any step plays something.
     pub fn has_note_steps(&self) -> bool {
-        (0..self.get_steps().max(0) as usize).any(|step| self.has_sound(step))
+        (0..self.step_count().max(0) as usize).any(|step| self.has_sound(step))
     }
 
     /// A row's values, or None for a row the pattern doesn't have.
@@ -768,17 +768,17 @@ impl Pattern {
 }
 
 impl Pattern {
-    pub fn get_step_size(&self) -> Option<Rational> {
-        let written = self.get_written(PatternSetting::STEP_SIZE)?;
+    pub fn step_size(&self) -> Option<Rational> {
+        let written = self.stored_value(PatternSetting::STEP_SIZE)?;
         written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
     }
 
-    pub fn get_time_signature(&self) -> Option<TimeSignature> {
-        time_signature(self.get_written(PatternSetting::TIME_SIGNATURE)?).ok()
+    pub fn time_signature(&self) -> Option<TimeSignature> {
+        time_signature(self.stored_value(PatternSetting::TIME_SIGNATURE)?).ok()
     }
 
-    pub fn get_direction(&self) -> Option<String> {
-        self.get_written(PatternSetting::DIRECTION)
+    pub fn direction(&self) -> Option<String> {
+        self.stored_value(PatternSetting::DIRECTION)
             .and_then(Data::as_text)
     }
 
@@ -791,6 +791,6 @@ impl Pattern {
     }
 
     pub fn has_enough_steps(&self) -> bool {
-        self.get_steps() >= MIN_STEPS as i128
+        self.step_count() >= MIN_STEPS as i128
     }
 }

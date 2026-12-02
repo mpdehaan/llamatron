@@ -140,7 +140,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     let real_time = app
         .document
         .song()
-        .plays_in_real_time(app.document.get_setlist());
+        .plays_in_real_time(app.document.setlist());
     if !real_time && app.fluidsynth_installed {
         match app.preview.play_clip_of_song(&app.document, index, track) {
             Ok(()) => app.say(&named(
@@ -169,8 +169,8 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     let instrument = app
         .document
         .song()
-        .get_track(track)
-        .and_then(|held| held.get_written(TrackSetting::INSTRUMENT))
+        .track(track)
+        .and_then(|held| held.stored_value(TrackSetting::INSTRUMENT))
         .and_then(Data::as_str)
         .map(str::to_string);
     let has_device = instrument
@@ -200,7 +200,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     }
     let mut choices: Vec<String> = app
         .document
-        .get_setlist()
+        .setlist()
         .items(Section::INSTRUMENTS)
         .iter()
         .map(|(name, _)| name.clone())
@@ -234,11 +234,11 @@ pub fn is_previewing(app: &App) -> bool {
 /// Whether a clip of a track is listened to through FluidSynth's drum kit without asking for an instrument: a drum track
 /// with no instrument of its own, where FluidSynth is installed, as it is heard with Real Time off.
 pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
-    let Some(held) = app.document.song().get_track(track) else {
+    let Some(held) = app.document.song().track(track) else {
         return false;
     };
     held.is_drum()
-        && held.get_written(TrackSetting::INSTRUMENT).is_none()
+        && held.stored_value(TrackSetting::INSTRUMENT).is_none()
         && app.fluidsynth_installed
 }
 

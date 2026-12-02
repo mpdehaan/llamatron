@@ -25,7 +25,7 @@ impl ArrangePage {
             .iter()
             .filter_map(|scene| {
                 scene
-                    .get_written(file_format::FileLayout::NAME)
+                    .stored_value(file_format::FileLayout::NAME)
                     .and_then(Data::as_str)
                     .map(str::to_string)
             })

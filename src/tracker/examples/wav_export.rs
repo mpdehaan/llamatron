@@ -36,7 +36,7 @@ fn main() -> ExitCode {
             let grid = match seed {
                 None => document.rendered()?,
                 Some(seed) => llamatron_engine::realizer::SongRealizer::new(
-                    document.get_setlist(),
+                    document.setlist(),
                     document.song(),
                     Some(seed),
                 )

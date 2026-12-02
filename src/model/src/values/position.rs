@@ -42,11 +42,11 @@ impl Held {
         })
     }
 
-    pub fn get_sound(&self) -> &HeldSound {
+    pub fn sound(&self) -> &HeldSound {
         &self.sound
     }
 
-    pub fn get_length(&self) -> Number {
+    pub fn length(&self) -> Number {
         self.length
     }
 }

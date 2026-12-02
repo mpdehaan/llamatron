@@ -87,7 +87,7 @@ fn reconfigure_as(app: &mut App, place: &Place, action: Reconfiguring) {
 pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
     let names: Vec<String> = app
         .document
-        .get_setlist()
+        .setlist()
         .items(Section::PATTERNS)
         .iter()
         .map(|(each, _)| each.clone())
@@ -99,8 +99,8 @@ pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
 /// Whether a pattern of the set has any notes.
 fn has_notes(app: &App, name: &str) -> bool {
     app.document
-        .get_setlist()
-        .get_pattern(name)
+        .setlist()
+        .pattern(name)
         .is_some_and(Pattern::has_note_steps)
 }
 
@@ -185,9 +185,9 @@ fn ask_length(
 /// A pattern's own setting as written, or blank.
 fn written(app: &App, name: &str, setting: &str) -> String {
     app.document
-        .get_setlist()
-        .get_pattern(name)
-        .and_then(|pattern| pattern.get_written(setting))
+        .setlist()
+        .pattern(name)
+        .and_then(|pattern| pattern.stored_value(setting))
         .map(|value| {
             value
                 .as_str()
@@ -312,9 +312,9 @@ fn direction_choices() -> Vec<String> {
 fn pick_direction(app: &mut App, name: &str) {
     let current = app
         .document
-        .get_setlist()
-        .get_pattern(name)
-        .and_then(|pattern| pattern.get_written(file_format::ClipSlotSetting::DIRECTION))
+        .setlist()
+        .pattern(name)
+        .and_then(|pattern| pattern.stored_value(file_format::ClipSlotSetting::DIRECTION))
         .and_then(Data::as_str)
         .unwrap_or(DIRECTIONS[0])
         .to_string();
@@ -346,9 +346,9 @@ fn pick_scale_length(app: &mut App, name: &str) {
     let lengths: Vec<i64> = (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).collect();
     let current = app
         .document
-        .get_setlist()
-        .get_pattern(name)
-        .and_then(|pattern| pattern.get_written(file_format::PatternSetting::SCALE_LENGTH))
+        .setlist()
+        .pattern(name)
+        .and_then(|pattern| pattern.stored_value(file_format::PatternSetting::SCALE_LENGTH))
         .and_then(Data::as_whole);
     let place = current
         .and_then(|current| lengths.iter().position(|length| *length as i128 == current))

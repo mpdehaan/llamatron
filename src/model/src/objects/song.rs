@@ -204,7 +204,7 @@ impl Draw {
         Ok(Draw { settings })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -244,7 +244,7 @@ impl Track {
         self.settings.is_true(TrackSetting::DRUM)
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -321,7 +321,7 @@ impl ClipSlot {
         Ok(ClipSlot { settings })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -388,7 +388,7 @@ impl Scene {
         })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -716,7 +716,7 @@ impl Song {
         })
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -833,25 +833,26 @@ fn tracks_from_data(
 }
 
 impl Song {
-    pub fn get_tempo(&self) -> Data {
-        self.get_written(SongSetting::TEMPO)
+    pub fn tempo(&self) -> Data {
+        self.stored_value(SongSetting::TEMPO)
             .cloned()
             .unwrap_or(Data::whole(defaults::DEFAULT_TEMPO))
     }
 
-    pub fn get_time_signature(&self) -> TimeSignature {
+    pub fn time_signature(&self) -> TimeSignature {
         let written = self
-            .get_written(SongSetting::TIME_SIGNATURE)
+            .stored_value(SongSetting::TIME_SIGNATURE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
         time_signature(&written).unwrap_or(TimeSignature::COMMON)
     }
 
-    pub fn get_scale_name(&self) -> Option<String> {
-        self.get_written(SongSetting::SCALE).and_then(Data::as_text)
+    pub fn scale_name(&self) -> Option<String> {
+        self.stored_value(SongSetting::SCALE)
+            .and_then(Data::as_text)
     }
 
-    pub fn get_track(&self, name: &str) -> Option<&Track> {
+    pub fn track(&self, name: &str) -> Option<&Track> {
         self.tracks()
             .iter()
             .find(|(found, _)| found == name)
@@ -867,21 +868,22 @@ impl Song {
 }
 
 impl Scene {
-    pub fn get_repeat(&self) -> i64 {
+    pub fn repeat(&self) -> i64 {
         self.settings
             .whole_or(SceneSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
-    pub fn get_scale_name(&self) -> Option<String> {
-        self.get_written(SceneSetting::SCALE)
+    pub fn scale_name(&self) -> Option<String> {
+        self.stored_value(SceneSetting::SCALE)
             .and_then(Data::as_text)
     }
 
-    pub fn get_name(&self) -> Option<String> {
-        self.get_written(SceneSetting::NAME).and_then(Data::as_text)
+    pub fn name(&self) -> Option<String> {
+        self.stored_value(SceneSetting::NAME)
+            .and_then(Data::as_text)
     }
 
-    pub fn get_clip_slot(&self, track: &str) -> Option<&ClipSlot> {
+    pub fn clip_slot(&self, track: &str) -> Option<&ClipSlot> {
         self.clip_slots()
             .iter()
             .find(|(found, _)| found == track)
@@ -901,8 +903,8 @@ impl Scene {
 }
 
 impl ClipSlot {
-    pub fn get_pattern_names(&self) -> Vec<String> {
-        self.get_written(ClipSlotSetting::PATTERNS)
+    pub fn pattern_names(&self) -> Vec<String> {
+        self.stored_value(ClipSlotSetting::PATTERNS)
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
@@ -911,22 +913,19 @@ impl ClipSlot {
     }
 
     pub fn first_pattern_name(&self) -> String {
-        self.get_pattern_names()
-            .into_iter()
-            .next()
-            .unwrap_or_default()
+        self.pattern_names().into_iter().next().unwrap_or_default()
     }
 
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
     pub fn display_name(&self) -> String {
         if let Some(name) = self
-            .get_written(ClipSlotSetting::NAME)
+            .stored_value(ClipSlotSetting::NAME)
             .and_then(Data::as_text)
             .filter(|name| !name.is_empty())
         {
             return name;
         }
-        let names = self.get_pattern_names();
+        let names = self.pattern_names();
         if names.len() == 1 {
             return names[0].clone();
         }
@@ -940,34 +939,34 @@ impl ClipSlot {
     }
 
     pub fn loops(&self) -> bool {
-        self.get_written(ClipSlotSetting::LOOP)
+        self.stored_value(ClipSlotSetting::LOOP)
             .is_some_and(Data::is_truthy)
     }
 
-    pub fn get_repeat(&self) -> i64 {
+    pub fn repeat(&self) -> i64 {
         self.settings
             .whole_or(ClipSlotSetting::REPEAT, defaults::DEFAULT_REPEAT)
     }
 
-    pub fn get_direction(&self) -> Option<String> {
-        self.get_written(ClipSlotSetting::DIRECTION)
+    pub fn direction(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::DIRECTION)
             .and_then(Data::as_text)
     }
 
-    pub fn get_scale_name(&self) -> Option<String> {
-        self.get_written(ClipSlotSetting::SCALE)
+    pub fn scale_name(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::SCALE)
             .and_then(Data::as_text)
     }
 
-    pub fn get_pattern_order(&self) -> Option<String> {
-        self.get_written(ClipSlotSetting::PATTERN_ORDER)
+    pub fn pattern_order(&self) -> Option<String> {
+        self.stored_value(ClipSlotSetting::PATTERN_ORDER)
             .and_then(Data::as_text)
             .filter(|order| !order.is_empty())
     }
 }
 
 impl Track {
-    pub fn get_transpose(&self) -> i64 {
+    pub fn transpose(&self) -> i64 {
         if self.is_drum() {
             return defaults::DEFAULT_TRANSPOSE;
         }
@@ -975,18 +974,18 @@ impl Track {
             .whole_or(TrackSetting::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
     }
 
-    pub fn get_default_velocity(&self) -> Option<i64> {
-        self.get_written(TrackSetting::DEFAULT_VELOCITY)
+    pub fn default_velocity(&self) -> Option<i64> {
+        self.stored_value(TrackSetting::DEFAULT_VELOCITY)
             .and_then(Data::as_i64)
     }
 
-    pub fn get_accent(&self) -> i64 {
+    pub fn accent(&self) -> i64 {
         self.settings
             .whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
     }
 
-    pub fn get_instrument_name(&self) -> Option<String> {
-        self.get_written(TrackSetting::INSTRUMENT)
+    pub fn instrument_name(&self) -> Option<String> {
+        self.stored_value(TrackSetting::INSTRUMENT)
             .and_then(Data::as_text)
     }
 }
@@ -997,11 +996,11 @@ impl Song {
     pub fn plays_in_real_time(&self, setlist: &Setlist) -> bool {
         self.track_names()
             .iter()
-            .filter_map(|name| self.get_track(name))
+            .filter_map(|name| self.track(name))
             .any(|track| {
                 self.instrument_of(track, setlist)
                     .is_some_and(|instrument| {
-                        instrument.get_kind() == InstrumentKind::BUILT_IN
+                        instrument.kind() == InstrumentKind::BUILT_IN
                             || instrument.played_device().is_some()
                     })
             })
@@ -1009,11 +1008,11 @@ impl Song {
 
     /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
     pub fn default_velocity_of(&self, track: &Track, setlist: &Setlist) -> i64 {
-        if let Some(own) = track.get_default_velocity() {
+        if let Some(own) = track.default_velocity() {
             return own;
         }
         self.instrument_of(track, setlist)
-            .and_then(Instrument::get_default_velocity)
+            .and_then(Instrument::default_velocity)
             .unwrap_or(defaults::DEFAULT_VELOCITY)
     }
 
@@ -1021,12 +1020,12 @@ impl Song {
     pub fn accent_of(&self, track: &Track, setlist: &Setlist) -> i64 {
         let of_instrument = self
             .instrument_of(track, setlist)
-            .map(Instrument::get_accent)
+            .map(Instrument::accent)
             .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT);
-        track.get_accent() + of_instrument
+        track.accent() + of_instrument
     }
 
     pub fn instrument_of<'a>(&self, track: &Track, setlist: &'a Setlist) -> Option<&'a Instrument> {
-        setlist.get_instrument(&track.get_instrument_name()?)
+        setlist.instrument(&track.instrument_name()?)
     }
 }

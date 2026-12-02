@@ -22,14 +22,11 @@ use crate::playback::realtime::backend::device_port_names;
 fn instruments_played(setlist: &Setlist) -> Vec<String> {
     let mut played = Vec::new();
     for song in setlist.song_names() {
-        let Some(song) = setlist.get_song(song) else {
+        let Some(song) = setlist.song(song) else {
             continue;
         };
         for track in song.track_names() {
-            if let Some(name) = song
-                .get_track(track)
-                .and_then(|track| track.get_instrument_name())
-            {
+            if let Some(name) = song.track(track).and_then(|track| track.instrument_name()) {
                 played.push(name);
             }
         }
@@ -53,7 +50,7 @@ pub fn silent_instrument_lines(
     let played: Vec<(String, &str)> = instruments_played(setlist)
         .into_iter()
         .filter_map(|name| {
-            let device = setlist.get_instrument(&name)?.played_device()?;
+            let device = setlist.instrument(&name)?.played_device()?;
             Some((name, device))
         })
         .collect();
@@ -81,11 +78,8 @@ pub fn silent_instrument_lines(
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub fn warn_of_silent_instruments(app: &mut App) {
     let connected = device_port_names();
-    let lines = silent_instrument_lines(
-        app.document.get_setlist(),
-        app.fluidsynth_installed,
-        &connected,
-    );
+    let lines =
+        silent_instrument_lines(app.document.setlist(), app.fluidsynth_installed, &connected);
     if !lines.is_empty() {
         app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_SILENT_INSTRUMENTS_TITLE,

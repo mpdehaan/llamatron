@@ -292,8 +292,8 @@ impl GeneratorEditor {
     /// The page's fields: the generator's name, whether it is on, its mode where it has one, then the settings of
     /// each column its mode shows.
     fn made(&self, app: &App) -> Vec<Field> {
-        let setlist = app.document.get_setlist();
-        let Some(settings) = setlist.get_generator(self.section(), &self.name) else {
+        let setlist = app.document.setlist();
+        let Some(settings) = setlist.generator(self.section(), &self.name) else {
             return Vec::new();
         };
         let data = settings.written_data();

@@ -37,7 +37,7 @@ impl Document {
                 .collect();
         }
         let own: Vec<String> = self
-            .get_setlist()
+            .setlist()
             .items(section)
             .iter()
             .map(|(name, _)| name.clone())
@@ -77,7 +77,7 @@ impl Document {
 
     /// Change the set by its data, the change read back into the set, refused with why where the set would not read.
     pub(super) fn edit_data(&mut self, change: impl FnOnce(&Data) -> Data) -> Result<(), String> {
-        let changed = change(&self.get_setlist().to_data());
+        let changed = change(&self.setlist().to_data());
         let setlist = Setlist::from_data(&changed).map_err(|error| error.message)?;
         self.change_set(|held| *held = setlist);
         Ok(())
@@ -86,10 +86,10 @@ impl Document {
     /// Rename an item of a section, which changes every reference to it by name. A renamed song stays current, and a renamed
     /// track renames the pattern group of its name, where there is one and no group has the new name.
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
             self.edit_data(|data| edits::renamed_track(data, &song, old, new))?;
-            let groups = pattern_groups(&self.get_setlist().to_data());
+            let groups = pattern_groups(&self.setlist().to_data());
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
                 self.edit_data(|data| renamed_group(data, old, new))?;
             }
@@ -106,7 +106,7 @@ impl Document {
     /// stands right after the track with a copy of each of its clips; a factory groove's copy is one of the set's own.
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
         let new = copy_name(name, &self.names_taken(section));
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
             self.edit_data(|data| edits::copied_track(data, &song, name, &new))?;
         } else if let (Section::GROOVES, Some((_, cells, length))) = (
@@ -135,7 +135,7 @@ impl Document {
     /// the last song cannot be deleted, deleting the current song makes the one before it current, and deleting the last
     /// instrument turns real-time playback off.
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
             return self.edit_data(|data| edits::removed_track(data, &song, name));
         }
@@ -161,8 +161,8 @@ impl Document {
 
     /// Move an item up or down its section, and return whether it moved, which it cannot past either end.
     pub fn move_named(&mut self, section: &str, place: usize, offset: i64) -> bool {
-        let song = self.get_current_song_name().to_string();
-        let data = self.get_setlist().to_data();
+        let song = self.current_song_name().to_string();
+        let data = self.setlist().to_data();
         let items = section_of(&data, section, &song);
         let Some(moved) = edits::moved_in_section(&items, place, offset) else {
             return false;
@@ -173,8 +173,8 @@ impl Document {
 
     /// Put a section's items in order of name, for good.
     pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
-        let song = self.get_current_song_name().to_string();
-        let data = self.get_setlist().to_data();
+        let song = self.current_song_name().to_string();
+        let data = self.setlist().to_data();
         let sorted = edits::sorted_section(&section_of(&data, section, &song));
         self.edit_data(|data| with_section(data, section, &song, sorted))
     }

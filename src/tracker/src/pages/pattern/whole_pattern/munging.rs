@@ -271,8 +271,8 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         DIVIDE_NOTES => {
             let covering = app
                 .document
-                .get_setlist()
-                .get_pattern(name)
+                .setlist()
+                .pattern(name)
                 .map(|pattern| covering_notes(pattern, place.step_size))
                 .unwrap_or_default();
             munged_by(app, name, |pattern| pattern.divide_long_notes(&covering));
@@ -374,13 +374,13 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
     let picks = Pick::names(&others);
     let dialog =
         ChoiceDialog::running(title, picks, first, move |app: &mut App, other: &String| {
-            let Some(other) = app.document.get_setlist().get_pattern(other).cloned() else {
+            let Some(other) = app.document.setlist().pattern(other).cloned() else {
                 return;
             };
             let added = if choice == INTERLEAVE {
                 place.steps
             } else {
-                other.get_steps() as usize
+                other.step_count() as usize
             };
             if other.is_drum() != place.drum {
                 app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
@@ -473,9 +473,9 @@ fn ask_split(app: &mut App, place: &Place) {
 fn invert_melody(app: &mut App, place: &Place) {
     let written = app
         .document
-        .get_setlist()
-        .get_pattern(&place.name)
-        .and_then(|pattern| pattern.get_written(file_format::PatternSetting::SCALE_LENGTH))
+        .setlist()
+        .pattern(&place.name)
+        .and_then(|pattern| pattern.stored_value(file_format::PatternSetting::SCALE_LENGTH))
         .and_then(Data::as_i64);
     let Some(size) = place.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
@@ -496,8 +496,8 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
     }
     let chords = app
         .document
-        .get_setlist()
-        .get_pattern(&place.name)
+        .setlist()
+        .pattern(&place.name)
         .map_or(0, |pattern| {
             (0..place.steps)
                 .filter(|step| {
@@ -512,12 +512,12 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         app.refuse(errors::ERR_VOICE_LEADING_NEEDS_CHORDS);
         return;
     }
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let Some(scale) = scales_of_pattern(setlist, app.document.song(), &place.name)
         .first()
         .and_then(|name| {
-            let held = setlist.get_named_scale(name)?;
-            ChordScale::new(&scale_root(setlist, name), held.get_kind().as_str()?)
+            let held = setlist.named_scale(name)?;
+            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
         })
     else {
         return;

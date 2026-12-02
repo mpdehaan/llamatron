@@ -131,7 +131,7 @@ impl Document {
 
     /// Add a song the MIDI import made, with its instruments, scales and patterns, as one change, and make it current.
     pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
-        let setlist = add_imported(self.get_setlist(), imported)?;
+        let setlist = add_imported(self.setlist(), imported)?;
         self.change_set(|held| *held = setlist);
         self.select_song(&imported.name);
         Ok(())

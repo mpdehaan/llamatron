@@ -97,7 +97,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let setlist = self.realizer.setlist();
         let found = self
             .first_pattern
-            .get_or_init(|| setlist.get_pattern(&self.clip_slot.first_pattern_name()));
+            .get_or_init(|| setlist.pattern(&self.clip_slot.first_pattern_name()));
         found.ok_or_else(|| {
             crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
         })
@@ -111,7 +111,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let counting = self.registers.is_counting();
         let resets = self
             .clip_slot
-            .get_written(ClipSlotSetting::RESET_DRAWS)
+            .stored_value(ClipSlotSetting::RESET_DRAWS)
             .map(draws_named)
             .unwrap_or_default();
         if !resets.is_empty() && self.scene.first_play {
@@ -121,7 +121,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         // changes what its steps draw or how long it lasts.
         let grab_track = self
             .clip_slot
-            .get_written(ClipSlotSetting::GRAB_TRACK)
+            .stored_value(ClipSlotSetting::GRAB_TRACK)
             .filter(|track| !track.is_null() && !counting);
         let grab = match grab_track {
             Some(other) => {
@@ -168,7 +168,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
-        let signature = self.first_pattern()?.get_time_signature();
+        let signature = self.first_pattern()?.time_signature();
         Ok(Clip {
             name: Some(self.clip_slot.display_name()),
             sounds,
@@ -202,7 +202,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn sent_controls(&self, controls: &[Control], end: Rational) -> Rendered<Vec<Control>> {
         let track = self.realizer.track(self.track_name)?;
         let numbers: Vec<Option<i64>> =
-            match track.get_written(TrackSetting::CC).and_then(Data::as_list) {
+            match track.stored_value(TrackSetting::CC).and_then(Data::as_list) {
                 Some(numbers) => numbers.iter().map(|number| number.as_i64()).collect(),
                 None => vec![None; CC_ROWS.len()],
             };
@@ -268,13 +268,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let generator = match step.kind {
             GeneratorKind::Chords => {
                 let settings = ChordsSettings::of(&step.settings)?;
-                let restart = settings.get_restart();
+                let restart = settings.restart();
                 let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
-                let followed = match settings.get_mode().as_str() {
+                let followed = match settings.mode().as_str() {
                     generator_names::FOLLOW_PROGRESSION => self.realizer.chords_followed(
                         self.scene,
                         self.track_name,
-                        settings.get_chords_from().as_deref(),
+                        settings.chords_from().as_deref(),
                     )?,
                     _ => None,
                 };
@@ -366,7 +366,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             section: self
                 .scene
                 .scene
-                .get_written(SceneSetting::SECTION)
+                .stored_value(SceneSetting::SECTION)
                 .filter(|section| !section.is_null())
                 .map(Data::as_written),
             chords,
@@ -448,14 +448,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 }
             } else if PLACED_SHAPES.contains(shape) {
                 if let Some(values) = shape_values(
-                    &|name| self.clip_slot.get_written(name).cloned(),
+                    &|name| self.clip_slot.stored_value(name).cloned(),
                     shape,
                     0,
                     bar,
                 ) {
                     placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
                 } else if let Some(values) = shape_values(
-                    &|name| self.scene.scene.get_written(name).cloned(),
+                    &|name| self.scene.scene.stored_value(name).cloned(),
                     shape,
                     0,
                     bar,
@@ -493,14 +493,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let percent = |value: Option<&Data>| value.and_then(Data::as_whole).map(Rational::whole);
         let instrument = self
             .instrument()?
-            .and_then(|instrument| instrument.get_written(TrackSetting::VELOCITY));
+            .and_then(|instrument| instrument.stored_value(TrackSetting::VELOCITY));
         let outer = [
             percent(instrument),
-            percent(track.get_written(TrackSetting::VELOCITY)),
+            percent(track.stored_value(TrackSetting::VELOCITY)),
         ];
         let velocity = Velocity::of(
-            &|name| self.scene.scene.get_written(name).cloned(),
-            &|name| self.clip_slot.get_written(name).cloned(),
+            &|name| self.scene.scene.stored_value(name).cloned(),
+            &|name| self.clip_slot.stored_value(name).cloned(),
             &outer,
         );
         if velocity.changes_nothing() {
@@ -560,7 +560,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.
     fn scale_name(&self) -> Option<String> {
         self.clip_slot
-            .get_scale_name()
+            .scale_name()
             .or_else(|| self.scene.scale_name.clone())
     }
 
@@ -570,16 +570,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(None);
         };
         let setlist = self.realizer.setlist();
-        let named = setlist.get_named_scale(&name).ok_or_else(|| {
+        let named = setlist.named_scale(&name).ok_or_else(|| {
             refused(
                 errors::ERR_SCENE_NO_SUCH_SCALE,
                 &[(file_format::SongSetting::SCALE, &name)],
             )
         })?;
         let pattern = self.first_pattern()?;
-        let octave = pattern
-            .first_octave()
-            .unwrap_or(setlist.get_default_octave());
+        let octave = pattern.first_octave().unwrap_or(setlist.default_octave());
         named
             .scale_at(octave)
             .map(Some)
@@ -608,7 +606,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut pattern_rolls = DrawnWhenAsked::new(self.seed_for(PATTERN_ORDER_SEED));
         let mut target_order =
             StepOrder::new(DrawnWhenAsked::new(self.seed_for(MORPH_DIRECTION_SEED)));
-        let repeat = self.clip_slot.get_repeat();
+        let repeat = self.clip_slot.repeat();
         // A looping clip that a step of its pattern can stop plays until the step's statement holds, giving up after the
         // most passes a clip can repeat.
         let most = if fill.is_none() && self.clip_slot.loops() {
@@ -627,8 +625,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 break;
             }
             let names = ordered_patterns(
-                &self.clip_slot.get_pattern_names(),
-                self.clip_slot.get_pattern_order().as_deref(),
+                &self.clip_slot.pattern_names(),
+                self.clip_slot.pattern_order().as_deref(),
                 place,
                 &mut pattern_rolls,
             );
@@ -689,14 +687,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let player = aiming.player;
         let Some(target_name) = self
             .clip_slot
-            .get_written(ClipSlotSetting::MORPH_TO)
+            .stored_value(ClipSlotSetting::MORPH_TO)
             .filter(|name| !name.is_null())
             .map(Data::as_written)
         else {
             return Ok(played);
         };
         let mut length = Rational::ZERO;
-        for name in self.clip_slot.get_pattern_names() {
+        for name in self.clip_slot.pattern_names() {
             length = length + player.pattern_length(player.pattern(&name)?);
         }
         // A morph needs two repeats or more, which the file holds it to; one repeat has no pass to morph across.
@@ -708,7 +706,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let Some(mode) = self
             .clip_slot
-            .get_written(ClipSlotSetting::MORPH_STYLE)
+            .stored_value(ClipSlotSetting::MORPH_STYLE)
             .filter(|style| !style.is_null())
             .map(Data::as_written)
         else {
@@ -716,7 +714,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 errors::ERR_MORPH_NEEDS_STYLE.to_string(),
             ));
         };
-        let direction = self.clip_slot.get_direction();
+        let direction = self.clip_slot.direction();
         let target_call = PassCall {
             pattern_name: &target_name,
             direction: direction.as_deref(),
@@ -754,7 +752,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         start: Rational,
     ) -> Rendered<Pass> {
         let player = passing.player;
-        let direction = self.clip_slot.get_direction();
+        let direction = self.clip_slot.direction();
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],

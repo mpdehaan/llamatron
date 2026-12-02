@@ -28,7 +28,7 @@ pub type AfterSaving = Box<dyn FnOnce(&mut App)>;
 /// something else changed is written over only after asking; a protected set's file is never written over, and saving
 /// offers to save a copy under another name instead.
 pub fn save(app: &mut App, then: Option<AfterSaving>) {
-    let Some(path) = app.document.get_path().map(Path::to_path_buf) else {
+    let Some(path) = app.document.path().map(Path::to_path_buf) else {
         save_as(app, then);
         return;
     };
@@ -77,7 +77,7 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
 pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
     let default = app
         .document
-        .get_path()
+        .path()
         .map(Path::to_path_buf)
         .unwrap_or_else(|| Path::new(file_format::Section::SONGS).join(DEFAULT_SAVE_NAME));
     let mut then = Some(then);
@@ -118,7 +118,7 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
             messages::MSG_PROTECTED_TITLE,
             lines,
         )));
-    } else if Some(path.as_path()) != app.document.get_path() && path.exists() {
+    } else if Some(path.as_path()) != app.document.path() && path.exists() {
         let lines = vec![named(
             messages::MSG_REPLACE_FILE_QUESTION,
             &[(fill::PATH, shown.as_str().into())],

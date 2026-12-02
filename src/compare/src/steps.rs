@@ -142,7 +142,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
         return Err(StepProblem::DoesNotApply);
     }
     let grid = llamatron_engine::realizer::SongRealizer::new(
-        document.get_setlist(),
+        document.setlist(),
         document.song(),
         Some(RENDER_SEED),
     )
@@ -210,7 +210,7 @@ pub(super) fn wav_of_set(path: &str, arguments: &[String]) -> ExitCode {
     let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path))
         .and_then(|document| {
             let grid = llamatron_engine::realizer::SongRealizer::new(
-                document.get_setlist(),
+                document.setlist(),
                 document.song(),
                 Some(RENDER_SEED),
             )

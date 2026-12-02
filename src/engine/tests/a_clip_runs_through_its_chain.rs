@@ -21,7 +21,7 @@ fn a_clip_runs_through_its_own_scenes_chain() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(SCENARIO);
     let text = read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let song = setlist.get_song(spec::SONG).expect("the scenario's song");
+    let song = setlist.song(spec::SONG).expect("the scenario's song");
     let seed = 7;
     let realizer = SongRealizer::new(&setlist, song, Some(seed));
     let grid = realizer.render().expect("the scenario renders");

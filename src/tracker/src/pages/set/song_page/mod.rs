@@ -34,13 +34,13 @@ impl Identity for SongPage {
     fn crumbs(&self, app: &App) -> Vec<String> {
         vec![
             labels::Crumb::SONGS.to_string(),
-            app.document.get_current_song_name().to_string(),
+            app.document.current_song_name().to_string(),
         ]
     }
 
     fn caption(&self, app: &App) -> Option<String> {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::SONGS).to_uppercase();
-        Some(editing_caption(&what, app.document.get_current_song_name()))
+        Some(editing_caption(&what, app.document.current_song_name()))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -49,7 +49,7 @@ impl Identity for SongPage {
 
     fn duration(&self, app: &App) -> Duration {
         let document = &app.document;
-        Duration::Seconds(Lengths::of(document.get_setlist(), document.song()).song_seconds())
+        Duration::Seconds(Lengths::of(document.setlist(), document.song()).song_seconds())
     }
 }
 
@@ -63,7 +63,7 @@ impl SettingsPage for SongPage {
     fn layout(&self, app: &App) -> PageLayout<CurrentSong> {
         let name = NameLayout::Listed {
             section: Section::SONGS,
-            name: app.document.get_current_song_name().to_string(),
+            name: app.document.current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
         let fields = vec![

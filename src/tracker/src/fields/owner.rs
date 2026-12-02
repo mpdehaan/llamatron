@@ -28,7 +28,7 @@ pub struct EditedSet<'a> {
 impl EditedSet<'_> {
     /// The current song, to change.
     pub fn song(&mut self) -> Option<&mut Song> {
-        self.setlist.get_song_mut(self.song)
+        self.setlist.song_mut(self.song)
     }
 }
 
@@ -65,7 +65,7 @@ pub trait Owner: Clone + 'static {
 
     /// Write a setting of the owner, or take it out of the file with None, as one edit of the set.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let song = app.document.get_current_song_name().to_string();
+        let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
             let mut edited = EditedSet {
                 setlist,
@@ -118,7 +118,7 @@ impl TrackRef {
 
     /// The track in a song, where it is still there.
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
-        song.get_track(&self.name)
+        song.track(&self.name)
     }
 }
 
@@ -142,7 +142,7 @@ impl ClipRef {
 
     /// The clip in a song, where it is still there.
     pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
-        self.scene_ref().scene_in(song)?.get_clip_slot(&self.track)
+        self.scene_ref().scene_in(song)?.clip_slot(&self.track)
     }
 }
 
@@ -156,7 +156,7 @@ impl Owner for TheSet {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        document.get_setlist().get_written(setting)
+        document.setlist().stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -178,18 +178,18 @@ impl Owner for ScaleRef {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        let scale = document.get_setlist().get_named_scale(&self.name)?;
-        scale.get_written(setting)
+        let scale = document.setlist().named_scale(&self.name)?;
+        scale.stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
-        if let Some(scale) = edited.setlist.get_named_scale_mut(&self.name) {
+        if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
             scale.set_written(setting, value);
         }
     }
 
     fn exists(&self, document: &Document) -> bool {
-        document.get_setlist().get_named_scale(&self.name).is_some()
+        document.setlist().named_scale(&self.name).is_some()
     }
 }
 
@@ -203,7 +203,7 @@ impl Owner for CurrentSong {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        document.song().get_written(setting)
+        document.song().stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -227,7 +227,7 @@ impl Owner for TrackRef {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.track_in(document.song())?.get_written(setting)
+        self.track_in(document.song())?.stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -251,7 +251,7 @@ impl Owner for SceneRef {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.scene_in(document.song())?.get_written(setting)
+        self.scene_in(document.song())?.stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -275,7 +275,7 @@ impl Owner for ClipRef {
     }
 
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data> {
-        self.clip_in(document.song())?.get_written(setting)
+        self.clip_in(document.song())?.stored_value(setting)
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
@@ -301,9 +301,9 @@ impl GeneratorHolder {
     /// A setting as the holder writes it in a song, where it holds one.
     pub fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
         match self {
-            GeneratorHolder::Track(track) => track.track_in(song)?.get_written(setting),
-            GeneratorHolder::Scene(scene) => scene.scene_in(song)?.get_written(setting),
-            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.get_written(setting),
+            GeneratorHolder::Track(track) => track.track_in(song)?.stored_value(setting),
+            GeneratorHolder::Scene(scene) => scene.scene_in(song)?.stored_value(setting),
+            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.stored_value(setting),
         }
     }
 

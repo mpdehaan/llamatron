@@ -91,11 +91,11 @@ impl Listing for SongsPage {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
-        let current = app.document.get_current_song_name();
+        let setlist = app.document.setlist();
+        let current = app.document.current_song_name();
         let mut rows = Vec::new();
         for name in setlist.song_names() {
-            let Some(song) = setlist.get_song(name) else {
+            let Some(song) = setlist.song(name) else {
                 continue;
             };
             let mark = if name == current {
@@ -104,12 +104,12 @@ impl Listing for SongsPage {
                 ""
             };
             let scale = song
-                .get_scale_name()
+                .scale_name()
                 .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
             let cells = vec![
                 name.to_string(),
                 mark.to_string(),
-                number_text(&song.get_tempo()),
+                number_text(&song.tempo()),
                 scale,
                 song.track_names().len().to_string(),
                 song.scenes().len().to_string(),
@@ -120,7 +120,7 @@ impl Listing for SongsPage {
     }
 
     fn is_current(&self, app: &App, row: &str) -> bool {
-        app.document.get_current_song_name() == row
+        app.document.current_song_name() == row
     }
 
     fn named(&self) -> Option<NamedWords> {

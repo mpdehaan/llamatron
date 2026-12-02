@@ -34,7 +34,7 @@ impl TypedDigits {
     /// number's undo step only where the number has made one: digits that changed nothing, as a digit the cell
     /// already held, made none, and joining then would join the edit before the number.
     pub(crate) fn keep(&mut self, app: &mut App, text: String, digit: Digit) {
-        let steps_made = app.document.get_steps_made();
+        let steps_made = app.document.undo_step_count();
         if digit == Digit::Begins {
             self.steps_at_start = steps_made;
         } else if steps_made > self.steps_at_start {

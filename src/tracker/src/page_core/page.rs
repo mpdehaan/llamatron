@@ -402,7 +402,7 @@ fn save_mark(app: &App) -> &'static str {
         return "";
     }
     let document = &app.document;
-    if document.get_path().is_none() {
+    if document.path().is_none() {
         return marks::MSG_UNSAVED_MARK;
     }
     if document.is_dirty() {
@@ -428,7 +428,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
         .document
         .file_name()
         .unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
-    let song = app.document.get_current_song_name();
+    let song = app.document.current_song_name();
     let song = if song.is_empty() {
         marks::MSG_NONE_SHOWN
     } else {
@@ -486,10 +486,10 @@ pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
 pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
     use llamatron_names::file_format::Section;
     if section == Section::TRACKS {
-        return app.document.song().get_track(name).is_some();
+        return app.document.song().track(name).is_some();
     }
     if section == Section::GROOVES && is_factory_groove(name) {
         return true;
     }
-    app.document.get_setlist().get_item(section, name).is_some()
+    app.document.setlist().item(section, name).is_some()
 }

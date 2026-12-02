@@ -125,7 +125,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
         .expect("the set is there");
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
-    let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
+    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
     let loudest = llamatron_model::file::data::Data::whole(midi::MAX_VELOCITY);
     assert_eq!(
         pattern
@@ -150,7 +150,7 @@ fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
         std::fs::read_to_string(folder.join("glide_left_empty.yml")).expect("the set is there");
     assert!(Setlist::read_text(&text).is_err());
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
-    let pattern = read.setlist.get_pattern(spec::TUNE).expect("the pattern");
+    let pattern = read.setlist.pattern(spec::TUNE).expect("the pattern");
     let (on, off) = (
         llamatron_model::file::data::Data::Bool(true),
         llamatron_model::file::data::Data::Bool(false),

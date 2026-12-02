@@ -24,7 +24,7 @@ impl Lengths {
         let mut scene_plays = Vec::new();
         let mut start = 0;
         for scene in song.scenes() {
-            let repeat = scene.get_repeat().max(0) as usize;
+            let repeat = scene.repeat().max(0) as usize;
             scene_plays.push(start..start + repeat);
             start += repeat;
         }

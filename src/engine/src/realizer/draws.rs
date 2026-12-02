@@ -103,7 +103,7 @@ fn reset_on_first_play(draws: &mut DrawPlay, written: &WrittenScene<'_>) {
     }
     let named = written
         .scene
-        .get_written(SceneSetting::RESET_DRAWS)
+        .stored_value(SceneSetting::RESET_DRAWS)
         .map(draws_named)
         .unwrap_or_default();
     for name in named {
@@ -138,19 +138,19 @@ impl<'a> SongRealizer<'a> {
     pub fn fills_its_scene(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
         scene
             .scene
-            .get_clip_slot(track)
+            .clip_slot(track)
             .is_some_and(|clip| clip.loops())
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
     fn patterns_hold(&self, scene: &WrittenScene<'_>, track: &str, rows: &[&str]) -> bool {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
         clip_slot
-            .get_pattern_names()
+            .pattern_names()
             .iter()
-            .filter_map(|name| self.setlist.get_pattern(name))
+            .filter_map(|name| self.setlist.pattern(name))
             .any(|pattern| {
                 rows.iter().any(|row| {
                     pattern.row(row).is_some_and(|values| {
@@ -260,7 +260,7 @@ impl<'a> SongRealizer<'a> {
                 .counting_run(scene.number, track)
                 .ok_or_else(|| Self::cannot_be_played(scene));
         }
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
         };
         let registers = Registers::Recorder {
@@ -269,7 +269,7 @@ impl<'a> SongRealizer<'a> {
         };
         let clip =
             ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
-        let counted = (clip, registers.get_changes());
+        let counted = (clip, registers.recorded_changes());
         self.draw_cache
             .cache_counting_run(scene.number, track, counted.clone());
         Ok(counted)
@@ -302,12 +302,12 @@ impl<'a> SongRealizer<'a> {
                 ))
             }
         };
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
         };
         let clip =
             ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
-        Ok((clip, registers.get_changes()))
+        Ok((clip, registers.recorded_changes()))
     }
 
     /// How long each clip of a scene that no statement cuts short and that does not loop lasts, played once; where
@@ -322,7 +322,7 @@ impl<'a> SongRealizer<'a> {
         let every: Vec<&str> = scene.scene.track_names();
         let mut fixed = Vec::new();
         for track in &every {
-            let clip_slot = scene.scene.get_clip_slot(track);
+            let clip_slot = scene.scene.clip_slot(track);
             if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
                 fixed.push(self.played_once(scene, track)?);
             }

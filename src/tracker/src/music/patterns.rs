@@ -41,14 +41,14 @@ pub fn has_sound(pattern: &Pattern, step: usize) -> bool {
 }
 
 pub fn note_steps(pattern: &Pattern) -> Vec<usize> {
-    (0..pattern.get_steps() as usize)
+    (0..pattern.step_count() as usize)
         .filter(|step| has_sound(pattern, *step))
         .collect()
 }
 
 /// The step after the last tie following a note's step.
 fn tied_end(pattern: &Pattern, step: usize) -> usize {
-    let steps = pattern.get_steps() as usize;
+    let steps = pattern.step_count() as usize;
     let mut end = step + 1;
     while end < steps && truthy(value(pattern, Row::TIE, end)) {
         end += 1;
@@ -80,7 +80,7 @@ fn whole_steps_up(length: Rational, step_size: Rational) -> usize {
 /// How many steps the note on a step covers on a piano roll: its ties, or its gate rounded up to whole steps, and any ties
 /// right after that.
 pub fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
-    let steps = pattern.get_steps() as usize;
+    let steps = pattern.step_count() as usize;
     let mut end = tied_end(pattern, step);
     if let Some(gate) = gate_length(pattern, step) {
         let reach = step + whole_steps_up(gate, step_size).max(1);
@@ -94,7 +94,7 @@ pub fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
 
 /// The step of the note sounding through each step, by step, up to the next note.
 pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize, usize> {
-    let steps = pattern.get_steps() as usize;
+    let steps = pattern.step_count() as usize;
     let mut covering = BTreeMap::new();
     for start in note_steps(pattern) {
         for step in start..(start + note_span(pattern, start, step_size)).min(steps) {
@@ -125,12 +125,9 @@ pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Opti
 
 /// Whether a clip plays a pattern: as one of its own, or as the pattern it morphs to.
 fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
-    let own = clip
-        .get_pattern_names()
-        .iter()
-        .any(|pattern| pattern == name);
+    let own = clip.pattern_names().iter().any(|pattern| pattern == name);
     let morph_to = clip
-        .get_written(ClipSlotSetting::MORPH_TO)
+        .stored_value(ClipSlotSetting::MORPH_TO)
         .and_then(Data::as_str)
         == Some(name);
     own || morph_to
@@ -144,9 +141,9 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
             if !clip_plays(clip, name) {
                 continue;
             }
-            let from_song = || song.get_scale_name();
-            let from_above = || scene.get_scale_name().or_else(from_song);
-            names.extend(clip.get_scale_name().or_else(from_above));
+            let from_song = || song.scale_name();
+            let from_above = || scene.scale_name().or_else(from_song);
+            names.extend(clip.scale_name().or_else(from_above));
         }
     }
     names
@@ -156,7 +153,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
 pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
     let mut names = Vec::new();
     for song_name in setlist.song_names() {
-        let Some(song) = setlist.get_song(song_name) else {
+        let Some(song) = setlist.song(song_name) else {
             continue;
         };
         names.extend(scales_in_song(song, name));
@@ -168,13 +165,13 @@ pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
 pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
     if instrument_previews::is_preview(name) {
         // A tonal preview plays under the hidden chromatic scale on C, a drum preview under none.
-        if setlist.get_pattern(name).is_some_and(Pattern::is_drum) {
+        if setlist.pattern(name).is_some_and(Pattern::is_drum) {
             return Vec::new();
         }
         return vec![instrument_previews::PREVIEW_SCALE_KEY.to_string()];
     }
     let names = if clip_slots_naming(setlist, Section::PATTERNS, name).is_empty() {
-        song.get_scale_name().into_iter().collect()
+        song.scale_name().into_iter().collect()
     } else {
         scales_for_pattern(setlist, name)
     };
@@ -195,26 +192,26 @@ pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<Strin
 
 /// A named scale's shape in half steps, by its name.
 pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
-    match setlist.get_named_scale(name) {
+    match setlist.named_scale(name) {
         Some(scale) => scale
-            .get_kind()
+            .kind()
             .as_str()
             .and_then(ScaleType::named)
-            .map_or(Vec::new(), |kind| kind.get_shape().to_vec()),
+            .map_or(Vec::new(), |kind| kind.shape().to_vec()),
         _ => Vec::new(),
     }
 }
 
 pub fn scale_root(setlist: &Setlist, name: &str) -> String {
-    match setlist.get_named_scale(name) {
-        Some(scale) => scale.get_root().as_str().unwrap_or("").to_string(),
+    match setlist.named_scale(name) {
+        Some(scale) => scale.root().as_str().unwrap_or("").to_string(),
         _ => String::new(),
     }
 }
 
 /// The largest scale a pattern can play in, which limits its degrees: the song's, and every one a clip plays it in.
 pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
-    let mut names: Vec<String> = song.get_scale_name().into_iter().collect();
+    let mut names: Vec<String> = song.scale_name().into_iter().collect();
     names.extend(scales_for_pattern(setlist, name));
     names
         .iter()
@@ -238,10 +235,10 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
         return None;
     }
     let (song, track) = &plays[0];
-    let track = setlist.get_song(song)?.get_track(track)?;
+    let track = setlist.song(song)?.track(track)?;
     let octave = |setting: &str, default: i64| {
         track
-            .get_written(setting)
+            .stored_value(setting)
             .and_then(Data::as_i64)
             .unwrap_or(default)
     };
@@ -340,7 +337,7 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: Placement) -> Ed
         covered,
         gate,
     } = placement;
-    let steps = pattern.get_steps() as usize;
+    let steps = pattern.step_count() as usize;
     let end = step + covered;
     if end < steps && value(pattern, Row::TIE, end).is_some_and(|tie| tie.is_true()) {
         split_note(pattern, end)?;
@@ -442,7 +439,7 @@ pub fn lengthen_note(
         return Ok(true);
     }
     let end = start + note_span(pattern, start, step_size);
-    if end >= pattern.get_steps() as usize || has_sound(pattern, end) {
+    if end >= pattern.step_count() as usize || has_sound(pattern, end) {
         return Ok(false);
     }
     put(pattern, Row::TIE, end, Some(Data::Bool(true)))?;

@@ -44,7 +44,7 @@ impl ScaleType {
         self.name.to_ascii_lowercase()
     }
 
-    pub fn get_shape(&self) -> &'static [i64] {
+    pub fn shape(&self) -> &'static [i64] {
         self.shape
     }
 }
@@ -68,11 +68,11 @@ impl Scale {
         Scale { root, kind }
     }
 
-    pub fn get_root(&self) -> &Note {
+    pub fn root(&self) -> &Note {
         &self.root
     }
 
-    pub fn get_type(&self) -> ScaleType {
+    pub fn scale_type(&self) -> ScaleType {
         self.kind
     }
 
@@ -92,7 +92,7 @@ impl Scale {
                 ],
             )));
         }
-        let shape = self.kind.get_shape();
+        let shape = self.kind.shape();
         let place = degree - FIRST_DEGREE + scale_notes;
         let octaves = place.div_euclid(shape.len() as i64);
         let index = place.rem_euclid(shape.len() as i64) as usize;

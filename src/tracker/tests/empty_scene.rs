@@ -46,7 +46,7 @@ fn scenario_set(file: &str) -> Setlist {
 /// The scenario's song, rendered.
 fn tune_around_an_empty_scene() -> Grid {
     let setlist = scenario_set(TUNE_AROUND_AN_EMPTY_SCENE);
-    let song = setlist.get_song(spec::SONG).expect("the song");
+    let song = setlist.song(spec::SONG).expect("the song");
     SongRealizer::new(&setlist, song, Some(SEED))
         .render()
         .expect("the song renders")
@@ -135,7 +135,7 @@ impl Sender for ScenesSent {
 fn scenario_player(file: &str) -> Player {
     let document = Document::new(scenario_set(file), None);
     let score = Score::new(
-        document.get_setlist(),
+        document.setlist(),
         document.song(),
         &routes(&document, &[]),
         Some(SEED),

@@ -141,7 +141,7 @@ impl PatternEditor {
         self.step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
         let label_width = self.label_width(app, &roll);
-        let count = roll.pattern.get_steps() as usize;
+        let count = roll.pattern.step_count() as usize;
         let shown = self.visible_step_count(width, label_width);
         let first = self
             .steps_window(count, shown)

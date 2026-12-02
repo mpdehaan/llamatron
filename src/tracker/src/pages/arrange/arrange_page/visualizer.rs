@@ -20,7 +20,7 @@ use crate::widgets::Widget;
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.
     pub(super) fn shown_modes(app: &App) -> Vec<&'static str> {
-        let hidden = hidden_visualizers(app.document.get_setlist());
+        let hidden = hidden_visualizers(app.document.setlist());
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -32,10 +32,10 @@ impl ArrangePage {
     pub(super) fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
         use llamatron_names::file_format::{SetlistSetting, SongSetting};
         let song = app.document.song();
-        let set = app.document.get_setlist();
+        let set = app.document.setlist();
         let chosen = song
-            .get_written(SongSetting::VISUALIZER)
-            .or_else(|| set.get_written(SetlistSetting::VISUALIZER))
+            .stored_value(SongSetting::VISUALIZER)
+            .or_else(|| set.stored_value(SetlistSetting::VISUALIZER))
             .and_then(|value| value.as_str())
             .and_then(|name| shown.iter().find(|mode| **mode == name).copied());
         chosen.or_else(|| shown.first().copied())
@@ -43,7 +43,7 @@ impl ArrangePage {
 
     /// Show a visualizer mode over the clip area, fresh.
     pub fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = hidden_visualizers(app.document.get_setlist());
+        let hidden = hidden_visualizers(app.document.setlist());
         *self.visualizer.borrow_mut() = Showing::of(mode, &hidden);
     }
 

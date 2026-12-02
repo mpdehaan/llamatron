@@ -122,8 +122,8 @@ impl PatternEditor {
     fn view(&self, app: &App) -> View {
         let drum = app
             .document
-            .get_setlist()
-            .get_pattern(&self.name)
+            .setlist()
+            .pattern(&self.name)
             .is_some_and(Pattern::is_drum);
         if !drum && app.session.on_roll {
             View::Roll
@@ -134,25 +134,25 @@ impl PatternEditor {
 
     fn step_count(&self, app: &App) -> usize {
         app.document
-            .get_setlist()
-            .get_pattern(&self.name)
-            .map_or(1, |pattern| pattern.get_steps() as usize)
+            .setlist()
+            .pattern(&self.name)
+            .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
     pub(super) fn rows<'a>(&self, app: &'a App) -> Rows<'a> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let song = app.document.song();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist
-            .get_pattern(&self.name)
+            .pattern(&self.name)
             .expect("the editor's pattern is in the set");
         let default_octave = if pattern.is_drum() {
-            setlist.get_default_drum_octave()
+            setlist.default_drum_octave()
         } else {
-            setlist.get_default_octave()
+            setlist.default_octave()
         };
         let (keyswitch_slots, keyswitch_hint) =
             slot_rows(app, &self.name, self.opened_track.as_deref());
@@ -185,7 +185,7 @@ impl PatternEditor {
         let name = self.name.clone();
         let mut refusal = None;
         app.document.change_set(|setlist| {
-            if let Some(pattern) = setlist.get_pattern_mut(&name) {
+            if let Some(pattern) = setlist.pattern_mut(&name) {
                 if let Err(problem) = change(pattern) {
                     refusal = Some(problem);
                 }
@@ -200,19 +200,19 @@ impl PatternEditor {
     /// against, the scale the pattern is known to play under, none for a drum pattern.
     fn whole_pattern_place(&self, app: &App) -> super::whole_pattern::Place {
         let step = self.cursor_step(app);
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist
-            .get_pattern(&self.name)
+            .pattern(&self.name)
             .expect("the editor's pattern is in the set");
         let drum = pattern.is_drum();
         let default_octave = if drum {
-            setlist.get_default_drum_octave()
+            setlist.default_drum_octave()
         } else {
-            setlist.get_default_octave()
+            setlist.default_octave()
         };
         let scale_size = (!drum)
             .then(|| {
@@ -225,7 +225,7 @@ impl PatternEditor {
         super::whole_pattern::Place {
             name: self.name.clone(),
             step,
-            steps: pattern.get_steps() as usize,
+            steps: pattern.step_count() as usize,
             drum,
             default_octave,
             scale_size,
@@ -279,7 +279,7 @@ impl Identity for PatternEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         if instrument_previews::is_preview(&self.name) {
-            return app.document.get_setlist().get_pattern(&self.name).is_some();
+            return app.document.setlist().pattern(&self.name).is_some();
         }
         named_exists(app, Section::PATTERNS, &self.name)
     }
@@ -322,12 +322,12 @@ impl Identity for PatternEditor {
     }
 
     fn duration(&self, app: &App) -> Duration {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let song = app.document.song();
-        let Some(pattern) = setlist.get_pattern(&self.name) else {
+        let Some(pattern) = setlist.pattern(&self.name) else {
             return Duration::Nothing;
         };
-        let tempo = llamatron_model::schema::validation::number(&song.get_tempo())
+        let tempo = llamatron_model::schema::validation::number(&song.tempo())
             .unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         Duration::Clock(clock_exact(seconds))
@@ -349,8 +349,8 @@ impl Page for PatternEditor {
     /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
     fn resting_status(&self, app: &App) -> String {
         let step = self.cursor_step(app);
-        let setlist = app.document.get_setlist();
-        let Some(pattern) = setlist.get_pattern(&self.name) else {
+        let setlist = app.document.setlist();
+        let Some(pattern) = setlist.pattern(&self.name) else {
             return String::new();
         };
         let Some(Data::Whole(degree)) = value(pattern, Row::DEGREE, step) else {
@@ -371,8 +371,8 @@ impl Page for PatternEditor {
         let scale = scales_of_pattern(setlist, song, &self.name)
             .first()
             .and_then(|name| {
-                let held = setlist.get_named_scale(name)?;
-                ChordScale::new(&scale_root(setlist, name), held.get_kind().as_str()?)
+                let held = setlist.named_scale(name)?;
+                ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
             });
         let tensions = value(pattern, Row::TENSION, step)
             .and_then(Data::as_list)

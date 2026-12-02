@@ -129,7 +129,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
 /// The clip's patterns, in its list's order.
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
     let slot = clip.clip_in(app.document.song());
-    slot.map(ClipSlot::get_pattern_names).unwrap_or_default()
+    slot.map(ClipSlot::pattern_names).unwrap_or_default()
 }
 
 fn first_pattern(app: &App, clip: &ClipRef) -> String {
@@ -141,9 +141,9 @@ fn first_pattern(app: &App, clip: &ClipRef) -> String {
 
 /// The direction the clip's one pattern plays its steps in.
 fn pattern_direction(app: &App, clip: &ClipRef) -> String {
-    let setlist = app.document.get_setlist();
-    let pattern = setlist.get_pattern(&first_pattern(app, clip));
-    let direction = pattern.and_then(|pattern| pattern.get_direction());
+    let setlist = app.document.setlist();
+    let pattern = setlist.pattern(&first_pattern(app, clip));
+    let direction = pattern.and_then(|pattern| pattern.direction());
     direction.unwrap_or_else(|| Direction::FORWARD.to_string())
 }
 
@@ -155,8 +155,8 @@ fn each_patterns_direction(app: &App, clip: &ClipRef) -> Option<String> {
 
 /// The follow action the set gives a clip that sets none.
 fn sets_follow_action(app: &App, _clip: &ClipRef) -> String {
-    let setlist = app.document.get_setlist();
-    let written = setlist.get_written(SetlistSetting::DEFAULT_FOLLOW_ACTION);
+    let setlist = app.document.setlist();
+    let written = setlist.stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION);
     let action = written.and_then(Data::as_str);
     action.unwrap_or(DEFAULT_FOLLOW_ACTION).to_string()
 }
@@ -164,14 +164,14 @@ fn sets_follow_action(app: &App, _clip: &ClipRef) -> String {
 /// The scale a clip that sets none plays in: its scene's, else the song's, else none.
 fn scale_above(app: &App, clip: &ClipRef) -> String {
     let scene = clip.scene_ref().scene_in(app.document.song());
-    let scene_scale = scene.and_then(Scene::get_scale_name);
-    let scale = scene_scale.or_else(|| app.document.song().get_scale_name());
+    let scene_scale = scene.and_then(Scene::scale_name);
+    let scale = scene_scale.or_else(|| app.document.song().scale_name());
     scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string())
 }
 
 /// The set's scales.
 fn scales(app: &App, _clip: &ClipRef) -> Vec<String> {
-    let scales = app.document.get_setlist().items(Section::SCALES);
+    let scales = app.document.setlist().items(Section::SCALES);
     scales.iter().map(|(name, _)| name.clone()).collect()
 }
 
@@ -189,12 +189,12 @@ fn other_tracks(app: &App, clip: &ClipRef) -> Vec<String> {
 /// The set's patterns that can share the clip's list: drum patterns for a clip of drums, and the others for one of
 /// notes.
 pub fn patterns_of_the_clips_kind(app: &App, clip: &ClipRef) -> Vec<String> {
-    let setlist = app.document.get_setlist();
-    let first = setlist.get_pattern(&first_pattern(app, clip));
+    let setlist = app.document.setlist();
+    let first = setlist.pattern(&first_pattern(app, clip));
     let drum = first.is_some_and(|pattern| pattern.is_drum());
     let mut names = Vec::new();
     for (name, _) in setlist.items(Section::PATTERNS) {
-        let pattern = setlist.get_pattern(name);
+        let pattern = setlist.pattern(name);
         if pattern.is_some_and(|pattern| pattern.is_drum() == drum) {
             names.push(name.clone());
         }

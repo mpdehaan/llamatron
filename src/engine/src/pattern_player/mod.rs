@@ -290,11 +290,11 @@ impl<'a> PatternPlayer<'a> {
             setlist,
             scene_number,
             scale_name,
-            transpose: track.get_transpose(),
+            transpose: track.transpose(),
             default_velocity: song.default_velocity_of(track, setlist),
             accent: song.accent_of(track, setlist),
-            default_octave: setlist.get_default_octave(),
-            default_drum_octave: setlist.get_default_drum_octave(),
+            default_octave: setlist.default_octave(),
+            default_drum_octave: setlist.default_drum_octave(),
         }
     }
 
@@ -334,7 +334,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     pub fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
-        self.setlist.get_pattern(name).ok_or_else(|| {
+        self.setlist.pattern(name).ok_or_else(|| {
             refused(
                 errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
                 &[(fill::NAME, &name)],
@@ -361,7 +361,7 @@ impl<'a> PatternPlayer<'a> {
         }
         drop(cache);
         let pattern = self.pattern(name)?;
-        let own_direction = pattern.get_direction();
+        let own_direction = pattern.direction();
         let played = Rc::new(PlayedPattern {
             name: name.to_string(),
             step_length: self.setlist.pattern_step_size(pattern),

@@ -21,8 +21,8 @@ pub(super) fn exact(value: &Data) -> Option<Rational> {
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    let percent = scene.get_written(SceneSetting::TEMPO)?;
-    scaled_tempo(exact(&song.get_tempo())?, percent)
+    let percent = scene.stored_value(SceneSetting::TEMPO)?;
+    scaled_tempo(exact(&song.tempo())?, percent)
 }
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
@@ -38,7 +38,7 @@ fn scaled_tempo(tempo: Rational, percent: &Data) -> Option<Rational> {
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
     own_tempo(scene, song)
-        .or_else(|| exact(&song.get_tempo()))
+        .or_else(|| exact(&song.tempo()))
         .unwrap_or(Rational::whole(DEFAULT_TEMPO))
 }
 
@@ -66,7 +66,7 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
 fn tempo_ramp(scene: &Scene, way: &str, base: Rational) -> Option<TempoRamp> {
     let written = |part: &str| {
         scene
-            .get_written(&name_templates::tempo_ramp_setting(way, part))
+            .stored_value(&name_templates::tempo_ramp_setting(way, part))
             .filter(|value| !value.is_null())
     };
     let over = written(file_format::RampPart::OVER)?.as_whole()?;
@@ -145,7 +145,7 @@ const TEMPO_PLACES: usize = 4;
 impl<'a> SongRealizer<'a> {
     /// The song's tempo, or the tempo a song with none plays at.
     pub(super) fn song_tempo(&self) -> Rational {
-        exact(&self.song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO))
+        exact(&self.song.tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO))
     }
 
     /// The tempo a written-out scene plays at: its own, or the song's where it sets none.
@@ -190,7 +190,7 @@ impl<'a> SongRealizer<'a> {
             ramp_out,
             length,
             bar,
-            step: self.setlist.get_step_size(),
+            step: self.setlist.step_size(),
         };
         let tempos = play.tempos();
         let (start, end) = here;

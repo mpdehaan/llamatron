@@ -269,7 +269,7 @@ impl Setlist {
         self.sections.iter().find(|items| items.section == section)
     }
 
-    pub fn get_written(&self, name: &str) -> Option<&Data> {
+    pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
@@ -280,101 +280,97 @@ impl Setlist {
             .unwrap_or(&[])
     }
 
-    pub fn get_item(&self, section: &str, name: &str) -> Option<&Item> {
+    pub fn item(&self, section: &str, name: &str) -> Option<&Item> {
         self.section(section)?.get(name)
     }
 
     /// The pattern of a name, or an instrument's preview pattern by its key, to change.
-    pub fn get_pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
+    pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
-            return match self.get_item_mut(Section::INSTRUMENTS, instrument)? {
-                Item::Instrument(instrument) => instrument.get_preview_mut(),
+            return match self.item_mut(Section::INSTRUMENTS, instrument)? {
+                Item::Instrument(instrument) => instrument.preview_mut(),
                 _ => None,
             };
         }
-        match self.get_item_mut(Section::PATTERNS, name)? {
+        match self.item_mut(Section::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
     }
 
     /// A generator of its kind's section, by its name.
-    pub fn get_generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
-        match self.get_item(section, name)? {
+    pub fn generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
+        match self.item(section, name)? {
             Item::Generator(settings) => Some(settings),
             _ => None,
         }
     }
 
     /// A chain, by its name.
-    pub fn get_chain(&self, name: &str) -> Option<&Chain> {
-        match self.get_item(Section::CHAINS, name)? {
+    pub fn chain(&self, name: &str) -> Option<&Chain> {
+        match self.item(Section::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
     }
 
     /// A groove of the set's own, by its name; a factory groove is not one.
-    pub fn get_groove(&self, name: &str) -> Option<&Groove> {
-        match self.get_item(Section::GROOVES, name)? {
+    pub fn groove(&self, name: &str) -> Option<&Groove> {
+        match self.item(Section::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
     }
 
     /// A song, by its name, to change.
-    pub fn get_song_mut(&mut self, name: &str) -> Option<&mut Song> {
-        match self.get_item_mut(Section::SONGS, name)? {
+    pub fn song_mut(&mut self, name: &str) -> Option<&mut Song> {
+        match self.item_mut(Section::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
     }
 
     /// An instrument, by its name, to change.
-    pub fn get_instrument_mut(&mut self, name: &str) -> Option<&mut Instrument> {
-        match self.get_item_mut(Section::INSTRUMENTS, name)? {
+    pub fn instrument_mut(&mut self, name: &str) -> Option<&mut Instrument> {
+        match self.item_mut(Section::INSTRUMENTS, name)? {
             Item::Instrument(instrument) => Some(instrument),
             _ => None,
         }
     }
 
     /// A scale of the set's own, by its name, to change.
-    pub fn get_named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
-        match self.get_item_mut(Section::SCALES, name)? {
+    pub fn named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
+        match self.item_mut(Section::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
     }
 
     /// A generator of its kind's section, by its name, to change.
-    pub fn get_generator_mut(
-        &mut self,
-        section: &str,
-        name: &str,
-    ) -> Option<&mut GeneratorSettings> {
-        match self.get_item_mut(section, name)? {
+    pub fn generator_mut(&mut self, section: &str, name: &str) -> Option<&mut GeneratorSettings> {
+        match self.item_mut(section, name)? {
             Item::Generator(settings) => Some(settings),
             _ => None,
         }
     }
 
     /// A chain, by its name, to change.
-    pub fn get_chain_mut(&mut self, name: &str) -> Option<&mut Chain> {
-        match self.get_item_mut(Section::CHAINS, name)? {
+    pub fn chain_mut(&mut self, name: &str) -> Option<&mut Chain> {
+        match self.item_mut(Section::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
     }
 
     /// A groove of the set's own, by its name, to change.
-    pub fn get_groove_mut(&mut self, name: &str) -> Option<&mut Groove> {
-        match self.get_item_mut(Section::GROOVES, name)? {
+    pub fn groove_mut(&mut self, name: &str) -> Option<&mut Groove> {
+        match self.item_mut(Section::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
     }
 
-    pub fn get_item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
+    pub fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
         let held = self
             .sections
             .iter_mut()
@@ -460,7 +456,7 @@ impl Context for Setlist {
             .is_some_and(|items| items.has(name))
     }
     fn is_drum_pattern(&self, name: &str) -> bool {
-        matches!(self.get_item(Section::PATTERNS, name), Some(Item::Pattern(pattern)) if pattern.is_drum())
+        matches!(self.item(Section::PATTERNS, name), Some(Item::Pattern(pattern)) if pattern.is_drum())
     }
     fn has_track(&self, _: &str) -> bool {
         false
@@ -492,45 +488,45 @@ impl Setlist {
             .collect()
     }
 
-    pub fn get_song(&self, name: &str) -> Option<&Song> {
-        match self.get_item(Section::SONGS, name)? {
+    pub fn song(&self, name: &str) -> Option<&Song> {
+        match self.item(Section::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
     }
 
     /// The pattern of a name, or an instrument's preview pattern by its key, None until one is made.
-    pub fn get_pattern(&self, name: &str) -> Option<&Pattern> {
+    pub fn pattern(&self, name: &str) -> Option<&Pattern> {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
-            return self.get_instrument(instrument)?.get_preview();
+            return self.instrument(instrument)?.preview();
         }
-        match self.get_item(Section::PATTERNS, name)? {
+        match self.item(Section::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
     }
 
     /// The scale of a name, or the hidden chromatic scale on C a tonal preview pattern plays under, by its key.
-    pub fn get_named_scale(&self, name: &str) -> Option<&NamedScale> {
+    pub fn named_scale(&self, name: &str) -> Option<&NamedScale> {
         if name == crate::objects::instrument_previews::PREVIEW_SCALE_KEY {
             return crate::objects::instrument_previews::preview_scale();
         }
-        match self.get_item(Section::SCALES, name)? {
+        match self.item(Section::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
     }
 
-    pub fn get_instrument(&self, name: &str) -> Option<&Instrument> {
-        match self.get_item(Section::INSTRUMENTS, name)? {
+    pub fn instrument(&self, name: &str) -> Option<&Instrument> {
+        match self.item(Section::INSTRUMENTS, name)? {
             Item::Instrument(instrument) => Some(instrument),
             _ => None,
         }
     }
 
-    pub fn get_step_size(&self) -> Rational {
+    pub fn step_size(&self) -> Rational {
         let written = self
-            .get_written(SetlistSetting::STEP_SIZE)
+            .stored_value(SetlistSetting::STEP_SIZE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
         written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
@@ -539,22 +535,20 @@ impl Setlist {
 
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern
-            .get_step_size()
-            .unwrap_or_else(|| self.get_step_size())
+        pattern.step_size().unwrap_or_else(|| self.step_size())
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
     pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
-        Rational::whole(pattern.get_steps()) * self.pattern_step_size(pattern)
+        Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)
     }
 
-    pub fn get_default_octave(&self) -> i64 {
+    pub fn default_octave(&self) -> i64 {
         self.settings
             .whole_or(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE)
     }
 
-    pub fn get_default_drum_octave(&self) -> i64 {
+    pub fn default_drum_octave(&self) -> i64 {
         self.settings.whole_or(
             SetlistSetting::DEFAULT_DRUM_OCTAVE,
             defaults::DEFAULT_DRUM_OCTAVE,

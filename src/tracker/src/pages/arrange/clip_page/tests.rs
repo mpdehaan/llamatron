@@ -20,8 +20,8 @@ use crate::widgets::controls::from_above::{Above, FromAbove};
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
-    let clip = song.scenes()[0].get_clip_slot(label_keys::LEAD)?;
-    clip.get_written(ClipSlotSetting::NAME)
+    let clip = song.scenes()[0].clip_slot(label_keys::LEAD)?;
+    clip.stored_value(ClipSlotSetting::NAME)
         .and_then(Data::as_str)
         .map(str::to_string)
 }
@@ -94,9 +94,9 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     );
     let song = tracker.app.document.song();
     let lead = song.scenes()[0]
-        .get_clip_slot(label_keys::LEAD)
+        .clip_slot(label_keys::LEAD)
         .expect("the lead's clip");
-    assert_eq!(lead.get_written(ClipSlotSetting::GRAB_TRACK), None);
+    assert_eq!(lead.stored_value(ClipSlotSetting::GRAB_TRACK), None);
 }
 
 /// The clip page of the lead's clip, playing tune then hook, the set also holding bridge and the drum pattern beat.
@@ -107,9 +107,9 @@ fn clip_of_two_patterns() -> Tracker {
 /// The patterns the clip's list holds, in order.
 fn clip_patterns(tracker: &Tracker) -> Vec<String> {
     tracker.app.document.song().scenes()[0]
-        .get_clip_slot(label_keys::LEAD)
+        .clip_slot(label_keys::LEAD)
         .expect("the clip")
-        .get_pattern_names()
+        .pattern_names()
 }
 
 /// Bksp on a pattern of the list takes it out of the clip; the last one stays, the status line saying why.
@@ -182,12 +182,7 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(label_keys::LEAD), "{added}");
-    assert!(tracker
-        .app
-        .document
-        .get_setlist()
-        .get_pattern(&added)
-        .is_some());
+    assert!(tracker.app.document.setlist().pattern(&added).is_some());
 }
 
 /// A new pattern added to the clip is one undo step of its own: Undo takes the new pattern out of the clip and the
@@ -210,8 +205,8 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     assert!(added.starts_with(label_keys::LEAD), "{added}");
     press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), with_the_bridge);
-    let setlist = tracker.app.document.get_setlist();
-    assert!(setlist.get_pattern(&added).is_none());
+    let setlist = tracker.app.document.setlist();
+    assert!(setlist.pattern(&added).is_none());
 }
 
 /// The cursor stays on its field when a row above it goes: with the cursor on Pattern order, Undo takes the pattern
@@ -249,8 +244,8 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     go_to(&mut tracker, &[labels::MSG_PATTERN_ORDER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
     let order = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
-        clip.get_pattern_order()
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        clip.pattern_order()
     };
     assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
     assert_eq!(clip_patterns(&tracker), before);
@@ -263,8 +258,8 @@ fn direction_steps_round_its_short_cycle() {
     use llamatron_names::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
-        clip.get_direction()
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        clip.direction()
     };
     let last = DIRECTIONS.last().map(|last| last.to_string());
     go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
@@ -342,7 +337,7 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
     let mut tracker = repeating_clip();
     choose_the_other_pattern_to_morph_to(&mut tracker);
     let reads_back = |tracker: &Tracker| {
-        let written = tracker.app.document.get_setlist().to_data();
+        let written = tracker.app.document.setlist().to_data();
         Setlist::from_data(&written).map(|_| ())
     };
     assert_eq!(reads_back(&tracker), Ok(()));
@@ -393,8 +388,8 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
         "{title}"
     );
     let first = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(label_keys::LEAD)?;
-        let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN)?;
+        let clip = tracker.app.document.song().scenes()[0].clip_slot(label_keys::LEAD)?;
+        let built_ins = clip.stored_value(ClipSlotSetting::BUILT_IN)?;
         let offsets = built_ins
             .get(generator_names::ARP)?
             .get(generator_names::OFFSETS)?;

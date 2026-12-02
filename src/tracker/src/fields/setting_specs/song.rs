@@ -84,7 +84,7 @@ pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
 
 /// The names of a section's items, sorted as a picker lists them.
 fn item_names(app: &App, section: &str) -> Vec<String> {
-    let items = app.document.get_setlist().items(section);
+    let items = app.document.setlist().items(section);
     let names: Vec<String> = items.iter().map(|(name, _)| name.clone()).collect();
     sorted_names(&names)
 }
@@ -105,7 +105,7 @@ fn names_after_none_question(
 
 /// The song's Tempo, in beats a minute.
 fn tempo_field(app: &App, _song: &CurrentSong) -> Field {
-    let tempo = number_text(&app.document.song().get_tempo());
+    let tempo = number_text(&app.document.song().tempo());
     let whole = tempo.split(characters::DECIMAL_POINT).next();
     let words = [(fill::TEMPO, tempo.as_str().into())];
     let made = NumberField {
@@ -125,7 +125,7 @@ fn time_signature_steps(app: &App) -> Steps {
     for choice in TIME_SIGNATURE_CHOICES {
         choices.push(choice.to_string());
     }
-    let mut current = app.document.song().get_time_signature().to_text();
+    let mut current = app.document.song().time_signature().to_text();
     if !choices.contains(&current) {
         current = defaults::DEFAULT_TIME_SIGNATURE.to_string();
     }
@@ -136,7 +136,7 @@ fn time_signature_steps(app: &App) -> Steps {
 fn time_signature_question(app: &App) -> Question {
     Question::Text {
         title: messages::MSG_SONG_TIME_SIGNATURE_PROMPT.to_string(),
-        value: app.document.song().get_time_signature().to_text(),
+        value: app.document.song().time_signature().to_text(),
     }
 }
 
@@ -169,7 +169,7 @@ fn change_time_signature(app: &mut App, change: &Edit) {
 
 /// The song's Time Signature, stepped along the usual ones and typed with ENTER.
 fn time_signature_field(app: &App, _song: &CurrentSong) -> Field {
-    let shown = app.document.song().get_time_signature().to_text();
+    let shown = app.document.song().time_signature().to_text();
     Field::custom(labels::MSG_TIME_SIGNATURE_LABEL, &shown)
         .with_adjust()
         .with_enter(legends::What::EDIT)
@@ -208,7 +208,7 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
 fn scale_steps(app: &App) -> Steps {
     let mut choices = vec![String::new()];
     choices.extend(item_names(app, Section::SCALES));
-    let current = app.document.song().get_scale_name().unwrap_or_default();
+    let current = app.document.song().scale_name().unwrap_or_default();
     Steps::from(choices, &current)
 }
 
@@ -218,7 +218,7 @@ fn scale_question(app: &App) -> Result<Question, &'static str> {
     if names.is_empty() {
         return Err(errors::ERR_ADD_A_SCALE_FIRST);
     }
-    let current = app.document.song().get_scale_name().unwrap_or_default();
+    let current = app.document.song().scale_name().unwrap_or_default();
     let title = messages::MSG_SONG_SCALE_TITLE;
     Ok(Question::choice_starting_at(
         title,
@@ -230,7 +230,7 @@ fn scale_question(app: &App) -> Result<Question, &'static str> {
 
 /// The song's Scale: one of the set's, or none, which Bksp gives back.
 fn scale_field(app: &App, _song: &CurrentSong) -> Field {
-    let scale = app.document.song().get_scale_name();
+    let scale = app.document.song().scale_name();
     let shown = scale.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     Field::custom(labels::MSG_SCALE_LABEL, &shown)
         .with_adjust()
@@ -332,9 +332,9 @@ fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
         Style::Subgenre => subgenre = chosen,
         Style::Variant => variant = chosen,
     }
-    let name = app.document.get_current_song_name().to_string();
+    let name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(&name) {
+        if let Some(song) = setlist.song_mut(&name) {
             song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
         }
     });

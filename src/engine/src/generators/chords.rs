@@ -78,18 +78,18 @@ impl<'a> ChordsSettings<'a> {
         self.data.get(name).filter(|value| !value.is_null())
     }
 
-    pub fn get_mode(&self) -> String {
+    pub fn mode(&self) -> String {
         self.written(PartSetting::MODE)
             .map(Data::as_written)
             .unwrap_or(generator_names::VOICING.to_string())
     }
 
-    pub fn get_restart(&self) -> Option<Restart> {
+    pub fn restart(&self) -> Option<Restart> {
         let written = self.written(GENERATOR_RESTART).map(Data::as_written)?;
         Restart::named(&written)
     }
 
-    pub fn get_chords_from(&self) -> Option<String> {
+    pub fn chords_from(&self) -> Option<String> {
         self.written(generator_names::CHORDS_FROM)
             .map(Data::as_written)
     }
@@ -99,7 +99,7 @@ impl<'a> ChordsSettings<'a> {
         match self.written(generator_names::VOICE_LEADING) {
             Some(Data::Bool(on)) => *on,
             Some(_) => true,
-            None => self.get_mode() == generator_names::VOICING,
+            None => self.mode() == generator_names::VOICING,
         }
     }
 
@@ -233,7 +233,7 @@ impl<'a> ChordsSettings<'a> {
         continuation: &Continuation,
         followed: Option<ChordSource>,
     ) -> Rendered<ChordsGenerator> {
-        let moving = match self.get_mode().as_str() {
+        let moving = match self.mode().as_str() {
             generator_names::PROGRESSION => {
                 Some(Moving::Progression(self.progression(bar, continuation)?))
             }
@@ -460,14 +460,14 @@ impl Progression {
         place: usize,
         scale: &Scale,
     ) -> Result<NoteSound, OutOfRange> {
-        let borrowed = self.scales[place].map(|kind| Scale::new(*scale.get_root(), kind));
+        let borrowed = self.scales[place].map(|kind| Scale::new(*scale.root(), kind));
         let drawn_from = borrowed.as_ref().unwrap_or(scale);
         let (above, extra) = place_in(note.midi, scale);
         let note = match &borrowed {
             Some(borrowed) => carried(note, scale, borrowed)?,
             None => note,
         };
-        let size = drawn_from.get_type().get_shape().len();
+        let size = drawn_from.scale_type().shape().len();
         let half_steps = self.replaced[place]
             .iter()
             .find(|(found, _)| *found == above)
@@ -518,8 +518,8 @@ pub(crate) fn resolve_degree(sound: &Sound, scale: Option<&Scale>) -> Rendered<S
 
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
 fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
-    let shape = scale.get_type().get_shape();
-    let within = (midi - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let shape = scale.scale_type().shape();
+    let within = (midi - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let place = scale_place(shape, within);
     (place as i64, within - shape[place])
 }
@@ -527,8 +527,8 @@ fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
 /// A note of one scale as the note at the same place of another on the same root, keeping its distance above a scale note.
 fn carried(note: NoteSound, scale: &Scale, drawn_from: &Scale) -> Result<NoteSound, OutOfRange> {
     let (place, _) = place_in(note.midi, scale);
-    let shape = scale.get_type().get_shape();
-    let other = drawn_from.get_type().get_shape();
+    let shape = scale.scale_type().shape();
+    let other = drawn_from.scale_type().shape();
     let steps = other[place as usize % other.len()] - shape[place as usize];
     note.half_step(steps)
         .ok_or_else(|| OutOfRange(errors::ERR_BORROWED_NOTE_LEAVES_MIDI_RANGE.to_string()))
@@ -558,7 +558,7 @@ fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
 /// How many half steps a degree of a scale is above its root, the major scale's without one.
 fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
     let shape = scale
-        .map(|scale| scale.get_type().get_shape())
+        .map(|scale| scale.scale_type().shape())
         .unwrap_or(MAJOR_SHAPE);
     let size = shape.len() as i64;
     (degree - 1).div_euclid(size) * HALF_STEPS_PER_OCTAVE
@@ -627,10 +627,8 @@ fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Scale) -> Note
     let (root, _) = chord;
     let (steps, extra) = place_in(*root, scale);
     let moved = if extra != 0 {
-        note.half_step(
-            (root - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE),
-        )
-        .ok_or_else(|| OutOfRange(String::new()))
+        note.half_step((root - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE))
+            .ok_or_else(|| OutOfRange(String::new()))
     } else {
         along_scale(note, steps, Some(scale))
     };
@@ -654,7 +652,7 @@ fn as_the_chord_has_it(
         SEVENTH_PLACE => &[MAJOR_SIXTH, MINOR_SEVENTH, MAJOR_SEVENTH],
         _ => return Ok(moved),
     };
-    if extra != 0 || scale.get_type().get_shape().len() != PLACED_SCALE_SIZE {
+    if extra != 0 || scale.scale_type().shape().len() != PLACED_SCALE_SIZE {
         return Ok(moved);
     }
     let own = (moved.midi - root).rem_euclid(HALF_STEPS_PER_OCTAVE);

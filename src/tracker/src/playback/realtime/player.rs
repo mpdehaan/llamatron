@@ -212,7 +212,7 @@ impl Player {
         }
     }
 
-    pub fn get_score(&self) -> &Score {
+    pub fn score(&self) -> &Score {
         &self.score
     }
 
@@ -405,7 +405,7 @@ impl Player {
             let events = self
                 .score
                 .events_from(new_scene, &new_track, start, &tag, at.max(start));
-            let scene_seconds = self.score.get_scene_seconds(new_scene);
+            let scene_seconds = self.score.scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, &new_track);
             let play = &mut self.plays[place];
             play.scene = new_scene;
@@ -512,7 +512,7 @@ impl Player {
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
     pub fn song_position(&self, now: f64) -> Option<f64> {
         let scene = *self.playing_scenes(now).first()?;
-        Some(self.score.get_scene_start(scene) + self.scene_elapsed(now, scene)?)
+        Some(self.score.scene_start(scene) + self.scene_elapsed(now, scene)?)
     }
 
     /// The notes heard on each track with a clip running, those started after since and those still sounding, for the
@@ -601,7 +601,7 @@ impl Player {
                 self.plan(end, MomentKind::SceneDone, scene, Vec::new(), false);
             }
             if let Some(clip_end) = self.score.clip_end(scene, &track) {
-                if self.score.get_follow_action(scene, &track) == FollowAction::NEXT
+                if self.score.follow_action(scene, &track) == FollowAction::NEXT
                     && start + clip_end > now
                 {
                     self.plan(
@@ -677,11 +677,11 @@ impl Player {
     }
 
     fn launch_scene(&mut self, sender: &mut dyn Sender, now: f64, scene: usize, at: f64) {
-        let tracks = self.score.get_tracks().to_vec();
+        let tracks = self.score.tracks().to_vec();
         for track in &tracks {
             self.start_play(sender, now, scene, track, at, false, false, false);
         }
-        let seconds = self.score.get_scene_seconds(scene);
+        let seconds = self.score.scene_seconds(scene);
         self.plan(
             at + seconds,
             MomentKind::SceneDone,
@@ -730,7 +730,7 @@ impl Player {
         }
         self.start_running(sender, at);
         self.play_count += 1;
-        let end = at + self.score.get_scene_seconds(scene);
+        let end = at + self.score.scene_seconds(scene);
         let loops = forever || self.score.loops(scene, track);
         let mut play = Play {
             scene,
@@ -766,7 +766,7 @@ impl Player {
             self.plan(end, MomentKind::SceneDone, scene, Vec::new(), false);
         }
         if let Some(clip_end) = self.score.clip_end(scene, track) {
-            if self.score.get_follow_action(scene, track) == FollowAction::NEXT {
+            if self.score.follow_action(scene, track) == FollowAction::NEXT {
                 self.plan(
                     at + clip_end,
                     MomentKind::ClipDone,
@@ -819,9 +819,8 @@ impl Player {
             })
             .collect();
         for (track, loops, alone, preview) in &plays {
-            let ends_here = done
-                && last_scene
-                && self.score.get_follow_action(scene, track) != FollowAction::OFF;
+            let ends_here =
+                done && last_scene && self.score.follow_action(scene, track) != FollowAction::OFF;
             if *loops && !ends_here {
                 self.start_play(sender, now, scene, track, at, *alone, true, *preview);
             }
@@ -829,9 +828,7 @@ impl Player {
         if done {
             let starts: Vec<String> = plays
                 .iter()
-                .filter(|(track, ..)| {
-                    self.score.get_follow_action(scene, track) != FollowAction::OFF
-                })
+                .filter(|(track, ..)| self.score.follow_action(scene, track) != FollowAction::OFF)
                 .map(|(track, ..)| track.clone())
                 .collect();
             self.send_starts(scene, at, starts);

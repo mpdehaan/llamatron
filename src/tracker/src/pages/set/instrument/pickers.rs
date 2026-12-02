@@ -40,7 +40,7 @@ pub(super) fn asked(instrument: Option<&Instrument>, write: Write) -> Question {
 /// The picker of a sound from General MIDI's families, or none, opening on the instrument's.
 fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
     let written =
-        instrument.and_then(|instrument| instrument.get_written(InstrumentSetting::GM_SOUND));
+        instrument.and_then(|instrument| instrument.stored_value(InstrumentSetting::GM_SOUND));
     let current = written
         .and_then(Data::as_whole)
         .map_or(0, |whole| whole as usize);
@@ -82,7 +82,7 @@ fn arpeggio_steps(sound: &Sound, part: &'static str) -> Vec<String> {
 /// The picker of a port of this computer, or no device, opening on the instrument's.
 fn device_question(instrument: Option<&Instrument>) -> Question {
     let written =
-        instrument.and_then(|instrument| instrument.get_written(InstrumentSetting::DEVICE));
+        instrument.and_then(|instrument| instrument.stored_value(InstrumentSetting::DEVICE));
     let device = written.and_then(Data::as_str);
     let devices = sorted_names(&device_ports(device));
     name_or_above_question(

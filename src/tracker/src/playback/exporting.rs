@@ -38,7 +38,7 @@ pub fn export(app: &mut App) {
         )));
         return;
     }
-    if app.document.get_path().is_none() {
+    if app.document.path().is_none() {
         let lines = vec![messages::MSG_SAVE_BEFORE_EXPORT.to_string()];
         let mut asked = Some(());
         let question = ConfirmDialog::new(
@@ -62,7 +62,7 @@ pub fn export(app: &mut App) {
 fn choose_export(app: &mut App) {
     let title = named(
         messages::MSG_EXPORT_TITLE,
-        &[(fill::NAME, app.document.get_current_song_name().into())],
+        &[(fill::NAME, app.document.current_song_name().into())],
     );
     let dialog = ExportDialog::new(&title, Box::new(export_chosen));
     app.show_dialog(Box::new(dialog));
@@ -340,11 +340,11 @@ fn label_of(kind: &str) -> &'static str {
 /// The lines of the loop errors dialog: each scene in which every clip loops and no step can stop its clip, so that the
 /// scene would never end, or nothing when every scene can end.
 pub fn loop_error_lines(app: &App) -> Vec<String> {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let song = app.document.song();
     let can_stop = |pattern: &str| {
         setlist
-            .get_pattern(pattern)
+            .pattern(pattern)
             .and_then(|pattern| pattern.row(Row::STOP_C1))
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
@@ -354,11 +354,9 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
             continue;
         }
         let stops = scene.track_names().iter().any(|track| {
-            scene.get_clip_slot(track).is_some_and(|clip| {
-                clip.get_pattern_names()
-                    .iter()
-                    .any(|pattern| can_stop(pattern))
-            })
+            scene
+                .clip_slot(track)
+                .is_some_and(|clip| clip.pattern_names().iter().any(|pattern| can_stop(pattern)))
         });
         if !stops {
             scenes.push(scene_label(place + 1, scene));

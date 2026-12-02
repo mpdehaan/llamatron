@@ -88,10 +88,10 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
 /// The half steps of the scale a progression's degrees are placed in: the song's scale, or the major scale where the
 /// song has none.
 fn degrees_shape(app: &App) -> Vec<i64> {
-    let Some(scale) = app.document.song().get_scale_name() else {
+    let Some(scale) = app.document.song().scale_name() else {
         return MAJOR_SHAPE.to_vec();
     };
-    let shape = scale_half_steps(app.document.get_setlist(), &scale);
+    let shape = scale_half_steps(app.document.setlist(), &scale);
     if shape.is_empty() {
         return MAJOR_SHAPE.to_vec();
     }

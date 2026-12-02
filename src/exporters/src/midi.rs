@@ -143,14 +143,14 @@ impl Track {
                     TimeSignature::new(event.number, event.value).unwrap_or(TimeSignature::COMMON);
                 let clocks = (signature.beat_length() * Rational::whole(MIDI_CLOCKS_PER_WHOLE_NOTE))
                     .floor() as u8;
-                let denominator = (signature.get_unit() as u32).trailing_zeros() as u8;
+                let denominator = (signature.unit() as u32).trailing_zeros() as u8;
                 self.meta(
                     delay,
                     &[
                         midi::META,
                         midi::TIME_SIGNATURE,
                         midi::TIME_SIGNATURE_LENGTH,
-                        signature.get_beats() as u8,
+                        signature.beats() as u8,
                         denominator,
                         clocks,
                         THIRTY_SECONDS_PER_QUARTER_NOTE,
@@ -254,8 +254,8 @@ fn time_signature_event(tick: i128, signature: &TimeSignature) -> MidiEvent {
     MidiEvent {
         tick,
         kind: TIME_SIGNATURE,
-        number: signature.get_beats(),
-        value: signature.get_unit(),
+        number: signature.beats(),
+        value: signature.unit(),
     }
 }
 

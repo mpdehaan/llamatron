@@ -38,7 +38,7 @@ pub struct ChordScale {
 
 impl ChordScale {
     pub fn new(root: &str, kind: &str) -> Option<ChordScale> {
-        let shape = ScaleType::named(kind)?.get_shape().to_vec();
+        let shape = ScaleType::named(kind)?.shape().to_vec();
         Some(ChordScale {
             root: root.to_string(),
             kind: kind.to_string(),

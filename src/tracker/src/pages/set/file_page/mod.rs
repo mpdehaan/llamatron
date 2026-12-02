@@ -55,7 +55,7 @@ fn save_as_with_config(app: &mut App) {
 /// Where the set's exports go, as the File page says it: beside the set, named for it and its current song, or that the
 /// set is saved first.
 fn exports_note(document: &Document) -> String {
-    let Some(path) = document.get_path() else {
+    let Some(path) = document.path() else {
         return marks::MSG_EXPORTS_AFTER_SAVING.to_string();
     };
     let directory = path
@@ -67,7 +67,7 @@ fn exports_note(document: &Document) -> String {
         .file_stem()
         .map(|stem| stem.to_string_lossy().to_string())
         .unwrap_or_default();
-    let prefix = format!("{directory}/{stem}_{}", document.get_current_song_name());
+    let prefix = format!("{directory}/{stem}_{}", document.current_song_name());
     named(
         marks::MSG_EXPORTS_BESIDE,
         &[(fill::PREFIX, prefix.as_str().into())],
@@ -224,7 +224,7 @@ impl SettingsPage for FilePage {
     fn remarks(&self, app: &App, _width: usize) -> Vec<Text> {
         let document = &app.document;
         let path = document
-            .get_path()
+            .path()
             .map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
                 shown_path(&path.to_string_lossy())
             });

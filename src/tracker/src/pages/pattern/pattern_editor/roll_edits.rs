@@ -47,8 +47,8 @@ pub(super) struct RollEditTarget {
 /// A step's chord in words with a choice in place of the step's own, in the scale the pattern is known to play under; a
 /// step that grabs its note has no degree of its own, so its chord has no name.
 fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
-    let setlist = app.document.get_setlist();
-    let pattern = setlist.get_pattern(name);
+    let setlist = app.document.setlist();
+    let pattern = setlist.pattern(name);
     let degree = pattern
         .and_then(|pattern| value(pattern, Row::DEGREE, step))
         .and_then(Data::as_whole);
@@ -72,15 +72,15 @@ fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> C
 
 /// The scale the pattern is known to play under, the first of its uses' scales, or None for a drum pattern or none.
 fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
-    let setlist = app.document.get_setlist();
-    if setlist.get_pattern(name).is_none_or(Pattern::is_drum) {
+    let setlist = app.document.setlist();
+    if setlist.pattern(name).is_none_or(Pattern::is_drum) {
         return None;
     }
     let scale = scales_of_pattern(setlist, app.document.song(), name)
         .first()
         .cloned()?;
-    let held = setlist.get_named_scale(&scale)?;
-    ChordScale::new(&scale_root(setlist, &scale), held.get_kind().as_str()?)
+    let held = setlist.named_scale(&scale)?;
+    ChordScale::new(&scale_root(setlist, &scale), held.kind().as_str()?)
 }
 
 /// The lines of a keyboard showing a step's chord in the pattern's scale, for the Chord dialog: the scale's keys in an
@@ -94,8 +94,8 @@ fn step_keyboard(
     use crate::widgets::grids::keyboard::{chord_keys, Keyboard, KeyboardView};
     use crate::widgets::map::Map;
     use crate::widgets::Widget;
-    let setlist = app.document.get_setlist();
-    if setlist.get_pattern(name).is_none_or(Pattern::is_drum)
+    let setlist = app.document.setlist();
+    if setlist.pattern(name).is_none_or(Pattern::is_drum)
         || scales_of_pattern(setlist, app.document.song(), name).len() != 1
     {
         return None;
@@ -175,12 +175,12 @@ impl PatternEditor {
             data.and_then(Data::as_str)
                 .and_then(|text| Rational::parse(text).ok())
         };
-        let entry_size = written(roll.pattern.get_written(PatternSetting::ENTRY_SIZE))
+        let entry_size = written(roll.pattern.stored_value(PatternSetting::ENTRY_SIZE))
             .or_else(|| {
                 written(
                     app.document
                         .song()
-                        .get_written(file_format::SongSetting::ENTRY_SIZE),
+                        .stored_value(file_format::SongSetting::ENTRY_SIZE),
                 )
             })
             .unwrap_or(roll.step_size);
@@ -322,7 +322,7 @@ impl PatternEditor {
         use llamatron_names::file_format::{CHORD_SYMBOLS, DOUBLINGS};
 
         use crate::dialogs::chord::{ChordChoice, ChordDialog, ChordDialogOptions};
-        let Some(pattern) = app.document.get_setlist().get_pattern(&self.name) else {
+        let Some(pattern) = app.document.setlist().pattern(&self.name) else {
             return;
         };
         let text_of = |row: &str| match value(pattern, row, step) {
@@ -426,8 +426,8 @@ impl PatternEditor {
             .collect();
         let picked = app
             .document
-            .get_setlist()
-            .get_pattern(&self.name)
+            .setlist()
+            .pattern(&self.name)
             .and_then(|pattern| value(pattern, Row::KEYSWITCH, step))
             .and_then(Data::as_list)
             .map_or(Vec::new(), |slots| {
@@ -480,7 +480,7 @@ impl PatternEditor {
         refusal: &str,
         change: impl FnOnce(&mut Pattern) -> Result<bool, String>,
     ) {
-        let mut pattern = match app.document.get_setlist().get_pattern(&self.name) {
+        let mut pattern = match app.document.setlist().pattern(&self.name) {
             Some(pattern) => pattern.clone(),
             None => return,
         };
@@ -499,9 +499,9 @@ impl PatternEditor {
         use llamatron_names::file_format::STEP_SIZE_CHOICES;
         let written = app
             .document
-            .get_setlist()
-            .get_pattern(&self.name)
-            .and_then(|pattern| pattern.get_written(PatternSetting::ENTRY_SIZE))
+            .setlist()
+            .pattern(&self.name)
+            .and_then(|pattern| pattern.stored_value(PatternSetting::ENTRY_SIZE))
             .and_then(Data::as_str)
             .map(str::to_string);
         let the_songs: Option<&'static str> = None;
@@ -526,7 +526,7 @@ impl PatternEditor {
                 let chosen = size.map(Data::text);
                 let name = name.clone();
                 app.document.change_set(|setlist| {
-                    if let Some(pattern) = setlist.get_pattern_mut(&name) {
+                    if let Some(pattern) = setlist.pattern_mut(&name) {
                         pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
                     }
                 });

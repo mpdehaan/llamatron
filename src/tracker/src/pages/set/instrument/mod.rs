@@ -53,7 +53,7 @@ pub struct InstrumentEditor {
 /// Change the instrument of a name as one step to undo; nothing where the set holds no instrument of the name.
 fn change_instrument(app: &mut App, name: &str, change: impl FnOnce(&mut Instrument)) {
     app.document.change_set(|setlist| {
-        if let Some(instrument) = setlist.get_instrument_mut(name) {
+        if let Some(instrument) = setlist.instrument_mut(name) {
             change(instrument);
         }
     });
@@ -126,7 +126,7 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        match app.document.get_setlist().get_instrument(&self.name) {
+        match app.document.setlist().instrument(&self.name) {
             Some(instrument) => Some(instrument),
             _ => None,
         }

@@ -371,7 +371,7 @@ impl SongWriter<'_> {
         let mut made: Vec<(String, Data)> = Vec::new();
         for voice in self.voices {
             let name = instrument_name(voice);
-            if self.setlist.get_instrument(&name).is_some() {
+            if self.setlist.instrument(&name).is_some() {
                 continue;
             }
             let mut data = vec![(
@@ -409,7 +409,7 @@ impl SongWriter<'_> {
 
     /// The patterns the song adds by name, how many it shares with the set instead, and every pattern's name.
     fn patterns(&self, track_names: &[String]) -> (Named, i64, Vec<(CutPattern, String)>) {
-        let set_step_size = self.setlist.get_step_size();
+        let set_step_size = self.setlist.step_size();
         let existing = self.existing_patterns();
         let mut shared = 0;
         let mut taken: Vec<String> = self
@@ -504,8 +504,8 @@ impl SongWriter<'_> {
     fn scale_already_named(&self, key: &MusicalKey) -> Option<String> {
         for (name, item) in self.setlist.items(Section::SCALES) {
             let Item::Scale(scale) = item else { continue };
-            if scale.get_root().as_written() == key.root
-                && scale.get_kind().as_written() == key.kind
+            if scale.root().as_written() == key.root
+                && scale.kind().as_written() == key.kind
                 && is_default_scale_name(name, key)
             {
                 return Some(name.clone());
@@ -651,16 +651,16 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
 /// Every pattern of no group a song plays, with the first track that plays it, scene by scene in the song's track order.
 fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
     let mut groups: Vec<(String, String)> = Vec::new();
-    let Some(song) = setlist.get_song(song_name) else {
+    let Some(song) = setlist.song(song_name) else {
         return groups;
     };
     for scene in song.scenes() {
         for track in song.track_names() {
-            let Some(clip) = scene.get_clip_slot(track) else {
+            let Some(clip) = scene.clip_slot(track) else {
                 continue;
             };
-            for name in clip.get_pattern_names() {
-                let ungrouped = matches!(setlist.get_pattern(&name), Some(pattern) if pattern.get_written(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
+            for name in clip.pattern_names() {
+                let ungrouped = matches!(setlist.pattern(&name), Some(pattern) if pattern.stored_value(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
                 if ungrouped && !groups.iter().any(|(found, _)| *found == name) {
                     groups.push((name, track.to_string()));
                 }

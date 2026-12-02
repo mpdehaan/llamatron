@@ -129,7 +129,7 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
         let setlist = llamatron_model::objects::setlist::Setlist::read_text(text)
             .map_err(|problem| problem.message)?;
         for name in setlist.song_names() {
-            let Some(song) = setlist.get_song(name) else {
+            let Some(song) = setlist.song(name) else {
                 continue;
             };
             let grid =

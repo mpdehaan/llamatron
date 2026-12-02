@@ -355,7 +355,7 @@ impl MainPage {
 
     /// What a cell shows at its right: how many of its things the set has, or nothing.
     fn count(&self, app: &App, binding: &'static Binding) -> Option<String> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         if same(binding, &Keys::GENERATORS) {
             return Some(
                 GENERATOR_SECTIONS
@@ -495,7 +495,7 @@ impl Identity for MainPage {
         }
         let document = &app.document;
         Duration::Seconds(
-            SongRealizer::new(document.get_setlist(), document.song(), None).song_seconds(),
+            SongRealizer::new(document.setlist(), document.song(), None).song_seconds(),
         )
     }
 }

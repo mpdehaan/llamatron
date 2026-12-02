@@ -222,14 +222,13 @@ impl Painter for Plasma {
         self.hear(heard);
         self.energy.ease(seconds);
         self.nudge *= NUDGE_KEPT_PER_SECOND.powf(seconds);
-        self.time +=
-            seconds * heard.tempo_factor() * (1.0 + ENERGY_SPEED * self.energy.get_level());
+        self.time += seconds * heard.tempo_factor() * (1.0 + ENERGY_SPEED * self.energy.level());
         let stretch = 1.0 + self.nudge;
         let time = self.time;
         let middle_down = HALF + WANDER * (time * WANDER_SPEED).sin();
         let middle_across = HALF + WANDER * (time * WANDER_SPEED * WANDER_ACROSS_SPEED_SHARE).cos();
-        let brightness = RESTING_BRIGHTNESS
-            + (PLAYING_BRIGHTNESS - RESTING_BRIGHTNESS) * self.energy.get_level();
+        let brightness =
+            RESTING_BRIGHTNESS + (PLAYING_BRIGHTNESS - RESTING_BRIGHTNESS) * self.energy.level();
         let mut cells = Vec::with_capacity(self.rows * self.columns);
         for row in 0..self.rows {
             let down = row as f64 / self.rows.max(1) as f64;

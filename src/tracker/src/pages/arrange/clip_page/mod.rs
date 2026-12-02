@@ -119,7 +119,7 @@ impl SettingsPage for ClipPage {
         let Some(clip) = self.owner().clip_in(app.document.song()) else {
             return Vec::new();
         };
-        let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
+        let lengths = Lengths::of(app.document.setlist(), app.document.song());
         let length = clock(lengths.clip_seconds(self.index, &self.track));
         let scene_length = clock(lengths.scene_seconds(self.index));
         let length_note = named(
@@ -132,7 +132,7 @@ impl SettingsPage for ClipPage {
         let mut lines = vec![Text::styled(&length_note, Style::DIM)];
         if clip.loops() {
             lines.push(Text::styled(messages::MSG_LOOP_NOTE, Style::DIM));
-        } else if clip.get_repeat() == 1 {
+        } else if clip.repeat() == 1 {
             lines.push(Text::styled(messages::MSG_MORPH_HINT_NOTE, Style::DIM));
         }
         if grabs_without_grab_steps(app, clip) {
@@ -207,11 +207,11 @@ fn order_column(clip: &ClipSlot) -> ColumnLayout {
         FieldLayout::of(ClipSlotSetting::REPEAT),
         FieldLayout::of(ClipSlotSetting::LOOP),
     ];
-    let repeats = clip.get_repeat() > 1;
+    let repeats = clip.repeat() > 1;
     if repeats {
         fields.push(FieldLayout::of(ClipSlotSetting::MORPH_TO));
     }
-    let morph_to = clip.get_written(ClipSlotSetting::MORPH_TO);
+    let morph_to = clip.stored_value(ClipSlotSetting::MORPH_TO);
     if repeats && morph_to.is_some_and(|pattern| pattern.as_str().is_some()) {
         fields.push(FieldLayout::of(ClipSlotSetting::MORPH_STYLE));
     }
@@ -294,19 +294,19 @@ fn has_grab_steps(pattern: &Pattern) -> bool {
 
 /// Whether the clip grabs from a track while none of its patterns has a step that grabs.
 fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
-    let grab = clip.get_written(ClipSlotSetting::GRAB_TRACK);
+    let grab = clip.stored_value(ClipSlotSetting::GRAB_TRACK);
     if !grab.is_some_and(|value| !value.is_null()) {
         return false;
     }
-    let setlist = app.document.get_setlist();
-    let grabbing = |name: &String| setlist.get_pattern(name).is_some_and(has_grab_steps);
-    !clip.get_pattern_names().iter().any(grabbing)
+    let setlist = app.document.setlist();
+    let grabbing = |name: &String| setlist.pattern(name).is_some_and(has_grab_steps);
+    !clip.pattern_names().iter().any(grabbing)
 }
 
 /// A scene's name, or the name a scene with none is shown by, from its number.
 fn scene_name(app: &App, index: usize) -> String {
     let scene = app.document.song().scenes().get(index);
-    let own = scene.and_then(|scene| scene.get_name());
+    let own = scene.and_then(|scene| scene.name());
     own.unwrap_or_else(|| {
         named(
             names::MSG_NEW_SCENE_NAME,
@@ -370,7 +370,7 @@ impl Identity for ClipPage {
     }
 
     fn duration(&self, app: &App) -> Duration {
-        let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
+        let lengths = Lengths::of(app.document.setlist(), app.document.song());
         Duration::Seconds(lengths.clip_seconds(self.index, &self.track))
     }
 }

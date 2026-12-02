@@ -45,17 +45,17 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
             format!("{numerator}/{denominator}"),
         );
     }
-    let Some(groove) = app.document.get_setlist().get_groove(name) else {
+    let Some(groove) = app.document.setlist().groove(name) else {
         return (Vec::new(), DEFAULT_GROOVE_CELL_LENGTH.to_string());
     };
     let cells = groove
-        .get_cells()
+        .cells()
         .as_list()
         .unwrap_or(&[])
         .iter()
         .map(|cell| cell.as_i64())
         .collect();
-    let length = match groove.get_cell_length() {
+    let length = match groove.cell_length() {
         Some(Data::Text(text)) => text.clone(),
         Some(Data::Whole(whole)) => whole.to_string(),
         _ => DEFAULT_GROOVE_CELL_LENGTH.to_string(),
@@ -72,7 +72,7 @@ impl GrooveEditor {
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            let Some(groove) = setlist.get_groove_mut(&name) else {
+            let Some(groove) = setlist.groove_mut(&name) else {
                 return;
             };
             let mut data = groove.to_data();
@@ -109,7 +109,7 @@ impl GrooveEditor {
         };
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(groove) = setlist.get_groove_mut(&name) {
+            if let Some(groove) = setlist.groove_mut(&name) {
                 groove.set_cell_length(following);
             }
         });

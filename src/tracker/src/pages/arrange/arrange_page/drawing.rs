@@ -236,7 +236,7 @@ impl ArrangePage {
 
     /// The lines between the header and the status line.
     pub(super) fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
+        let lengths = Lengths::of(app.document.setlist(), app.document.song());
         let held = self.layout(app);
         let layout = held.as_ref();
         let window = self.visible_tracks(app, layout, width);

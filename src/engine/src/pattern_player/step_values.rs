@@ -349,7 +349,7 @@ impl PatternSteps {
 
 /// Every step's values on the rows a pass plays.
 fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
-    let mut steps = vec![StepValues::default(); pattern.get_steps() as usize];
+    let mut steps = vec![StepValues::default(); pattern.step_count() as usize];
     for row in PLAYED_ROWS {
         let Some(values) = pattern.row(row) else {
             continue;

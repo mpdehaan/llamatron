@@ -78,7 +78,7 @@ impl Rest {
         })
     }
 
-    pub fn get_length(&self) -> Number {
+    pub fn length(&self) -> Number {
         self.length
     }
 }
@@ -121,23 +121,23 @@ impl Degree {
         })
     }
 
-    pub fn get_number(&self) -> i64 {
+    pub fn number(&self) -> i64 {
         self.number
     }
 
-    pub fn get_length(&self) -> Option<Number> {
+    pub fn length(&self) -> Option<Number> {
         self.length
     }
 
-    pub fn get_octave(&self) -> i64 {
+    pub fn octave(&self) -> i64 {
         self.octave
     }
 
-    pub fn get_scale_notes(&self) -> i64 {
+    pub fn scale_notes(&self) -> i64 {
         self.scale_notes
     }
 
-    pub fn get_half_steps(&self) -> i64 {
+    pub fn half_steps(&self) -> i64 {
         self.half_steps
     }
 
@@ -282,27 +282,27 @@ impl Note {
         Note::new(Spelling { name, octave }, expression)
     }
 
-    pub fn get_name(&self) -> &'static str {
+    pub fn name(&self) -> &'static str {
         self.name
     }
 
-    pub fn get_octave_number(&self) -> i64 {
+    pub fn octave_number(&self) -> i64 {
         self.octave_number
     }
 
-    pub fn get_length(&self) -> Option<Number> {
+    pub fn length(&self) -> Option<Number> {
         self.length
     }
 
-    pub fn get_velocity(&self) -> Option<i64> {
+    pub fn velocity(&self) -> Option<i64> {
         self.velocity
     }
 
-    pub fn get_glide(&self) -> bool {
+    pub fn glide(&self) -> bool {
         self.glide
     }
 
-    pub fn get_midi_number(&self) -> i64 {
+    pub fn midi_number(&self) -> i64 {
         self.midi_number
     }
 
@@ -382,8 +382,8 @@ mod tests {
             Expression::default(),
         )
         .unwrap();
-        assert_eq!(d_flat.get_midi_number(), d_flat_number);
-        assert_eq!(d_flat.half_step(whole_step).unwrap().get_name(), "Eb");
+        assert_eq!(d_flat.midi_number(), d_flat_number);
+        assert_eq!(d_flat.half_step(whole_step).unwrap().name(), "Eb");
         assert_eq!(
             Note::new(
                 Spelling {
@@ -403,7 +403,7 @@ mod tests {
             Expression::default(),
         )
         .unwrap();
-        assert_eq!(b_sharp.get_midi_number(), b_sharp_number);
+        assert_eq!(b_sharp.midi_number(), b_sharp_number);
         assert!(Note::new(
             Spelling {
                 name: "H",

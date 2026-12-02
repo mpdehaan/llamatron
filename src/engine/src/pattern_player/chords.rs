@@ -165,7 +165,7 @@ impl<'a> PatternPlayer<'a> {
             };
             let kind = match kind {
                 Some(borrowed) => borrowed.scale_type()?,
-                None => scale_type_written(&named.get_kind().as_written())?,
+                None => scale_type_written(&named.kind().as_written())?,
             };
             return Ok(Ok(Scale::new(root, kind)));
         }
@@ -176,7 +176,7 @@ impl<'a> PatternPlayer<'a> {
         let Some(kind) = kind else {
             return Ok(Ok(scale));
         };
-        Ok(Ok(Scale::new(*scale.get_root(), kind.scale_type()?)))
+        Ok(Ok(Scale::new(*scale.root(), kind.scale_type()?)))
     }
 
     /// A step's note or chord as its chord rows voice it, in this order: its tensions added, the notes its Omit row names
@@ -290,7 +290,7 @@ impl<'a> PatternPlayer<'a> {
             .named_scale(name)?
             .scale_at(MIN_OCTAVE)
             .map_err(|problem| RenderError::Refused(problem.0))?;
-        let size = scale.get_type().get_shape().len() as i64;
+        let size = scale.scale_type().shape().len() as i64;
         self.scale_size.set(Some(size));
         Ok(size)
     }
@@ -324,7 +324,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
-        self.setlist.get_named_scale(name).ok_or_else(|| {
+        self.setlist.named_scale(name).ok_or_else(|| {
             refused(
                 errors::ERR_SCENE_NO_SUCH_SCALE,
                 &[(file_format::SongSetting::SCALE, &name)],

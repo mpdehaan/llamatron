@@ -95,13 +95,9 @@ fn row_written<T>(values: &[Option<T>], written: impl Fn(&T) -> Data) -> Option<
 
 impl ChordsEditor {
     fn written(&self, app: &App, setting: &str) -> Option<Data> {
-        match app
-            .document
-            .get_setlist()
-            .get_generator(self.section, &self.name)
-        {
+        match app.document.setlist().generator(self.section, &self.name) {
             Some(settings) => settings
-                .get_written(setting)
+                .stored_value(setting)
                 .filter(|value| !value.is_null())
                 .cloned(),
             _ => None,
@@ -219,7 +215,7 @@ impl ChordsEditor {
             ),
         ];
         app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(section, &name) {
+            if let Some(settings) = setlist.generator_mut(section, &name) {
                 for (setting, value) in written {
                     settings.set_written(setting, value);
                 }

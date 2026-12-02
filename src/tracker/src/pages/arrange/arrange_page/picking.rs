@@ -96,18 +96,18 @@ impl ArrangePage {
             CellPlace::Scene(_) => SceneSetting::CHAINS,
             CellPlace::Clip(..) => ClipSlotSetting::CHAINS,
         };
-        let song_name = app.document.get_current_song_name().to_string();
+        let song_name = app.document.current_song_name().to_string();
         let song = app.document.song();
         let written = match &cell {
             CellPlace::Track(name) => song
-                .get_track(name)
-                .and_then(|track| track.get_written(setting)),
+                .track(name)
+                .and_then(|track| track.stored_value(setting)),
             CellPlace::Scene(index) => song
                 .scenes()
                 .get(*index)
-                .and_then(|scene| scene.get_written(setting)),
+                .and_then(|scene| scene.stored_value(setting)),
             CellPlace::Clip(index, track) => {
-                Self::clip(app, *index, track).and_then(|clip| clip.get_written(setting))
+                Self::clip(app, *index, track).and_then(|clip| clip.stored_value(setting))
             }
         };
         let mut names = chain_names(written);
@@ -118,7 +118,7 @@ impl ArrangePage {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         app.document.change_set(|setlist| {
-            if let Some(song) = setlist.get_song_mut(&song_name) {
+            if let Some(song) = setlist.song_mut(&song_name) {
                 match &cell {
                     CellPlace::Track(name) => song.set_track_written(name, setting, value),
                     CellPlace::Scene(index) => song.set_scene_written(*index, setting, value),

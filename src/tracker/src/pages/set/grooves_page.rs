@@ -102,7 +102,7 @@ impl Listing for GroovesPage {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let mut rows = Vec::new();
         for name in groove_names(app) {
             let (cells, length) = groove_of(app, &name);

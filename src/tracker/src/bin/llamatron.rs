@@ -272,7 +272,7 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
         None => None,
     };
     let songs: Vec<String> = document
-        .get_setlist()
+        .setlist()
         .song_names()
         .into_iter()
         .map(str::to_string)

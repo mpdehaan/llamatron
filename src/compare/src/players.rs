@@ -121,7 +121,7 @@ pub(super) fn players(
     use llamatron_tracker::playback::realtime::player::Player;
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else {
+        let Some(song) = setlist.song(name) else {
             continue;
         };
         texts.push(format!("song {name}"));
@@ -200,7 +200,7 @@ pub(super) fn live_edit_lines(
     let score_now = |document: &llamatron_tracker::document::Document| {
         let routes = made_up_routes(&document.song().track_names());
         Score::new(
-            document.get_setlist(),
+            document.setlist(),
             document.song(),
             &routes,
             Some(RENDER_SEED),
@@ -224,7 +224,7 @@ pub(super) fn live_edit_lines(
         .map(str::to_string)
         .collect();
     document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(name) {
+        if let Some(song) = setlist.song_mut(name) {
             song.set_written(SongSetting::TEMPO, Some(Data::Whole(LIVE_EDIT_TEMPO)));
         }
     });

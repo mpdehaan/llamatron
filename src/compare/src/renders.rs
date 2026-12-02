@@ -14,7 +14,7 @@ pub(super) fn timelines(
 ) -> llamatron_engine::error::Rendered<String> {
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else {
+        let Some(song) = setlist.song(name) else {
             continue;
         };
         texts.push(format!("song {name}"));
@@ -73,7 +73,7 @@ pub(super) fn rendered_songs(
 ) -> llamatron_engine::error::Rendered<String> {
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else {
+        let Some(song) = setlist.song(name) else {
             continue;
         };
         texts.push(format!("song {name}"));
@@ -112,7 +112,7 @@ pub(super) fn exported_midi(
     use llamatron_exporters::midi;
     let mut lines = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else {
+        let Some(song) = setlist.song(name) else {
             continue;
         };
         let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
@@ -139,7 +139,7 @@ pub(super) fn exported_live(
 ) -> llamatron_engine::error::Rendered<String> {
     let mut lines = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else {
+        let Some(song) = setlist.song(name) else {
             continue;
         };
         let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))

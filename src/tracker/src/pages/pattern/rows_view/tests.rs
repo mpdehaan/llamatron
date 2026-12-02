@@ -17,8 +17,8 @@ fn a_use_draws_row_shows_what_each_step_does() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/draw_uses.yml");
     let text = std::fs::read_to_string(path).expect("the scenario's set is there");
     let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let song = setlist.get_song(spec::SONG).expect("the song");
-    let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
+    let song = setlist.song(spec::SONG).expect("the song");
+    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
     let rows = Rows {
@@ -58,8 +58,8 @@ fn mute_statements() -> Setlist {
 
 /// What ENTER on a row asks at the first step, through the rows the pattern editor shows.
 fn asked_on(setlist: &Setlist, row: &str) -> StatementAsking {
-    let song = setlist.get_song(spec::SONG).expect("the song");
-    let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
+    let song = setlist.song(spec::SONG).expect("the song");
+    let pattern = setlist.pattern(spec::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
     let rows = Rows {

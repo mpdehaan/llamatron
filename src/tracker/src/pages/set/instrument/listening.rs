@@ -45,7 +45,7 @@ impl InstrumentEditor {
         let Some(instrument) = self.instrument(app) else {
             return;
         };
-        if instrument.get_preview().is_none() {
+        if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
             let drum = self.role(app, instrument, &sound) == spec::PERCUSSION;
             change_instrument(app, &self.name, |instrument| {

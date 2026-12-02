@@ -51,7 +51,7 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
 
 /// The Velocity the scenario's pattern holds on its first step.
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
-    let pattern = tracker.app.document.get_setlist().get_pattern(spec::TUNE)?;
+    let pattern = tracker.app.document.setlist().pattern(spec::TUNE)?;
     pattern.row(Row::VELOCITY)?.first()?.as_i64()
 }
 

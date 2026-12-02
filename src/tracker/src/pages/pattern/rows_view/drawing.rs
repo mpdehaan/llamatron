@@ -45,8 +45,8 @@ enum Joints {
 }
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
-    match setlist.get_named_scale(name) {
-        Some(scale) => scale.get_kind().as_str().unwrap_or("").to_string(),
+    match setlist.named_scale(name) {
+        Some(scale) => scale.kind().as_str().unwrap_or("").to_string(),
         _ => String::new(),
     }
 }
@@ -183,11 +183,11 @@ impl<'a> Rows<'a> {
         for (song, track) in plays {
             let number = self
                 .setlist
-                .get_song(&song)
-                .and_then(|song| song.get_track(&track))
+                .song(&song)
+                .and_then(|song| song.track(&track))
                 .and_then(|track| {
                     track
-                        .get_written(TrackSetting::CC)
+                        .stored_value(TrackSetting::CC)
                         .and_then(Data::as_list)
                         .and_then(|lanes| lanes.get(lane))
                         .and_then(Data::as_whole)

@@ -62,11 +62,11 @@ impl ScenePage {
 /// at, and the bars it takes.
 fn ramp_fields(scene: &Scene, way: &str, played: Rational) -> Vec<field::Field> {
     let over_setting = labeled(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
-    let over = scene.get_written(over_setting).and_then(Data::as_i64);
+    let over = scene.stored_value(over_setting).and_then(Data::as_i64);
     let ends = [file_format::RampPart::START, file_format::RampPart::END];
     let mut has_an_end = false;
     for part in ends {
-        let written = scene.get_written(labeled(TEMPO_RAMP_SETTINGS, way, part));
+        let written = scene.stored_value(labeled(TEMPO_RAMP_SETTINGS, way, part));
         has_an_end = has_an_end || rational(written).is_some();
     }
     let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
@@ -84,7 +84,7 @@ fn ramp_fields(scene: &Scene, way: &str, played: Rational) -> Vec<field::Field> 
 /// The tempo a ramp starts or ends at: a percent of the tempo the scene plays at, shown with the tempo it makes.
 fn ramp_end_field(scene: &Scene, way: &str, part: &str, played: Rational) -> field::Field {
     let setting = labeled(TEMPO_RAMP_SETTINGS, way, part);
-    let number = rational(scene.get_written(setting));
+    let number = rational(scene.stored_value(setting));
     let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), played);
     let shown = match number {
         None => blank.clone(),
@@ -155,7 +155,7 @@ impl Identity for ScenePage {
 
     fn duration(&self, app: &App) -> Duration {
         Duration::Seconds(
-            Lengths::of(app.document.get_setlist(), app.document.song()).scene_seconds(self.index),
+            Lengths::of(app.document.setlist(), app.document.song()).scene_seconds(self.index),
         )
     }
 }
@@ -172,7 +172,7 @@ impl SettingsPage for ScenePage {
             return PageLayout::default();
         };
         let data = scene.to_data();
-        let own = |name: &str| scene.get_written(name).and_then(Data::as_i64);
+        let own = |name: &str| scene.stored_value(name).and_then(Data::as_i64);
         let above = |_: &str| None;
         let holder = GeneratorHolder::Scene(self.owner());
         let settings = TabLayout::Columns {
@@ -196,7 +196,7 @@ impl SettingsPage for ScenePage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
+        let lengths = Lengths::of(app.document.setlist(), app.document.song());
         let length = clock(lengths.scene_seconds(self.index));
         let words = [(fill::LENGTH, length.as_str().into())];
         let length_note = named(messages::MSG_SCENE_LENGTH_NOTE, &words);
