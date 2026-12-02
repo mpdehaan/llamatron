@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that every function a change touches is brought up whole (.claude/rules/STYLE.md, S2): each function holding
-//! a line the working tree adds to the last commit, or every function of a file git does not track yet, is read from
-//! the file's syntax tree and held to S4's and S8's numbers: at most four parameters, `self` among them; no bare `true`
-//! or `false` passed to a call; and three blocks deep at most. A function exempted from one by an `#[expect]` of the
-//! matching lint, with its reason, as a timing path's allowance is written (S3), is passed over for that one.
+//! a line the working tree adds to the last commit, a change that only renames aside, or every function of a file git
+//! does not track yet, is read from the file's syntax tree and held to S4's and S8's numbers: at most four parameters,
+//! `self` among them; no bare `true` or `false` passed to a call; and three blocks deep at most. A function exempted
+//! from one by an `#[expect]` of the matching lint, with its reason, as a timing path's allowance is written (S3), is
+//! passed over for that one.
 //!
 //! Run with no arguments, it reads the change; with files named, every function of each, as its tests do. It prints
 //! each function's breakages, one a line, as `path:line: function: what`, and fails where it prints any.
@@ -15,7 +16,7 @@
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
-use llamatron_checks::{added_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
+use llamatron_checks::{touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 use llamatron_names::{generator_names, rust_names};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
@@ -276,7 +277,7 @@ fn file_breakages(path: &str, touched: Option<&BTreeSet<usize>>) -> Result<Vec<S
 fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let chosen = if named.is_empty() {
-        let mut changed = added_lines();
+        let mut changed = touched_lines();
         changed.retain(|path, _| !path.starts_with(SAMPLES));
         changed
     } else {

@@ -11,7 +11,10 @@ use std::process::Command;
 
 use llamatron_names::{characters, rust_names};
 
+use crate::rename_only::is_rename_only;
+
 pub mod parent_imports;
+pub mod rename_only;
 
 /// The folder of the program's source, which a change's lines are read in.
 pub const RUST_FOLDER: &str = rust_names::SRC;
@@ -44,35 +47,102 @@ const OTHER_FILE: &str = "+++ ";
 const HUNK: &str = "@@";
 const HUNK_START: char = '+';
 const ADDED_LINE: &str = "+";
+const REMOVED_LINE: &str = "-";
+/// How a diff starts each file it holds.
+const FILE_HEADER: &str = "diff ";
 /// The comma between a hunk's first line and its count of lines, such as +12,3.
 const HUNK_COUNT_SEPARATOR: char = ',';
 
-/// The lines of the source the working tree adds to the last commit, by file; a file git does not track yet is read
-/// whole, as None.
-pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
-    let mut lines: BTreeMap<String, Option<BTreeSet<usize>>> = BTreeMap::new();
-    let (mut path, mut number) = (None::<String>, 0);
+/// One hunk of a change's diff: the file it changes, the line its added lines start on, and the lines it removes
+/// and adds.
+struct Hunk {
+    path: String,
+    start: usize,
+    removed: Vec<String>,
+    added: Vec<String>,
+}
+
+/// Open a hunk from its header in the file being read, and say whether one was opened: a file the change removes has
+/// no lines to read.
+fn open_hunk(hunks: &mut Vec<Hunk>, path: Option<&String>, header: &str) -> bool {
+    let Some(path) = path else {
+        return false;
+    };
+    hunks.push(Hunk {
+        path: path.clone(),
+        start: hunk_start(header),
+        removed: Vec::new(),
+        added: Vec::new(),
+    });
+    true
+}
+
+/// Put a line of a diff's hunk among the lines the hunk adds or removes.
+fn push_hunk_line(hunks: &mut [Hunk], line: &str) {
+    let Some(hunk) = hunks.last_mut() else {
+        return;
+    };
+    if let Some(added) = line.strip_prefix(ADDED_LINE) {
+        hunk.added.push(added.to_string());
+    } else if let Some(removed) = line.strip_prefix(REMOVED_LINE) {
+        hunk.removed.push(removed.to_string());
+    }
+}
+
+/// The hunks of the diff between the last commit and the working tree, in the source.
+fn diff_hunks() -> Vec<Hunk> {
+    let mut hunks = Vec::new();
+    let mut path = None::<String>;
+    let mut in_hunk = false;
     for line in git(&DIFF_ARGUMENTS).lines() {
-        if let Some(file) = line.strip_prefix(ADDED_FILE) {
+        if line.starts_with(FILE_HEADER) {
+            in_hunk = false;
+        } else if line.starts_with(HUNK) {
+            in_hunk = open_hunk(&mut hunks, path.as_ref(), line);
+        } else if in_hunk {
+            push_hunk_line(&mut hunks, line);
+        } else if let Some(file) = line.strip_prefix(ADDED_FILE) {
             path = Some(file.to_string());
         } else if line.starts_with(OTHER_FILE) {
             path = None;
-        } else if line.starts_with(HUNK) {
-            number = hunk_start(line);
-        } else if line.starts_with(ADDED_LINE) {
-            if let Some(file) = &path {
-                let added = lines
-                    .entry(file.clone())
-                    .or_insert_with(|| Some(BTreeSet::new()));
-                added.get_or_insert_with(BTreeSet::new).insert(number);
-            }
-            number += 1;
         }
+    }
+    hunks
+}
+
+/// The lines some hunks add, by file, with every file git does not track yet read whole, as None.
+fn lines_added_by(hunks: &[&Hunk]) -> BTreeMap<String, Option<BTreeSet<usize>>> {
+    let mut lines: BTreeMap<String, Option<BTreeSet<usize>>> = BTreeMap::new();
+    for hunk in hunks.iter().filter(|hunk| !hunk.added.is_empty()) {
+        let added = lines
+            .entry(hunk.path.clone())
+            .or_insert_with(|| Some(BTreeSet::new()));
+        let numbers = hunk.start..hunk.start + hunk.added.len();
+        added.get_or_insert_with(BTreeSet::new).extend(numbers);
     }
     for file in git(&UNTRACKED_ARGUMENTS).lines() {
         lines.insert(file.to_string(), None);
     }
     lines
+}
+
+/// The lines of the source the working tree adds to the last commit, by file; a file git does not track yet is read
+/// whole, as None.
+pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
+    let hunks = diff_hunks();
+    let every: Vec<&Hunk> = hunks.iter().collect();
+    lines_added_by(&every)
+}
+
+/// The added lines that change what a function is, by file: those of every hunk but the ones that only rename or
+/// move a line break, which leave a function as it was (.claude/rules/STYLE.md, S2).
+pub fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
+    let hunks = diff_hunks();
+    let changing = hunks
+        .iter()
+        .filter(|hunk| !is_rename_only(&hunk.removed, &hunk.added));
+    let changing: Vec<&Hunk> = changing.collect();
+    lines_added_by(&changing)
 }
 
 /// The first line a hunk adds, from its header, such as the 12 of `@@ -10,2 +12,3 @@`.
