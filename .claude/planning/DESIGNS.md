@@ -68,8 +68,7 @@ converted once.
   body, made of the same controls a page uses.
 - OTH-29.33 Behavior that varies by kind is a trait with a type for each kind, each in its own file, where a table is
   read by several switches kept in step, as a generator's setting views are. Still to bring to it: a shape's fields
-  and a length of time, which the generator's page still makes for every kind; and the cells of a generator's table
-  on its own page, which the page edits by the spelling of their setting's name and each kind should edit itself. A
+  and a length of time, which the generator's page still makes for every kind. A
   table that only lists data stays a table.
 - OTH-29.34 Layers run one way, each folder using only those before it: text and styles; keys; music; the document;
   playback; the widgets (the trait and geometry, controls, containers, grids, the header and legend); the settings

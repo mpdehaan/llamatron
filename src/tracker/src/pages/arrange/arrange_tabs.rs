@@ -329,38 +329,6 @@ pub fn built_in_tab(app: &App, home: &GeneratorHome, kind: &'static str) -> Opti
     Some(made.tab(&tab_label_of(kind)))
 }
 
-/// A track's or a clip's built-in generators with one setting of one kind written, or taken out with None; None where none
-/// is left.
-pub fn with_built_in(
-    built_ins: Option<&Data>,
-    kind: &str,
-    setting: &str,
-    value: Option<Data>,
-) -> Option<Data> {
-    let mut kinds: Vec<(Data, Data)> = built_ins
-        .and_then(Data::as_map)
-        .map(<[(Data, Data)]>::to_vec)
-        .unwrap_or_default();
-    let mut settings: Vec<(Data, Data)> = kinds
-        .iter()
-        .find(|(found, _)| found.as_str() == Some(kind))
-        .and_then(|(_, settings)| settings.as_map().map(<[(Data, Data)]>::to_vec))
-        .unwrap_or_default();
-    settings.retain(|(found, _)| found.as_str() != Some(setting));
-    if let Some(value) = value {
-        settings.push((Data::text(setting), value));
-    }
-    match kinds
-        .iter_mut()
-        .find(|(found, _)| found.as_str() == Some(kind))
-    {
-        Some((_, held)) => *held = Data::Map(settings.clone()),
-        None => kinds.push((Data::text(kind), Data::Map(settings.clone()))),
-    }
-    kinds.retain(|(_, held)| held.as_map().is_some_and(|pairs| !pairs.is_empty()));
-    (!kinds.is_empty()).then_some(Data::Map(kinds))
-}
-
 /// A built-in generator's tab's label.
 pub fn tab_label_of(kind: &str) -> String {
     use llamatron_strings::generator_texts::{arp, chords, guitarify, phrasing, timing};
