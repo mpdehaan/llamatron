@@ -7,7 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_names::midi::DRUM_CHANNEL;
-use llamatron_names::pairs::lookup;
+use llamatron_names::pairs::{lookup, push_onto, put_first};
 use llamatron_names::{fill, midi};
 use llamatron_strings::{errors, importing, named};
 
@@ -272,14 +272,6 @@ fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T)
     kept
 }
 
-/// Add an item to its channel's list, the channel's list made where it has none yet.
-fn push_on_channel<T>(by_channel: &mut Vec<(i64, Vec<T>)>, channel: i64, item: T) {
-    match by_channel.iter_mut().find(|(found, _)| *found == channel) {
-        Some((_, items)) => items.push(item),
-        None => by_channel.push((channel, vec![item])),
-    }
-}
-
 /// End every note still held at a track's end, each a note to the end where it started before it; how many there were.
 fn end_held_notes(
     held: &[Held],
@@ -297,7 +289,7 @@ fn end_held_notes(
                     pitch: *pitch,
                     velocity: *velocity,
                 };
-                push_on_channel(notes_by_channel, *channel, note);
+                push_onto(notes_by_channel, *channel, note);
             }
         }
     }
@@ -346,7 +338,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         DEFAULT_TICKS_PER_BEAT
     };
     let whole_notes = |tick: u64| Rational::new(tick as i128, ticks_per_beat * BEATS_A_WHOLE_NOTE);
-    let mut contents = MidiContents {
+    let contents = MidiContents {
         parts: Vec::new(),
         tempos: Vec::new(),
         time_signatures: Vec::new(),
@@ -355,8 +347,11 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         left_out: 0,
         controls_without_notes: 0,
     };
-    let mut numbered = 1;
-    let mut programs_in_file: Vec<(i64, i64)> = Vec::new();
+    let mut reading = FileReading {
+        contents,
+        programs: Vec::new(),
+        next_number: 1,
+    };
     while bytes.place + midi::CHUNK_ID_BYTES + midi::CHUNK_LENGTH_BYTES <= data.len() {
         let name = bytes.take(midi::CHUNK_ID_BYTES)?.to_vec();
         let size = bytes.chunk_length()?;
@@ -364,14 +359,13 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         if name != midi::TRACK_CHUNK {
             continue;
         }
-        read_track(
-            &chunk,
-            &whole_notes,
-            &mut contents,
-            &mut programs_in_file,
-            &mut numbered,
-        )?;
+        read_track(&chunk, &whole_notes, &mut reading)?;
     }
+    let FileReading {
+        mut contents,
+        programs: programs_in_file,
+        ..
+    } = reading;
     for part in &mut contents.parts {
         if part.program.is_none() {
             part.program = lookup(&programs_in_file, &part.channel).copied();
@@ -385,16 +379,27 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     Ok(contents)
 }
 
+/// A MIDI file as far as its tracks have been read: what it holds, each channel's first program anywhere in the
+/// file, and the number the next unnamed track's parts take.
+struct FileReading {
+    contents: MidiContents,
+    programs: Vec<(i64, i64)>,
+    next_number: i64,
+}
+
 /// Read one track chunk into what the file holds: its tempos, time signatures and keys, a part for each channel that
 /// plays notes, named for the track or numbered, and the counts of what the import had to change; each channel's first
 /// program is kept, and the file's too.
 fn read_track(
     chunk: &[u8],
     whole_notes: &dyn Fn(u64) -> Rational,
-    contents: &mut MidiContents,
-    programs_in_file: &mut Vec<(i64, i64)>,
-    numbered: &mut i64,
+    reading: &mut FileReading,
 ) -> Result<(), NotMidi> {
+    let FileReading {
+        contents,
+        programs: programs_in_file,
+        next_number: numbered,
+    } = reading;
     let mut tick = 0u64;
     let mut track_name: Option<String> = None;
     let mut held: Vec<Held> = Vec::new();
@@ -419,12 +424,8 @@ fn read_track(
             Message::Key(key) => contents.keys.push(Change { time, value: key }),
             Message::LeftOut => contents.left_out += 1,
             Message::Program(channel, program) => {
-                if !programs.iter().any(|(found, _)| *found == channel) {
-                    programs.push((channel, program));
-                }
-                if !programs_in_file.iter().any(|(found, _)| *found == channel) {
-                    programs_in_file.push((channel, program));
-                }
+                put_first(&mut programs, channel, program);
+                put_first(programs_in_file, channel, program);
             }
             Message::Control(channel, number, value) => {
                 let control = HeardControl {
@@ -432,13 +433,10 @@ fn read_track(
                     number,
                     value,
                 };
-                push_on_channel(&mut controls_by_channel, channel, control);
+                push_onto(&mut controls_by_channel, channel, control);
             }
             Message::NoteOn(channel, note, velocity) if velocity > 0 => {
-                match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
-                    Some((_, starts)) => starts.push((time, velocity)),
-                    None => held.push(((channel, note), vec![(time, velocity)])),
-                }
+                push_onto(&mut held, (channel, note), (time, velocity));
             }
             Message::NoteOn(channel, note, _) | Message::NoteOff(channel, note) => {
                 let Some((_, starts)) = held
@@ -455,7 +453,7 @@ fn read_track(
                         pitch: note,
                         velocity,
                     };
-                    push_on_channel(&mut notes_by_channel, channel, note);
+                    push_onto(&mut notes_by_channel, channel, note);
                 }
             }
             _ => {}
