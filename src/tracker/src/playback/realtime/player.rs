@@ -21,7 +21,7 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::schema::tables::file_format::{FollowAction, LiveResponsiveness};
 
-use crate::playback::realtime::clip_notes;
+use crate::playback::realtime::clip_notes::{self, NoteKey};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{
     ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
@@ -563,21 +563,16 @@ impl Player {
     }
 
     /// A note off at a moment for each note given, tagged with a play's tag.
-    fn send_note_offs(
-        sender: &mut dyn Sender,
-        notes: Vec<(String, i64, i64)>,
-        at: f64,
-        tag: &ClipTag,
-    ) {
+    fn send_note_offs(sender: &mut dyn Sender, notes: Vec<NoteKey>, at: f64, tag: &ClipTag) {
         let offs = notes
             .into_iter()
-            .map(|(port, channel, number)| Playing {
+            .map(|note| Playing {
                 whole: Rational::ZERO,
                 seconds: at,
-                port,
-                channel,
+                port: note.port,
+                channel: note.channel,
                 kind: NOTE_OFF,
-                number,
+                number: note.number,
                 value: 0,
                 tag: tag.clone(),
                 switch: false,
