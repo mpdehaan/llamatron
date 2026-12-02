@@ -166,10 +166,6 @@ impl Field {
         self.control.has_gap_above()
     }
 
-    pub fn is_tab_row(&self) -> bool {
-        self.control.is_tab_row()
-    }
-
     pub fn is_cells(&self) -> bool {
         self.control.is_cells()
     }

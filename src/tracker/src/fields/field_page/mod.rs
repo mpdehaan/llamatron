@@ -19,7 +19,7 @@ use llamatron_strings::named;
 
 pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress};
 pub use self::nodes::Node;
-use self::visible_fields::VisibleFields;
+use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::EditOutcome;
 use crate::fields::question::{PendingAnswer, Question};
@@ -42,34 +42,33 @@ const FIRST_SPOT: usize = 0;
 /// A settings page's cursor and the measurements of its last layout.
 #[derive(Default)]
 pub struct FormState {
-    cursor: usize,
-    /// The label of the field the cursor stood on when the page was last laid out, which the next layout finds it
-    /// by; none once a key has moved the cursor, or where the cursor is on a row of a list, whose place is its number.
+    cursor: FieldPlace,
+    /// The label of the cursor's field at the last layout, which the next layout finds the field by. It is None once a
+    /// key has moved the cursor. A list's row has none, because its index identifies it.
     cursor_label: Option<String>,
     cell: usize,
     box_width: usize,
-    stacked_buttons: bool,
+    buttons: ButtonArrangement,
     first_line: usize,
     /// The first of the tab box's rows shown, where the box is cut to fit the page.
     first_box_row: usize,
 }
 
 impl FormState {
-    /// Put the cursor on a row, as a key that moves it does.
-    fn put_cursor(&mut self, row: usize) {
-        self.cursor = row;
+    /// Move the cursor to a place.
+    fn put_cursor(&mut self, place: FieldPlace) {
+        self.cursor = place;
         self.cursor_label = None;
     }
 }
 
-/// The measurements one drawing of the page produces, which the layout step saves in `FormState` for the keys and the
-/// next drawing: the tab box's width
-/// and first row shown where it has one, whether its buttons stack, and its first line shown.
+/// The measurements one drawing of the page produces. The layout step saves them in `FormState` for the keys and the
+/// next drawing. The box's are None if the page has no tab box.
 #[derive(Clone, Copy, Default)]
 struct LayoutMetrics {
     box_width: Option<usize>,
     first_box_row: Option<usize>,
-    stacked_buttons: bool,
+    buttons: ButtonArrangement,
     first_line: usize,
 }
 
@@ -85,10 +84,10 @@ pub struct FieldPage<F: Form> {
     pending_question: Option<(Cursor, PendingAnswer)>,
 }
 
-/// Where the cursor is: the row, and the cell along it where the row is a row of cells.
+/// The cursor's place, and its cell if the field there is a row of cells.
 #[derive(Clone, Copy)]
 struct Cursor {
-    row: usize,
+    place: FieldPlace,
     cell: Option<usize>,
 }
 
@@ -106,17 +105,17 @@ fn toggle_section(app: &mut App, label: &str) {
 }
 
 impl<F: Form> FieldPage<F> {
-    /// The field or button the cursor is on, by its label, so that every field's keys are tried.
+    /// A name for the cursor's field, which the key tour uses to try every field's keys.
     fn cursor_field_name(&self) -> String {
         let visible = self.visible();
+        let place = self.cursor_place(&visible);
         let field = visible
-            .fields
-            .get(self.cursor_row(&visible))
+            .field(place)
             .map(|field| field.label.trim().to_string())
             .unwrap_or_default();
         let kind = self.form.edited_kind();
-        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
-        let tab = visible.tab_box().filter(|_| self.in_box(&visible));
+        // The name includes the tab, because two tabs may have fields with the same label.
+        let tab = visible.tab_box().filter(|_| place.is_in_tab());
         let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(visible.chosen)) else {
             return named(
                 name_templates::PLACE_KIND,
@@ -149,20 +148,19 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    /// Where the cursor is among the fields shown.
+    /// The cursor's place and cell now.
     fn cursor(&self, visible: &VisibleFields) -> Cursor {
-        let row = self.cursor_row(visible);
+        let place = self.cursor_place(visible);
         let cells = visible
-            .fields
-            .get(row)
+            .field(place)
             .filter(|field| !field.cells().is_empty());
         let cell = cells.map(|field| self.cursor_cell(field));
-        Cursor { row, cell }
+        Cursor { place, cell }
     }
 
-    /// The field at a place the cursor was: the row, or the cell of it.
+    /// The field or cell that a cursor is on.
     fn field_at(visible: &VisibleFields, at: Cursor) -> Option<&Field> {
-        let row = visible.fields.get(at.row)?;
+        let row = visible.field(at.place)?;
         match at.cell {
             Some(cell) => row.cells().get(cell),
             None => Some(row),
@@ -213,48 +211,26 @@ impl<F: Form> FieldPage<F> {
 
     fn build_visible(&self, app: &App) -> VisibleFields {
         let nodes = self.form.form(app);
-        let mut fields = Vec::new();
-        let mut chosen = 0;
-        let mut open_now = true;
-        for node in &nodes {
-            match node {
-                Node::TabBox(tab_box) => {
-                    chosen = self.chosen_tab(app, tab_box);
-                    fields.push(Field::tab_row(&tab_box.label));
-                    fields.extend(tab_box.tabs[chosen].every_field().into_iter().cloned());
-                }
-                Node::Field(field) if field.is_heading() => {
-                    fields.push(field.as_ref().clone());
-                    open_now = Self::is_open(app, field);
-                }
-                Node::Field(field) => {
-                    if open_now || field.is_button() {
-                        fields.push(field.as_ref().clone());
-                    }
-                }
-            }
-        }
-        VisibleFields {
-            nodes,
-            fields,
-            chosen,
-        }
+        let chosen = nodes.iter().find_map(|node| match node {
+            Node::TabBox(tab_box) => Some(self.chosen_tab(app, tab_box)),
+            Node::Field(_) => None,
+        });
+        let is_open = |field: &Field| Self::is_open(app, field);
+        VisibleFields::of(nodes, chosen.unwrap_or_default(), &is_open)
     }
 
-    /// The cursor's row, clamped to the visible fields.
-    fn cursor_row(&self, visible: &VisibleFields) -> usize {
-        self.state
-            .cursor
-            .min(visible.fields.len().saturating_sub(1))
+    /// The cursor's place, clamped to the visible fields.
+    fn cursor_place(&self, visible: &VisibleFields) -> FieldPlace {
+        visible.clamped(self.state.cursor)
     }
 
-    /// The cell the cursor is on in a row of cells, within the row's cells.
+    /// The cursor's cell in a row of cells, clamped to the row.
     fn cursor_cell(&self, field: &Field) -> usize {
         self.state.cell.min(field.cells().len().saturating_sub(1))
     }
 
     fn field_under_cursor<'a>(&self, visible: &'a VisibleFields) -> Option<&'a Field> {
-        let field = visible.fields.get(self.cursor_row(visible))?;
+        let field = visible.field(self.cursor_place(visible))?;
         let cell = field.cells().get(self.cursor_cell(field));
         Some(cell.unwrap_or(field))
     }
@@ -267,29 +243,26 @@ impl<F: Form> FieldPage<F> {
         (!listed && !label.is_empty()).then(|| label.to_string())
     }
 
-    /// Put the cursor back on the field it stood on at the last layout, where rows have come or gone above it since,
-    /// as an Undo takes a row out of a list: the nearest field with its label, or where it is, should none have it.
+    /// Put the cursor back on its field if rows were added or removed above it, as when an undo removes a list's row.
+    /// The field is the nearest with the same label in the cursor's part of the page.
     fn restore_cursor_by_label(&mut self, visible: &VisibleFields) {
         let Some(label) = self.state.cursor_label.take() else {
             return;
         };
-        let place = self.cursor_row(visible);
-        let rows = 0..visible.fields.len();
-        let labeled = rows
-            .filter(|row| Self::cursor_label_of(&visible.fields[*row]).as_ref() == Some(&label));
-        if let Some(found) = labeled.min_by_key(|row| row.abs_diff(place)) {
+        let has_label = |field: &Field| Self::cursor_label_of(field).as_ref() == Some(&label);
+        if let Some(found) = visible.nearest_in_part(self.state.cursor, has_label) {
             self.state.cursor = found;
         }
     }
 
-    /// Clamp the cursor to the visible fields and to its row's cells, put it back on its field by label, and save the
-    /// layout's measurements for the keys and the next drawing.
+    /// Put the cursor back on its field, clamp it to the visible fields and its row's cells, and save the layout's
+    /// measurements.
     fn sync_after_layout(&mut self, app: &App, width: usize, height: usize) {
         let visible = self.visible();
         self.restore_cursor_by_label(&visible);
-        let place = self.cursor_row(&visible);
+        let place = self.cursor_place(&visible);
         self.state.cursor = place;
-        if let Some(field) = visible.fields.get(place) {
+        if let Some(field) = visible.field(place) {
             self.state.cell = self.cursor_cell(field);
             self.state.cursor_label = Self::cursor_label_of(field);
         }
@@ -300,7 +273,7 @@ impl<F: Form> FieldPage<F> {
         if let Some(first_box_row) = metrics.first_box_row {
             self.state.first_box_row = first_box_row;
         }
-        self.state.stacked_buttons = metrics.stacked_buttons;
+        self.state.buttons = metrics.buttons;
         self.state.first_line = metrics.first_line;
     }
 }

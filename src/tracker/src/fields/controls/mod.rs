@@ -90,11 +90,6 @@ pub(crate) trait Control: Debug {
         false
     }
 
-    /// Whether the row is the row of tabs.
-    fn is_tab_row(&self) -> bool {
-        false
-    }
-
     /// Whether the row is a button, which ENTER presses.
     fn is_button(&self) -> bool {
         false

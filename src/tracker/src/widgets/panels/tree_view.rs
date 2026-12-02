@@ -35,9 +35,9 @@ impl OpenHeadings {
     }
 }
 
-/// The heading PgUp or PgDn goes to from a place, among the places of a tree's headings: the first after it going
-/// forward, the last before it going back, or none at either end, where the cursor stays.
-pub fn heading_from(headings: &[usize], place: usize, step: Step) -> Option<usize> {
+/// The heading that PgUp or PgDn moves to: the nearest one before or after the cursor's place. It is None at either
+/// end, and the cursor stays.
+pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], place: P, step: Step) -> Option<P> {
     match step {
         Step::Forward => headings.iter().find(|each| **each > place).copied(),
         Step::Back => headings.iter().rfind(|each| **each < place).copied(),
