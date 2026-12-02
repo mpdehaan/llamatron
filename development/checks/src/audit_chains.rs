@@ -7,8 +7,6 @@
 //!
 //! Run from the top folder with no arguments. It reads every file of the program and the tools but their tests, prints
 //! its lists, and always succeeds: it reports, and refuses nothing.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;

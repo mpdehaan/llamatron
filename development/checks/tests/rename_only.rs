@@ -59,6 +59,14 @@ fn changed_logic_is_more_than_a_rename() {
 }
 
 #[test]
+fn an_added_or_removed_comment_is_no_change_to_the_code() {
+    let nothing: Vec<String> = Vec::new();
+    let comment = vec!["    /// The scale's root.".to_string()];
+    assert!(is_rename_only(&nothing, &comment));
+    assert!(is_rename_only(&comment, &nothing));
+}
+
+#[test]
 fn new_code_is_more_than_a_rename() {
     let nothing_removed: Vec<String> = Vec::new();
     let added = file_lines(RENAMED.after).expect(SAMPLE_READS);

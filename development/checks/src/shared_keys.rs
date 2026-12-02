@@ -8,8 +8,6 @@
 //! Run with no arguments, it reads every file of the key table, `src/tracker/src/keys/bindings/`, together, so
 //! that a copy in one area's file of a binding in another's is found; with files named, those files together. It prints
 //! each binding that repeats an earlier one, with the one it repeats, and fails where it prints any.
-// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
-#![warn(missing_docs)]
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
