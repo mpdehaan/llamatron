@@ -11,7 +11,7 @@ use llamatron_names::file_format::Quality;
 use llamatron_names::generator_names;
 use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::{legends, marks};
+use llamatron_strings::marks;
 
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
@@ -128,7 +128,7 @@ impl View for ProgressionView {
             numerals.push(roman_numeral(&shape, degree, accidental));
         }
         let shown = numerals.join(marks::MSG_NUMERALS_SEPARATOR);
-        vec![Field::custom(self.label, &shown).with_enter(legends::What::EDIT)]
+        vec![Field::opener(self.label, &shown)]
     }
 
     /// The progression's editor. A progression is a named generator's alone: no track or clip builds one in.

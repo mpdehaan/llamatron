@@ -6,7 +6,7 @@
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, legends, marks, named, shown, synths};
+use llamatron_strings::{labels, marks, named, shown, synths};
 
 use crate::document::settings::named_in;
 use crate::fields::controls::number::Strides;
@@ -131,9 +131,7 @@ pub(super) fn arpeggio_field(value: &Data) -> Field {
     } else {
         steps.join(synths::MSG_ARPEGGIO_SEPARATOR)
     };
-    Field::custom(synths::MSG_ARPEGGIO_LABEL, &shown)
-        .with_enter(legends::What::EDIT)
-        .with_clear(marks::MSG_NONE_SHOWN)
+    Field::opener(synths::MSG_ARPEGGIO_LABEL, &shown).with_clear(marks::MSG_NONE_SHOWN)
 }
 
 /// The list a part's type lays out as columns, where its type is laid out as one.

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row of steps, edited in its own editor.
 
-use llamatron_strings::{legends, marks};
+use llamatron_strings::marks;
 
 use crate::fields::field::Field;
 use crate::page_core::app::App;
@@ -21,8 +21,7 @@ impl View for StepsView {
     }
 
     fn fields(&'static self, _made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let field = Field::custom(self.label, marks::MSG_CONFIGURE_STEPS);
-        vec![field.with_enter(legends::What::EDIT)]
+        vec![Field::opener(self.label, marks::MSG_CONFIGURE_STEPS)]
     }
 
     fn editor(

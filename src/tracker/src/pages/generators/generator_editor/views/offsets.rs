@@ -4,7 +4,7 @@
 //! A row of offsets, each a number or a step left out, edited in its own editor.
 
 use llamatron_model::file::data::Data;
-use llamatron_strings::{legends, marks};
+use llamatron_strings::marks;
 
 use crate::fields::field::Field;
 use crate::page_core::app::App;
@@ -34,7 +34,7 @@ impl View for OffsetsView {
     fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let offsets = made.stored_value(self.setting).and_then(Data::as_list);
         let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), offsets_text);
-        let field = Field::custom(self.label, &shown).with_enter(legends::What::EDIT);
+        let field = Field::opener(self.label, &shown);
         vec![field.with_clear(marks::MSG_NONE_SHOWN)]
     }
 

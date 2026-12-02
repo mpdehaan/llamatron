@@ -218,7 +218,7 @@ impl InstrumentEditor {
                 Write::Item(spec::MATRIX, number, spec::SOURCE_CC),
                 Self::cc_cell(&source_label, control),
             ),
-            None => Field::custom(&source_label, ""),
+            None => Field::fixed(&source_label, ""),
         };
         let mut cells = vec![source_cell];
         if let Some(control) = via {
