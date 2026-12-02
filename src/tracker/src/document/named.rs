@@ -10,7 +10,7 @@ use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format;
 use llamatron_names::file_format::PatternSetting;
 use llamatron_strings::errors;
@@ -61,9 +61,9 @@ impl Document {
             return self.names_of(section);
         }
         let mut names: Vec<String> = Vec::new();
-        for each in PLUGINS
+        for each in GENERATOR_REGISTRY
             .iter()
-            .map(|plugin| plugin.section)
+            .map(|entry| entry.section)
             .chain([Section::CHAINS])
         {
             names.extend(self.names_of(each));
@@ -183,7 +183,10 @@ impl Document {
 
 /// Whether a section's items are generators or chains.
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
+    section == Section::CHAINS
+        || GENERATOR_REGISTRY
+            .iter()
+            .any(|entry| entry.section == section)
 }
 
 /// A set's data with an item added at the end of a section, the section made where it has none.

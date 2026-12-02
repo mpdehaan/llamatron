@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators a clip's notes run through, a module a plugin.
+//! The generators a clip's notes run through, a module for each kind of generator.
 
 pub mod arp;
 pub mod auto_chord;

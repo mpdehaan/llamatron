@@ -877,7 +877,7 @@ pub static TRACK: &[Setting] = &[
     Setting::checked(file_format::TrackSetting::BUILT_IN, Check::BuiltIns),
 ];
 
-pub static ARP_PLUGIN: &[Setting] = &[
+pub static ARP_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -928,7 +928,7 @@ pub static ARP_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static CHORDS_PLUGIN: &[Setting] = &[
+pub static CHORDS_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1126,7 +1126,7 @@ pub static CHORDS_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static DRIFT_PLUGIN: &[Setting] = &[
+pub static DRIFT_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1235,7 +1235,7 @@ pub static DRIFT_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static GUITARIFY_PLUGIN: &[Setting] = &[
+pub static GUITARIFY_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1369,7 +1369,7 @@ pub static GUITARIFY_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static HOCKET_PLUGIN: &[Setting] = &[
+pub static HOCKET_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1386,7 +1386,7 @@ pub static HOCKET_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static MUSICIAN_PLUGIN: &[Setting] = &[
+pub static MUSICIAN_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1478,7 +1478,7 @@ pub static MUSICIAN_PLUGIN: &[Setting] = &[
     Setting::checked(generator_names::BY_SECTION, Check::MusicianBySection),
 ];
 
-pub static PHRASING_PLUGIN: &[Setting] = &[
+pub static PHRASING_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1517,7 +1517,7 @@ pub static PHRASING_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static SHAPES_PLUGIN: &[Setting] = &[
+pub static SHAPES_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
@@ -1608,7 +1608,7 @@ pub static SHAPES_PLUGIN: &[Setting] = &[
     ),
 ];
 
-pub static TIMING_PLUGIN: &[Setting] = &[
+pub static TIMING_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,

@@ -9,10 +9,10 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::file_format::{
     DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
 };
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
 };
-use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
@@ -22,10 +22,10 @@ use crate::fields::owner::Holder;
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::page_core::app::App;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::generators::plugin_editor::Made;
 use crate::pages::list_page::ListPage;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
@@ -179,7 +179,7 @@ fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
 
 /// The Shapes tab: a column for each shape a scene or a clip places on its notes.
 pub fn shapes_tab(app: &App, data: &Data) -> Tab {
-    let mut made = Made::over(app, data);
+    let mut made = GeneratorFieldBuilder::over(app, data);
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES {
         fields.extend(made.shape_section(shape));
@@ -296,10 +296,10 @@ fn open_generators(app: &mut App, holder: &Holder, opener_crumbs: &[String]) {
 
 /// A generator of a list as a page shows it, its kind before its name, as Chain (fills).
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
-    let kind = PLUGINS
+    let kind = GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| setlist.get_item(plugin.section, name).is_some())
-        .map_or(labels::MSG_CHAIN_LABEL, |plugin| label_of(plugin.name));
+        .find(|entry| setlist.get_item(entry.section, name).is_some())
+        .map_or(labels::MSG_CHAIN_LABEL, |entry| label_of(entry.name));
     named(
         labels::MSG_LISTED_GENERATOR,
         &[(fill::KIND, kind.into()), (fill::NAME, name.into())],
@@ -322,11 +322,11 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
         .is_some_and(|value| value.is_true())
 }
 
-/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields
+/// A tab of a generator built into a track or a clip, made from its kind's view, its fields
 /// answering their own events through where the generator lives; None for a kind no view describes.
 pub fn built_in_tab(app: &App, home: &GeneratorHome, kind: &'static str) -> Option<Tab> {
     let data = home.data(app);
-    let mut made = Made::of(app, kind, &data, home)?;
+    let mut made = GeneratorFieldBuilder::of(app, kind, &data, home)?;
     Some(made.tab(&tab_label_of(kind)))
 }
 
@@ -364,7 +364,7 @@ pub fn with_built_in(
 
 /// A built-in generator's tab's label.
 pub fn tab_label_of(kind: &str) -> String {
-    use llamatron_strings::plugin_texts::{arp, chords, guitarify, phrasing, timing};
+    use llamatron_strings::generator_texts::{arp, chords, guitarify, phrasing, timing};
     match kind {
         generator_names::CHORDS => chords::MSG_TAB_LABEL,
         generator_names::ARP => arp::MSG_TAB_LABEL,
@@ -377,9 +377,9 @@ pub fn tab_label_of(kind: &str) -> String {
 
 /// The kinds built into a track or a clip, in the order their tabs stand.
 pub fn built_in_kinds() -> Vec<&'static str> {
-    let mut kinds: Vec<(i64, &'static str)> = PLUGINS
+    let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
         .iter()
-        .filter_map(|plugin| plugin.built_in_place.map(|place| (place, plugin.name)))
+        .filter_map(|entry| entry.built_in_place.map(|place| (place, entry.name)))
         .collect();
     kinds.sort();
     kinds.into_iter().map(|(_, name)| name).collect()

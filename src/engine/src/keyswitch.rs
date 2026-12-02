@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keyswitches as a render carries them: the slots a step asks for, and the notes a clip sends for them.
 //!
-//! A keyswitch is a note a plugin reads as an order to change how it plays. A pattern's step names slots of its track's
+//! A keyswitch is a note an instrument plugin reads as an order to change how it plays. A pattern's step names slots of its track's
 //! instrument; playing the pattern gives switched slots, which nothing between the pattern and the clip touches, no
 //! generator, scale or transposing; and the clip's track turns each slot into the instrument's note, leaving out a slot the
 //! instrument gives no note. The timing moves a keyswitch note with the note it belongs to, by the clip's groove and its

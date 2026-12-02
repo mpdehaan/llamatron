@@ -8,9 +8,9 @@ use llamatron_strings::legends;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::octave_edit::OctaveEnd;
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::OctaveView;
 
 impl OctaveView {
@@ -32,9 +32,9 @@ impl View for OctaveView {
 
     /// The octave typed and stepped within the ends its description and the range's other end leave, Bksp giving
     /// back its default.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let end = self.end(made.kind);
-        let written = |setting: &str| made.written(setting).and_then(Data::as_i64);
+        let written = |setting: &str| made.stored_value(setting).and_then(Data::as_i64);
         let octave = written(end.setting).unwrap_or(end.default);
         let (lowest, highest) = end.range(&written);
         let setlist = made.app.document.get_setlist();

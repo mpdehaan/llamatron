@@ -200,8 +200,8 @@ pub mod GeneratorListPage {
 
 /// A chain's statements about the draws, with the settings keys alone.
 /// A built-in generator's statements about the draws, with the settings keys alone.
-/// A generator's page drawn from its plugin's view: the settings keys, and on a row of cells, such as a drift's two versions
-pub mod PluginEditor {
+/// A generator's page drawn from its kind's view: the settings keys, and on a row of cells, such as a drift's two versions
+pub mod GeneratorEditor {
     pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
         SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
@@ -244,7 +244,7 @@ pub mod PluginEditor {
         &ALONG_BUTTONS,
     ];
     pub static CLASS: KeyClass = KeyClass {
-        name: "PluginEditor",
+        name: "GeneratorEditor",
         in_help: IN_HELP,
         in_legend: IN_LEGEND,
     };

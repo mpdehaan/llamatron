@@ -9,14 +9,14 @@ use llamatron_strings::labels;
 
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::data_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::data_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::RestartView;
 
 impl View for RestartView {
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let written = made.written(GENERATOR_RESTART);
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = made.stored_value(GENERATOR_RESTART);
         let current = written.map_or(RESTARTS[0].to_string(), data_text);
         let mut choices = Vec::new();
         let mut names = Vec::new();

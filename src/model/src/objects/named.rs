@@ -247,18 +247,18 @@ pub struct GeneratorSettings {
     data: Data,
 }
 
-/// A plugin's table of settings by its name.
-pub fn plugin_table(plugin: &str) -> Option<&'static [Setting]> {
-    Some(match plugin {
-        generator_names::ARP => tables::ARP_PLUGIN,
-        generator_names::CHORDS => tables::CHORDS_PLUGIN,
-        spec::DRIFT => tables::DRIFT_PLUGIN,
-        generator_names::GUITARIFY => tables::GUITARIFY_PLUGIN,
-        generator_names::HOCKET => tables::HOCKET_PLUGIN,
-        generator_names::MUSICIAN => tables::MUSICIAN_PLUGIN,
-        generator_names::PHRASING => tables::PHRASING_PLUGIN,
-        generator_names::SHAPES => tables::SHAPES_PLUGIN,
-        generator_names::TIMING => tables::TIMING_PLUGIN,
+/// A generator kind's table of settings by its name.
+pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
+    Some(match entry {
+        generator_names::ARP => tables::ARP_SETTINGS,
+        generator_names::CHORDS => tables::CHORDS_SETTINGS,
+        spec::DRIFT => tables::DRIFT_SETTINGS,
+        generator_names::GUITARIFY => tables::GUITARIFY_SETTINGS,
+        generator_names::HOCKET => tables::HOCKET_SETTINGS,
+        generator_names::MUSICIAN => tables::MUSICIAN_SETTINGS,
+        generator_names::PHRASING => tables::PHRASING_SETTINGS,
+        generator_names::SHAPES => tables::SHAPES_SETTINGS,
+        generator_names::TIMING => tables::TIMING_SETTINGS,
         _ => return None,
     })
 }
@@ -316,7 +316,7 @@ impl GeneratorSettings {
                 check(setting, value, None)?;
             }
         }
-        if std::ptr::eq(table, tables::CHORDS_PLUGIN) {
+        if std::ptr::eq(table, tables::CHORDS_SETTINGS) {
             checked_voicing_range(&data)?;
         }
         Ok(GeneratorSettings { table, data })

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A whole set as it is stored: its settings, then its sections in the
-//! order a file writes them, each a list of named items or left out: scales, patterns, every generator plugin's section in
-//! the order of the plugins' names, the chains, grooves, instruments, and the songs last. Each section is read in that
+//! order a file writes them, each a list of named items or left out: scales, patterns, every generator kind's section in
+//! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
 use llamatron_math::Rational;
@@ -13,11 +13,13 @@ use llamatron_strings::{errors, named};
 
 use crate::file::corrections::{corrected, Correction};
 use crate::file::data::Data;
-use crate::file::layout::{as_object_layout, GENERATORS_WITHOUT_PLUGIN};
+use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
-use crate::objects::named::{plugin_table, Chain, GeneratorSettings, Groove, NamedScale};
+use crate::objects::named::{
+    generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
+};
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::schema::checking::{written_length, Context, InvalidValue};
@@ -25,8 +27,8 @@ use crate::schema::tables::defaults;
 use crate::schema::tables::file_format::{
     Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::limits::MAX_STEP_SIZE;
-use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::SETLIST;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
@@ -88,7 +90,7 @@ pub struct Setlist {
 /// The set's sections, in the order a file writes them.
 pub fn setlist_sections() -> Vec<&'static str> {
     let mut sections = vec![Section::SCALES, Section::PATTERNS];
-    sections.extend(PLUGINS.iter().map(|plugin| plugin.section));
+    sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     sections.extend([
         Section::CHAINS,
         Section::GROOVES,
@@ -98,11 +100,11 @@ pub fn setlist_sections() -> Vec<&'static str> {
     sections
 }
 
-fn plugin_of_section(section: &str) -> Option<&'static str> {
-    PLUGINS
+fn kind_of_section(section: &str) -> Option<&'static str> {
+    GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| plugin.section == section)
-        .map(|plugin| plugin.name)
+        .find(|entry| entry.section == section)
+        .map(|entry| entry.name)
 }
 
 /// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.
@@ -123,7 +125,8 @@ fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
         .into_iter()
         .filter(|entry| match entry.as_map() {
             Some([(Data::Text(kind), Data::Text(_))]) => {
-                kind == FileLayout::CHAIN || PLUGINS.iter().any(|plugin| plugin.name == kind)
+                kind == FileLayout::CHAIN
+                    || GENERATOR_REGISTRY.iter().any(|entry| entry.name == kind)
             }
             _ => false,
         })
@@ -193,7 +196,7 @@ impl Setlist {
             in_table(SETLIST, name)
                 || sections.contains(&name)
                 || name == OPEN_GENERATOR_TYPES
-                || name == GENERATORS_WITHOUT_PLUGIN
+                || name == GENERATORS_OF_UNKNOWN_KIND
         });
         let mut settings = Holder::read(SETLIST, &data, None, &[])
             .map_err(|problem| SongFileError::plain(problem.message))?;
@@ -255,8 +258,8 @@ impl Setlist {
             Section::INSTRUMENTS => Item::Instrument(Instrument::from_data(data)?),
             Section::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
-                let table = plugin_of_section(other)
-                    .and_then(plugin_table)
+                let table = kind_of_section(other)
+                    .and_then(generator_setting_table)
                     .unwrap_or(&[]);
                 Item::Generator(GeneratorSettings::from_data(table, data)?)
             }
@@ -296,7 +299,7 @@ impl Setlist {
         }
     }
 
-    /// A generator of a plugin's section, by its name.
+    /// A generator of its kind's section, by its name.
     pub fn get_generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
         match self.get_item(section, name)? {
             Item::Generator(settings) => Some(settings),
@@ -344,7 +347,7 @@ impl Setlist {
         }
     }
 
-    /// A generator of a plugin's section, by its name, to change.
+    /// A generator of its kind's section, by its name, to change.
     pub fn get_generator_mut(
         &mut self,
         section: &str,
@@ -474,9 +477,9 @@ impl Context for Setlist {
                 .is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {
-        PLUGINS
+        GENERATOR_REGISTRY
             .iter()
-            .map(|plugin| plugin.section)
+            .map(|entry| entry.section)
             .chain([Section::CHAINS])
             .any(|section| self.section(section).is_some_and(|items| items.has(name)))
     }

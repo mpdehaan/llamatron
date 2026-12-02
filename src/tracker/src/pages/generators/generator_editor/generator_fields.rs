@@ -5,7 +5,7 @@
 //! each view made the field of its kind.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::plugin_table;
+use llamatron_model::objects::named::generator_setting_table;
 use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::generator_names;
@@ -23,7 +23,7 @@ use crate::tables::generator_views::{
 
 /// What a page asks of a generator's settings while its fields are made: its data as written, its table of settings,
 /// and whether it is built into a track or a clip, which is off until enabled.
-pub struct Made<'a> {
+pub struct GeneratorFieldBuilder<'a> {
     data: &'a Data,
     table: &'static [Setting],
     /// Where the generator lives, which answers its fields' events; none for the shapes a scene or a clip holds.
@@ -43,8 +43,8 @@ pub(super) fn shows_in(column: &ColumnView, mode: Option<&str>) -> bool {
     modes.any(|each| Some(plain_text(each).as_str()) == mode)
 }
 
-impl<'a> Made<'a> {
-    pub(super) fn written(&self, setting: &str) -> Option<&'a Data> {
+impl<'a> GeneratorFieldBuilder<'a> {
+    pub(super) fn stored_value(&self, setting: &str) -> Option<&'a Data> {
         self.data.get(setting).filter(|value| !value.is_null())
     }
 
@@ -54,10 +54,10 @@ impl<'a> Made<'a> {
         kind: &'static str,
         data: &'a Data,
         home: &GeneratorHome,
-    ) -> Option<Made<'a>> {
+    ) -> Option<GeneratorFieldBuilder<'a>> {
         let view = view_of(kind)?;
-        let table = plugin_table(kind).unwrap_or(&[]);
-        Some(Made {
+        let table = generator_setting_table(kind).unwrap_or(&[]);
+        Some(GeneratorFieldBuilder {
             data,
             table,
             home: Some(home.clone()),
@@ -68,8 +68,8 @@ impl<'a> Made<'a> {
     }
 
     /// The fields made from a scene's or a clip's data, which no generator's view describes, for the shapes they hold.
-    pub fn over(app: &'a App, data: &'a Data) -> Made<'a> {
-        Made {
+    pub fn over(app: &'a App, data: &'a Data) -> GeneratorFieldBuilder<'a> {
+        GeneratorFieldBuilder {
             data,
             table: &[],
             home: None,
@@ -90,7 +90,7 @@ impl<'a> Made<'a> {
     }
 
     pub fn is_enabled(&self) -> bool {
-        match self.written(GENERATOR_ENABLED) {
+        match self.stored_value(GENERATOR_ENABLED) {
             Some(value) => value.is_true(),
             None => !self.home.as_ref().is_some_and(GeneratorHome::is_built_in),
         }
@@ -165,7 +165,7 @@ impl<'a> Made<'a> {
         else {
             return String::new();
         };
-        self.written(setting)
+        self.stored_value(setting)
             .map_or_else(|| plain_text(default), data_text)
     }
 
@@ -188,7 +188,7 @@ impl<'a> Made<'a> {
         if condition == generator_names::PLAYS_PITCHES {
             return self.musician_kind().plays_pitches;
         }
-        self.written(generator_names::TUNE_FROM).is_some()
+        self.stored_value(generator_names::TUNE_FROM).is_some()
     }
 
     /// The fields a view shows, the one the view itself shows answering its events through the generator's home,

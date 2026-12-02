@@ -11,9 +11,9 @@ use llamatron_strings::{labels, legends, marks};
 
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::writing::data_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::writing::data_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::DriftValuesView;
 
 /// The values a drift moves between, in the order of its rows.
@@ -34,23 +34,23 @@ fn is_chosen_by_name(value: &str) -> bool {
 }
 
 /// A version's cell of a value's row: the scale or root it names, or none, chosen in a picker; or its number, typed.
-fn cell(made: &Made<'_>, label: &str, setting: &str) -> Field {
-    let written = made.written(setting);
+fn cell(made: &GeneratorFieldBuilder<'_>, label: &str, setting: &str) -> Field {
+    let written = made.stored_value(setting);
     let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
     let field = Field::custom(label, &shown).with_adjust();
     field.with_picker()
 }
 
 /// A version's cell of a value's row that holds a number, typed, 0 where none is written.
-fn number_cell(made: &Made<'_>, label: &str, setting: &str) -> Field {
-    let written = made.written(setting).and_then(Data::as_whole);
+fn number_cell(made: &GeneratorFieldBuilder<'_>, label: &str, setting: &str) -> Field {
+    let written = made.stored_value(setting).and_then(Data::as_whole);
     let number = written.unwrap_or(0);
     let field = Field::custom(label, &number.to_string()).with_adjust();
     field.with_enter(legends::What::EDIT)
 }
 
 /// A value's row: a cell for each of the drift's two versions, each writing the version's setting of the value.
-fn row(made: &Made<'_>, value: &str) -> Field {
+fn row(made: &GeneratorFieldBuilder<'_>, value: &str) -> Field {
     let label = named_in(labels::MSG_DRIFT_VALUE_LABELS, value);
     let mut cells = Vec::new();
     for version in DRIFT_VERSIONS {
@@ -70,7 +70,7 @@ fn row(made: &Made<'_>, value: &str) -> Field {
 }
 
 impl View for DriftValuesView {
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let mut rows = Vec::new();
         for value in VALUES {
             rows.push(row(made, value));

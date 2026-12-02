@@ -340,7 +340,7 @@ fn sounding_notes(position: &Sound) -> Vec<(i64, NoteSound)> {
     }
 }
 
-/// The keyswitch notes a clip sends as NoteEvents, in time order, for the exports and the playback that reach a plugin.
+/// The keyswitch notes a clip sends as NoteEvents, in time order, for the exports and the playback that reach an instrument plugin.
 ///
 /// Each moves with the note it belongs to, by the clip's groove and its rushes and drags, keeps its length, starts earlier
 /// by the clip's keyswitch lead where the instrument has one, never before the clip, and is cut at the clip's end, or where

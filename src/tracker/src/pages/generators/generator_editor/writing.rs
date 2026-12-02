@@ -4,7 +4,7 @@
 //! What a generator's setting takes: its limits and its choices, and a value as text.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::plugin_table;
+use llamatron_model::objects::named::generator_setting_table;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_model::values::tables::note::ROOT_NAMES;
@@ -24,7 +24,7 @@ pub(super) fn plain_text(value: &Plain) -> String {
 
 /// The lowest and highest number a generator's setting may hold, as its table of settings describes it.
 pub(super) fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
-    let table = plugin_table(kind).unwrap_or(&[]);
+    let table = generator_setting_table(kind).unwrap_or(&[]);
     match table
         .iter()
         .find(|found| found.name == setting)
@@ -54,7 +54,7 @@ pub(super) fn drift_choices(app: &App, setting: &str) -> Vec<String> {
 
 /// The lowest and highest octave a generator's setting may hold, as its table of settings describes it.
 pub(crate) fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
-    let table = plugin_table(kind).unwrap_or(&[]);
+    let table = generator_setting_table(kind).unwrap_or(&[]);
     match table
         .iter()
         .find(|found| found.name == setting)

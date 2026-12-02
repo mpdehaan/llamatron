@@ -9,9 +9,9 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::plain_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::plain_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::NumberView;
 
 impl NumberView {
@@ -37,8 +37,8 @@ impl View for NumberView {
     }
 
     /// The number as written, or its default; where it has neither it shows (none) and starts at its lowest.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let written = made.written(self.setting).and_then(Data::as_i64);
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = made.stored_value(self.setting).and_then(Data::as_i64);
         let (lowest, highest) = made.limits_of(self.setting);
         let default = self.default_number();
         let none = marks::MSG_NONE_SHOWN.to_string();

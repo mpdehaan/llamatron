@@ -13,9 +13,9 @@ use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::page_core::app::App;
+use crate::pages::generators::generator_editor::acting;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::edit_octave;
-use crate::pages::generators::plugin_editor::acting;
 use crate::tables::generator_views::SettingView;
 
 /// A field a generator's view shows: where the generator lives, its kind, and the view.

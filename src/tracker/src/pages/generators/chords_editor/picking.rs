@@ -13,7 +13,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP_WRITTEN, TENSION_ROW};
 use crate::music::chord_text::shape_of;
 use crate::page_core::app::App;
-use crate::pages::generators::plugin_editor::ROMAN_NUMERALS;
+use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 
 /// How many half steps a numeral of a named progression, such as bVII, is above the key's root.

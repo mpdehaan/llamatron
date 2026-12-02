@@ -7,7 +7,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_names::units::HALVES;
 use llamatron_names::{fill, generator_names};
-use llamatron_strings::plugin_texts::arp;
+use llamatron_strings::generator_texts::arp;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::document::history::Renames;

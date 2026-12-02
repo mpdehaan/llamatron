@@ -26,7 +26,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
 };
-use crate::pages::generators::plugin_editor::caption_word;
+use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};

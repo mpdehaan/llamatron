@@ -18,7 +18,7 @@ use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::fill::shortest_float;
@@ -59,9 +59,9 @@ impl DetailLine {
     pub fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
         if kind == Section::CHAINS
-            || PLUGINS
+            || GENERATOR_REGISTRY
                 .iter()
-                .any(|plugin| plugin.section == kind || plugin.name == kind)
+                .any(|entry| entry.section == kind || entry.name == kind)
         {
             return Some(themes::GENERATORS);
         }

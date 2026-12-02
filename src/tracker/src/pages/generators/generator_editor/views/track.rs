@@ -8,9 +8,9 @@ use llamatron_strings::marks;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::writing::data_text;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::writing::data_text;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::TrackView;
 
 impl View for TrackView {
@@ -19,9 +19,9 @@ impl View for TrackView {
     }
 
     /// None first, then the song's tracks by name, with the track written where the song has none of its name.
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let none = marks::MSG_NONE_SHOWN;
-        let written = made.written(self.setting);
+        let written = made.stored_value(self.setting);
         let current = written.map_or(none.to_string(), data_text);
         let mut tracks = Vec::new();
         for track in made.app.document.song().track_names() {

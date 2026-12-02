@@ -6,8 +6,8 @@
 use llamatron_model::file::data::Data;
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::pages::generators::plugin_editor::views::{View, Written};
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::GaugeView;
 use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
 
@@ -16,8 +16,8 @@ impl View for GaugeView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let written = made.written(self.setting).and_then(Data::as_whole);
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = made.stored_value(self.setting).and_then(Data::as_whole);
         let number = written.map_or(self.default, |whole| whole as i64);
         let steps = self.highest - self.lowest;
         let place = number.to_string();

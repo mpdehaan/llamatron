@@ -8,7 +8,7 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
@@ -231,9 +231,9 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
         (Place::Pattern, PATTERN),
         (Place::Instrument, INSTRUMENT),
     ];
-    for plugin in PLUGINS {
-        if let Some(table) = llamatron_model::objects::named::plugin_table(plugin.name) {
-            tables.push((Place::Generator(plugin.name), table));
+    for entry in GENERATOR_REGISTRY {
+        if let Some(table) = llamatron_model::objects::named::generator_setting_table(entry.name) {
+            tables.push((Place::Generator(entry.name), table));
         }
     }
     tables

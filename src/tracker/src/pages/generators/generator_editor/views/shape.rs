@@ -4,12 +4,12 @@
 //! A shape's fields.
 
 use crate::fields::field::Field;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::Made;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ShapeView;
 
 impl View for ShapeView {
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         made.shape_fields(self.shape)
     }
 }

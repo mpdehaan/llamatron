@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SongSetting, TrackSetting,
 };
-use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
@@ -40,7 +40,10 @@ const CLIP_REFERENCES: &[(&str, &[&str])] = &[
 
 /// Whether a section holds generators, which a list of chains names, chains among them.
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
+    section == Section::CHAINS
+        || GENERATOR_REGISTRY
+            .iter()
+            .any(|entry| entry.section == section)
 }
 
 /// Whether a setting's value names a name: a list holding it, or the name itself.
@@ -231,7 +234,10 @@ pub fn clip_slots_naming<'a>(
 }
 
 pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
-    let Some(plugin) = PLUGINS.iter().find(|plugin| plugin.section == section) else {
+    let Some(entry) = GENERATOR_REGISTRY
+        .iter()
+        .find(|entry| entry.section == section)
+    else {
         return Vec::new();
     };
     let mut found = Vec::new();
@@ -240,7 +246,7 @@ pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String
             if chain
                 .get_steps()
                 .iter()
-                .any(|(kind, step)| kind == plugin.name && step == name)
+                .any(|(kind, step)| kind == entry.name && step == name)
             {
                 found.push(chain_name.clone());
             }

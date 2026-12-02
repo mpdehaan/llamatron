@@ -18,11 +18,11 @@ use llamatron_strings::{errors, messages, named, names};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
-use crate::objects::named::plugin_table;
+use crate::objects::named::generator_setting_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::checking::{check, NearestValue};
 use crate::schema::tables::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
-use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::settings::{
     Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
     SONG, TRACK,
@@ -89,7 +89,7 @@ pub fn corrected(data: &Data) -> (Data, Vec<Correction>) {
         Section::GROOVES,
         Section::INSTRUMENTS,
     ];
-    sections.extend(PLUGINS.iter().map(|plugin| plugin.section));
+    sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     for section in sections {
         let table = table_of(section);
         each_named(&mut data, section, |name, item| {
@@ -114,10 +114,10 @@ fn table_of(section: &str) -> &'static [Setting] {
         Section::CHAINS => CHAIN,
         Section::GROOVES => GROOVE,
         Section::INSTRUMENTS => INSTRUMENT,
-        other => PLUGINS
+        other => GENERATOR_REGISTRY
             .iter()
-            .find(|plugin| plugin.section == other)
-            .and_then(|plugin| plugin_table(plugin.name))
+            .find(|entry| entry.section == other)
+            .and_then(|entry| generator_setting_table(entry.name))
             .unwrap_or(&[]),
     }
 }

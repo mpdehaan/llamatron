@@ -18,9 +18,9 @@ use crate::music::patterns::scale_half_steps;
 use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::chords_editor::ChordsEditor;
+use crate::pages::generators::generator_editor::views::View;
+use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::generators::plugin_editor::views::View;
-use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::ProgressionView;
 
@@ -112,13 +112,13 @@ fn written_degrees(chords: Option<&[Data]>) -> Vec<i64> {
 }
 
 impl View for ProgressionView {
-    fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
+    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let shape = degrees_shape(made.app);
         let chords = made
-            .written(generator_names::CHORDS)
+            .stored_value(generator_names::CHORDS)
             .and_then(Data::as_list);
         let written = made
-            .written(generator_names::ACCIDENTALS)
+            .stored_value(generator_names::ACCIDENTALS)
             .and_then(Data::as_list);
         let accidentals = written.unwrap_or(&[]);
         let mut numerals = Vec::new();

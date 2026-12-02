@@ -6,7 +6,7 @@
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
 use llamatron_names::{generator_names, label_keys, scenario, spec, test_names};
-use llamatron_strings::plugin_texts::{arp, chords};
+use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends, marks};
 
 use super::*;

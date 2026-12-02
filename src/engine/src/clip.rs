@@ -52,7 +52,7 @@ pub struct Clip {
     pub time_signature: Option<TimeSignature>,
     /// The CC values the clip sends, in time order.
     pub controls: Vec<Control>,
-    /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches a plugin reads.
+    /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches an instrument plugin reads.
     pub keyswitches: Vec<SwitchNote>,
 }
 

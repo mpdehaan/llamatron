@@ -13,7 +13,7 @@ use llamatron_names::{generator_names, spec};
 use crate::file::data::Data;
 use crate::objects::naming::{copy_name, name_order};
 use crate::schema::tables::file_format::TrackSetting;
-use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
 /// the generators' own, below.
@@ -56,18 +56,21 @@ struct Rename<'r> {
 
 /// Whether a section's items are generators or chains, which lists of generators name.
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
+    section == Section::CHAINS
+        || GENERATOR_REGISTRY
+            .iter()
+            .any(|entry| entry.section == section)
 }
 
-/// The kind a chain's step names a section's item by: the plugin's name, or chain.
+/// The kind a chain's step names a section's item by: the generator kind's name, or chain.
 fn step_kind(section: &str) -> Option<&'static str> {
     if section == Section::CHAINS {
         return Some(FileLayout::CHAIN);
     }
-    PLUGINS
+    GENERATOR_REGISTRY
         .iter()
-        .find(|plugin| plugin.section == section)
-        .map(|plugin| plugin.name)
+        .find(|entry| entry.section == section)
+        .map(|entry| entry.name)
 }
 
 /// A set's data with an item of one of its own sections renamed, keeping its place, and everything that named it following.
@@ -107,10 +110,10 @@ pub fn renamed_track(set: &Data, song: &str, old: &str, new: &str) -> Data {
         rename_track_in_song(held, old, new);
     }
     for (kind, settings) in TRACK_NAMING_SETTINGS {
-        let Some(section) = PLUGINS
+        let Some(section) = GENERATOR_REGISTRY
             .iter()
-            .find(|plugin| plugin.name == kind)
-            .map(|plugin| plugin.section)
+            .find(|entry| entry.name == kind)
+            .map(|entry| entry.section)
         else {
             continue;
         };
