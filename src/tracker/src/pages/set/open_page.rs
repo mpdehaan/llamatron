@@ -173,7 +173,7 @@ const MOST_CORRECTIONS_SHOWN: usize = 5;
 /// Open a set in place of the set open now, and say so, or say what converting its older file changed.
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document
-        .get_path()
+        .path()
         .map(|path| path.display().to_string())
         .unwrap_or_default();
     app.document = document;
@@ -371,11 +371,11 @@ mod corrections_tests {
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
         assert!(
-            tracker.app.document.get_path().is_none(),
+            tracker.app.document.path().is_none(),
             "nothing opens before the answer"
         );
         tracker.press(first_key(&ConfirmKeys::ANSWER));
-        assert_eq!(tracker.app.document.get_path(), Some(path.as_path()));
+        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
         assert!(tracker.app.document.is_dirty());
     }
 }

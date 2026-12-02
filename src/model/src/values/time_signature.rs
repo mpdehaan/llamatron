@@ -65,11 +65,11 @@ impl TimeSignature {
         Ok(TimeSignature { beats, unit })
     }
 
-    pub fn get_beats(&self) -> i64 {
+    pub fn beats(&self) -> i64 {
         self.beats
     }
 
-    pub fn get_unit(&self) -> i64 {
+    pub fn unit(&self) -> i64 {
         self.unit
     }
 

@@ -185,7 +185,7 @@ impl InstrumentEditor {
             return;
         }
         let gm_sound = instrument
-            .get_written(InstrumentSetting::GM_SOUND)
+            .stored_value(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_i64)
             .unwrap_or(0);
         let Some(value) = value_of(edit.clone(), write, gm_sound) else {
@@ -220,7 +220,7 @@ impl InstrumentEditor {
                     .to_string();
                 let device = self
                     .instrument(app)
-                    .and_then(|instrument| instrument.get_written(InstrumentSetting::DEVICE))
+                    .and_then(|instrument| instrument.stored_value(InstrumentSetting::DEVICE))
                     .and_then(Data::as_str)
                     .map(str::to_string);
                 self.choose_engine(app, device, &engine);
@@ -305,7 +305,7 @@ impl InstrumentEditor {
     /// on it; otherwise asked first, starting on NO, since its built-in synth settings give way to the new role's first
     /// engine.
     fn change_percussion(&self, app: &mut App, sound: &Sound, on: bool) {
-        let uses = tracks_naming(app.document.get_setlist(), Section::INSTRUMENTS, &self.name);
+        let uses = tracks_naming(app.document.setlist(), Section::INSTRUMENTS, &self.name);
         if let Some((song, track)) = uses.first() {
             let words = [
                 (spec::NAME, self.name.as_str().into()),

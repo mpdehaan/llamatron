@@ -13,11 +13,7 @@ use crate::testing::screen_reader::{go_to, press};
 
 /// The set's instruments by name, in the file's order.
 fn instrument_names(tracker: &Tracker) -> Vec<String> {
-    let instruments = tracker
-        .app
-        .document
-        .get_setlist()
-        .items(Section::INSTRUMENTS);
+    let instruments = tracker.app.document.setlist().items(Section::INSTRUMENTS);
     instruments.iter().map(|(name, _)| name.clone()).collect()
 }
 

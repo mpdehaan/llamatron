@@ -275,7 +275,7 @@ impl SceneView {
     }
 
     /// The place of the scene it shows.
-    pub fn get_index(&self) -> usize {
+    pub fn index(&self) -> usize {
         self.index
     }
 
@@ -335,15 +335,9 @@ impl SceneView {
         if let Some(found) = &self.cached.borrow()[place] {
             return found.clone();
         }
-        let song = app.document.get_current_song_name();
-        let found = scene_notes(
-            app.document.get_setlist(),
-            song,
-            self.index,
-            self.written,
-            None,
-        )
-        .map(std::rc::Rc::new);
+        let song = app.document.current_song_name();
+        let found = scene_notes(app.document.setlist(), song, self.index, self.written, None)
+            .map(std::rc::Rc::new);
         self.cached.borrow_mut()[place] = Some(found.clone());
         found
     }

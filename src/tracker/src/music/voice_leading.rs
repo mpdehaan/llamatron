@@ -159,7 +159,7 @@ pub fn apply_voice_leading(
     octaves: bool,
 ) -> Result<(), InvalidValue> {
     let mut before: Option<Vec<i64>> = None;
-    let written: Vec<usize> = (0..pattern.get_steps().max(0) as usize)
+    let written: Vec<usize> = (0..pattern.step_count().max(0) as usize)
         .filter(|step| value(pattern, Row::DEGREE, *step).is_some())
         .collect();
     for step in written {

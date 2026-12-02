@@ -42,7 +42,7 @@ pub(super) fn drift_choices(app: &App, setting: &str) -> Vec<String> {
     if setting.ends_with("_scale") {
         let names: Vec<String> = app
             .document
-            .get_setlist()
+            .setlist()
             .items(file_format::Section::SCALES)
             .iter()
             .map(|(name, _)| name.clone())

@@ -30,7 +30,7 @@ pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd, edit: &
     let Edit::Number(shown) = edit else {
         return false;
     };
-    let octave = shown - shown_octave(app.document.get_setlist(), 0);
+    let octave = shown - shown_octave(app.document.setlist(), 0);
     let value = (octave != end.default).then_some(Data::whole(octave));
     home.set_setting(app, end.setting, value);
     true

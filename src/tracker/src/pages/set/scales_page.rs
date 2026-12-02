@@ -74,8 +74,8 @@ impl Listing for ScalesPage {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
-        let song_scale = app.document.song().get_scale_name();
+        let setlist = app.document.setlist();
+        let song_scale = app.document.song().scale_name();
         let mut rows = Vec::new();
         for (name, item) in setlist.items(Section::SCALES) {
             let Item::Scale(scale) = item else { continue };
@@ -84,10 +84,10 @@ impl Listing for ScalesPage {
             } else {
                 ""
             };
-            let root = scale.get_root().as_str().unwrap_or("").to_string();
-            let kind = scale.get_kind().as_str().unwrap_or("").to_string();
+            let root = scale.root().as_str().unwrap_or("").to_string();
+            let kind = scale.kind().as_str().unwrap_or("").to_string();
             let notes = shown::scale_root_and_kind(&root, &kind);
-            let size = scale_kind_name(&kind).map_or(0, |kind| kind.get_shape().len());
+            let size = scale_kind_name(&kind).map_or(0, |kind| kind.shape().len());
             let uses = uses_of(setlist, Section::SCALES, name).len();
             rows.push(Row::new(
                 name.clone(),

@@ -118,7 +118,7 @@ impl ArrangePage {
         let circles =
             |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
         let grab = Self::clip(app, from_row, from_track)
-            .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
+            .and_then(|clip| clip.stored_value(ClipSlotSetting::GRAB_TRACK))
             .and_then(Data::as_str)
             .map(str::to_string);
         let dropped = grab.filter(|grab| circles(grab));

@@ -40,11 +40,11 @@ impl ChordType {
             .collect()
     }
 
-    pub fn get_name(&self) -> &'static str {
+    pub fn name(&self) -> &'static str {
         self.name
     }
 
-    pub fn get_shape(&self) -> &'static [i64] {
+    pub fn shape(&self) -> &'static [i64] {
         self.shape
     }
 }
@@ -65,14 +65,14 @@ impl Chord {
     /// A chord of a type on a root, the root keeping its spelling and the others spelled as half_step spells them.
     pub fn of_type(root: &Note, kind: ChordType) -> Result<Chord, ValueError> {
         let mut notes = vec![*root];
-        for steps in kind.get_shape() {
+        for steps in kind.shape() {
             notes.push(root.half_step(*steps)?);
         }
         Chord::new(notes)
     }
 
     /// The notes, in the order the chord was built in.
-    pub fn get_notes(&self) -> &[Note] {
+    pub fn notes(&self) -> &[Note] {
         &self.notes
     }
 
@@ -80,7 +80,7 @@ impl Chord {
     pub fn longest_note_length(&self) -> Option<Number> {
         let mut longest: Option<Number> = None;
         for note in &self.notes {
-            let length = note.get_length()?;
+            let length = note.length()?;
             if longest.is_none_or(|most| length > most) {
                 longest = Some(length);
             }
@@ -94,9 +94,9 @@ impl Chord {
             .iter()
             .map(|note| {
                 (
-                    note.get_midi_number(),
-                    note.get_length().is_none(),
-                    note.get_length()
+                    note.midi_number(),
+                    note.length().is_none(),
+                    note.length()
                         .map(|length| length.to_rational())
                         .unwrap_or_default(),
                 )

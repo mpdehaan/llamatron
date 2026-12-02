@@ -266,15 +266,13 @@ pub fn scale_sound(
     velocity: Option<i64>,
     glide: bool,
 ) -> Result<NoteSound, OutOfRange> {
-    let steps = scale.get_type().get_shape();
+    let steps = scale.scale_type().shape();
     let size = steps.len() as i64;
     let moved = degree - llamatron_model::values::tables::note::FIRST_DEGREE + scale_notes;
     let (octaves, index) = (moved.div_euclid(size), moved.rem_euclid(size));
-    let root = scale.get_root();
-    let midi = root.get_midi_number()
-        + octaves * HALF_STEPS_PER_OCTAVE
-        + steps[index as usize]
-        + half_steps;
+    let root = scale.root();
+    let midi =
+        root.midi_number() + octaves * HALF_STEPS_PER_OCTAVE + steps[index as usize] + half_steps;
     if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
         return Err(llamatron_strings::out_of_line(|| {
             OutOfRange(named(
@@ -283,7 +281,7 @@ pub fn scale_sound(
             ))
         }));
     }
-    let names = if root.get_name().ends_with(FLAT_SIGN) {
+    let names = if root.name().ends_with(FLAT_SIGN) {
         FLAT_NAMES
     } else {
         SHARP_NAMES
@@ -342,8 +340,8 @@ pub fn along_scale(
     let Some(scale) = scale else {
         return moved(steps);
     };
-    let shape = scale.get_type().get_shape();
-    let above_root = note.midi - scale.get_root().get_midi_number();
+    let shape = scale.scale_type().shape();
+    let above_root = note.midi - scale.root().midi_number();
     let (octaves, within) = (
         above_root.div_euclid(HALF_STEPS_PER_OCTAVE),
         above_root.rem_euclid(HALF_STEPS_PER_OCTAVE),
@@ -373,8 +371,8 @@ pub fn triad_above(
     note: &NoteSound,
     scale: &llamatron_model::values::scale::Scale,
 ) -> Option<Vec<i64>> {
-    let steps = scale.get_type().get_shape();
-    let place = (note.midi - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let steps = scale.scale_type().shape();
+    let place = (note.midi - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let index = steps.iter().position(|step| *step == place)? as i64;
     let size = steps.len() as i64;
     Some(

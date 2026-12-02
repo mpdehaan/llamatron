@@ -88,7 +88,7 @@ pub fn fluidsynth_installed() -> bool {
 
 /// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
 pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), String> {
-    let setlist = document.get_setlist();
+    let setlist = document.setlist();
     let instrument_of = |track: &str| instrument_of(document, track);
     let sounding: Vec<&str> = grid
         .columns
@@ -108,7 +108,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
             continue;
         };
         if instrument
-            .get_written(InstrumentSetting::KIND)
+            .stored_value(InstrumentSetting::KIND)
             .and_then(Data::as_str)
             != Some(TrackSetting::BUILT_IN)
         {
@@ -147,11 +147,11 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
 fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrument> {
     let name = document
         .song()
-        .get_track(track)?
-        .get_written(TrackSetting::INSTRUMENT)?
+        .track(track)?
+        .stored_value(TrackSetting::INSTRUMENT)?
         .as_str()?
         .to_string();
-    match document.get_setlist().get_instrument(&name) {
+    match document.setlist().instrument(&name) {
         Some(instrument) => Some(instrument),
         _ => None,
     }
@@ -160,7 +160,7 @@ fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrume
 /// Whether a track's instrument plays through FluidSynth.
 fn plays_on_fluidsynth(document: &Document, track: &str) -> bool {
     instrument_of(document, track)
-        .and_then(|held| held.get_written(InstrumentSetting::DEVICE))
+        .and_then(|held| held.stored_value(InstrumentSetting::DEVICE))
         .and_then(Data::as_str)
         == Some(FLUIDSYNTH_DEVICE)
 }
@@ -182,9 +182,9 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
     song.track_names()
         .into_iter()
         .filter(|track| {
-            song.get_track(track).is_some_and(|held| {
+            song.track(track).is_some_and(|held| {
                 !held
-                    .get_written(TrackSetting::MUTE)
+                    .stored_value(TrackSetting::MUTE)
                     .is_some_and(Data::is_true)
             })
         })
@@ -196,7 +196,7 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
 /// Whether a track's instrument is one of the built-in synths.
 fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
     instrument_of(document, track)
-        .and_then(|held| held.get_written(InstrumentSetting::KIND))
+        .and_then(|held| held.stored_value(InstrumentSetting::KIND))
         .and_then(Data::as_str)
         == Some(TrackSetting::BUILT_IN)
 }

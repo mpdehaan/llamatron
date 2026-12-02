@@ -48,8 +48,8 @@ impl Document {
     /// The direction the clip on a track in a scene of the current song morphs in: the one written, else the first.
     fn clip_morph_direction(&self, index: usize, track: &str) -> Data {
         let scene = self.song().scenes().get(index);
-        let clip = scene.and_then(|scene| scene.get_clip_slot(track));
-        let written = clip.and_then(|clip| clip.get_written(ClipSlotSetting::MORPH_STYLE));
+        let clip = scene.and_then(|scene| scene.clip_slot(track));
+        let written = clip.and_then(|clip| clip.stored_value(ClipSlotSetting::MORPH_STYLE));
         match written {
             Some(direction) if !direction.is_null() => direction.clone(),
             _ => Data::text(DEFAULT_MORPH_STYLE),
@@ -59,8 +59,8 @@ impl Document {
     /// The patterns the clip on a track in a scene of the current song plays, in its list's order.
     pub fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
         let scene = self.song().scenes().get(index);
-        let clip = scene.and_then(|scene| scene.get_clip_slot(track));
-        let written = clip.and_then(|clip| clip.get_written(ClipSlotSetting::PATTERNS));
+        let clip = scene.and_then(|scene| scene.clip_slot(track));
+        let written = clip.and_then(|clip| clip.stored_value(ClipSlotSetting::PATTERNS));
         let names = written.and_then(Data::as_list).unwrap_or(&[]);
         names.iter().map(Data::as_written).collect()
     }
@@ -106,11 +106,11 @@ impl Document {
     ) -> Result<(), String> {
         let names = self.clip_patterns(index, track);
         let first = names.first();
-        let first = first.and_then(|first| self.get_setlist().get_pattern(first));
+        let first = first.and_then(|first| self.setlist().pattern(first));
         let Some(first) = first.cloned() else {
             return Ok(());
         };
-        let scale_length = first.get_written(PatternSetting::SCALE_LENGTH);
+        let scale_length = first.stored_value(PatternSetting::SCALE_LENGTH);
         let blank = BlankPattern {
             name: new.name,
             steps: new.steps,
@@ -130,9 +130,9 @@ impl Document {
         track: &str,
         written: Vec<(&'static str, Option<Data>)>,
     ) {
-        let song = self.get_current_song_name().to_string();
+        let song = self.current_song_name().to_string();
         self.change_set(|setlist| {
-            let Some(song) = setlist.get_song_mut(&song) else {
+            let Some(song) = setlist.song_mut(&song) else {
                 return;
             };
             for (setting, value) in written {
@@ -144,8 +144,8 @@ impl Document {
     /// The track the clip on a track in a scene of the current song grabs from, where it grabs.
     fn grabbed_track(&self, index: usize, track: &str) -> Option<&str> {
         let scene = self.song().scenes().get(index)?;
-        let clip = scene.get_clip_slot(track)?;
-        clip.get_written(ClipSlotSetting::GRAB_TRACK)?.as_str()
+        let clip = scene.clip_slot(track)?;
+        clip.stored_value(ClipSlotSetting::GRAB_TRACK)?.as_str()
     }
 
     /// The circle the clip on a track in a scene of the current song would make by grabbing from another track, the

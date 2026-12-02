@@ -43,8 +43,8 @@ impl GeneratorHome {
         let written = match self {
             GeneratorHome::Named { section, name } => app
                 .document
-                .get_setlist()
-                .get_generator(section, name)
+                .setlist()
+                .generator(section, name)
                 .map(|settings| settings.written_data().clone()),
             GeneratorHome::BuiltIn { holder, kind, .. } => {
                 built_ins_of(app, holder).and_then(|built_ins| built_ins.get(kind).cloned())
@@ -63,8 +63,8 @@ impl GeneratorHome {
     pub fn setting(&self, app: &App, setting: &str) -> Option<Data> {
         match self {
             GeneratorHome::Named { section, name } => {
-                let settings = app.document.get_setlist().get_generator(section, name)?;
-                settings.get_written(setting).cloned()
+                let settings = app.document.setlist().generator(section, name)?;
+                settings.stored_value(setting).cloned()
             }
             GeneratorHome::BuiltIn { holder, kind, .. } => {
                 let built_ins = built_ins_of(app, holder)?;
@@ -83,7 +83,7 @@ impl GeneratorHome {
         match self {
             GeneratorHome::Named { section, name } => {
                 app.document.change_set(|setlist| {
-                    let Some(settings) = setlist.get_generator_mut(section, name) else {
+                    let Some(settings) = setlist.generator_mut(section, name) else {
                         return;
                     };
                     for (setting, value) in written {

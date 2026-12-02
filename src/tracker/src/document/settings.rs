@@ -16,14 +16,14 @@ use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist
-        .get_written(name)
+        .stored_value(name)
         .and_then(Data::as_str)
         .unwrap_or("")
         .to_string()
 }
 
 pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
-    match setlist.get_written(name) {
+    match setlist.stored_value(name) {
         Some(Data::Bool(value)) => *value,
         _ => default,
     }
@@ -31,14 +31,14 @@ pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
 
 pub fn whole_of(setlist: &Setlist, name: &str, default: i64) -> i64 {
     setlist
-        .get_written(name)
+        .stored_value(name)
         .and_then(Data::as_i64)
         .unwrap_or(default)
 }
 
 pub fn choice_of(setlist: &Setlist, name: &str, default: &str) -> String {
     setlist
-        .get_written(name)
+        .stored_value(name)
         .and_then(Data::as_str)
         .unwrap_or(default)
         .to_string()
@@ -65,7 +65,7 @@ pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
 /// The modes the visualizer key leaves out, in the modes' order.
 pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
     let hidden: Vec<String> = setlist
-        .get_written(SetlistSetting::HIDDEN_VISUALIZERS)
+        .stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
         .and_then(Data::as_list)
         .unwrap_or(&[])
         .iter()
@@ -114,7 +114,7 @@ pub fn sorted_names(names: &[String]) -> Vec<String> {
 
 /// A song's own setting, or None where the file leaves it out.
 pub fn song_text(song: &Song, name: &str) -> Option<String> {
-    song.get_written(name)
+    song.stored_value(name)
         .and_then(Data::as_str)
         .map(str::to_string)
 }

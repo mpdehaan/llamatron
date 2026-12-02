@@ -81,10 +81,10 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
 
 /// Change a draw of the current song, refusing with why where it could not be changed.
 fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
-    let song = app.document.get_current_song_name().to_string();
+    let song = app.document.current_song_name().to_string();
     let mut refusal = None;
     app.document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(&song) {
+        if let Some(song) = setlist.song_mut(&song) {
             refusal = song.change_draw(draw, change).err();
         }
     });
@@ -217,7 +217,7 @@ fn draw_display(app: &App, name: &str) -> DrawDisplay {
         .find(|(found, _)| found == name)
         .map(|(_, draw)| draw);
     let written = |setting: &str| {
-        draw.and_then(|draw| draw.get_written(setting))
+        draw.and_then(|draw| draw.stored_value(setting))
             .filter(|value| !value.is_null())
     };
     let slots = match written(DrawSetting::SLOTS).and_then(Data::as_list) {

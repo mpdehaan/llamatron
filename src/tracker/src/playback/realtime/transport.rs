@@ -110,7 +110,7 @@ impl Transport {
     /// one yet.
     pub fn refusal(&self, app: &App, track: Option<&str>) -> Option<Refusal> {
         let document = &app.document;
-        let setlist = document.get_setlist();
+        let setlist = document.setlist();
         let cannot = |line: String| {
             Some(Refusal {
                 title: errors::ERR_CANT_PLAY_TITLE.to_string(),
@@ -293,11 +293,11 @@ impl Transport {
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
         if self.is_playing() && self.following.is_some() {
-            if document.get_current_song_name() != self.song_name {
+            if document.current_song_name() != self.song_name {
                 self.stop_all();
                 return None;
             }
-            let revision = document.get_revision();
+            let revision = document.revision();
             if self.is_edit_stable(revision) {
                 let instead = self
                     .following
@@ -355,7 +355,7 @@ impl Transport {
             return Some(messages::MSG_LIVE_EDIT_NEEDS_A_DEVICE.to_string());
         }
         let song = document.song();
-        let score = match Score::new(document.get_setlist(), song, &new_routes, self.seed) {
+        let score = match Score::new(document.setlist(), song, &new_routes, self.seed) {
             Ok(score) => score,
             Err(problem) => {
                 let problem = format!("{problem:?}");
@@ -380,7 +380,7 @@ impl Transport {
         let scene_map = |old: usize| scene_after_edit(old, old_scenes, &new_scenes);
         let track_map = |old: &str| track_after_edit(old, old_tracks, &new_tracks);
         let responsiveness = song
-            .get_written(SongSetting::LIVE_RESPONSIVENESS)
+            .stored_value(SongSetting::LIVE_RESPONSIVENESS)
             .and_then(Data::as_str)
             .unwrap_or(defaults::DEFAULT_LIVE_RESPONSIVENESS)
             .to_string();
@@ -461,16 +461,16 @@ impl Transport {
         if !self.is_playing() {
             return None;
         }
-        let setlist = document.get_setlist();
-        let song = setlist.get_song(self.song_name())?;
-        let held = setlist.get_pattern(pattern)?;
+        let setlist = document.setlist();
+        let song = setlist.song(self.song_name())?;
+        let held = setlist.pattern(pattern)?;
         let whole_notes_a_step = setlist.pattern_step_size(held).to_float();
         for index in self.playing_scenes() {
             let Some(scene) = song.scenes().get(index) else {
                 continue;
             };
             for track in song.track_names() {
-                let Some(clip) = scene.get_clip_slot(track) else {
+                let Some(clip) = scene.clip_slot(track) else {
                     continue;
                 };
                 if clip.first_pattern_name() != pattern || !self.is_clip_playing(index, track) {
@@ -483,10 +483,15 @@ impl Transport {
                 let step_seconds =
                     whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
                 let direction = clip
-                    .get_direction()
-                    .or_else(|| held.get_direction())
+                    .direction()
+                    .or_else(|| held.direction())
                     .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
-                return step_sounding(elapsed, step_seconds, held.get_steps() as usize, &direction);
+                return step_sounding(
+                    elapsed,
+                    step_seconds,
+                    held.step_count() as usize,
+                    &direction,
+                );
             }
         }
         None
@@ -556,7 +561,7 @@ impl Transport {
             let Some(place) = names.iter().position(|name| *name == track) else {
                 continue;
             };
-            let drum = song.get_track(&track).is_some_and(|found| found.is_drum());
+            let drum = song.track(&track).is_some_and(|found| found.is_drum());
             let heard = |note: &HeardClipNote, started: bool| FrameNote {
                 track: place,
                 pitch: note.number,
@@ -592,7 +597,7 @@ impl Transport {
     pub fn song_seconds(&self) -> Option<f64> {
         self.player
             .as_ref()
-            .map(|player| player.get_score().song_seconds())
+            .map(|player| player.score().song_seconds())
     }
 
     /// An answer the player gives on the sender's clock, or None while nothing has played.
@@ -649,21 +654,21 @@ impl Transport {
             self.sender = Some(BackendSender::start(&wanted)?);
             self.ports = wanted;
         }
-        let setlist = document.get_setlist();
+        let setlist = document.setlist();
         let song = document.song();
         let score = Score::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
         let now = sender.now();
-        self.song_name = document.get_current_song_name().to_string();
+        self.song_name = document.current_song_name().to_string();
         self.following = Some(Following {
-            revision: document.get_revision(),
+            revision: document.revision(),
             instead: Vec::new(),
             routes,
             scenes: scene_names(song),
             tracks: track_names(song),
-            seen: document.get_revision(),
+            seen: document.revision(),
             changed_at: std::time::Instant::now(),
         });
         match self.player.as_mut() {
@@ -711,20 +716,20 @@ pub fn fluidsynth_port() -> String {
 fn instrument_name(document: &Document, track: &str) -> Option<String> {
     let name = document
         .song()
-        .get_track(track)?
-        .get_written(TrackSetting::INSTRUMENT)?
+        .track(track)?
+        .stored_value(TrackSetting::INSTRUMENT)?
         .as_str()?
         .to_string();
     document
-        .get_setlist()
-        .get_instrument(&name)
+        .setlist()
+        .instrument(&name)
         .is_some()
         .then_some(name)
 }
 
 /// An instrument of the set by name.
 pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
-    match document.get_setlist().get_instrument(name) {
+    match document.setlist().instrument(name) {
         Some(instrument) => Some(instrument),
         _ => None,
     }
@@ -733,7 +738,7 @@ pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrume
 /// An instrument's device, where it has one.
 pub fn device_of(instrument: &Instrument) -> Option<String> {
     instrument
-        .get_written(InstrumentSetting::DEVICE)
+        .stored_value(InstrumentSetting::DEVICE)
         .and_then(Data::as_str)
         .filter(|device| !device.is_empty())
         .map(str::to_string)
@@ -741,7 +746,7 @@ pub fn device_of(instrument: &Instrument) -> Option<String> {
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
     instrument
-        .get_written(InstrumentSetting::KIND)
+        .stored_value(InstrumentSetting::KIND)
         .and_then(Data::as_str)
         == Some(TrackSetting::BUILT_IN)
 }
@@ -757,7 +762,7 @@ fn has_a_device(document: &Document, track: &str) -> bool {
 fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
-    for (name, item) in document.get_setlist().items(Section::INSTRUMENTS) {
+    for (name, item) in document.setlist().items(Section::INSTRUMENTS) {
         let Item::Instrument(instrument) = item else {
             continue;
         };
@@ -795,10 +800,10 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
             midi.push((track.to_string(), held));
         }
     }
-    let is_drum = |track: &str| song.get_track(track).is_some_and(|held| held.is_drum());
+    let is_drum = |track: &str| song.track(track).is_some_and(|held| held.is_drum());
     let is_muted = |track: &str| {
-        song.get_track(track).is_some_and(|held| {
-            held.get_written(TrackSetting::MUTE)
+        song.track(track).is_some_and(|held| {
+            held.stored_value(TrackSetting::MUTE)
                 .is_some_and(Data::is_true)
         })
     };
@@ -820,7 +825,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     let mut routes = Vec::new();
     for (track, held) in &midi {
         let early = held
-            .get_written(InstrumentSetting::LATENCY)
+            .stored_value(InstrumentSetting::LATENCY)
             .and_then(Data::as_whole)
             .map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
         let device = device_of(held).unwrap_or_default();
@@ -848,7 +853,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
 fn device_route(held: &Instrument, device: String, early: f64) -> Route {
     let channel = held
-        .get_written(InstrumentSetting::CHANNEL)
+        .stored_value(InstrumentSetting::CHANNEL)
         .and_then(Data::as_i64)
         .unwrap_or(1)
         - MIN_CHANNEL;
@@ -867,7 +872,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> Route {
 /// a drum track, and its pan.
 fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
     let sound = held
-        .get_written(InstrumentSetting::GM_SOUND)
+        .stored_value(InstrumentSetting::GM_SOUND)
         .and_then(Data::as_i64);
     let program = if drum {
         None
@@ -901,7 +906,7 @@ pub fn built_in_route(name: &str, number: usize) -> Route {
 
 /// The sound each built-in route's port and channel plays, as the backend compiles it.
 fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64), Data)> {
-    let drums_from = crate::document::settings::drums_from(document.get_setlist());
+    let drums_from = crate::document::settings::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };
@@ -923,7 +928,7 @@ fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64)
 fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
     let connected = output_port_names();
     let mut pairs: Vec<(String, i64)> = Vec::new();
-    for (_, item) in document.get_setlist().items(Section::INSTRUMENTS) {
+    for (_, item) in document.setlist().items(Section::INSTRUMENTS) {
         let Item::Instrument(instrument) = item else {
             continue;
         };
@@ -934,7 +939,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
             continue;
         }
         let channel = instrument
-            .get_written(InstrumentSetting::CHANNEL)
+            .stored_value(InstrumentSetting::CHANNEL)
             .and_then(Data::as_i64)
             .unwrap_or(1)
             - MIN_CHANNEL;
@@ -948,7 +953,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
 
 /// Each scene's name by its place, None for a scene with none.
 fn scene_names(song: &Song) -> Vec<Option<String>> {
-    song.scenes().iter().map(|scene| scene.get_name()).collect()
+    song.scenes().iter().map(|scene| scene.name()).collect()
 }
 
 /// The song's tracks' names, in order.

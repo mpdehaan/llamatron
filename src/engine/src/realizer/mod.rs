@@ -66,11 +66,11 @@ impl WrittenScene<'_> {
     pub fn write_out(song: &Song) -> Vec<WrittenScene<'_>> {
         let mut written = Vec::new();
         for scene in song.scenes() {
-            let scale_name = scene.get_scale_name().or_else(|| song.get_scale_name());
-            let repeat = scene.get_repeat();
+            let scale_name = scene.scale_name().or_else(|| song.scale_name());
+            let repeat = scene.repeat();
             for place in 0..repeat {
                 let number = written.len() as i64 + 1;
-                let mut name = match scene.get_name() {
+                let mut name = match scene.name() {
                     Some(name) => name,
                     None => named(names::MSG_UNNAMED_SCENE, &[(fill::NUMBER, number.into())]),
                 };
@@ -181,7 +181,7 @@ const SEED_TRACK_FACTOR: i128 = 31;
 
 impl<'a> SongRealizer<'a> {
     pub fn new(setlist: &'a Setlist, song: &'a Song, seed: Option<i64>) -> SongRealizer<'a> {
-        let time_signature = song.get_time_signature();
+        let time_signature = song.time_signature();
         SongRealizer {
             setlist,
             song,
@@ -257,7 +257,7 @@ impl<'a> SongRealizer<'a> {
 
     pub fn track(&self, name: &str) -> Rendered<&'a Track> {
         self.song
-            .get_track(name)
+            .track(name)
             .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &name)]))
     }
 
@@ -299,7 +299,7 @@ impl<'a> SongRealizer<'a> {
         let is_soloed = |name: &str| {
             self.track(name).ok().is_some_and(|track| {
                 track
-                    .get_written(TrackSetting::SOLO)
+                    .stored_value(TrackSetting::SOLO)
                     .is_some_and(Data::is_true)
             })
         };
@@ -310,14 +310,14 @@ impl<'a> SongRealizer<'a> {
             let instrument = self.song.instrument_of(track, self.setlist);
             let gm_sound = instrument
                 .and_then(|instrument| {
-                    instrument.get_written(file_format::InstrumentSetting::GM_SOUND)
+                    instrument.stored_value(file_format::InstrumentSetting::GM_SOUND)
                 })
                 .and_then(Data::as_i64);
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(GridColumn {
                 name: name.clone(),
                 mute: track
-                    .get_written(TrackSetting::MUTE)
+                    .stored_value(TrackSetting::MUTE)
                     .is_some_and(Data::is_true)
                     || (soloing && !is_soloed(name)),
                 drum: track.is_drum(),
@@ -339,11 +339,11 @@ impl<'a> SongRealizer<'a> {
     fn groove_at(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Option<Groove>> {
         let song_groove = Data::text(defaults::DEFAULT_GROOVE);
         let choices = [
-            self.track(track)?.get_written(TrackSetting::GROOVE),
-            scene.scene.get_written(SceneSetting::GROOVE),
+            self.track(track)?.stored_value(TrackSetting::GROOVE),
+            scene.scene.stored_value(SceneSetting::GROOVE),
             Some(
                 self.song
-                    .get_written(SongSetting::GROOVE)
+                    .stored_value(SongSetting::GROOVE)
                     .unwrap_or(&song_groove),
             ),
         ];
@@ -450,7 +450,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     fn plays_source(&self, scene: &WrittenScene<'_>, source: &str) -> bool {
-        self.song.get_track(source).is_some() && scene.scene.get_clip_slot(source).is_some()
+        self.song.track(source).is_some() && scene.scene.clip_slot(source).is_some()
     }
 
     /// A source track's notes in a written-out scene, where the grid puts them, in turns of the notes that start together.
@@ -542,16 +542,16 @@ impl<'a> SongRealizer<'a> {
             if step.kind != GeneratorKind::Timing {
                 continue;
             }
-            let pattern = self.setlist.get_pattern(
+            let pattern = self.setlist.pattern(
                 &scene
                     .scene
-                    .get_clip_slot(track)
+                    .clip_slot(track)
                     .map(|clip| clip.first_pattern_name())
                     .unwrap_or_default(),
             );
             let pattern_step = pattern
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
-                .unwrap_or(self.setlist.get_step_size());
+                .unwrap_or(self.setlist.step_size());
             let offset = self.run_offset(scene, step.restart())?;
             rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }
@@ -596,7 +596,7 @@ impl<'a> SongRealizer<'a> {
         scene: &WrittenScene<'a>,
         track: &str,
     ) -> Rendered<Option<Rc<Clip>>> {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(None);
         };
         if let Some(clip) = self.clip_cache.clip(scene.number, track) {
@@ -642,7 +642,7 @@ impl<'a> SongRealizer<'a> {
         track: &str,
         other: &str,
     ) -> Rendered<Option<GrabSource>> {
-        if scene.scene.get_clip_slot(other).is_none() {
+        if scene.scene.clip_slot(other).is_none() {
             return Ok(None);
         }
         let mut waiting = self.grabbing.borrow().clone();
@@ -676,8 +676,8 @@ impl<'a> SongRealizer<'a> {
     ) -> Rendered<Option<Rc<Clip>>> {
         let Some(source) = source.filter(|source| {
             *source != track
-                && self.song.get_track(source).is_some()
-                && scene.scene.get_clip_slot(source).is_some()
+                && self.song.track(source).is_some()
+                && scene.scene.clip_slot(source).is_some()
         }) else {
             return Ok(None);
         };
@@ -734,11 +734,11 @@ impl<'a> SongRealizer<'a> {
 
     /// Whether a track's clip in a written-out scene plays a drum pattern.
     pub fn plays_drums(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
-        let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
+        let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
         self.setlist
-            .get_pattern(&clip_slot.first_pattern_name())
+            .pattern(&clip_slot.first_pattern_name())
             .is_some_and(|pattern| pattern.is_drum())
     }
 }

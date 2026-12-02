@@ -65,8 +65,8 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 /// The offsets the bass track's built-in arpeggiator holds, as written.
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
     let song = tracker.app.document.song();
-    let track = song.get_track(file_format::Row::BASS)?;
-    let built_ins = track.get_written(TrackSetting::BUILT_IN)?;
+    let track = song.track(file_format::Row::BASS)?;
+    let built_ins = track.stored_value(TrackSetting::BUILT_IN)?;
     built_ins
         .get(generator_names::ARP)?
         .get(generator_names::OFFSETS)

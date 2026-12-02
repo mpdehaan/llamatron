@@ -44,8 +44,8 @@ pub struct NotesPage {
 
 fn stored_text(app: &App) -> String {
     app.document
-        .get_setlist()
-        .get_written(SetlistSetting::NOTES)
+        .setlist()
+        .stored_value(SetlistSetting::NOTES)
         .and_then(Data::as_str)
         .unwrap_or("")
         .to_string()
@@ -84,8 +84,8 @@ fn stored_lines(app: &App) -> Vec<String> {
 fn is_protected(app: &App) -> bool {
     matches!(
         app.document
-            .get_setlist()
-            .get_written(SetlistSetting::PROTECTED),
+            .setlist()
+            .stored_value(SetlistSetting::PROTECTED),
         Some(Data::Bool(true))
     )
 }

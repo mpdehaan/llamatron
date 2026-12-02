@@ -14,7 +14,7 @@ impl ArrangePage {
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {
         app.document
             .song()
-            .get_track(track)
+            .track(track)
             .is_some_and(|held| held.is_drum())
     }
 
@@ -22,8 +22,8 @@ impl ArrangePage {
     pub(super) fn track_flag(app: &App, track: &str, setting: &str) -> bool {
         app.document
             .song()
-            .get_track(track)
-            .is_some_and(|held| held.get_written(setting).is_some_and(Data::is_true))
+            .track(track)
+            .is_some_and(|held| held.stored_value(setting).is_some_and(Data::is_true))
     }
 
     /// Whether a track is silent: muted, or another track soloed.

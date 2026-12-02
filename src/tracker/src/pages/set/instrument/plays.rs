@@ -26,7 +26,7 @@ pub(super) const ENGINES: &[&str] = &[
 impl InstrumentEditor {
     pub(super) fn kind(instrument: &Instrument) -> String {
         instrument
-            .get_written(InstrumentSetting::KIND)
+            .stored_value(InstrumentSetting::KIND)
             .and_then(Data::as_str)
             .unwrap_or(InstrumentKind::MIDI)
             .to_string()
@@ -35,7 +35,7 @@ impl InstrumentEditor {
     /// Whether the instrument is normal or percussion: as written, or as its tracks play it, or by its drum machine.
     pub(super) fn role(&self, app: &App, instrument: &Instrument, sound: &Sound) -> String {
         if let Some(role) = instrument
-            .get_written(InstrumentSetting::ROLE)
+            .stored_value(InstrumentSetting::ROLE)
             .and_then(Data::as_str)
         {
             return role.to_string();
@@ -44,7 +44,7 @@ impl InstrumentEditor {
         let tracks: Vec<bool> = song
             .tracks()
             .iter()
-            .filter(|(_, track)| track.get_instrument_name().as_deref() == Some(self.name.as_str()))
+            .filter(|(_, track)| track.instrument_name().as_deref() == Some(self.name.as_str()))
             .map(|(_, track)| track.is_drum())
             .collect();
         if let Some(drum) = tracks.first() {
@@ -68,7 +68,7 @@ impl InstrumentEditor {
     /// built-in synths.
     pub(super) fn engine_of(instrument: &Instrument) -> &'static str {
         let device = instrument
-            .get_written(InstrumentSetting::DEVICE)
+            .stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,

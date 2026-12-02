@@ -171,10 +171,6 @@ impl ArrangePage {
     }
 
     pub(super) fn clip<'a>(app: &'a App, index: usize, track: &str) -> Option<&'a ClipSlot> {
-        app.document
-            .song()
-            .scenes()
-            .get(index)?
-            .get_clip_slot(track)
+        app.document.song().scenes().get(index)?.clip_slot(track)
     }
 }

@@ -81,8 +81,8 @@ fn hand_on_unused(
 
 /// How many steps a new pattern has: one bar of the current song, or 16 where a bar is not whole steps.
 fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.document.song().get_time_signature().bar_length()
-        / app.document.get_setlist().get_step_size();
+    let bar =
+        app.document.song().time_signature().bar_length() / app.document.setlist().step_size();
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {
@@ -165,7 +165,7 @@ impl PatternsPage {
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
             app.document.change_set(|setlist| {
-                if let Some(held) = setlist.get_pattern_mut(&pattern) {
+                if let Some(held) = setlist.pattern_mut(&pattern) {
                     held.set_group(Some(&group));
                 }
             });

@@ -51,11 +51,11 @@ impl SceneView {
     /// clip's details in the scene and its own, as Arrange's details view shows them.
     pub(super) fn sidebar_lines(&self, app: &App) -> Vec<Text> {
         let song = app.document.song();
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let scene = &song.scenes()[self.index];
         let mut lines = Vec::new();
         for (place, (name, track)) in song.tracks().iter().enumerate() {
-            let Some(clip) = scene.get_clip_slot(name) else {
+            let Some(clip) = scene.clip_slot(name) else {
                 continue;
             };
             let heading = color_style(self.track_color(app, place), None)
@@ -151,7 +151,7 @@ impl SceneView {
     /// A pitch's name with its octave in the set's octave labels.
     pub(super) fn note_name(&self, app: &App, pitch: i64) -> String {
         let octave = shown_octave(
-            app.document.get_setlist(),
+            app.document.setlist(),
             pitch.div_euclid(HALF_STEPS_PER_OCTAVE),
         );
         format!(

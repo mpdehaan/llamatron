@@ -196,7 +196,7 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
             song.draws().iter().any(|(found, draw)| {
                 found == name
                     && draw
-                        .get_written(DrawSetting::SLOTS)
+                        .stored_value(DrawSetting::SLOTS)
                         .and_then(Data::as_list)
                         .is_some_and(|slots| slots.iter().any(|slot| !slot.is_null()))
             })
@@ -261,7 +261,7 @@ impl ResetToggle {
 
 /// The tab of other generators: one field listing each, its kind before its name, ENTER opening the list of them.
 pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<String>) -> Tab {
-    let setlist = app.document.get_setlist();
+    let setlist = app.document.setlist();
     let chains = holder.written(app.document.song(), holder.chains_setting());
     let listed: Vec<String> = chain_names(chains)
         .iter()
@@ -298,7 +298,7 @@ fn open_generators(app: &mut App, holder: &GeneratorHolder, opener_crumbs: &[Str
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let kind = GENERATOR_REGISTRY
         .iter()
-        .find(|entry| setlist.get_item(entry.section, name).is_some())
+        .find(|entry| setlist.item(entry.section, name).is_some())
         .map_or(labels::MSG_CHAIN_LABEL, |entry| label_of(entry.name));
     named(
         labels::MSG_LISTED_GENERATOR,
@@ -387,9 +387,9 @@ pub fn built_in_kinds() -> Vec<&'static str> {
 
 /// Change the current song, as one edit of the set.
 pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
-    let name = app.document.get_current_song_name().to_string();
+    let name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(song) = setlist.get_song_mut(&name) {
+        if let Some(song) = setlist.song_mut(&name) {
             change(song);
         }
     });
@@ -420,7 +420,7 @@ pub fn resets_after(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> 
 pub fn scale_names(app: &App) -> Vec<String> {
     let names: Vec<String> = app
         .document
-        .get_setlist()
+        .setlist()
         .items(file_format::Section::SCALES)
         .iter()
         .map(|(name, _)| name.clone())

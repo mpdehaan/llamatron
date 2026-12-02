@@ -60,7 +60,7 @@ pub fn change_pattern(
 ) {
     let mut refusal = None;
     app.document.change_set(|setlist| {
-        if let Some(pattern) = setlist.get_pattern_mut(name) {
+        if let Some(pattern) = setlist.pattern_mut(name) {
             if let Err(problem) = change(pattern) {
                 refusal = Some(problem);
             }
@@ -110,13 +110,9 @@ pub fn ask_steps(app: &mut App, place: &Place) {
                 ));
                 return;
             }
-            let lost = app
-                .document
-                .get_setlist()
-                .get_pattern(&name)
-                .map_or(0, |pattern| {
-                    pattern.steps_with_anything_from(steps as usize)
-                });
+            let lost = app.document.setlist().pattern(&name).map_or(0, |pattern| {
+                pattern.steps_with_anything_from(steps as usize)
+            });
             let name = name.clone();
             let set = move |app: &mut App| {
                 change_pattern(app, &name, |pattern| {

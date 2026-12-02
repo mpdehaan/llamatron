@@ -77,9 +77,9 @@ impl PatternEditor {
     fn beats(&self, app: &App, roll: &Roll<'_>) -> Vec<usize> {
         let signature = roll
             .pattern
-            .get_time_signature()
-            .unwrap_or_else(|| app.document.song().get_time_signature());
-        (0..roll.pattern.get_steps() as usize)
+            .time_signature()
+            .unwrap_or_else(|| app.document.song().time_signature());
+        (0..roll.pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(roll.step_size * Rational::whole(*step as i128)))
             .collect()
     }
@@ -229,7 +229,7 @@ impl PatternEditor {
         let rows = roll.rows();
         let pitch = self.cursor_pitch(&roll, &rows);
         let label_width = self.label_width(app, &roll);
-        let count = roll.pattern.get_steps() as usize;
+        let count = roll.pattern.step_count() as usize;
         let (first, last) =
             self.window_of_steps(count, self.visible_step_count(width, label_width));
         let span = PitchSpan {
@@ -296,7 +296,7 @@ impl PatternEditor {
         let roll = Roll::of(app, &self.name);
         let rows = self.rows(app);
         let label_width = self.label_width(app, &roll);
-        let count = roll.pattern.get_steps() as usize;
+        let count = roll.pattern.step_count() as usize;
         let (first, last) =
             self.window_of_steps(count, self.visible_step_count(width, label_width));
         let (_, cursor) = self.row_cursor(&rows);

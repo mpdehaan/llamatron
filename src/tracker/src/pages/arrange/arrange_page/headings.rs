@@ -35,12 +35,12 @@ impl ArrangePage {
     fn scene_label(&self, app: &App, lengths: &Lengths, index: usize) -> String {
         let scene = &app.document.song().scenes()[index];
         let mut name = scene_name(scene, index);
-        if scene.get_repeat() > DEFAULT_REPEAT {
+        if scene.repeat() > DEFAULT_REPEAT {
             name.push(characters::SPACE);
-            name.push_str(&shown::repeat_mark(scene.get_repeat()));
+            name.push_str(&shown::repeat_mark(scene.repeat()));
         }
         if matches!(
-            scene.get_written(SceneSetting::LAUNCH_TOGETHER),
+            scene.stored_value(SceneSetting::LAUNCH_TOGETHER),
             Some(Data::Bool(false))
         ) {
             name.push(characters::SPACE);

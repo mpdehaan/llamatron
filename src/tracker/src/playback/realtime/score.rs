@@ -92,19 +92,19 @@ impl Score {
             launches_together: Vec::new(),
             repeats: HashMap::new(),
             clip_seconds: HashMap::new(),
-            bar: song.get_time_signature().bar_length().to_float(),
+            bar: song.time_signature().bar_length().to_float(),
             routes: routes.to_vec(),
             draw_lights: Vec::new(),
         };
         let default_action = setlist
-            .get_written(SetlistSetting::DEFAULT_FOLLOW_ACTION)
+            .stored_value(SetlistSetting::DEFAULT_FOLLOW_ACTION)
             .and_then(Data::as_str)
             .unwrap_or(DEFAULT_FOLLOW_ACTION)
             .to_string();
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {
             let together = scene
-                .get_written(SceneSetting::LAUNCH_TOGETHER)
+                .stored_value(SceneSetting::LAUNCH_TOGETHER)
                 .and_then(|value| match value {
                     Data::Bool(on) => Some(*on),
                     _ => None,
@@ -135,7 +135,7 @@ impl Score {
         for track in &self.tracks.clone() {
             let key = (index, track.clone());
             self.events.insert(key.clone(), Vec::new());
-            let clip_slot = scene.get_clip_slot(track);
+            let clip_slot = scene.clip_slot(track);
             self.loops.insert(
                 key.clone(),
                 clip_slot.is_some() && realizer.loops_through(index, track),
@@ -149,12 +149,12 @@ impl Score {
                 continue;
             };
             let action = clip_slot
-                .get_written(ClipSlotSetting::FOLLOW_ACTION)
+                .stored_value(ClipSlotSetting::FOLLOW_ACTION)
                 .and_then(Data::as_str)
                 .map_or(default_action.to_string(), str::to_string);
             self.follow_actions.insert(key.clone(), action);
             self.repeats
-                .insert(key, (!clip_slot.loops()).then(|| clip_slot.get_repeat()));
+                .insert(key, (!clip_slot.loops()).then(|| clip_slot.repeat()));
         }
     }
 
@@ -224,7 +224,7 @@ impl Score {
         &self.routes
     }
 
-    pub fn get_tracks(&self) -> &[String] {
+    pub fn tracks(&self) -> &[String] {
         &self.tracks
     }
 
@@ -233,12 +233,12 @@ impl Score {
     }
 
     /// How long a scene lasts, all of its repeats together, in seconds.
-    pub fn get_scene_seconds(&self, scene: usize) -> f64 {
+    pub fn scene_seconds(&self, scene: usize) -> f64 {
         self.scene_seconds[scene]
     }
 
     /// When a scene starts when the song plays from the top, in seconds.
-    pub fn get_scene_start(&self, scene: usize) -> f64 {
+    pub fn scene_start(&self, scene: usize) -> f64 {
         self.scene_starts[scene]
     }
 
@@ -253,7 +253,7 @@ impl Score {
     }
 
     /// What a clip sends down when its scene is done.
-    pub fn get_follow_action(&self, scene: usize, track: &str) -> &str {
+    pub fn follow_action(&self, scene: usize, track: &str) -> &str {
         self.follow_actions
             .get(&(scene, track.to_string()))
             .map_or(FollowAction::WITH_SCENE, String::as_str)
@@ -453,7 +453,7 @@ mod tests {
             .join("tests/data/one_draw_stepping.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-        let song = setlist.get_song(spec::SONG).expect("the song");
+        let song = setlist.song(spec::SONG).expect("the song");
         let score = Score::new(&setlist, song, &[], None).expect("the song renders");
         let first_draw = 0;
         // At 120 a minute a sixteenth lasts 0.125 s, so the middle of the third step is 0.3125 s in.

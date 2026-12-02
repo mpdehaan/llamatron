@@ -28,9 +28,9 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
         return String::new();
     };
     let mut names = Vec::new();
-    for step in kind.get_shape() {
+    for step in kind.shape() {
         let note = start.half_step(*step).ok();
-        names.extend(note.map(|note| note.get_name()));
+        names.extend(note.map(|note| note.name()));
     }
     names.join(marks::MSG_SCALE_NOTES_GAP)
 }

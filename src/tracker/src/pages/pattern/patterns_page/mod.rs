@@ -94,7 +94,7 @@ pub struct PatternsPage {
 fn group_of(item: &Item) -> Option<String> {
     match item {
         Item::Pattern(pattern) => pattern
-            .get_written(PatternSetting::GROUP)
+            .stored_value(PatternSetting::GROUP)
             .and_then(Data::as_str)
             .map(str::to_string),
         _ => None,
@@ -105,7 +105,7 @@ impl PatternsPage {
     fn groups(&self, app: &App) -> Vec<String> {
         let mut groups: Vec<String> = app
             .document
-            .get_setlist()
+            .setlist()
             .items(Section::PATTERNS)
             .iter()
             .filter_map(|(_, item)| group_of(item))
@@ -123,7 +123,7 @@ impl PatternsPage {
     fn patterns_in(&self, app: &App, group: Option<&str>) -> Vec<String> {
         let mut names: Vec<String> = app
             .document
-            .get_setlist()
+            .setlist()
             .items(Section::PATTERNS)
             .iter()
             .filter(|(_, item)| group_of(item).as_deref() == group)
@@ -166,13 +166,13 @@ impl PatternsPage {
     }
 
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<Row> {
-        let setlist = app.document.get_setlist();
+        let setlist = app.document.setlist();
         let song = app.document.song();
-        let tempo = llamatron_model::schema::validation::number(&song.get_tempo())
+        let tempo = llamatron_model::schema::validation::number(&song.tempo())
             .unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
-            let Some(pattern) = setlist.get_pattern(&name) else {
+            let Some(pattern) = setlist.pattern(&name) else {
                 continue;
             };
             let kind = if pattern.is_drum() {
@@ -185,7 +185,7 @@ impl PatternsPage {
             let cells = vec![
                 name.clone(),
                 kind.to_string(),
-                pattern.get_steps().to_string(),
+                pattern.step_count().to_string(),
                 clock_exact(seconds),
                 uses.to_string(),
             ];
@@ -203,9 +203,9 @@ impl PatternsPage {
     /// The group a pattern is in, where it is in one.
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
         app.document
-            .get_setlist()
-            .get_pattern(name)
-            .and_then(|pattern| pattern.get_written(PatternSetting::GROUP))
+            .setlist()
+            .pattern(name)
+            .and_then(|pattern| pattern.stored_value(PatternSetting::GROUP))
             .and_then(Data::as_str)
             .map(str::to_string)
     }

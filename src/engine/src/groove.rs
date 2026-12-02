@@ -84,7 +84,7 @@ impl Groove {
         {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
-        let Some(written) = setlist.get_groove(name) else {
+        let Some(written) = setlist.groove(name) else {
             return Err(refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, &name)]));
         };
         Groove::written(written)
@@ -92,13 +92,13 @@ impl Groove {
 
     fn written(written: &WrittenGroove) -> Rendered<Groove> {
         let text = written
-            .get_cell_length()
+            .cell_length()
             .cloned()
             .unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
             .map_err(|problem| RenderError::Refused(problem.message))?;
         let cells: Vec<i64> = written
-            .get_cells()
+            .cells()
             .as_list()
             .unwrap_or(&[])
             .iter()
