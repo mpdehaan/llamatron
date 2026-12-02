@@ -18,7 +18,9 @@ use crate::dialogs::keyswitch::KeyswitchDialog;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, note_text};
-use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern, value};
+use crate::music::patterns::{
+    self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
+};
 use crate::page_core::app::App;
 use crate::pages::pattern::whole_pattern;
 use crate::screen::text::Text;
@@ -32,11 +34,11 @@ pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
 
 /// What a key of the roll works on: the step, the note under the cursor at its pitch, the note covering the step at any
 /// pitch, the note the cursor's row writes, the step's length and the length a drawn note lasts.
-pub(super) struct RollPlace {
+pub(super) struct RollEditTarget {
     step: usize,
     here: Option<usize>,
     covering: Option<usize>,
-    note: (Data, i64, Option<&'static str>),
+    note: StepNote,
     step_size: Rational,
     entry_size: Rational,
     grabs: bool,
@@ -161,7 +163,7 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
 
 impl PatternEditor {
     /// What a key of the roll works on, as the roll stands.
-    pub(super) fn roll_place(&self, app: &App) -> RollPlace {
+    pub(super) fn roll_place(&self, app: &App) -> RollEditTarget {
         let step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
@@ -185,11 +187,15 @@ impl PatternEditor {
         let grabs = here.is_some_and(|start| {
             value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())
         });
-        RollPlace {
+        RollEditTarget {
             step,
             here,
             covering,
-            note: (Data::whole(degree), octave, accidental),
+            note: StepNote {
+                degree: Data::whole(degree),
+                octave,
+                accidental,
+            },
             step_size: roll.step_size,
             entry_size,
             grabs,
@@ -197,7 +203,7 @@ impl PatternEditor {
     }
 
     /// The note the roll's cursor is on, or None with the status line saying there is none.
-    fn note_here(app: &mut App, place: &RollPlace) -> Option<usize> {
+    fn note_here(app: &mut App, place: &RollEditTarget) -> Option<usize> {
         if place.here.is_none() {
             app.refuse(errors::ERR_NO_NOTE_HERE);
         }
@@ -205,7 +211,7 @@ impl PatternEditor {
     }
 
     /// Place a note where the cursor is, or take out the note it is on.
-    pub(super) fn place_or_take_out(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn place_or_take_out(&self, app: &mut App, place: &RollEditTarget) {
         match place.here {
             Some(start) => self.clear_note(app, start),
             None => self.draw_here(app, place),
@@ -213,7 +219,7 @@ impl PatternEditor {
     }
 
     /// Take out the note the cursor is on.
-    pub(super) fn take_out(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn take_out(&self, app: &mut App, place: &RollEditTarget) {
         if let Some(start) = Self::note_here(app, place) {
             self.clear_note(app, start);
         }
@@ -229,7 +235,7 @@ impl PatternEditor {
     }
 
     /// Make the note the cursor is on a step longer.
-    pub(super) fn lengthen(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn lengthen(&self, app: &mut App, place: &RollEditTarget) {
         let Some(start) = Self::note_here(app, place) else {
             return;
         };
@@ -240,7 +246,7 @@ impl PatternEditor {
     }
 
     /// Make the note the cursor is on a step shorter.
-    pub(super) fn shorten(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn shorten(&self, app: &mut App, place: &RollEditTarget) {
         let Some(start) = Self::note_here(app, place) else {
             return;
         };
@@ -251,7 +257,7 @@ impl PatternEditor {
     }
 
     /// Split the note the cursor is inside at the cursor's step.
-    pub(super) fn split(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn split(&self, app: &mut App, place: &RollEditTarget) {
         let inside = place.here.is_some_and(|start| start != place.step);
         if !inside {
             app.refuse(errors::ERR_NOTHING_TO_SPLIT);
@@ -265,7 +271,7 @@ impl PatternEditor {
 
     /// Cycle the accidental of the note the cursor is on, the cursor following the note to its new row, which may be a
     /// row of its own between two degrees.
-    pub(super) fn cycle_accidental(&mut self, app: &mut App, place: &RollPlace) {
+    pub(super) fn cycle_accidental(&mut self, app: &mut App, place: &RollEditTarget) {
         let Some(start) = Self::note_here(app, place) else {
             return;
         };
@@ -277,7 +283,7 @@ impl PatternEditor {
     }
 
     /// Turn the grab of the note the cursor is on, on or off.
-    pub(super) fn toggle_grab(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn toggle_grab(&self, app: &mut App, place: &RollEditTarget) {
         let Some(start) = Self::note_here(app, place) else {
             return;
         };
@@ -290,7 +296,7 @@ impl PatternEditor {
     }
 
     /// Pick a chord for the note covering the cursor's step, a note drawn there first where none covers it.
-    pub(super) fn chord_here(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn chord_here(&self, app: &mut App, place: &RollEditTarget) {
         if place.covering.is_none() {
             self.draw_here(app, place);
         }
@@ -301,7 +307,7 @@ impl PatternEditor {
     }
 
     /// Pick the keyswitches of the note covering the cursor's step, refused where no note covers it.
-    pub(super) fn keyswitches_here(&self, app: &mut App, place: &RollPlace) {
+    pub(super) fn keyswitches_here(&self, app: &mut App, place: &RollEditTarget) {
         let Some(start) = place.covering else {
             app.refuse(errors::ERR_NO_NOTE_ON_STEP);
             return;
@@ -456,16 +462,14 @@ impl PatternEditor {
     }
 
     /// Draw a note of the entry size at the cursor.
-    fn draw_here(&self, app: &mut App, place: &RollPlace) {
-        let (step, note, entry_size, step_size) = (
-            place.step,
-            place.note.clone(),
-            place.entry_size,
-            place.step_size,
-        );
-        self.change_pattern(app, |pattern| {
-            patterns::draw_note(pattern, step, note, entry_size, step_size)
-        });
+    fn draw_here(&self, app: &mut App, place: &RollEditTarget) {
+        let note = place.note.clone();
+        let span = NoteSpan {
+            step: place.step,
+            length: place.entry_size,
+            step_size: place.step_size,
+        };
+        self.change_pattern(app, |pattern| patterns::draw_note(pattern, note, &span));
     }
 
     /// Change a note through an edit that says whether it could, noting a change only where it did and saying why not

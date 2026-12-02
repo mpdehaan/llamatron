@@ -6,8 +6,8 @@
 
 use crate::fields::field_builder::{self, OwnerContext, RenameAction};
 use crate::fields::field_page::{Form, FormKeyEntry, Node};
-use crate::fields::layout::Layout;
-use crate::fields::name_list::Moving;
+use crate::fields::layout::PageLayout;
+use crate::fields::name_list::MoveModeState;
 use crate::fields::owner::Owner;
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -23,7 +23,7 @@ pub trait SettingsPage: Identity + Sized + 'static {
     fn owner(&self) -> Self::Owner;
 
     /// What the page shows, top to bottom.
-    fn layout(&self, app: &App) -> Layout<Self::Owner>;
+    fn layout(&self, app: &App) -> PageLayout<Self::Owner>;
 
     /// The lines under the settings and buttons.
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -36,12 +36,12 @@ pub trait SettingsPage: Identity + Sized + 'static {
     }
 
     /// What the page keeps of Move mode, where it has a list of names.
-    fn moving(&self) -> Option<&Moving> {
+    fn moving(&self) -> Option<&MoveModeState> {
         None
     }
 
     /// What the page keeps of Move mode, to change it as a row is picked up, carried and put down.
-    fn moving_mut(&mut self) -> Option<&mut Moving> {
+    fn moving_mut(&mut self) -> Option<&mut MoveModeState> {
         None
     }
 }
@@ -73,10 +73,10 @@ impl<P: SettingsPage> Form for P {
     }
 
     fn carrying(&self) -> bool {
-        self.moving().is_some_and(Moving::is_carrying)
+        self.moving().is_some_and(MoveModeState::is_carrying)
     }
 
     fn cursor_follows(&mut self) -> Option<Step> {
-        self.moving_mut().and_then(Moving::take_follows)
+        self.moving_mut().and_then(MoveModeState::take_follows)
     }
 }

@@ -12,7 +12,7 @@ use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
-use crate::fields::owner::Holder;
+use crate::fields::owner::GeneratorHolder;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
@@ -32,7 +32,7 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
 }];
 
 pub struct GeneratorListPage {
-    pub holder: Holder,
+    pub holder: GeneratorHolder,
     /// The crumbs of the page that opened this one, which come first.
     pub opener_crumbs: Vec<String>,
 }
@@ -59,7 +59,7 @@ impl GeneratorListPage {
 
 /// Ask which of the set's generators to add at the end of a track's, a scene's or a clip's list, putting the cursor on it
 /// where the list is the page under the picker; a set with none says so.
-pub fn ask_to_add(app: &mut App, holder: Holder, puts_cursor: bool) {
+pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, puts_cursor: bool) {
     {
         let setlist = app.document.get_setlist();
         let offered = generators_to_add(setlist);

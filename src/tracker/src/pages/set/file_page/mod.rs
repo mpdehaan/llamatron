@@ -15,7 +15,7 @@ use crate::document::Document;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::owner::TheSet;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::fields::{layout, Button, Column, Layout, SettingsPage};
+use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::everywhere::shown_path;
@@ -76,44 +76,44 @@ fn exports_note(document: &Document) -> String {
 
 /// The File tab's General column: what the set is, and how it shows. Octave labels say how the set's notes show, so
 /// they stand with the set's other ways of showing.
-fn general_column() -> Column {
+fn general_column() -> ColumnLayout {
     let fields = vec![
-        layout::Field::of(SetlistSetting::TITLE),
-        layout::Field::of(SetlistSetting::AUTHOR),
-        layout::Field::of(SetlistSetting::DESCRIPTION),
-        layout::Field::of(SetlistSetting::NOTES),
-        layout::Field::of(SetlistSetting::PROTECTED),
-        layout::Field::of(SetlistSetting::OCTAVE_LABELS),
-        layout::Field::of(SetlistSetting::VISUALIZER),
-        layout::Field::of(SetlistSetting::HIDDEN_VISUALIZERS),
+        layout::FieldLayout::of(SetlistSetting::TITLE),
+        layout::FieldLayout::of(SetlistSetting::AUTHOR),
+        layout::FieldLayout::of(SetlistSetting::DESCRIPTION),
+        layout::FieldLayout::of(SetlistSetting::NOTES),
+        layout::FieldLayout::of(SetlistSetting::PROTECTED),
+        layout::FieldLayout::of(SetlistSetting::OCTAVE_LABELS),
+        layout::FieldLayout::of(SetlistSetting::VISUALIZER),
+        layout::FieldLayout::of(SetlistSetting::HIDDEN_VISUALIZERS),
     ];
-    Column {
+    ColumnLayout {
         heading: Some(labels::MSG_GENERAL_HEADING),
         fields,
     }
 }
 
 /// The File tab's Defaults column: what a new clip, note or step takes unless it sets its own.
-fn defaults_column() -> Column {
+fn defaults_column() -> ColumnLayout {
     let fields = vec![
-        layout::Field::of(SetlistSetting::DEFAULT_FOLLOW_ACTION),
-        layout::Field::of(SetlistSetting::DEFAULT_DRUM_OCTAVE),
-        layout::Field::of(SetlistSetting::DEFAULT_OCTAVE),
-        layout::Field::of(SetlistSetting::STEP_SIZE),
+        layout::FieldLayout::of(SetlistSetting::DEFAULT_FOLLOW_ACTION),
+        layout::FieldLayout::of(SetlistSetting::DEFAULT_DRUM_OCTAVE),
+        layout::FieldLayout::of(SetlistSetting::DEFAULT_OCTAVE),
+        layout::FieldLayout::of(SetlistSetting::STEP_SIZE),
     ];
-    Column {
+    ColumnLayout {
         heading: Some(labels::MSG_DEFAULTS_HEADING),
         fields,
     }
 }
 
 /// The page's buttons: New, Open, Save and Save As.
-fn buttons() -> Vec<Button<TheSet>> {
-    let new_set = Button {
+fn buttons() -> Vec<ButtonLayout<TheSet>> {
+    let new_set = ButtonLayout {
         face: Field::button(labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT),
         press: |app, _| app.new_set(),
     };
-    let open = Button {
+    let open = ButtonLayout {
         face: Field::button(
             labels::PageName::OPEN,
             Keys::OPEN_SET.name,
@@ -121,11 +121,11 @@ fn buttons() -> Vec<Button<TheSet>> {
         ),
         press: |app, _| app.open_set(),
     };
-    let save = Button {
+    let save = ButtonLayout {
         face: Field::button(labels::PageName::SAVE, Keys::SAVE.name, Keys::SAVE.what),
         press: |app, _| save_with_config(app),
     };
-    let save_as = Button {
+    let save_as = ButtonLayout {
         face: Field::button(labels::MSG_SAVE_AS_BUTTON, "", legends::MSG_SAVE_AS_WHAT),
         press: |app, _| save_as_with_config(app),
     };
@@ -205,8 +205,8 @@ impl SettingsPage for FilePage {
         TheSet
     }
 
-    fn layout(&self, app: &App) -> Layout<TheSet> {
-        let file = layout::Tab::Columns {
+    fn layout(&self, app: &App) -> PageLayout<TheSet> {
+        let file = layout::TabLayout::Columns {
             label: labels::MSG_FILE_TAB,
             columns: vec![general_column(), defaults_column()],
         };
@@ -214,10 +214,10 @@ impl SettingsPage for FilePage {
             labels::MSG_GLOBAL_TAB,
             vec![TabColumn::new(None, self.global_fields(app))],
         );
-        Layout {
-            tabs: vec![file, layout::Tab::Custom(global)],
+        PageLayout {
+            tabs: vec![file, layout::TabLayout::Custom(global)],
             buttons: buttons(),
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 

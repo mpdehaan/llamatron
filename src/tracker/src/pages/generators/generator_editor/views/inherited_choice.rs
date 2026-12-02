@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::named;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::InheritedChoiceView;
@@ -50,7 +50,7 @@ impl View for InheritedChoiceView {
     }
 
     /// The entry that takes the value from above leaves the setting out.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;
         };

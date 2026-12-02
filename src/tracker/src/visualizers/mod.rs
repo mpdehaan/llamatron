@@ -49,7 +49,7 @@ pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
 /// A note heard this frame: its track's place in the song's order, its MIDI number, its velocity, whether it started this
 /// frame, and whether its track is a drum's.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HeardNote {
+pub struct FrameNote {
     pub track: usize,
     pub pitch: i64,
     pub velocity: i64,
@@ -60,17 +60,17 @@ pub struct HeardNote {
 /// What a frame hears: its notes, the seconds a beat lasts now, how many beats the song has played, and the song's track
 /// names by the places the notes give.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Hearing {
-    pub notes: Vec<HeardNote>,
+pub struct FrameInput {
+    pub notes: Vec<FrameNote>,
     pub seconds_per_beat: f64,
     pub beats: f64,
     pub names: Vec<String>,
 }
 
-impl Hearing {
+impl FrameInput {
     /// What a frame hears when nothing plays: no notes, at the reference tempo, on no beat.
-    pub fn silence() -> Hearing {
-        Hearing {
+    pub fn silence() -> FrameInput {
+        FrameInput {
             notes: Vec::new(),
             seconds_per_beat: REFERENCE_SECONDS_PER_BEAT,
             beats: 0.0,
@@ -115,7 +115,7 @@ pub trait Mode {
 
     /// The lines that draw the frame for an area width columns by height rows, at a moment in seconds, from what it hears;
     /// none for an area with no room.
-    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text>;
+    fn frame(&mut self, size: Size, now: f64, heard: &FrameInput) -> Vec<Text>;
 }
 
 /// The modes built so far, by their names in a set file.
@@ -161,19 +161,19 @@ mod tests {
     use crate::testing::screen_reader::Screen;
 
     /// What a frame hears while a bass note and a drum hit start, on two tracks.
-    fn two_notes() -> Hearing {
+    fn two_notes() -> FrameInput {
         let (bass, drums) = (0, 1);
         let (low_note, kick, loud) = (40, 36, 110);
-        Hearing {
+        FrameInput {
             notes: vec![
-                HeardNote {
+                FrameNote {
                     track: bass,
                     pitch: low_note,
                     velocity: loud,
                     started: true,
                     drum: false,
                 },
-                HeardNote {
+                FrameNote {
                     track: drums,
                     pitch: kick,
                     velocity: loud,

@@ -14,7 +14,7 @@ use llamatron_names::units::PAIR;
 use llamatron_names::visualizer_names;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
-use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
+use super::{FrameClock, FrameInput, Mode, MAX_VELOCITY};
 use crate::screen::drawing::SPACE;
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
@@ -111,7 +111,7 @@ impl Spectrum {
 
     /// Lift each band a note falls in, and those either side a little: by its velocity as it starts, and to the held level
     /// while it sounds.
-    fn hear(&mut self, heard: &Hearing) {
+    fn hear(&mut self, heard: &FrameInput) {
         for note in &heard.notes {
             let loudness = note.velocity as f64 / MAX_VELOCITY;
             let lift = if note.started {
@@ -204,7 +204,7 @@ impl Mode for Spectrum {
         OPTION
     }
 
-    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &FrameInput) -> Vec<Text> {
         let Size { width, height } = size;
         if width == 0 || height == 0 {
             return Vec::new();

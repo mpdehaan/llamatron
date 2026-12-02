@@ -9,7 +9,7 @@ use llamatron_strings::labels;
 
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::RestartView;
@@ -35,7 +35,7 @@ impl View for RestartView {
     }
 
     /// The first way of starting again leaves the setting out.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;
         };

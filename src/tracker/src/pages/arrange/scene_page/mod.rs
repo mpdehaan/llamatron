@@ -18,13 +18,13 @@ use llamatron_strings::{labels, marks, messages, named, shown};
 
 use crate::document::settings::named_in;
 use crate::fields::field::{self, NumberField};
-use crate::fields::owner::{Holder, SceneRef};
+use crate::fields::owner::{GeneratorHolder, SceneRef};
 use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
 use crate::fields::tab_box::{self, columns_of_sections};
-use crate::fields::{Column, Field, Layout, Name, SettingsPage, Tab};
+use crate::fields::{ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::app::App;
@@ -167,31 +167,31 @@ impl SettingsPage for ScenePage {
         SceneRef { index: self.index }
     }
 
-    fn layout(&self, app: &App) -> Layout<SceneRef> {
+    fn layout(&self, app: &App) -> PageLayout<SceneRef> {
         let Some(scene) = self.scene(app) else {
-            return Layout::default();
+            return PageLayout::default();
         };
         let data = scene.to_data();
         let own = |name: &str| scene.get_written(name).and_then(Data::as_i64);
         let above = |_: &str| None;
-        let holder = Holder::Scene(self.owner());
-        let settings = Tab::Columns {
+        let holder = GeneratorHolder::Scene(self.owner());
+        let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
             columns: vec![playing_column()],
         };
         let crumbs = self.crumbs(app);
         let tabs = vec![
             settings,
-            Tab::Custom(arrange_tabs::velocity_tab(&own, &above)),
-            Tab::Custom(self.tempo_ramps_tab(app, scene)),
-            Tab::Custom(arrange_tabs::shapes_tab(app, &data)),
-            Tab::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
-            Tab::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
+            TabLayout::Custom(arrange_tabs::velocity_tab(&own, &above)),
+            TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
+            TabLayout::Custom(arrange_tabs::shapes_tab(app, &data)),
+            TabLayout::Custom(arrange_tabs::reset_draws_tab(app.document.song(), &holder)),
+            TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
         ];
-        Layout {
-            name: Some(Name::Setting(SceneSetting::NAME)),
+        PageLayout {
+            name: Some(NameLayout::Setting(SceneSetting::NAME)),
             tabs,
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 
@@ -208,16 +208,16 @@ impl SettingsPage for ScenePage {
 
 /// The Playing column: the scene's section, how often it repeats, whether its clips launch together, and its scale,
 /// groove and tempo.
-fn playing_column() -> Column {
+fn playing_column() -> ColumnLayout {
     let fields = vec![
-        Field::of(SceneSetting::SECTION),
-        Field::of(SceneSetting::REPEAT),
-        Field::of(SceneSetting::LAUNCH_TOGETHER),
-        Field::of(SceneSetting::SCALE),
-        Field::of(SceneSetting::GROOVE),
-        Field::of(SceneSetting::TEMPO),
+        FieldLayout::of(SceneSetting::SECTION),
+        FieldLayout::of(SceneSetting::REPEAT),
+        FieldLayout::of(SceneSetting::LAUNCH_TOGETHER),
+        FieldLayout::of(SceneSetting::SCALE),
+        FieldLayout::of(SceneSetting::GROOVE),
+        FieldLayout::of(SceneSetting::TEMPO),
     ];
-    Column {
+    ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
         fields,
     }

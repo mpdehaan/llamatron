@@ -134,7 +134,7 @@ const OTHER_LANE: usize = 5;
 
 /// A row of the roll: a key by its MIDI pitch, or a drum lane by its place from the bottom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum RollRow {
+enum SceneRollRow {
     Key(i64),
     Lane(usize),
 }
@@ -148,11 +148,11 @@ fn drum_lane(pitch: i64) -> usize {
 }
 
 /// The row a note is drawn on.
-fn row_of(note: &SceneNote) -> RollRow {
+fn row_of(note: &SceneNote) -> SceneRollRow {
     if note.drum {
-        RollRow::Lane(drum_lane(note.pitch))
+        SceneRollRow::Lane(drum_lane(note.pitch))
     } else {
-        RollRow::Key(note.pitch)
+        SceneRollRow::Key(note.pitch)
     }
 }
 
@@ -162,7 +162,7 @@ fn sixteenth(time: Rational) -> i64 {
 }
 
 /// A scene's notes worked out, or why the scene cannot be played.
-type Found = Result<std::rc::Rc<SceneNotes>, String>;
+type SceneNotesResult = Result<std::rc::Rc<SceneNotes>, String>;
 
 /// The room the roll is drawn in: the sixteenths across, and the rows down, the drum lanes among them.
 #[derive(Clone, Copy)]
@@ -174,8 +174,8 @@ struct RollRoom {
 /// One column of one row of the roll: the row, the sixteenth, how many sixteenths a bar takes, and whether the row
 /// holds the cursor.
 #[derive(Clone, Copy)]
-struct RollPlace {
-    key: RollRow,
+struct SceneRollCell {
+    key: SceneRollRow,
     column: i64,
     bar_columns: i64,
     on_cursor_row: bool,
@@ -197,7 +197,7 @@ pub struct SceneView {
     written: bool,
     /// The scene's notes, as written and as played, worked out the first time each view shows, since nothing changes
     /// while the window is open.
-    cached: RefCell<[Option<Found>; VIEWS]>,
+    cached: RefCell<[Option<SceneNotesResult>; VIEWS]>,
     column: i64,
     row: usize,
     left: i64,
@@ -350,7 +350,7 @@ impl SceneView {
 
     /// What each row of the roll stands for, top first: every key from above the highest note to below the lowest, then a
     /// lane for each kind of drum when a drum plays.
-    fn rows(&self, app: &App) -> Vec<RollRow> {
+    fn rows(&self, app: &App) -> Vec<SceneRollRow> {
         let notes = self.notes(app).ok();
         let pitches: Vec<i64> = notes
             .iter()
@@ -366,13 +366,13 @@ impl SceneView {
             high = (high + 1).min(MAX_MIDI_NUMBER);
             low = (low - 1).max(LOWEST_PITCH);
         }
-        let mut rows: Vec<RollRow> = (low..=high).rev().map(RollRow::Key).collect();
+        let mut rows: Vec<SceneRollRow> = (low..=high).rev().map(SceneRollRow::Key).collect();
         rows.extend(self.lanes(app));
         rows
     }
 
     /// The drum lanes, top first, when a drum plays in the scene.
-    fn lanes(&self, app: &App) -> Vec<RollRow> {
+    fn lanes(&self, app: &App) -> Vec<SceneRollRow> {
         let drums = self
             .notes(app)
             .ok()
@@ -382,7 +382,7 @@ impl SceneView {
         }
         (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len())
             .rev()
-            .map(RollRow::Lane)
+            .map(SceneRollRow::Lane)
             .collect()
     }
 
@@ -407,7 +407,7 @@ impl SceneView {
         let row = self
             .rows(app)
             .iter()
-            .position(|row| *row == RollRow::Key(first.pitch))
+            .position(|row| *row == SceneRollRow::Key(first.pitch))
             .unwrap_or(0);
         self.row = row;
     }

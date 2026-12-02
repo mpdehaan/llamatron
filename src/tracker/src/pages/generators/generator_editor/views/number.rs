@@ -9,7 +9,7 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::plain_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::NumberView;
@@ -70,7 +70,7 @@ impl View for NumberView {
     }
 
     /// A number is left out where it is the default, or 0 where the view has none.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Number(number) = edit else {
             return None;
         };

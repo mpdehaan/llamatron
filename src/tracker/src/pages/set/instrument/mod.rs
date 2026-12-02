@@ -60,7 +60,7 @@ fn change_instrument(app: &mut App, name: &str, change: impl FnOnce(&mut Instrum
 }
 
 /// The instrument the page shows, and its sound.
-pub(super) struct Shown<'a> {
+pub(super) struct InstrumentView<'a> {
     pub instrument: &'a Instrument,
     pub sound: &'a Sound,
 }
@@ -79,7 +79,7 @@ impl InstrumentEditor {
             settings_tab,
             self.engine_tab(
                 app,
-                &Shown {
+                &InstrumentView {
                     instrument,
                     sound: &sound,
                 },

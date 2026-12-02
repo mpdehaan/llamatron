@@ -24,12 +24,12 @@ pub const LARGE_HEIGHT: usize = 50;
 
 /// The dim line above the legend: what the last key did, or why it did nothing, in amber.
 #[derive(Default)]
-pub struct StatusLine {
+pub struct StatusMessage {
     text: String,
     refusal: bool,
 }
 
-impl StatusLine {
+impl StatusMessage {
     pub fn say(&mut self, text: &str) {
         self.text = text.to_string();
         self.refusal = false;
@@ -118,7 +118,7 @@ pub enum Request {
 /// What every page reaches: the set, the status line, what the session remembers, and the requests of the key in hand.
 pub struct App {
     pub document: Document,
-    pub status: StatusLine,
+    pub status: StatusMessage,
     pub session: Session,
     /// Whether FluidSynth is installed to play General MIDI, which offers Listen on a pattern whose song names no Preview
     /// instrument.
@@ -140,7 +140,7 @@ impl App {
     pub fn new(document: Document) -> App {
         App {
             document,
-            status: StatusLine::default(),
+            status: StatusMessage::default(),
             session: Session::default(),
             fluidsynth_installed: false,
             preferences: Preferences::default(),

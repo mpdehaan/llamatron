@@ -9,19 +9,19 @@ use crate::fields::{field, tab_box};
 use crate::page_core::app::App;
 
 /// One setting of the page's owner, shown, stepped, asked for, cleared and stored as its kind is.
-pub struct Field {
+pub struct FieldLayout {
     pub setting: &'static str,
 }
 
-impl Field {
-    pub fn of(setting: &'static str) -> Field {
-        Field { setting }
+impl FieldLayout {
+    pub fn of(setting: &'static str) -> FieldLayout {
+        FieldLayout { setting }
     }
 }
 
 /// The name a settings page shows first, which ENTER on it and the rename key ask a new one for: a setting of the
 /// page's owner, or the name its owner is listed by in a section of the set, asked for under a prompt.
-pub enum Name {
+pub enum NameLayout {
     Setting(&'static str),
     Listed {
         section: &'static str,
@@ -31,40 +31,40 @@ pub enum Name {
 }
 
 /// A column of a tab: its fields under a heading, where it has one.
-pub struct Column {
+pub struct ColumnLayout {
     pub heading: Option<&'static str>,
-    pub fields: Vec<Field>,
+    pub fields: Vec<FieldLayout>,
 }
 
 /// One tab of a page's tab box: columns of the owner's settings, or a tab that lays out its own fields, as a generator's
 /// view does.
-pub enum Tab {
+pub enum TabLayout {
     Columns {
         label: &'static str,
-        columns: Vec<Column>,
+        columns: Vec<ColumnLayout>,
     },
     Custom(tab_box::Tab),
 }
 
 /// A button under the settings: how it looks, and what pressing it does.
-pub struct Button<O> {
+pub struct ButtonLayout<O> {
     pub face: field::Field,
     pub press: fn(&mut App, &O),
 }
 
 /// A settings page of an owner, top to bottom.
-pub struct Layout<O> {
-    pub name: Option<Name>,
+pub struct PageLayout<O> {
+    pub name: Option<NameLayout>,
     pub list: Option<NameList<O>>,
     /// The settings shown one under another, where the page shows them outside any tab.
-    pub fields: Vec<Field>,
-    pub tabs: Vec<Tab>,
-    pub buttons: Vec<Button<O>>,
+    pub fields: Vec<FieldLayout>,
+    pub tabs: Vec<TabLayout>,
+    pub buttons: Vec<ButtonLayout<O>>,
 }
 
-impl<O> Default for Layout<O> {
-    fn default() -> Layout<O> {
-        Layout {
+impl<O> Default for PageLayout<O> {
+    fn default() -> PageLayout<O> {
+        PageLayout {
             name: None,
             list: None,
             fields: Vec::new(),

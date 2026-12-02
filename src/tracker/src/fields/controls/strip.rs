@@ -33,14 +33,14 @@ pub(crate) struct StripControl {
 }
 
 /// The slots of a strip that fit its width: the first of them among the strip's, and how many.
-struct Shown {
+struct VisibleSlots {
     first: usize,
     count: usize,
 }
 
-impl Shown {
+impl VisibleSlots {
     /// The slots that fit a width, around the cursor's where the cursor is on the strip, else from the first.
-    fn of(strip: &Field, cell_here: Option<usize>, width: usize) -> Shown {
+    fn of(strip: &Field, cell_here: Option<usize>, width: usize) -> VisibleSlots {
         let slots = strip.cells.len();
         let taken = STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES;
         let room = width.saturating_sub(taken) / (STRIP_CELL_WIDTH + 1);
@@ -49,7 +49,7 @@ impl Shown {
             Some(cell) => Window::centered_on(slots, cell, count).start,
             None => 0,
         };
-        Shown { first, count }
+        VisibleSlots { first, count }
     }
 
     /// The widths of the strip's columns: its labels', then each shown slot's.
@@ -111,7 +111,7 @@ impl Control for StripControl {
 
     fn lines(&self, strip: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
         let cell_here = cell_under_cursor(strip, looks, place.is_selected);
-        let shown = Shown::of(strip, cell_here, place.width);
+        let shown = VisibleSlots::of(strip, cell_here, place.width);
         let widths = shown.widths();
         let bar = Frame::of(Weight::Light).bar();
         let mut numbers = Text::plain(STRIP_PAD);

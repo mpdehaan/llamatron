@@ -19,7 +19,9 @@ use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{self, ChoiceField, Edit, Enter, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{with_default_edit_handlers, OnEdit, OnEvent};
-use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
+use crate::fields::layout::{
+    ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
+};
 use crate::fields::name_list;
 use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_or_above_question, name_question, FROM_ABOVE};
@@ -125,7 +127,7 @@ fn stored_choices(choices: &[Plain]) -> Vec<String> {
 }
 
 impl<'a, O: Owner> BoundSetting<'a, O> {
-    fn of(field: &Field, context: &'a OwnerContext<'a, O>) -> BoundSetting<'a, O> {
+    fn of(field: &FieldLayout, context: &'a OwnerContext<'a, O>) -> BoundSetting<'a, O> {
         let spec = context.owner.setting_spec(field.setting);
         let schema = context.owner.described(field.setting);
         let default = spec.omitted_default.or(schema_default(schema));
@@ -424,13 +426,16 @@ pub(crate) enum RenameAction<O> {
 
 impl<O: Owner> RenameAction<O> {
     /// What ENTER on a layout's name asks, where the layout has one.
-    pub(crate) fn of(layout: Layout<O>, context: &OwnerContext<'_, O>) -> Option<RenameAction<O>> {
+    pub(crate) fn of(
+        layout: PageLayout<O>,
+        context: &OwnerContext<'_, O>,
+    ) -> Option<RenameAction<O>> {
         match layout.name? {
-            Name::Setting(setting) => {
-                let asked = NamePrompt::of(&Field::of(setting), context);
+            NameLayout::Setting(setting) => {
+                let asked = NamePrompt::of(&FieldLayout::of(setting), context);
                 Some(RenameAction::Setting(Box::new(asked)))
             }
-            Name::Listed {
+            NameLayout::Listed {
                 section,
                 name,
                 prompt,
@@ -467,7 +472,7 @@ pub(crate) struct NamePrompt<O> {
 
 impl<O: Owner> NamePrompt<O> {
     /// What ENTER on the field of a setting that names the owner asks.
-    fn of(name: &Field, context: &OwnerContext<'_, O>) -> NamePrompt<O> {
+    fn of(name: &FieldLayout, context: &OwnerContext<'_, O>) -> NamePrompt<O> {
         let bound = BoundSetting::of(name, context);
         let spec = bound.spec();
         let prompt_initial = spec.prompt_initial;
@@ -498,7 +503,7 @@ impl<O: Owner> NamePrompt<O> {
     }
 }
 
-fn build_column<O: Owner>(column: &Column, context: &OwnerContext<'_, O>) -> TabColumn {
+fn build_column<O: Owner>(column: &ColumnLayout, context: &OwnerContext<'_, O>) -> TabColumn {
     let mut fields = Vec::new();
     for field in &column.fields {
         fields.push(BoundSetting::of(field, context).field());
@@ -542,10 +547,10 @@ fn build_custom_tab<O: Owner>(mut tab: tab_box::Tab, owner: &O) -> tab_box::Tab 
     tab
 }
 
-fn build_tab<O: Owner>(tab: Tab, context: &OwnerContext<'_, O>) -> tab_box::Tab {
+fn build_tab<O: Owner>(tab: TabLayout, context: &OwnerContext<'_, O>) -> tab_box::Tab {
     match tab {
-        Tab::Custom(made) => build_custom_tab(made, context.owner),
-        Tab::Columns { label, columns } => {
+        TabLayout::Custom(made) => build_custom_tab(made, context.owner),
+        TabLayout::Columns { label, columns } => {
             let mut built = Vec::new();
             for column in columns {
                 built.push(build_column(&column, context));
@@ -555,8 +560,8 @@ fn build_tab<O: Owner>(tab: Tab, context: &OwnerContext<'_, O>) -> tab_box::Tab 
     }
 }
 
-fn build_button<O: Owner>(button: Button<O>, context: &OwnerContext<'_, O>) -> field::Field {
-    let Button { mut face, press } = button;
+fn build_button<O: Owner>(button: ButtonLayout<O>, context: &OwnerContext<'_, O>) -> field::Field {
+    let ButtonLayout { mut face, press } = button;
     let owner = context.owner.clone();
     face.handlers.press = Some(Rc::new(move |app| press(app, &owner)));
     face
@@ -567,17 +572,25 @@ fn node(field: field::Field) -> Node {
 }
 
 /// A layout's Name field, where it has one.
-fn name_field<O: Owner>(layout: &Layout<O>, context: &OwnerContext<'_, O>) -> Option<field::Field> {
+fn name_field<O: Owner>(
+    layout: &PageLayout<O>,
+    context: &OwnerContext<'_, O>,
+) -> Option<field::Field> {
     match layout.name.as_ref()? {
-        Name::Setting(setting) => Some(BoundSetting::of(&Field::of(setting), context).name_field()),
-        Name::Listed { name, .. } => Some(field::Field::name(name)),
+        NameLayout::Setting(setting) => {
+            Some(BoundSetting::of(&FieldLayout::of(setting), context).name_field())
+        }
+        NameLayout::Listed { name, .. } => Some(field::Field::name(name)),
     }
 }
 
 /// A layout as the settings framework's nodes: the list's rows, the settings outside any tab, the tab box, then the
 /// buttons. The name stands at the top of the first tab, so that every tab has the rows it would take above the box,
 /// or first on a page without tabs.
-pub(crate) fn build_nodes<O: Owner>(layout: Layout<O>, context: &OwnerContext<'_, O>) -> Vec<Node> {
+pub(crate) fn build_nodes<O: Owner>(
+    layout: PageLayout<O>,
+    context: &OwnerContext<'_, O>,
+) -> Vec<Node> {
     let mut nodes = Vec::new();
     let mut name = name_field(&layout, context);
     if layout.tabs.is_empty() {

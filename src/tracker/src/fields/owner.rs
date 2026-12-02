@@ -20,12 +20,12 @@ use crate::fields::setting_specs;
 use crate::page_core::app::App;
 
 /// The set as an edit changes it, with the name of its current song.
-pub struct Edited<'a> {
+pub struct EditedSet<'a> {
     pub setlist: &'a mut Setlist,
     pub song: &'a str,
 }
 
-impl Edited<'_> {
+impl EditedSet<'_> {
     /// The current song, to change.
     pub fn song(&mut self) -> Option<&mut Song> {
         self.setlist.get_song_mut(self.song)
@@ -45,7 +45,7 @@ pub trait Owner: Clone + 'static {
     fn stored_value<'a>(&self, document: &'a Document, setting: &str) -> Option<&'a Data>;
 
     /// Write a setting of the owner in the set being edited, or take it out of the file with None.
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>);
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>);
 
     /// Whether the owner is still in the set, which an undo or a delete can take away.
     fn exists(&self, document: &Document) -> bool;
@@ -67,7 +67,7 @@ pub trait Owner: Clone + 'static {
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         let song = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
-            let mut edited = Edited {
+            let mut edited = EditedSet {
                 setlist,
                 song: &song,
             };
@@ -159,7 +159,7 @@ impl Owner for TheSet {
         document.get_setlist().get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         edited.setlist.set_written(setting, value);
     }
 
@@ -182,7 +182,7 @@ impl Owner for ScaleRef {
         scale.get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         if let Some(scale) = edited.setlist.get_named_scale_mut(&self.name) {
             scale.set_written(setting, value);
         }
@@ -206,7 +206,7 @@ impl Owner for CurrentSong {
         document.song().get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_written(setting, value);
         }
@@ -230,7 +230,7 @@ impl Owner for TrackRef {
         self.track_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_track_written(&self.name, setting, value);
         }
@@ -254,7 +254,7 @@ impl Owner for SceneRef {
         self.scene_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_scene_written(self.index, setting, value);
         }
@@ -278,7 +278,7 @@ impl Owner for ClipRef {
         self.clip_in(document.song())?.get_written(setting)
     }
 
-    fn write_in(&self, edited: &mut Edited<'_>, setting: &str, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: &str, value: Option<Data>) {
         if let Some(song) = edited.song() {
             song.set_clip_written(self.scene, &self.track, setting, value);
         }
@@ -291,64 +291,64 @@ impl Owner for ClipRef {
 
 /// What holds generators: a track, a scene or a clip, whichever it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Holder {
+pub enum GeneratorHolder {
     Track(TrackRef),
     Scene(SceneRef),
     Clip(ClipRef),
 }
 
-impl Holder {
+impl GeneratorHolder {
     /// A setting as the holder writes it in a song, where it holds one.
     pub fn written<'a>(&self, song: &'a Song, setting: &str) -> Option<&'a Data> {
         match self {
-            Holder::Track(track) => track.track_in(song)?.get_written(setting),
-            Holder::Scene(scene) => scene.scene_in(song)?.get_written(setting),
-            Holder::Clip(clip) => clip.clip_in(song)?.get_written(setting),
+            GeneratorHolder::Track(track) => track.track_in(song)?.get_written(setting),
+            GeneratorHolder::Scene(scene) => scene.scene_in(song)?.get_written(setting),
+            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.get_written(setting),
         }
     }
 
     /// Write a setting of the holder in the current song, or take it out of the file with None, as one edit of the set.
     pub fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         match self {
-            Holder::Track(track) => track.write(app, setting, value),
-            Holder::Scene(scene) => scene.write(app, setting, value),
-            Holder::Clip(clip) => clip.write(app, setting, value),
+            GeneratorHolder::Track(track) => track.write(app, setting, value),
+            GeneratorHolder::Scene(scene) => scene.write(app, setting, value),
+            GeneratorHolder::Clip(clip) => clip.write(app, setting, value),
         }
     }
 
     /// Whether the holder is still in a song, which an undo or a delete can take away.
     pub fn exists(&self, song: &Song) -> bool {
         match self {
-            Holder::Track(track) => track.track_in(song).is_some(),
-            Holder::Scene(scene) => scene.scene_in(song).is_some(),
-            Holder::Clip(clip) => clip.clip_in(song).is_some(),
+            GeneratorHolder::Track(track) => track.track_in(song).is_some(),
+            GeneratorHolder::Scene(scene) => scene.scene_in(song).is_some(),
+            GeneratorHolder::Clip(clip) => clip.clip_in(song).is_some(),
         }
     }
 
     /// The setting the holder lists its generators by.
     pub fn chains_setting(&self) -> &'static str {
         match self {
-            Holder::Track(_) => TrackSetting::CHAINS,
-            Holder::Scene(_) => SceneSetting::CHAINS,
-            Holder::Clip(_) => ClipSlotSetting::CHAINS,
+            GeneratorHolder::Track(_) => TrackSetting::CHAINS,
+            GeneratorHolder::Scene(_) => SceneSetting::CHAINS,
+            GeneratorHolder::Clip(_) => ClipSlotSetting::CHAINS,
         }
     }
 
     /// The setting the holder lists the draws it resets in, where it resets any: a scene and a clip, never a track.
     pub fn reset_setting(&self) -> Option<&'static str> {
         match self {
-            Holder::Track(_) => None,
-            Holder::Scene(_) => Some(SceneSetting::RESET_DRAWS),
-            Holder::Clip(_) => Some(ClipSlotSetting::RESET_DRAWS),
+            GeneratorHolder::Track(_) => None,
+            GeneratorHolder::Scene(_) => Some(SceneSetting::RESET_DRAWS),
+            GeneratorHolder::Clip(_) => Some(ClipSlotSetting::RESET_DRAWS),
         }
     }
 
     /// The setting the holder keeps its built-in generators in, where it has them: a track and a clip, never a scene.
     pub fn built_in_setting(&self) -> Option<&'static str> {
         match self {
-            Holder::Track(_) => Some(TrackSetting::BUILT_IN),
-            Holder::Scene(_) => None,
-            Holder::Clip(_) => Some(ClipSlotSetting::BUILT_IN),
+            GeneratorHolder::Track(_) => Some(TrackSetting::BUILT_IN),
+            GeneratorHolder::Scene(_) => None,
+            GeneratorHolder::Clip(_) => Some(ClipSlotSetting::BUILT_IN),
         }
     }
 }

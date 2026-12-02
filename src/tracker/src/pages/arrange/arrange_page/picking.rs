@@ -70,15 +70,15 @@ impl ArrangePage {
 
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::owner::{Holder, SceneRef, TrackRef};
+        use crate::fields::owner::{GeneratorHolder, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         let holder = match cell {
-            CellPlace::Track(name) => Holder::Track(TrackRef { name }),
-            CellPlace::Scene(index) => Holder::Scene(SceneRef { index }),
-            CellPlace::Clip(scene, track) => Holder::Clip(ClipRef { scene, track }),
+            CellPlace::Track(name) => GeneratorHolder::Track(TrackRef { name }),
+            CellPlace::Scene(index) => GeneratorHolder::Scene(SceneRef { index }),
+            CellPlace::Clip(scene, track) => GeneratorHolder::Clip(ClipRef { scene, track }),
         };
         // Arrange's details stay where they are: the cursor is not put on the generator added.
         let puts_cursor = false;

@@ -220,7 +220,7 @@ fn column_lines(
     lines.extend(drawn.lines);
     if !column.beside.is_empty() {
         let beside_cursor = cursor.and_then(|place| place.checked_sub(column.fields.len()));
-        let drawn = DrawnColumn {
+        let drawn = ColumnLines {
             lines: &mut lines,
             starts: &starts,
         };
@@ -245,7 +245,7 @@ fn widest_value(field: &Field) -> usize {
 }
 
 /// A column's drawn lines, and the line each of its fields starts on.
-struct DrawnColumn<'a> {
+struct ColumnLines<'a> {
     lines: &'a mut [Text],
     starts: &'a [usize],
 }
@@ -255,11 +255,11 @@ struct DrawnColumn<'a> {
 /// Gives the line the cursor is on where it is on one of them.
 fn beside_lines(
     column: &TabColumn,
-    drawn: DrawnColumn<'_>,
+    drawn: ColumnLines<'_>,
     label_width: usize,
     cursor: Option<usize>,
 ) -> Option<usize> {
-    let DrawnColumn { lines, starts } = drawn;
+    let ColumnLines { lines, starts } = drawn;
     let not_here = false;
     // Past the widest the fields with something beside them can be; a field with nothing beside it may run under.
     let main_width = column

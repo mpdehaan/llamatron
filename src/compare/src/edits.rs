@@ -376,15 +376,17 @@ pub(super) fn heard_chords_data(
         .scale
         .as_deref()
         .and_then(|name| chord_scale(setlist, name));
-    let heard: Vec<llamatron_tracker::music::heard_chords::HeardNote> = notes
+    let heard: Vec<llamatron_tracker::music::heard_chords::SoundingNote> = notes
         .notes
         .iter()
-        .map(|note| llamatron_tracker::music::heard_chords::HeardNote {
-            start: note.start,
-            end: note.end,
-            pitch: note.pitch,
-            drum: note.drum,
-        })
+        .map(
+            |note| llamatron_tracker::music::heard_chords::SoundingNote {
+                start: note.start,
+                end: note.end,
+                pitch: note.pitch,
+                drum: note.drum,
+            },
+        )
         .collect();
     llamatron_tracker::music::heard_chords::beat_chords(
         &heard,

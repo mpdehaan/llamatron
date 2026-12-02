@@ -77,7 +77,7 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         KeyEntry {
             binding: &Keys::CUT_TRACK,
             when: ArrangePage::on_track_name,
-            action: |page, app, _| page.start_cut(app, super::Moving::Track),
+            action: |page, app, _| page.start_cut(app, super::CutTarget::Track),
         },
         KeyEntry {
             binding: &Keys::DELETE_TRACK,
@@ -117,7 +117,7 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         KeyEntry {
             binding: &Keys::CUT_SCENE,
             when: |page, _| page.on_scene_name(),
-            action: |page, app, _| page.start_cut(app, super::Moving::Scene),
+            action: |page, app, _| page.start_cut(app, super::CutTarget::Scene),
         },
         KeyEntry {
             binding: &Keys::COPY_SCENE,
@@ -157,7 +157,7 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         KeyEntry {
             binding: &Keys::CUT_CLIP,
             when: ArrangePage::on_clip,
-            action: |page, app, _| page.start_cut(app, super::Moving::Clip),
+            action: |page, app, _| page.start_cut(app, super::CutTarget::Clip),
         },
         KeyEntry {
             binding: &Keys::COPY_CLIP,

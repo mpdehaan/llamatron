@@ -63,7 +63,7 @@ pub struct BeatChord {
 }
 
 /// A note sounding: its start and end in whole notes, its MIDI pitch, and whether it is a drum's.
-pub struct HeardNote {
+pub struct SoundingNote {
     pub start: Rational,
     pub end: Rational,
     pub pitch: i64,
@@ -515,7 +515,7 @@ fn covered(spans: &mut [(Rational, Rational)]) -> Rational {
 /// The chord on each beat of some music where one is heard, from every note sounding in the beat but the drums', each
 /// counted by how long it sounds there.
 pub fn beat_chords(
-    notes: &[HeardNote],
+    notes: &[SoundingNote],
     length: Rational,
     beat: Rational,
     scale: Option<&ChordScale>,

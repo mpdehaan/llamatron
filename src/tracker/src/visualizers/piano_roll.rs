@@ -18,7 +18,7 @@ use llamatron_names::{fill, style_names, visualizer_names};
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
-use super::{FrameClock, Hearing, Mode, HALVES, REFERENCE_SECONDS_PER_BEAT};
+use super::{FrameClock, FrameInput, Mode, HALVES, REFERENCE_SECONDS_PER_BEAT};
 use crate::screen::drawing::LINE_CHARACTER;
 use crate::screen::style::Style;
 use crate::screen::text::Text;
@@ -164,7 +164,7 @@ impl PianoRoll {
     }
 
     /// Start a note for each one heard starting, and end each that is no longer heard.
-    fn hear(&mut self, heard: &Hearing, now: f64) {
+    fn hear(&mut self, heard: &FrameInput, now: f64) {
         for note in self.notes.iter_mut().filter(|note| note.end.is_none()) {
             if !heard
                 .notes
@@ -361,7 +361,7 @@ impl Mode for PianoRoll {
         OPTION
     }
 
-    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &FrameInput) -> Vec<Text> {
         let Size { width, height } = size;
         if width <= LABEL_COLUMNS || height <= LEGEND_ROWS {
             return Vec::new();

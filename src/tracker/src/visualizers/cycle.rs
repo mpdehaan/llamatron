@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_names::visualizer_names;
 
-use super::{made, Hearing, Mode};
+use super::{made, FrameInput, Mode};
 use crate::document::settings::mode_name;
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
@@ -80,7 +80,7 @@ impl Mode for Cycle {
             .map_or_else(|| mode_name(OPTION), |mode| mode.shown_name())
     }
 
-    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &FrameInput) -> Vec<Text> {
         let Size { width, height } = size;
         let since = *self.since.get_or_insert(now);
         if now - since >= CYCLE_SECONDS && !self.order.is_empty() {

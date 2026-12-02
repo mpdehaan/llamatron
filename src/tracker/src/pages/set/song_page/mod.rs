@@ -10,7 +10,7 @@ use llamatron_strings::{labels, messages};
 
 use crate::document::settings::named_in;
 use crate::fields::owner::CurrentSong;
-use crate::fields::{field, Button, Field, Layout, Name, SettingsPage};
+use crate::fields::{field, ButtonLayout, FieldLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
 use crate::page_core::app::App;
@@ -60,27 +60,27 @@ impl SettingsPage for SongPage {
         CurrentSong
     }
 
-    fn layout(&self, app: &App) -> Layout<CurrentSong> {
-        let name = Name::Listed {
+    fn layout(&self, app: &App) -> PageLayout<CurrentSong> {
+        let name = NameLayout::Listed {
             section: Section::SONGS,
             name: app.document.get_current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
         let fields = vec![
-            Field::of(SongSetting::TEMPO),
-            Field::of(SongSetting::TIME_SIGNATURE),
-            Field::of(SongSetting::ENTRY_SIZE),
-            Field::of(SongSetting::SCALE),
-            Field::of(SongSetting::GROOVE),
-            Field::of(SongSetting::GENRE),
-            Field::of(SongSetting::SUBGENRE),
-            Field::of(SongSetting::VARIANT),
-            Field::of(SongSetting::LIVE_RESPONSIVENESS),
-            Field::of(SongSetting::PREVIEW_INSTRUMENT),
-            Field::of(SongSetting::VISUALIZER),
+            FieldLayout::of(SongSetting::TEMPO),
+            FieldLayout::of(SongSetting::TIME_SIGNATURE),
+            FieldLayout::of(SongSetting::ENTRY_SIZE),
+            FieldLayout::of(SongSetting::SCALE),
+            FieldLayout::of(SongSetting::GROOVE),
+            FieldLayout::of(SongSetting::GENRE),
+            FieldLayout::of(SongSetting::SUBGENRE),
+            FieldLayout::of(SongSetting::VARIANT),
+            FieldLayout::of(SongSetting::LIVE_RESPONSIVENESS),
+            FieldLayout::of(SongSetting::PREVIEW_INSTRUMENT),
+            FieldLayout::of(SongSetting::VISUALIZER),
         ];
         // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
-        let export_button = Button {
+        let export_button = ButtonLayout {
             face: field::Field::button(
                 labels::PageName::EXPORT,
                 Keys::EXPORT.name,
@@ -88,11 +88,11 @@ impl SettingsPage for SongPage {
             ),
             press: |app, _| export(app),
         };
-        Layout {
+        PageLayout {
             name: Some(name),
             fields,
             buttons: vec![export_button],
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 }

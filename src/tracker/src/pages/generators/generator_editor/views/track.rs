@@ -8,7 +8,7 @@ use llamatron_strings::marks;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::TrackView;
@@ -43,7 +43,7 @@ impl View for TrackView {
     }
 
     /// A track is written by its name; none, which leaves the setting out, comes as the field's clear.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;
         };

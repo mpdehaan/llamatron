@@ -12,7 +12,7 @@ use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
-use crate::fields::owner::{ClipRef, Holder, TrackRef};
+use crate::fields::owner::{ClipRef, GeneratorHolder, TrackRef};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb, named_exists};
 use crate::pages::arrange::arrange_page::scene_name;
@@ -26,7 +26,7 @@ pub enum GeneratorHome {
     Named { section: &'static str, name: String },
     /// A generator built into a track or a clip, by its kind, with the crumbs of the page that opened its editor.
     BuiltIn {
-        holder: Holder,
+        holder: GeneratorHolder,
         kind: &'static str,
         opener_crumbs: Vec<String>,
     },
@@ -117,7 +117,8 @@ impl GeneratorHome {
             }
             GeneratorHome::BuiltIn {
                 holder:
-                    Holder::Track(TrackRef { name: track }) | Holder::Clip(ClipRef { track, .. }),
+                    GeneratorHolder::Track(TrackRef { name: track })
+                    | GeneratorHolder::Clip(ClipRef { track, .. }),
                 ..
             } => follow_name(track, Section::TRACKS, renames),
             GeneratorHome::BuiltIn { .. } => {}
@@ -159,20 +160,20 @@ impl GeneratorHome {
 }
 
 /// A track's or a clip's built-in generators as written; a scene holds none.
-fn built_ins_of(app: &App, holder: &Holder) -> Option<Data> {
+fn built_ins_of(app: &App, holder: &GeneratorHolder) -> Option<Data> {
     let setting = holder.built_in_setting()?;
     holder.written(app.document.song(), setting).cloned()
 }
 
 /// Write a track's or a clip's built-in generators, or take them out of the file with None, as one edit of the set.
-fn store_built_ins(app: &mut App, holder: &Holder, value: Option<Data>) {
+fn store_built_ins(app: &mut App, holder: &GeneratorHolder, value: Option<Data>) {
     if let Some(setting) = holder.built_in_setting() {
         holder.write(app, setting, value);
     }
 }
 
 /// Whether a track, or a clip, is still in the current song.
-fn holder_exists(app: &App, holder: &Holder) -> bool {
+fn holder_exists(app: &App, holder: &GeneratorHolder) -> bool {
     holder.exists(app.document.song())
 }
 
@@ -183,17 +184,17 @@ struct HolderDisplay {
 }
 
 /// What holds a built-in generator as a title names it, a clip by its scene's and its track's names.
-fn holder_display(app: &App, holder: &Holder) -> HolderDisplay {
+fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
     let song = app.document.song();
     match holder {
-        Holder::Track(TrackRef { name }) => HolderDisplay {
+        GeneratorHolder::Track(TrackRef { name }) => HolderDisplay {
             word: named_in(labels::MSG_CAPTION_WORDS, Section::TRACKS),
             name: named(
                 labels::MSG_TRACK_CAPTION_NAME,
                 &[(fill::NAME, name.as_str().into())],
             ),
         },
-        Holder::Clip(clip) => {
+        GeneratorHolder::Clip(clip) => {
             let track = &clip.track;
             let scene = clip.scene_ref().scene_in(song);
             let scene = scene.map(|scene| scene_name(scene, clip.scene));
@@ -209,7 +210,7 @@ fn holder_display(app: &App, holder: &Holder) -> HolderDisplay {
                 ),
             }
         }
-        Holder::Scene(_) => HolderDisplay {
+        GeneratorHolder::Scene(_) => HolderDisplay {
             word: labels::MSG_SCENE_CAPTION_WORD.to_string(),
             name: String::new(),
         },

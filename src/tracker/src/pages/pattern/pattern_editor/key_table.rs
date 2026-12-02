@@ -10,7 +10,7 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_names::file_format::Row;
 use llamatron_strings::errors;
 
-use super::roll_edits::RollPlace;
+use super::roll_edits::RollEditTarget;
 use super::{PatternEditor, View};
 use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
 use crate::page_core::app::App;
@@ -298,7 +298,7 @@ impl PatternEditor {
     }
 
     /// Do what a key of the roll does at the cursor's place.
-    fn at_roll_place(&self, app: &mut App, act: fn(&PatternEditor, &mut App, &RollPlace)) {
+    fn at_roll_place(&self, app: &mut App, act: fn(&PatternEditor, &mut App, &RollEditTarget)) {
         let place = self.roll_place(app);
         act(self, app, &place);
     }
