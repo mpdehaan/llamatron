@@ -18,10 +18,10 @@ use llamatron_strings::{errors, labels, legends, messages, named};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::fields::field::{ButtonFace, Field};
+use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
 use crate::playback::realtime::transport::{device_of, is_built_in};
-use crate::ui::app::App;
 
 /// What a pattern's Listen key does now: listen, or stop the pattern playing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

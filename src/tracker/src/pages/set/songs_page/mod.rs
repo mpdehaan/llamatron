@@ -15,13 +15,13 @@ use crate::dialogs::{Answer, PromptDialog};
 use crate::document::settings::number_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::song_page::SongPage;
 use crate::preferences::track_instrument::for_new_track;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 6] = [

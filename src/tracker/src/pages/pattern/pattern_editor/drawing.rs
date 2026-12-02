@@ -14,11 +14,11 @@ use super::roll::Roll;
 use super::roll_edits::switches_keys;
 use super::{PatternEditor, LINES_AROUND_ROWS};
 use crate::music::patterns::{note_span, partial_cell};
+use crate::page_core::app::App;
+use crate::page_core::page::Drawn;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::header::Header;
 use crate::pages::pattern::rows_view::GridView;
-use crate::ui::app::App;
-use crate::ui::page::Drawn;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::pattern_grid::{

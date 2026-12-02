@@ -13,7 +13,7 @@ use crate::dialogs::{
     SoundDialog, WhenChosen,
 };
 use crate::fields::field::Edit;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 use crate::widgets::panels::pick_many::PickList;
 

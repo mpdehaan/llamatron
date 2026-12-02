@@ -13,7 +13,7 @@ use llamatron_strings::spoken::as_words;
 use crate::document::settings::named_in;
 use crate::fields::field::{AtTheEnds, Explained, Field};
 use crate::fields::owner::Owner;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
 /// How a setting's choices are named on screen.

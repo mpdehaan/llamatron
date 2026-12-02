@@ -12,7 +12,7 @@ use llamatron_strings::{errors, messages, named};
 use crate::dialogs::{
     Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitAnswer, QuitDialog,
 };
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::panels::dialog::Asks;
 
 /// Where Save as offers to save a set that has no file yet.

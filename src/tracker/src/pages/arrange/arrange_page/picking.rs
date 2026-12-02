@@ -9,6 +9,7 @@ use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting
 use super::{ArrangePage, ROOMS};
 use crate::fields::field_page::FieldPage;
 use crate::fields::owner::ClipRef;
+use crate::page_core::app::App;
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
@@ -19,7 +20,6 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::pages::set::scale_page::ScalePage;
-use crate::ui::app::App;
 
 impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there

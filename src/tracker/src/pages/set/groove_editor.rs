@@ -19,13 +19,15 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::page::{
+    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+};
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
 use crate::pages::set::grooves_page::is_factory;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;

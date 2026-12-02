@@ -65,7 +65,7 @@ project.
 ## How a Page Works
 
 Every screen is a page: a type that implements the `Page` trait
-(`src/tracker/src/ui/page.rs`). The tracker keeps a stack of pages, the main
+(`src/tracker/src/page_core/page.rs`). The tracker keeps a stack of pages, the main
 screen at the bottom and never closed (`src/tracker/src/main/page_stack.rs`);
 `app.show_page(...)` opens one over the rest and
 `app.go_back()` closes it. Each time a key is pressed the tracker asks the top
@@ -174,7 +174,7 @@ dialogs), and its `mod.rs` holds the keys every page shares and those of the
 widgets, such as a list's cursor and the tab box's tabs. A page offers only its
 own class's bindings. A page pairs each of its own keys, where it is declared,
 with where the key is offered and what it does, in a table of offers
-(`src/tracker/src/ui/offers.rs`), so that the keys it shows and the keys it
+(`src/tracker/src/page_core/offers.rs`), so that the keys it shows and the keys it
 answers cannot part; a list page's listing gives row offers, a one-row
 editor's row step offers, and a settings page's form the offers of its keys
 besides its fields'. After changing a key, `make keymap` writes

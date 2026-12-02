@@ -11,10 +11,10 @@ use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
 use llamatron_tracker::keys::shown::{pressed_key, KeyItem};
 use llamatron_tracker::main::tracker::Tracker;
+use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
 use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
-use llamatron_tracker::ui::page::{body_room, header_lines, page_lines};
 use llamatron_tracker::widgets::geometry::{Area, Size};
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.

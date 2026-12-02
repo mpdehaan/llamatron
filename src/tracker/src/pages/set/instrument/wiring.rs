@@ -9,7 +9,7 @@ use std::rc::Rc;
 use super::{pickers, InstrumentEditor};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// What a field of the page writes.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -14,9 +14,9 @@ use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, Pr
 use crate::document::settings::named_in;
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
+use crate::page_core::app::App;
+use crate::page_core::typed_digits::Digit;
 use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementAsking};
-use crate::ui::app::App;
-use crate::ui::typed_digits::Digit;
 
 /// Give a step the statement an edit holds, as one change, or say why it was refused.
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {

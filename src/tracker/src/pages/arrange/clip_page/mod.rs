@@ -27,6 +27,8 @@ use crate::fields::{
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
+use crate::page_core::app::App;
+use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, built_in_on, tab_label_of};
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -35,8 +37,6 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 
 /// The clip page of a track's clip in a scene, by the scene's place and the track.
 pub struct ClipPage {

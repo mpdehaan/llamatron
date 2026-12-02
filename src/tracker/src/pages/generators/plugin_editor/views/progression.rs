@@ -15,14 +15,14 @@ use llamatron_strings::{legends, marks};
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::music::patterns::scale_half_steps;
+use crate::page_core::app::App;
+use crate::page_core::page::Page;
 use crate::pages::generators::chords_editor::ChordsEditor;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::ProgressionView;
-use crate::ui::app::App;
-use crate::ui::page::Page;
 
 /// The major scale's half steps, which a song with no scale places degrees by.
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];

@@ -8,7 +8,7 @@ use super::shown::Shown;
 use super::{FieldPage, Form, FIRST_SPOT};
 use crate::fields::tab_box::{BoxCursor, BoxMove};
 use crate::keys::stepping::{stepped_place, Step};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::panels::tree_view::heading_from;
 
 impl<F: Form> FieldPage<F> {

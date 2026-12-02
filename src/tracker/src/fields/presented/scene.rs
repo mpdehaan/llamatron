@@ -23,7 +23,7 @@ use crate::fields::owner::{Owner, SceneRef};
 use crate::fields::pickers::{groove_answer, groove_asked, AS_WRITTEN};
 use crate::fields::presentation::{GivenBack, Inherited, Presentation};
 use crate::fields::question::Question;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
 pub static SETTINGS: &[Presentation<SceneRef>] = &[

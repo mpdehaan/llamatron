@@ -18,9 +18,9 @@ use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
 

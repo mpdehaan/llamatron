@@ -10,7 +10,7 @@ use llamatron_strings::{messages, named};
 use super::{change_instrument, InstrumentEditor};
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::music::keyswitches::{keyswitches_of, Keyswitch};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 impl InstrumentEditor {
     /// Open the Keyswitch Map, whose ten slots go into the instrument together on OK, as one undo step; a slot with nothing

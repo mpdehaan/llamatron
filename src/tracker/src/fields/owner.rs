@@ -17,7 +17,7 @@ use llamatron_model::schema::tables::settings::{
 use crate::document::Document;
 use crate::fields::presentation::Presentation;
 use crate::fields::presented;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// The set as an edit changes it, with the name of its current song.
 pub struct Edited<'a> {

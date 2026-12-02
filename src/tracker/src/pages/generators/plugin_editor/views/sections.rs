@@ -11,11 +11,11 @@ use llamatron_strings::marks;
 
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::Field;
+use crate::page_core::app::App;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
 use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::SectionsView;
-use crate::ui::app::App;
 use crate::widgets::panels::table::{widths, TableColumn};
 
 /// The kinds of section the current song's scenes are.

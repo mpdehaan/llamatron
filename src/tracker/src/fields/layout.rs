@@ -6,7 +6,7 @@
 
 use crate::fields::name_list::NameList;
 use crate::fields::{field, tab_box};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// One setting of the page's owner, shown, stepped, asked for, cleared and stored as its kind is.
 pub struct Field {

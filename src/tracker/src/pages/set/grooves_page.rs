@@ -14,13 +14,13 @@ use llamatron_strings::{labels, legends, marks, messages, names};
 use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{Listing, NamedWords, Row, RowOffer, SharedKey, EVERY_SHARED_KEY};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 use crate::widgets::panels::table::TableColumn;
 
 /// How many cells a new groove has: one bar of straight 16ths.

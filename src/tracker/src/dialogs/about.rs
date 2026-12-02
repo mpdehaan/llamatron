@@ -11,10 +11,10 @@ use llamatron_strings::texts::about;
 
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
+use crate::page_core::app::App;
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::{cell_width, Text};
-use crate::ui::app::App;
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 

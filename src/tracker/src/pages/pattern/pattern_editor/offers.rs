@@ -13,13 +13,13 @@ use llamatron_strings::errors;
 use super::roll_edits::RollPlace;
 use super::{PatternEditor, View};
 use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Mode, Offer, Offers};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
-use crate::ui::app::App;
-use crate::ui::offers::{always, Mode, Offer, Offers};
 
 /// The rows view's keys, group by group in the legend's order; the row under the cursor adds its own after them.
 pub(super) static ROWS: Mode<PatternEditor> = Mode(&[

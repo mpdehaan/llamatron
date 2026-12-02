@@ -11,11 +11,11 @@ use llamatron_strings::{errors, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW};
 use crate::dialogs::MessageDialog;
+use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{
     ask_how_patterns_copy, confirm_delete, cursor_row,
 };
 use crate::preferences::track_instrument::for_new_track;
-use crate::ui::app::App;
 
 impl ArrangePage {
     /// The name for a new track of a kind, main1 or drum1 and counting up, which its settings page renames.

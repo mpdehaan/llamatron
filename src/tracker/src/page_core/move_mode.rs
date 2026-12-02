@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// Whether a list's row is picked up, and whether a carry has moved it yet.
 #[derive(Clone, Copy, Default)]

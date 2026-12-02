@@ -21,11 +21,11 @@ use crate::keybindings::{
 };
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::Step;
+use crate::page_core::app::App;
+use crate::page_core::move_mode::MoveMode;
+use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
-use crate::ui::app::App;
-use crate::ui::move_mode::MoveMode;
-use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

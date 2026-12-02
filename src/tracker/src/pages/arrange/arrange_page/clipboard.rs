@@ -10,7 +10,7 @@ use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
 use super::{move_scene_to, scene_name, ArrangePage, Cut, Moving, Place, FIRST_TRACK_COLUMN};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 impl ArrangePage {
     /// Mark the scene, track or clip under the cursor as cut, for P to paste where the cursor then is; nothing moves until

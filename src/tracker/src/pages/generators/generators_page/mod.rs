@@ -16,13 +16,13 @@ use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::plugin_editor::PluginEditor;
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named, Page};
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::table::TableColumn;
 

@@ -6,10 +6,10 @@
 use super::*;
 use crate::document::Document;
 use crate::main::tracker::Tracker;
+use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::Screen;
-use crate::ui::app::{LARGE_HEIGHT, LARGE_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 
 /// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and
 /// a large one, so that no cell is drawn twice and none is missing.

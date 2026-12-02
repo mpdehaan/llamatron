@@ -16,12 +16,12 @@ use super::{
     SCENE_WIDTH, SOUNDING_MARK_WIDTH, TRACK_DETAIL_INDENT,
 };
 use crate::music::lengths::Lengths;
+use crate::page_core::app::App;
+use crate::page_core::page::clock;
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::ui::app::App;
-use crate::ui::page::clock;
 use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece};
 
 /// A track's heading as drawn: its column's place and its name.

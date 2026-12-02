@@ -12,11 +12,11 @@ use super::{Answer, Then};
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers, Press};
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.

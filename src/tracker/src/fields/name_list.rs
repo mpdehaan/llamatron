@@ -17,8 +17,8 @@ use crate::fields::field::{Enter, Field};
 use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
 use crate::keys::stepping::Step;
-use crate::ui::app::App;
-use crate::ui::move_mode::{say_carried, MoveMode};
+use crate::page_core::app::App;
+use crate::page_core::move_mode::{say_carried, MoveMode};
 
 /// A list of names an owner keeps in one setting: its label, what adding to it asks, and what opening one of its
 /// names and taking one out of the list do, by the name's place.

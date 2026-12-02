@@ -8,11 +8,11 @@ use llamatron_strings::{labels, messages};
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers, Press};
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 

@@ -19,7 +19,7 @@ use crate::dialogs::MessageDialog;
 use crate::fields::field::{AtTheEnds, Explained};
 use crate::fields::owner::{ClipRef, Owner};
 use crate::fields::presentation::{GivenBack, Inherited, Names, Presentation};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
 /// Bksp, and a picker's first row, giving a setting back to nothing.

@@ -15,6 +15,7 @@ pub mod fields;
 pub mod keys;
 pub mod main;
 pub mod music;
+pub mod page_core;
 pub mod pages;
 pub mod playback;
 pub mod preferences;
@@ -22,7 +23,6 @@ pub mod screen;
 pub mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
-pub mod ui;
 pub mod version;
 pub mod visualizers;
 pub mod widgets;

@@ -12,8 +12,8 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::document::settings::sorted_names;
 use crate::fields::question::Question;
+use crate::page_core::app::App;
 use crate::screen::text::{cell_width, padded};
-use crate::ui::app::App;
 
 /// The answer a picker gives for its first row, the value taken from above or none.
 pub const FROM_ABOVE: &str = "";

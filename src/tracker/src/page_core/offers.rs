@@ -6,7 +6,7 @@
 
 use crate::keybindings::{Binding, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// Whether a key is offered where the page's cursor is now.
 pub(crate) type OfferedOn<P> = fn(&P, &App) -> bool;

@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::TrackSetting;
 
 use super::ArrangePage;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 impl ArrangePage {
     /// Whether a track is a drum track.

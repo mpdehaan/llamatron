@@ -24,7 +24,7 @@ use crate::fields::owner::{CurrentSong, Owner};
 use crate::fields::pickers::groove_names;
 use crate::fields::presentation::Presentation;
 use crate::fields::question::Question;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 pub static SETTINGS: &[Presentation<CurrentSong>] = &[
     Presentation {

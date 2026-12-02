@@ -11,7 +11,7 @@ use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::file_format;
 
 use crate::document::settings::sorted_names;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 pub(super) fn plain_text(value: &Plain) -> String {
     match value {

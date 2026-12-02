@@ -31,6 +31,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, marks, messages, named};
 
 use crate::document::Document;
+use crate::page_core::app::App;
 use crate::playback::exporting::loop_error_lines;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{output_port_names, BackendSender, OpenedPort};
@@ -40,7 +41,6 @@ use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 use crate::playback::sound_spec::synth_spec;
 use crate::playback::wav::fluidsynth_installed;
-use crate::ui::app::App;
 use crate::visualizers::Hearing;
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
@@ -505,8 +505,8 @@ impl Transport {
     /// Where the song is and how long it is while it plays, such as ▶ 0:22 / 3:00, or None while it doesn't.
     pub fn playing_clock(&self) -> Option<String> {
         let position = self.song_position()?;
-        let at = crate::ui::page::clock(Some(position));
-        let total = crate::ui::page::clock(self.song_seconds());
+        let at = crate::page_core::page::clock(Some(position));
+        let total = crate::page_core::page::clock(self.song_seconds());
         let shown = named(
             marks::MSG_PLAYING_CLOCK,
             &[

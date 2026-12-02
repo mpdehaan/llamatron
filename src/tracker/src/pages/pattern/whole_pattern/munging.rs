@@ -25,7 +25,7 @@ use crate::dialogs::{typed_integer, ChoiceDialog, MessageDialog, Pick};
 use crate::music::chord_text::ChordScale;
 use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
 use crate::music::voice_leading::apply_voice_leading;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 thread_local! {
     /// The program's own random stream, which the munges that edit a pattern at random draw from, no seed applying.

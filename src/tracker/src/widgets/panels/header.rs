@@ -152,7 +152,7 @@ fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
+    use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
     #[test]
     fn a_header_holds_its_crumbs_names_and_marks_within_the_screen() {

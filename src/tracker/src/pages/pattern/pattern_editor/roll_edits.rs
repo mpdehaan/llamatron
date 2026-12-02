@@ -19,9 +19,9 @@ use crate::dialogs::{ChoiceDialog, Pick};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, note_text};
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern, value};
+use crate::page_core::app::App;
 use crate::pages::pattern::whole_pattern;
 use crate::screen::text::Text;
-use crate::ui::app::App;
 
 /// Whether a step switches keys: it sounds, and its Keyswitch row holds a slot.
 pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {

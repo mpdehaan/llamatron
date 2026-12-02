@@ -20,9 +20,9 @@ use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::music::patterns::{pattern_scale, scale_half_steps};
+use crate::page_core::app::App;
+use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
-use crate::ui::app::App;
-use crate::ui::page::Identity;
 use crate::widgets::panels::dialog::Asks;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.
