@@ -7,7 +7,9 @@ use llamatron_names::{label_keys, test_names};
 
 use super::*;
 use crate::fields::field_page::FieldPage;
-use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
+use crate::keybindings::{
+    FieldPage as FieldKeys, PromptDialog as PromptKeys, ValueField as ValueKeys,
+};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
 use crate::ui::app::{Tracker, LARGE_HEIGHT, LARGE_WIDTH};
@@ -116,4 +118,33 @@ fn a_scene_that_cannot_play_says_why() {
         "{:#?}",
         screen.lines()
     );
+}
+
+/// On the scene page's Velocity tab, `]` on Velocity writes the scene a level one above as written, and Bksp takes
+/// the level out of the scene again.
+#[test]
+fn the_velocity_tab_stores_its_level_in_the_scene() {
+    let mut tracker = Scenario::TWO_SCENES.open();
+    let holder = Holder::Scene(SceneRef { index: 0 });
+    let velocity = file_format::TrackSetting::VELOCITY;
+    tracker
+        .app
+        .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.settle();
+    assert!(press_until_tab(
+        &mut tracker,
+        llamatron_names::keys::RIGHT,
+        labels::MSG_VELOCITY_TAB
+    ));
+    assert!(move_down_to(
+        &mut tracker,
+        labels::MSG_VELOCITY_PERCENT_LABEL
+    ));
+    tracker.press(first_key(&ValueKeys::MORE));
+    let stepped = Data::whole(AS_WRITTEN + 1);
+    let song = tracker.app.document.song();
+    assert_eq!(holder.written(song, velocity), Some(&stepped));
+    tracker.press(first_key(&ValueKeys::CLEAR));
+    let song = tracker.app.document.song();
+    assert_eq!(holder.written(song, velocity), None);
 }
