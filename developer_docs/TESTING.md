@@ -71,7 +71,9 @@ reached side by side. On four sets it reaches about 26,000 places on 43 pages
 in about 20 seconds.
 
 The commit check runs it as the crash sweep: a key that panics anywhere fails
-the check, with the keys that reach it. The same walk writes
+the check, with the keys that reach it. Beside it the check takes every
+screenshot into a scratch folder, so that a screenshot whose keys no longer
+reach its page fails the check and not the next push. The same walk writes
 `.claude/reference/KEYMAP.md` (`make keymap`).
 
 ## Screenshots
