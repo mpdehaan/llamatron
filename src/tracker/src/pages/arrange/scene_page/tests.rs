@@ -96,7 +96,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
-    tracker.settle();
+    tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_SCENE_SECTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
     turn_to_tab(
@@ -138,7 +138,7 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     tracker
         .app
         .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
-    tracker.settle();
+    tracker.process_requests();
     turn_to_tab(
         &mut tracker,
         llamatron_names::keys::RIGHT,

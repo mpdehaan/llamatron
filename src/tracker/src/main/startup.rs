@@ -139,6 +139,6 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
         play_through(&mut tracker.app, &scene, &said, |app| {
             app.transport.play_scene(&app.document, 0)
         });
-        tracker.settle();
+        tracker.process_requests();
     }
 }

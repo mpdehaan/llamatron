@@ -48,7 +48,7 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
     };
     let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
-    tracker.settle();
+    tracker.process_requests();
     let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
     press(&mut tracker, &FieldKeys::INTO_TAB);
     press_until_visible(&mut tracker, keys::PAGEDOWN, label);
@@ -82,7 +82,7 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
 fn default_octave_steps_to_the_highest_octave_and_stops() {
     let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
-    tracker.settle();
+    tracker.process_requests();
     let label = labels::MSG_DEFAULT_OCTAVE_LABEL;
     // Octave stands in the Defaults column, beside the General column's field on its line.
     go_to(&mut tracker, &[label]);
@@ -102,7 +102,7 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
 fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
     let mut tracker = Tracker::new(new_set().document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
-    tracker.settle();
+    tracker.process_requests();
     let label = labels::MSG_HIDE_VISUALIZERS_LABEL;
     let hidden_mode = VISUALIZER_NAMES[1];
     let shown_mode = mode_name(hidden_mode);
@@ -138,7 +138,7 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     });
     let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
-    tracker.settle();
+    tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_NEW_SET_BUTTON]);
     press(&mut tracker, &FieldKeys::ENTER);
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();

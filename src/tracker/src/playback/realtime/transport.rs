@@ -298,7 +298,7 @@ impl Transport {
                 return None;
             }
             let revision = document.get_revision();
-            if self.edit_settled(revision) {
+            if self.is_edit_stable(revision) {
                 let instead = self
                     .following
                     .as_ref()
@@ -312,7 +312,7 @@ impl Transport {
     }
 
     /// Whether the set has moved on to a revision this play has not heard, and stayed there long enough to be rendered.
-    pub fn edit_settled(&mut self, revision: u64) -> bool {
+    pub fn is_edit_stable(&mut self, revision: u64) -> bool {
         let Some(following) = self.following.as_mut() else {
             return false;
         };

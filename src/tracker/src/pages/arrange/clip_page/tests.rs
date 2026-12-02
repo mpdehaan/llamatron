@@ -57,7 +57,7 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
     let pages = tracker.depth();
     press(&mut tracker, &Keys::OPEN_PATTERN);
-    tracker.settle();
+    tracker.process_requests();
     assert_eq!(tracker.depth(), pages + 1);
 }
 
@@ -69,7 +69,7 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     press(&mut tracker, &FieldKeys::TO_TABS);
     let pages = tracker.depth();
     press(&mut tracker, &Keys::OPEN_PATTERN);
-    tracker.settle();
+    tracker.process_requests();
     assert_eq!(tracker.depth(), pages + 1);
 }
 

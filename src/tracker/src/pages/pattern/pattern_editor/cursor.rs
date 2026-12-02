@@ -47,7 +47,7 @@ pub(super) struct PitchSpan<'a> {
 impl RollCursor {
     /// Settle the pitch at the top of the roll, moved from where it was only as far as keeps the cursor's pitch in
     /// sight.
-    fn settle_top(&mut self, roll: &Roll<'_>, span: &PitchSpan<'_>) {
+    fn scroll_top_pitch(&mut self, roll: &Roll<'_>, span: &PitchSpan<'_>) {
         let PitchSpan { rows, pitch, room } = *span;
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
         let top_pitch = self
@@ -137,7 +137,7 @@ impl PatternEditor {
 
     /// The cursor kept on the pattern as it changes, and each part of the view showing scrolled to keep it in sight,
     /// at the room the body has.
-    pub(super) fn settle(&mut self, app: &App, width: usize, room: usize) {
+    pub(super) fn clamp_cursor_and_scroll(&mut self, app: &App, width: usize, room: usize) {
         self.step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
         let label_width = self.label_width(app, &roll);
@@ -149,14 +149,14 @@ impl PatternEditor {
             .start;
         self.first_step = first;
         match self.view(app) {
-            View::Rows => self.settle_rows(app, room),
-            View::Roll => self.settle_roll(&roll, room),
+            View::Rows => self.scroll_rows_to_cursor(app, room),
+            View::Roll => self.scroll_roll_to_cursor(&roll, room),
         }
     }
 
     /// The Degree gauge fitted to the screen, the row kept among the rows the cursor can reach, and the rows scrolled
     /// to keep it in sight.
-    fn settle_rows(&mut self, app: &App, room: usize) {
+    fn scroll_rows_to_cursor(&mut self, app: &App, room: usize) {
         let mut rows = self.rows(app);
         let screen_height = app.screen.height;
         rows.fit_gauge(
@@ -172,7 +172,7 @@ impl PatternEditor {
     }
 
     /// The roll's cursor pitch kept on a row, and the pitches scrolled to keep it in sight.
-    fn settle_roll(&mut self, roll: &Roll<'_>, room: usize) {
+    fn scroll_roll_to_cursor(&mut self, roll: &Roll<'_>, room: usize) {
         let rows = roll.rows();
         let pitch = self.cursor_pitch(roll, &rows);
         self.roll.pitch = Some(pitch);
@@ -181,7 +181,7 @@ impl PatternEditor {
             pitch,
             room: room.saturating_sub(LINES_AROUND_ROWS).max(1),
         };
-        self.roll.settle_top(roll, &span);
+        self.roll.scroll_top_pitch(roll, &span);
     }
 
     /// An arrow in the rows view: Left and Right to the step beside, Up and Down to the row above or below.

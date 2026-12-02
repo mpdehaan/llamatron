@@ -238,7 +238,7 @@ impl Tracker {
             Everywhere::NotOne => self.pages.top_mut().press(&mut self.app, &item, key),
         }
         self.app.document.record_edit();
-        self.settle();
+        self.process_requests();
     }
 
     /// Type a character into the page on top where it takes text, and say whether the key was typed.
@@ -296,7 +296,7 @@ impl Tracker {
 
     /// Give a dialog's answer to the page under it, then follow what the answer asks: a page opened, names followed,
     /// or the answered page's cursor moved.
-    fn settle_answer(&mut self, answer: Answer) {
+    fn deliver_answer(&mut self, answer: Answer) {
         let answered = self.pages.count() - 1;
         self.pages.top_mut().answered(&mut self.app, answer);
         let more = self.app.take_requests();
@@ -312,7 +312,7 @@ impl Tracker {
 
     /// Carry out what pages and dialogs asked for since: pages opened, closed and answered, renames followed and rows
     /// gone to.
-    pub fn settle(&mut self) {
+    pub fn process_requests(&mut self) {
         // What is asked may ask for more, as replacing the set asks for a page or a dialog.
         loop {
             let requests = self.app.take_requests();
@@ -320,18 +320,18 @@ impl Tracker {
                 break;
             }
             for request in requests {
-                self.settle_request(request);
+                self.process_request(request);
             }
         }
         self.lay_out();
     }
 
     /// Carry out one thing a page or a dialog asked for.
-    fn settle_request(&mut self, request: Request) {
+    fn process_request(&mut self, request: Request) {
         match request {
             Request::Open(page) => self.pages.open(page),
             Request::Back => self.pages.close_top(),
-            Request::Answer(answer) => self.settle_answer(answer),
+            Request::Answer(answer) => self.deliver_answer(answer),
             Request::Renamed(renames) => self.follow_renames(&renames),
             Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
             Request::OpenSet => open_set(&mut self.app),

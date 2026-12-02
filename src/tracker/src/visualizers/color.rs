@@ -91,7 +91,7 @@ impl Energy {
     }
 
     /// Move the level toward what the notes struck over some seconds, and let that die away.
-    pub fn settle(&mut self, seconds: f64) {
+    pub fn ease(&mut self, seconds: f64) {
         let rise = self.rise_per_second * seconds;
         self.level += (self.target - self.level).clamp(-rise, rise);
         self.target *= self.kept_per_second.powf(seconds);
