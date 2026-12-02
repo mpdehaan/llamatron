@@ -2,7 +2,6 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the tests share: where the sets are and a set read from its file, and the built-in sounds made as data.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +13,8 @@ pub mod sounds;
 /// A path from the repository's top folder.
 pub fn from_top(path: &str) -> PathBuf {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let top = crate_folder.parent().expect("the crate is in a folder");
+    let crates = crate_folder.parent().expect("the crate is in src");
+    let top = crates.parent().expect("src is in the top folder");
     top.join(path)
 }
 

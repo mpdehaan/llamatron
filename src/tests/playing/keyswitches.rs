@@ -5,7 +5,6 @@
 //! Map for as long as the step's note is written, held on by a tie, early by the instrument's Keyswitch lead but never
 //! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
 //! time to a MIDI port, and left out of the General MIDI file.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
@@ -102,20 +101,24 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
 #[test]
 fn real_time_sends_a_port_the_keyswitch_before_its_note() {
     let grid = keyswitched();
-    let route = |keyswitches: bool| Route {
+    let taking_keyswitches = Route {
         port: "a port".to_string(),
         channel: 0,
         program: None,
         pan: None,
-        keyswitches,
+        keyswitches: true,
         sound: None,
         early: 0.0,
+    };
+    let taking_none = Route {
+        keyswitches: false,
+        ..taking_keyswitches.clone()
     };
     let events = song_timeline(
         &grid,
         &[
-            (scenario::LEAD.to_string(), route(true)),
-            (scenario::SAMPLED.to_string(), route(false)),
+            (scenario::LEAD.to_string(), taking_keyswitches),
+            (scenario::SAMPLED.to_string(), taking_none),
         ],
     )
     .expect("a timeline");

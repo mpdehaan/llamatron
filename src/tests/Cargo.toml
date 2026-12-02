@@ -5,8 +5,6 @@
 # The tests that read a set or use several crates (.claude/rules/TESTING.md, T24), a test program a subject, each in a
 # folder of its own. No part of it is built into llamatron.
 [package]
-# The workspace this crate is a member of, which stands with the program's crates.
-workspace = "../src"
 name = "llamatron-tests"
 version = "0.1.0"
 edition = "2021"
@@ -24,8 +22,8 @@ doctest = false
 # llamatron itself, built again under a name of its own, since cargo tells a test where a program is only where the
 # program is of the test's own crate.
 [[bin]]
-name = "llamatron-under-test"
-path = "../src/tracker/src/bin/llamatron.rs"
+name = "llamatron-tests"
+path = "../tracker/src/bin/llamatron.rs"
 test = false
 doc = false
 
@@ -50,15 +48,15 @@ name = "command_line"
 path = "command_line/main.rs"
 
 [dependencies]
-llamatron-names = { path = "../src/names" }
-llamatron-math = { path = "../src/math" }
-llamatron-strings = { path = "../src/strings" }
-llamatron-model = { path = "../src/model" }
-llamatron-engine = { path = "../src/engine" }
-llamatron-exporters = { path = "../src/exporters" }
-llamatron-importers = { path = "../src/importers" }
-llamatron-backend = { path = "../src/backend" }
-llamatron-tracker = { path = "../src/tracker" }
+llamatron-names = { path = "../names" }
+llamatron-math = { path = "../math" }
+llamatron-strings = { path = "../strings" }
+llamatron-model = { path = "../model" }
+llamatron-engine = { path = "../engine" }
+llamatron-exporters = { path = "../exporters" }
+llamatron-importers = { path = "../importers" }
+llamatron-backend = { path = "../backend" }
+llamatron-tracker = { path = "../tracker" }
 
 [lints]
 workspace = true

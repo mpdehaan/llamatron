@@ -5,7 +5,6 @@
 //! so that the scene after it starts a bar after the scene before it ends, while a scene with clips lasts as long as
 //! its longest clip. Played in real time, it stops playback: nothing of the scenes after it is sent, whether the song
 //! reaches it or it is launched by hand.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;

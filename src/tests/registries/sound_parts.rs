@@ -5,7 +5,6 @@
 //! destination the Instrument page offers is written into a sound's spec as a name its registry holds, so that nothing
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::collections::BTreeSet;
 
@@ -62,10 +61,6 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
         envelope if envelope.starts_with(scenario::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
         }
-        #[expect(
-            clippy::panic,
-            reason = "a part the test knows no registry of is the test's own failure"
-        )]
         other => panic!("the part {other} has no registry these tests know of"),
     }
 }

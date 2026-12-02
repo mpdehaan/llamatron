@@ -338,7 +338,7 @@ mod tests {
 
     /// A small file whose keys are out of alphabetical order and whose values are quoted and unquoted.
     const ORDER_AND_QUOTING: &str =
-        include_str!("../../../../../tests/data/reading/order_and_quoting.yml");
+        include_str!("../../../../tests/data/reading/order_and_quoting.yml");
 
     #[test]
     fn a_file_loads_with_its_order_and_quoting() {
