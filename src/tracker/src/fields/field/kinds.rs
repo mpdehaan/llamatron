@@ -1,0 +1,201 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A field of each kind, as a page makes one: plain, a toggle, a name, a number, a choice, typed text, a button, a section's heading, the row of tabs, and a row of cells.
+
+use llamatron_names::characters;
+use llamatron_strings::{labels, legends, marks};
+
+use super::{Enter, Field};
+use crate::fields::controls::button::ButtonControl;
+use crate::fields::controls::cells::CellsControl;
+use crate::fields::controls::choice::Choice;
+use crate::fields::controls::name::NameControl;
+use crate::fields::controls::number::{Number, Strides, TypedWith, STEPS_OF_ONE};
+use crate::fields::controls::plain::PlainControl;
+use crate::fields::controls::tab_row::TabRowControl;
+use crate::fields::controls::text::TypedText;
+use crate::fields::controls::toggle::Toggle;
+use crate::ui::text::{cell_width, centered_start};
+use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
+
+/// What a number field is made of, each value named where the field is made: its label, the number it holds,
+/// its ends, the number it starts from where it holds none, its text where that is not the number, what the prompt
+/// for a number typed into it asks where that is more than its label, and whether Space types into it as ENTER does.
+#[derive(Clone, Debug, Default)]
+pub struct NumberField<'a> {
+    pub label: &'a str,
+    pub number: Option<i64>,
+    pub lowest: Option<i64>,
+    pub highest: Option<i64>,
+    pub start: i64,
+    pub shown: Option<String>,
+    pub prompt: Option<String>,
+    pub typed_with: TypedWith,
+}
+
+/// What a choice field is made of, each value named where the field is made: its label, its choices, the one
+/// chosen, and its text where that is not the choice itself.
+#[derive(Clone, Debug, Default)]
+pub struct ChoiceField<'a> {
+    pub label: &'a str,
+    pub choices: Vec<String>,
+    pub current: &'a str,
+    pub shown: Option<String>,
+}
+
+/// One face of a button of two faces: the name it shows and what ENTER does then, as the legend says it.
+pub struct ButtonFace {
+    pub name: &'static str,
+    pub enter_what: &'static str,
+}
+
+/// A name centered in a room of cells, the odd cell after it.
+pub(super) fn centered_in(name: &str, room: usize) -> String {
+    let before = centered_start(room, cell_width(name));
+    let after = room.saturating_sub(before + cell_width(name));
+    format!(
+        "{}{name}{}",
+        characters::SPACE.to_string().repeat(before),
+        characters::SPACE.to_string().repeat(after)
+    )
+}
+
+impl Field {
+    /// A field whose keys the page says itself.
+    pub fn custom(label: &str, value: &str) -> Field {
+        Field::plain(label, value, Box::new(PlainControl))
+    }
+
+    pub fn toggle(label: &str, on: bool) -> Field {
+        let toggle = Toggle { on };
+        let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
+        field.enter = Enter::doing(legends::What::TOGGLE);
+        field
+    }
+
+    pub fn name(value: &str) -> Field {
+        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
+        field.enter = Enter::doing(legends::What::RENAME);
+        field
+    }
+
+    /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
+    pub fn number(made: NumberField<'_>) -> Field {
+        let NumberField {
+            label,
+            number,
+            lowest,
+            highest,
+            start,
+            shown,
+            prompt,
+            typed_with,
+        } = made;
+        let held = Number {
+            number,
+            lowest,
+            highest,
+            start,
+            strides: STEPS_OF_ONE,
+            prompt,
+            typed_with,
+        };
+        let value = shown.unwrap_or_else(|| held.shown());
+        let mut field = Field::plain(label, &value, Box::new(held));
+        field.adjusts = true;
+        field.enter = Enter::doing(legends::What::EDIT);
+        field
+    }
+
+    /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
+    pub fn with_strides(mut self, steps: Strides) -> Field {
+        self.control.set_strides(steps);
+        self
+    }
+
+    /// One of a fixed list of choices, shown as its text where given.
+    pub fn choice(made: ChoiceField<'_>) -> Field {
+        let ChoiceField {
+            label,
+            choices,
+            current,
+            shown,
+        } = made;
+        let value = shown.unwrap_or_else(|| current.to_string());
+        let choice = Choice {
+            choices,
+            current: current.to_string(),
+            names: None,
+            picked: None,
+        };
+        let mut field = Field::plain(label, &value, Box::new(choice));
+        field.adjusts = true;
+        field.enter = Some(Enter::OpensPicker);
+        field
+    }
+
+    /// A line of text; a blank one shows (none), and Bksp blanks it.
+    pub fn text(label: &str, current: &str, blank: &str) -> Field {
+        let typed = TypedText {
+            current: current.to_string(),
+            blank: blank.to_string(),
+        };
+        let value = typed.shown().to_string();
+        let mut field = Field::plain(label, &value, Box::new(typed));
+        field.enter = Enter::doing(legends::What::EDIT);
+        field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
+        field
+    }
+
+    /// A row that acts on ENTER, showing the key it stands for.
+    pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
+        let key_name = key_name.to_string();
+        let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
+        field.enter = Enter::doing(enter_what);
+        field
+    }
+
+    /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
+    /// its width as it changes its name.
+    pub fn button_of_two_faces(key_name: &str, shown: &ButtonFace, other: &ButtonFace) -> Field {
+        let room = cell_width(shown.name).max(cell_width(other.name));
+        let label = centered_in(shown.name, room);
+        Field::button(&label, key_name, shown.enter_what)
+    }
+
+    /// A section's heading, closed until opened, marked where a value inside is set.
+    pub fn heading(label: &str, is_set: bool) -> Field {
+        let heading = SectionHeading {
+            name: label.to_string(),
+            starts_open: StartsOpen::No,
+            inside: if is_set {
+                InsideSet::Yes
+            } else {
+                InsideSet::No
+            },
+            said: None,
+        };
+        let mut field = Field::plain(label, "", Box::new(heading));
+        field.enter = Enter::doing(legends::What::EDIT);
+        field
+    }
+
+    /// The row of tabs, where the cursor stops.
+    pub fn tab_row(label: &str) -> Field {
+        Field::plain(label, "", Box::new(TabRowControl))
+    }
+
+    /// A row of settings side by side under one label.
+    pub fn cells(label: &str, cells: Vec<Field>) -> Field {
+        let value = cells
+            .iter()
+            .map(|cell| cell.value.clone())
+            .collect::<Vec<_>>()
+            .join(marks::MSG_CELLS_GAP);
+        let stepped = false;
+        let mut field = Field::plain(label, &value, Box::new(CellsControl { stepped }));
+        field.cells = cells;
+        field
+    }
+}
