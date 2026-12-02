@@ -14,6 +14,7 @@ use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::move_mode::say_carried;
 use crate::ui::stepping::Step;
 use crate::widgets::panels::dialog::Asks;
 
@@ -59,7 +60,7 @@ impl<L: Listing> ListPage<L> {
     /// Do what Move mode's keys do, or a key every list of named things shares where the row under the cursor offers it,
     /// and say whether the key was one.
     pub(super) fn press_shared(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if self.moving {
+        if self.move_mode.is_carrying() {
             self.press_moving(app, item, key);
             return true;
         }
@@ -96,7 +97,7 @@ impl<L: Listing> ListPage<L> {
     /// A key in Move mode: ENTER, ESC or M drops the row carried, and the arrows carry it.
     fn press_moving(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::DROP) {
-            self.moving = false;
+            self.move_mode.put_down();
         } else if item.is(&Keys::CARRY) {
             self.carry(app, item.step_of(key));
         }
@@ -104,9 +105,8 @@ impl<L: Listing> ListPage<L> {
 
     /// Pick up the row under the cursor in Move mode, saying so.
     fn pick_up(&mut self, app: &mut App) {
-        self.moving = true;
-        self.carried = false;
-        self.say_moving(app);
+        let name = self.shown_name(app);
+        self.move_mode.pick_up(app, &name);
     }
 
     /// Copy the named thing under the cursor, the cursor going to the copy.
@@ -145,58 +145,43 @@ impl<L: Listing> ListPage<L> {
         delete_after_checks(app, words.section, words.what, name);
     }
 
-    /// Carry the picked-up row one place up or down, every carry of one move making one undo step.
+    /// Carry the picked-up row one place up or down, the cursor going with it.
     fn carry(&mut self, app: &mut App, step: Step) {
-        let offset = step.offset();
-        if self.listing.carries_rows() {
-            if self.carried {
-                app.document.continue_edit();
+        let place = self.list.place();
+        let name = self.current(app);
+        let listing = &mut self.listing;
+        let moved = self.move_mode.carry(app, |app| {
+            if listing.carries_rows() {
+                listing.carry_row(app, place, step)
+            } else {
+                carry_named(listing, app, name.as_deref(), step)
             }
-            self.carried = true;
-            let place = self.list.place();
-            if self.listing.carry_row(app, place, step) {
-                self.list.set_place((place as i64 + offset).max(0) as usize);
-            }
-            self.say_moving(app);
-            return;
+        });
+        if moved {
+            let offset = step.offset();
+            self.list.set_place((place as i64 + offset).max(0) as usize);
         }
-        let (Some(words), Some(name)) = (self.listing.named(), self.current(app)) else {
-            return;
-        };
-        let Some(own) = app
-            .document
-            .get_setlist()
-            .items(words.section)
-            .iter()
-            .position(|(each, _)| *each == name)
-        else {
-            return;
-        };
-        if self.carried {
-            app.document.continue_edit();
-        }
-        self.carried = true;
-        if app.document.move_named(words.section, own, offset) {
-            self.list
-                .set_place((self.list.place() as i64 + offset).max(0) as usize);
-        }
-        self.say_moving(app);
+        let name = self.shown_name(app);
+        say_carried(app, &name);
     }
 
-    /// Say what Move mode carries.
-    fn say_moving(&self, app: &mut App) {
+    /// The name the row under the cursor shows, its first cell.
+    fn shown_name(&self, app: &App) -> String {
         let rows = self.listed_rows(app);
-        let shown = rows
-            .get(self.list.place())
-            .map(|(_, cells)| cells[0].clone())
-            .unwrap_or_default();
-        let row = named(
-            messages::MSG_MOVING_ROW,
-            &[(fill::NAME, shown.as_str().into())],
-        );
-        app.say(&named(
-            messages::MSG_MOVING,
-            &[(fill::WHAT, row.as_str().into())],
-        ));
+        let row = rows.get(self.list.place());
+        row.and_then(|(_, cells)| cells.first().cloned())
+            .unwrap_or_default()
     }
+}
+
+/// Carry a section's named thing, the row under the cursor by its name, one place in its section; whether it moved.
+fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step: Step) -> bool {
+    let (Some(words), Some(name)) = (listing.named(), name) else {
+        return false;
+    };
+    let items = app.document.get_setlist().items(words.section);
+    let Some(own) = items.iter().position(|(each, _)| each == name) else {
+        return false;
+    };
+    app.document.move_named(words.section, own, step.offset())
 }
