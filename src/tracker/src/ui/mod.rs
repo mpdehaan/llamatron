@@ -6,6 +6,8 @@
 pub mod app;
 pub mod drawing;
 pub mod everywhere;
+#[cfg(test)]
+mod history_tests;
 pub mod keys;
 pub mod launch;
 pub(crate) mod offers;

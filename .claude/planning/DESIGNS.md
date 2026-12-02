@@ -34,9 +34,9 @@ widget and framework, not only new work. A page says what it shows and names onl
 the rest. Every export, screen and key stays the same throughout. The foundation changes first, and each page is then
 converted once.
 
-- OTH-29.23 A control is an object that lives. A page's controls and containers are built when the page opens and
-  kept, and built again only when what the page shows changes (an edit of the set, a section opened or closed, a tab
-  or an engine chosen); nothing is rebuilt to answer a key or to draw. Each kind of control is a type of its own
+- OTH-29.23 A page's controls and containers are built from the set each time the page is laid out, before a key and
+  after it, so that none can show an old value; nothing is built to draw or inside a key's handling, and nothing of
+  them is kept past the next layout. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
   the field record holds beside its control (its label and value, whether `[` and `]`, ENTER and Bksp do anything and
   what the legend calls them, its cells, a table row's remark, a number's prompt, whether Space types, the setting it
@@ -48,9 +48,9 @@ converted once.
 - OTH-29.25 An instrument and a generator each get an owner type of their own under the owner trait, as the set, a
   scale, the current song, a track, a scene and a clip have, so that a page holds the owner it shows and never tests
   which kind it was handed. A scene is known by what stays the same when scenes are moved.
-- OTH-29.26 A container owns its cursor and its movement: a column its row, a tab box its tab and the place inside it,
-  a row of buttons its button, a list its row and Move mode, which is written once. A page's focus is a named place,
-  never a number.
+- OTH-29.26 A container owns its movement: a column its row, a tab box its tab and the place inside it, a row of
+  buttons its button, a list its row and Move mode, which is written once. Since containers are built again at each
+  layout, the page keeps each container's cursor between builds and hands it back, as a named place, never a number.
 - OTH-29.27 A value changes type at most once between the key and the set.
 - OTH-29.28 ENTER and `[` and `]` are two uses of the one picker. Every dialog's parts and answers are named values
   (YES, NO; save, discard, cancel). "From above", "(none)" and the + row are named cases, never an empty or a shown

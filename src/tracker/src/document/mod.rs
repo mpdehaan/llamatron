@@ -31,6 +31,13 @@ use llamatron_strings::{errors, messages, named};
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
 use crate::version::PROGRAM_VERSION;
 
+/// What a step back or forward in the history did: the set is the step's, with what the step changed and renamed; or
+/// the step's set could not be read, so the set stays as it is and so does the step, with what it would have changed.
+pub enum HistoryStep {
+    Taken { what: String, renames: Renames },
+    Refused { what: String },
+}
+
 pub struct Document {
     setlist: Setlist,
     path: Option<PathBuf>,
@@ -299,27 +306,39 @@ impl Document {
         self.continuing = true;
     }
 
-    /// Go a step back in the history, or forward, and say what the step changed, or None where there is no step.
-    /// Take the last step back, and say what it changed and what it renamed, or None when there is nothing to undo.
-    pub fn undo(&mut self) -> Option<(String, Renames)> {
+    /// Take the last step back, or None when there is nothing to undo. A step whose set cannot be read is refused and
+    /// stays the last step.
+    pub fn undo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.undo()?;
-        Some(self.restore(&leaving, arriving))
+        let step = self.restore(&leaving, arriving);
+        if matches!(step, HistoryStep::Refused { .. }) {
+            self.history.redo();
+        }
+        Some(step)
     }
 
-    /// Make again the last step undone, and say what it changed and what it renamed, or None when there is nothing to redo.
-    pub fn redo(&mut self) -> Option<(String, Renames)> {
+    /// Make again the last step undone, or None when there is nothing to redo. A step whose set cannot be read is
+    /// refused and stays the next to redo.
+    pub fn redo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.redo()?;
-        Some(self.restore(&leaving, arriving))
+        let step = self.restore(&leaving, arriving);
+        if matches!(step, HistoryStep::Refused { .. }) {
+            self.history.undo();
+        }
+        Some(step)
     }
 
-    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> (String, Renames) {
-        let words = describe_change(leaving, &arriving);
+    /// Make the set the one a step of the history holds, refusing, with the set as it is, where the step's cannot be
+    /// read.
+    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> HistoryStep {
+        let what = describe_change(leaving, &arriving);
         let renames = renamed_items(leaving, &arriving);
-        if let Ok(setlist) = Setlist::from_data(&arriving.data) {
-            self.setlist = setlist;
-        }
+        let Ok(setlist) = Setlist::from_data(&arriving.data) else {
+            return HistoryStep::Refused { what };
+        };
+        self.setlist = setlist;
         self.revision += 1;
         self.current = if self.setlist.get_song(&arriving.song).is_some() {
             arriving.song
@@ -331,7 +350,7 @@ impl Document {
                 .unwrap_or_default()
         };
         self.dirty = self.setlist.to_data() != self.clean;
-        (words, renames)
+        HistoryStep::Taken { what, renames }
     }
 
     /// Where the set's data differs from the data it opened or was last saved with, by its top-level names, for the screen
