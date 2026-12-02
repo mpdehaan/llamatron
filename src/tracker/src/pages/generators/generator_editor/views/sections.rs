@@ -5,16 +5,21 @@
 //! field of its own.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::settings::Plain;
+use llamatron_model::schema::validation::plain_data;
 use llamatron_names::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::generator_names;
+use llamatron_names::pairs::lookup;
 use llamatron_strings::marks;
 
+use crate::document::settings::with_inner_setting;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
-use crate::fields::field::Field;
+use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::pages::generators::generator_home::GeneratorHome;
 use crate::tables::generator_views::SectionsView;
 use crate::widgets::panels::table::{widths, TableColumn};
 
@@ -26,6 +31,27 @@ fn used_kinds(app: &App) -> Vec<String> {
         kinds.extend(written.and_then(Data::as_str).map(str::to_string));
     }
     kinds
+}
+
+/// What a musician has of its own for a kind of section, by where the musician lives.
+#[derive(Clone)]
+struct SectionSettings {
+    home: GeneratorHome,
+    kind: &'static str,
+    /// What each setting is where the musician writes none.
+    defaults: &'static [(&'static str, Plain)],
+}
+
+impl SectionSettings {
+    /// Write one of the settings, left out of the file where it is the one the musician takes unwritten.
+    fn write(&self, app: &mut App, setting: &str, value: Data) {
+        let default = lookup(self.defaults, &setting).map(plain_data);
+        let written = (default.as_ref() != Some(&value)).then_some(value);
+        let by_section = self.home.setting(app, generator_names::BY_SECTION);
+        let changed = with_inner_setting(by_section.as_ref(), self.kind, setting, written);
+        self.home
+            .set_setting(app, generator_names::BY_SECTION, changed);
+    }
 }
 
 impl SectionsView {
@@ -69,10 +95,20 @@ impl SectionsView {
 
     /// The cells of a kind of section's row: whether the musician plays in it, and how much of it, or that it sits
     /// out.
-    fn cells(&self, made: &GeneratorFieldBuilder<'_>, kind: &str) -> Vec<Field> {
+    fn cells(&'static self, made: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
         let plays = self.own(made, kind, self.plays);
         let on = plays.is_none_or(|value| value.is_true());
-        let toggle = Field::toggle(self.plays_label, on);
+        let Some(home) = made.home.clone() else {
+            return Vec::new();
+        };
+        let section = SectionSettings {
+            home,
+            kind,
+            defaults: self.defaults,
+        };
+        let switched = section.clone();
+        let toggle = Field::toggle(self.plays_label, on)
+            .on_press(move |app| switched.write(app, self.plays, Data::Bool(!on)));
         if !on {
             let sits_out = Field::fixed(self.played_label, marks::MSG_SITS_OUT_SHOWN);
             return vec![toggle, sits_out];
@@ -81,7 +117,21 @@ impl SectionsView {
         let current = played.map_or(generator_names::WHOLE.to_string(), |value| {
             data_text(&value)
         });
-        let how_much = Field::stepped_picker(self.played_label, &current);
+        let mut choices = Vec::new();
+        for choice in self.played_choices {
+            choices.push(plain_text(choice));
+        }
+        let how_much = Field::choice(ChoiceField {
+            label: self.played_label,
+            choices,
+            current: &current,
+            ..ChoiceField::default()
+        });
+        let how_much = how_much.on_change(move |app, edit| {
+            if let Edit::Choice(chosen) = edit {
+                section.write(app, self.played, Data::text(chosen));
+            }
+        });
         vec![toggle, how_much]
     }
 

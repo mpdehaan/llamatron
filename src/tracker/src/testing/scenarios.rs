@@ -98,6 +98,11 @@ impl Scenario {
     pub(crate) const MIXED_KINDS: Scenario = Scenario {
         file: "mixed_kinds_set.yml",
     };
+    /// A set of shapes whose Density starts at 10% and lasts the shortest length, a musician with a setting for the verse,
+    /// the song's one kind of section, and the drift climb, which writes nothing.
+    pub(crate) const GENERATORS_WITH_CELLS: Scenario = Scenario {
+        file: "generators_with_cells.yml",
+    };
     /// Two groups of patterns, bass and leads, the leads holding hook and tune, and a pattern in no group.
     pub(crate) const GROUPED_PATTERNS: Scenario = Scenario {
         file: "grouped_patterns.yml",

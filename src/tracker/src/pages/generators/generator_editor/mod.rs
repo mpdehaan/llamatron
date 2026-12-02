@@ -10,24 +10,19 @@ mod view_fields;
 mod views;
 mod writing;
 
-use std::rc::Rc;
-
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::{fill, generator_names, spec};
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, messages, named};
 
 use self::generator_fields::shows_in;
 pub use self::generator_fields::GeneratorFieldBuilder;
 pub(crate) use self::views::{acting, ROMAN_NUMERALS};
 pub(crate) use self::writing::octave_limits;
-use self::writing::{drift_choices, setting_limits};
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
-use crate::fields::field::{Edit, Field};
-use crate::fields::field_page::{map_fields, Form, Node};
-use crate::fields::handlers::with_edit_handlers;
-use crate::fields::question::Question;
+use crate::fields::field::Field;
+use crate::fields::field_page::{Form, Node};
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{
@@ -73,41 +68,7 @@ pub fn caption_word(kind: &str) -> &'static str {
     }
 }
 
-/// A cell of a generator's table, which no view shows: the field it is made as and the setting it writes.
-struct Cell {
-    field: Field,
-    setting: String,
-}
-
 impl GeneratorEditor {
-    /// A cell of a table, which no view shows, with handlers writing the setting it names; any other field as it is.
-    fn cell_handled(&self, field: Field) -> Field {
-        if field.handlers.change.is_some() {
-            return field;
-        }
-        let Some(setting) = field.writes.clone() else {
-            return field;
-        };
-        let editor = self.clone();
-        let asker = self.clone();
-        let label = field.label.clone();
-        let asked = setting.clone();
-        let cell = Cell {
-            field: field.clone(),
-            setting,
-        };
-        with_edit_handlers(
-            field,
-            Rc::new(move |app: &mut App, edit: &Edit| editor.edit_cell(app, &cell, edit.clone())),
-        )
-        .with_question(move |app| asker.cell_question(app, &label, &asked))
-    }
-
-    /// Write one of the generator's settings, or take it out of the file with None.
-    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        self.home().set_setting(app, setting, value);
-    }
-
     /// Where the generator lives: the set's section of its kind, by its name.
     fn home(&self) -> GeneratorHome {
         GeneratorHome::Named {
@@ -187,12 +148,10 @@ impl Form for GeneratorEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        let nodes = self
-            .made(app)
+        self.made(app)
             .into_iter()
             .map(|field| Node::Field(Box::new(field)))
-            .collect();
-        map_fields(nodes, &|field| self.cell_handled(field))
+            .collect()
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -211,84 +170,6 @@ fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
 }
 
 impl GeneratorEditor {
-    /// A setting of the generator as written.
-    fn cell_written(&self, app: &App, setting: &str) -> Option<Data> {
-        self.home().setting(app, setting)
-    }
-
-    /// What ENTER on a cell of the table asks for, titled by its label: a picker of its scales or roots, or none, or a
-    /// prompt for its number within its setting's bounds.
-    fn cell_question(&self, app: &App, label: &str, setting: &str) -> Question {
-        let written = self.cell_written(app, setting);
-        if Self::chooses_a_name(setting) {
-            let current = written.as_ref().and_then(Data::as_str).unwrap_or("");
-            return name_question(app, label, setting, current);
-        }
-        let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
-        let (lowest, highest) = setting_limits(self.kind, setting);
-        let words = [
-            (fill::ROW, label.into()),
-            (fill::LOW, lowest.into()),
-            (fill::HIGH, highest.into()),
-        ];
-        Question::Number {
-            title: named(messages::MSG_NUMBER_PROMPT, &words),
-            value: number,
-            lowest: Some(lowest),
-            highest: Some(highest),
-        }
-    }
-
-    /// Whether a cell of the table chooses a scale or a root, rather than holding a number.
-    fn chooses_a_name(setting: &str) -> bool {
-        setting.ends_with("_scale") || setting.ends_with("_root")
-    }
-
-    /// An edit of a cell of the table: a scale or a root chosen or stepped, or a number typed or stepped within its
-    /// setting's bounds, nothing written for none or 0.
-    fn edit_cell(&self, app: &mut App, cell: &Cell, edit: Edit) {
-        let setting = cell.setting.as_str();
-        let written = self.cell_written(app, setting);
-        let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
-        let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
-        let (lowest, highest) = setting_limits(self.kind, setting);
-        let as_number = |number: i64| (number != 0).then_some(Data::whole(number));
-        match edit {
-            Edit::Clear => self.write(app, setting, None),
-            Edit::Choice(chosen) => {
-                self.write(
-                    app,
-                    setting,
-                    (!chosen.is_empty()).then_some(Data::Text(chosen)),
-                );
-            }
-            Edit::Number(number) => self.write(app, setting, as_number(number)),
-            Edit::Adjust(offset) if Self::chooses_a_name(setting) => {
-                let mut choices = vec![None];
-                choices.extend(drift_choices(app, setting).into_iter().map(Some));
-                let place = choices
-                    .iter()
-                    .position(|choice| *choice == name)
-                    .unwrap_or(0) as i64;
-                let chosen =
-                    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone();
-                self.write(app, setting, chosen.map(Data::Text));
-            }
-            Edit::Adjust(offset) => {
-                self.write(
-                    app,
-                    setting,
-                    as_number((number + offset).clamp(lowest, highest)),
-                );
-            }
-            edit => {
-                if let Some(value) = cell.field.value_to_store(&edit) {
-                    self.write(app, setting, value);
-                }
-            }
-        }
-    }
-
     /// The page's fields: the generator's name, whether it is on, its mode where it has one, then the settings of
     /// each column its mode shows.
     fn made(&self, app: &App) -> Vec<Field> {
@@ -315,13 +196,5 @@ impl GeneratorEditor {
     }
 }
 
-/// The picker of the scale or root a cell of the table takes, or none, titled by the cell's label and opening on the
-/// current one.
-fn name_question(app: &App, label: &str, setting: &str, current: &str) -> Question {
-    let choices = drift_choices(app, setting);
-    let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
-    options.extend(choices.iter().cloned());
-    let mut answers = vec![String::new()];
-    answers.extend(choices);
-    Question::choice_starting_at(label, options, answers, current)
-}
+#[cfg(test)]
+mod tests;

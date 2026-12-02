@@ -9,11 +9,36 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
 use llamatron_names::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES};
-use llamatron_names::pairs::lookup;
+use llamatron_names::pairs::{lookup, put};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
 
 use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
+
+/// Groups of settings, such as a track's built-in generators by their kinds, with one setting of one group written, or
+/// taken out with None; None where no group is left.
+pub fn with_inner_setting(
+    groups: Option<&Data>,
+    group: &str,
+    setting: &str,
+    value: Option<Data>,
+) -> Option<Data> {
+    let mut groups: Vec<(Data, Data)> = groups
+        .and_then(Data::as_map)
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
+    let group = Data::text(group);
+    let setting = Data::text(setting);
+    let mut settings: Vec<(Data, Data)> = lookup(&groups, &group)
+        .and_then(Data::as_map)
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
+    settings.retain(|(found, _)| *found != setting);
+    settings.extend(value.map(|value| (setting, value)));
+    put(&mut groups, group, Data::Map(settings));
+    groups.retain(|(_, inner)| inner.as_map().is_some_and(|pairs| !pairs.is_empty()));
+    (!groups.is_empty()).then_some(Data::Map(groups))
+}
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist
