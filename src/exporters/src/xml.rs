@@ -5,6 +5,7 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
+use llamatron_names::pairs::lookup;
 use llamatron_names::{characters, fill, xml_entities};
 use llamatron_strings::{errors, named};
 
@@ -59,10 +60,7 @@ impl Element {
     }
 
     pub fn get(&self, name: &str) -> Option<&str> {
-        self.attributes
-            .iter()
-            .find(|(found, _)| found == name)
-            .map(|(_, value)| value.as_str())
+        lookup(&self.attributes, name).map(|value| value.as_str())
     }
 
     /// Set an attribute, in its place where the element has it, else after the others.

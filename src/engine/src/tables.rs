@@ -6,6 +6,7 @@
 use llamatron_math::Rational;
 use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_names::file_format;
+use llamatron_names::pairs::lookup;
 
 /// What a dotted and a triplet gate are multiplied by, as numerator and denominator: half as long again, and two
 /// thirds.
@@ -150,8 +151,5 @@ pub fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
 }
 
 pub fn fixed_chord(symbol: &str) -> Option<&'static [i64]> {
-    FIXED_CHORDS
-        .iter()
-        .find(|(found, _)| *found == symbol)
-        .map(|(_, shape)| *shape)
+    lookup(FIXED_CHORDS, &symbol).copied()
 }

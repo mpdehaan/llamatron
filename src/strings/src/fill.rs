@@ -9,6 +9,7 @@
 use std::fmt::Write;
 
 use llamatron_names::characters::FIRST_PRINTABLE;
+use llamatron_names::pairs::lookup;
 use llamatron_names::{characters, label_keys};
 
 /// The brace that opens a template's field, doubled where it stands for itself.
@@ -196,7 +197,9 @@ fn read_field(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Stri
     field
 }
 
-fn lookup(
+/// The value a template's field names: the next positional value for an empty name, the one at a place for a
+/// number, otherwise the named one.
+fn field_value(
     name: &str,
     named: &[(&str, Value)],
     positional: &[Value],
@@ -210,10 +213,7 @@ fn lookup(
     if let Ok(place) = name.parse::<usize>() {
         return positional.get(place).cloned();
     }
-    named
-        .iter()
-        .find(|(key, _)| *key == name)
-        .map(|(_, value)| value.clone())
+    lookup(named, &name).cloned()
 }
 
 fn filled_field(
@@ -224,7 +224,7 @@ fn filled_field(
 ) -> String {
     let (head, spec) = field.split_once(SPEC_SEPARATOR).unwrap_or((field, ""));
     let (name, conversion) = head.split_once(CONVERSION_MARK).unwrap_or((head, ""));
-    let Some(value) = lookup(name, named, positional, next_positional) else {
+    let Some(value) = field_value(name, named, positional, next_positional) else {
         return format!("{{{field}}}");
     };
     let spec = fill(spec, named, positional);

@@ -26,6 +26,7 @@ use llamatron_names::file_format::{
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
+use llamatron_names::pairs::lookup;
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, marks, messages, named};
@@ -784,10 +785,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
     let mut built_in: Vec<(String, String)> = Vec::new();
     for track in song.track_names() {
-        let chosen = instead
-            .iter()
-            .find(|(name, _)| name == track)
-            .map(|(_, instrument)| instrument.clone());
+        let chosen = lookup(instead, track).cloned();
         let Some(name) = chosen.or_else(|| instrument_name(document, track)) else {
             continue;
         };
