@@ -78,6 +78,4 @@ pub struct FormKeyPress<'a> {
     pub item: &'a KeyItem,
     pub key: &'a str,
     pub row: Option<&'a Field>,
-    /// The index of the cursor's row among the visible fields.
-    pub row_index: usize,
 }
