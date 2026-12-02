@@ -12,6 +12,7 @@ use llamatron_math::Rational;
 use llamatron_model::schema::tables::limits::{CC_LANES, MAX_GATE};
 use llamatron_names::fill;
 use llamatron_names::midi::MIDDLE_C;
+use llamatron_names::pairs::push_onto;
 use llamatron_strings::named;
 use llamatron_strings::texts::importing;
 
@@ -354,10 +355,7 @@ fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
     let mut together: Vec<((Rational, Rational, i64), Vec<i64>)> = Vec::new();
     for note in notes {
         let key = (note.start, note.end, note.velocity);
-        match together.iter_mut().find(|(found, _)| *found == key) {
-            Some((_, pitches)) => pitches.push(note.pitch),
-            None => together.push((key, vec![note.pitch])),
-        }
+        push_onto(&mut together, key, note.pitch);
     }
     together.sort_by_key(|(key, _)| *key);
     let mut units = Vec::new();

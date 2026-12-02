@@ -40,6 +40,23 @@ pub fn put<Key: PartialEq, Value>(pairs: &mut Vec<(Key, Value)>, key: Key, value
     }
 }
 
+/// Store a value beside a key only where the table has no such key yet, so that a key keeps the first value it was
+/// given.
+pub fn put_first<Key: PartialEq, Value>(pairs: &mut Vec<(Key, Value)>, key: Key, value: Value) {
+    if lookup(pairs, &key).is_none() {
+        pairs.push((key, value));
+    }
+}
+
+/// Add an item to the list beside a key, a list of its own made after the other pairs where the table has no such
+/// key yet, so that items gather under their keys in the order the keys first came.
+pub fn push_onto<Key: PartialEq, Item>(pairs: &mut Vec<(Key, Vec<Item>)>, key: Key, item: Item) {
+    match lookup_mut(pairs, &key) {
+        Some(items) => items.push(item),
+        None => pairs.push((key, vec![item])),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +92,29 @@ mod tests {
             names,
             vec![(KICK, KICK_NAME), (SNARE, SNARE_NAME), (RIDE, SNARE_NAME)]
         );
+    }
+
+    #[test]
+    fn a_key_keeps_the_first_value_it_was_given() {
+        let mut names = Vec::new();
+        put_first(&mut names, SNARE, SNARE_NAME);
+        put_first(&mut names, SNARE, KICK_NAME);
+        put_first(&mut names, KICK, KICK_NAME);
+        let first_given = vec![(SNARE, SNARE_NAME), (KICK, KICK_NAME)];
+        assert_eq!(names, first_given);
+    }
+
+    #[test]
+    fn items_gather_under_their_keys_in_the_order_the_keys_first_came() {
+        let mut hits = Vec::new();
+        push_onto(&mut hits, SNARE, SNARE_NAME);
+        push_onto(&mut hits, KICK, KICK_NAME);
+        push_onto(&mut hits, SNARE, KICK_NAME);
+        let gathered = vec![
+            (SNARE, vec![SNARE_NAME, KICK_NAME]),
+            (KICK, vec![KICK_NAME]),
+        ];
+        assert_eq!(hits, gathered);
     }
 
     #[test]
