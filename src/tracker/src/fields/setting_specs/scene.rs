@@ -21,54 +21,54 @@ use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, SceneRef};
 use crate::fields::pickers::{groove_answer, groove_asked, AS_WRITTEN};
-use crate::fields::presentation::{GivenBack, Inherited, Presentation};
 use crate::fields::question::Question;
+use crate::fields::setting_spec::{Inherited, ResetOption, SettingSpec};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
-pub static SETTINGS: &[Presentation<SceneRef>] = &[
-    Presentation {
+pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
+    SettingSpec {
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
-        taken: Some(other_scene_names),
-        typed_over: Some(scene_name),
-        ..Presentation::of(SceneSetting::NAME, labels::MSG_NAME_LABEL)
+        taken_names: Some(other_scene_names),
+        prompt_initial: Some(scene_name),
+        ..SettingSpec::of(SceneSetting::NAME, labels::MSG_NAME_LABEL)
     },
-    Presentation {
-        none_shown: Some(marks::MSG_NONE_SHOWN),
-        ..Presentation::of(SceneSetting::SECTION, labels::MSG_SCENE_SECTION_LABEL)
+    SettingSpec {
+        none_label: Some(marks::MSG_NONE_SHOWN),
+        ..SettingSpec::of(SceneSetting::SECTION, labels::MSG_SCENE_SECTION_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Whole(DEFAULT_REPEAT)),
-        ..Presentation::of(SceneSetting::REPEAT, labels::MSG_REPEAT_LABEL)
+    SettingSpec {
+        omitted_default: Some(Plain::Whole(DEFAULT_REPEAT)),
+        ..SettingSpec::of(SceneSetting::REPEAT, labels::MSG_REPEAT_LABEL)
     },
-    Presentation {
-        left_out: Some(Plain::Flag(true)),
-        ..Presentation::of(
+    SettingSpec {
+        omitted_default: Some(Plain::Flag(true)),
+        ..SettingSpec::of(
             SceneSetting::LAUNCH_TOGETHER,
             labels::MSG_LAUNCH_TOGETHER_LABEL,
         )
     },
-    Presentation {
+    SettingSpec {
         title: Some(messages::MSG_SCENE_SCALE_TITLE),
         inherited: Some(Inherited {
-            above: Above::Song,
+            source: Above::Song,
             value: songs_scale,
         }),
-        given_back: Some(GivenBack {
+        reset: Some(ResetOption {
             legend: legends::MSG_FROM_SONG_WHAT,
             option: labels::MSG_SONG_OPTION,
-            described: "",
+            description: "",
         }),
-        offered: Some(scales),
-        ..Presentation::of(SceneSetting::SCALE, labels::MSG_SCALE_LABEL)
+        choices: Some(scales),
+        ..SettingSpec::of(SceneSetting::SCALE, labels::MSG_SCALE_LABEL)
     },
-    Presentation {
-        made: Some(groove_field),
-        ..Presentation::of(SceneSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+    SettingSpec {
+        build_with: Some(groove_field),
+        ..SettingSpec::of(SceneSetting::GROOVE, labels::MSG_GROOVE_LABEL)
     },
-    Presentation {
-        made: Some(tempo_field),
-        ..Presentation::of(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL)
+    SettingSpec {
+        build_with: Some(tempo_field),
+        ..SettingSpec::of(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL)
     },
 ];
 
@@ -125,7 +125,7 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
 
 /// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
 fn scene_groove_asked(app: &App, scene: &SceneRef) -> Question {
-    let current = scene.written(&app.document, SceneSetting::GROOVE);
+    let current = scene.stored_value(&app.document, SceneSetting::GROOVE);
     groove_asked(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
@@ -226,7 +226,7 @@ fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
 
 /// The scene's Tempo: a percent of the song's, shown with the tempo it plays at, or the song's own.
 fn tempo_field(app: &App, scene: &SceneRef) -> Field {
-    let written = scene.written(&app.document, SceneSetting::TEMPO);
+    let written = scene.stored_value(&app.document, SceneSetting::TEMPO);
     let percent = rational(written);
     let scene = *scene;
     let made = NumberField {

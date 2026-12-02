@@ -22,63 +22,63 @@ use crate::document::settings::{mode_name, named_in, number_text, song_text, sor
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField, Steps};
 use crate::fields::owner::{CurrentSong, Owner};
 use crate::fields::pickers::groove_names;
-use crate::fields::presentation::Presentation;
 use crate::fields::question::Question;
+use crate::fields::setting_spec::SettingSpec;
 use crate::page_core::app::App;
 
-pub static SETTINGS: &[Presentation<CurrentSong>] = &[
-    Presentation {
-        made: Some(tempo_field),
-        ..Presentation::of(SongSetting::TEMPO, labels::MSG_TEMPO_LABEL)
+pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
+    SettingSpec {
+        build_with: Some(tempo_field),
+        ..SettingSpec::of(SongSetting::TEMPO, labels::MSG_TEMPO_LABEL)
     },
-    Presentation {
-        made: Some(time_signature_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(time_signature_field),
+        ..SettingSpec::of(
             SongSetting::TIME_SIGNATURE,
             labels::MSG_TIME_SIGNATURE_LABEL,
         )
     },
-    Presentation {
-        made: Some(entry_size_field),
-        ..Presentation::of(SongSetting::ENTRY_SIZE, labels::MSG_ENTRY_SIZE_LABEL)
+    SettingSpec {
+        build_with: Some(entry_size_field),
+        ..SettingSpec::of(SongSetting::ENTRY_SIZE, labels::MSG_ENTRY_SIZE_LABEL)
     },
-    Presentation {
-        made: Some(scale_field),
-        ..Presentation::of(SongSetting::SCALE, labels::MSG_SCALE_LABEL)
+    SettingSpec {
+        build_with: Some(scale_field),
+        ..SettingSpec::of(SongSetting::SCALE, labels::MSG_SCALE_LABEL)
     },
-    Presentation {
-        made: Some(groove_field),
-        ..Presentation::of(SongSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+    SettingSpec {
+        build_with: Some(groove_field),
+        ..SettingSpec::of(SongSetting::GROOVE, labels::MSG_GROOVE_LABEL)
     },
-    Presentation {
-        made: Some(genre_field),
-        ..Presentation::of(SongSetting::GENRE, labels::MSG_GENRE_LABEL)
+    SettingSpec {
+        build_with: Some(genre_field),
+        ..SettingSpec::of(SongSetting::GENRE, labels::MSG_GENRE_LABEL)
     },
-    Presentation {
-        made: Some(subgenre_field),
-        ..Presentation::of(SongSetting::SUBGENRE, labels::MSG_SUBGENRE_LABEL)
+    SettingSpec {
+        build_with: Some(subgenre_field),
+        ..SettingSpec::of(SongSetting::SUBGENRE, labels::MSG_SUBGENRE_LABEL)
     },
-    Presentation {
-        made: Some(variant_field),
-        ..Presentation::of(SongSetting::VARIANT, labels::MSG_VARIANT_LABEL)
+    SettingSpec {
+        build_with: Some(variant_field),
+        ..SettingSpec::of(SongSetting::VARIANT, labels::MSG_VARIANT_LABEL)
     },
-    Presentation {
-        made: Some(response_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(response_field),
+        ..SettingSpec::of(
             SongSetting::LIVE_RESPONSIVENESS,
             labels::MSG_LIVE_RESPONSIVENESS_LABEL,
         )
     },
-    Presentation {
-        made: Some(preview_field),
-        ..Presentation::of(
+    SettingSpec {
+        build_with: Some(preview_field),
+        ..SettingSpec::of(
             SongSetting::PREVIEW_INSTRUMENT,
             labels::MSG_PREVIEW_INSTRUMENT_LABEL,
         )
     },
-    Presentation {
-        made: Some(visualizer_field),
-        ..Presentation::of(SongSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
+    SettingSpec {
+        build_with: Some(visualizer_field),
+        ..SettingSpec::of(SongSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
     },
 ];
 

@@ -10,10 +10,10 @@ use std::rc::Rc;
 use llamatron_model::file::data::Data;
 use llamatron_strings::{legends, marks};
 
-use crate::fields::built::At;
 use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::{Enter, Field};
+use crate::fields::field_builder::OwnerContext;
 use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
 use crate::keys::stepping::Step;
@@ -32,7 +32,7 @@ pub struct NameList<O> {
 
 /// The names an owner lists in a setting, in the list's order.
 pub fn listed_names<O: Owner>(app: &App, owner: &O, setting: &str) -> Vec<String> {
-    let written = owner.written(&app.document, setting);
+    let written = owner.stored_value(&app.document, setting);
     let names = written.and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
 }
@@ -69,7 +69,7 @@ fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
 }
 
 /// The list's rows: a row a name, then the + row.
-pub(crate) fn rows<O: Owner>(list: &NameList<O>, at: &At<'_, O>) -> Vec<Field> {
+pub(crate) fn rows<O: Owner>(list: &NameList<O>, at: &OwnerContext<'_, O>) -> Vec<Field> {
     let names = listed_names(at.app, at.owner, list.setting);
     let mut rows = Vec::new();
     for (place, name) in names.iter().enumerate() {

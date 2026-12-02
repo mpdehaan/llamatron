@@ -215,7 +215,7 @@ impl SettingsPage for FilePage {
             vec![TabColumn::new(None, self.global_fields(app))],
         );
         Layout {
-            tabs: vec![file, layout::Tab::Made(global)],
+            tabs: vec![file, layout::Tab::Custom(global)],
             buttons: buttons(),
             ..Layout::default()
         }

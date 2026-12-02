@@ -11,36 +11,36 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::spoken::as_words;
 
 use crate::document::settings::named_in;
-use crate::fields::field::{AtTheEnds, Explained, Field};
+use crate::fields::field::{EndBehavior, Explanation, Field};
 use crate::fields::owner::Owner;
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::Above;
 
 /// How a setting's choices are named on screen.
 #[derive(Clone, Copy)]
-pub enum Names {
+pub enum ChoiceLabels {
     /// As the file writes them.
-    AsWritten,
+    AsStored,
     /// As the file writes them, with spaces between the words.
     Words,
     /// By a table of each choice's name.
     Table(&'static [(&'static str, &'static str)]),
 }
 
-impl Names {
+impl ChoiceLabels {
     /// A choice as shown.
-    pub fn shown(self, choice: &str) -> String {
+    pub fn label(self, choice: &str) -> String {
         match self {
-            Names::AsWritten => choice.to_string(),
-            Names::Words => as_words(choice),
-            Names::Table(table) => named_in(table, choice),
+            ChoiceLabels::AsStored => choice.to_string(),
+            ChoiceLabels::Words => as_words(choice),
+            ChoiceLabels::Table(table) => named_in(table, choice),
         }
     }
 }
 
 /// Where a setting's value comes from where its owner has none of its own, and what that value is.
 pub struct Inherited<O> {
-    pub above: Above,
+    pub source: Above,
     pub value: fn(&App, &O) -> String,
 }
 
@@ -55,86 +55,86 @@ impl<O> Copy for Inherited<O> {}
 /// What Bksp gives back: the words the legend says it by, the picker's first row, which gives it back too, and what
 /// that row is said to do, where the picker says what each row does.
 #[derive(Clone, Copy)]
-pub struct GivenBack {
+pub struct ResetOption {
     pub legend: &'static str,
     pub option: &'static str,
-    pub described: &'static str,
+    pub description: &'static str,
 }
 
 /// One setting as its owner's pages show it.
-pub struct Presentation<O> {
+pub struct SettingSpec<O> {
     pub setting: &'static str,
     pub label: &'static str,
     /// The title of its picker or prompt, where that is not its label.
     pub title: Option<&'static str>,
-    pub names: Names,
+    pub choice_labels: ChoiceLabels,
     /// What each choice does, said beside it in the picker.
     pub descriptions: Option<&'static [(&'static str, &'static str)]>,
     /// The value left out of the file, where the schema names none.
-    pub left_out: Option<Plain>,
+    pub omitted_default: Option<Plain>,
     pub inherited: Option<Inherited<O>>,
     /// What it shows in place of the value from above, where it has something else to say.
-    pub absent: Option<fn(&App, &O) -> Option<String>>,
-    pub given_back: Option<GivenBack>,
+    pub absent_text: Option<fn(&App, &O) -> Option<String>>,
+    pub reset: Option<ResetOption>,
     /// The names it is chosen among, where it names something of the set.
-    pub offered: Option<fn(&App, &O) -> Vec<String>>,
+    pub choices: Option<fn(&App, &O) -> Vec<String>>,
     /// Why nothing can be chosen where nothing is offered.
-    pub nothing_offered: Option<Explained>,
+    pub no_choices_explanation: Option<Explanation>,
     /// What `[` and `]` do at the ends of its choices.
-    pub ends: AtTheEnds,
+    pub at_ends: EndBehavior,
     /// What storing it does, where that is more than writing it.
-    pub storing: Option<fn(&mut App, &O, Option<Data>)>,
+    pub store_with: Option<fn(&mut App, &O, Option<Data>)>,
     /// The most characters it takes, where it is typed.
-    pub longest: usize,
+    pub max_length: usize,
     /// The value it has where the file names none, which is written all the same once chosen.
-    pub assumed: Option<Plain>,
+    pub fallback: Option<Plain>,
     /// What the first of its choices is called, which leaves it out of the file, where it has such a choice.
-    pub none_shown: Option<&'static str>,
+    pub none_label: Option<&'static str>,
     /// The names a new name cannot be, where it is its owner's name.
-    pub taken: Option<fn(&App, &O) -> Vec<String>>,
+    pub taken_names: Option<fn(&App, &O) -> Vec<String>>,
     /// The name a new one is typed over, where that is not the name its field shows.
-    pub typed_over: Option<fn(&App, &O) -> String>,
+    pub prompt_initial: Option<fn(&App, &O) -> String>,
     /// Its field, where it is shown, stepped, asked for or stored as none of the schema's kinds is.
-    pub made: Option<fn(&App, &O) -> Field>,
+    pub build_with: Option<fn(&App, &O) -> Field>,
 }
 
-impl<O> Clone for Presentation<O> {
-    fn clone(&self) -> Presentation<O> {
+impl<O> Clone for SettingSpec<O> {
+    fn clone(&self) -> SettingSpec<O> {
         *self
     }
 }
 
-impl<O> Copy for Presentation<O> {}
+impl<O> Copy for SettingSpec<O> {}
 
-impl<O: Owner> Presentation<O> {
+impl<O: Owner> SettingSpec<O> {
     /// A setting shown by its label, with nothing more to say of it than the schema does.
-    pub const fn of(setting: &'static str, label: &'static str) -> Presentation<O> {
-        Presentation {
+    pub const fn of(setting: &'static str, label: &'static str) -> SettingSpec<O> {
+        SettingSpec {
             setting,
             label,
             title: None,
-            names: Names::AsWritten,
+            choice_labels: ChoiceLabels::AsStored,
             descriptions: None,
-            left_out: None,
+            omitted_default: None,
             inherited: None,
-            absent: None,
-            given_back: None,
-            offered: None,
-            nothing_offered: None,
-            ends: AtTheEnds::Stop,
-            storing: None,
-            longest: MAX_NAME_LENGTH as usize,
-            assumed: None,
-            none_shown: None,
-            taken: None,
-            typed_over: None,
-            made: None,
+            absent_text: None,
+            reset: None,
+            choices: None,
+            no_choices_explanation: None,
+            at_ends: EndBehavior::Stop,
+            store_with: None,
+            max_length: MAX_NAME_LENGTH as usize,
+            fallback: None,
+            none_label: None,
+            taken_names: None,
+            prompt_initial: None,
+            build_with: None,
         }
     }
 
     /// Store a value of the setting for an owner, or take it out of the file with None.
     pub fn store(&self, app: &mut App, owner: &O, value: Option<Data>) {
-        match self.storing {
+        match self.store_with {
             Some(storing) => storing(app, owner, value),
             None => owner.write(app, self.setting, value),
         }

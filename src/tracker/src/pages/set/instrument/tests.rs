@@ -1062,10 +1062,10 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     assert!(row.contains(&signed), "{row}");
     for number in 1..=MATRIX_SLOTS as usize {
         let label = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-        let none_shown = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+        let none_label = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::NONE);
         assert!(
             shown.iter().any(|line| line.contains(&format!("{label} "))
-                && (line.contains(&none_shown) || line.contains(&source))),
+                && (line.contains(&none_label) || line.contains(&source))),
             "lane {number}: {shown:#?}"
         );
     }
