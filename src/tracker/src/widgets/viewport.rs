@@ -66,9 +66,106 @@ impl Window {
     }
 }
 
+/// A window onto a run of places of different sizes: how many places there are, the room the window has, and the size
+/// of any run of neighboring places, which need not be the sum of theirs, as a rule between two may be left out.
+pub struct SizedWindow<'a> {
+    pub count: usize,
+    pub room: usize,
+    pub size_of: &'a dyn Fn(Range<usize>) -> usize,
+}
+
+impl SizedWindow<'_> {
+    /// The first place shown, moved from where it was only as far as keeps a place in sight, where there is one to keep.
+    pub fn first_visible(&self, start: usize, important: Option<usize>) -> usize {
+        let last = self.count.saturating_sub(1);
+        let Some(important) = important.map(|place| place.min(last)) else {
+            return start.min(last);
+        };
+        let mut first = start.min(important);
+        while first < important && !self.fits(first..important + 1) {
+            first += 1;
+        }
+        first
+    }
+
+    /// A first place moved back while the run from it to the end still fits, so that no room is left empty after it.
+    pub fn filled_to_end(&self, first: usize) -> usize {
+        let mut first = first;
+        while first > 0 && self.fits(first - 1..self.count) {
+            first -= 1;
+        }
+        first
+    }
+
+    /// The places shown from the first on: as many as fit, and one at least where there are any.
+    pub fn shown_from(&self, first: usize) -> Range<usize> {
+        let mut end = first + 1;
+        while end < self.count && self.fits(first..end + 1) {
+            end += 1;
+        }
+        first..end.min(self.count)
+    }
+
+    fn fits(&self, places: Range<usize>) -> bool {
+        (self.size_of)(places) <= self.room
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sizes of a run of places, the third larger than the rest.
+    const SIZES: [usize; 5] = [1, 2, 4, 1, 1];
+
+    /// The total size of some of the places.
+    fn total_size(places: Range<usize>) -> usize {
+        SIZES[places].iter().sum()
+    }
+
+    /// A window onto the places with so much room.
+    fn sized_window(room: usize) -> SizedWindow<'static> {
+        SizedWindow {
+            count: SIZES.len(),
+            room,
+            size_of: &total_size,
+        }
+    }
+
+    #[test]
+    fn a_sized_window_shows_the_important_place_however_little_room_there_is() {
+        for room in 0..MOST {
+            let window = sized_window(room);
+            for start in 0..MOST {
+                for important in 0..SIZES.len() {
+                    let first = window.first_visible(start, Some(important));
+                    let shown = window.shown_from(first);
+                    assert!(shown.contains(&important), "{room} {start} {important}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_sized_window_stays_where_it_was_while_the_place_is_in_sight() {
+        let room = total_size(0..SIZES.len());
+        let window = sized_window(room);
+        for start in 0..SIZES.len() {
+            assert_eq!(window.first_visible(start, None), start);
+            assert_eq!(window.first_visible(start, Some(SIZES.len() - 1)), start);
+        }
+    }
+
+    #[test]
+    fn a_sized_window_filled_to_its_end_leaves_no_room_for_one_more() {
+        for room in 0..MOST {
+            let window = sized_window(room);
+            let last = SIZES.len() - 1;
+            let first = window.filled_to_end(last);
+            assert_eq!(window.shown_from(first).end, SIZES.len());
+            assert!(first == 0 || total_size(first - 1..SIZES.len()) > room);
+        }
+    }
 
     /// The most of each number the tests try.
     const MOST: usize = 9;

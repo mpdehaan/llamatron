@@ -15,7 +15,7 @@ use crate::pages::pattern::rows_view::{RowName, Rows};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
-use crate::widgets::viewport::{self, Follow};
+use crate::widgets::viewport::{self, Follow, SizedWindow};
 
 /// Where the rows view's cursor is: its place among the rows it can reach, the first scrolled row shown, the rows the
 /// Degree gauge takes, and the digits typed into the cursor's cell, so that a second digit makes a number with the first.
@@ -51,15 +51,16 @@ impl RollCursor {
         let top_pitch = self
             .top_pitch
             .unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
-        let mut top = rows
+        let top = rows
             .iter()
             .position(|row| *row <= top_pitch)
-            .unwrap_or(cursor)
-            .min(cursor);
-        while lines_for(roll, &rows[top..=cursor]) > room && top < cursor {
-            top += 1;
-        }
-        self.top_pitch = Some(rows[top]);
+            .unwrap_or(cursor);
+        let window = SizedWindow {
+            count: rows.len(),
+            room,
+            size_of: &|places| lines_for(roll, &rows[places]),
+        };
+        self.top_pitch = Some(rows[window.first_visible(top, Some(cursor))]);
     }
 
     /// The pitches shown, from the one at the top, as many as there is room for.
@@ -67,16 +68,12 @@ impl RollCursor {
         let PitchSpan { rows, room, .. } = *span;
         let top_pitch = self.top_pitch.unwrap_or(rows[0]);
         let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
-        let mut shown: Vec<i64> = Vec::new();
-        for row in &rows[top..] {
-            let mut trial = shown.clone();
-            trial.push(*row);
-            if lines_for(roll, &trial) > room && !shown.is_empty() {
-                break;
-            }
-            shown.push(*row);
-        }
-        shown
+        let window = SizedWindow {
+            count: rows.len(),
+            room,
+            size_of: &|places| lines_for(roll, &rows[places]),
+        };
+        rows[window.shown_from(top)].to_vec()
     }
 }
 

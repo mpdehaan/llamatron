@@ -7,6 +7,7 @@
 use llamatron_names::file_format::Row;
 
 use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
+use crate::widgets::viewport::SizedWindow;
 
 impl<'a> Rows<'a> {
     // The drawing.
@@ -80,38 +81,24 @@ impl<'a> Rows<'a> {
     pub fn scrolled_first(&self, height: usize, cursor: usize, first: usize) -> usize {
         let reachable = self.reachable();
         let rows = &reachable[PINNED_ROWS..];
-        let room = self.scroll_room(height);
-        let place = cursor.checked_sub(PINNED_ROWS);
-        let mut first = first;
-        if let Some(place) = place {
-            first = first.min(place);
-        }
-        first = first.min(rows.len().saturating_sub(1));
-        while let Some(place) = place {
-            if self.window_height(&rows[first..=place]) > room && first < place {
-                first += 1;
-            } else {
-                break;
-            }
-        }
-        first
+        let window = SizedWindow {
+            count: rows.len(),
+            room: self.scroll_room(height),
+            size_of: &|places| self.window_height(&rows[places]),
+        };
+        window.first_visible(first, cursor.checked_sub(PINNED_ROWS))
     }
 
     /// The scrolled rows that fit under the pinned ones, from the first shown.
     pub fn shown_from(&self, height: usize, first: usize) -> Vec<RowName> {
         let reachable = self.reachable();
         let rows = &reachable[PINNED_ROWS..];
-        let room = self.scroll_room(height);
+        let window = SizedWindow {
+            count: rows.len(),
+            room: self.scroll_room(height),
+            size_of: &|places| self.window_height(&rows[places]),
+        };
         let first = first.min(rows.len().saturating_sub(1));
-        let mut shown: Vec<RowName> = Vec::new();
-        for row in &rows[first..] {
-            let mut trial = shown.clone();
-            trial.push(row.clone());
-            if self.window_height(&trial) > room && !shown.is_empty() {
-                break;
-            }
-            shown.push(row.clone());
-        }
-        shown
+        rows[window.shown_from(first)].to_vec()
     }
 }
