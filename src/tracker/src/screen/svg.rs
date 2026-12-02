@@ -11,8 +11,8 @@ use llamatron_math::number::shortest_float_text;
 use llamatron_names::{characters, file_format, fill, style_names, svg};
 use llamatron_strings::named;
 
-use crate::ui::style::{hex_channel, HEX_PLACES};
-use crate::ui::text::cell_width;
+use crate::screen::style::{hex_channel, HEX_PLACES};
+use crate::screen::text::cell_width;
 
 const AMPERSAND: char = '&';
 /// The characters an SVG text escapes: the less-than and greater-than signs and the ampersand.

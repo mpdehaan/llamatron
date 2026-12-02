@@ -27,12 +27,12 @@ use crate::fields::{Column, Field, Layout, Name, SettingsPage, Tab};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::pages::arrange::arrange_tabs::{self, bars_shown, labeled};
+use crate::screen::drawing::Style;
+use crate::screen::text::Text;
+use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
-use crate::ui::drawing::Style;
 use crate::ui::page::{clock, editing_caption, Duration, Identity, Named};
-use crate::ui::text::Text;
-use crate::ui::themes::{self, Color};
 
 pub struct ScenePage {
     pub index: usize,

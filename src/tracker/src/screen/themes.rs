@@ -4,7 +4,7 @@
 //! The theme colors: each kind of page has a color of its own, drawn as a stripe
 //! under the header in place of its rule.
 
-use crate::ui::style::Style;
+use crate::screen::style::Style;
 use crate::visualizers::HALVES;
 
 pub type Color = (u8, u8, u8);

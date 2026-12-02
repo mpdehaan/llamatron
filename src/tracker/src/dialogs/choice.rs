@@ -6,10 +6,10 @@
 
 use super::{Answer, Pick};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
+use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::picker::ChoiceList;
 use crate::widgets::{Pressed, Widget};

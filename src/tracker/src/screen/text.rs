@@ -8,7 +8,7 @@ use llamatron_names::characters;
 use llamatron_names::units::{HALVES, PAIR};
 use unicode_width::UnicodeWidthChar;
 
-use crate::ui::style::Style;
+use crate::screen::style::Style;
 
 /// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the
 /// odd cell after it.

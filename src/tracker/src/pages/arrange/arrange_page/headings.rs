@@ -18,10 +18,10 @@ use super::{
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
+use crate::screen::drawing::{fit, fit_aligned, Align};
+use crate::screen::text::cell_width;
 use crate::ui::app::App;
-use crate::ui::drawing::{fit, fit_aligned, Align};
 use crate::ui::page::clock;
-use crate::ui::text::cell_width;
 use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece};
 
 /// A track's heading as drawn: its column's place and its name.

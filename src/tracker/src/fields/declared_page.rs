@@ -9,10 +9,10 @@ use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::layout::Layout;
 use crate::fields::name_list::Moving;
 use crate::fields::owner::Owner;
+use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
-use crate::ui::text::Text;
 
 /// What a settings page says of itself, besides what names and places it.
 pub trait SettingsPage: Identity + Sized + 'static {

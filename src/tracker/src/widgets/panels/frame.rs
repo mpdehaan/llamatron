@@ -97,8 +97,8 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::drawing::BoxCharacters as Box;
-    use crate::ui::text::cell_width;
+    use crate::screen::drawing::BoxCharacters as Box;
+    use crate::screen::text::cell_width;
 
     #[test]
     fn a_frame_of_any_width_and_weight_has_its_corners_and_its_width() {

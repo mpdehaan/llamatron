@@ -8,7 +8,7 @@ use llamatron_strings::marks;
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::{Made, Question};
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

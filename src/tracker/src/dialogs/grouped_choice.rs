@@ -9,12 +9,12 @@ use llamatron_strings::{marks, named};
 
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
+use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::panels::tree_view::OpenHeadings;

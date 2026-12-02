@@ -16,7 +16,7 @@ use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
-use crate::ui::text::{cell_width, centered_start};
+use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::controls::section_heading::{GapAbove, InsideSet, SectionHeading, StartsOpen};
 
 /// What a number field is made of, each value named where the field is made: its label, the number it holds,

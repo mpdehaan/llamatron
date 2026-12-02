@@ -15,10 +15,10 @@ use super::{
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::clip_cells::ClipAt;
 use crate::pages::arrange::details::DetailLine;
+use crate::screen::drawing::{fit_aligned, Align, Style};
+use crate::screen::text::Text;
+use crate::screen::themes::text_style;
 use crate::ui::app::App;
-use crate::ui::drawing::{fit_aligned, Align, Style};
-use crate::ui::text::Text;
-use crate::ui::themes::text_style;
 use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, Piece};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;

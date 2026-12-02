@@ -15,8 +15,8 @@ pub mod panels;
 pub mod theme;
 pub mod viewport;
 
+use crate::screen::text::Text;
 use crate::ui::keys::KeyItem;
-use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 

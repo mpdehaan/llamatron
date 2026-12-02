@@ -28,10 +28,10 @@ use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::open_pattern;
+use crate::screen::drawing::{Align, Style};
+use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
-use crate::ui::drawing::{Align, Style};
 use crate::ui::page::{clock_exact, Identity, Named};
-use crate::ui::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [

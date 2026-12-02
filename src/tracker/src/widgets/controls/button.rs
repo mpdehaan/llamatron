@@ -9,10 +9,10 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::ButtonRow as RowKeys;
-use crate::ui::drawing::{cursor_text, padded, SPACE};
+use crate::screen::drawing::{cursor_text, padded, SPACE};
+use crate::screen::text::{cell_width, Text};
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
@@ -232,7 +232,7 @@ mod tests {
     use llamatron_names::keys;
 
     use super::*;
-    use crate::ui::drawing::BoxCharacters as Box;
+    use crate::screen::drawing::BoxCharacters as Box;
 
     /// A row of OK and CANCEL, OK chosen, as a dialog shows it.
     fn ok_and_cancel() -> ButtonRow {

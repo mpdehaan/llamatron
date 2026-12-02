@@ -5,7 +5,7 @@
 //! the sounding step lit, and each row's cells, the cursor's cell reversed and reported in the map. The rows view says
 //! what each part holds, and the grid draws it.
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
     row_lines, rule_line, step_numbers_line, RowLines, Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH,

@@ -7,8 +7,8 @@
 
 use llamatron_strings::marks;
 
-use crate::ui::drawing::{cursor_mark, cursor_text, fit_aligned, Style};
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{cursor_mark, cursor_text, fit_aligned, Style};
+use crate::screen::text::{cell_width, Text};
 use crate::widgets::panels::table::TableColumn;
 
 /// The cursor's mark and the gaps around a list's columns, and the narrowest a name's column becomes.
@@ -108,7 +108,7 @@ fn closed_after(shown: &str, size: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::drawing::Align;
+    use crate::screen::drawing::Align;
 
     const COLUMNS: [TableColumn<'static>; 2] = [
         TableColumn {

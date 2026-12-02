@@ -15,13 +15,13 @@ use crate::dialogs::chord::{
     SCALE_LIST, SENTENCE_LINES, SHORTEST_CATEGORY_NAME, SHOWN, TENSION_LIST, TITLE_LINES, WIDEST,
 };
 use crate::music::chord_text::in_title_case;
-use crate::tables::choices::scales::SCALE_CATEGORIES;
-use crate::ui::app::App;
-use crate::ui::drawing::{
+use crate::screen::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
 };
+use crate::screen::text::{cell_width, Text};
+use crate::tables::choices::scales::SCALE_CATEGORIES;
+use crate::ui::app::App;
 use crate::ui::page::Keyed;
-use crate::ui::text::{cell_width, Text};
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::Window;

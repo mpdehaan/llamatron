@@ -4,9 +4,9 @@
 //! The help's columns of keys: every key a cell, its label in reverse video and what it does, filled down one column
 //! and then the next, each column an equal share of the width.
 
-use crate::ui::drawing::SPACE;
+use crate::screen::drawing::SPACE;
+use crate::screen::text::Text;
 use crate::ui::keys::KeyItem;
-use crate::ui::text::Text;
 use crate::widgets::theme::{style_of, Role};
 
 /// Keys laid out in so many columns.
@@ -55,7 +55,7 @@ fn key_cell(item: &KeyItem, width: usize) -> Text {
 mod tests {
     use super::*;
     use crate::keybindings::HelpDialog as HelpKeys;
-    use crate::ui::text::cell_width;
+    use crate::screen::text::cell_width;
 
     #[test]
     fn keys_fill_down_each_column_within_its_share_of_the_width() {

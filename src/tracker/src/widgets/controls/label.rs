@@ -4,7 +4,7 @@
 //! A label: one line of text drawn by its role, a field's label, its value, a heading, a remark or a refusal. Every
 //! value widget draws its value as one.
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
@@ -48,7 +48,7 @@ impl Widget for Label {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::text::cell_width;
+    use crate::screen::text::cell_width;
 
     #[test]
     fn a_label_is_one_line_as_wide_as_its_text_in_its_role() {

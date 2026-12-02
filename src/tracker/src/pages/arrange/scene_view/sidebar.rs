@@ -14,11 +14,11 @@ use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
 use crate::music::scene_notes::SceneNotes;
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
+use crate::screen::style::Style;
+use crate::screen::text::Text;
+use crate::screen::themes::text_style;
 use crate::settings::shown_octave;
 use crate::ui::app::App;
-use crate::ui::style::Style;
-use crate::ui::text::Text;
-use crate::ui::themes::text_style;
 use crate::widgets::panels::inset_window::cut;
 
 /// A track's name with its number, counted from 1, as the legend shows it.

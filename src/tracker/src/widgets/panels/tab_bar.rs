@@ -7,8 +7,8 @@
 use llamatron_strings::marks;
 
 use crate::fields::tab_box::{inner_width, Tab, INSET};
-use crate::ui::drawing::{padded, Style, SPACE};
-use crate::ui::text::{cell_width, Text};
+use crate::screen::drawing::{padded, Style, SPACE};
+use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 

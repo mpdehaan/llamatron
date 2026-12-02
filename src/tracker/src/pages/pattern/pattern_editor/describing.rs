@@ -19,10 +19,10 @@ use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
 use crate::pages::pattern::pattern_editor::drawing::fraction;
+use crate::screen::drawing::{fit, Style, SPACE};
+use crate::screen::text::Text;
 use crate::settings::{named_in, octave_labels};
 use crate::ui::app::App;
-use crate::ui::drawing::{fit, Style, SPACE};
-use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// A step's value as the description says it: a text or a whole number as it is written.

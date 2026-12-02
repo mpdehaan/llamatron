@@ -9,8 +9,8 @@
 use llamatron_names::characters::SPACE;
 use llamatron_names::units::HALVES;
 
-use crate::ui::style::Style;
-use crate::ui::text::Text;
+use crate::screen::style::Style;
+use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

@@ -11,7 +11,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 
 pub struct Lengths {
     plays: Vec<SceneEstimate>,

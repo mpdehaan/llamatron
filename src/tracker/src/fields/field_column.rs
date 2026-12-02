@@ -6,7 +6,7 @@
 
 use crate::fields::controls::{field_lines, FieldPlace, Looks};
 use crate::fields::field::Field;
-use crate::ui::text::{cell_width, Text};
+use crate::screen::text::{cell_width, Text};
 
 /// Fields one under another: the fields, the gap after the widest label, the field the cursor is on, if any, and the
 /// room across.
@@ -65,7 +65,7 @@ impl FieldColumn<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::drawing::SPACE;
+    use crate::screen::drawing::SPACE;
 
     #[test]
     fn a_columns_values_start_in_line_and_its_cursor_line_is_known() {

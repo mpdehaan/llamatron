@@ -5,8 +5,8 @@
 
 use crate::fields::controls::{Control, FieldPlace, Looks};
 use crate::fields::field::{Edit, Field};
-use crate::ui::drawing::INDENT;
-use crate::ui::text::Text;
+use crate::screen::drawing::INDENT;
+use crate::screen::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
 
 /// The line of a boxed button its name stands on, under its top edge.

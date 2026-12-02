@@ -17,9 +17,9 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 use super::{ask_text, change_pattern, confirm, rename, Place};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::music::patterns::shown_pattern_name;
+use crate::screen::text::{cell_width, padded};
 use crate::settings::sorted_names;
 use crate::ui::app::App;
-use crate::ui::text::{cell_width, padded};
 
 /// The whole-pattern actions Reconfigure offers, in the order it lists them.
 #[derive(Clone, Copy)]

@@ -7,10 +7,10 @@ use llamatron_strings::labels;
 
 use super::{message_lines, Answer, Then};
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
+use crate::screen::text::Text;
 use crate::ui::app::App;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
-use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::{Pressed, Widget};

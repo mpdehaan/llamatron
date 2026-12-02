@@ -5,7 +5,7 @@
 //! four arms, up, down, left and right, each light, heavy, double or absent, and the one junction function gives the
 //! character that has them. Where two frames or a frame and a rule cross, their arms add up in the cell.
 
-use crate::ui::drawing::{BoxCharacters as Box, SPACE};
+use crate::screen::drawing::{BoxCharacters as Box, SPACE};
 
 /// How heavy a line's arm is in a cell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

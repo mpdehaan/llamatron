@@ -8,11 +8,11 @@ use llamatron_strings::{marks, named};
 
 use super::{WhenChosen, TITLE_GAP};
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
+use crate::screen::drawing::{fit, Style, SPACE};
+use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
 use crate::widgets::{Pressed, Widget};

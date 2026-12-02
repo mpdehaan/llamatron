@@ -7,10 +7,10 @@
 use llamatron_names::units::HALVES;
 use llamatron_names::{characters, file_format, style_names};
 
-use crate::ui::drawing::{fit, Style};
-use crate::ui::style::Style as RichStyle;
-use crate::ui::text::{cell_width, Text};
-use crate::ui::themes::{self, Color};
+use crate::screen::drawing::{fit, Style};
+use crate::screen::style::Style as RichStyle;
+use crate::screen::text::{cell_width, Text};
+use crate::screen::themes::{self, Color};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::frame::Frame;

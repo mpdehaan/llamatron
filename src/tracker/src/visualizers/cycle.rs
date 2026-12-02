@@ -13,8 +13,8 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_names::visualizer_names;
 
 use super::{made, Hearing, Mode};
+use crate::screen::text::Text;
 use crate::settings::mode_name;
-use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.

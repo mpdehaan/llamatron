@@ -9,11 +9,11 @@ use llamatron_strings::{marks, named, shown};
 
 use crate::dialogs::sound::SoundDialog;
 use crate::keybindings::{Binding, SoundDialog as SoundKeys};
+use crate::screen::drawing::{fit, marked_row, Style, SPACE};
+use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::drawing::{fit, marked_row, Style, SPACE};
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Dialog, Keyed, Named};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::Window;

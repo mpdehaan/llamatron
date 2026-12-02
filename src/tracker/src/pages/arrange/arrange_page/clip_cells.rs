@@ -15,8 +15,8 @@ use super::{
 };
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
-use crate::ui::drawing::fit;
-use crate::ui::text::cell_width;
+use crate::screen::drawing::fit;
+use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece};
 
 /// A clip's cell as drawn: its scene's index, its column's place, its track, and the clip.

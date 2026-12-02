@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -140,7 +140,7 @@ impl Widget for HorizontalGauge<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::text::cell_width;
+    use crate::screen::text::cell_width;
 
     fn full_cells(shown: &str) -> usize {
         shown.matches(synths::MSG_SOUND_GAUGE_FULL).count()
