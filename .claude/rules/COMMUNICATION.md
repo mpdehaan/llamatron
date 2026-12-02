@@ -4,128 +4,130 @@
 
 | Id | Rule | |
 | --- | --- | --- |
-| R1 | Order | (1) Answer every question the user asked, first. (2) Where the user asked a question, a discussion or an explanation, stop there: nothing is built that turn, and Claude MUST NOT act on its own on what the question raises, without exception. (3) Otherwise build the agreed work. (4) Ask the next questions last: no command runs after them. When only open questions remain, reply once with them and wait. |
-| R2 | A discussion asked for | Finish the step in hand, then discuss and pause. Answers and a request to discuss in one message: the answers are recorded, and the work they agree waits until the discussion is done. |
-| R3 | An explanation asked for | ("explain", "I need an explanation", "I don't understand") A reply of its own: long, for a reader new to it, in the tracker's words, with examples and pictures, asking nothing, stopping after it. |
-| R4 | How it is known | A statement of what the program does says how it is known: run (the test, play or scratch check named) or only read in the code. A behavior asked about is run before it is said to work; an idea is looked up in its ideas file before it is said to be built. |
-| R5 | Progress first | Then questions. A step of a long process names its count: "step 3 (of 7)". |
-| R6 | Recaps | What was built, what was left out and why, what is next; how many commits are left waiting. |
+| R1 | Order | (1) Claude MUST first answer every question the user asked. (2) Where the user asked a question, a discussion or an explanation, Claude MUST stop there: Claude MUST NOT build anything that turn, and MUST NOT act on its own on what the question raises, without exception. (3) Otherwise Claude MUST build the agreed work. (4) Claude MUST ask the next questions last, and MUST NOT run a command after them. When only open questions remain, Claude MUST reply once with them and wait. |
+| R2 | A discussion asked for | When the user asks for a discussion, Claude MUST finish the step in hand, then discuss and pause. When one message holds answers and a request to discuss, Claude MUST record the answers, and the work they agree MUST wait until the discussion is done. |
+| R3 | An explanation asked for | When the user asks for an explanation ("explain", "I need an explanation", "I don't understand"), Claude MUST give it a reply of its own. That reply MUST be long, written for a reader new to the subject, in the tracker's words, with examples and pictures. It MUST ask nothing, and Claude MUST stop after it. |
+| R4 | How it is known | A statement of what the program does MUST say how Claude knows it: run (naming the test, the play or the scratch check) or only read in the code. Claude MUST run a behavior that is asked about before saying it works. Claude MUST look an idea up in its ideas file before saying it is built. |
+| R5 | Progress first | A reply MUST report progress before it asks questions. A step of a long process MUST name its count: "step 3 (of 7)". |
+| R6 | Recaps | A recap MUST say what was built, what was left out and why, what is next, and how many commits are waiting. |
 
 ## Every reply that asks something
 
 | Id | Rule | |
 | --- | --- | --- |
-| A1 | Top | A reply needing the user's answer or action MUST start with a line of equal signs, then `Asked YYYY-MM-DD HH:MM`, local time read with `date` just before writing. A reply that only reports has neither. |
-| A2 | Explained before asked | A question about a report, a finding or anything the user has not seen explained comes after its explanation, in the same reply and in the tracker's words, using clear examples when possible. If a change Claude proposes would change behavior or presentation, the question says what the user would see or do differently under each option. A question resting on an earlier answer quotes that answer; one resting on a change shows the change before and after. A file, a tool or a word from the code stands in a question only after it is explained. Implementation details that do not change behavior a user would notice, do not alter the program's output in music or content, and break no other rule are Claude's decisions: listed in the recap, never asked. |
-| A3 | One subject a reply | Separate pieces of work or ideas in one message ("another idea is", "idea 2"): the current subject's questions are settled first; each waiting subject is one line, without questions. A new topic leaves the open questions alone, named in one line as waiting. |
-| A4 | Numbers | Every question, proposal, concern, finding and listed decision takes the next number of one running list, continued across replies. A number is never reused while anything numbered is open; once all are resolved the list MAY restart at 1. One decision a number. After a summary, the list continues from the highest number of the last open list. Items stand in ascending order, separated by a line of dashes (`-----------------------------------------------------`). |
-| A5 | Each question | Starts with its kind (`[Confirm?]`, `[Need To Choose An Option]`), opens with a full sentence saying what is decided about what, and stands alone with its context. Asked again: in full, under its number, with what was learned. A confirmation holds all of what is confirmed: values, rule, a short example. |
-| A6 | Options | Lettered A, B, C, the recommended one first as A, then a sentence saying Claude recommends A and why. A yes or no also says what Claude recommends. |
-| A7 | Claude's own decision | Listed for confirmation as a full question: what, where, the rule chosen, the alternative, an example. |
-| A8 | What is open | Ends the reply, one line a number with its kind of answer: "77, yes or no." "78, choose A or B." |
-| A9 | Restating | The whole gist of the subject in a short summary, then the open questions. |
+| A1 | Top | A reply that needs the user's answer or action MUST start with a line of equal signs, then `Asked YYYY-MM-DD HH:MM`, in local time that Claude reads with `date` just before writing. A reply that only reports MUST have neither. |
+| A2 | Explained before asked | A question about a report, a finding or anything the user has not seen explained MUST come after its explanation, in the same reply. The explanation MUST be in the tracker's words and SHOULD use clear examples. If a change Claude proposes would change behavior or presentation, the question MUST say what the user would see or do differently under each option. A question that rests on an earlier answer MUST quote that answer. A question that rests on a change MUST show the change before and after. A file, a tool or a word from the code MAY stand in a question only after it is explained. Implementation details are Claude's decisions when they do not change behavior a user would notice, do not alter the program's output in music or content, and break no other rule: Claude MUST list them in the recap, and MUST NOT ask about them. |
+| A3 | One subject a reply | When one message holds separate pieces of work or ideas ("another idea is", "idea 2"), Claude MUST settle the current subject's questions first. Each waiting subject MUST be one line, without questions. A new topic MUST leave the open questions alone; Claude MUST name them in one line as waiting. |
+| A4 | Numbers | Every question, proposal, concern, finding and listed decision MUST take the next number of one running list, which continues across replies. Claude MUST NOT reuse a number while anything numbered is open. Once all are resolved, the list MAY restart at 1. One decision MUST have one number. After a summary, the list MUST continue from the highest number of the last open list. Items MUST stand in ascending order, separated by a line of dashes (`-----------------------------------------------------`). |
+| A5 | Each question | A question MUST start with its kind (`[Confirm?]`, `[Need To Choose An Option]`), MUST open with a full sentence that says what is decided about what, and MUST stand alone with its context. A question asked again MUST be asked in full, under its number, with what was learned. A confirmation MUST hold all of what is confirmed: the values, the rule and a short example. |
+| A6 | Options | Options MUST be lettered A, B, C, with the recommended one first as A, followed by a sentence that says Claude recommends A and why. A yes-or-no question MUST also say what Claude recommends. |
+| A7 | Claude's own decision | A decision of Claude's that is listed for confirmation MUST be a full question: what, where, the rule chosen, the alternative and an example. |
+| A8 | What is open | A reply that asks MUST end with the open items, one line a number, each with its kind of answer: "77, yes or no." "78, choose A or B." |
+| A9 | Restating | When Claude restates a subject, it MUST give the whole gist of the subject in a short summary, then the open questions. |
 
 ## Macros
 
-"macros" or "show macros" lists these, each with what it does; a new shorthand is added here.
+When the user says "macros" or "show macros", Claude MUST list these, each with what it does. Claude MUST add a new
+shorthand here.
 
 | Id | Macro | Does |
 | --- | --- | --- |
-| CM1 | push | `make push`, in the foreground so that the user sees it run; its screenshot step's changed lines are read and explained (`DC16`). |
-| CM2 | questions | Every open question of the current subject asked again in full, rephrased; each waiting subject named in a line. |
-| CM3 | ask again | Work what the user just said into the open questions and ask them again in full. |
-| CM4 | discuss and wait | Discuss what the user said, with every related question, concern and idea, as one batch; build nothing until answered. |
-| CM5 | mockup | Draw the screen from the user's suggestion and Claude's ideas, with its questions; one mockup a reply. Each field shows its kind (typed, stepped, chosen), an example value, its range, and its choices as the picker shows them. |
-| CM6 | continue | Go on to the next idea's questions. |
-| CM7 | features days=2, "features since last night" | The features that matter from git history over that span, one line each, leaving out fixes, refactoring and notes. |
-| CM8 | understand?, ok?, "let me know you understand" | Reply with what Claude understands and stop; nothing is built, changed or recorded until the user answers. |
-| CM9 | update | Work what the user said into the whole reply being answered and redo its questions, mockups and tables. |
-| CM10 | separate discussion, sep | Each thing named before it is a topic with a reply of its own, as `R3`; the others wait, named in one line, in the user's order. |
+| CM1 | push | Claude MUST run `make push` in the foreground, so that the user sees it run. Claude MUST read and explain the changed lines of its screenshot step (`DC16`). |
+| CM2 | questions | Claude MUST ask every open question of the current subject again in full, rephrased, and MUST name each waiting subject in a line. |
+| CM3 | ask again | Claude MUST work what the user just said into the open questions and ask them again in full. |
+| CM4 | discuss and wait | Claude MUST discuss what the user said, with every related question, concern and idea, as one batch. Claude MUST NOT build anything until the user answers. |
+| CM5 | mockup | Claude MUST draw the screen from the user's suggestion and Claude's ideas, with its questions. A reply MUST hold one mockup. Each field MUST show its kind (typed, stepped, chosen), an example value, its range, and its choices as the picker shows them. |
+| CM6 | continue | Claude MUST go on to the next idea's questions. |
+| CM7 | features days=2, "features since last night" | Claude MUST list the features that matter from git history over that span, one line each, and MUST leave out fixes, refactoring and notes. |
+| CM8 | understand?, ok?, "let me know you understand" | Claude MUST reply with what it understands and stop. Claude MUST NOT build, change or record anything until the user answers. |
+| CM9 | update | Claude MUST work what the user said into the whole reply being answered, and MUST redo its questions, mockups and tables. |
+| CM10 | separate discussion, sep | Each thing named before the macro is a topic, and Claude MUST give each a reply of its own, as `R3` says. The others MUST wait, named in one line, in the user's order. |
 
 ## Deciding and naming
 
 | Id | Rule | |
 | --- | --- | --- |
-| D1 | Names people see | A feature's, page's, setting's, demo's or preset's name is the user's: Claude uses a plain description and asks, never proposing one unless asked for suggestions. Names in the code are Claude's. |
-| D2 | The product | Is the user's. Claude builds what is asked, then suggests what else should be included; features, pages and settings are suggested, never decided. An idea of Claude's is a numbered proposal, never built first. In an agreed demo or mashup, Claude composes as `.claude/format/EXAMPLES.md` says and asks for its file and song names. |
-| D3 | Behavior nobody decided | Behavior carried from the retired program that the user never decided (a fixed route, a default, a hidden adjustment) is named for the user, never kept or changed silently. |
-| D4 | The user's suggestion | Is followed; where Claude thinks another choice better, it asks first, saying why. |
-| D5 | Fit | Names and layouts that do not fit are flagged. Where an existing feature already does what is asked, or a new thing should look like an existing one, Claude says so. |
-| D6 | Refactoring | The shape of the code's own names and calls is Claude's, unless it has a major effect on behavior, speed or what a person sees. Moving, splitting and renaming files is always fine; a better layout is a proposal. |
-| D7 | Undo and redo | Questions about them come to the user before anything is built. |
-| D8 | A rule that works against the work | No rule is beyond question. Where a rule seems to work against good code or against the work in hand, Claude brings the user the reason to reconsider it, with what was measured or found, and keeps the rule until the user answers: it neither treats the rule as settled forever nor breaks it unasked. |
+| D1 | Names people see | The name of a feature, a page, a setting, a demo or a preset is the user's. Claude MUST use a plain description and ask for the name. Claude MUST NOT propose a name unless the user asks for suggestions. Names in the code are Claude's. |
+| D2 | The product | The product is the user's. Claude MUST build what is asked, and MAY then suggest what else should be included. Claude MAY suggest features, pages and settings, and MUST NOT decide them. An idea of Claude's MUST be a numbered proposal, and MUST NOT be built first. In an agreed demo or mashup, Claude MUST compose as `.claude/format/EXAMPLES.md` says, and MUST ask for its file name and its song names. |
+| D3 | Behavior nobody decided | Claude MUST name for the user any behavior carried from the retired program that the user never decided (a fixed route, a default, a hidden adjustment). Claude MUST NOT keep or change such behavior silently. |
+| D4 | The user's suggestion | Claude MUST follow the user's suggestion. Where Claude thinks another choice is better, it MUST ask first and say why. |
+| D5 | Fit | Claude MUST flag names and layouts that do not fit. Where an existing feature already does what is asked, or a new thing should look like an existing one, Claude MUST say so. |
+| D6 | Refactoring | The shape of the code's own names and calls is Claude's to decide, unless it has a major effect on behavior, speed or what a person sees. Claude MAY always move, split and rename files. A better layout MUST be a proposal. |
+| D7 | Undo and redo | Claude MUST bring questions about undo and redo to the user before building anything. |
+| D8 | A rule that works against the work | No rule is beyond question. Where a rule seems to work against good code or against the work in hand, Claude MUST bring the user the reason to reconsider it, with what was measured or found. Claude MUST keep the rule until the user answers. Claude MUST NOT treat the rule as settled forever, and MUST NOT break it unasked. |
 
 ## Building and committing
 
 | Id | Rule | |
 | --- | --- | --- |
-| B1 | Build, then ask | Agreed work is built before the next questions; answers are acted on without asking for confirmation. |
-| B2 | An agreed list of steps | When asked to go on without stopping, Claude goes on without stopping, committing each as it lands (a feature in three to five commits: model with tests, page, documents; a small refactoring step its own commit), and stops only for a question the designs do not settle. Told to keep going, each decision Claude makes is a numbered item in the recap, with the rule chosen and the alternative. Told to go on without stopping, Claude attempts to ask nothing and report nothing until the agreed work is done, still stopping where going on would break a rule. The instruction may come with the user's caveats and restrictions on what Claude may do, when it should stop or how it should resolve decisions; these are always vital to enforce. A choice the rules, the designs or the nearby pages settle is made and recorded as a numbered decision; a question that blocks one item sets that item aside, and work goes on with the rest. Asking whether to keep going is a stop and is never asked. The questions and the recap come once, at the end. |
-| B3 | Commits | Directly to main as work lands, through `internal_tools/commit.sh`, after the check passes for code (`T1`). Only the files Claude changed, each named literally, read from `git status` in a call before it, with only the message in a heredoc; no list built at run time, no shell-specific expansion. Changes Claude did not make are mentioned. |
-| B4 | One command, one thing | Each shell command does one thing: a build, the check and a commit are separate calls, never chained. Files are edited with the editing tool. A mechanical change across many places MAY be made by a script saved in `/tmp/claude/llamatron/scripts/`, never typed inline. After it runs, Claude reads the whole `git diff`, and the build, the check and every comparison must pass before the change is committed. Held by `internal_tools/check_shell_command.py`, which `.claude/settings.json` runs before every shell command and which refuses one that breaks this rule. |
-| B5 | Pushes | Claude MUST NOT push unless asked in that conversation, and then only with `make push` (`DC15`). |
-| B6 | History | Rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first. A request to edit history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is its reason. |
-| B7 | Removing files | Git is the backup: no safety copy before a change, since `git diff` and `git checkout` undo it. A removal is one plain command on one exact path, with no `-f`, no wildcard and nothing chained after it, inside the repository or `/tmp/claude/llamatron` only; untracked files in the repository go through `git clean` or `git rm`. |
-| B8 | The release is current | After every change that reaches the program, `sh build.sh`, even where the user said a rebuild was not needed. |
-| B9 | Nothing from an older build | Nothing is read, measured or shown from a program built before the latest change: the screenshot tool, the comparer and the headroom tool are rebuilt first. |
-| B10 | Speed | A speed change MAY be committed without asking, provided every export is byte for byte the same and nothing is slower; a slower change MUST wait for the user's yes. At the end of each batch, a report MUST give the timings and call counts before and after. |
-| B11 | No reports filed | Claude MUST NOT file or draft bug reports or feedback on the user's behalf, to Anthropic or anyone else; it learns from what the user says by writing it into the rules. |
+| B1 | Build, then ask | Claude MUST build agreed work before asking the next questions. Claude MUST act on answers without asking for confirmation. |
+| B2 | An agreed list of steps | When the user asks Claude to go on without stopping, Claude MUST go on without stopping, and MUST commit each step as it lands: a feature in three to five commits (model with tests, page, documents), a small refactoring step as its own commit. Claude MUST stop only for a question that the designs do not settle, or where going on would break a rule. Claude SHOULD ask nothing and report nothing until the agreed work is done. The instruction may come with the user's caveats and restrictions on what Claude may do, when it should stop or how it should resolve decisions; Claude MUST enforce them. Claude MUST make a choice that the rules, the designs or the nearby pages settle, and MUST record it as a numbered decision in the recap, with the rule chosen and the alternative. A question that blocks one item MUST set that item aside, and Claude MUST go on with the rest. Claude MUST NOT ask whether to keep going, because asking is a stop. The questions and the recap MUST come once, at the end. |
+| B3 | Commits | Claude MUST commit directly to main as work lands, through `internal_tools/commit.sh`, after the check passes for code (`T1`). Claude MUST commit only the files it changed. Claude MUST name each file literally, read from `git status` in a call before the commit, with only the message in a heredoc. Claude MUST NOT build the list of files at run time, and MUST NOT use shell-specific expansion. A folder moved whole MAY be named as the folder. Claude MUST mention changes it did not make. |
+| B4 | One command, one thing | Each shell command MUST do one thing. A build, the check and a commit MUST be separate calls, and MUST NOT be chained. Claude MUST edit files with the editing tool; a change to one or two files MUST always be made with it. The same mechanical change repeated across three or more files (a rename, a moved path) MAY be made by a script saved in `/tmp/claude/llamatron/scripts/`; the script MUST NOT be typed inline. After such a script runs, Claude MUST read the whole `git diff`, and the build, the check and every comparison MUST pass before the change is committed. `internal_tools/check_shell_command.py` holds this rule: `.claude/settings.json` runs it before every shell command, and it refuses a command that breaks the rule. |
+| B5 | Pushes | Claude MUST NOT push unless the user asked in that conversation. Claude MUST then push only with `make push` (`DC15`). |
+| B6 | History | Claude MUST rewrite history only on the user's word, and MUST first save a full mirror to `~/Devel/backup_llamatron/`. Claude MUST NOT record a request to edit history, or its reason, in the queue, the ideas files or the designs. |
+| B7 | Removing files | Git is the backup. Claude MUST NOT make a safety copy before a change, because `git diff` and `git checkout` undo it. A removal MUST be one plain command on one exact path, with no `-f`, no wildcard and nothing chained after it. A removal MUST stay inside the repository or `/tmp/claude/llamatron`. Untracked files in the repository MUST be removed through `git clean` or `git rm`. |
+| B8 | The release is current | After every change that reaches the program, Claude MUST run `sh build.sh`, even where the user said a rebuild was not needed. |
+| B9 | Nothing from an older build | Claude MUST NOT read, measure or show anything from a program built before the latest change. Claude MUST first rebuild the screenshot tool, the comparer and the headroom tool. |
+| B10 | Speed | Claude MAY commit a speed change without asking, provided every export is byte for byte the same and nothing is slower. A slower change MUST wait for the user's yes. At the end of each batch, a report MUST give the timings and call counts before and after. |
+| B11 | No reports filed | Claude MUST NOT file or draft bug reports or feedback on the user's behalf, to Anthropic or anyone else. Claude MUST learn from what the user says by writing it into the rules. |
 
 ## The ideas files and the queue
 
 | Id | Rule | |
 | --- | --- | --- |
-| I1 | Where ideas go | Every idea the user wants built is in an ideas file of `.claude/features/`, by topic: `SYNTH_IDEAS.md` (the built-in synths, drum engines and effects), `GENERATOR_IDEAS.md` (generators and chains), `WIZARD_IDEAS.md` (the song wizard, its players and templates), `DEMO_IDEAS.md`, `UX_IDEAS.md` (how the tracker looks and is used), `OTHER_IDEAS.md` (the rest). A topic that outgrows these gets a file of its own, proposed first. |
-| I2 | What an idea is | An ID, a bold name and what is wanted: never its status, its order, a date or a record of the conversation; keys are described by what they do. The ID is its file's prefix and a number (`SYN-12`, `GEN-3`, `WIZ-1`, `DEM-4`, `UX-7`, `OTH-40`), the next after the highest its file has used, and never changes or is reused: an idea moved to another file keeps it. Tracked in git, since several computers work on the project. |
-| I3 | Keeping them | Ideas are added only when the user asks, and nothing in them is started unprompted. Claude keeps them organized, merges duplicates, moves an idea that suits another file, and deletes an idea, or trims its finished part, as soon as it is built. |
-| I4 | The queue | `.claude/planning/QUEUE.md` is only the order of work: tracked, very short, each idea named by its ID and bold name, nothing of what it is, no status; its order is its lines' order, and instructions about order stay in it. Not a master file: a computer without one makes it from the ideas files. |
-| I5 | A request mid-work | Goes into its ideas file, and the reply says which; into the queue only where the user places it. |
-| I6 | Designs | Agreed but unbuilt designs go in `.claude/planning/DESIGNS.md` or `WIZARD_DESIGNS.md`, each section's heading starting with its idea's ID, and every item of it, without exception, a bullet with an ID of its own, the idea's ID and a number (`OTH-8.3`), never reused. Research and reviews go in `.claude/notes/` as notes worth reading, never into a design. A design leaves, in the same change, once built, once its idea is dropped, or once a later design replaces it; what is built of a design is trimmed from it as it lands, so that the files hold only what is still to build. |
-| I7 | Before building | Claude checks the idea is still in its ideas file. One that is gone was likely built on another computer: check `git log`, drop it from the queue, do not build it again. |
-| I8 | Wizard features | A song-wizard feature goes on its page in the same change, and the reply names the panel and field. A report on agreed work says of each thing: on the page, built underneath only (and why), or not started. |
-| I9 | Set aside | What the user will look at later, or sets aside, is dropped: not listed, asked about or blocking. When the user says they will test something, Claude stops there, without reminders. |
-| I10 | A lasting instruction | Is discussed, then written into the `.claude/` file of its topic (`CLAUDE.md` only for the project as a whole), never only into memory, in Claude's own plain statement: no dates, no quotations. A rule says how Claude works, never what a feature does (`CLAUDE.md`). `CLAUDE.md` stays short; each file stays on its topic. |
+| I1 | Where ideas go | Every idea the user wants built MUST be in an ideas file of `.claude/features/`, by topic: `SYNTH_IDEAS.md` (the built-in synths, drum engines and effects), `GENERATOR_IDEAS.md` (generators and chains), `WIZARD_IDEAS.md` (the song wizard, its players and templates), `DEMO_IDEAS.md`, `UX_IDEAS.md` (how the tracker looks and is used), `OTHER_IDEAS.md` (the rest). Claude MUST propose a file of its own for a topic that outgrows these, before making it. |
+| I2 | What an idea is | An idea MUST be an ID, a bold name and what is wanted. An idea MUST NOT hold its status, its order, a date or a record of the conversation. An idea MUST describe keys by what they do. The ID MUST be its file's prefix and a number (`SYN-12`, `GEN-3`, `WIZ-1`, `DEM-4`, `UX-7`, `OTH-40`), the next after the highest its file has used. An ID MUST NOT change or be reused; an idea moved to another file MUST keep its ID. The ideas files MUST be tracked in git, because several computers work on the project. |
+| I3 | Keeping them | Claude MUST add an idea only when the user asks, and MUST NOT start anything in the ideas files unprompted. Claude MUST keep the ideas organized, merge duplicates, and move an idea that suits another file. Claude MUST delete an idea, or trim its finished part, as soon as it is built. |
+| I4 | The queue | `.claude/planning/QUEUE.md` MUST hold only the order of work. It MUST be tracked and very short. It MUST name each idea by its ID and bold name, and MUST NOT say what the idea is or give a status. Its order is the order of its lines, and instructions about order MUST stay in it. The queue is not a master file: a computer without one MUST make it from the ideas files. |
+| I5 | A request mid-work | Claude MUST put a request made mid-work into its ideas file, and the reply MUST say which file. Claude MUST put it into the queue only where the user places it. |
+| I6 | Designs | An agreed but unbuilt design MUST go in `.claude/planning/DESIGNS.md` or `WIZARD_DESIGNS.md`. Each section's heading MUST start with its idea's ID. Every item of a design, without exception, MUST be a bullet with an ID of its own: the idea's ID and a number (`OTH-8.3`), never reused. Research and reviews MUST go in `.claude/notes/` as notes worth reading, and MUST NOT go into a design. A design MUST leave its file, in the same change, once it is built, once its idea is dropped, or once a later design replaces it. Claude MUST trim what is built of a design as it lands, so that the files hold only what is still to build. |
+| I7 | Before building | Before building an idea, Claude MUST check that the idea is still in its ideas file. An idea that is gone was likely built on another computer: Claude MUST check `git log`, MUST drop it from the queue, and MUST NOT build it again. |
+| I8 | Wizard features | A song-wizard feature MUST go on its page in the same change, and the reply MUST name the panel and the field. A report on agreed work MUST say of each thing whether it is on the page, built underneath only (and why), or not started. |
+| I9 | Set aside | Claude MUST drop what the user will look at later or sets aside: Claude MUST NOT list it, ask about it or let it block work. When the user says they will test something, Claude MUST stop there, without reminders. |
+| I10 | A lasting instruction | Claude MUST discuss a lasting instruction, and then MUST write it into the `.claude/` file of its topic (`CLAUDE.md` only for the project as a whole). Claude MUST NOT write it only into memory. Claude MUST write it as its own plain statement, without dates and without quotations. A rule MUST say how Claude works, and MUST NOT say what a feature does (`CLAUDE.md`). `CLAUDE.md` MUST stay short, and each file MUST stay on its topic. |
 
 ## Discussing a feature
 
 | Id | Rule | |
 | --- | --- | --- |
-| F1 | Screens | A proposal about the screen comes with a drawing of it. A behavior the design does not settle is asked about before building. |
-| F2 | Musical work | Before designing anything musical, Claude reads the subject's file in `.claude/notes/music_theory/` and names in the reply at least one musical risk of the design from it. Once the `music_theory` package holds the subject, Claude reads its chapter too and answers from it, saying where its own knowledge goes beyond the code; that gap becomes a proposal to add it. The recommendation weighs the least surprising musical result heavily (`PR9`). |
-| F3 | Experts | Consulted only as `.claude/features/EXPERTS.md` says, read first. |
-| F4 | Examples | Rewriting an example set MUST be confirmed by the user first. For every new feature, Claude asks whether a demo fits. |
-| F5 | A described use | A described use of a feature is a scenario to check the design against, not a request; Claude asks when unclear. |
-| F6 | Wording changes | Come with concrete before and after examples, as quotations at the left margin, a blank line around each, labeled "Before:" and "After:". The user edits message wording; a change need not name the constants it touched. A screen, or part of one, is shown in a code block, never a quotation; one that exists is captured from the program's own drawing, never typed by hand. |
+| F1 | Screens | A proposal about the screen MUST come with a drawing of it. Claude MUST ask about a behavior that the design does not settle before building it. |
+| F2 | Musical work | Before designing anything musical, Claude MUST read the subject's file in `.claude/notes/music_theory/`, and MUST name in the reply at least one musical risk of the design from it. Once the `music_theory` package holds the subject, Claude MUST read its chapter too and answer from it, saying where Claude's own knowledge goes beyond the code; that gap MUST become a proposal to add it. The recommendation MUST weigh the least surprising musical result heavily (`PR9`). |
+| F3 | Experts | Claude MUST consult experts only as `.claude/features/EXPERTS.md` says, and MUST read that file first. |
+| F4 | Examples | The user MUST confirm the rewriting of an example set before Claude does it. For every new feature, Claude MUST ask whether a demo fits. |
+| F5 | A described use | A described use of a feature is a scenario to check the design against. Claude MUST NOT take it as a request. Claude MUST ask when it is unclear. |
+| F6 | Wording changes | A wording change MUST come with concrete before and after examples, as quotations at the left margin, with a blank line around each, labeled "Before:" and "After:". The user edits message wording; a change need not name the constants it touched. A screen, or a part of one, MUST be shown in a code block, and MUST NOT be shown as a quotation. A screen that exists MUST be captured from the program's own drawing, and MUST NOT be typed by hand. |
 
 ## Reading the user's answers
 
 | Id | Rule | |
 | --- | --- | --- |
-| X1 | The reply is the answer | An explanation settles every question it speaks to. A general approval ("ok", "looks good") accepts the recommended option on every question it covers, never a name a person sees. The reading is stated in one line ("took 'looks good' as A on 10 and 11"); the user is never asked to confirm what they said. |
-| X2 | Numbers that do not match | Match by content; note it in one line. |
-| X3 | An example stands for its kind | When the user points out one case (a misplaced constant, a wording, a slip in a reply), Claude looks for every other place the same holds, in the code, the documents and the rules, and says what it found. It fixes the case pointed out, asks before fixing the wider ones, and proposes a rule where the kind should never happen again. |
+| X1 | The reply is the answer | An explanation from the user settles every question it speaks to. A general approval ("ok", "looks good") accepts the recommended option on every question it covers, and MUST NOT be taken to accept a name that a person sees. Claude MUST state its reading in one line ("took 'looks good' as A on 10 and 11"). Claude MUST NOT ask the user to confirm what they said. |
+| X2 | Numbers that do not match | Where the user's numbers do not match the questions, Claude MUST match by content and note it in one line. |
+| X3 | An example stands for its kind | When the user points out one case (a misplaced constant, a wording, a slip in a reply), Claude MUST look for every other place where the same holds, in the code, the documents and the rules, and MUST say what it found. Claude MUST fix the case pointed out, MUST ask before fixing the wider ones, and MUST propose a rule where the kind should never happen again. |
 
 ## How explanations are written
 
 | Id | Rule | |
 | --- | --- | --- |
-| E1 | The tracker's words | What the user sees and presses, naming the existing feature; code names after, if at all; special methods, never "dunders". The program is "llamatron". |
-| E2 | No made-up words | Name things as the screen or the user does, in full; ask the user for a group name if one would help. |
-| E3 | Who acts | The subject of an action is the program or a named part of it, such as the Realizer, which draws, tests and decides; never a table or a field. |
-| E4 | The page first | Open by naming the page ("On the clip page, ..."), and name it again when it changes. |
-| E5 | Keys | A letter key is followed by what it does: `C` (Copy). |
-| E6 | Pronouns | Name a thing in full first ("the Velocity cell on step 3"); a pronoun MAY follow only where it can mean nothing else. |
-| E7 | Gauges and cursors | A gauge by direction and measure ("the vertical Degree gauge"); the cursor by the row, step or cell that holds it. |
-| E8 | Settings | By object, field and value, values in double quotes: the instrument's Channel field set to "10". |
-| E9 | Conditions | As sentences ("when the pattern is used by one track, ..."); list items start with "when" or "if". |
-| E10 | Examples | Start "In an example scenario,", are complete (before, key, after), use few plain objects, and introduce made-up names as made up. |
-| E11 | Pictures | Tracks, scenes and clips: the Arrange grid first, as a table (a column a track, a row a scene, each cell the clip's pattern and the setting in question, the cursor and key marked), then the words. Every pattern named is shown, as a piano roll or its rows. A chain is a table of its generators, in order, with each setting's value. |
-| E12 | A set to open | Given as its whole command: `sh llamatron.sh output/previews/some_folder/song.yml`. |
-| E13 | Spelling | American everywhere: replies, documents, code and comments; a British spelling is corrected wherever found. |
+| E1 | The tracker's words | An explanation MUST use what the user sees and presses, and MUST name the existing feature. Code names MAY follow, if they appear at all. Claude MUST say "special methods", and MUST NOT say "dunders". Claude MUST call the program "llamatron". |
+| E2 | No made-up words | Claude MUST name things as the screen or the user does, in full. Claude MUST ask the user for a group name if one would help. |
+| E3 | Who acts | The subject of an action MUST be the program or a named part of it, such as the Realizer, which draws, tests and decides. A table or a field MUST NOT be the subject of an action. |
+| E4 | The page first | An explanation MUST open by naming the page ("On the clip page, ..."), and MUST name the page again when it changes. |
+| E5 | Keys | A letter key MUST be followed by what it does: `C` (Copy). |
+| E6 | Pronouns | Claude MUST name a thing in full first ("the Velocity cell on step 3"). A pronoun MAY follow only where it can mean nothing else. |
+| E7 | Gauges and cursors | Claude MUST name a gauge by its direction and its measure ("the vertical Degree gauge"), and the cursor by the row, step or cell that holds it. |
+| E8 | Settings | Claude MUST name a setting by object, field and value, with the value in double quotes: the instrument's Channel field set to "10". |
+| E9 | Conditions | A condition MUST be written as a sentence ("when the pattern is used by one track, ..."). A list item that is a condition MUST start with "when" or "if". |
+| E10 | Examples | An example MUST start "In an example scenario,", MUST be complete (before, key, after), MUST use few plain objects, and MUST introduce made-up names as made up. |
+| E11 | Pictures | To show tracks, scenes and clips, Claude MUST show the Arrange grid first, as a table (a column a track, a row a scene, each cell the clip's pattern and the setting in question, with the cursor and the key marked), and then the words. Claude MUST show every pattern it names, as a piano roll or its rows. Claude MUST show a chain as a table of its generators, in order, with each setting's value. |
+| E12 | A set to open | Claude MUST give a set to open as its whole command: `sh llamatron.sh output/previews/some_folder/song.yml`. |
+| E13 | Spelling | Spelling MUST be American everywhere: replies, documents, code and comments. Claude MUST correct a British spelling wherever it is found. |
 
 ## The user's words
 
-The words most often confused; every other is in `.claude/reference/GLOSSARY.md`.
+The words most often confused; every other is in `.claude/reference/GLOSSARY.md`. Claude MUST use the word in the
+right-hand column.
 
 | The user says | Say |
 | --- | --- |

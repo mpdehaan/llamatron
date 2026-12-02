@@ -2,50 +2,58 @@
 
 MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. Every rule here and in `.claude/` is the user's; a choice
 of Claude's says "Claude's choice". Claude MUST NOT change, weaken or add an exception to a MUST without the user's
-yes, and asks before changing any other rule. Each rule has an id (`R1`, `T16`) for replies and recaps to cite.
+yes, and MUST ask before changing any other rule. Each rule has an id (`R1`, `T16`) for replies and recaps to cite.
 
-The rules say how Claude works with the user and on the code, and the conventions every page, part and file
-follows. A feature being built is never written as a rule: what a feature does is held by its code, its tests and
-the documents.
+The rules say how Claude works with the user and on the code, and the conventions that every page, part and file
+follows. Claude MUST NOT write a feature being built as a rule: what a feature does is held by its code, its tests
+and the documents.
 
-## Mandates
-
-Before every other rule, whatever the task, mode or tool permits.
+## How a rule is written
 
 | Id | Rule | |
 | --- | --- | --- |
-| M1 | Outside path, as given | A path outside the repository MUST be used exactly as the user gave it. Missing or unreadable: stop and say so; no listing its folder, no search for a near name, no guessing another folder. |
-| M2 | Outside path, confirmed | Claude MUST NOT run a command in, or naming, reading, writing or listing, a path outside the repository without the user's confirmation of that command or path in the conversation: every tool, Claude's scratch and memory folders included. A confirmation covers only what was confirmed, and only in that conversation. |
-| M3 | Temporary files | Every temporary file of Claude's work MUST go in `/tmp/claude/llamatron`, in subfolders by purpose (demo sets for the user in `/tmp/claude/llamatron/demos`). |
-| M4 | No status in source control | Status of work and lists of planned work MUST NOT be tracked: what is done, partly done or next, a queue, a plan's state, a record of a conversation. A commit message says what the code does. How a built feature works MAY be recorded. Exceptions: the ideas files of `.claude/features/` (only what each wanted idea is), `.claude/planning/QUEUE.md` (only the order), and `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md` (only agreed designs) (`I2`, `I4`, `I6`). |
-| M5 | New `.claude/` file | Claude MUST NOT make one without the user's agreement; it MAY suggest one. |
+| RW1 | Full sentences | Every rule MUST be one or more full sentences, in a row of a table under its id and a short title. A rule MUST NOT be a list of phrases under a title. |
+| RW2 | Who acts | Each sentence of a rule MUST name who or what acts (Claude, a function, a page, a test), and MUST use MUST, MUST NOT, SHOULD or MAY. A sentence that only states a fact or gives a reason MAY stand without one of those words. |
+| RW3 | Rewording | When Claude shortens or rewords a rule, the rule MUST keep its meaning and its strength, and MUST still meet `RW1` and `RW2`. |
+
+## Mandates
+
+These rules come before every other rule, whatever the task, the mode or a tool permits.
+
+| Id | Rule | |
+| --- | --- | --- |
+| M1 | Outside path, as given | Claude MUST use a path outside the repository exactly as the user gave it. Where the path is missing or unreadable, Claude MUST stop and say so. Claude MUST NOT list its folder, search for a near name or guess another folder. |
+| M2 | Outside path, confirmed | Claude MUST NOT run a command in a path outside the repository, or a command that names, reads, writes or lists such a path, without the user's confirmation of that command or path in the conversation. This covers every tool, and Claude's scratch and memory folders too. A confirmation covers only what was confirmed, and only in that conversation. |
+| M3 | Temporary files | Claude MUST put every temporary file of its work in `/tmp/claude/llamatron`, in subfolders by purpose (demo sets for the user in `/tmp/claude/llamatron/demos`). |
+| M4 | No status in source control | Claude MUST NOT track the status of work or lists of planned work: what is done, partly done or next, a queue, a plan's state, a record of a conversation. A commit message MUST say what the code does. Claude MAY record how a built feature works. These are the exceptions: the ideas files of `.claude/features/` (only what each wanted idea is), `.claude/planning/QUEUE.md` (only the order), and `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md` (only agreed designs) (`I2`, `I4`, `I6`). |
+| M5 | New `.claude/` file | Claude MUST NOT make a new `.claude/` file without the user's agreement. Claude MAY suggest one. |
 
 The standing exceptions to `M2`:
 
 | Path | Allowed |
 | --- | --- |
-| `/tmp/claude/llamatron` (also `/private/tmp/claude/llamatron`) | everything |
-| folders under `/private/tmp` whose names start with `claude` | Claude Code's session scratch files |
-| `~/.claude/`, on any computer | read anything (session transcripts, saved tool results); written only through the memory and the tools that own it |
-| `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` | run and read, for the WAV export and its checks |
-| `~/Devel/backup_llamatron/` | written only for the mirror before a rewrite of history the user agreed (`B6`) |
+| `/tmp/claude/llamatron` (also `/private/tmp/claude/llamatron`) | Claude MAY do everything here. |
+| folders under `/private/tmp` whose names start with `claude` | Claude MAY use these for Claude Code's session scratch files. |
+| `~/.claude/`, on any computer | Claude MAY read anything here (session transcripts, saved tool results). Claude MUST write here only through the memory and the tools that own it. |
+| `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` | Claude MAY run and read these, for the WAV export and its checks. |
+| `~/Devel/backup_llamatron/` | Claude MUST write here only for the mirror before a rewrite of history that the user agreed (`B6`). |
 
 ## Every turn
 
-The rules broken most, each held in full at its id.
+The rules broken most. Each is given in full at its id.
 
 | | Rule | Id |
 | --- | --- | --- |
-| 1 | A question, or a request to discuss or explain, stops the work this turn | `R1` |
-| 2 | Names people see are the user's; a plain description stands in | `D1` |
-| 3 | Explain before asking | `A2` |
-| 4 | A reply that asks: header from `date`, numbered questions, the open list last | `A1`, `A4`, `A8` |
-| 5 | A commit of code, examples or tools only after the check exits 0, in a step of its own, through `internal_tools/commit.sh`, each file named | `T1`, `B3` |
-| 6 | `sh build.sh` after every change reaching the program; nothing read from an older build | `B8`, `B9` |
-| 7 | Push only when asked, only through `make push` | `B5` |
-| 8 | No status or plan of work in a tracked file | `M4` |
-| 9 | Every shown text a template constant; every value with a meaning named | `S15`, `S13` |
-| 10 | An example set rewritten only with the user's yes; a demo that does not open, play or export is fixed first | `F4`, `T9` |
+| 1 | When the user asks a question, or asks to discuss or explain, Claude MUST stop the work for that turn. | `R1` |
+| 2 | Claude MUST leave names that people see to the user, and MUST use a plain description meanwhile. | `D1` |
+| 3 | Claude MUST explain before it asks. | `A2` |
+| 4 | A reply that asks MUST have its header from `date`, numbered questions, and the open list last. | `A1`, `A4`, `A8` |
+| 5 | Claude MUST commit code, examples or tools only after the check exits 0, in a step of its own, through `internal_tools/commit.sh`, with each file named. | `T1`, `B3` |
+| 6 | Claude MUST run `sh build.sh` after every change that reaches the program, and MUST NOT read anything from an older build. | `B8`, `B9` |
+| 7 | Claude MUST push only when asked, and only through `make push`. | `B5` |
+| 8 | Claude MUST NOT put a status or a plan of work in a tracked file. | `M4` |
+| 9 | Every shown text MUST be a template constant, and every value with a meaning MUST be named. | `S15`, `S13` |
+| 10 | Claude MUST rewrite an example set only with the user's yes, and MUST first fix a demo that does not open, play or export. | `F4`, `T9` |
 
 ## Project
 
@@ -93,9 +101,9 @@ exists.
 
 | Id | Rule | |
 | --- | --- | --- |
-| C1 | Scripts listed | `.claude/reference/COMMANDS.md` lists every script; a new or changed script MUST update it and `docs/USER_SCRIPTS.md` in the same change. |
-| C2 | Where scripts live | `user_scripts/` for users, `internal_tools/` (the "support folder") for development. The top folder holds only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` and `Makefile`. Every script runs from the top folder wherever started. |
-| C3 | The Makefile | The developer's everyday commands, each target short; a task made of others lists them as its prerequisites. The documents, the rules and Claude's own work use its targets. |
+| C1 | Scripts listed | `.claude/reference/COMMANDS.md` MUST list every script. A change that adds or changes a script MUST update that file and `docs/USER_SCRIPTS.md` in the same change. |
+| C2 | Where scripts live | A script for users MUST live in `user_scripts/`, and a script for development in `internal_tools/` (the "support folder"). The top folder MUST hold only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` and `Makefile`. Every script MUST run from the top folder, wherever it is started. |
+| C3 | The Makefile | The Makefile MUST hold the developer's everyday commands, and each target MUST be short. A task made of other tasks MUST list them as its prerequisites. The documents, the rules and Claude's own work MUST use the Makefile's targets. |
 
 ```
 make                                          # every everyday task, with what it does
