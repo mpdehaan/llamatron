@@ -5,12 +5,12 @@
 //! session remembers, and the stack of pages, the top one taking the keys.
 
 use llamatron_names::{characters, fill};
-use llamatron_strings::marks;
+use llamatron_strings::{errors, marks, messages, named};
 
 use crate::dialogs::about::AboutDialog;
 use crate::dialogs::{Answer, ConfirmDialog, HelpDialog, OpensOn};
 use crate::document::history::Renames;
-use crate::document::Document;
+use crate::document::{Document, HistoryStep};
 use crate::keybindings::{Binding, Page as PageKeys};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
@@ -37,6 +37,38 @@ pub const SMALL_WIDTH: usize = 80;
 pub const SMALL_HEIGHT: usize = 24;
 pub const LARGE_WIDTH: usize = 160;
 pub const LARGE_HEIGHT: usize = 50;
+
+/// Which way a step of the history goes.
+#[derive(Clone, Copy)]
+enum HistoryDirection {
+    Undo,
+    Redo,
+}
+
+/// What the status line says of a step of the history: taken, with what it changed; none to take; and refused.
+struct HistorySaid {
+    done: &'static str,
+    nothing: &'static str,
+    refused: &'static str,
+}
+
+impl HistoryDirection {
+    /// What the status line says of a step this way.
+    fn said(self) -> HistorySaid {
+        match self {
+            HistoryDirection::Undo => HistorySaid {
+                done: messages::MSG_UNDONE,
+                nothing: messages::MSG_NOTHING_TO_UNDO,
+                refused: errors::ERR_CANNOT_UNDO,
+            },
+            HistoryDirection::Redo => HistorySaid {
+                done: messages::MSG_RESTORED,
+                nothing: messages::MSG_NOTHING_TO_REDO,
+                refused: errors::ERR_CANNOT_REDO,
+            },
+        }
+    }
+}
 
 /// The dim line above the legend: what the last key did, or why it did nothing, in amber.
 #[derive(Default)]
@@ -194,7 +226,7 @@ impl App {
             match Document::new_set(main, drum) {
                 Ok(document) => {
                     app.document = document;
-                    app.say(llamatron_strings::messages::MSG_STARTED_NEW);
+                    app.say(messages::MSG_STARTED_NEW);
                 }
                 Err(problem) => app.refuse(&problem),
             }
@@ -207,9 +239,9 @@ impl App {
             then(self);
             return;
         }
-        let messages = vec![llamatron_strings::messages::MSG_UNSAVED_CONTINUE.to_string()];
+        let messages = vec![messages::MSG_UNSAVED_CONTINUE.to_string()];
         let question = ConfirmDialog::new(
-            llamatron_strings::messages::MSG_UNSAVED_TITLE,
+            messages::MSG_UNSAVED_TITLE,
             messages,
             OpensOn::Yes,
             Asks::ToConfirm,
@@ -411,7 +443,12 @@ impl Tracker {
             self.app.status.clear();
         }
         if item.is(&PageKeys::UNDO) || item.is(&PageKeys::REDO) {
-            self.step_history(item.is(&PageKeys::UNDO));
+            let direction = if item.is(&PageKeys::UNDO) {
+                HistoryDirection::Undo
+            } else {
+                HistoryDirection::Redo
+            };
+            self.step_history(direction);
             return;
         }
         match self.press_everywhere(&item) {
@@ -523,47 +560,48 @@ impl Tracker {
         }
     }
 
-    /// Undo or redo a step, saying on the status line what it changed, or that there is none.
-    fn step_history(&mut self, back: bool) {
-        use llamatron_strings::{messages, named};
-        let (step, done, nothing) = if back {
-            (
-                self.app.document.undo(),
-                messages::MSG_UNDONE,
-                messages::MSG_NOTHING_TO_UNDO,
-            )
-        } else {
-            (
-                self.app.document.redo(),
-                messages::MSG_RESTORED,
-                messages::MSG_NOTHING_TO_REDO,
-            )
+    /// Undo or redo a step, saying on the status line what it changed, that there is none, or, in amber, that it
+    /// could not be taken.
+    fn step_history(&mut self, direction: HistoryDirection) {
+        let said = direction.said();
+        let step = match direction {
+            HistoryDirection::Undo => self.app.document.undo(),
+            HistoryDirection::Redo => self.app.document.redo(),
         };
-        let Some((words, renames)) = step else {
-            self.app.say(nothing);
+        match step {
+            None => self.app.say(said.nothing),
+            Some(HistoryStep::Refused { what }) => {
+                let refusal = named(said.refused, &[(fill::WHAT, what.as_str().into())]);
+                self.app.refuse(&refusal);
+            }
+            Some(HistoryStep::Taken { what, renames }) => {
+                let status = named(said.done, &[(fill::WHAT, what.as_str().into())]);
+                self.follow_step(&status, &renames);
+            }
+        }
+    }
+
+    /// Follow a step of the history taken, and say it. A page whose thing the step renamed goes on showing it under
+    /// its other name; a page whose thing the step took away cannot be shown, so the tracker goes back to the page it
+    /// was opened from, and says so.
+    fn follow_step(&mut self, status: &str, renames: &Renames) {
+        self.follow_renames(renames);
+        let Some(gone) = self.pages.first_gone(&self.app) else {
+            self.app.say(status);
             return;
         };
-        let mut status = named(done, &[(fill::WHAT, words.as_str().into())]);
-        // A page whose thing the step renamed goes on showing it under its other name; a page whose thing the step took away
-        // can't be shown, so the tracker goes back to the page it was opened from, and says so.
-        self.follow_renames(&renames);
-        if let Some(gone) = self.pages.first_gone(&self.app) {
-            let crumbs = self
-                .pages
-                .page_at(gone)
-                .map(|page| page.identity().crumbs(&self.app))
-                .unwrap_or_default()
-                .join(marks::MSG_CRUMB_SEPARATOR);
-            status = named(
-                messages::MSG_BACK_FROM,
-                &[
-                    (fill::STATUS, status.as_str().into()),
-                    (fill::PAGE, crumbs.as_str().into()),
-                ],
-            );
-            self.pages.close_from(gone);
-        }
-        self.app.say(&status);
+        let page = self.pages.page_at(gone);
+        let crumbs = page.map(|page| page.identity().crumbs(&self.app));
+        let left = crumbs.unwrap_or_default().join(marks::MSG_CRUMB_SEPARATOR);
+        let back_from = named(
+            messages::MSG_BACK_FROM,
+            &[
+                (fill::STATUS, status.into()),
+                (fill::PAGE, left.as_str().into()),
+            ],
+        );
+        self.pages.close_from(gone);
+        self.app.say(&back_from);
     }
 
     /// Bring the stack of pages in line with another program's, by their names from the main screen up, where pages not
