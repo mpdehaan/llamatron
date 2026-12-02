@@ -54,6 +54,30 @@ pub const UNREACHABLE: &str = "unreachable";
 pub const VEC: &str = "vec";
 pub const WRITE: &str = "write";
 pub const WRITELN: &str = "writeln";
+pub const ALL: &str = "all";
+pub const ANY: &str = "any";
+pub const CLONED: &str = "cloned";
+pub const COPIED: &str = "copied";
+pub const ENUMERATE: &str = "enumerate";
+pub const FILTER: &str = "filter";
+pub const FIND: &str = "find";
+pub const FIND_MAP: &str = "find_map";
+pub const INTO_ITER: &str = "into_iter";
+pub const ITER: &str = "iter";
+pub const ITER_MUT: &str = "iter_mut";
+pub const KEYS: &str = "keys";
+pub const LINES: &str = "lines";
+pub const POSITION: &str = "position";
+pub const REV: &str = "rev";
+pub const RPOSITION: &str = "rposition";
+pub const VALUES: &str = "values";
+
+/// The methods that start a walk over a data structure.
+pub const WALK_STARTS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, VALUES, KEYS, CHARS, LINES];
+/// The steps of a chain that search or test, each asking a question of what is walked.
+pub const ASKING_STEPS: [&str; 7] = [FIND, FIND_MAP, POSITION, RPOSITION, ANY, ALL, FILTER];
+/// The steps that only start a walk or pass it on, doing no work of their own.
+pub const PASSING_STEPS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, COPIED, CLONED, REV, ENUMERATE];
 
 /// The words of Rust that are no names, with the two variants of an option, which code reads as it reads keywords.
 pub const KEYWORDS: [&str; 40] = [
