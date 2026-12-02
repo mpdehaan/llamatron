@@ -11,6 +11,8 @@ use std::process::Command;
 
 use llamatron_names::{characters, rust_names};
 
+pub mod parent_imports;
+
 /// The folder of the program's source, which a change's lines are read in.
 pub const RUST_FOLDER: &str = rust_names::SRC;
 /// A Rust file's suffix.

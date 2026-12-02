@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The walk of every key on every page, which the crash sweep and the key map are built from.
 
-use llamatron_names::command_names;
+use std::fmt::Write;
+use std::process::ExitCode;
 
-use super::{characters, ExitCode, Write, MISUSED};
+use llamatron_names::{characters, command_names};
+
+use super::MISUSED;
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";

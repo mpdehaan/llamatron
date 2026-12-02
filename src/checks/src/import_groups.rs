@@ -6,7 +6,8 @@
 //! each block one run of lines and the blocks a blank line apart, so that a file's head reads as a table of what it
 //! uses. rustfmt sorts the lines inside each block; this check holds the blocks, which rustfmt does not. Within a run,
 //! a module's names stand on one `use` line, so that a reader finds everything taken from a module in one place; a
-//! line under an attribute stands alone, since its attribute is its own.
+//! line under an attribute stands alone, since its attribute is its own. A file takes no name through its parent
+//! module that the parent only imports: it imports the name from where it is defined.
 //!
 //! Run with no arguments, it reads every Rust file of `src/`; with files named, each of them. It prints each place a
 //! block stands out of order or out of its run, and fails where it prints any.
@@ -15,6 +16,7 @@
 
 use std::process::ExitCode;
 
+use llamatron_checks::parent_imports::taken_through_parent;
 use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 use llamatron_names::rust_names;
 use proc_macro2::Span;
@@ -30,6 +32,8 @@ const OUT_OF_ORDER: &str =
 const BLOCK_APART: &str = "a block is split by a blank line: its use lines run together, a blank line between blocks only";
 const NOT_APART: &str = "a block starts with no blank line after the block before it";
 const MODULE_TWICE: &str = "a module is named on an earlier use line: its names stand on one line";
+const THROUGH_PARENT: &str =
+    "a name is taken through the parent module, which only imports it: import it from where it is defined";
 /// What stands between the names of a path.
 const PATH_JOINT: &str = "::";
 /// Two neighboring use lines, which the blocks are read between.
@@ -180,6 +184,9 @@ fn breaks_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
     let mut found = Vec::new();
     breaks_in(&tree.items, &mut found);
+    for (line, _name) in taken_through_parent(path, &tree.items) {
+        found.push((line, THROUGH_PARENT));
+    }
     Ok(found)
 }
 
