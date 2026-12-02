@@ -7,8 +7,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_MORPH_STYLE;
-use llamatron_model::schema::tables::file_format::ClipSlotSetting;
-use llamatron_names::file_format::PatternSetting;
+use llamatron_names::file_format::{ClipSlotSetting, PatternSetting};
 use llamatron_strings::errors;
 
 use crate::document::patterns::BlankPattern;

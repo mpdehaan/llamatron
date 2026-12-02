@@ -8,7 +8,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::{number, time_length, TimeLength};
+use llamatron_model::schema::validation::{number, time_length, TimeLength};
 use llamatron_names::{file_format, generator_names, name_templates};
 
 use crate::clip::Clip;

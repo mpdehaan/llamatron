@@ -4,7 +4,7 @@
 //! A number within its setting's bounds, shown as the view words it, and cleared to its default.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::plain_data;
+use llamatron_model::schema::validation::plain_data;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 

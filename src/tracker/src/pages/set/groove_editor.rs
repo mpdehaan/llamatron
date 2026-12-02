@@ -8,10 +8,10 @@ use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::{
     MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
+use llamatron_names::file_format::Section;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 

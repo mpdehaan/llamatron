@@ -19,10 +19,10 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_names::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };

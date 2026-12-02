@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
-use llamatron_names::file_format::FileLayout;
+use llamatron_names::file_format::{
+    ClipSlotSetting, DrawSetting, FileLayout, InstrumentKind, SceneSetting, Section, SongSetting,
+    TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
+};
 use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
 use llamatron_strings::{errors, messages, named};
 
@@ -13,15 +16,11 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
 use crate::objects::setlist::Setlist;
-use crate::schema::checking::{time_signature, Context, InvalidValue};
-use crate::schema::tables::file_format::{
-    ClipSlotSetting, DrawSetting, InstrumentKind, SceneSetting, Section, SongSetting, TrackSetting,
-    DRAW_NAMES, VISUALIZER_NAMES,
-};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
 use crate::schema::tables::{defaults, limits};
+use crate::schema::validation::{time_signature, Context, InvalidValue};
 use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.

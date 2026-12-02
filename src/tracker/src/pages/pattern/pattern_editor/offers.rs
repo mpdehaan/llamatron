@@ -7,7 +7,7 @@
 //! come from the row the cursor is on.
 
 use llamatron_model::objects::instrument_previews;
-use llamatron_model::schema::tables::file_format::Row;
+use llamatron_names::file_format::Row;
 use llamatron_strings::errors;
 
 use super::roll_edits::RollPlace;

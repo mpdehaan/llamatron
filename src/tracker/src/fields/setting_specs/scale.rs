@@ -4,9 +4,9 @@
 //! How a scale's settings are shown: its root, stepped a half step and chosen on a keyboard of the roots, and its
 //! kind, stepped along every kind and chosen among them in groups.
 
-use llamatron_model::schema::tables::file_format::ScaleSetting;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
+use llamatron_names::file_format::ScaleSetting;
 use llamatron_strings::labels;
 use llamatron_strings::spoken::as_words;
 

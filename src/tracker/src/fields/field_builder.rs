@@ -9,9 +9,9 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::plain_data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
+use llamatron_model::schema::validation::plain_data;
 use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};

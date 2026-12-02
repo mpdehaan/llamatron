@@ -14,11 +14,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::{
     ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::fill::shortest_float;
@@ -300,7 +300,7 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
 fn rational(value: Option<&Data>) -> Option<Rational> {
     value
         .filter(|value| !value.is_null())
-        .and_then(|value| llamatron_model::schema::checking::number(value).ok())
+        .and_then(|value| llamatron_model::schema::validation::number(value).ok())
 }
 
 fn tempo_text(tempo: Rational) -> String {

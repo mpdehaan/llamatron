@@ -6,8 +6,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
-use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
 use llamatron_model::schema::tables::settings::{Described, Setting};
+use llamatron_names::file_format::GENERATOR_ENABLED;
 use llamatron_names::generator_names;
 
 use super::views::acting;

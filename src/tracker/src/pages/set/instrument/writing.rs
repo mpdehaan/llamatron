@@ -5,9 +5,10 @@
 //! engine, its percussion, its arpeggio and its device.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, FLUIDSYNTH_DEVICE};
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
-use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting};
+use llamatron_names::file_format::{
+    InstrumentKind, InstrumentRole, InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{errors, messages, named};

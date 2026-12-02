@@ -9,14 +9,14 @@ use std::collections::BTreeMap;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_names::file_format;
+use llamatron_names::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{errors, named};
 
 use super::{blank, is_held_by_rest, Pattern};
 use crate::file::data::Data;
-use crate::schema::checking::InvalidValue;
-use crate::schema::tables::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
+use crate::schema::validation::InvalidValue;
 
 /// What says how long a note lasts, which a note made of another's steps takes none of.
 const LENGTH_ROWS: [&str; 3] = [

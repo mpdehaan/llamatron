@@ -471,7 +471,7 @@ pub(super) struct EditedFrom<'p> {
 
 /// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
 type Pattern = llamatron_model::objects::pattern::Pattern;
-type Edited = Result<(), llamatron_model::schema::checking::InvalidValue>;
+type Edited = Result<(), llamatron_model::schema::validation::InvalidValue>;
 
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
 pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> Edited;

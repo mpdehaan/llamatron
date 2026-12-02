@@ -6,12 +6,12 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::file_format::{
-    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
-};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
+};
+use llamatron_names::file_format::{
+    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
 };
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};

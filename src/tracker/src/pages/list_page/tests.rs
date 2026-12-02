@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of a list page's Move mode, on the Instruments page.
 
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_names::file_format::Section;
 use llamatron_names::keys;
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};

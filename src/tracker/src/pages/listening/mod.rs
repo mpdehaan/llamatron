@@ -10,7 +10,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::schema::tables::file_format::{Section, TrackSetting};
+use llamatron_names::file_format::{Section, TrackSetting};
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::spec;

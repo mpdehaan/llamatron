@@ -9,7 +9,7 @@ use std::cell::RefCell;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::{time_length, TimeLength};
+use llamatron_model::schema::validation::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, generator_names};

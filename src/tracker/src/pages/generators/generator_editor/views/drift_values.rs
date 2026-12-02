@@ -5,8 +5,8 @@
 //! own.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::DRIFT_VERSIONS;
 use llamatron_names::file_format;
+use llamatron_names::file_format::DRIFT_VERSIONS;
 use llamatron_strings::{labels, legends, marks};
 
 use crate::document::settings::named_in;

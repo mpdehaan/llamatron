@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `track_editor`.
 
-use llamatron_model::schema::tables::file_format::SongSetting;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_names::file_format::SongSetting;
 use llamatron_names::{generator_names, keys, label_keys};
 
 use super::*;

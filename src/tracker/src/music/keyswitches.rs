@@ -5,8 +5,8 @@
 //! instrument a pattern's steps are named by, where one is known for certain.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};

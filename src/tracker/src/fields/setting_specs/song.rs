@@ -7,14 +7,14 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{sensible_visualizer, Song};
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
-    Section, SongSetting, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
-    VISUALIZER_NAMES,
-};
 use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES, VARIANTS};
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_names::file_format::{
+    Section, SongSetting, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
+    VISUALIZER_NAMES,
+};
 use llamatron_names::{characters, fill};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 

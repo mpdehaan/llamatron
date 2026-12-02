@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_track_name};
-use llamatron_model::schema::tables::file_format::ClipSlotSetting;
+use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
@@ -167,7 +167,7 @@ fn instrument_of(tracker: &Tracker, track: &str) -> (String, Data) {
 /// instrument turns real-time playback on.
 #[test]
 fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
-    use llamatron_model::schema::tables::file_format::InstrumentSetting;
+    use llamatron_names::file_format::InstrumentSetting;
     let mut tracker = arranged();
     let bass = file_format::Row::BASS;
     at(&mut tracker, bass, bass);

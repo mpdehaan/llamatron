@@ -4,7 +4,7 @@
 //! A choice of a setting's values, each shown by its name where the view names it.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::plain_data;
+use llamatron_model::schema::validation::plain_data;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{View, Written};

@@ -7,8 +7,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Track;
-use llamatron_model::schema::tables::file_format::{Section, TrackSetting, CC_ROWS};
 use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_names::file_format::{Section, TrackSetting, CC_ROWS};
 use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, names};

@@ -14,7 +14,7 @@ use llamatron_backend::parts::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
 };
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_names::file_format::{
     DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_names::{scenario, spec};

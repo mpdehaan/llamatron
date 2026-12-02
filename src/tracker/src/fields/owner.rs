@@ -9,10 +9,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_model::schema::tables::settings::{
     Described, Setting, CLIP_SLOT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
 };
+use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;

@@ -4,8 +4,8 @@
 //! The kinds of generator a clip's chain can hold are the generators a set can hold: each generator the model
 //! registers is a kind, by the word a set writes it as, and each kind is a generator the model registers.
 
-use llamatron_model::schema::tables::file_format::GeneratorKind;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::GeneratorKind;
 
 #[test]
 fn every_registered_generator_is_a_kind_and_every_kind_is_registered() {

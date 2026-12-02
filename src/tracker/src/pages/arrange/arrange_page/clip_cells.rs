@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_model::schema::tables::file_format::ClipSlotSetting;
+use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named, shown};
 

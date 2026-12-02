@@ -15,12 +15,11 @@ use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::named::{
     DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };
-use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_model::schema::tables::file_format::{
-    Restart, ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
-};
+use llamatron_model::schema::validation::{time_length, TimeLength};
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_names::file_format::PartSetting;
+use llamatron_names::file_format::{
+    PartSetting, Restart, ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
+};
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill, generator_names};

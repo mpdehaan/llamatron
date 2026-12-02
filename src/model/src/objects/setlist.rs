@@ -7,7 +7,9 @@
 //! order, so that each can name what the ones before it hold.
 
 use llamatron_math::Rational;
-use llamatron_names::file_format::FileLayout;
+use llamatron_names::file_format::{
+    FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
@@ -22,14 +24,11 @@ use crate::objects::named::{
 };
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
-use crate::schema::checking::{written_length, Context, InvalidValue};
 use crate::schema::tables::defaults;
-use crate::schema::tables::file_format::{
-    Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
-};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::limits::MAX_STEP_SIZE;
 use crate::schema::tables::settings::SETLIST;
+use crate::schema::validation::{written_length, Context, InvalidValue};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -430,7 +429,7 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
-            let names = crate::schema::checking::listed(FACTORY_GROOVE_NAMES);
+            let names = crate::schema::validation::listed(FACTORY_GROOVE_NAMES);
             let problem = named(
                 errors::ERR_FACTORY_GROOVE_NAME,
                 &[

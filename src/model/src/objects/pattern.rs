@@ -8,6 +8,10 @@
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_math::Rational;
+use llamatron_names::file_format::{
+    PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
+    STATEMENT_OF_ROW, STATEMENT_ROWS,
+};
 use llamatron_names::units::PAIR;
 use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
 use llamatron_strings::{errors, named};
@@ -15,14 +19,10 @@ use llamatron_strings::{errors, named};
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
-use crate::schema::checking::{plain_data, time_signature, written_length, InvalidValue};
-use crate::schema::tables::file_format::{
-    PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
-    STATEMENT_OF_ROW, STATEMENT_ROWS,
-};
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
-use crate::schema::tables::rows::{described, RowKind, ROW_DESCRIPTIONS};
+use crate::schema::tables::pattern_rows::{described, RowKind, ROW_DESCRIPTIONS};
 use crate::schema::tables::settings::{Plain, PATTERN};
+use crate::schema::validation::{plain_data, time_signature, written_length, InvalidValue};
 use crate::values::time_signature::TimeSignature;
 
 #[derive(Clone, Debug, PartialEq)]

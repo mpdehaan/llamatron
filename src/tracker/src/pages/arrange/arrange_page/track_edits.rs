@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section};
+use llamatron_names::file_format::{ClipSlotSetting, Section};
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 

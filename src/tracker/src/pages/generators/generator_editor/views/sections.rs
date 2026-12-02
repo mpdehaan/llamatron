@@ -5,7 +5,7 @@
 //! field of its own.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
+use llamatron_names::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::generator_names;
 use llamatron_strings::marks;
 

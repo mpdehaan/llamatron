@@ -30,7 +30,7 @@ impl ArrangePage {
     /// The mode the visualizer key shows first: the song's choice, else the set's, when it is shown, and otherwise the first
     /// shown.
     pub(super) fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
-        use llamatron_model::schema::tables::file_format::{SetlistSetting, SongSetting};
+        use llamatron_names::file_format::{SetlistSetting, SongSetting};
         let song = app.document.song();
         let set = app.document.get_setlist();
         let chosen = song

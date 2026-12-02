@@ -5,8 +5,9 @@
 //! in order for a file saved before each, so that the reader only ever sees the layout written now. One is kept, Live's
 //! octave numbers (before 1.0.30), as the mechanism a later breaking change adds its own migration to.
 
+use llamatron_names::file_format::{Row, Section, SetlistSetting};
+
 use crate::file::data::Data;
-use crate::schema::tables::file_format::{Row, Section, SetlistSetting};
 
 /// What reading a file moved: whether any migration ran.
 #[derive(Clone, Debug, Default, PartialEq)]

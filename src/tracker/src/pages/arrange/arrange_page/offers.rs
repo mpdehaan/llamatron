@@ -5,8 +5,8 @@
 //! Each key says where it is offered and what it does, so that what the legend shows and what the page answers are one
 //! list.
 
-use llamatron_model::schema::tables::file_format::TrackSetting;
 use llamatron_names::file_format;
+use llamatron_names::file_format::TrackSetting;
 use llamatron_strings::messages;
 
 use super::playing::play_from_scene;

@@ -19,9 +19,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_LAUNCH_TOGETHER};
-use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, FollowAction, SceneSetting, SetlistSetting,
-};
+use llamatron_names::file_format::{ClipSlotSetting, FollowAction, SceneSetting, SetlistSetting};
 #[cfg(test)]
 use llamatron_names::spec;
 

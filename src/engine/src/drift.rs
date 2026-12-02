@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::{time_length, TimeLength};
+use llamatron_model::schema::validation::{time_length, TimeLength};
 use llamatron_names::{file_format, generator_names, name_templates};
 
 /// The steps a drift takes from A to B where it names none; a pendulum's swing there and back, two lengths; and a

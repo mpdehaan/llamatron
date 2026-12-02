@@ -139,7 +139,7 @@ A setting added to a page written as a layout is three small changes:
    `src/model/src/schema/` holds every setting, and the setting's one check
    is what both reading a file and the field's edits ask.
 2. The setting's name in the page's layout, in the column it belongs to.
-3. Its entry in the owner's table of presentations, with its label, a
+3. Its entry in the owner's table of setting specs, with its label, a
    constant in `src/strings/src/texts/labels.rs`, and whatever else its field
    says beyond the schema.
 

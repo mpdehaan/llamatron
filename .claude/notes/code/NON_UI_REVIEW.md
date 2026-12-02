@@ -131,7 +131,7 @@ Which rows make a rest, which hold notes, which restart, which are played, which
 355 keeps `REST_ROWS` (44 names), `NOTE_ROWS` (18) and `RESTART_ROWS` (5); `pattern_player.rs` keeps `PLAYED_ROWS`,
 its own `NOTE_ROWS`, `VELOCITY_ROWS`, `RESET_ROWS` and `STATEMENT_ROWS`; `file_format.rs` keeps `CHORD_ROWS`,
 `PITCH_ROWS`, `PATTERN_ROWS` and four more. The schema has a table of rows with each row's kind
-(`src/model/src/schema/tables/rows.rs`) and a second table, keyed by the same names, with each row's description.
+(`src/model/src/schema/tables/pattern_rows.rs`) and a second table, keyed by the same names, with each row's description.
 `S14` says no list is kept by hand where the schema holds it. One row description with what the row is (its kind,
 whether it sounds, whether it restarts) would let each list be asked of the table.
 

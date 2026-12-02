@@ -484,7 +484,7 @@ pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
 /// Whether a named thing of a section of the set is still there, the current song's tracks under "tracks" and the
 /// factory grooves always.
 pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
-    use llamatron_model::schema::tables::file_format::Section;
+    use llamatron_names::file_format::Section;
     if section == Section::TRACKS {
         return app.document.song().get_track(name).is_some();
     }

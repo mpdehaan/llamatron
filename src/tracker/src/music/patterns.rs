@@ -14,11 +14,10 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Song};
-use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Row, Section, TrackSetting};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format::Accidental;
+use llamatron_names::file_format::{Accidental, ClipSlotSetting, Row, Section, TrackSetting};
 use llamatron_names::fill;
 use llamatron_strings::named;
 

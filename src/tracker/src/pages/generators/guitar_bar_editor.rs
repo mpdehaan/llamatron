@@ -5,8 +5,7 @@
 //! a cell lasts.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::STROKES;
-use llamatron_names::file_format::Stroke;
+use llamatron_names::file_format::{Stroke, STROKES};
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, marks, messages, named};
 

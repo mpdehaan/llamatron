@@ -5,10 +5,10 @@
 //! the row the cursor is on.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::limits::MIN_DEGREE;
+use llamatron_names::file_format::{
     Row, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
-use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::fill;
 use llamatron_strings::{legends, named};
 

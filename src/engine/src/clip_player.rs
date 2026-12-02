@@ -12,12 +12,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
-use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, TrackSetting,
-};
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format::{Shape, CC_ROWS};
+use llamatron_names::file_format::{
+    ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, Shape, TrackSetting,
+    CC_ROWS,
+};
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 

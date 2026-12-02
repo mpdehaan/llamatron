@@ -5,10 +5,10 @@
 //! part by part.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_names::file_format;
+use llamatron_names::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, PARITY_OPERATORS,
 };
-use llamatron_names::file_format;
 
 /// The parts a statement holds after its operator, in order: none for odd and even, a value for a comparison, and a value,
 /// a comparison and what to compare with for a sum.

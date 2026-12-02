@@ -98,7 +98,7 @@ impl Document {
 
     /// The text saving writes: the set with the program's version.
     pub fn file_text(&self) -> String {
-        use llamatron_model::schema::tables::file_format::SetlistSetting;
+        use llamatron_names::file_format::SetlistSetting;
         let mut data = self.setlist.to_data();
         if let Data::Map(pairs) = &mut data {
             let version = Data::text(SetlistSetting::VERSION);
@@ -133,7 +133,7 @@ impl Document {
 
     /// Save the set under a name chosen for it: a copy of a protected set is the person's own, so the copy isn't protected.
     pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
-        use llamatron_model::schema::tables::file_format::SetlistSetting;
+        use llamatron_names::file_format::SetlistSetting;
         if self.is_protected() && self.path.as_deref().is_some_and(|own| own != path) {
             self.setlist.set_written(SetlistSetting::PROTECTED, None);
         }
@@ -142,7 +142,7 @@ impl Document {
 
     /// Whether the set is protected, as the demos are.
     fn is_protected(&self) -> bool {
-        use llamatron_model::schema::tables::file_format::SetlistSetting;
+        use llamatron_names::file_format::SetlistSetting;
         matches!(
             self.setlist.get_written(SetlistSetting::PROTECTED),
             Some(Data::Bool(true))
@@ -397,7 +397,7 @@ impl Document {
 
 /// A set's data without the version that wrote it, which saving always brings up to date, for comparing.
 fn without_version(data: &Data) -> Data {
-    use llamatron_model::schema::tables::file_format::SetlistSetting;
+    use llamatron_names::file_format::SetlistSetting;
     match data {
         Data::Map(pairs) => Data::Map(
             pairs

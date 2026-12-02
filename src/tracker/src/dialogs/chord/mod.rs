@@ -13,7 +13,7 @@
 pub(crate) mod drawing;
 pub(crate) mod keys;
 
-use llamatron_model::schema::tables::file_format::TENSIONS;
+use llamatron_names::file_format::TENSIONS;
 
 use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};

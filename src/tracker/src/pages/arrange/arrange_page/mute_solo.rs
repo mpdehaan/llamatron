@@ -4,7 +4,7 @@
 //! Mute and solo on Arrange, for the cursor's track.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::TrackSetting;
+use llamatron_names::file_format::TrackSetting;
 
 use super::ArrangePage;
 use crate::page_core::app::App;

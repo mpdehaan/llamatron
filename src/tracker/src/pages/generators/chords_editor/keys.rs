@@ -4,10 +4,10 @@
 //! The keys of a Chords generator's progression: which rows a key works on, and what stepping, typing and clearing
 //! do to the row under the cursor.
 
-use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION, MIN_PROGRESSION_DEGREE,
 };
+use llamatron_names::file_format::{PROGRESSION_CHORDS, TENSIONS};
 
 use super::{
     ChordsEditor, ACCIDENTAL_CYCLE, ACCIDENTAL_ROW, CHORD_ROW, INVERSION_ROW, QUALITY_ROW,

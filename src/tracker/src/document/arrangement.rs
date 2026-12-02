@@ -7,8 +7,8 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, unique_name};
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::file_format;
+use llamatron_names::file_format::Section;
 use llamatron_strings::names;
 
 use crate::document::named::with_item;
@@ -88,7 +88,7 @@ impl Document {
     /// Give a track a copy of its instrument, named after the track or counted up, as one step to undo; nothing for a
     /// track with no instrument.
     pub fn give_track_own_instrument(&mut self, track: &str) -> Result<(), String> {
-        use llamatron_model::schema::tables::file_format::TrackSetting;
+        use llamatron_names::file_format::TrackSetting;
         let Some(instrument) = self
             .song()
             .get_track(track)

@@ -5,10 +5,10 @@
 //! choices or as a number, and writing the whole statement back.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
+use llamatron_names::file_format::{
     DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
 };
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, marks, messages, named};
 

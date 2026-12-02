@@ -4,7 +4,9 @@
 //! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
-use llamatron_names::file_format::KeyswitchSetting;
+use llamatron_names::file_format::{
+    InstrumentKind, InstrumentSetting, KeyswitchSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
 use llamatron_strings::{errors, named};
@@ -13,11 +15,10 @@ use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::starting_preview;
 use crate::objects::pattern::Pattern;
-use crate::schema::checking::InvalidValue;
 use crate::schema::tables::defaults;
-use crate::schema::tables::file_format::{InstrumentKind, InstrumentSetting, FLUIDSYNTH_DEVICE};
 use crate::schema::tables::limits::MAX_PAN;
 use crate::schema::tables::settings::INSTRUMENT;
+use crate::schema::validation::InvalidValue;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]

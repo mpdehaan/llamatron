@@ -4,8 +4,8 @@
 //! One scale's page: its name, root and kind, and under them its
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
-use llamatron_model::schema::tables::file_format::{ScaleSetting, Section};
 use llamatron_model::values::scale::ScaleType;
+use llamatron_names::file_format::{ScaleSetting, Section};
 use llamatron_names::fill;
 use llamatron_strings::{labels, messages, named};
 

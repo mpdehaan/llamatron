@@ -6,12 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_model::schema::tables::limits::{
     MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
     MIN_KEYSWITCH_LEAD, MIN_PAN,
 };
-use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};

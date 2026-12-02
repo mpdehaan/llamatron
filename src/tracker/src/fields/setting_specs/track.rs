@@ -8,13 +8,11 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
-use llamatron_model::schema::tables::file_format::{
-    SceneSetting, Section, SongSetting, TrackSetting,
-};
 use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::settings::Plain;
+use llamatron_names::file_format::{SceneSetting, Section, SongSetting, TrackSetting};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};

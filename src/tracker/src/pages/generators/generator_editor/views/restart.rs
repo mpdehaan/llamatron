@@ -4,7 +4,7 @@
 //! When the generator starts again, each choice shown by its name.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{GENERATOR_RESTART, RESTARTS};
+use llamatron_names::file_format::{GENERATOR_RESTART, RESTARTS};
 use llamatron_strings::labels;
 
 use crate::document::settings::named_in;

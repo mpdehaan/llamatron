@@ -4,7 +4,7 @@
 //! Picking in Arrange's details view: a cell's chains and generators opened, added and removed, and the grab circles.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting};
+use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 
 use super::{ArrangePage, ROOMS};
 use crate::fields::field_page::FieldPage;
@@ -45,7 +45,7 @@ impl ArrangePage {
 
     /// Open the page of what a picked line names: a chain's, a scale's, a groove's or an instrument's.
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_model::schema::tables::file_format::Section;
+        use llamatron_names::file_format::Section;
         match target.kind {
             Section::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
@@ -87,7 +87,7 @@ impl ArrangePage {
 
     /// Take a chain out of the cursor's cell alone, the chain staying in the set.
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
-        use llamatron_model::schema::tables::file_format::TrackSetting;
+        use llamatron_names::file_format::TrackSetting;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };

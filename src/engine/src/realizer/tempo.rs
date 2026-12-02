@@ -6,8 +6,8 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{Scene, Song};
-use llamatron_model::schema::tables::file_format::SceneSetting;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_names::file_format::SceneSetting;
 use llamatron_names::{file_format, name_templates};
 
 use crate::error::Rendered;
@@ -16,7 +16,7 @@ use crate::units::{percent_of, DEFAULT_TEMPO};
 
 /// A tempo or a percentage read as an exact number.
 pub(super) fn exact(value: &Data) -> Option<Rational> {
-    llamatron_model::schema::checking::number(value).ok()
+    llamatron_model::schema::validation::number(value).ok()
 }
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.

@@ -10,10 +10,10 @@ mod picking;
 mod shown;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::TENSIONS;
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
+use llamatron_names::file_format::TENSIONS;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, messages, named};
 

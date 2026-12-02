@@ -4,8 +4,8 @@
 //! Choosing in a Chords generator's progression: a chord from the Chord dialog, and a ready-made progression that
 //! fills it.
 
-use llamatron_model::schema::tables::file_format::PROGRESSION_CHORDS;
 use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
+use llamatron_names::file_format::PROGRESSION_CHORDS;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};

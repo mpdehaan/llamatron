@@ -28,7 +28,7 @@ mod wiring;
 mod writing;
 
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_names::file_format::Section;
 use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, legends, messages, named, synths};
 

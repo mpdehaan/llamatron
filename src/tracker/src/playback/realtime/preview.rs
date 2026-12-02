@@ -17,12 +17,11 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::starting_preview;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
-};
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::file_format::{InstrumentKind, LiveResponsiveness};
+use llamatron_names::file_format::{
+    InstrumentKind, InstrumentSetting, LiveResponsiveness, Section, SongSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
 #[cfg(test)]
 use llamatron_names::spec;

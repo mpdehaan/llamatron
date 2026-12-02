@@ -7,11 +7,11 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::{
     ClipSlotSetting, GeneratorKind, Restart, SceneSetting, TrackSetting, GENERATOR_ENABLED,
     GENERATOR_RESTART,
 };
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::fill;
 use llamatron_strings::{errors, names};
 
