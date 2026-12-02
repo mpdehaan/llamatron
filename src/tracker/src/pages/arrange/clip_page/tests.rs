@@ -154,7 +154,7 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
 /// A asks whether to add an existing pattern or a new one: the existing ones offered are of the clip's kind, and a
 /// new one, named after the track, is made and added.
 #[test]
-fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
+fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     let mut tracker = clip_of_two_patterns();
     press(&mut tracker, &Keys::ADD_PATTERN);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
