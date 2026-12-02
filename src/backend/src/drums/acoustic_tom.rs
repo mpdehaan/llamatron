@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acoustic tom: a struck circular membrane's modes.
 
-use super::{length, Phase, Strike, HIGHEST_SHARE, SQUARED, T60, TWICE};
-use crate::dsp::{self, band_pass_pair, Random};
+use super::{length, Phase, Strike, HIGHEST_SHARE, T60};
+use crate::dsp::{self, band_pass_pair, Random, SQUARED, TWICE};
 
 /// A struck circular membrane: its modes at the Bessel ratios, each rung by where it is struck (Shape, from the center to
 /// the edge) and how hard the mallet is (Color and the velocity, a hard mallet's short contact ringing the high modes), each
