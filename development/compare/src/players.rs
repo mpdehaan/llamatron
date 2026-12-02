@@ -118,7 +118,7 @@ pub(super) const PLAYER_STOP_STEP: usize = 20;
 pub(super) fn players(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> llamatron_engine::error::Rendered<String> {
-    use llamatron_tracker::playback::realtime::player::Player;
+    use llamatron_tracker::playback::realtime::player::{ClipLaunch, Player};
     let mut texts = Vec::new();
     for name in setlist.song_names() {
         let Some(song) = setlist.song(name) else {
@@ -159,8 +159,12 @@ pub(super) fn players(
             now += PLAYER_STEP;
             player.tick(&mut sender, now);
             if step == PLAYER_CLIP_STEP && !tracks.is_empty() {
-                let forever = false;
-                player.play_clips(&mut sender, now, 0, vec![tracks[0].clone()], forever);
+                let launch = ClipLaunch {
+                    scene: 0,
+                    tracks: vec![tracks[0].clone()],
+                    forever: false,
+                };
+                player.play_clips(&mut sender, now, launch);
             }
             if step == PLAYER_STOP_STEP && tracks.len() > 1 {
                 player.stop_clip(&mut sender, now, &tracks[1]);
@@ -189,7 +193,7 @@ pub(super) fn live_edit_lines(
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
     use llamatron_names::file_format::{Section, SongSetting};
-    use llamatron_tracker::playback::realtime::player::Player;
+    use llamatron_tracker::playback::realtime::player::{Player, ScoreUpdate};
     use llamatron_tracker::playback::realtime::score::Score;
     let mut document = llamatron_tracker::document::Document::new(setlist.clone(), None);
     document.select_song(name);
@@ -232,10 +236,12 @@ pub(super) fn live_edit_lines(
     player.update_score(
         &mut sender,
         now,
-        score_now(&document)?,
-        file_format::LiveResponsiveness::ASAP,
-        &|old| Some(old),
-        &|old| Some(old.to_string()),
+        ScoreUpdate {
+            score: score_now(&document)?,
+            responsiveness: file_format::LiveResponsiveness::ASAP,
+            scene_map: &|old| Some(old),
+            track_map: &|old| Some(old.to_string()),
+        },
     );
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
     // Both programs check the edits as a person makes them; a refusal would show as a difference.
@@ -244,10 +250,12 @@ pub(super) fn live_edit_lines(
     player.update_score(
         &mut sender,
         now,
-        score_now(&document)?,
-        file_format::LiveResponsiveness::NEXT_BAR,
-        &|old| (old < scenes).then_some(old + 1),
-        &|old| Some(old.to_string()),
+        ScoreUpdate {
+            score: score_now(&document)?,
+            responsiveness: file_format::LiveResponsiveness::NEXT_BAR,
+            scene_map: &|old| (old < scenes).then_some(old + 1),
+            track_map: &|old| Some(old.to_string()),
+        },
     );
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
     if tracks.len() > 1 {
@@ -258,10 +266,12 @@ pub(super) fn live_edit_lines(
         player.update_score(
             &mut sender,
             now,
-            score_now(&document)?,
-            file_format::LiveResponsiveness::CLIP_RESTART,
-            &|old| Some(old),
-            &gone,
+            ScoreUpdate {
+                score: score_now(&document)?,
+                responsiveness: file_format::LiveResponsiveness::CLIP_RESTART,
+                scene_map: &|old| Some(old),
+                track_map: &gone,
+            },
         );
     }
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_LAST_SECONDS);

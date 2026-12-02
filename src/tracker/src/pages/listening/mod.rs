@@ -20,6 +20,7 @@ use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::fields::field::{ButtonFace, Field};
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::play_through;
+use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
 use crate::playback::realtime::transport::{device_of, is_built_in};
 
@@ -135,8 +136,6 @@ pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
 
 /// Play one clip of the current song on its own and again and again, asking for an instrument when its track has none.
 pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
-    // A clip listened to plays again and again until stopped.
-    let forever = true;
     let real_time = app
         .document
         .song()
@@ -194,7 +193,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     if has_device {
         play_through(app, &what, &said, |app| {
             app.transport
-                .play_clips(&app.document, index, vec![track.clone()], &[], forever)
+                .play_clips(&app.document, looping_launch(index, &track), &[])
         });
         return;
     }
@@ -213,17 +212,22 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         move |app: &mut App, chosen: &String| {
             let instead = vec![(track.clone(), chosen.clone())];
             play_through(app, &what, &said, |app| {
-                app.transport.play_clips(
-                    &app.document,
-                    index,
-                    vec![track.clone()],
-                    &instead,
-                    forever,
-                )
+                app.transport
+                    .play_clips(&app.document, looping_launch(index, &track), &instead)
             });
         },
     );
     app.show_dialog(Box::new(dialog));
+}
+
+/// The launch of one track's clip of a scene on its own, which plays again and again until stopped, as a clip
+/// listened to does.
+fn looping_launch(index: usize, track: &str) -> ClipLaunch {
+    ClipLaunch {
+        scene: index,
+        tracks: vec![track.to_string()],
+        forever: true,
+    }
 }
 
 /// Whether a listening page's preview plays: a pattern's, an instrument's or a clip on its own.

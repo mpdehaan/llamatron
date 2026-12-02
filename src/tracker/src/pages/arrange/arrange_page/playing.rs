@@ -10,6 +10,7 @@ use super::ArrangePage;
 use crate::dialogs::MessageDialog;
 use crate::page_core::app::App;
 use crate::pages::listening::stop_every_preview;
+use crate::playback::realtime::player::ClipLaunch;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
     let scene = shown::scene_by_number(index + 1);
@@ -71,9 +72,12 @@ impl ArrangePage {
         );
         let forever = false;
         play_through(app, &clip, &said, |app| {
-            let tracks = vec![track.clone()];
-            app.transport
-                .play_clips(&app.document, index, tracks, &[], forever)
+            let launch = ClipLaunch {
+                scene: index,
+                tracks: vec![track.clone()],
+                forever,
+            };
+            app.transport.play_clips(&app.document, launch, &[])
         });
     }
 
