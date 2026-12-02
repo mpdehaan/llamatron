@@ -4,7 +4,6 @@
 //! Every control the Instrument page shows for a built-in synth changes the sound: each part's type is played, a note
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_backend::drums::{render_hit, DrumNote};
 use llamatron_backend::dsp::MAX_VELOCITY;
@@ -98,9 +97,14 @@ fn whole(value: i128) -> Data {
     Data::Whole(value)
 }
 
-/// A setting's switch.
-fn switch(on: bool) -> Data {
-    Data::Bool(on)
+/// A setting switched on.
+fn switched_on() -> Data {
+    Data::Bool(true)
+}
+
+/// A setting switched off.
+fn switched_off() -> Data {
+    Data::Bool(false)
 }
 
 /// A part of a sound by its type alone.
@@ -637,7 +641,7 @@ fn unheard_memories() -> Vec<String> {
     let (slow_rate_percent, vibrato_percent) = (20, 30);
     let restarting = |restart: &str| {
         let lfo = sound(&[
-            (spec::ON, switch(true)),
+            (spec::ON, switched_on()),
             (spec::RATE_PERCENT, whole(slow_rate_percent)),
             (spec::RESTART, text(restart)),
         ]);
@@ -694,7 +698,7 @@ fn unheard_voice_controls() -> Vec<String> {
     let sliding = |glide: i128, glides: bool| {
         let acid = sound(&[
             (spec::ENGINE, text(spec::OH3)),
-            (spec::GLIDES, switch(glides)),
+            (spec::GLIDES, Data::Bool(glides)),
             (spec::GLIDE, whole(glide)),
             (spec::OSCILLATORS, typed(spec::ACID)),
         ]);
@@ -934,7 +938,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
             (spec::OSC2_RANGE, text(eight_foot)),
             (spec::OSC1_TUNE, whole(0)),
             (spec::OSC2_TUNE, whole(0)),
-            (spec::OSC3_ON, switch(false)),
+            (spec::OSC3_ON, switched_off()),
             (spec::DRIFT, whole(0)),
         ];
         oscillators.extend(waves.iter().cloned());
@@ -952,7 +956,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
     let saw_alone = [
         (spec::OSC1_WAVE, text(spec::SAW)),
         (spec::OSC1_MIX, whole(quiet_mix)),
-        (spec::OSC2_ON, switch(false)),
+        (spec::OSC2_ON, switched_off()),
     ];
     let saw_and_square = [
         (spec::OSC1_WAVE, text(spec::SAW)),
@@ -1308,8 +1312,8 @@ fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
         "Env 2 sweeps no Ladder before it"
     );
     let switched_back = [
-        (spec::DISCONNECT_AMP, switch(false)),
-        (spec::DISCONNECT_FILTER, switch(false)),
+        (spec::DISCONNECT_AMP, switched_off()),
+        (spec::DISCONNECT_FILTER, switched_off()),
     ];
     let rewired = routed(ladder, in_amp, &switched_back);
     assert!(
@@ -1340,7 +1344,7 @@ fn to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click() {
     let gated = routed(
         filters::NO_FILTER,
         amp::clean::CLEAN.name,
-        &[(spec::DISCONNECT_AMP, switch(true))],
+        &[(spec::DISCONNECT_AMP, switched_on())],
     );
     assert!(
         !envelope_heard(&gated, spec::ENV1),

@@ -22,9 +22,9 @@ pub mod rename_only;
 )]
 pub mod rust_names;
 
-/// The folders of Rust the checks read, and a change's lines are read in: the program's crates, the development tools'
-/// crates and the tests' crate.
-pub const RUST_FOLDERS: [&str; 3] = [rust_names::SRC, rust_names::DEVELOPMENT, rust_names::TESTS];
+/// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
+/// tools' crates.
+pub const RUST_FOLDERS: [&str; 2] = [rust_names::SRC, rust_names::DEVELOPMENT];
 /// A Rust file's suffix.
 pub const RUST_SUFFIX: &str = ".rs";
 /// The build's own folder, which no check reads.
@@ -41,23 +41,21 @@ pub const REPORTED: u8 = 1;
 pub const FAILED: u8 = 2;
 /// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
 /// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
-const DIFF_ARGUMENTS: [&str; 7] = [
+const DIFF_ARGUMENTS: [&str; 6] = [
     rust_names::DIFF,
     "HEAD",
     "-U0",
     "--",
     rust_names::SRC,
     rust_names::DEVELOPMENT,
-    rust_names::TESTS,
 ];
-const UNTRACKED_ARGUMENTS: [&str; 7] = [
+const UNTRACKED_ARGUMENTS: [&str; 6] = [
     "ls-files",
     "--others",
     "--exclude-standard",
     "--",
     rust_names::SRC,
     rust_names::DEVELOPMENT,
-    rust_names::TESTS,
 ];
 const ADDED_FILE: &str = "+++ b/";
 const OTHER_FILE: &str = "+++ ";

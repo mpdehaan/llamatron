@@ -108,7 +108,7 @@ const TEXT_MACROS: [&str; 7] = [
     rust_names::WRITELN,
 ];
 /// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
-const UNSEEN_PLACES: [&str; 3] = ["tests/", "/tests.rs", "development/compare/"];
+const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "development/compare/"];
 /// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
 const BUG_REPORTS: [&str; 2] = [rust_names::EXPECT, rust_names::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.

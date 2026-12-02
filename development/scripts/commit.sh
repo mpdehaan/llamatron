@@ -19,7 +19,7 @@ fi
 # The stamp the commit check leaves where it passes.
 passed=/tmp/claude/llamatron/check_passed_stamp
 # The documents for developers stand beside the tools and are documents still, committed as any other.
-code=$(printf '%s\n' "$@" | grep -E '^(src/|tests/|development/|examples/)' | grep -v '^development/developer_docs/' || true)
+code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/)' | grep -v '^development/developer_docs/' || true)
 if [ -n "$code" ]; then
     now=$(sh development/scripts/tree_stamp.sh)
     if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then
