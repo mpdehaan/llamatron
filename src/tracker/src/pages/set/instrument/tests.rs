@@ -691,7 +691,11 @@ fn percussion_changes_only_while_unused_after_asking() {
     };
     edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
     tracker.settle();
-    assert_eq!(tracker.top().name(), "ConfirmDialog");
+    let asked = named(
+        messages::MSG_CHANGE_PERCUSSION_TITLE,
+        &[(fill::NAME, spec::FISH.into())],
+    );
+    assert_eq!(Screen::of(&tracker).dialog_title(), Some(asked));
     press(&mut tracker, &ConfirmKeys::SELECT);
     press(&mut tracker, &ConfirmKeys::ANSWER);
     let Some(changed) = tracker
