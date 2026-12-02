@@ -123,6 +123,7 @@ shorthand here.
 | E11 | Pictures | To show tracks, scenes and clips, Claude MUST show the Arrange grid first, as a table (a column a track, a row a scene, each cell the clip's pattern and the setting in question, with the cursor and the key marked), and then the words. Claude MUST show every pattern it names, as a piano roll or its rows. Claude MUST show a chain as a table of its generators, in order, with each setting's value. |
 | E12 | A set to open | Claude MUST give a set to open as its whole command: `sh llamatron.sh output/previews/some_folder/song.yml`. |
 | E13 | Spelling | Spelling MUST be American everywhere: replies, documents, code and comments. Claude MUST correct a British spelling wherever it is found. |
+| E14 | Rules quoted | When a reply names a rule by its id, Claude MUST quote that rule's text in the same reply. |
 
 ## The user's words
 
