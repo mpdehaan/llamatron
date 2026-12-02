@@ -12,7 +12,7 @@ use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
@@ -22,7 +22,7 @@ use crate::widgets::panels::tree_view::OpenHeadings;
 /// How many rows the list shows around the cursor, as every picker does.
 const SHOWN_ROWS: usize = 12;
 
-/// Offers choices under headings, each closed until opened, and answers with the chosen item's place in the whole list.
+/// KeyTable choices under headings, each closed until opened, and answers with the chosen item's place in the whole list.
 /// With nothing typed, the cursor moves over the headings and the choices of the open ones: Space or ENTER on a heading
 /// opens or closes it, PgUp and PgDn jump between headings, and ENTER on a choice picks it. Typing searches every choice,
 /// with no headings, as any picker does. The headings left open are kept for the session, so that the next Munge dialog
@@ -235,40 +235,40 @@ impl Dialog for GroupedChoiceDialog {
 
 /// The dialog's keys while browsing: ESC, the arrows, ENTER to choose or to open or close the heading under the cursor,
 /// PgUp and PgDn between headings, and a letter to start a search.
-static BROWSING: Offers<GroupedChoiceDialog> = Offers {
+static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MOVE,
             when: always,
             action: |dialog, _, press| dialog.move_cursor(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CHOOSE,
             when: |dialog, _| !dialog.on_heading(),
             action: |dialog, app, _| dialog.choose(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::OPEN,
             when: |dialog, _| dialog.on_heading() && !dialog.opened.is_open(dialog.heading_here()),
             action: |dialog, app, _| dialog.toggle_heading(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CLOSE,
             when: |dialog, _| dialog.on_heading() && dialog.opened.is_open(dialog.heading_here()),
             action: |dialog, app, _| dialog.toggle_heading(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SECTION,
             when: always,
             action: |dialog, _, press| dialog.jump(press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::START_SEARCH,
             when: always,
             action: |dialog, app, press| dialog.start_search(app, press.key),

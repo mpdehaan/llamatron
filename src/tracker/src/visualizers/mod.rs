@@ -221,7 +221,7 @@ mod tests {
         tracker.press(first_key(&MainKeys::ARRANGE));
         let shown = ported_modes();
         let shows_visualizer =
-            |tracker: &Tracker| Screen::of(tracker).offers(&ArrangeKeys::TO_CLIPS);
+            |tracker: &Tracker| Screen::of(tracker).has_key(&ArrangeKeys::TO_CLIPS);
         tracker.press(first_key(&ArrangeKeys::VISUALIZER));
         assert!(shows_visualizer(&tracker), "the first mode shows");
         let first = mode_name(shown[0]);

@@ -16,7 +16,9 @@ use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{Listing, NamedWords, Row, RowOffer, SharedKey, EVERY_SHARED_KEY};
+use crate::pages::list_page::{
+    ListKeyEntry, Listing, NamedWords, Row, SharedKey, EVERY_SHARED_KEY,
+};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::screen::drawing::Align;
@@ -132,7 +134,7 @@ impl Listing for GroovesPage {
         })
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -170,13 +172,13 @@ fn open_groove(app: &mut App, name: &str) {
 }
 
 /// The Grooves page's own keys: ENTER edits a groove of the set's and views a factory groove.
-static OFFERS: &[RowOffer<GroovesPage>] = &[
-    RowOffer {
+static OFFERS: &[ListKeyEntry<GroovesPage>] = &[
+    ListKeyEntry {
         binding: &Keys::EDIT,
         when: GroovesPage::on_a_set_groove,
         action: GroovesPage::open,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::VIEW,
         when: GroovesPage::on_a_factory_groove,
         action: GroovesPage::open,

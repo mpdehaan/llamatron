@@ -25,7 +25,7 @@ use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock_exact, Identity, Named};
-use crate::pages::list_page::{chosen_tab, Listing, NamedWords, Row, RowOffer, SharedKey};
+use crate::pages::list_page::{chosen_tab, ListKeyEntry, Listing, NamedWords, Row, SharedKey};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
@@ -275,38 +275,38 @@ impl PatternsPage {
 /// The keys of the Patterns page's rows: ENTER opens a pattern, `G` moves it to a group, `A` makes a pattern in its
 /// group, the key that plays or stops it; ENTER on a group's + (New) row makes a pattern, and on the + New tab's button
 /// a group.
-static OFFERS: &[RowOffer<PatternsPage>] = &[
-    RowOffer {
+static OFFERS: &[ListKeyEntry<PatternsPage>] = &[
+    ListKeyEntry {
         binding: &Keys::EDIT,
         when: PatternsPage::on_a_pattern,
         action: PatternsPage::edit,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::GROUP,
         when: PatternsPage::on_a_pattern,
         action: PatternsPage::choose_group,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::ADD,
         when: PatternsPage::on_a_grouped_pattern,
         action: PatternsPage::add,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::NEW_PATTERN,
         when: PatternsPage::on_a_new_pattern_row,
         action: PatternsPage::add,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::NEW_GROUP,
         when: PatternsPage::on_the_new_group_button,
         action: PatternsPage::new_group,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::LISTEN,
         when: PatternsPage::can_listen,
         action: PatternsPage::listen,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::STOP_LISTENING,
         when: PatternsPage::is_listening,
         action: PatternsPage::stop_listening,
@@ -315,28 +315,28 @@ static OFFERS: &[RowOffer<PatternsPage>] = &[
 
 /// The keys of the row of tabs: on a group's tab, `A` makes a pattern in it, `N` renames it, `C` copies it and Bksp
 /// takes every pattern out of it; on the + New tab, ENTER makes a group.
-static TAB_OFFERS: &[RowOffer<PatternsPage>] = &[
-    RowOffer {
+static TAB_OFFERS: &[ListKeyEntry<PatternsPage>] = &[
+    ListKeyEntry {
         binding: &Keys::NEW_GROUP,
         when: PatternsPage::on_the_new_tab,
         action: PatternsPage::new_group,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::ADD,
         when: PatternsPage::on_a_group,
         action: PatternsPage::add,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::RENAME,
         when: PatternsPage::on_a_group,
         action: PatternsPage::rename_group,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::COPY,
         when: PatternsPage::on_a_group,
         action: PatternsPage::copy_group,
     },
-    RowOffer {
+    ListKeyEntry {
         binding: &Keys::UNGROUP,
         when: PatternsPage::on_a_group,
         action: PatternsPage::ungroup,
@@ -432,7 +432,7 @@ impl Listing for PatternsPage {
         }
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -440,7 +440,7 @@ impl Listing for PatternsPage {
         self.pattern_tabs(app).iter().map(Self::tab_label).collect()
     }
 
-    fn tab_offers(&self) -> &'static [RowOffer<Self>] {
+    fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         TAB_OFFERS
     }
 

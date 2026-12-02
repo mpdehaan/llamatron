@@ -9,7 +9,7 @@ use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
@@ -78,30 +78,30 @@ impl Keyed for QuitDialog {
 }
 
 /// The dialog's keys: ESC, the arrows along the buttons, ENTER on the one chosen, and a letter for each answer.
-static KEYS: Offers<QuitDialog> = Offers {
+static KEYS: KeyTable<QuitDialog> = KeyTable {
     class: &QuitKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &QuitKeys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &QuitKeys::SELECT,
             when: always,
             action: |dialog, _, press| dialog.select(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &QuitKeys::PRESS,
             when: always,
             action: |dialog, app, _| dialog.answer(app, BUTTONS[dialog.choice]),
         },
-        Offer {
+        KeyEntry {
             binding: &QuitKeys::QUIT,
             when: always,
             action: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
         },
-        Offer {
+        KeyEntry {
             binding: &QuitKeys::SAVE,
             when: always,
             action: |dialog, app, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),

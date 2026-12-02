@@ -15,15 +15,15 @@ use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
 /// instrument holds give.
 #[derive(Default)]
-pub(in crate::pages::set::instrument) struct Given {
+pub(in crate::pages::set::instrument) struct PartNames {
     by_any: Vec<String>,
     by_held: Vec<String>,
 }
 
-impl Given {
+impl PartNames {
     /// Whether the matrix offers a name: one no type gives always, one a type gives where a type the instrument holds
     /// gives it.
-    pub(in crate::pages::set::instrument) fn offers(&self, name: &str) -> bool {
+    pub(in crate::pages::set::instrument) fn allows(&self, name: &str) -> bool {
         let named = |names: &[String]| names.iter().any(|given| given == name);
         !named(&self.by_any) || named(&self.by_held)
     }
@@ -32,20 +32,20 @@ impl Given {
 /// What the Mod Matrix offers by what the instrument's parts hold: the oscillators' and the Modulators slots' names,
 /// each kind apart; and the shown name of the type each Modulators slot holds, by its number from 1, and each
 /// envelope, by its part, none for an envelope that is off.
-pub(in crate::pages::set::instrument) struct MatrixOffers {
-    pub(in crate::pages::set::instrument) oscillators: Given,
-    pub(in crate::pages::set::instrument) slots: Given,
+pub(in crate::pages::set::instrument) struct MatrixChoices {
+    pub(in crate::pages::set::instrument) oscillators: PartNames,
+    pub(in crate::pages::set::instrument) slots: PartNames,
     slot_types: Vec<String>,
     envelope_types: Vec<(&'static str, Option<&'static str>)>,
 }
 
-impl MatrixOffers {
+impl MatrixChoices {
     /// What an instrument's sound gives the matrix: its oscillators' type's names, and each slot's type's after the
     /// slot's own name.
-    pub(in crate::pages::set::instrument) fn of(sound: &Sound) -> MatrixOffers {
-        let mut given = MatrixOffers {
-            oscillators: Given::default(),
-            slots: Given::default(),
+    pub(in crate::pages::set::instrument) fn of(sound: &Sound) -> MatrixChoices {
+        let mut given = MatrixChoices {
+            oscillators: PartNames::default(),
+            slots: PartNames::default(),
             slot_types: slot_types(sound),
             envelope_types: envelope_types(sound),
         };

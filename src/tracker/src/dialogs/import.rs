@@ -26,7 +26,7 @@ use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, KeyPress, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{wrapped, Style};
 use crate::screen::text::{cell_width, Text};
@@ -367,45 +367,45 @@ impl Dialog for ImportDialog {
 
 /// The dialog's keys: ESC and Up and Down on every row; ENTER on the song's name to rename it; `[` and `]` on the
 /// longest note and the step size; Space on a true-or-false choice; Left and Right and ENTER on the buttons.
-static KEYS: Offers<ImportDialog> = Offers {
+static KEYS: KeyTable<ImportDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &Keys::CANCEL,
             when: always,
             action: |_, app, _| app.go_back(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::SELECT,
             when: always,
             action: |dialog, _, press| dialog.select_row(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::RENAME,
             when: |dialog, _| dialog.row == SONG_NAME,
             action: |dialog, app, _| dialog.ask_song_name(app),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::LESS,
             when: ImportDialog::on_a_number,
             action: |dialog, _, _| dialog.step(Step::Back),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::MORE,
             when: ImportDialog::on_a_number,
             action: |dialog, _, _| dialog.step(Step::Forward),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::TOGGLE,
             when: ImportDialog::on_a_toggle,
             action: |dialog, _, _| dialog.toggle(),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::CHOOSE_BUTTON,
             when: ImportDialog::on_buttons,
             action: |dialog, _, press| dialog.choose_button(press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &Keys::PRESS,
             when: ImportDialog::on_buttons,
             action: |dialog, app, _| dialog.press_button(app),

@@ -25,7 +25,7 @@ use crate::keybindings::ArrangePage as ArrangeKeys;
 use crate::keys::stepping::{stepped_place, Direction, Step};
 use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes};
 use crate::page_core::app::App;
-use crate::page_core::offers::{always, Offer, Offers};
+use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::inset_window::InsetWindow;
 
@@ -209,40 +209,40 @@ pub struct SceneView {
 }
 
 /// Scene View's keys: its close, cursor, bars, played or written view, zoom and sidebar.
-pub(crate) static KEYS: Offers<SceneView> = Offers {
+pub(crate) static KEYS: KeyTable<SceneView> = KeyTable {
     class: &ArrangeKeys::CLASS,
     table: &[
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::ESCAPE_INSET,
             when: always,
             action: |view, _, _| view.open = false,
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::INSET_MOVE,
             when: always,
             action: |view, app, press| view.move_cursor(app, press.key),
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::INSET_BARS,
             when: always,
             action: |view, app, press| view.jump_bar(app, press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::TO_PLAYED,
             when: |view, _| view.written,
             action: |view, app, _| view.switch(app),
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::TO_WRITTEN,
             when: |view, _| !view.written,
             action: |view, app, _| view.switch(app),
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::INSET_ZOOM,
             when: always,
             action: |view, _, press| view.zoom_by(press.item.step_of(press.key)),
         },
-        Offer {
+        KeyEntry {
             binding: &ArrangeKeys::INSET_SCROLL,
             when: always,
             action: |view, _, press| view.scroll_sidebar(press.item.step_of(press.key)),

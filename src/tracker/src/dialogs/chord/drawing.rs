@@ -70,8 +70,8 @@ impl ChordDialog {
 
     pub(super) fn row_text(&self, part: usize, place: usize) -> String {
         match part {
-            QUALITY_LIST => self.offer.quality_names[place].clone(),
-            INVERSION_LIST => self.offer.inversions[place]
+            QUALITY_LIST => self.options.quality_names[place].clone(),
+            INVERSION_LIST => self.options.inversions[place]
                 .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| {
                     inversion.to_string()
                 }),
@@ -163,7 +163,7 @@ impl ChordDialog {
 
     /// What is said of the choice, as SENTENCE_LINES lines.
     pub(super) fn sentence_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let said: Vec<Text> = (self.offer.said)(app, &self.choice())
+        let said: Vec<Text> = (self.options.said)(app, &self.choice())
             .iter()
             .take(SENTENCE_LINES)
             .map(|text| Text::plain(fit(text, width).trim_end()))
@@ -227,7 +227,7 @@ impl ChordDialog {
     /// What is said of the choice and then, where the scale is known for certain and the console has the room, the
     /// keyboard one blank line under the last sentence, the lines left over under it so that the dialog keeps its height.
     pub(super) fn sentences_and_keyboard(&self, app: &App, width: usize) -> Vec<Text> {
-        let keyboard = match &self.offer.keyboard {
+        let keyboard = match &self.options.keyboard {
             Some(keyboard) if self.has_room_for_keyboard(app, width) => {
                 keyboard(app, &self.choice())
             }
@@ -236,7 +236,7 @@ impl ChordDialog {
         let Some(keyboard) = keyboard else {
             return self.sentence_lines(app, width);
         };
-        let said: Vec<Text> = (self.offer.said)(app, &self.choice())
+        let said: Vec<Text> = (self.options.said)(app, &self.choice())
             .iter()
             .take(SENTENCE_LINES)
             .map(|text| Text::plain(fit(text, width).trim_end()))

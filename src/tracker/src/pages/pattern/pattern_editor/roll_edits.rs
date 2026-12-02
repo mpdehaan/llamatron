@@ -315,7 +315,7 @@ impl PatternEditor {
         use llamatron_model::schema::tables::limits::INVERSIONS;
         use llamatron_names::file_format::{CHORD_SYMBOLS, DOUBLINGS};
 
-        use crate::dialogs::chord::{ChordChoice, ChordDialog, ChordOffer};
+        use crate::dialogs::chord::{ChordChoice, ChordDialog, ChordDialogOptions};
         let Some(pattern) = app.document.get_setlist().get_pattern(&self.name) else {
             return;
         };
@@ -374,7 +374,7 @@ impl PatternEditor {
         let name = self.name.clone();
         let written =
             move |app: &mut App, choice: &ChordChoice| write_chord(app, &name, step, choice);
-        let offer = ChordOffer {
+        let options = ChordDialogOptions {
             title: named(
                 messages::MSG_CHORD_DIALOG_TITLE,
                 &[(fill::WHERE, where_.as_str().into())],
@@ -392,7 +392,7 @@ impl PatternEditor {
             moved: Some(Box::new(written.clone())),
             then: Box::new(written),
         };
-        app.show_dialog(Box::new(ChordDialog::new(offer)));
+        app.show_dialog(Box::new(ChordDialog::new(options)));
     }
 
     /// Open the dialog that picks the keyswitches of the note starting on a step, and store what it answers on the step's

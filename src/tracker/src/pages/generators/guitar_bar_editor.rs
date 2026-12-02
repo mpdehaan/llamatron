@@ -19,7 +19,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_home::GeneratorHome;
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
+use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
@@ -316,7 +316,7 @@ impl OneRow for GuitarBarEditor {
         ]
     }
 
-    fn offers(&self) -> &'static [StepOffer<Self>] {
+    fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
         OFFERS
     }
 
@@ -338,28 +338,28 @@ impl OneRow for GuitarBarEditor {
 
 /// The guitar bar editor's own keys: `[` and `]` step the cell's stroke, and keys switch its accent, step the cells'
 /// length and pick a ready bar.
-static OFFERS: &[StepOffer<GuitarBarEditor>] = &[
-    StepOffer {
+static OFFERS: &[StepKeyEntry<GuitarBarEditor>] = &[
+    StepKeyEntry {
         binding: &Keys::LESS,
         when: on_every_step,
         action: |row, app, press| row.step_stroke(app, press.step, Step::Back),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::MORE,
         when: on_every_step,
         action: |row, app, press| row.step_stroke(app, press.step, Step::Forward),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::ACCENT,
         when: on_every_step,
         action: |row, app, press| row.switch_accent(app, press.step),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::CELL_LENGTH,
         when: on_every_step,
         action: |row, app, _| row.next_cell_length(app),
     },
-    StepOffer {
+    StepKeyEntry {
         binding: &Keys::READY_BARS,
         when: on_every_step,
         action: |row, app, _| row.pick_ready(app),

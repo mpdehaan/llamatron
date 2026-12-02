@@ -40,10 +40,10 @@ impl<F: Form> FieldPage<F> {
     /// Press one of the page's own keys on the row under the cursor, ask what the key asks, and put the cursor where the
     /// page wants it.
     pub(super) fn press_page_key(&mut self, app: &mut App, pressed: FormKeyPress<'_>) {
-        let offers = self.form.offers();
-        let offer = offers.iter().find(|offer| pressed.item.is(offer.binding));
-        if let Some(offer) = offer.filter(|offer| (offer.when)(&self.form, app, pressed.row)) {
-            (offer.action)(&mut self.form, app, &pressed);
+        let entries = self.form.key_entries();
+        let entry = entries.iter().find(|entry| pressed.item.is(entry.binding));
+        if let Some(entry) = entry.filter(|entry| (entry.when)(&self.form, app, pressed.row)) {
+            (entry.action)(&mut self.form, app, &pressed);
         }
         if let Some(step) = self.form.cursor_follows() {
             let place = self.state.cursor;
@@ -75,9 +75,9 @@ impl<F: Form> FieldPage<F> {
     /// The page's own keys offered on the row under the cursor.
     pub(super) fn own_keys(&self, app: &App, row: Option<&Field>) -> Vec<KeyItem> {
         let mut keys = Vec::new();
-        for offer in self.form.offers() {
-            if (offer.when)(&self.form, app, row) {
-                keys.push(self.bind(offer.binding));
+        for entry in self.form.key_entries() {
+            if (entry.when)(&self.form, app, row) {
+                keys.push(self.bind(entry.binding));
             }
         }
         keys

@@ -19,7 +19,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_a_thing, Listing, Row, RowOffer, SharedKey};
+use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, Row, SharedKey};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -172,7 +172,7 @@ impl Listing for GeneratorListPage {
         true
     }
 
-    fn offers(&self) -> &'static [RowOffer<Self>] {
+    fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         OFFERS
     }
 
@@ -188,7 +188,7 @@ impl Listing for GeneratorListPage {
 }
 
 /// The list's own key: Bksp takes the generator under the cursor off the list.
-static OFFERS: &[RowOffer<GeneratorListPage>] = &[RowOffer {
+static OFFERS: &[ListKeyEntry<GeneratorListPage>] = &[ListKeyEntry {
     binding: &Keys::REMOVE,
     when: on_a_thing,
     action: GeneratorListPage::remove,
