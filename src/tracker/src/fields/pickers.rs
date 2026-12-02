@@ -24,11 +24,6 @@ const GROOVE_OFF: &str = "\0off";
 /// A percentage that leaves what it scales as written: a velocity, or a tempo.
 pub const AS_WRITTEN: i64 = 100;
 
-/// A percentage as a field shows it.
-pub fn percent_shown(percent: i64) -> String {
-    named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
-}
-
 /// Every groove a song can choose: the factory ones, then the set's own.
 pub fn groove_names(app: &App) -> Vec<String> {
     let mut names = Vec::new();

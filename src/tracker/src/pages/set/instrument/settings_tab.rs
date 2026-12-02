@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY
 use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_strings::{labels, marks, named, synths};
+use llamatron_strings::{labels, marks, named, shown, synths};
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
@@ -25,11 +25,6 @@ const DEFAULT_ACCENT: i64 = 0;
 /// An accent as its field shows it.
 fn accent_shown(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
-}
-
-/// A share of a note's velocity as its field shows it.
-fn percent_shown(percent: i64) -> String {
-    named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
 }
 
 /// The velocity a step without one plays at.
@@ -74,10 +69,10 @@ fn velocity_field(instrument: &Instrument) -> Field {
         lowest: Some(MIN_VELOCITY_PERCENT),
         highest: Some(MAX_VELOCITY_PERCENT),
         start: UNCHANGED_PERCENT,
-        shown: Some(percent_shown(percent.unwrap_or(UNCHANGED_PERCENT))),
+        shown: Some(shown::percent(percent.unwrap_or(UNCHANGED_PERCENT))),
         ..NumberField::default()
     })
-    .with_clear(&percent_shown(UNCHANGED_PERCENT))
+    .with_clear(&shown::percent(UNCHANGED_PERCENT))
 }
 
 impl InstrumentEditor {

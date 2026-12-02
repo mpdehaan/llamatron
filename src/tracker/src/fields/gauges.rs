@@ -5,7 +5,7 @@
 //! hertz is read.
 
 use llamatron_names::fill;
-use llamatron_strings::{named, synths};
+use llamatron_strings::{named, shown, synths};
 
 use crate::fields::field::{Field, NumberField};
 use crate::widgets::controls::horizontal_gauge::{
@@ -21,10 +21,7 @@ pub(crate) fn hertz_shown(hertz: f64) -> String {
             &[(fill::NUMBER, hertz.into())],
         )
     } else if hertz < thousand {
-        named(
-            synths::MSG_HERTZ_SHOWN,
-            &[(fill::NUMBER, (hertz.round() as i64).into())],
-        )
+        shown::hertz(hertz.round() as i64)
     } else {
         named(
             synths::MSG_KILOHERTZ_SHOWN,

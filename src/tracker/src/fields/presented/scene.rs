@@ -16,11 +16,11 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCE
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::fill::shortest_float;
-use llamatron_strings::{labels, legends, marks, messages, named, names};
+use llamatron_strings::{labels, legends, marks, messages, named, names, shown};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, SceneRef};
-use crate::fields::pickers::{groove_answer, groove_asked, percent_shown, AS_WRITTEN};
+use crate::fields::pickers::{groove_answer, groove_asked, AS_WRITTEN};
 use crate::fields::presentation::{GivenBack, Inherited, Presentation};
 use crate::fields::question::Question;
 use crate::ui::app::App;
@@ -174,7 +174,7 @@ pub(crate) fn rational(value: Option<&Data>) -> Option<Rational> {
 /// A percentage as a tempo's field shows it, whole where it is.
 pub(crate) fn percent_text(percent: Rational) -> String {
     if percent.denominator() == 1 {
-        return percent_shown(percent.numerator() as i64);
+        return shown::percent(percent.numerator() as i64);
     }
     let words = [(fill::PERCENT, percent.to_float().into())];
     named(marks::MSG_PART_PERCENT_SHOWN, &words)
