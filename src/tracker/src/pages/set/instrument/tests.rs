@@ -247,13 +247,13 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     assert_eq!(taps.len(), tap_count);
     let times: Vec<String> = taps
         .iter()
-        .map(|tap| tap.cells[1].value().trim_end().to_string())
+        .map(|tap| tap.cells()[1].value().trim_end().to_string())
         .collect();
     assert_eq!(times, ["1/8", "1/4", "1/4d", "1/2"]);
     assert!(taps
         .iter()
-        .all(|tap| tap.cells[0].is_toggle() && tap.cells[0].value() == marks::MSG_TOGGLE_ON));
-    assert!(taps[0].cells[time_cell].value().ends_with(&named(
+        .all(|tap| tap.cells()[0].is_toggle() && tap.cells()[0].value() == marks::MSG_TOGGLE_ON));
+    assert!(taps[0].cells()[time_cell].value().ends_with(&named(
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, first_tap_level.into())]
     )));
@@ -275,7 +275,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
         .find(|field| field.is_cells())
         .expect("a tap row");
     assert_eq!(
-        first.cells[1].value().trim_end(),
+        first.cells()[1].value().trim_end(),
         named(
             synths::MSG_MILLISECONDS_SHOWN,
             &[(fill::NUMBER, first_tap_milliseconds.into())]
@@ -285,7 +285,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let switches: Vec<bool> = second_off
         .iter()
         .filter(|field| field.is_cells())
-        .map(|tap| tap.cells[0].value() == marks::MSG_TOGGLE_ON)
+        .map(|tap| tap.cells()[0].value() == marks::MSG_TOGGLE_ON)
         .collect();
     assert_eq!(switches, [true, false, true, true]);
 }
@@ -792,7 +792,6 @@ fn filter_and_envelope_types_are_listed_by_name() {
 /// label and a value with every placeholder filled: no `{` is ever drawn.
 #[test]
 fn no_field_shows_an_unfilled_placeholder() {
-    let open = true;
     let unfilled = '{';
     // Every engine and every effect, walked from their lists, so that one added later is held too.
     let engines = ENGINES_OF_ROLE
@@ -822,7 +821,7 @@ fn no_field_shows_an_unfilled_placeholder() {
                 .columns
                 .iter()
                 .flat_map(|column| column.fields.iter())
-                .flat_map(|field| [field.display_label(open), field.value().to_string()]);
+                .flat_map(|field| [field.display_label(), field.value().to_string()]);
             for text in drawn {
                 assert!(
                     !text.contains(unfilled),

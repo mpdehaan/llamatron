@@ -16,6 +16,7 @@ use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::text::TypedText;
 use crate::fields::controls::toggle::Toggle;
+use crate::fields::controls::Control;
 use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::controls::section_heading::{GapAbove, InsideSet, SectionHeading, StartsOpen};
 
@@ -198,16 +199,18 @@ impl Field {
         Field::plain(label, "", Box::new(TabRowControl))
     }
 
-    /// A row of settings side by side under one label.
-    pub fn cells(label: &str, cells: Vec<Field>) -> Field {
-        let value = cells
-            .iter()
-            .map(|cell| cell.value.clone())
-            .collect::<Vec<_>>()
-            .join(marks::MSG_CELLS_GAP);
-        let stepped = false;
-        let mut field = Field::plain(label, &value, Box::new(CellsControl { stepped }));
-        field.cells = cells;
-        field
+    /// A row of settings side by side under one label, whose cell under the cursor `[` and `]` step.
+    pub fn with_cells(label: &str, cells: Vec<Field>) -> Field {
+        Field::row_of_cells(label, CellsControl { cells })
+    }
+
+    /// A row of cells drawn by a control of its own, as a table's row and the Draws page's strip are.
+    pub(crate) fn row_of_cells(label: &str, control: impl Control + 'static) -> Field {
+        let mut values = Vec::new();
+        for cell in control.cells() {
+            values.push(cell.value.clone());
+        }
+        let value = values.join(marks::MSG_CELLS_GAP);
+        Field::plain(label, &value, Box::new(control))
     }
 }

@@ -27,11 +27,7 @@ pub(crate) fn map_fields(nodes: Vec<Node>, change: &dyn Fn(Field) -> Field) -> V
 /// A field changed by a function, and each of its cells.
 fn map_field(field: Field, change: &dyn Fn(Field) -> Field) -> Field {
     let mut changed = change(field);
-    let cells = std::mem::take(&mut changed.cells);
-    changed.cells = cells
-        .into_iter()
-        .map(|cell| map_field(cell, change))
-        .collect();
+    changed.control.map_cells(&|cell| map_field(cell, change));
     changed
 }
 

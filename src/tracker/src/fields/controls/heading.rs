@@ -26,8 +26,9 @@ impl Control for SectionHeading {
         false
     }
 
-    fn label(&self, _row: &Field, open: bool) -> String {
-        self.drawn_label(open)
+    /// The heading's name after the mark it starts with, which is as wide as the mark it has once opened or closed.
+    fn label(&self, _row: &Field) -> String {
+        self.drawn_label(self.starts_open == StartsOpen::Yes)
     }
 
     fn value_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {

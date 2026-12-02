@@ -39,8 +39,7 @@ converted once.
   them is kept past the next layout. Each kind of control is a type of its own
   under the one trait, which draws its row, lists its keys and says what each makes of it. Still to bring to it: what
   the field record holds beside its control (its label and value, whether ENTER and Bksp do anything and
-  what the legend calls them, its cells, a table row's remark, a number's prompt, whether Space types, the setting it
-  writes, and its handlers) moves into the control, each control answering its own keys rather than handing an edit
+  what the legend calls them, the setting it writes, and its handlers) moves into the control, each control answering its own keys rather than handing an edit
   back to its page, until no record stands for every kind of row.
 - OTH-29.24 A control bound to a setting holds its setting and its owner. It reads its value from the set when it
   draws, and stores a new one itself; the schema gives it its range, its choices and its default. A page writes more

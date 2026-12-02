@@ -316,8 +316,8 @@ impl DrawsPage {
             .transport
             .draw_places()
             .and_then(|places| places.get(place).copied().flatten());
-        let strip = Field::cells(labels::MSG_DRAW_STRIP_LABEL, cells).with_steppable_cells();
-        let strip = strip.with_control(StripControl { lit });
+        let strip = StripControl { cells, lit };
+        let strip = Field::row_of_cells(labels::MSG_DRAW_STRIP_LABEL, strip);
         vec![
             direction_field(&fields, &shown.direction),
             slot_count_field(&fields, shown.slots.len()),
@@ -396,7 +396,7 @@ static OWN_KEYS: &[FormKeyEntry<DrawsPage>] = &[FormKeyEntry {
 
 /// Whether a row is a strip with slots to type into.
 fn is_a_strip_of_slots(row: &Field) -> bool {
-    !row.cells.is_empty()
+    !row.cells().is_empty()
 }
 
 #[cfg(test)]

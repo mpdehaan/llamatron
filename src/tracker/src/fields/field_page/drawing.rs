@@ -69,11 +69,11 @@ impl<F: Form> FieldPage<F> {
     }
 
     // The drawing.
-    fn label_width(&self, app: &App, visible: &VisibleFields) -> usize {
+    fn label_width(visible: &VisibleFields) -> usize {
         visible
             .every_field()
             .filter(|field| !field.is_button())
-            .map(|field| cell_width(&field.display_label(Self::is_open(app, field))))
+            .map(|field| cell_width(&field.display_label()))
             .max()
             .unwrap_or(0)
             + LABEL_GAP
@@ -111,7 +111,7 @@ impl<F: Form> FieldPage<F> {
             visible: &visible,
             looks: &looks,
             cursor,
-            label_width: self.label_width(app, &visible),
+            label_width: Self::label_width(&visible),
             width,
             window,
         };

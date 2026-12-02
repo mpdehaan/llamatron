@@ -153,10 +153,11 @@ impl<F: Form> FieldPage<F> {
     /// Where the cursor is among the fields shown.
     fn cursor(&self, visible: &VisibleFields) -> Cursor {
         let row = self.cursor_row(visible);
-        let cells = visible.fields.get(row).filter(|field| field.is_cells());
-        let cell = cells
-            .filter(|field| !field.cells.is_empty())
-            .map(|field| self.cursor_cell(field));
+        let cells = visible
+            .fields
+            .get(row)
+            .filter(|field| !field.cells().is_empty());
+        let cell = cells.map(|field| self.cursor_cell(field));
         Cursor { row, cell }
     }
 
@@ -164,7 +165,7 @@ impl<F: Form> FieldPage<F> {
     fn field_at(visible: &VisibleFields, at: Cursor) -> Option<&Field> {
         let row = visible.fields.get(at.row)?;
         match at.cell {
-            Some(cell) => row.cells.get(cell),
+            Some(cell) => row.cells().get(cell),
             None => Some(row),
         }
     }
@@ -250,15 +251,13 @@ impl<F: Form> FieldPage<F> {
 
     /// The cell the cursor is on in a row of cells, within the row's cells.
     fn cursor_cell(&self, field: &Field) -> usize {
-        self.state.cell.min(field.cells.len().saturating_sub(1))
+        self.state.cell.min(field.cells().len().saturating_sub(1))
     }
 
     fn field_under_cursor<'a>(&self, visible: &'a VisibleFields) -> Option<&'a Field> {
         let field = visible.fields.get(self.cursor_row(visible))?;
-        if !field.is_cells() || field.cells.is_empty() {
-            return Some(field);
-        }
-        Some(&field.cells[self.cursor_cell(field)])
+        let cell = field.cells().get(self.cursor_cell(field));
+        Some(cell.unwrap_or(field))
     }
 
     /// The label a field is found by at the next layout: its own, where it has one and is no row of a list, since a

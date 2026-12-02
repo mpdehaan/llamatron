@@ -102,12 +102,13 @@ impl View for SectionsView {
         let mut rows = Vec::new();
         for (place, kind) in self.kinds(made).into_iter().enumerate() {
             let caption = (place == 0).then(|| self.captioned(&headings));
-            let row = Field::cells(kind, self.cells(made, kind));
-            rows.push(row.with_control(TableRowControl {
+            let row = TableRowControl {
+                cells: self.cells(made, kind),
                 widths: widths.clone(),
                 caption,
                 remark: None,
-            }));
+            };
+            rows.push(Field::row_of_cells(kind, row));
         }
         rows
     }
