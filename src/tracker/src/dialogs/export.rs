@@ -8,13 +8,13 @@ use llamatron_strings::labels;
 
 use super::{ChoiceDialog, Pick};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
+use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
+use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::ui::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 
 /// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout

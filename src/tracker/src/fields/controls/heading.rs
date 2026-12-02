@@ -8,8 +8,8 @@ use crate::fields::controls::{clear_key, Control, FieldPlace, Looks};
 use crate::fields::field::{Field, KeysAt, SlotKeys};
 use crate::fields::question::Made;
 use crate::keybindings::TreeView as TreeKeys;
+use crate::screen::text::Text;
 use crate::ui::keys::KeyItem;
-use crate::ui::text::Text;
 use crate::widgets::controls::section_heading::{GapAbove, SectionHeading, StartsOpen};
 
 impl Control for SectionHeading {

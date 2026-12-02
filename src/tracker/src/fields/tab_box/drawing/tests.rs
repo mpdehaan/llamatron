@@ -8,8 +8,8 @@ use llamatron_strings::{marks, named};
 
 use super::*;
 use crate::fields::field::Field;
-use crate::ui::drawing::BoxCharacters as Box;
-use crate::ui::text::Segment;
+use crate::screen::drawing::BoxCharacters as Box;
+use crate::screen::text::Segment;
 
 /// A tab box of many fields, each a toggle named by its number.
 fn tall_box(fields: usize) -> TabBox {

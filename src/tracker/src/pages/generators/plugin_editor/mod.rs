@@ -31,10 +31,10 @@ use crate::fields::question::Question;
 use crate::keybindings::{Binding, KeyClass, PluginEditor as Keys};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generators_page::listed_kinds;
+use crate::screen::text::Text;
+use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
-use crate::ui::text::Text;
-use crate::ui::themes::{self, Color};
 
 /// The shapes' least and most percent where a shape names none of its own.
 const LEAST_SHAPE_PERCENT: i64 = 10;

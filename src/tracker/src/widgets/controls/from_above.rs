@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

@@ -7,8 +7,8 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::ui::drawing::{cursor_text, padded};
-use crate::ui::text::{self, Text};
+use crate::screen::drawing::{cursor_text, padded};
+use crate::screen::text::{self, Text};
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

@@ -6,7 +6,7 @@
 use llamatron_strings::{labels, legends};
 
 use super::*;
-use crate::ui::text::cell_width;
+use crate::screen::text::cell_width;
 
 /// A button's two faces, the shorter first.
 const SHORT: ButtonFace = ButtonFace {

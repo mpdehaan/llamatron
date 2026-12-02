@@ -10,6 +10,7 @@ pub mod music;
 pub mod pages;
 pub mod playback;
 pub mod preferences;
+pub mod screen;
 pub mod settings;
 pub mod tables;
 #[cfg(test)]

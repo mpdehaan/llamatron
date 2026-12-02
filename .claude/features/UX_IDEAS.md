@@ -194,7 +194,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - UX-50 **Color: a light terminal's palette, and switching itself off**: Color has arrived allowance by allowance
   (`.claude/rules/UX_DRAWING.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
   are left. The colors were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
-  reads badly: `Style` in `src/tracker/src/ui/drawing.rs` is the one place styles are named, so a palette is a mapping from
+  reads badly: `Style` in `src/tracker/src/screen/drawing.rs` is the one place styles are named, so a palette is a mapping from
   each of its names to a style, picked when the program starts. And color should switch itself off where a terminal
   cannot show it, with no setting: what to look up is how a terminal reports its background color and its color depth,
   and the `COLORTERM` and `NO_COLOR` environment variables, which a terminal sets and a person can set to switch color

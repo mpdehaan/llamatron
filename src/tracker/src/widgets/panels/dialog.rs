@@ -5,9 +5,9 @@
 //! and the keys it shows; as wide as it wants unless what it holds needs more, within the screen. A flyout is a second
 //! box of the same width drawn over the dialog, two cells down and to the right.
 
-use crate::ui::drawing::{wrapped, Style, SPACE};
+use crate::screen::drawing::{wrapped, Style, SPACE};
+use crate::screen::text::{cell_width, centered_start, Text};
 use crate::ui::keys::KeyItem;
-use crate::ui::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
@@ -219,8 +219,8 @@ pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::screen::drawing::BoxCharacters as Box;
     use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
-    use crate::ui::drawing::BoxCharacters as Box;
     use crate::widgets::geometry::Size;
 
     #[test]

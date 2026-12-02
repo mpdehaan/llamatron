@@ -20,9 +20,9 @@ use super::roll::Roll;
 use super::PatternEditor;
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
 use crate::pages::pattern::pattern_editor::drawing::fraction;
+use crate::screen::drawing::fit;
+use crate::screen::text::{cell_width, Text};
 use crate::ui::app::App;
-use crate::ui::drawing::fit;
-use crate::ui::text::{cell_width, Text};
 
 /// What the header above a grid shows besides the pattern's own settings: the roll it reads them from, the width it
 /// fits, the first step shown and the one after the last, and the cells the view adds to its second line.

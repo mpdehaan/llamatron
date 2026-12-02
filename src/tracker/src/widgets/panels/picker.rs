@@ -8,10 +8,10 @@ use llamatron_names::{fill, keys};
 use llamatron_strings::{marks, named};
 
 use crate::keybindings::Picker as PickerKeys;
-use crate::ui::drawing::{fit, marked_row, Style, SPACE};
+use crate::screen::drawing::{fit, marked_row, Style, SPACE};
+use crate::screen::text::{cell_width, Text};
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::Window;
@@ -275,8 +275,8 @@ pub fn search_line(typed: &str, width: usize) -> Option<Text> {
 mod tests {
     use super::*;
     use crate::keybindings::Dialog;
-    use crate::ui::drawing::cursor_mark;
-    use crate::ui::text::cell_width;
+    use crate::screen::drawing::cursor_mark;
+    use crate::screen::text::cell_width;
 
     #[test]
     fn a_picker_shows_its_room_of_rows_around_the_cursor_fitted_to_its_width() {

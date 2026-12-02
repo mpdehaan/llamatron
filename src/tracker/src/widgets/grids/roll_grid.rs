@@ -5,7 +5,7 @@
 //! of step numbers, each pitch's row of cells, the read head down the sounding step, a light over each keyswitched step,
 //! and the cursor's cell reported in the map. The pattern editor says what each part holds, and the grid draws it.
 
-use crate::ui::text::Text;
+use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, RollRow,

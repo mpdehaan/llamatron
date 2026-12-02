@@ -6,9 +6,9 @@
 
 use llamatron_names::{fill, style_names};
 use llamatron_strings::{marks, named};
-use llamatron_tracker::ui::drawing::{SELECTED_MARK, SPACE};
-use llamatron_tracker::ui::style::Style;
-use llamatron_tracker::ui::text::cell_width;
+use llamatron_tracker::screen::drawing::{SELECTED_MARK, SPACE};
+use llamatron_tracker::screen::style::Style;
+use llamatron_tracker::screen::text::cell_width;
 use llamatron_tracker::widgets::boxes::{arms_of, Arms, Weight};
 use llamatron_tracker::widgets::geometry::Area;
 
@@ -280,7 +280,7 @@ pub(super) fn broken_joints(lines: &[String], width: usize) -> Vec<Found> {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_tracker::ui::drawing::BoxCharacters as Box;
+    use llamatron_tracker::screen::drawing::BoxCharacters as Box;
     use llamatron_tracker::widgets::geometry::Size;
 
     use super::*;

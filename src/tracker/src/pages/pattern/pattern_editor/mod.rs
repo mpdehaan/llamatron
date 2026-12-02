@@ -38,6 +38,7 @@ use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use crate::pages::pattern::rows_view::Rows;
+use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -45,7 +46,6 @@ use crate::ui::page::{
     body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
     Keyed, Named, Page,
 };
-use crate::ui::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
 /// The notes of a scale where none is known.

@@ -11,14 +11,14 @@ use llamatron_strings::{labels, messages};
 
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
+use crate::screen::drawing::{wrapped, Style, INDENT};
+use crate::screen::text::{cell_width, Text};
+use crate::screen::themes::{self, Color};
 use crate::ui::app::App;
-use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{body_room, Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
-use crate::ui::text::{cell_width, Text};
-use crate::ui::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::Asks;

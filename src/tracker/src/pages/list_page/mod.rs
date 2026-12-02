@@ -19,13 +19,13 @@ pub use self::tabs::{choose_tab, chosen_tab};
 use crate::keybindings::{
     Binding, KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys,
 };
+use crate::screen::drawing::Style;
+use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::move_mode::MoveMode;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::Step;
-use crate::ui::text::Text;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;

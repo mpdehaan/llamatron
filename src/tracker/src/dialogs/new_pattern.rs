@@ -13,12 +13,12 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_strings::{labels, marks, messages};
 
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
+use crate::screen::text::{cell_width, Text};
 use crate::ui::app::App;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed, Named};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
-use crate::ui::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
