@@ -3,30 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `generators_page`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{generator_names, test_names};
 use llamatron_strings::marks;
 
 use super::*;
-use crate::document::Document;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
 use crate::keys::shown::first_key;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
 
-/// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
-const MIXED_KINDS_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/mixed_kinds_set.yml");
-
 /// The Generators page open on the set of mixed kinds.
 fn mixed_kinds_page() -> Tracker {
-    let setlist = Setlist::read_text(MIXED_KINDS_SET).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(Box::new(ListPage::new(GeneratorsPage::default())));
-    tracker.settle();
-    tracker
+    Scenario::MIXED_KINDS.on_generators()
 }
 
 /// Every generator is in one list by name, ignoring case, whatever its kind, each row naming its kind, then the + row.

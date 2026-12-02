@@ -5,53 +5,30 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_track_name};
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, TrackSetting};
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
-use crate::document::Document;
-use crate::keybindings::{Binding, ChoiceDialog, MainPage as MainKeys, Page};
+use crate::keybindings::{Binding, ChoiceDialog, Page};
 use crate::keys::shown::{first_key, step_key};
 use crate::keys::stepping::Step;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
 use crate::ui::app::Tracker;
 
-/// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
-const TWO_BY_TWO_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/two_by_two_set.yml");
-/// A song whose file holds a drum track, kick, before its melodic ones, lead and bass, with a drum pattern beat on kick
-/// and a melodic pattern tune on lead in the verse.
-const DRUMS_FIRST_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/drums_first_set.yml");
-/// A song of drum tracks alone, kick and hat, and one scene, verse.
-const DRUMS_ONLY_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/drums_only_set.yml");
-/// A song of four tracks, lead first, each with a clip of tune in its one scene, verse: more details than Scene
-/// View's sidebar shows on a short screen.
-const FOUR_CLIP_SCENE_SET: &str =
-    include_str!("../../../../../../src/tracker/tests/data/four_clip_scene.yml");
 /// What a group's + shows under the header.
 const PLUS: &str = "+";
 
-/// Arrange open on a scenario's set, as a person opens it from the main screen.
-fn arrange_on(set: &str) -> Tracker {
-    let setlist = Setlist::read_text(set).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker.press(first_key(&MainKeys::ARRANGE));
-    tracker
-}
-
 fn arranged() -> Tracker {
-    arrange_on(TWO_BY_TWO_SET)
+    Scenario::TWO_BY_TWO.on_arrange()
 }
 
 fn drums_first() -> Tracker {
-    arrange_on(DRUMS_FIRST_SET)
+    Scenario::DRUMS_FIRST.on_arrange()
 }
 
 fn drums_only() -> Tracker {
-    arrange_on(DRUMS_ONLY_SET)
+    Scenario::DRUMS_ONLY.on_arrange()
 }
 
 /// Move the cursor by the arrows until its box is on the line of one text drawn and in the column of another: a
@@ -440,10 +417,7 @@ fn t_cuts_and_p_pastes_scenes_and_clips() {
 #[test]
 fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     use crate::pages::arrange::arrange_tabs::chain_names;
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/clip_and_a_generator.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let mut tracker = arrange_on(&text);
+    let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_arrange();
     // Arrange opens on the scene's name; the clip is the cell to its right.
     tracker.press(llamatron_names::keys::RIGHT);
     press(&mut tracker, &Keys::SHOW_DETAILS);
@@ -469,7 +443,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
 /// up brings an earlier track back, where a sidebar scrolled past its end would take as many scrolls up as it had down.
 #[test]
 fn scene_views_sidebar_stops_at_its_last_line() {
-    let mut tracker = arrange_on(FOUR_CLIP_SCENE_SET);
+    let mut tracker = Scenario::FOUR_CLIP_SCENE.on_arrange();
     // A screen short enough that the four tracks' details do not all show.
     let width = 80;
     let height = 21;
