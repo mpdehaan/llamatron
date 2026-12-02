@@ -136,14 +136,17 @@ fn nearest_voicing(pitches: &[i64], octave: i64, octaves: bool, before: &[i64]) 
     let mut place = 0;
     for shift in shifts {
         for inversion in &inversions {
-            if *inversion < pitches.len() && (MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave + shift)) {
-                let moved = movement(&voiced(pitches, *inversion, *shift), before);
-                let choice = (moved, place, *inversion, *shift);
-                if best.is_none_or(|held| (choice.0, choice.1) < (held.0, held.1)) {
-                    best = Some(choice);
-                }
-            }
+            let tried = place;
             place += 1;
+            let in_range = (MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave + shift));
+            if *inversion >= pitches.len() || !in_range {
+                continue;
+            }
+            let moved = movement(&voiced(pitches, *inversion, *shift), before);
+            let choice = (moved, tried, *inversion, *shift);
+            if best.is_none_or(|held| (choice.0, choice.1) < (held.0, held.1)) {
+                best = Some(choice);
+            }
         }
     }
     best.map_or((0, 0), |(_, _, inversion, shift)| (inversion, shift))

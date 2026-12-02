@@ -246,6 +246,28 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     ))
 }
 
+/// The notes one voice of an instrument plays, on and off, up and down the scale from the voice's own pitch, each
+/// note a given number of samples long, in the order they sound and not yet numbered.
+fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Event> {
+    let base = LOWEST_PITCH + PITCH_STEP * voice as f64;
+    let mut events = Vec::new();
+    for (place, step) in run().enumerate() {
+        let start = place as i64 * note_samples;
+        for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
+            events.push(Event {
+                sample,
+                order: 0,
+                kind,
+                instrument,
+                pitch: base + step,
+                velocity: VELOCITY,
+                hit: None,
+            });
+        }
+    }
+    events
+}
+
 /// Play instruments of a sound, each voice running up and down a scale, every voice sounding at once, and return a
 /// block's mean, nearly slowest and slowest time, in seconds.
 fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String> {
@@ -255,21 +277,9 @@ fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String>
     for instrument in 0..instruments {
         engine.set_instrument(instrument, Box::new(patch_of(sound, rate)?));
         for voice in 0..MAX_VOICES as usize {
-            let base = LOWEST_PITCH + PITCH_STEP * voice as f64;
-            for (place, step) in run().enumerate() {
-                let start = place as i64 * note_samples;
-                for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
-                    order += 1;
-                    engine.schedule(Event {
-                        sample,
-                        order,
-                        kind,
-                        instrument,
-                        pitch: base + step,
-                        velocity: VELOCITY,
-                        hit: None,
-                    });
-                }
+            for event in voice_events(instrument, voice, note_samples) {
+                order += 1;
+                engine.schedule(Event { order, ..event });
             }
         }
     }
