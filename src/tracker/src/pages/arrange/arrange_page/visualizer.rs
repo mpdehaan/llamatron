@@ -6,10 +6,10 @@
 use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
+use crate::keys::stepping::Step;
 use crate::screen::text::Text;
 use crate::settings::hidden_visualizers;
 use crate::ui::app::App;
-use crate::ui::stepping::Step;
 use crate::visualizers;
 use crate::visualizers::showing::Showing;
 use crate::widgets::map::Map;

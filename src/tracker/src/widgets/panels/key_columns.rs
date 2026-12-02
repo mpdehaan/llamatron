@@ -4,9 +4,9 @@
 //! The help's columns of keys: every key a cell, its label in reverse video and what it does, filled down one column
 //! and then the next, each column an equal share of the width.
 
+use crate::keys::shown::KeyItem;
 use crate::screen::drawing::SPACE;
 use crate::screen::text::Text;
-use crate::ui::keys::KeyItem;
 use crate::widgets::theme::{style_of, Role};
 
 /// Keys laid out in so many columns.

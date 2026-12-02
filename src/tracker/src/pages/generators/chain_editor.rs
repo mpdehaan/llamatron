@@ -15,6 +15,7 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
+use crate::keys::stepping::Step;
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
@@ -24,7 +25,6 @@ use crate::screen::themes::{self, Color};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists, Identity, Named};
-use crate::ui::stepping::Step;
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {

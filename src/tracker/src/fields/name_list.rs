@@ -16,9 +16,9 @@ use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::{Enter, Field};
 use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
+use crate::keys::stepping::Step;
 use crate::ui::app::App;
 use crate::ui::move_mode::{say_carried, MoveMode};
-use crate::ui::stepping::Step;
 
 /// A list of names an owner keeps in one setting: its label, what adding to it asks, what opening one of its names
 /// does, by the name's place, and why its last name stays, where one must.

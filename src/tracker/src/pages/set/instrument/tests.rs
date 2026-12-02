@@ -667,7 +667,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
 #[test]
 fn percussion_changes_only_while_unused_after_asking() {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::ui::keys::first_key;
+    use crate::keys::shown::first_key;
     let on = true;
     let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
     let mut played = engine_app(synth.clone(), Played::ByATrack);

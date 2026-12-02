@@ -6,7 +6,7 @@
 use llamatron_names::units::HALVES;
 
 use crate::fields::question::Question;
-use crate::ui::stepping::offset_place;
+use crate::keys::stepping::offset_place;
 
 /// What a step does at either end of a list of choices: stops there, or goes round to the other end, as a short fixed
 /// cycle may.

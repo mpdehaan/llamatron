@@ -79,8 +79,8 @@ converted once.
   controls and owners, in one folder; the dialogs; the reusable kinds of page; the pages, none using a sibling; the
   application shell; testing. What two pages share moves down to the layer it belongs to. No folder is named for
   nothing in particular. Still against it: the bar of tabs reads a tab box's tabs; how the set's settings are shown
-  opens the Notes page; the settings' fields open dialogs; `ui/` holds both the keys every layer uses and the
-  application shell, which uses the pages; the theme colors take a number from the visualizers; and the loose files beside the folders (the preferences, the shown
+  opens the Notes page; the settings' fields open dialogs; `ui/` holds both the page trait every page uses and the
+  application shell, which uses the pages; the key tables stand in `tables/`, apart from the `keys` folder; the theme colors take a number from the visualizers; and the loose files beside the folders (the preferences, the shown
   settings, a new track's instrument).
 - OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.

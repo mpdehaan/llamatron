@@ -6,10 +6,10 @@
 //! bold, each gap blank, and every page drawn to the tallest page's height.
 
 use crate::keybindings::GridPicker as GridKeys;
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_direction, Step};
 use crate::screen::drawing::{fit, Style, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_direction, Step};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{Pressed, Widget};

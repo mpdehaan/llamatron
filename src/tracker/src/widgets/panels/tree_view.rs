@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use crate::ui::stepping::Step;
+use crate::keys::stepping::Step;
 
 /// Which of a tree's headings are open, by name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

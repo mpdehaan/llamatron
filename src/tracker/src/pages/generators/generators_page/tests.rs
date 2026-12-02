@@ -10,9 +10,9 @@ use llamatron_strings::marks;
 use super::*;
 use crate::document::Document;
 use crate::keybindings::ChoiceDialog as ChoiceKeys;
+use crate::keys::shown::first_key;
 use crate::testing::screen_reader::Screen;
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
 const MIXED_KINDS_SET: &str =

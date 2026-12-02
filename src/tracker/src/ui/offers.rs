@@ -5,8 +5,8 @@
 //! offers and the keys it answers are one list and cannot part: a key is offered exactly where it acts.
 
 use crate::keybindings::{Binding, KeyClass};
+use crate::keys::shown::KeyItem;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 
 /// Whether a key is offered where the page's cursor is now.
 pub(crate) type When<P> = fn(&P, &App) -> bool;

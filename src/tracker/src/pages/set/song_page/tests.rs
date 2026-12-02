@@ -9,9 +9,9 @@ use super::*;
 use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::FieldPage as FieldKeys;
+use crate::keys::shown::first_key;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 use crate::ui::app::Tracker;
-use crate::ui::keys::first_key;
 
 /// A song of two tracks, bass and lead, and one scene, never saved.
 const TWO_TRACK_SET: &str =

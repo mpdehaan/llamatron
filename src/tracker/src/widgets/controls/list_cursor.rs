@@ -7,8 +7,8 @@
 //! ESC puts the cursor back where the search started. Every list page answers these keys through it.
 
 use crate::keybindings::{KeyClass, ListCursor as Keys};
-use crate::ui::keys::KeyItem;
-use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::keys::shown::KeyItem;
+use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::widgets::panels::picker::completed_from;
 use crate::widgets::Pressed;
 

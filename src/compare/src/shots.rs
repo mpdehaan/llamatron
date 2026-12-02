@@ -161,7 +161,7 @@ fn is_tabs_field(place: &str, field: &str) -> bool {
 
 /// Press a key as a person does, and draw the screen it leaves at the shots' size.
 fn press_and_draw(tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str) {
-    tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
+    tracker.press(&llamatron_tracker::keys::shown::pressed_key(key));
     crate::key_walk::composed(tracker);
 }
 
@@ -729,7 +729,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         tracker.resize(SHOT_COLUMNS, SHOT_ROWS);
         crate::key_walk::composed(&tracker);
         for key in &shot.keys {
-            tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
+            tracker.press(&llamatron_tracker::keys::shown::pressed_key(key));
             crate::key_walk::composed(&tracker);
         }
         let reached = match shot.reach {

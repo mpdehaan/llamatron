@@ -5,9 +5,9 @@
 //! Python's pages past it, goes on to the pages after it, counting its stops apart from real differences.
 
 use crate::keybindings::{KeyClass, Page as PageKeys};
+use crate::keys::shown::KeyItem;
 use crate::screen::text::Text;
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 
 pub struct NotPorted {
