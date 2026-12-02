@@ -9,16 +9,16 @@
 # GitHub Pages can serve only a branch's top folder or its docs/ folder, so the site is published as the whole of a
 # branch of its own. The gh-pages branch holds one commit, made fresh each time from the built output/web_docs/, with
 # no history, and is pushed with --force; main never holds the built site. Nothing is built here: run
-# internal_tools/build_docs.sh first.
+# development/scripts/build_docs.sh first.
 # The website never goes up ahead of the code it describes: the script refuses while main holds
 # commits that GitHub's main doesn't, and make push pushes main and then publishes, in that order.
 
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 SITE='output/web_docs'
 if [ ! -f "$SITE/index.html" ]; then
-    echo "$SITE/index.html isn't built: run internal_tools/build_docs.sh first" >&2
+    echo "$SITE/index.html isn't built: run development/scripts/build_docs.sh first" >&2
     exit 1
 fi
 git fetch --quiet origin main 2>/dev/null || true

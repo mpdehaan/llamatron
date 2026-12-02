@@ -10,7 +10,7 @@ fn python_float(value: f64) -> String { // flagged
 }
 
 // Read from model/file/safe_yaml.py once. // flagged
-// The diagram comes from internal_tools/make_diagrams.py.
+// The diagram comes from development/scripts/make_diagrams.py.
 fn shortest(value: f64) -> String {
     python_float(value) // flagged
 }

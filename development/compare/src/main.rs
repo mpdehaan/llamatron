@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against
+//! llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against
 //! the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages.
 //!
 //! `llamatron-compare load SET` prints the set file's data as JSON, as Python's json.dumps writes what PyYAML loaded;

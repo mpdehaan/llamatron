@@ -10,7 +10,7 @@ import pathlib
 import unittest
 
 TOP = pathlib.Path(__file__).resolve().parent.parent.parent
-TOOL = TOP / "internal_tools" / "bump_version.py"
+TOOL = TOP / "development/scripts" / "bump_version.py"
 SPEC = importlib.util.spec_from_file_location("bump_version", TOOL)
 BUMP = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUMP)

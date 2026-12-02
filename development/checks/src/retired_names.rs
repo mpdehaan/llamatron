@@ -31,7 +31,7 @@ const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", rust_names::
 /// besides letters and digits.
 const COMMENT_MARK: &str = "//";
 const PYTHON_SUFFIX: &str = ".py";
-const TOOLS_FOLDER: &str = "internal_tools/";
+const TOOLS_FOLDER: &str = "development/scripts/";
 const PATH_CHARACTERS: [char; 3] = ['/', '_', '.'];
 /// What a report says, and what the check exits with where it reports anything or cannot read a file.
 const NAMES_IT: &str = "a name holds the word python: name it for what it does";

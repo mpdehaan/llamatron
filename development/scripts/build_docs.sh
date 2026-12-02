@@ -8,18 +8,18 @@
 # The site is VitePress (https://vitepress.dev), which needs Node.js 18 or later. On a Mac it uses the
 # Homebrew that matches the machine, /opt/homebrew on Apple Silicon and /usr/local on Intel, and when its
 # Node.js is missing or too old it offers to install it with Homebrew, installing nothing without a yes.
-# Then, in .cache/docs_site/ (ignored by git, and outside internal_tools/ so that the tests' walks of its Python
+# Then, in .cache/docs_site/ (ignored by git, and outside development/scripts/ so that the tests' walks of its Python
 # never reach node_modules), it installs VitePress and its plugins at the versions
-# internal_tools/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
-# (internal_tools/stage_docs_site.py), and builds the site into output/web_docs/, replacing what was there.
+# development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
+# (development/scripts/stage_docs_site.py), and builds the site into output/web_docs/, replacing what was there.
 #
-#     internal_tools/build_docs.sh
-#     internal_tools/build_docs.sh preview     # build, then serve output/web_docs/ at http://localhost:4173/llamatron/
+#     development/scripts/build_docs.sh
+#     development/scripts/build_docs.sh preview     # build, then serve output/web_docs/ at http://localhost:4173/llamatron/
 
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
-SOURCES='internal_tools/docs_site'
+SOURCES='development/scripts/docs_site'
 SITE='.cache/docs_site'
 STAGING="$SITE/site"
 OUT="$(pwd)/output/web_docs"
@@ -74,7 +74,7 @@ if ! (cd "$SITE" && npm ls --depth=0 >/dev/null 2>&1); then
     cp "$SITE/package-lock.json" "$SOURCES/package-lock.json"
 fi
 
-"$PYTHON" internal_tools/stage_docs_site.py --out "$STAGING"
+"$PYTHON" development/scripts/stage_docs_site.py --out "$STAGING"
 mkdir -p "$STAGING/.vitepress"
 cp "$SOURCES/vitepress_config/config.mts" "$STAGING/.vitepress/config.mts"
 
