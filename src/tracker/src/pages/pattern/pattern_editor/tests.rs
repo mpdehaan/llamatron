@@ -3,31 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of `pattern_editor`.
 
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::Row;
-use llamatron_names::{keys, label_keys};
+use llamatron_names::{keys, label_keys, test_names};
 
 use super::*;
 use crate::document::settings::named_in;
-use crate::document::Document;
 use crate::keybindings::{Page as PageKeys, PatternEditor as EditorKeys};
 use crate::keys::shown::first_key;
-use crate::pages::pattern::open_clip_pattern;
+use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{move_down_to_line, Screen};
 use crate::ui::app::Tracker;
 
 /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
 #[test]
 fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/pentatonic_pattern_under_major.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), label_keys::LEAD));
-    tracker.settle();
+    let tracker =
+        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, label_keys::LEAD);
     let scale_length = 5;
     let written_for = named(
         labels::MSG_WRITTEN_FOR,
@@ -47,14 +38,7 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
 /// the step after.
 #[test]
 fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_clip_set.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), label_keys::LEAD));
-    tracker.settle();
+    let mut tracker = Scenario::ONE_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
     let before = Screen::of(&tracker)
         .cursor_area()
         .expect("the cursor is reported");
@@ -76,15 +60,8 @@ fn first_velocity(tracker: &Tracker) -> Option<i64> {
 /// changes nothing: Undo takes back that number alone, leaving the number typed before it.
 #[test]
 fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/data/pentatonic_pattern_under_major.yml");
-    let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-    let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-    let mut tracker = Tracker::new(Document::new(setlist, None));
-    tracker
-        .app
-        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), label_keys::LEAD));
-    tracker.settle();
+    let mut tracker =
+        Scenario::PENTATONIC_UNDER_MAJOR.on_clip_pattern(test_names::ONE, label_keys::LEAD);
     let one = "1";
     let two = "2";
     let held = 1;

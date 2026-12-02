@@ -87,6 +87,10 @@ impl Scenario {
     pub(crate) const ONE_DRAW_STEPPING: Scenario = Scenario {
         file: "one_draw_stepping.yml",
     };
+    /// A song whose lead clip in the scene one plays tune, written for a scale of five notes, under C major, of seven.
+    pub(crate) const PENTATONIC_UNDER_MAJOR: Scenario = Scenario {
+        file: "pentatonic_pattern_under_major.yml",
+    };
     /// A set of two songs, first and second, first current.
     pub(crate) const TWO_SONGS: Scenario = Scenario {
         file: "two_songs_set.yml",
@@ -152,6 +156,11 @@ impl Scenario {
     /// The clip page of a track's clip in a scene, opened from Arrange with the cursor on the clip.
     pub(crate) fn on_clip(&self, scene: &str, track: &str) -> Tracker {
         self.opened_from_arrange((scene, track), &ArrangeKeys::EDIT_CLIP)
+    }
+
+    /// The pattern editor on the pattern of a track's clip in a scene, opened from Arrange with the cursor on the clip.
+    pub(crate) fn on_clip_pattern(&self, scene: &str, track: &str) -> Tracker {
+        self.opened_from_arrange((scene, track), &ArrangeKeys::OPEN_PATTERN)
     }
 
     /// The scene page of a scene, opened from Arrange with the cursor on the scene's name.
