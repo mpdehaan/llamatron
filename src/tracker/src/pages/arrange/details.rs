@@ -22,7 +22,7 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, name_templates};
 use llamatron_strings::fill::shortest_float;
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{labels, marks, named, shown};
 
 use crate::pages::arrange::arrange_page::shown_name;
 use crate::pages::arrange::arrange_tabs::chain_names;
@@ -163,7 +163,7 @@ fn velocity_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
     } else {
         marks::MSG_DETAILS_VELOCITY
     };
-    let percent = named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, level.into())]);
+    let percent = shown::percent(level);
     vec![plain(named(
         line,
         &[(fill::PERCENT, percent.as_str().into())],
@@ -419,10 +419,7 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
         shown.push(marks::MSG_LOOP_MARK.to_string());
     }
     if clip.get_repeat() > DEFAULT_REPEAT {
-        shown.push(named(
-            marks::MSG_REPEAT_MARK,
-            &[(fill::REPEAT, clip.get_repeat().into())],
-        ));
+        shown.push(shown::repeat_mark(clip.get_repeat()));
     }
     let name = shown_name(&clip.display_name());
     if shown.is_empty() {

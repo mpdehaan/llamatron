@@ -18,7 +18,7 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TrackRef};
@@ -390,11 +390,6 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
     Field::number(made).with_clear(&accent_shown(DEFAULT_TRACK_ACCENT))
 }
 
-/// A percent as its field shows it.
-fn percent_shown(percent: i64) -> String {
-    named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
-}
-
 /// The track's Velocity, a percent its notes' velocities are scaled by.
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
     let written = track.written(&app.document, TrackSetting::VELOCITY);
@@ -405,8 +400,8 @@ fn velocity_field(app: &App, track: &TrackRef) -> Field {
         lowest: Some(MIN_VELOCITY_PERCENT),
         highest: Some(MAX_VELOCITY_PERCENT),
         start: UNCHANGED_PERCENT,
-        shown: Some(percent_shown(percent)),
+        shown: Some(shown::percent(percent)),
         ..NumberField::default()
     };
-    Field::number(made).with_clear(&percent_shown(UNCHANGED_PERCENT))
+    Field::number(made).with_clear(&shown::percent(UNCHANGED_PERCENT))
 }

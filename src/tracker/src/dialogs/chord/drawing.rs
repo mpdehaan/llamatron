@@ -7,7 +7,7 @@
 use llamatron_model::schema::tables::file_format::TENSIONS;
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, messages, named};
+use llamatron_strings::{labels, marks, messages, named, shown};
 
 use crate::dialogs::chord::{
     row_of_kind, ChordDialog, DIALOG_BORDERS, DOUBLE_LIST, INVERSION_LIST, KEYBOARD_GAP,
@@ -53,13 +53,7 @@ impl ChordDialog {
             .filter(|kind| kinds.contains(kind) && row == row_of_kind(Some(kind)))
         {
             let chosen = kind_words(kind);
-            let bare = named(
-                marks::MSG_FLYOUT_CHOSEN,
-                &[
-                    (fill::NAME, "".into()),
-                    (fill::CHOSEN, chosen.as_str().into()),
-                ],
-            );
+            let bare = shown::flyout_chosen("", &chosen);
             let selected = false;
             let taken = cell_width(cursor_mark(selected)) + cell_width(&bare);
             let room = LIST_WIDTHS[SCALE_LIST].saturating_sub(taken);
@@ -69,15 +63,9 @@ impl ChordDialog {
                     &[(fill::CHOSEN, chosen.as_str().into())],
                 );
             }
-            return named(
-                marks::MSG_FLYOUT_CHOSEN,
-                &[
-                    (fill::NAME, fit(name, room).trim_end().into()),
-                    (fill::CHOSEN, chosen.as_str().into()),
-                ],
-            );
+            return shown::flyout_chosen(fit(name, room).trim_end(), &chosen);
         }
-        named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
+        shown::flyout_closed(name)
     }
 
     pub(super) fn row_text(&self, part: usize, place: usize) -> String {

@@ -14,11 +14,11 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, generator_names};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
 use crate::fields::field::{Field, NumberField};
 use crate::fields::owner::Holder;
-use crate::fields::pickers::{percent_shown, AS_WRITTEN};
+use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
@@ -67,10 +67,10 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         lowest: Some(MIN_VELOCITY_PERCENT),
         highest: Some(MAX_VELOCITY_PERCENT),
         start: AS_WRITTEN,
-        shown: Some(percent_shown(level.unwrap_or(AS_WRITTEN))),
+        shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
         ..NumberField::default()
     })
-    .with_clear(&percent_shown(AS_WRITTEN))
+    .with_clear(&shown::percent(AS_WRITTEN))
     .writing(file_format::TrackSetting::VELOCITY);
     let mut fields = Vec::new();
     let read = RampReading { own, above };
@@ -111,18 +111,18 @@ fn ramp_end_field((way, part): (&str, &str), name: &str, read: &RampReading<'_>)
     let RampReading { own, above } = *read;
     let taken = above(name);
     let shown = match (own(name), taken) {
-        (Some(value), _) => percent_shown(value),
+        (Some(value), _) => shown::percent(value),
         (None, Some(value)) => FromAbove {
-            value: &percent_shown(value),
+            value: &shown::percent(value),
             above: Above::Scene,
         }
         .shown(),
-        (None, None) => percent_shown(AS_WRITTEN),
+        (None, None) => shown::percent(AS_WRITTEN),
     };
     let cleared = if taken.is_some() {
         legends::MSG_FROM_SCENE_WHAT.to_string()
     } else {
-        percent_shown(AS_WRITTEN)
+        shown::percent(AS_WRITTEN)
     };
     Field::number(NumberField {
         label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),

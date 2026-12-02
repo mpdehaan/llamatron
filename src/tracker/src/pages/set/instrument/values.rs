@@ -6,7 +6,7 @@
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
-use llamatron_strings::{labels, legends, marks, named, synths};
+use llamatron_strings::{labels, legends, marks, named, shown, synths};
 
 use crate::fields::controls::number::Strides;
 use crate::fields::field::{ChoiceField, Field};
@@ -103,7 +103,7 @@ pub(super) fn rate_shown(rate: i64) -> String {
     if rate == 0 {
         synths::MSG_RATE_OFF_SHOWN.to_string()
     } else {
-        named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, rate.into())])
+        shown::hertz(rate)
     }
 }
 
