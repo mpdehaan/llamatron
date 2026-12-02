@@ -26,7 +26,7 @@ The model crate was being edited by other work during the review, so line number
 
 # OTH-4: constants of one meaning defined once
 
-A review of every `const` and `static` in `src/` (all eleven crates, their tests, `src/checks` and `src/compare`).
+A review of every `const` and `static` in `src/` (all eleven crates, their tests, `src/development/checks` and `src/development/compare`).
 
 All paths are under `/Users/michaeldehaan/Devel/llamatron/src/`; `tracker/src/page.rs:34` means `/Users/michaeldehaan/Devel/llamatron/src/tracker/src/page.rs`, line 34.
 
@@ -195,7 +195,7 @@ Ordered by how many definitions each joins. "Safe" means a pure rename: the same
     - `REPORTED` = 1: `checks/tests/lint_limits.rs:16`, `checks/src/lint_limits.rs:33`, `import_groups.rs:35`, `page_drawing.rs:61`, `retired_names.rs:44`, `touched_functions.rs:45`, `main.rs:75`.
     - `FAILED` = 2: `lint_limits.rs:34`, `import_groups.rs:38`, `page_drawing.rs:62`, `retired_names.rs:45`, `touched_functions.rs:46`, `main.rs:76`.
     - `RUST_SUFFIX` = ".rs": `import_groups.rs:24`, `page_drawing.rs:29`, `retired_names.rs:23`, `touched_functions.rs:30`, `main.rs:81`, and `backend/tests/no_part_names_another.rs:33`.
-    - `SAMPLES` = "src/checks/tests/data/": `import_groups.rs:23`, `page_drawing.rs:28`, `retired_names.rs:22`, `touched_functions.rs:32`.
+    - `SAMPLES` = "src/development/checks/tests/data/": `import_groups.rs:23`, `page_drawing.rs:28`, `retired_names.rs:22`, `touched_functions.rs:32`.
     - `UNREADABLE`: `import_groups.rs:33`, `page_drawing.rs:59`, `retired_names.rs:42`, `main.rs:69`.
     - `UNPARSED`: `import_groups.rs:34`, `page_drawing.rs:60`, `retired_names.rs:43`, `main.rs:70`.
     - `BUILT` = "/target/": `touched_functions.rs:31`, `main.rs:82`.

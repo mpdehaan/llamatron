@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fail any Python line of the tools and tests a change adds that types a value with a meaning in place.
 
-The program's Rust is read by its own check, `src/checks` (`check-named-values`), which reads each file's syntax tree;
+The program's Rust is read by its own check, `src/development/checks` (`check-named-values`), which reads each file's syntax tree;
 this script reads what is left of the Python, until those tools are replaced.
 
 Two kinds of value are caught, in code and tests alike (.claude/rules/STYLE.md, "Every value with a meaning is

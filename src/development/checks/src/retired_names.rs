@@ -13,14 +13,18 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::rust_names;
+use llamatron_checks::{
+    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
 use syn::visit::Visit;
 use syn::Ident;
 
 /// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour among
 /// them, and this check, which names what it looks for.
-const EXEMPT: [&str; 2] = ["src/compare/", "src/checks/src/retired_names.rs"];
+const EXEMPT: [&str; 2] = [
+    "src/development/compare/",
+    "src/development/checks/src/retired_names.rs",
+];
 /// The words of a comment that speak of the retired program rather than of the language.
 const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", rust_names::FROZEN_TREE];
 /// A comment's mark, a Python file's suffix, the folder whose tools may be named, and the characters a path is made of

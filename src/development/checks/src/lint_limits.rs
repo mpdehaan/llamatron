@@ -13,8 +13,7 @@
 
 use std::process::{Command, ExitCode};
 
-use llamatron_checks::{FAILED, REPORTED};
-use llamatron_names::rust_names;
+use llamatron_checks::{rust_names, FAILED, REPORTED};
 use toml_edit::DocumentMut;
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.

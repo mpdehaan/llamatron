@@ -20,7 +20,9 @@ const HIDDEN_START: char = '.';
 /// The first file of the code this program is built from changed after it was built, where one did.
 pub(super) fn newer_code() -> Option<PathBuf> {
     let built = modified(&std::env::current_exe().ok()?)?;
-    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?;
+    // The crate stands in the workspace's folder of development tools, so the workspace is two folders up.
+    let tools_folder = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?;
+    let workspace = tools_folder.parent()?;
     newer_in(workspace, built)
 }
 

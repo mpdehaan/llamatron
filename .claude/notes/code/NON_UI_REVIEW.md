@@ -44,7 +44,7 @@ starts on it.
 | exporters | The MIDI files and the Live set. | Two writers that each lay the Arrange grid out for themselves. |
 | importers | MIDI files into sets. | Five files of 500 to 700 lines, a stage each. Outline only. |
 | backend | The built-in synths, the audio callback, the MIDI sender, the daemon. | Parts described as data (`Part`, `Setting`, `Control`), a registry a kind, a voice loop that is careful about time. The filter is one record for five circuits. |
-| checks, compare | The commit check's own lints; the comparisons with the frozen answers, the screenshots and the headroom tool. | A file a check, the named-values check in `src/checks/src/named_values.rs`. |
+| checks, compare | The commit check's own lints; the comparisons with the frozen answers, the screenshots and the headroom tool. | A file a check, the named-values check in `src/development/checks/src/named_values.rs`. |
 
 ## Kludges, ranked by the damage they do
 
@@ -299,7 +299,7 @@ where a constant goes when nobody has said what it means.
 | `RU17` | Two comments stacked on one item, the first belonging to a function that moved away. | `realizer.rs:121`, 332, 651, 695, 1067, 1470; `pattern.rs:224`; `settings.rs:86`; `plugins.rs:7` |
 | `RU17` | Comments naming files that no longer exist. | `filters/mod.rs` |
 | `T22` | The test for an unregistered folder covers drums and effects only. | `registry.rs`; `effects/mod.rs:420` |
-| `STYLE.md`, its opening | The named-values check passes over every test and the whole compare crate, though the rule says tests and tools are held alike. | `UNSEEN_PLACES` at `src/checks/src/main.rs:109` |
+| `STYLE.md`, its opening | The named-values check passes over every test and the whole compare crate, though the rule says tests and tools are held alike. | `UNSEEN_PLACES` at `src/development/checks/src/main.rs:109` |
 
 The last row may be an exemption the owner agreed; it is listed because the rule's text and the check disagree.
 

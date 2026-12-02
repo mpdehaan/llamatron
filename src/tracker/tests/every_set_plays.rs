@@ -13,7 +13,7 @@ use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, each beside the crate it serves, and the demos' folder,
 /// whose sets stand in folders of their own, every one read.
-const SET_FOLDERS: [&str; 2] = ["tests/data", "../compare/sets"];
+const SET_FOLDERS: [&str; 2] = ["tests/data", "../development/compare/sets"];
 const DEMO_FOLDER: &str = "../../examples";
 /// What the test reports of a thread whose set panicked as it played.
 const PANICKED: &str = "a set panicked as it opened or played";

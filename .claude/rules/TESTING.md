@@ -16,7 +16,7 @@ internal_tools/check_before_commit.sh                              # before comm
 | T2 | No hook | There is no git hook, and one MUST NOT be added. |
 | T3 | Documents | Documents and `.claude/` files are committed without a run, apart from code mid-change; a document naming paths runs `python/tests/test_doc_paths.py` first. |
 | T4 | Push | `make push` runs every test and every comparison first, whatever changed, on the full release. |
-| T5 | Held answers | Every example and test set is held, step by step, to the retired program's frozen answers (`py_legacy/frozen_test_data/`), or, for a set changed or made since they were frozen, to llamatron's own answers in `src/compare/answers/`, committed in the same change. A set held to neither fails. |
+| T5 | Held answers | Every example and test set is held, step by step, to the retired program's frozen answers (`py_legacy/frozen_test_data/`), or, for a set changed or made since they were frozen, to llamatron's own answers in `src/development/compare/answers/`, committed in the same change. A set held to neither fails. |
 | T6 | Changing an answer | The renders' and exports' answers change only through `--record-approved-export-change`, run in the commit that makes the change the user asked for; never kept on one computer or rewritten by a plain run. What stands is approved. A difference no request explains is fixed or named in the recap. |
 | T7 | Music left alone | Before and after a change that should leave the music alone, every export is compared byte for byte, the version line aside. |
 | T8 | Screens | Held by page tests that read the page (`T19`), never by whole-screen baselines. The key tour keeps its crash sweep (every key on every page, no panic) and the key map's walk. |

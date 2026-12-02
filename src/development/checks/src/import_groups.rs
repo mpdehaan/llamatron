@@ -17,8 +17,9 @@
 use std::process::ExitCode;
 
 use llamatron_checks::parent_imports::taken_through_parent;
-use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::rust_names;
+use llamatron_checks::{
+    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::{Item, ItemUse, UseTree, Visibility};

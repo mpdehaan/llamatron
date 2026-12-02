@@ -8,10 +8,9 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use llamatron_names::rust_names;
 use syn::{Item, ItemUse, UseTree, Visibility};
 
-use crate::RUST_SUFFIX;
+use crate::{rust_names, RUST_SUFFIX};
 
 /// The files that hold a folder's own module, the first there is being the parent of the folder's other files.
 const FOLDER_FILES: [&str; 3] = [

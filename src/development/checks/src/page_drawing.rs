@@ -14,8 +14,10 @@
 
 use std::process::ExitCode;
 
-use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::{problem_keys, rust_names};
+use llamatron_checks::{
+    every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+};
+use llamatron_names::problem_keys;
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
 use syn::{Expr, ExprMethodCall, Lit, Macro};
