@@ -8,7 +8,7 @@ use llamatron_strings::legends;
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::octave_edit::OctaveEnd;
 use crate::tables::generator_views::OctaveView;
@@ -54,7 +54,7 @@ impl View for OctaveView {
     }
 
     /// An octave is left out where it is the default.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Number(number) = edit else {
             return None;
         };

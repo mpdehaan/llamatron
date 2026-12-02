@@ -21,15 +21,15 @@ const BLUR_SHIFT: i32 = 3;
 
 /// A grid of whole numbers, rows by columns, row by row.
 #[derive(Clone, Debug, Default)]
-pub struct Field {
+pub struct NumberGrid {
     pub rows: usize,
     pub columns: usize,
     pub cells: Vec<i32>,
 }
 
-impl Field {
-    pub fn zeros(rows: usize, columns: usize) -> Field {
-        Field {
+impl NumberGrid {
+    pub fn zeros(rows: usize, columns: usize) -> NumberGrid {
+        NumberGrid {
             rows,
             columns,
             cells: vec![0; rows * columns],
@@ -54,8 +54,8 @@ impl Field {
 
 /// The next height field from the current one and the one before, damped by a shift: each cell loses itself shifted right
 /// by the damping shift.
-pub fn ripple_step(current: &Field, previous: &Field, damping_shift: i32) -> Field {
-    let mut following = Field::zeros(current.rows, current.columns);
+pub fn ripple_step(current: &NumberGrid, previous: &NumberGrid, damping_shift: i32) -> NumberGrid {
+    let mut following = NumberGrid::zeros(current.rows, current.columns);
     for row in 0..current.rows as i64 {
         for column in 0..current.columns as i64 {
             let neighbors = current.at_or_nothing(row - 1, column)
@@ -116,10 +116,19 @@ fn disc_places(
     places
 }
 
-/// Add a soft disc into a field at a place, its middle adding amount, clipped at the field's edges.
-pub fn add_disc(field: &mut Field, row: i64, column: i64, radius: usize, amount: i32) {
-    for (place, weight) in disc_places(field.rows, field.columns, row, column, radius) {
-        field.cells[place] += (weight * amount) >> WEIGHT_SHIFT;
+/// A disc on a grid: the row and column of its middle, and its radius in cells.
+#[derive(Clone, Copy)]
+pub struct Disc {
+    pub row: i64,
+    pub column: i64,
+    pub radius: usize,
+}
+
+/// Add a soft disc into a grid, its middle adding amount, clipped at the grid's edges.
+pub fn add_disc(grid: &mut NumberGrid, disc: Disc, amount: i32) {
+    for (place, weight) in disc_places(grid.rows, grid.columns, disc.row, disc.column, disc.radius)
+    {
+        grid.cells[place] += (weight * amount) >> WEIGHT_SHIFT;
     }
 }
 
@@ -179,10 +188,15 @@ mod tests {
     #[test]
     fn a_splash_spreads_and_dies_away() {
         let (rows, columns) = (21, 21);
-        let mut water = Field::zeros(rows, columns);
-        let mut before = Field::zeros(rows, columns);
+        let mut water = NumberGrid::zeros(rows, columns);
+        let mut before = NumberGrid::zeros(rows, columns);
         let (middle, radius, depth, damping) = (10, 2, 2000, 5);
-        add_disc(&mut water, middle, middle, radius, depth);
+        let disc = Disc {
+            row: middle,
+            column: middle,
+            radius,
+        };
+        add_disc(&mut water, disc, depth);
         let mut largest_late = 0;
         let (steps, late, settled_share) = (400, 300, 10);
         for step in 0..steps {

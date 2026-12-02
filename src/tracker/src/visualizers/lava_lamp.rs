@@ -24,10 +24,10 @@ use std::f64::consts::TAU;
 use llamatron_names::visualizer_names;
 
 use super::color::{note_color, Limiter};
-use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
+use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Disc, NumberGrid};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
-use super::{Hearing, HALF, MAX_VELOCITY};
+use super::{FrameInput, HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = visualizer_names::LAVA_LAMP;
@@ -110,8 +110,8 @@ struct Blob {
 pub struct LavaLamp {
     rows: usize,
     columns: usize,
-    water: Field,
-    water_before: Field,
+    water: NumberGrid,
+    water_before: NumberGrid,
     color: Picture,
     blobs: BTreeMap<usize, Blob>,
     motion: f64,
@@ -123,8 +123,8 @@ impl LavaLamp {
         LavaLamp {
             rows: 0,
             columns: 0,
-            water: Field::default(),
-            water_before: Field::default(),
+            water: NumberGrid::default(),
+            water_before: NumberGrid::default(),
             color: Picture::filled(0, 0, [0; CHANNELS]),
             blobs: BTreeMap::new(),
             motion: 0.0,
@@ -158,7 +158,7 @@ impl LavaLamp {
     }
 
     /// Let each note heard splash or push at its track's blob, and raise the blob's energy for a note that started.
-    fn hear(&mut self, heard: &Hearing) {
+    fn hear(&mut self, heard: &FrameInput) {
         for note in &heard.notes {
             let color = note_color(note.track, note.pitch, note.drum);
             let place = self.blob_place(note.track);
@@ -177,17 +177,19 @@ impl LavaLamp {
                 } else {
                     (SPLASH_RADIUS_SHARE, SPLASH_PER_VELOCITY)
                 };
-                let radius = self.radius(share);
-                add_disc(&mut self.water, place.0, place.1, radius, depth * velocity);
+                let disc = Disc {
+                    row: place.0,
+                    column: place.1,
+                    radius: self.radius(share),
+                };
+                add_disc(&mut self.water, disc, depth * velocity);
             } else {
-                let radius = self.radius(HELD_RADIUS_SHARE);
-                add_disc(
-                    &mut self.water,
-                    place.0,
-                    place.1,
-                    radius,
-                    HELD_PUSH_PER_VELOCITY * velocity,
-                );
+                let disc = Disc {
+                    row: place.0,
+                    column: place.1,
+                    radius: self.radius(HELD_RADIUS_SHARE),
+                };
+                add_disc(&mut self.water, disc, HELD_PUSH_PER_VELOCITY * velocity);
             }
         }
     }
@@ -274,12 +276,12 @@ impl Painter for LavaLamp {
     fn resized(&mut self, columns: usize, rows: usize) {
         self.rows = rows * SUPERSAMPLE;
         self.columns = columns * SUPERSAMPLE;
-        self.water = Field::zeros(self.rows, self.columns);
-        self.water_before = Field::zeros(self.rows, self.columns);
+        self.water = NumberGrid::zeros(self.rows, self.columns);
+        self.water_before = NumberGrid::zeros(self.rows, self.columns);
         self.color = Picture::filled(self.rows, self.columns, [0; CHANNELS]);
     }
 
-    fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture {
+    fn pixels(&mut self, seconds: f64, heard: &FrameInput) -> Picture {
         self.motion += seconds * heard.tempo_factor() * DRIFT_SPEED;
         self.hear(heard);
         self.ease_energy(seconds);

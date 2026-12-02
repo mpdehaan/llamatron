@@ -16,7 +16,7 @@ use crate::document::uses::{
 };
 use crate::fields::owner::ScaleRef;
 use crate::fields::setting_specs::scale_pickers::root_and_kind;
-use crate::fields::{layout, Layout, Name, SettingsPage};
+use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::{scale_label, scale_notes};
 use crate::page_core::app::App;
@@ -121,19 +121,19 @@ impl SettingsPage for ScalePage {
         }
     }
 
-    fn layout(&self, _app: &App) -> Layout<ScaleRef> {
-        let name = Name::Listed {
+    fn layout(&self, _app: &App) -> PageLayout<ScaleRef> {
+        let name = NameLayout::Listed {
             section: Section::SCALES,
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_SCALE_PROMPT,
         };
-        Layout {
+        PageLayout {
             name: Some(name),
             fields: vec![
-                layout::Field::of(ScaleSetting::ROOT),
-                layout::Field::of(ScaleSetting::TYPE),
+                layout::FieldLayout::of(ScaleSetting::ROOT),
+                layout::FieldLayout::of(ScaleSetting::TYPE),
             ],
-            ..Layout::default()
+            ..PageLayout::default()
         }
     }
 

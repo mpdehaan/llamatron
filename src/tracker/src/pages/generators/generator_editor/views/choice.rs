@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::validation::plain_data;
 
 use crate::fields::field::{ChoiceField, Edit, Field};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::{data_text, plain_text};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ChoiceView;
@@ -51,7 +51,7 @@ impl View for ChoiceView {
     }
 
     /// A choice is written as the view's own value of it, and left out where it is the default.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;
         };

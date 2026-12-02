@@ -90,7 +90,7 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
 #[test]
 fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    let holder = Holder::Scene(SceneRef { index: 0 });
+    let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(label_keys::FILLS)]);
     holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
     tracker
@@ -133,7 +133,7 @@ fn a_scene_that_cannot_play_says_why() {
 #[test]
 fn the_velocity_tab_stores_its_level_in_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    let holder = Holder::Scene(SceneRef { index: 0 });
+    let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
     let velocity = file_format::TrackSetting::VELOCITY;
     tracker
         .app

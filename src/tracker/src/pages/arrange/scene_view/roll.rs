@@ -12,14 +12,14 @@ use llamatron_strings::{marks, named};
 
 use super::sidebar::{cut_text, track_label};
 use super::{
-    row_of, sixteenth, InsetDrawn, RollPlace, RollRoom, RollRow, SceneView, CAPTION_STYLE,
+    row_of, sixteenth, InsetDrawn, RollRoom, SceneRollCell, SceneRollRow, SceneView, CAPTION_STYLE,
     COOL_COLORS, COUNT_COLOR, CURSOR_STYLE, LABEL_COLOR, LABEL_COLUMNS, LINE_COLOR,
     MANY_TRACKS_MARK, NOTE_CHARACTER, NOTE_LABEL_COLOR, NOTE_LABEL_COLUMN, OVERLAP_CHARACTER,
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
 };
 use crate::document::settings::shown_octave;
 use crate::music::chord_text::ChordScale;
-use crate::music::heard_chords::{beat_chords, HeardNote};
+use crate::music::heard_chords::{beat_chords, SoundingNote};
 use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
 use crate::page_core::app::App;
 use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
@@ -71,8 +71,8 @@ fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
 }
 
 /// A cell where no note sounds: the line of each C, a bar's line, or blank.
-fn ruled_cell(key: RollRow, column: i64, bar_columns: i64) -> (char, Option<Style>) {
-    if matches!(key, RollRow::Key(pitch) if pitch % HALF_STEPS_PER_OCTAVE == 0) {
+fn ruled_cell(key: SceneRollRow, column: i64, bar_columns: i64) -> (char, Option<Style>) {
+    if matches!(key, SceneRollRow::Key(pitch) if pitch % HALF_STEPS_PER_OCTAVE == 0) {
         return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
     }
     if column % bar_columns == 0 {
@@ -262,10 +262,10 @@ impl SceneView {
         let cells = sixteenths as usize * self.zoom;
         let mut names = vec![SPACE; cells];
         let mut numerals = vec![SPACE; cells];
-        let heard: Vec<HeardNote> = notes
+        let heard: Vec<SoundingNote> = notes
             .notes
             .iter()
-            .map(|note| HeardNote {
+            .map(|note| SoundingNote {
                 start: note.start,
                 end: note.end,
                 pitch: note.pitch,
@@ -317,7 +317,7 @@ impl SceneView {
         let keys = &rows[..rows.len() - lanes.len()];
         let top = self.top;
         let key_rows = room.rows.saturating_sub(lanes.len()).max(1);
-        let mut shown: Vec<RollRow> = keys.iter().skip(top).take(key_rows).copied().collect();
+        let mut shown: Vec<SceneRollRow> = keys.iter().skip(top).take(key_rows).copied().collect();
         shown.extend(lanes.iter().copied());
         let first = self.left;
         let played: Vec<i64> = notes
@@ -332,7 +332,7 @@ impl SceneView {
         for key in &shown {
             let mut columns = Vec::new();
             for column in first..first + room.columns {
-                let place = RollPlace {
+                let place = SceneRollCell {
                     key: *key,
                     column,
                     bar_columns,
@@ -354,8 +354,8 @@ impl SceneView {
     }
 
     /// What one column of a row shows: the notes sounding there or the row's ruled lines, the cursor's cell reversed.
-    fn drawn_column(&self, app: &App, notes: &SceneNotes, place: RollPlace) -> DrawnColumn {
-        let RollPlace {
+    fn drawn_column(&self, app: &App, notes: &SceneNotes, place: SceneRollCell) -> DrawnColumn {
+        let SceneRollCell {
             key,
             column,
             bar_columns,
@@ -400,17 +400,17 @@ impl SceneView {
     }
 
     /// A row's label: its octave's name along a C and the key's own name where a note plays it, or its lane's name.
-    fn row_label(&self, app: &App, key: RollRow, played: &[i64]) -> Text {
+    fn row_label(&self, app: &App, key: SceneRollRow, played: &[i64]) -> Text {
         let label = color_style(LABEL_COLOR, None);
         let pitch = match key {
-            RollRow::Lane(lane) => {
+            SceneRollRow::Lane(lane) => {
                 let name: String = visualizers::MSG_PIANO_ROLL_DRUM_LANES[lane]
                     .chars()
                     .take(LABEL_COLUMNS - 1)
                     .collect();
                 return Text::with_style(&fit(&name, LABEL_COLUMNS), label);
             }
-            RollRow::Key(pitch) => pitch,
+            SceneRollRow::Key(pitch) => pitch,
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {

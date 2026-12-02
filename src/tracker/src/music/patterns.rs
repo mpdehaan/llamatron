@@ -265,10 +265,10 @@ const SPLIT_ROWS: [&str; 5] = [
 const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some(Accidental::SHARP), Some(Accidental::FLAT)];
 
 /// What a note edit refuses with, the pattern's own words.
-type Edited = Result<(), String>;
+type EditResult = Result<(), String>;
 
 /// Write one value of a step, as the pattern refuses it.
-fn put(pattern: &mut Pattern, row: &str, step: usize, value: Option<Data>) -> Edited {
+fn put(pattern: &mut Pattern, row: &str, step: usize, value: Option<Data>) -> EditResult {
     pattern
         .set_value(row, step, value)
         .map_err(|problem| problem.message)
@@ -310,15 +310,36 @@ pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Put a note on a step and tie the steps it covers after it to it, whatever they held going, a note it lands inside cut
-/// where the new one starts and carrying on past it as a note of its own.
-fn place_note(
-    pattern: &mut Pattern,
+/// A note to write on a step: its degree, its octave, and its accidental where it has one.
+#[derive(Clone)]
+pub struct StepNote {
+    pub degree: Data,
+    pub octave: i64,
+    pub accidental: Option<&'static str>,
+}
+
+/// Where a drawn note goes: its step, its length, and the length of one step of the pattern.
+pub struct NoteSpan {
+    pub step: usize,
+    pub length: Rational,
+    pub step_size: Rational,
+}
+
+/// Where a note is placed: its step, how many steps it covers, and its gate where it is shorter than a step.
+struct Placement {
     step: usize,
-    note: (Data, i64, Option<&str>),
     covered: usize,
     gate: Option<String>,
-) -> Edited {
+}
+
+/// Put a note on a step and tie the steps it covers after it to it, whatever they held going, a note it lands inside cut
+/// where the new one starts and carrying on past it as a note of its own.
+fn place_note(pattern: &mut Pattern, note: StepNote, placement: Placement) -> EditResult {
+    let Placement {
+        step,
+        covered,
+        gate,
+    } = placement;
     let steps = pattern.get_steps() as usize;
     let end = step + covered;
     if end < steps && value(pattern, Row::TIE, end).is_some_and(|tie| tie.is_true()) {
@@ -327,11 +348,15 @@ fn place_note(
     pattern
         .clear_sound(step)
         .map_err(|problem| problem.message)?;
-    let (degree, octave, accidental) = note;
-    put(pattern, Row::DEGREE, step, Some(degree))?;
-    put(pattern, Row::OCTAVE, step, Some(Data::whole(octave)))?;
+    put(pattern, Row::DEGREE, step, Some(note.degree))?;
+    put(pattern, Row::OCTAVE, step, Some(Data::whole(note.octave)))?;
     put(pattern, Row::GATE, step, gate.map(|gate| Data::text(&gate)))?;
-    put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text))?;
+    put(
+        pattern,
+        Row::ACCIDENTAL,
+        step,
+        note.accidental.map(Data::text),
+    )?;
     for later in step + 1..(step + covered).min(steps) {
         pattern
             .clear_sound(later)
@@ -342,7 +367,7 @@ fn place_note(
 }
 
 /// Shorten the gate of the note reaching over a step so that it ends where the step starts, as a note drawn there cuts it.
-fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> Edited {
+fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> EditResult {
     let Some(start) = covering_notes(pattern, step_size)
         .get(&step)
         .copied()
@@ -369,32 +394,39 @@ fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> E
 
 /// Draw a note of a length on a step: in ties for each whole step it covers, or as a gate where it is shorter than a step,
 /// cutting the note it lands in; on a chord's step the chord's root moves to the note and nothing else of the step changes.
-pub fn draw_note(
-    pattern: &mut Pattern,
-    step: usize,
-    note: (Data, i64, Option<&str>),
-    length: Rational,
-    step_size: Rational,
-) -> Edited {
+pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> EditResult {
+    let NoteSpan {
+        step,
+        length,
+        step_size,
+    } = *span;
     let starts_chord =
         value(pattern, Row::DEGREE, step).is_some() && value(pattern, Row::CHORD, step).is_some();
     if starts_chord {
-        let (degree, octave, accidental) = note;
-        put(pattern, Row::DEGREE, step, Some(degree))?;
-        put(pattern, Row::OCTAVE, step, Some(Data::whole(octave)))?;
-        return put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text));
+        put(pattern, Row::DEGREE, step, Some(note.degree))?;
+        put(pattern, Row::OCTAVE, step, Some(Data::whole(note.octave)))?;
+        return put(
+            pattern,
+            Row::ACCIDENTAL,
+            step,
+            note.accidental.map(Data::text),
+        );
     }
     cut_gate_before(pattern, step, step_size)?;
-    if length < step_size {
-        return place_note(pattern, step, note, 1, Some(length.to_string()));
-    }
-    place_note(
-        pattern,
-        step,
-        note,
-        whole_steps_down(length, step_size),
-        None,
-    )
+    let placement = if length < step_size {
+        Placement {
+            step,
+            covered: 1,
+            gate: Some(length.to_string()),
+        }
+    } else {
+        Placement {
+            step,
+            covered: whole_steps_down(length, step_size),
+            gate: None,
+        }
+    };
+    place_note(pattern, note, placement)
 }
 
 /// Drag the end of the note starting on a step one step later, and say whether there was room: a note shorter than a step
@@ -448,7 +480,7 @@ pub fn shorten_note(
 }
 
 /// Move the note starting on a step on to the next of natural, sharp and flat.
-pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> Edited {
+pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
     let current = value(pattern, Row::ACCIDENTAL, start)
         .and_then(Data::as_str)
         .map(str::to_string);

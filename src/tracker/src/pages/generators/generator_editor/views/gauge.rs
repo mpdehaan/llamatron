@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 
 use crate::fields::field::{Edit, Field, NumberField};
-use crate::pages::generators::generator_editor::views::{View, Written};
+use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::GaugeView;
 use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
@@ -40,7 +40,7 @@ impl View for GaugeView {
     }
 
     /// A gauge's number is left out where it is the default.
-    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<Written> {
+    fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Number(number) = edit else {
             return None;
         };
