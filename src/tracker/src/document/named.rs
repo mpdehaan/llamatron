@@ -9,10 +9,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format;
-use llamatron_names::file_format::PatternSetting;
+use llamatron_names::file_format::{PatternSetting, Section};
 use llamatron_strings::errors;
 
 use crate::document::Document;

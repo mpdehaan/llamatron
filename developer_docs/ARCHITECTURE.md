@@ -162,7 +162,7 @@ updates every reference.
 
 Its schema describes once what a set file may hold, each setting's name, range
 and default and each row of a pattern, which reading a file and every change
-both ask (`src/model/src/schema/checking.rs`). Its file part reads and writes
+both ask (`src/model/src/schema/validation.rs`). Its file part reads and writes
 the YAML (`src/model/src/file/`), and moves a file saved by an older version
 to the current layout through the migrations
 (`src/model/src/file/migrations.rs`).

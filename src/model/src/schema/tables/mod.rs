@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-pub use llamatron_names::file_format;
 #[rustfmt::skip]
 pub mod limits;
 #[rustfmt::skip]
@@ -11,5 +10,5 @@ pub mod defaults;
 #[rustfmt::skip]
 pub mod genres;
 pub mod generator_registry;
-pub mod rows;
+pub mod pattern_rows;
 pub mod settings;

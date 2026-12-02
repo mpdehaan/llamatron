@@ -7,8 +7,7 @@ use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
-use llamatron_model::schema::tables::file_format::Section;
-use llamatron_names::file_format::{ChipDirection, Quality};
+use llamatron_names::file_format::{ChipDirection, Quality, Section};
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{named, names};
 
@@ -55,7 +54,7 @@ impl Document {
         main_instrument: Data,
         drum_instrument: Data,
     ) -> Result<(), String> {
-        use llamatron_model::schema::tables::file_format::TrackSetting;
+        use llamatron_names::file_format::TrackSetting;
         let scale = self.names_of(Section::SCALES).first().cloned();
         let mut song = vec![(
             Data::text(file_format::SongSetting::TEMPO),

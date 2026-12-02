@@ -8,10 +8,8 @@ pub(super) mod sources;
 mod table;
 
 use llamatron_backend::parts::synth::matrix;
-use llamatron_model::schema::tables::file_format::{
-    BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
-};
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
+use llamatron_names::file_format::{BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};

@@ -6,11 +6,10 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::tables::file_format::Row;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
+use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
-use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_names::file_format::{Row, LIVE_OCTAVE_OFFSET};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named};

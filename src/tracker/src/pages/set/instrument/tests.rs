@@ -18,11 +18,10 @@ use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
-    Section, SongSetting, TrackSetting,
+    Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::{fill, page_names, test_names};
 use llamatron_strings::{errors, marks};

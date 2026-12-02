@@ -6,8 +6,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_model::schema::tables::limits::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::fill;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;

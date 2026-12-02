@@ -9,10 +9,10 @@ use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Scene;
-use llamatron_model::schema::tables::file_format::{SceneSetting, RAMP_WAYS, TEMPO_RAMP_SETTINGS};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
+use llamatron_names::file_format::{SceneSetting, RAMP_WAYS, TEMPO_RAMP_SETTINGS};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named, shown};
 

@@ -6,10 +6,10 @@
 //! the strip of its slots.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
+use llamatron_names::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 

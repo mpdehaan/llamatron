@@ -9,9 +9,8 @@ use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format::PatternSetting;
+use llamatron_names::file_format::{PatternSetting, Section};
 use llamatron_names::fill;
 use llamatron_strings::{errors, named, names};
 

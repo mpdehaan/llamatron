@@ -7,7 +7,7 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Scene;
-use llamatron_model::schema::tables::file_format::ClipSlotSetting;
+use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{fill, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named};

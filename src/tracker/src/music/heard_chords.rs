@@ -12,9 +12,9 @@ use llamatron_engine::units::{
     PERFECT_FIFTH, TRITONE,
 };
 use llamatron_math::Rational;
-use llamatron_model::schema::tables::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
+use llamatron_names::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
 use llamatron_strings::{marks, named};

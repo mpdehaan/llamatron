@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
-use llamatron_model::schema::tables::file_format::{SceneSetting, TrackSetting};
+use llamatron_names::file_format::{SceneSetting, TrackSetting};
 use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named, shown};
 

@@ -21,15 +21,15 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Song, Track};
-use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
-use llamatron_model::schema::tables::file_format::{Direction, SCALE_CHORDS};
 use llamatron_model::schema::tables::limits::{
     MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
 };
+use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::Spelling;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::file_format::{Direction, SCALE_CHORDS};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, name_templates, problem_keys};

@@ -9,8 +9,8 @@ use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::parts::synth::{self, matrix, modulators};
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::MatrixSetting;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
+use llamatron_names::file_format::MatrixSetting;
 use llamatron_names::spec;
 
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};

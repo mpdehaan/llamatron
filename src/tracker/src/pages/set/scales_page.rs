@@ -5,7 +5,7 @@
 //! its size and how much uses it, the song's own marked; ENTER opens a scale's page.
 
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_names::file_format::Section;
 use llamatron_strings::{labels, legends, marks, messages, names, shown};
 
 use crate::document::uses::uses_of;

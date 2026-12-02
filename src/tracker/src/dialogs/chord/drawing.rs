@@ -4,7 +4,7 @@
 //! How the Chord dialog is drawn: its lists side by side under their headings, the sentences and the keyboard under
 //! them, its legend, and the flyout of a category's scale types over it.
 
-use llamatron_model::schema::tables::file_format::TENSIONS;
+use llamatron_names::file_format::TENSIONS;
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named, shown};

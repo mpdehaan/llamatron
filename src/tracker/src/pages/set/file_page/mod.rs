@@ -6,7 +6,7 @@
 //! New, Open, Save and Save As; and under them where the set's file is, where the current song exports, and where the
 //! config file is.
 
-use llamatron_model::schema::tables::file_format::SetlistSetting;
+use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 

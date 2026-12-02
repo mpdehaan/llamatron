@@ -4,7 +4,7 @@
 //! Undo where the step before holds a set that cannot be read: the status line refuses, and the set stays.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::ClipSlotSetting;
+use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{fill, scenario};
 use llamatron_strings::{errors, named};
 

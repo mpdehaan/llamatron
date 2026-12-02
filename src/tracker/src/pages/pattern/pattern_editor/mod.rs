@@ -23,7 +23,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::file_format::{Row, Section};
+use llamatron_names::file_format::{Row, Section};
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{fill, page_names};
@@ -327,7 +327,7 @@ impl Identity for PatternEditor {
         let Some(pattern) = setlist.get_pattern(&self.name) else {
             return Duration::Nothing;
         };
-        let tempo = llamatron_model::schema::checking::number(&song.get_tempo())
+        let tempo = llamatron_model::schema::validation::number(&song.get_tempo())
             .unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         Duration::Clock(clock_exact(seconds))

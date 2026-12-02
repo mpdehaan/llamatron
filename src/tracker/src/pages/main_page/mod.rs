@@ -8,7 +8,7 @@
 //! The key grid widget draws the buttons; the page says what each shows and moves the cursor among them.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::schema::tables::file_format::Section;
+use llamatron_names::file_format::Section;
 use llamatron_names::generator_names;
 use llamatron_strings::{labels, messages};
 

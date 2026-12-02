@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::GENERATOR_ENABLED;
+use llamatron_names::file_format::GENERATOR_ENABLED;
 
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;

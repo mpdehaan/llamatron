@@ -4,5 +4,5 @@
 //! The set file's schema: the names a file writes, the limits and defaults, and the settings'
 //! checks.
 
-pub mod checking;
 pub mod tables;
+pub mod validation;

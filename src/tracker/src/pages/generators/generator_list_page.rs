@@ -7,8 +7,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};

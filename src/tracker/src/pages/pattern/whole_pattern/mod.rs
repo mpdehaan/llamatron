@@ -11,8 +11,8 @@ mod reconfiguring;
 
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
 

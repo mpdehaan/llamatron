@@ -7,11 +7,9 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
-use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, Direction, Section, SetlistSetting,
-};
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
+use llamatron_names::file_format::{ClipSlotSetting, Direction, Section, SetlistSetting};
 use llamatron_names::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 

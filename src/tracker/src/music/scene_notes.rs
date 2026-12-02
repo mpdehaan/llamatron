@@ -13,9 +13,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE;
-use llamatron_model::schema::tables::file_format::{
-    SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW,
-};
+use llamatron_names::file_format::{SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::fill::shortest_float;
 use llamatron_strings::{marks, named};

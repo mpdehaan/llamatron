@@ -8,9 +8,7 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::file_format::{
-    SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES,
-};
+use llamatron_names::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS, VISUALIZER_NAMES};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::fill::shortest_float;
 
@@ -100,7 +98,7 @@ pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
 
 /// An exact number as text: a whole number as one, and otherwise as a decimal, as a tempo is shown.
 pub fn number_text(value: &Data) -> String {
-    match llamatron_model::schema::checking::number(value) {
+    match llamatron_model::schema::validation::number(value) {
         Ok(rational) if rational.denominator() == 1 => rational.numerator().to_string(),
         Ok(rational) => shortest_float(rational.to_float()),
         Err(_) => String::new(),

@@ -4,8 +4,8 @@
 //! Tests of `file_page`.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::file_format::VISUALIZER_NAMES;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_names::file_format::VISUALIZER_NAMES;
 use llamatron_names::{keys, test_names};
 
 use super::*;
