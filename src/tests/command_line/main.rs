@@ -2,7 +2,6 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The command line's export, run as a person runs it: `llamatron SET --to KIND`.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -33,7 +32,7 @@ fn fresh_folder(name: &str) -> PathBuf {
 fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
     let folder = fresh_folder(scenario::OUT_AND_SONG).join(scenario::NOT_MADE_YET);
     let song_in_capitals = "SCALE";
-    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(scale_set())
         .args([
             "--to",
@@ -59,7 +58,7 @@ fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
 
 /// What the program says on its error stream for some arguments, and whether it succeeded.
 fn ran(arguments: &[&str]) -> (bool, String) {
-    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .args(arguments)
         .output()
         .expect("llamatron runs");
@@ -90,7 +89,7 @@ fn panned_set() -> PathBuf {
 #[test]
 fn a_general_midi_export_sends_each_panned_instruments_pan() {
     let folder = fresh_folder(scenario::PANNED_GM);
-    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+    let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(panned_set())
         .args(["--to", scenario::GM, "--out"])
         .arg(&folder)
@@ -132,7 +131,7 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
 fn a_soloed_track_is_exported_alone() {
     let tracks_in = |set: &str, folder: &str| {
         let folder = fresh_folder(folder);
-        let run = Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+        let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
             .arg(set_path(set))
             .args(["--to", file_format::InstrumentKind::MIDI, "--out"])
             .arg(&folder)
@@ -172,7 +171,7 @@ const FORCE: &str = "--force";
 /// What llamatron says of a set exported as MIDI into a folder, with the options given besides.
 fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output {
     let kind = file_format::InstrumentKind::MIDI;
-    Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+    Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(set)
         .args(["--to", kind, "--replace", "--out"])
         .arg(folder)
@@ -217,7 +216,7 @@ fn template_builds_the_live_set_from_the_set_named() {
     let set = set_path("pages/clip_of_two_patterns.yml");
     let template = from_top("src/exporters/templates/live12.als");
     let export = |template: &Path| {
-        Command::new(env!("CARGO_BIN_EXE_llamatron-under-test"))
+        Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
             .arg(&set)
             .args(["--to", scenario::ABLETON, "--replace", "--out"])
             .arg(&folder)

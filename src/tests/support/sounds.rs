@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tracker's tests share: a built-in sound and its instrument built as data, never written as text, and the
-//! spec the tracker writes for it.
-#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
+//! A built-in sound and its instrument built as data, never written as text.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;

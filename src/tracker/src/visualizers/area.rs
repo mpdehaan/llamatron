@@ -62,7 +62,7 @@ mod tests {
     use crate::visualizers::{made, ported_modes};
 
     /// A set that plays in real time, its one track playing a built-in synth, of one song and one scene.
-    const REAL_TIME_SET: &str = include_str!("../../../../tests/data/pages/real_time_set.yml");
+    const REAL_TIME_SET: &str = include_str!("../../../tests/data/pages/real_time_set.yml");
 
     /// With no visualizer the area draws nothing; with each mode it fills the area it measures, the name of what the
     /// mode shows near its foot.

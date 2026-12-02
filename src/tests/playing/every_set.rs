@@ -14,10 +14,10 @@ use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.
 const SET_FOLDERS: [&str; 5] = [
-    "tests/data/opening",
-    "tests/data/playing",
-    "tests/data/exporting",
-    "tests/data/pages",
+    "src/tests/data/opening",
+    "src/tests/data/playing",
+    "src/tests/data/exporting",
+    "src/tests/data/pages",
     "development/comparisons/sets",
 ];
 /// What the test reports of a thread whose set panicked as it played.
@@ -27,15 +27,8 @@ const PANICKED: &str = "a set panicked as it opened or played";
 fn every_set() -> Vec<PathBuf> {
     let mut sets = Vec::new();
     for folder in SET_FOLDERS {
-        let entries = std::fs::read_dir(from_top(folder)).unwrap_or_else(|problem| {
-            #[expect(
-                clippy::panic,
-                reason = "a folder of sets the test cannot read is the test's own failure"
-            )]
-            {
-                panic!("{folder}: {problem}")
-            }
-        });
+        let entries = std::fs::read_dir(from_top(folder))
+            .unwrap_or_else(|problem| panic!("{folder}: {problem}"));
         for entry in entries.flatten() {
             let path = entry.path();
             if is_set(&path) {

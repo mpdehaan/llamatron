@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sets the tracker's tests read, which stand with the tests of the whole program in the top folder's `tests/data/`.
+//! The sets the tracker's tests read, which stand with the tests of the whole program, in their crate's `data/`.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_model::objects::setlist::Setlist;
 
 /// Where the sets are, from the tracker's crate.
-const SETS_FOLDER: &str = "../../tests/data";
+const SETS_FOLDER: &str = "../tests/data";
 
 /// Where one of the sets is, by its folder and its name, such as pages/one_clip_set.yml.
 pub(crate) fn set_path(set: &str) -> PathBuf {
