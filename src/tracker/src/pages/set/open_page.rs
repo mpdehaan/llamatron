@@ -273,9 +273,10 @@ impl Listing for OpenPage {
             })
             .unwrap_or_default();
         names.sort_by_key(|name| name.to_lowercase());
-        let mut rows = vec![(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()])];
+        let parent = Row::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
+        let mut rows = vec![parent];
         for name in names.iter().filter(|name| self.is_folder(name)) {
-            rows.push((
+            rows.push(Row::new(
                 name.clone(),
                 vec![named(
                     marks::MSG_FOLDER_ROW,
@@ -290,7 +291,7 @@ impl Listing for OpenPage {
                 .iter()
                 .any(|suffix| lowered.ends_with(suffix))
             {
-                rows.push((name.clone(), vec![name.clone()]));
+                rows.push(Row::new(name.clone(), vec![name.clone()]));
             }
         }
         rows

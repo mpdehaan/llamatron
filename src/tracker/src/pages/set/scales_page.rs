@@ -97,7 +97,7 @@ impl Listing for ScalesPage {
             );
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.get_shape().len());
             let uses = uses_of(setlist, Section::SCALES, name).len();
-            rows.push((
+            rows.push(Row::new(
                 name.clone(),
                 vec![
                     format!("{name}{mark}"),

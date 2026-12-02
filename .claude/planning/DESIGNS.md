@@ -59,8 +59,7 @@ converted once.
   text compared.
 - OTH-29.29 A closed set of values (a direction, a pattern order, a follow action) is an enum that knows its word in
   the file and its shown name; a setting is a typed key, not text. A table's row is a struct with named members, never
-  a tuple read by position: still tuples are a tone, a heard chord's candidate, a clip's key among the notes, a
-  preview's one clip, a list page's row and a grid picker's page.
+  a tuple read by position: still tuples are a tone, a heard chord's candidate and a clip's key among the notes.
 - OTH-29.30 One page trait: a settings page, a list page and a one-row editor are compositions of widgets; a page
   that needs tabs over a list composes them, and no framework keeps a hook for one page. What only an animated page
   does is a small trait of its own.

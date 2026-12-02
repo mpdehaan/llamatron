@@ -36,7 +36,17 @@ use crate::widgets::Pressed;
 pub(crate) const HEADING_LINES: usize = 2;
 
 /// A row: what it is, by its key, and its columns' text.
-pub type Row = (String, Vec<String>);
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub key: String,
+    pub cells: Vec<String>,
+}
+
+impl Row {
+    pub fn new(key: String, cells: Vec<String>) -> Row {
+        Row { key, cells }
+    }
+}
 
 /// What a list page says of itself, besides what names and places it.
 pub trait Listing: Identity + 'static {
@@ -252,7 +262,7 @@ impl<L: Listing> ListPage<L> {
         let names = self
             .listed_rows(app)
             .into_iter()
-            .map(|(_, cells)| cells[0].clone())
+            .map(|row| row.cells[0].clone())
             .collect();
         (names, self.rows_with_plus(app).len())
     }
@@ -286,7 +296,7 @@ impl<L: Listing> ListPage<L> {
     /// The selected row's key, or None on the + row.
     fn current(&self, app: &App) -> Option<String> {
         let rows = self.listed_rows(app);
-        rows.get(self.place(app)).map(|(key, _)| key.clone())
+        rows.get(self.place(app)).map(|row| row.key.clone())
     }
 
     /// The places of the rows a search keeps, or of every row and the + row when not searching.
@@ -311,7 +321,7 @@ impl<L: Listing> ListPage<L> {
             return;
         };
         let rows = self.listed_rows(app);
-        if let Some(place) = rows.iter().position(|(found, _)| *found == row) {
+        if let Some(place) = rows.iter().position(|found| found.key == row) {
             self.list.set_place(place);
         }
     }
@@ -388,11 +398,7 @@ impl<L: Listing> ListPage<L> {
 
     /// Put the cursor on the row of a name.
     fn put_cursor_on(&mut self, app: &App, name: &str) {
-        if let Some(place) = self
-            .listed_rows(app)
-            .iter()
-            .position(|(key, _)| key == name)
-        {
+        if let Some(place) = self.listed_rows(app).iter().position(|row| row.key == name) {
             self.list.set_place(place);
         }
     }

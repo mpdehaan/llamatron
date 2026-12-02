@@ -66,7 +66,8 @@ impl GridChoiceDialog {
         if page > 0 {
             tabs.append(marks::MSG_PREVIOUS_PAGE_MARK, Style::BOLD);
         }
-        for (number, (name, _)) in pages.iter().enumerate() {
+        for (number, each) in pages.iter().enumerate() {
+            let name = &each.name;
             let tab = named(
                 marks::MSG_PAGE_TAB,
                 &[(fill::NAME, name.as_deref().unwrap_or_default().into())],
