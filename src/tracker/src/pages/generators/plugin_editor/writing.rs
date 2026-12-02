@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::file_format;
 
-use crate::settings::sorted_names;
+use crate::document::settings::sorted_names;
 use crate::ui::app::App;
 
 pub(super) fn plain_text(value: &Plain) -> String {

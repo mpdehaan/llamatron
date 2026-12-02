@@ -6,11 +6,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_strings::legends;
 
+use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::octave_edit::OctaveEnd;
 use crate::pages::generators::plugin_editor::views::{View, Written};
 use crate::pages::generators::plugin_editor::Made;
-use crate::settings::shown_octave;
 use crate::tables::generator_views::OctaveView;
 
 impl OctaveView {

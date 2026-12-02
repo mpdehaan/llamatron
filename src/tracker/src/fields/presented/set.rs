@@ -16,12 +16,14 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
 use llamatron_strings::{labels, legends, marks, messages};
 
+use crate::document::settings::{
+    choice_of, hidden_visualizers, mode_name, shown_octave, text_of, whole_of,
+};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::owner::{Owner, TheSet};
 use crate::fields::presentation::{Names, Presentation};
 use crate::fields::question::Question;
 use crate::pages::set::notes_page::NotesPage;
-use crate::settings::{choice_of, hidden_visualizers, mode_name, shown_octave, text_of, whole_of};
 use crate::ui::app::App;
 
 pub static SETTINGS: &[Presentation<TheSet>] = &[

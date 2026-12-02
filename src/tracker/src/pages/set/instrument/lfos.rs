@@ -13,10 +13,10 @@ use super::slots::Slot;
 use super::values::{chosen, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
-use crate::settings::named_in;
 
 impl InstrumentEditor {
     /// A Modulators slot's Type: what the slot holds, each type its modulators' registry names.

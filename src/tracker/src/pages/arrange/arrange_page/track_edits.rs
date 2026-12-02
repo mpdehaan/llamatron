@@ -14,7 +14,7 @@ use crate::dialogs::MessageDialog;
 use crate::pages::arrange::arrange_page::edits::{
     ask_how_patterns_copy, confirm_delete, cursor_row,
 };
-use crate::track_instrument::for_new_track;
+use crate::preferences::track_instrument::for_new_track;
 use crate::ui::app::App;
 
 impl ArrangePage {

@@ -15,6 +15,7 @@ use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
+use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{self, ChoiceField, Edit, Enter, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{with_edit_handlers_where_none, OnEdit, OnEvent};
@@ -26,7 +27,6 @@ use crate::fields::presentation::{GivenBack, Presentation};
 use crate::fields::question::Question;
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::screen::text::cell_width;
-use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::FromAbove;
 

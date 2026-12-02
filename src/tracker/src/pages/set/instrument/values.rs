@@ -8,10 +8,10 @@ use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, legends, marks, named, shown, synths};
 
+use crate::document::settings::named_in;
 use crate::fields::controls::number::Strides;
 use crate::fields::field::{ChoiceField, Field};
 use crate::playback::instrument_sound::{PartList, Sound, ENVELOPE_PARTS};
-use crate::settings::named_in;
 use crate::tables::sounds::offered_types;
 
 pub(super) fn flag_or_on(value: &Data) -> bool {

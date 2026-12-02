@@ -8,10 +8,10 @@ use llamatron_strings::{labels, synths};
 
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
-use crate::settings::named_in;
 use crate::tables::sounds::described;
 
 impl InstrumentEditor {

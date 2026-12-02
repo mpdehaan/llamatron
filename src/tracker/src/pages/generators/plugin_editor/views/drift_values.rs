@@ -9,11 +9,11 @@ use llamatron_model::schema::tables::file_format::DRIFT_VERSIONS;
 use llamatron_names::file_format;
 use llamatron_strings::{labels, legends, marks};
 
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::writing::data_text;
 use crate::pages::generators::plugin_editor::Made;
-use crate::settings::named_in;
 use crate::tables::generator_views::DriftValuesView;
 
 /// The values a drift moves between, in the order of its rows.

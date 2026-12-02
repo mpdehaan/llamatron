@@ -16,6 +16,7 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, legends, marks, messages, named, shown};
 
+use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::owner::Holder;
 use crate::fields::pickers::AS_WRITTEN;
@@ -25,7 +26,6 @@ use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::list_page::ListPage;
-use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 

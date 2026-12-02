@@ -12,6 +12,7 @@ use llamatron_names::generator_names;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{legends, marks};
 
+use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::music::patterns::scale_half_steps;
 use crate::pages::generators::chords_editor::ChordsEditor;
@@ -19,7 +20,6 @@ use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::one_row_editor::OneRowEditor;
-use crate::settings::named_in;
 use crate::tables::generator_views::ProgressionView;
 use crate::ui::app::App;
 use crate::ui::page::Page;

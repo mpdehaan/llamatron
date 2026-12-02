@@ -17,6 +17,7 @@ use llamatron_strings::{errors, labels, messages, named, names};
 use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
 use crate::document::history::Renames;
 use crate::document::patterns::BlankPattern;
+use crate::document::settings::sorted_names;
 use crate::fields::field_page::OwnOffer;
 use crate::fields::name_list::{
     carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
@@ -37,7 +38,6 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
 
