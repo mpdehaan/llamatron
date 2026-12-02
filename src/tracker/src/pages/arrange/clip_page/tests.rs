@@ -196,6 +196,30 @@ fn a_adds_an_existing_pattern_of_the_clips_kind_or_a_new_one() {
         .is_some());
 }
 
+/// A new pattern added to the clip is one undo step of its own: Undo takes the new pattern out of the clip and the
+/// set, and leaves the pattern added before it.
+#[test]
+fn a_new_pattern_added_is_an_undo_step_of_its_own() {
+    let mut tracker = clip_of_two_patterns();
+    tracker.press(first_key(&Keys::ADD_PATTERN));
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    for letter in file_format::SectionKind::BRIDGE.chars() {
+        tracker.press(&letter.to_string());
+    }
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    let with_the_bridge = clip_patterns(&tracker);
+    tracker.press(first_key(&Keys::ADD_PATTERN));
+    tracker.press(llamatron_names::keys::DOWN);
+    tracker.press(first_key(&ChoiceDialog::CHOOSE));
+    tracker.press(first_key(&PromptKeys::DONE));
+    let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
+    assert!(added.starts_with(label_keys::LEAD), "{added}");
+    tracker.press(first_key(&Page::UNDO));
+    assert_eq!(clip_patterns(&tracker), with_the_bridge);
+    let setlist = tracker.app.document.get_setlist();
+    assert!(setlist.get_pattern(&added).is_none());
+}
+
 /// Adding a pattern given up with ESC leaves nothing waiting: a choice stepped after it changes its own field, and no
 /// pattern is added.
 #[test]
