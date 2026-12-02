@@ -11,12 +11,11 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
 use crate::document::history::Renames;
-use crate::document::settings::named_in;
+use crate::document::settings::{named_in, with_inner_setting};
 use crate::fields::owner::{ClipRef, GeneratorHolder, TrackRef};
 use crate::page_core::app::App;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb, named_exists};
 use crate::pages::arrange::arrange_page::scene_name;
-use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 
 /// Where a generator lives.
@@ -94,7 +93,7 @@ impl GeneratorHome {
             GeneratorHome::BuiltIn { holder, kind, .. } => {
                 let mut built_ins = built_ins_of(app, holder);
                 for (setting, value) in written {
-                    built_ins = with_built_in(built_ins.as_ref(), kind, setting, value);
+                    built_ins = with_inner_setting(built_ins.as_ref(), kind, setting, value);
                 }
                 store_built_ins(app, holder, built_ins);
             }

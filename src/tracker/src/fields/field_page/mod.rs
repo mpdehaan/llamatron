@@ -18,7 +18,6 @@ use llamatron_names::{fill, name_templates};
 use llamatron_strings::named;
 
 pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress};
-pub(crate) use self::nodes::map_fields;
 pub use self::nodes::Node;
 use self::visible_fields::VisibleFields;
 use crate::fields::field::{Edit, Field};

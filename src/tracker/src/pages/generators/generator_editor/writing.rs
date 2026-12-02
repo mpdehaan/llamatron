@@ -7,11 +7,6 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::settings::{Described, Plain};
-use llamatron_model::values::tables::note::ROOT_NAMES;
-use llamatron_names::file_format;
-
-use crate::document::settings::sorted_names;
-use crate::page_core::app::App;
 
 pub(super) fn plain_text(value: &Plain) -> String {
     match value {
@@ -35,21 +30,6 @@ pub(super) fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
         }) => (lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
         _ => (i64::MIN, i64::MAX),
     }
-}
-
-/// What a drift's scale or root may be, (none) aside: the set's scales by name, or the roots.
-pub(super) fn drift_choices(app: &App, setting: &str) -> Vec<String> {
-    if setting.ends_with("_scale") {
-        let names: Vec<String> = app
-            .document
-            .setlist()
-            .items(file_format::Section::SCALES)
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect();
-        return sorted_names(&names);
-    }
-    ROOT_NAMES.iter().map(|name| name.to_string()).collect()
 }
 
 /// The lowest and highest octave a generator's setting may hold, as its table of settings describes it.
