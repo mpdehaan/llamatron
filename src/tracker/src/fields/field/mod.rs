@@ -6,35 +6,25 @@
 //! is handed that as an Edit to store, so that a setting's behavior is said once, in its kind.
 
 mod keys;
+mod kinds;
+mod reacting;
 mod steps;
 
-use std::rc::Rc;
-
 use llamatron_model::file::data::Data;
-use llamatron_names::characters;
-use llamatron_strings::{labels, legends, marks};
+use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeysAt, SlotKeys};
+pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
 pub use self::steps::{stepped, AtTheEnds, Steps};
 use crate::dialogs::MessageDialog;
-use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
-use crate::fields::controls::choice::Choice;
-use crate::fields::controls::name::NameControl;
-use crate::fields::controls::number::{Number, Strides, TypedWith, STEPS_OF_ONE};
-use crate::fields::controls::plain::PlainControl;
-use crate::fields::controls::tab_row::TabRowControl;
-use crate::fields::controls::text::TypedText;
-use crate::fields::controls::toggle::Toggle;
 use crate::fields::controls::Control;
-use crate::fields::handlers::{Change, Handled, Handlers, Unhandled};
-use crate::fields::question::{Made, Question};
+use crate::fields::handlers::Handlers;
+use crate::fields::question::Made;
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::text::{cell_width, centered_start};
 use crate::widgets::controls::button::Button;
-use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
 
 /// What a key did to a field, for its page to store or act on.
 #[derive(Clone, Debug, PartialEq)]
@@ -66,31 +56,6 @@ impl Explained {
         let lines = vec![self.line.to_string()];
         app.show_dialog(Box::new(MessageDialog::new(self.title, lines)));
     }
-}
-
-/// What a number field is made of, each value named where the field is made: its label, the number it holds,
-/// its ends, the number it starts from where it holds none, its text where that is not the number, what the prompt
-/// for a number typed into it asks where that is more than its label, and whether Space types into it as ENTER does.
-#[derive(Clone, Debug, Default)]
-pub struct NumberField<'a> {
-    pub label: &'a str,
-    pub number: Option<i64>,
-    pub lowest: Option<i64>,
-    pub highest: Option<i64>,
-    pub start: i64,
-    pub shown: Option<String>,
-    pub prompt: Option<String>,
-    pub typed_with: TypedWith,
-}
-
-/// What a choice field is made of, each value named where the field is made: its label, its choices, the one
-/// chosen, and its text where that is not the choice itself.
-#[derive(Clone, Debug, Default)]
-pub struct ChoiceField<'a> {
-    pub label: &'a str,
-    pub choices: Vec<String>,
-    pub current: &'a str,
-    pub shown: Option<String>,
 }
 
 /// What ENTER does on a field: opens a picker, which the field shows by a mark after its value, or anything else, by
@@ -150,203 +115,6 @@ impl Field {
             writes: None,
             handlers: Handlers::default(),
         }
-    }
-
-    /// The control with what ENTER or Space does on it, a button or a toggle.
-    pub(crate) fn on_press(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
-        self.handlers.press = Some(Rc::new(handler));
-        self
-    }
-
-    /// The control with what a value stepped, typed or chosen does.
-    pub(crate) fn on_change(mut self, handler: impl Fn(&mut App, &Change) + 'static) -> Field {
-        self.handlers.change = Some(Rc::new(handler));
-        self
-    }
-
-    /// The control with what Bksp does.
-    pub(crate) fn on_clear(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
-        self.handlers.clear = Some(Rc::new(handler));
-        self
-    }
-
-    /// The control with what ENTER opens: a prompt, a picker or another page.
-    pub(crate) fn on_open(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
-        self.handlers.open = Some(Rc::new(handler));
-        self
-    }
-
-    /// The control with what ENTER asks for, a picker or a prompt: the page asks it, and the answer comes back to the
-    /// control's change handler.
-    pub(crate) fn asks(mut self, asked: impl Fn(&App) -> Question + 'static) -> Field {
-        self.handlers.asks = Some(Rc::new(move |app| Ok(asked(app))));
-        self
-    }
-
-    /// The control with a picker of choices as what ENTER asks for, which `[` and `]` also step through, stopping at
-    /// both ends: the answer and each step come back to the control's change handler as the choice.
-    pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Question + 'static) -> Field {
-        let asked = Rc::new(asked);
-        let stepping = asked.clone();
-        let mut field = self.asks(move |app| asked(app));
-        field.handlers.step = Some(Rc::new(move |app, offset| {
-            Steps::of_picker(stepping(app))?.stepped(offset)
-        }));
-        field
-    }
-
-    /// The control with the choices `[` and `]` step through, worked out from the set as each step is taken; each step
-    /// comes back to the control's change handler as the choice.
-    pub(crate) fn steps_through(mut self, steps: impl Fn(&App) -> Steps + 'static) -> Field {
-        self.handlers.step = Some(Rc::new(move |app, offset| steps(app).stepped(offset)));
-        self
-    }
-
-    /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list
-    /// the set has nothing in.
-    pub(crate) fn asks_unless(
-        mut self,
-        asked: impl Fn(&App) -> Result<Question, &'static str> + 'static,
-    ) -> Field {
-        self.handlers.asks = Some(Rc::new(asked));
-        self
-    }
-
-    /// A field whose keys the page says itself.
-    pub fn custom(label: &str, value: &str) -> Field {
-        Field::plain(label, value, Box::new(PlainControl))
-    }
-
-    pub fn toggle(label: &str, on: bool) -> Field {
-        let toggle = Toggle { on };
-        let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
-        field.enter = Enter::doing(legends::What::TOGGLE);
-        field
-    }
-
-    pub fn name(value: &str) -> Field {
-        let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
-        field.enter = Enter::doing(legends::What::RENAME);
-        field
-    }
-
-    /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
-    pub fn number(made: NumberField<'_>) -> Field {
-        let NumberField {
-            label,
-            number,
-            lowest,
-            highest,
-            start,
-            shown,
-            prompt,
-            typed_with,
-        } = made;
-        let held = Number {
-            number,
-            lowest,
-            highest,
-            start,
-            strides: STEPS_OF_ONE,
-            prompt,
-            typed_with,
-        };
-        let value = shown.unwrap_or_else(|| held.shown());
-        let mut field = Field::plain(label, &value, Box::new(held));
-        field.adjusts = true;
-        field.enter = Enter::doing(legends::What::EDIT);
-        field
-    }
-
-    /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
-    pub fn with_strides(mut self, steps: Strides) -> Field {
-        self.control.set_strides(steps);
-        self
-    }
-
-    /// One of a fixed list of choices, shown as its text where given.
-    pub fn choice(made: ChoiceField<'_>) -> Field {
-        let ChoiceField {
-            label,
-            choices,
-            current,
-            shown,
-        } = made;
-        let value = shown.unwrap_or_else(|| current.to_string());
-        let choice = Choice {
-            choices,
-            current: current.to_string(),
-            names: None,
-            picked: None,
-        };
-        let mut field = Field::plain(label, &value, Box::new(choice));
-        field.adjusts = true;
-        field.enter = Some(Enter::OpensPicker);
-        field
-    }
-
-    /// A line of text; a blank one shows (none), and Bksp blanks it.
-    pub fn text(label: &str, current: &str, blank: &str) -> Field {
-        let typed = TypedText {
-            current: current.to_string(),
-            blank: blank.to_string(),
-        };
-        let value = typed.shown().to_string();
-        let mut field = Field::plain(label, &value, Box::new(typed));
-        field.enter = Enter::doing(legends::What::EDIT);
-        field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
-        field
-    }
-
-    /// A row that acts on ENTER, showing the key it stands for.
-    pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
-        let key_name = key_name.to_string();
-        let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
-        field.enter = Enter::doing(enter_what);
-        field
-    }
-
-    /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
-    /// its width as it changes its name.
-    pub fn button_of_two_faces(key_name: &str, shown: &ButtonFace, other: &ButtonFace) -> Field {
-        let room = cell_width(shown.name).max(cell_width(other.name));
-        let label = centered_in(shown.name, room);
-        Field::button(&label, key_name, shown.enter_what)
-    }
-
-    /// A section's heading, closed until opened, marked where a value inside is set.
-    pub fn heading(label: &str, is_set: bool) -> Field {
-        let heading = SectionHeading {
-            name: label.to_string(),
-            starts_open: StartsOpen::No,
-            inside: if is_set {
-                InsideSet::Yes
-            } else {
-                InsideSet::No
-            },
-            said: None,
-        };
-        let mut field = Field::plain(label, "", Box::new(heading));
-        field.enter = Enter::doing(legends::What::EDIT);
-        field
-    }
-
-    /// The row of tabs, where the cursor stops.
-    pub fn tab_row(label: &str) -> Field {
-        Field::plain(label, "", Box::new(TabRowControl))
-    }
-
-    /// A row of settings side by side under one label.
-    pub fn cells(label: &str, cells: Vec<Field>) -> Field {
-        let value = cells
-            .iter()
-            .map(|cell| cell.value.clone())
-            .collect::<Vec<_>>()
-            .join(marks::MSG_CELLS_GAP);
-        let stepped = false;
-        let mut field = Field::plain(label, &value, Box::new(CellsControl { stepped }));
-        field.cells = cells;
-        field
     }
 
     /// The field stepped with [ and ] and never typed, ENTER doing nothing on it.
@@ -448,11 +216,6 @@ impl Field {
         self.control.names()
     }
 
-    /// Hand an edit to the handler for its event, or hand it back where the field has none.
-    pub(crate) fn handle(&self, app: &mut App, edit: Edit) -> Result<Handled, Unhandled> {
-        self.handlers.handle(app, self.control.as_ref(), edit)
-    }
-
     pub fn with_shown_label(mut self, label: &str) -> Field {
         self.shown_label = Some(label.to_string());
         self
@@ -548,23 +311,6 @@ impl Field {
         }
         None
     }
-}
-
-/// One face of a button of two faces: the name it shows and what ENTER does then, as the legend says it.
-pub struct ButtonFace {
-    pub name: &'static str,
-    pub enter_what: &'static str,
-}
-
-/// A name centered in a room of cells, the odd cell after it.
-fn centered_in(name: &str, room: usize) -> String {
-    let before = centered_start(room, cell_width(name));
-    let after = room.saturating_sub(before + cell_width(name));
-    format!(
-        "{}{name}{}",
-        characters::SPACE.to_string().repeat(before),
-        characters::SPACE.to_string().repeat(after)
-    )
 }
 
 #[cfg(test)]

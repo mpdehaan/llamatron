@@ -81,11 +81,7 @@ converted once.
   opens the Notes page; the settings' fields open dialogs; `ui/` holds both the text and keys every layer uses and
   the application shell, which uses the pages; and the loose files beside the folders (the preferences, the shown
   settings, a new track's instrument).
-- OTH-29.35 A file holds one subject a person can keep in mind: the tests standing in a page's or a widget's own
-  file move to a file beside it only where the file is large or the tests are long, and a large file splits by its
-  subjects (a cursor, a view, its keys, its dialogs):
-  still whole are the settings page and the field record.
-  The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
+- OTH-29.35 The bespoke screens (Arrange's grid, the pattern editor's) share one grid cursor, rule and scroll.
 - OTH-29.36 Rules of the set that a page holds move into the document: adding and removing a clip's pattern.
 - OTH-29.37 Texts filled in more than one place get a typed helper beside their template: still filled in three or
   four places each are a percentage, a number of hertz, a repeat's mark, a scene's name by its number, the pattern
