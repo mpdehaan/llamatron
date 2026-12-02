@@ -7,11 +7,14 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use llamatron_names::workspace::{BUILD_OUTPUT, CHECKS_CRATE, MANIFEST, RUST_EXTENSION, TESTS};
+use llamatron_names::workspace::{
+    BUILD_OUTPUT, CHECKS_CRATE, MANIFEST, RUST_EXTENSION, TESTING, TESTS, TESTS_FILE_END,
+};
 
 /// Folders of the workspace this program is not built from: the build's own output, the checks, a program of their own,
-/// and the tests, which go into test builds alone; and every folder whose name starts with a dot, such as a cache.
-const NOT_BUILT_FROM: [&str; 3] = [BUILD_OUTPUT, CHECKS_CRATE, TESTS];
+/// and the tests and what they share, which go into test builds alone; and every folder whose name starts with a dot,
+/// such as a cache.
+const NOT_BUILT_FROM: [&str; 4] = [BUILD_OUTPUT, CHECKS_CRATE, TESTS, TESTING];
 const HIDDEN_START: char = '.';
 
 /// The first file of the code this program is built from changed after it was built, where one did.
@@ -46,12 +49,17 @@ fn is_built_from(folder: &Path) -> bool {
     !name.starts_with(HIDDEN_START) && !NOT_BUILT_FROM.contains(&name)
 }
 
-/// Whether a change to a file rebuilds the program.
+/// Whether a change to a file rebuilds the program: a manifest, or a Rust file that is not a file of tests, which goes
+/// into test builds alone and so leaves the program as it was built.
 fn is_code(path: &Path) -> bool {
     let rust = path
         .extension()
         .is_some_and(|extension| extension == RUST_EXTENSION);
-    rust || path.file_name().is_some_and(|name| name == MANIFEST)
+    let of_tests = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .is_some_and(|stem| stem.ends_with(TESTS_FILE_END));
+    (rust && !of_tests) || path.file_name().is_some_and(|name| name == MANIFEST)
 }
 
 /// When a file last changed.
