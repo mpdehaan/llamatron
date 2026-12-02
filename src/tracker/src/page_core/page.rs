@@ -18,8 +18,8 @@ use crate::screen::drawing::{self, Style};
 use crate::screen::text::Text;
 use crate::screen::themes::Color;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
+use crate::widgets::geometry::{Area, Size};
+use crate::widgets::map::{Map, Regions};
 use crate::widgets::panels::frame::Frame;
 use crate::widgets::panels::header::{Header, Stripe};
 use crate::widgets::panels::legend::Legend;
@@ -345,13 +345,54 @@ pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Dr
     for line in &mut lines {
         line.truncate(width);
     }
-    let map = map.below(top.len());
+    let mut map = map.below(top.len());
+    let status_lines = 1;
+    let heights = PartHeights {
+        header: top.len(),
+        body: lines.len(),
+        status: status_lines,
+        rule: rule.len(),
+        legend: bottom.len(),
+    };
+    map.regions = heights.regions(width);
     let mut screen = top;
     screen.extend(lines);
     screen.push(status);
     screen.extend(rule);
     screen.extend(bottom);
     Drawn { lines: screen, map }
+}
+
+/// How many lines each part of a page's screen takes, top to bottom.
+struct PartHeights {
+    header: usize,
+    body: usize,
+    status: usize,
+    rule: usize,
+    legend: usize,
+}
+
+impl PartHeights {
+    /// Where each part stands on a screen of a width, the rule between the status line and the legend part of neither.
+    fn regions(&self, width: usize) -> Regions {
+        let part = |top: usize, height: usize| {
+            Some(Area {
+                left: 0,
+                top,
+                size: Size { width, height },
+            })
+        };
+        let body_top = self.header;
+        let status_top = body_top + self.body;
+        let legend_top = status_top + self.status + self.rule;
+        Regions {
+            header: part(0, self.header),
+            body: part(body_top, self.body),
+            status: part(status_top, self.status),
+            legend: part(legend_top, self.legend),
+            dialog: None,
+        }
+    }
 }
 
 /// The mark at the header's right: unsaved for a set with no file yet, unsaved changes for one changed since, else saved;
