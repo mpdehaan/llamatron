@@ -22,7 +22,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-29 Page tests that read the page.
 - SYN-43 The mixer on each track; SYN-42 The Bus page; SYN-47 FluidSynth through the effects; SYN-48 Stereo.
 - OTH-30 The coverage report.
-- OTH-31 The development tools in a crate of their own; OTH-32 The tracker's tables named for what they are.
+- OTH-32 The tracker's tables named for what they are.
 - OTH-33 No YAML in strings.
 - OTH-38 One source for each rule of the code; OTH-39 Undo recorded only when the set changed.
 - OTH-40 Checked writes and a lock-free sender; OTH-41 Dead code and comments.
@@ -82,3 +82,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
   driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
   character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
+- OTH-31 The development tools in Rust.
