@@ -4,14 +4,18 @@
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
 use llamatron_engine::units::MAJOR_THIRD;
-use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{command_names, edit_names, problem_keys, style_names};
-
-use super::{
-    file_format, fill, json, keys, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
-    EDITED_SECTIONS, EDITED_VELOCITY, EVERY_OTHER, HALVES, INVERTED_OCTAVE, INVERTED_SCALE,
-    RENAMED, TONES_OCTAVE,
+use llamatron_model::file::data::Data;
+use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
+use llamatron_names::{
+    command_names, edit_names, file_format, fill, keys, problem_keys, style_names,
 };
+
+use super::json::json;
+use super::tour::{
+    DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE, RENAMED,
+    TONES_OCTAVE,
+};
+use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.

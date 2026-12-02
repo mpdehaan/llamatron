@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The import step: the choices a MIDI file is imported with, and what it becomes.
 
-use llamatron_names::problem_keys;
+use llamatron_model::file::data::Data;
+use llamatron_names::{file_format, problem_keys, spec};
 
-use super::{
-    file_format, json_written, rational_text, spec, Data, LONGEST_LONGEST_PATTERN, NEW_SET,
-    QUARTER, RENDER_SEED, SHORTEST_LONGEST_PATTERN, SIXTEENTH,
-};
+use super::edits::rational_text;
+use super::json::json_written;
+use super::renders::NEW_SET;
+use super::{LONGEST_LONGEST_PATTERN, QUARTER, RENDER_SEED, SHORTEST_LONGEST_PATTERN, SIXTEENTH};
 
 /// What importing each MIDI file a path stands for into a new set makes, as JSON: the file itself, or each song of a set
 /// as its whole-song MIDI export.

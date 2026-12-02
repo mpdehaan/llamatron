@@ -23,31 +23,14 @@ mod shots;
 mod steps;
 mod tour;
 
-use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_model::file::data::loading::load;
-use llamatron_model::file::data::written::json_text;
-use llamatron_model::file::data::Data;
-use llamatron_names::units::HALVES;
-use llamatron_names::{characters, command_names, export_kinds, file_format, fill, keys, spec};
+use llamatron_names::{characters, command_names, export_kinds, fill};
 use llamatron_strings::{errors, named};
 
-use self::edits::{
-    edits_of, pattern_edits_of, rational_text, HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS,
-    VERSION_PLACEHOLDER,
-};
 use self::explore::{explore, keymap};
-use self::import::imported;
-use self::json::{json, json_written};
-use self::players::{is_tempo_message, made_up_routes, players};
-use self::renders::{exported_live, exported_midi, rendered_songs, timelines, NEW_SET};
 use self::shots::{screenshots, shot_changes};
 use self::steps::{play_set, run_step, screens_of_set, wav_of_set};
-use self::tour::{
-    toured, DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE,
-    RENAMED, TONES_OCTAVE,
-};
 
 /// The separator between the parts of a tour key, which no key or name holds.
 const UNIT_SEPARATOR: char = '\x1f';

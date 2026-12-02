@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! JSON as Python's json.dumps writes it, for the answers the comparisons hold.
 
+use llamatron_model::file::data::written::json_text;
+use llamatron_model::file::data::Data;
 use llamatron_names::characters::FIRST_PRINTABLE;
-use llamatron_names::yaml_words;
-
-use super::{characters, json_text, Data};
+use llamatron_names::{characters, yaml_words};
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
 pub(super) fn json(data: &Data) -> String {

@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
 
+use std::process::ExitCode;
+
 use llamatron_names::svg::SCREENSHOT_TITLE;
 use llamatron_names::{
-    command_names, export_kinds, fill, generator_names, name_templates, problem_keys, screen_names,
+    characters, command_names, export_kinds, file_format, fill, generator_names, keys,
+    name_templates, problem_keys, screen_names, spec,
 };
 use llamatron_strings::named;
 
-use super::{
-    characters, file_format, keys, spec, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
-    HOME_VARIABLE, MISUSED, NO_BREAK_SPACE, SHOT_COLUMNS, SHOT_ROWS, SIX_TIMES,
-    VERSION_PLACEHOLDER,
-};
+use super::edits::{HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS, VERSION_PLACEHOLDER};
+use super::{FIVE_TIMES, FOUR_TIMES, MISUSED, NO_BREAK_SPACE, SIX_TIMES};
 
 /// The most rows a screenshot is taken at.
 const MOST_SHOT_ROWS: usize = 50;
