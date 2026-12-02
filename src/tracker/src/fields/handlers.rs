@@ -12,7 +12,7 @@ use std::rc::Rc;
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 /// What an event that gives no value does.
 pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;

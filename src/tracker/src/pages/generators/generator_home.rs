@@ -13,11 +13,11 @@ use llamatron_strings::{labels, named};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::owner::{ClipRef, Holder, TrackRef};
+use crate::page_core::app::App;
+use crate::page_core::page::{editing_caption, follow_name, item_crumb, named_exists};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::arrange::arrange_tabs::with_built_in;
 use crate::pages::generators::plugin_editor::Made;
-use crate::ui::app::App;
-use crate::ui::page::{editing_caption, follow_name, item_crumb, named_exists};
 
 /// Where a generator lives.
 #[derive(Clone)]

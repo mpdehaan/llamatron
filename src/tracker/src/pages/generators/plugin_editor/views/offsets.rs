@@ -7,14 +7,14 @@ use llamatron_model::file::data::Data;
 use llamatron_strings::{legends, marks};
 
 use crate::fields::field::Field;
+use crate::page_core::app::App;
+use crate::page_core::page::Page;
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::generators::plugin_editor::views::View;
 use crate::pages::generators::plugin_editor::{give_offsets, Made};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::OffsetsView;
-use crate::ui::app::App;
-use crate::ui::page::Page;
 
 /// A row of offsets as its field shows it: each offset's number, or the mark of a step left out.
 fn row_shown(offsets: &[Data]) -> String {

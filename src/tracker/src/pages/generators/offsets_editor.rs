@@ -12,12 +12,12 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::document::history::Renames;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepOffer};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;

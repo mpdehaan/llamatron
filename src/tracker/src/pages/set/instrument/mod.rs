@@ -40,10 +40,10 @@ use crate::fields::field::Field;
 use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
+use crate::page_core::app::App;
+use crate::page_core::page::{follow_name, item_crumb, named_exists, Identity, Named};
 use crate::playback::instrument_sound::Sound;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{follow_name, item_crumb, named_exists, Identity, Named};
 
 #[derive(Clone)]
 pub struct InstrumentEditor {

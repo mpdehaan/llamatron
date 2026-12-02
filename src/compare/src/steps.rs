@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use llamatron_model::file::data::loading::load;
 use llamatron_names::{command_names, export_kinds, file_format, generator_names};
-use llamatron_tracker::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
+use llamatron_tracker::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::edits::{edits_of, pattern_edits_of};
 use super::import::imported;

@@ -11,12 +11,12 @@ use llamatron_strings::{labels, legends, marks, messages, names, shown};
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
+use crate::page_core::app::App;
+use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{Identity, Named};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 4] = [

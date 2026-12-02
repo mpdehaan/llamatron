@@ -10,10 +10,10 @@ use llamatron_strings::{errors, messages, named, names};
 
 use super::{ArrangePage, SCENE_COLUMN};
 use crate::dialogs::MessageDialog;
+use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{
     ask_how_patterns_copy, confirm_delete, cursor_row,
 };
-use crate::ui::app::App;
 
 impl ArrangePage {
     /// The name for a new scene: the scene word and one more than the highest number in use.

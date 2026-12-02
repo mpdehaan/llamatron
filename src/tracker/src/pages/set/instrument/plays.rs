@@ -11,8 +11,8 @@ use llamatron_names::file_format::{InstrumentKind, InstrumentRole, TrackSetting}
 use llamatron_names::{page_names, spec};
 
 use super::InstrumentEditor;
+use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
-use crate::ui::app::App;
 
 /// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
 pub(super) const ENGINES: &[&str] = &[

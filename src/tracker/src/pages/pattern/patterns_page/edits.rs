@@ -20,9 +20,9 @@ use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick, PromptDialog};
 use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
+use crate::page_core::app::App;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
-use crate::ui::app::App;
 use crate::widgets::panels::dialog::Asks;
 
 /// Choose the tab a pattern is in: its group's, or Ungrouped.

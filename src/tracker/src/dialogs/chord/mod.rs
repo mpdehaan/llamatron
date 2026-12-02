@@ -19,11 +19,11 @@ use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{stepped_place, Direction};
+use crate::page_core::app::App;
+use crate::page_core::offers::Press;
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
-use crate::ui::app::App;
-use crate::ui::offers::Press;
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame, Heading, FLYOUT_SHIFT};
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings

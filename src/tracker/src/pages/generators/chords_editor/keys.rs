@@ -14,9 +14,9 @@ use super::{
     SCALE_ROW, STOPPING_ROWS, TENSION_ROW,
 };
 use crate::keybindings::ChordsEditor as Keys;
+use crate::page_core::app::App;
 use crate::pages::one_row_editor::{on_every_step, RowPress, StepOffer};
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
-use crate::ui::app::App;
 
 fn cycle_of(choices: &[&str]) -> Vec<String> {
     choices

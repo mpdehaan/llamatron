@@ -12,7 +12,7 @@ use llamatron_strings::{labels, messages, named};
 use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
 use crate::music::scales::{scale_label, scale_notes};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::panels::grid_picker::{GridCell, GridPage};
 
 /// A scale's root and kind as the file names them, both empty where no scale has the name.

@@ -24,7 +24,7 @@ use super::{InstrumentEditor, Shown};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabColumn};
-use crate::ui::app::App;
+use crate::page_core::app::App;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
 impl InstrumentEditor {

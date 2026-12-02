@@ -7,9 +7,9 @@
 use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::keys::shown::{in_order, KeyItem};
+use crate::page_core::app::App;
+use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
-use crate::ui::app::App;
-use crate::ui::page::{Dialog, Keyed, Named};
 use crate::widgets::panels::dialog::{Asks, DialogFrame};
 use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::{Pressed, Widget};

@@ -8,10 +8,10 @@ use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::page_core::app::App;
+use crate::page_core::offers::{always, Offer, Offers, Press};
+use crate::page_core::page::{Keyed, Named};
 use crate::screen::drawing::SPACE;
-use crate::ui::app::App;
-use crate::ui::offers::{always, Offer, Offers, Press};
-use crate::ui::page::{Keyed, Named};
 use crate::widgets::panels::picker::completed_from;
 
 impl Named for SoundDialog {

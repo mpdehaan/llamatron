@@ -23,6 +23,8 @@ use llamatron_strings::{labels, legends, marks, messages};
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
+use crate::page_core::app::App;
+use crate::page_core::page::{clock_exact, Identity, Named};
 use crate::pages::list_page::{chosen_tab, Listing, NamedWords, Row, RowOffer, SharedKey};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -30,8 +32,6 @@ use crate::pages::listening::{
 use crate::pages::pattern::open_pattern;
 use crate::screen::drawing::{Align, Style};
 use crate::screen::themes::{self, Color};
-use crate::ui::app::App;
-use crate::ui::page::{clock_exact, Identity, Named};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [

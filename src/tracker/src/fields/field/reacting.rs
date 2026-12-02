@@ -8,7 +8,7 @@ use std::rc::Rc;
 use super::{Edit, Field, Steps};
 use crate::fields::handlers::Handled;
 use crate::fields::question::Question;
-use crate::ui::app::App;
+use crate::page_core::app::App;
 
 impl Field {
     /// The control with what ENTER or Space does on it, a button or a toggle.

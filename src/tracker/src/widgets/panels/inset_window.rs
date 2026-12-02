@@ -160,7 +160,7 @@ impl InsetWindow<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
+    use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
     #[test]
     fn an_inset_window_keeps_the_screens_size_and_shows_its_title() {

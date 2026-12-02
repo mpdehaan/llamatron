@@ -219,8 +219,8 @@ pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
     use crate::screen::drawing::BoxCharacters as Box;
-    use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
     use crate::widgets::geometry::Size;
 
     #[test]
