@@ -13,6 +13,7 @@
 use llamatron_names::characters::SPACE;
 use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
+use llamatron_names::pairs::lookup;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, style_names, visualizer_names};
 use llamatron_strings::texts::visualizers;
@@ -94,10 +95,7 @@ fn whitened(color: Color, share: f64) -> Color {
 
 /// The lane a drum note goes in, counted from the bottom.
 fn drum_lane(pitch: i64) -> usize {
-    DRUM_LANES
-        .iter()
-        .find(|(note, _)| *note == pitch)
-        .map_or(OTHER_LANE, |(_, lane)| *lane)
+    lookup(&DRUM_LANES, &pitch).copied().unwrap_or(OTHER_LANE)
 }
 
 /// One cell of the roll: a character in a color, and whether the color fills the cell, as a note's bar does.
