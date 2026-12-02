@@ -12,6 +12,7 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Direction, Step};
+use crate::ui::typed_digits::{Digit, TypedDigits};
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
@@ -111,7 +112,7 @@ pub struct OneRowEditor<R: OneRow> {
     step: usize,
     first_step: usize,
     /// The digits typed into the cursor's cell, so that a second digit makes a number with the first.
-    typed: String,
+    typed: TypedDigits,
 }
 
 /// What a step with no value counts as when a key steps it, and the lowest number digits type, the sign kept from the
@@ -125,7 +126,7 @@ impl<R: OneRow> OneRowEditor<R> {
             row,
             step: 0,
             first_step: 0,
-            typed: String::new(),
+            typed: TypedDigits::default(),
         }
     }
 
@@ -191,17 +192,20 @@ impl<R: OneRow> OneRowEditor<R> {
                 .ok()
                 .filter(|typed| (LOWEST_TYPED..=most).contains(typed))
         };
-        let typed = [format!("{}{key}", self.typed), key.to_string()]
+        let typed = [format!("{}{key}", self.typed.text()), key.to_string()]
             .into_iter()
             .find_map(|text| in_range(&text).map(|typed| (text, typed)));
         let Some((text, number)) = typed else {
             self.typed.clear();
             return;
         };
-        if !self.typed.is_empty() && text != key {
-            app.document.continue_edit();
-        }
-        self.typed = text;
+        let extends = !self.typed.text().is_empty() && text != key;
+        let digit = if extends {
+            Digit::Extends
+        } else {
+            Digit::Begins
+        };
+        self.typed.keep(app, text, digit);
         let signed = if here.is_some_and(|value| value < 0) {
             -number
         } else {

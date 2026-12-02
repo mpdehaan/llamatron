@@ -16,6 +16,7 @@ use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementAsking
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::typed_digits::Digit;
 
 /// Give a step the statement an edit holds, as one change, or say why it was refused.
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
@@ -99,7 +100,7 @@ impl PatternEditor {
             {
                 return;
             }
-            let typed = self.rows.typed.clone();
+            let typed = self.rows.typed.text().to_string();
             rows.edit(
                 name,
                 step,
@@ -116,14 +117,16 @@ impl PatternEditor {
     /// Make a row's edit of a step as one change, or ask in its dialog.
     fn apply_row_edit(&mut self, app: &mut App, step: usize, edit: RowEdit) {
         if let Some(typed) = edit.typed.clone() {
-            self.rows.typed = typed;
+            let digit = if edit.continues {
+                Digit::Extends
+            } else {
+                Digit::Begins
+            };
+            self.rows.typed.keep(app, typed, digit);
         }
         if let Some(asking) = edit.asking {
             self.ask_row(app, step, asking);
             return;
-        }
-        if edit.continues {
-            app.document.continue_edit();
         }
         if !edit.writes.is_empty() || edit.clear_sound || edit.statement.is_some() {
             let (writes, clear, statement) = (edit.writes, edit.clear_sound, edit.statement);

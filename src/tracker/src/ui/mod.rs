@@ -21,3 +21,4 @@ pub mod svg;
 pub mod terminal;
 pub mod text;
 pub mod themes;
+pub(crate) mod typed_digits;
