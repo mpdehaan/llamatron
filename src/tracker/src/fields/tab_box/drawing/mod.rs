@@ -22,7 +22,7 @@ use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName, NAME_LINE};
-use crate::widgets::viewport::{Follow, Window};
+use crate::widgets::viewport::ScrollingList;
 
 const MOST_REMARKS: usize = 3;
 /// The tab row's lines over the box, the line of the tabs' names among them, and the blank line under the box.
@@ -150,13 +150,13 @@ fn windowed_rows(
         return (lines, 0);
     };
     let start = window.first_row.min(lines.len() - window.most_rows);
-    let followed = Window {
-        count: lines.len(),
-        room: window.most_rows,
-        start,
-        important: selected.unwrap_or(start),
+    let followed = ScrollingList {
+        item_count: lines.len(),
+        visible_count: window.most_rows,
+        previous_first: start,
+        cursor: selected.unwrap_or(start),
     };
-    let shown = followed.shown(Follow::LeastScroll);
+    let shown = followed.visible_items();
     let first = shown.start;
     let rows = lines.into_iter().skip(first).take(shown.len()).collect();
     (rows, first)

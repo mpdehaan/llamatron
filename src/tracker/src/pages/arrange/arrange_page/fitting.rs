@@ -9,7 +9,7 @@ use std::ops::Range;
 use super::{ArrangePage, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH};
 use crate::page_core::app::App;
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
-use crate::widgets::viewport::{Follow, SizedWindow, Window};
+use crate::widgets::viewport::{ScrollingList, VariableSizeList};
 
 /// The cells the tracks have beside the scene names, in a width.
 fn tracks_room(width: usize) -> usize {
@@ -152,23 +152,23 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         width: usize,
     ) -> usize {
-        let window = SizedWindow {
-            count: Self::places(app).len(),
-            room: tracks_room(width),
+        let window = VariableSizeList {
+            item_count: Self::places(app).len(),
+            visible_size: tracks_room(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
-        window.filled_to_end(window.first_visible(self.left, self.cursor.place()))
+        window.fill_empty_space(window.scroll_to_cursor(self.left, self.cursor.place()))
     }
 
     /// The first track shown where every track is a plain cell, a count of them fitting.
     fn first_plain_track(&self, total: usize, count: usize) -> usize {
-        let window = Window {
-            count: total,
-            room: count,
-            start: self.left,
-            important: self.cursor.place().unwrap_or(self.left),
+        let window = ScrollingList {
+            item_count: total,
+            visible_count: count,
+            previous_first: self.left,
+            cursor: self.cursor.place().unwrap_or(self.left),
         };
-        window.first_visible(Follow::LeastScroll)
+        window.visible_items().start
     }
 
     /// How many columns of plain cells fit beside the scene names.
@@ -188,12 +188,12 @@ impl ArrangePage {
         if layout.is_none() {
             return (left, (left + Self::plain_columns(width)).min(total));
         }
-        let window = SizedWindow {
-            count: total,
-            room: tracks_room(width),
+        let window = VariableSizeList {
+            item_count: total,
+            visible_size: tracks_room(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
-        let shown = window.shown_from(left);
+        let shown = window.visible_items(left);
         (shown.start, shown.end)
     }
 
@@ -204,12 +204,12 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         height: usize,
     ) {
-        let window = SizedWindow {
-            count: Self::scene_count(app),
-            room: height.saturating_sub(self.header_lines(app, layout)),
+        let window = VariableSizeList {
+            item_count: Self::scene_count(app),
+            visible_size: height.saturating_sub(self.header_lines(app, layout)),
             size_of: &|scenes| self.lines_of_scenes(app, layout, scenes),
         };
-        self.top = window.first_visible(self.top, Some(self.scene_index()));
+        self.top = window.scroll_to_cursor(self.top, Some(self.scene_index()));
     }
 
     /// The scenes shown, from the first the scroll settled on to the last that fits.
@@ -219,11 +219,11 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         height: usize,
     ) -> Range<usize> {
-        let window = SizedWindow {
-            count: Self::scene_count(app),
-            room: height.saturating_sub(self.header_lines(app, layout)),
+        let window = VariableSizeList {
+            item_count: Self::scene_count(app),
+            visible_size: height.saturating_sub(self.header_lines(app, layout)),
             size_of: &|scenes| self.lines_of_scenes(app, layout, scenes),
         };
-        window.shown_from(self.top)
+        window.visible_items(self.top)
     }
 }

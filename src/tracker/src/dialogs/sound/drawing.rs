@@ -16,7 +16,7 @@ use crate::screen::drawing::{fit, marked_row, Style, SPACE};
 use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::center_item;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an
 /// 80 by 24 console.
@@ -73,7 +73,7 @@ impl SoundDialog {
 
     /// The rows that show, as (place, row), so many of them, scrolled to keep the cursor's in view.
     fn windowed(rows: &[String], at: usize, shown: usize) -> Vec<(usize, String)> {
-        let start = Window::centered_on(rows.len(), at, shown).start;
+        let start = center_item(rows.len(), at, shown).start;
         rows.iter()
             .cloned()
             .enumerate()

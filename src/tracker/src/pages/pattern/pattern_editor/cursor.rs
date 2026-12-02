@@ -15,7 +15,7 @@ use crate::pages::pattern::rows_view::{RowName, Rows};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
-use crate::widgets::viewport::{self, Follow, SizedWindow};
+use crate::widgets::viewport::{ScrollingList, VariableSizeList};
 
 /// Where the rows view's cursor is: its place among the rows it can reach, the first scrolled row shown, the rows the
 /// Degree gauge takes, and the digits typed into the cursor's cell, so that a second digit makes a number with the first.
@@ -55,12 +55,12 @@ impl RollCursor {
             .iter()
             .position(|row| *row <= top_pitch)
             .unwrap_or(cursor);
-        let window = SizedWindow {
-            count: rows.len(),
-            room,
+        let window = VariableSizeList {
+            item_count: rows.len(),
+            visible_size: room,
             size_of: &|places| lines_for(roll, &rows[places]),
         };
-        self.top_pitch = Some(rows[window.first_visible(top, Some(cursor))]);
+        self.top_pitch = Some(rows[window.scroll_to_cursor(top, Some(cursor))]);
     }
 
     /// The pitches shown, from the one at the top, as many as there is room for.
@@ -68,12 +68,12 @@ impl RollCursor {
         let PitchSpan { rows, room, .. } = *span;
         let top_pitch = self.top_pitch.unwrap_or(rows[0]);
         let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
-        let window = SizedWindow {
-            count: rows.len(),
-            room,
+        let window = VariableSizeList {
+            item_count: rows.len(),
+            visible_size: room,
             size_of: &|places| lines_for(roll, &rows[places]),
         };
-        rows[window.shown_from(top)].to_vec()
+        rows[window.visible_items(top)].to_vec()
     }
 }
 
@@ -115,18 +115,18 @@ impl PatternEditor {
     }
 
     /// The window of steps a width shows, from the first step shown, keeping the cursor's step in it.
-    fn steps_window(&self, count: usize, shown: usize) -> viewport::Window {
-        viewport::Window {
-            count,
-            room: shown,
-            start: self.first_step,
-            important: self.step,
+    fn steps_window(&self, count: usize, shown: usize) -> ScrollingList {
+        ScrollingList {
+            item_count: count,
+            visible_count: shown,
+            previous_first: self.first_step,
+            cursor: self.step,
         }
     }
 
     /// The first and last steps shown, from the first the layout settled on.
     pub(super) fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let steps = self.steps_window(count, shown).shown(Follow::LeastScroll);
+        let steps = self.steps_window(count, shown).visible_items();
         (steps.start, steps.end)
     }
 
@@ -138,10 +138,7 @@ impl PatternEditor {
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.step_count() as usize;
         let shown = self.visible_step_count(width, label_width);
-        let first = self
-            .steps_window(count, shown)
-            .shown(Follow::LeastScroll)
-            .start;
+        let first = self.steps_window(count, shown).visible_items().start;
         self.first_step = first;
         match self.view(app) {
             View::Rows => self.scroll_rows_to_cursor(app, room),

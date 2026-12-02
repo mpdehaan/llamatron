@@ -14,7 +14,7 @@ use crate::screen::drawing::{fit, marked_row, Style, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::viewport::Window;
+use crate::widgets::viewport::center_item;
 use crate::widgets::{Pressed, Widget};
 
 /// One row of a picker: its text, and the style it is drawn in, dim for a heading that is never chosen.
@@ -43,7 +43,7 @@ pub struct Picker {
 impl Picker {
     /// The rows shown around the cursor, each fitted to a width.
     pub fn lines(&self, width: usize) -> Vec<Text> {
-        let shown = Window::centered_on(self.rows.len(), self.cursor, self.room);
+        let shown = center_item(self.rows.len(), self.cursor, self.room);
         shown.map(|place| self.line(place, width)).collect()
     }
 
