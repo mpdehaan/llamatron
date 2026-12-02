@@ -95,9 +95,10 @@ impl GuitarBar {
 
     /// The name of the ready-made bar the bar is, where it is one.
     pub fn ready_name(&self) -> Option<&'static str> {
-        let mut ready_bars = READY_BARS.iter();
-        let found = ready_bars.find(|ready| GuitarBar::ready(ready) == *self)?;
-        Some(found.name)
+        READY_BARS
+            .iter()
+            .find(|ready| GuitarBar::ready(ready) == *self)
+            .map(|ready| ready.name)
     }
 }
 

@@ -15,9 +15,11 @@ impl ToggleView {
     /// Whether the setting is on where it is unwritten, in a mode of the generator: the mode's own default where the
     /// view gives one by mode.
     fn on_unwritten(&self, mode: Option<&str>) -> bool {
-        let mut by_mode = self.by_mode.unwrap_or(&[]).iter();
-        let found = by_mode.find(|(chosen, _)| Some(plain_text(chosen).as_str()) == mode);
-        found.map_or(self.default, |(_, on)| *on)
+        self.by_mode
+            .unwrap_or(&[])
+            .iter()
+            .find(|(chosen, _)| Some(plain_text(chosen).as_str()) == mode)
+            .map_or(self.default, |(_, on)| *on)
     }
 }
 

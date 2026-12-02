@@ -72,8 +72,13 @@ impl Naming<'_> {
     /// Whether the object names an item by its references, and by its list of chains where it has one.
     fn names_item(&self, section: &str, name: &str) -> bool {
         for (found, settings) in self.references {
-            let mut settings = settings.iter();
-            if *found == section && settings.any(|setting| self.setting_names(setting, name)) {
+            if *found != section {
+                continue;
+            }
+            if settings
+                .iter()
+                .any(|setting| self.setting_names(setting, name))
+            {
                 return true;
             }
         }

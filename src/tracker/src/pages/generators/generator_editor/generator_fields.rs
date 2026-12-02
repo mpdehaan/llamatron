@@ -39,8 +39,10 @@ pub(super) fn shows_in(column: &ColumnView, mode: Option<&str>) -> bool {
     if column.modes.is_empty() {
         return true;
     }
-    let mut modes = column.modes.iter();
-    modes.any(|each| Some(plain_text(each).as_str()) == mode)
+    column
+        .modes
+        .iter()
+        .any(|each| Some(plain_text(each).as_str()) == mode)
 }
 
 impl<'a> GeneratorFieldBuilder<'a> {
@@ -202,17 +204,17 @@ impl<'a> GeneratorFieldBuilder<'a> {
         if !view.answers_its_field() {
             return fields;
         }
-        let mut fields = fields.into_iter();
-        let Some(first) = fields.next() else {
-            return Vec::new();
-        };
+        let mut handled = fields;
+        if handled.is_empty() {
+            return handled;
+        }
         let view_edit = ViewEdit {
             home,
             kind: self.kind,
             view: setting,
         };
-        let mut handled = vec![with_view_handlers(first, view_edit)];
-        handled.extend(fields);
+        let first = handled.remove(0);
+        handled.insert(0, with_view_handlers(first, view_edit));
         handled
     }
 }

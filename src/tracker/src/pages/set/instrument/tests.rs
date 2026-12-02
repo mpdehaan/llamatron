@@ -61,11 +61,11 @@ fn field_writing(app: &App, write: Write) -> Option<Field> {
         name: spec::FISH.to_string(),
     };
     let (_, wiring) = editor.built(app);
-    let wired = wiring.wired.into_iter();
-    wired
-        .filter(|(found, _)| *found == write)
+    wiring
+        .wired
+        .into_iter()
+        .find(|(found, _)| *found == write)
         .map(|(_, field)| field)
-        .next()
 }
 
 /// A map of settings, built as data.

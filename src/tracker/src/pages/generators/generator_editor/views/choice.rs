@@ -15,9 +15,11 @@ use crate::tables::generator_views::ChoiceView;
 impl ChoiceView {
     /// A choice by the name the view gives it, or as it is written where the view names none of it.
     fn name_of(&self, choice: &str) -> String {
-        let mut names = self.names.unwrap_or(&[]).iter();
-        let found = names.find(|(named, _)| plain_text(named) == choice);
-        found.map_or(choice.to_string(), |(_, name)| name.to_string())
+        self.names
+            .unwrap_or(&[])
+            .iter()
+            .find(|(named, _)| plain_text(named) == choice)
+            .map_or(choice.to_string(), |(_, name)| name.to_string())
     }
 }
 
@@ -55,9 +57,11 @@ impl View for ChoiceView {
         let Edit::Choice(chosen) = edit else {
             return None;
         };
-        let mut choices = self.choices.iter();
-        let found = choices.find(|choice| plain_text(choice) == *chosen);
-        let value = found.map_or_else(|| Data::text(chosen), plain_data);
+        let value = self
+            .choices
+            .iter()
+            .find(|choice| plain_text(choice) == *chosen)
+            .map_or_else(|| Data::text(chosen), plain_data);
         let is_default = value == plain_data(&self.default);
         Some((self.setting, (!is_default).then_some(value)))
     }

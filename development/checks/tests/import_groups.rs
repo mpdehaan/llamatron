@@ -42,9 +42,12 @@ fn sample_path(sample: &str) -> PathBuf {
 /// The lines a sample marks for the check to report, in order.
 fn marked_lines(sample: &str) -> std::io::Result<Vec<usize>> {
     let text = std::fs::read_to_string(sample_path(sample))?;
-    let lines = text.lines().enumerate();
-    let marked = lines.filter(|(_, line)| line.contains(FLAGGED_MARK));
-    Ok(marked.map(|(place, _)| place + 1).collect())
+    Ok(text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| line.contains(FLAGGED_MARK))
+        .map(|(place, _)| place + 1)
+        .collect())
 }
 
 /// The lines the check reports of a sample, in order.

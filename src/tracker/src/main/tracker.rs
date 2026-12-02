@@ -260,8 +260,9 @@ impl Tracker {
         let page = self.pages.top();
         let mut table: Vec<KeyItem> = Vec::new();
         if !self.pages.top_is_dialog() {
-            let everywhere = PageKeys::EVERYWHERE.iter();
-            table.extend(everywhere.map(|binding| KeyItem::of(&PageKeys::CLASS, binding)));
+            for binding in PageKeys::EVERYWHERE {
+                table.push(KeyItem::of(&PageKeys::CLASS, binding));
+            }
         }
         table.extend(page.page_key_table(&self.app));
         table.into_iter().find(|item| item.keys.contains(&key))
