@@ -91,6 +91,26 @@ pub struct PatternPreview {
     pattern_set: Option<Document>,
 }
 
+/// The key of the instrument the song's Preview instrument field chooses: the one its track plays through, or one of the
+/// set's. None if the field is not set.
+fn preview_instrument_key(document: &Document) -> Option<String> {
+    let song = document.song();
+    let chosen = song
+        .stored_value(SongSetting::PREVIEW_INSTRUMENT)
+        .and_then(Data::as_str)?;
+    let Some(track) = song.track(chosen) else {
+        return Some(chosen.to_string());
+    };
+    let Some(owner) = song.instrument_owner(chosen) else {
+        return track.instrument_name();
+    };
+    let held = HoldingTrack {
+        song: document.current_song_name(),
+        track: owner,
+    };
+    Some(held.key())
+}
+
 impl PatternPreview {
     /// The instrument a pattern previews through, or None for General MIDI through FluidSynth: the song's Preview
     /// instrument, but for a drum pattern, which always plays General MIDI's drum kit.
@@ -102,11 +122,7 @@ impl PatternPreview {
         {
             return None;
         }
-        document
-            .song()
-            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
-            .and_then(Data::as_str)
-            .map(str::to_string)
+        preview_instrument_key(document)
     }
 
     /// Whether Listen is offered for a pattern: the song names a Preview instrument for it, or FluidSynth is installed.
@@ -116,24 +132,23 @@ impl PatternPreview {
 
     /// Why a pattern's Preview instrument cannot sound, for the status line, or None when it can.
     pub fn refusal(document: &Document, pattern: &str) -> Option<String> {
-        let name = Self::instrument_of(document, pattern)?;
-        let Some(held) = instrument(document, &name) else {
+        let key = Self::instrument_of(document, pattern)?;
+        let label = instrument_label(&key);
+        let held = instrument(document, &key);
+        if held.is_some_and(is_built_in) {
+            return None;
+        }
+        let Some(device) = held.and_then(device_of) else {
             return Some(named(
                 errors::ERR_PREVIEW_INSTRUMENT_HAS_NO_DEVICE,
-                &[(fill::NAME, name.as_str().into())],
-            ));
-        };
-        let Some(device) = device_of(held) else {
-            return Some(named(
-                errors::ERR_PREVIEW_INSTRUMENT_HAS_NO_DEVICE,
-                &[(fill::NAME, name.as_str().into())],
+                &[(fill::NAME, label.into())],
             ));
         };
         if device == FLUIDSYNTH_DEVICE {
             return (!fluidsynth_installed()).then(|| {
                 named(
                     errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED,
-                    &[(fill::NAME, name.as_str().into())],
+                    &[(fill::NAME, label.into())],
                 )
             });
         }
@@ -141,7 +156,7 @@ impl PatternPreview {
             return Some(named(
                 errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
                 &[
-                    (fill::NAME, name.as_str().into()),
+                    (fill::NAME, label.into()),
                     (fill::DEVICE, device.as_str().into()),
                 ],
             ));
@@ -289,14 +304,11 @@ impl PatternPreview {
         if fluidsynth_installed() {
             return None;
         }
-        let Some(name) = document
-            .song()
-            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
-            .and_then(Data::as_str)
-        else {
+        let Some(key) = preview_instrument_key(document) else {
             return Some(errors::ERR_NOTHING_TO_TRY_A_SOUND_WITH.to_string());
         };
-        let Some(device) = instrument(document, name).and_then(device_of) else {
+        let name = instrument_label(&key);
+        let Some(device) = instrument(document, &key).and_then(device_of) else {
             return Some(named(
                 errors::ERR_PREVIEW_INSTRUMENT_HAS_NO_DEVICE,
                 &[(fill::NAME, name.into())],
@@ -745,11 +757,8 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
 /// FluidSynth the song's Preview instrument's device and channel.
 fn sound_route(document: &Document, sound: Option<i64>) -> Route {
     if !fluidsynth_installed() {
-        let held = document
-            .song()
-            .stored_value(SongSetting::PREVIEW_INSTRUMENT)
-            .and_then(Data::as_str)
-            .and_then(|name| instrument(document, name));
+        let key = preview_instrument_key(document);
+        let held = key.and_then(|key| instrument(document, &key));
         let device = held.and_then(device_of).unwrap_or_default();
         return device_route(
             device,
@@ -896,8 +905,10 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::scenario::LEAD;
+
     use super::*;
-    use crate::preferences::track_instrument::new_track_instrument;
+    use crate::testing::sets::read_set;
 
     /// A song whose Preview instrument is a built-in synth, and a pattern to listen to.
     const BUILT_IN_PREVIEW_SET: &str =
@@ -907,23 +918,14 @@ mod tests {
     /// scene.
     #[test]
     fn every_preview_holds_its_clip() {
-        use crate::preferences::TrackInstrumentDefault;
-        let fluidsynth_installed = false;
-        let synth = |drum: bool| {
-            new_track_instrument(
-                TrackInstrumentDefault::BuiltIn,
-                drum,
-                fluidsynth_installed,
-                None,
-            )
+        let set = read_set("playing/a_synth_used_by_two_tracks.yml");
+        let with_synths = Document::new(set, None);
+        let leads_instrument = HoldingTrack {
+            song: with_synths.current_song_name(),
+            track: LEAD,
         };
-        let for_a_notes_track = false;
-        let for_a_drum_track = true;
-        let new_set = Document::new_set(synth(for_a_notes_track), synth(for_a_drum_track))
-            .expect("a new set");
-        let first_instrument = "main1";
-        let OneClip { copy, track, .. } =
-            instrument_copy(&new_set, first_instrument).expect("the instrument is in the set");
+        let OneClip { copy, track, .. } = instrument_copy(&with_synths, &leads_instrument.key())
+            .expect("the instrument is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE]
                 .clip_slot(&track)

@@ -237,8 +237,28 @@ def same_as_data(python, port):
     return load_safely(python) == load_safely(port)
 
 
+# Where an import writes its tracks' instruments: the retired program in the set, by name, and llamatron in each track.
+INSTRUMENT_KEYS = {'instrument', 'instruments'}
+
+
+def without_instruments(data):
+    """Return an import's data with what its tracks play through left out, at every depth."""
+    if isinstance(data, dict):
+        return {key: without_instruments(value) for key, value in data.items() if key not in INSTRUMENT_KEYS}
+    if isinstance(data, list):
+        return [without_instruments(value) for value in data]
+    return data
+
+
+def same_import(python, port):
+    """Return whether two imports hold the same songs, patterns and scales; the tests hold the tracks' instruments."""
+    if port.startswith(FAILED):
+        return False
+    return without_instruments(load_safely(python)) == without_instruments(load_safely(port))
+
+
 # How each step's two outputs are compared: as text unless named here.
-COMPARED = {'save': same_as_data, 'import': same_as_data, 'edits': same_in_order, 'pattern_edits': same_in_order}
+COMPARED = {'save': same_as_data, 'import': same_import,'edits': same_in_order, 'pattern_edits': same_in_order}
 
 
 # The screen tour: the Python's capture, made once, since the Python program is frozen, and where the Rust's replay of its

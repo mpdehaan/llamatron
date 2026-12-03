@@ -39,7 +39,13 @@ struct NewSongNames<'a> {
     scale: &'a str,
 }
 
-fn new_song(song_names: &NewSongNames<'_>) -> Data {
+/// The instruments the two tracks of a new set's song hold.
+struct NewSongInstruments {
+    main: Data,
+    drum: Data,
+}
+
+fn new_song(song_names: &NewSongNames<'_>, instruments: NewSongInstruments) -> Data {
     let NewSongNames {
         main,
         drum,
@@ -56,12 +62,12 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
             Data::List(vec![
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(main)),
-                    (TrackSetting::INSTRUMENT, Data::text(main)),
+                    (TrackSetting::INSTRUMENT, instruments.main),
                 ]),
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(drum)),
                     (TrackSetting::DRUM, Data::Bool(true)),
-                    (TrackSetting::INSTRUMENT, Data::text(drum)),
+                    (TrackSetting::INSTRUMENT, instruments.drum),
                 ]),
             ]),
         ),
@@ -102,19 +108,18 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
             }
         })
         .collect();
-    let with_name = |name: &str, mut settings: Data| {
-        if let Data::Map(pairs) = &mut settings {
-            pairs.insert(0, (Data::text(FileLayout::NAME), Data::text(name)));
-        }
-        settings
-    };
-    let song = new_song(&NewSongNames {
+    let song_names = NewSongNames {
         main: &main,
         drum: &drum,
         scene: &scene,
         pattern: &pattern,
         scale: &scale,
-    });
+    };
+    let instruments = NewSongInstruments {
+        main: main_instrument,
+        drum: drum_instrument,
+    };
+    let song = new_song(&song_names, instruments);
     let set = Data::map_of(vec![
         (SetlistSetting::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
         (
@@ -145,13 +150,6 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
                 (PatternSetting::GROUP, Data::text(&main)),
                 (Row::DEGREE, Data::List(degrees)),
             ])]),
-        ),
-        (
-            Section::INSTRUMENTS,
-            Data::List(vec![
-                with_name(&main, main_instrument),
-                with_name(&drum, drum_instrument),
-            ]),
         ),
         (Section::SONGS, Data::List(vec![song])),
     ]);

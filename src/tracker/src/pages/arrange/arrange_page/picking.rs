@@ -9,11 +9,12 @@ use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::ClipRef;
-use crate::page_core::app::App;
+use crate::page_core::app::{App, TrackSide};
 use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
 };
+use crate::pages::arrange::track_sides::{track_page, track_sides, SideCursor};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::list_page::ListPage;
 use crate::pages::one_row_editor::OneRowEditor;
@@ -43,6 +44,7 @@ impl ArrangePage {
 
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
         use llamatron_names::file_format::Section;
+        let instrument_side = TrackSide::Instrument;
         match target.kind {
             Section::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
@@ -54,6 +56,10 @@ impl ArrangePage {
                 app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
                     name: target.name,
                 })));
+            }
+            Section::INSTRUMENTS if track_sides(app, &target.name, instrument_side).is_some() => {
+                let page = track_page(app, &target.name, instrument_side, SideCursor::InSide);
+                app.show_page(page);
             }
             Section::INSTRUMENTS => {
                 app.show_page(Box::new(FieldPage::new(InstrumentEditor {

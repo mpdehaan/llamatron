@@ -48,7 +48,7 @@ impl ArrangePage {
             place,
             drum,
         };
-        let added = app.document.add_track_with_instrument(&track, instrument);
+        let added = app.document.add_track_with_instrument(&track, &instrument);
         if let Err(problem) = added {
             app.refuse(&problem);
             return;

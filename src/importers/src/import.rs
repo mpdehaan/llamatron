@@ -238,7 +238,7 @@ impl MidiImport {
             &choices.song_name,
             time_signature_text(contents.time_signatures[0].value),
         );
-        let warnings = self.warnings(
+        let mut warnings = self.warnings(
             &voices,
             &parts,
             &firsts,
@@ -247,6 +247,12 @@ impl MidiImport {
             moved,
             choices.controls,
         );
+        if song.silent > 0 {
+            warnings.push(llamatron_strings::named(
+                llamatron_strings::importing::MSG_WARN_SILENT,
+                &[(fill::COUNT, song.silent.into())],
+            ));
+        }
         Imported {
             patterns: song.patterns.len(),
             song,

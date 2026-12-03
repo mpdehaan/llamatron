@@ -165,9 +165,7 @@ impl Instrument {
 
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
-        self.stored_value(InstrumentSetting::DEVICE)
-            .and_then(Data::as_str)
-            == Some(FLUIDSYNTH_DEVICE)
+        self.played_device() == Some(FLUIDSYNTH_DEVICE)
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
