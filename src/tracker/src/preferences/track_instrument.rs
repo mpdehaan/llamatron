@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The instrument a new track gets of its own, by the config file's Track Inst. Default: FluidSynth's grand piano for a
-//! melodic track and its drum channel for a drum track; the built-in synths' Basic, or MechaKit on its Kick; or the
+//! melodic track and its drum channel for a drum track; the built-in synths' Basic, or MechaDrum on its Kick; or the
 //! first MIDI device found, on channel 1. Where FluidSynth is not installed or no device is connected, the instrument is
 //! made unconfigured, its engine Off, for the Instrument page to finish.
 
@@ -113,7 +113,7 @@ mod tests {
         data.get(name)
     }
 
-    /// Each Track Inst. Default makes an instrument the set accepts: FluidSynth's piano or drums, Basic or MechaKit's
+    /// Each Track Inst. Default makes an instrument the set accepts: FluidSynth's piano or drums, Basic or MechaDrum's
     /// Kick, the first device on channel 1, and an unconfigured one where FluidSynth or a device is missing.
     #[test]
     fn each_default_makes_its_instrument() {

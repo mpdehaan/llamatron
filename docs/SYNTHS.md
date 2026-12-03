@@ -42,7 +42,7 @@ each note tuning the drum.
 
 ### Drum
 
-- Classic: [MechaKit](synths/engines/MECHAKIT.md).
+- Classic: [MechaDrum](synths/engines/MECHADRUM.md).
 - Noise: [Glitch1](synths/engines/GLITCH1.md).
 
 ## How a Voice Is Wired

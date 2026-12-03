@@ -108,7 +108,7 @@ is held back by the same delay, so the two land together.
 | `instrument/` | The patch that plays a built-in instrument's parts together. |
 | `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the parts of a voice, in `parts/synth/`: its oscillators, filters, envelopes, Amp, modulators and Mod Matrix, a folder each, the low-pass gate a folder of its own that the Filter and the Amp both offer, and the speeds an LFO and Asheville both run at in `speeds.rs`. |
 | `registry.rs` | The registries, the one place each part is built from by its name. |
-| `drums/` | MechaKit's recipes. |
+| `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |
 | `dsp/` | Filters' building blocks and a seeded random source, which every part shares. |
 
@@ -132,7 +132,7 @@ sample, the filter's loop is solved exactly, so the cutoff can sweep as fast
 as an envelope moves it without stepping or blowing up, and full resonance
 rings when the sound excites it and always dies away.
 
-The drum machine, MechaKit (`drums/`), renders each hit whole when its note
+The drum machine, MechaDrum (`drums/`), renders each hit whole when its note
 first arrives, from its five knobs, and replays it. The acoustic tom is a
 physical model of a struck drum head's modes, and the Karplus drum a plucked
 string turned drum.

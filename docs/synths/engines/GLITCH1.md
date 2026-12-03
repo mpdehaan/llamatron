@@ -2,7 +2,7 @@
 
 Glitch1 is a drum of six tones struck together, with an envelope of its own. It
 plays kicks above all, and toms, zaps and metal. The note tunes it, and note
-length does nothing.
+length does nothing. A percussion instrument offers it as Glitch1 (Voice).
 
 | Setting | What it does |
 | --- | --- |
