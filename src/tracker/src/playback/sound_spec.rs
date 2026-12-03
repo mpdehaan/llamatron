@@ -112,12 +112,12 @@ fn effects(sound: &Sound) -> Data {
     let mut effects = Vec::new();
     for number in 1..=count {
         let settings = effects::every_setting();
-        let mut effect = Data::map_of(
-            settings
-                .iter()
-                .map(|setting| (setting.key, sound.effect_setting(number, setting.key)))
-                .collect(),
-        );
+        let mut pairs: Vec<(&str, Data)> = settings
+            .iter()
+            .map(|setting| (setting.key, sound.effect_setting(number, setting.key)))
+            .collect();
+        pairs.push((spec::BLOCK, Data::whole(number as i64 - 1)));
+        let mut effect = Data::map_of(pairs);
         if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
             continue;
         }

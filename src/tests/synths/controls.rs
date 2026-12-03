@@ -9,6 +9,7 @@ use llamatron_backend::drums::{render_hit, DrumNote};
 use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::parts::effects::rotary;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -292,7 +293,6 @@ fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::OptionalCc { offered } => vec![Data::Whole(0), Data::whole(offered)],
         Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::whole(most)],
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),
@@ -880,6 +880,66 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
         !differs(&at(other_cc, lowest), &at(other_cc, highest)),
         "a CC the matrix does not read changes nothing"
     );
+}
+
+/// A stopped Rotary in the second block, the first one empty, and one route to a block's speed.
+fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
+    let whole_amount = 100;
+    let empty = sound(&[(spec::EFFECT, text(spec::NONE))]);
+    let rotary = sound(&[
+        (spec::EFFECT, text(rotary::names::NAME)),
+        (rotary::names::SPEED, whole(i128::from(rotary::names::STOP))),
+    ]);
+    let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
+    instrument(sound(&[
+        (spec::ENGINE, text(spec::BASIC)),
+        (spec::EFFECTS, list(vec![empty, rotary])),
+        (spec::LFOS, list(vec![quick_lfo])),
+        (
+            spec::MATRIX,
+            list(vec![route(source, destination, whole_amount)]),
+        ),
+    ]))
+}
+
+/// What an instrument plays of a held note with a MIDI CC at its highest.
+fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
+    let highest = 127.0;
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
+    patch.set_control(control, highest);
+    let mut voice = Voice::new(first_note());
+    patch.begin(&mut voice);
+    let mut out = Vec::new();
+    for chunk in 0..(HELD_SECONDS * RATE) as usize / CHUNK {
+        patch.ready(CHUNK);
+        patch.buffer[..CHUNK].fill(0.0);
+        patch.play(&mut voice, (chunk * CHUNK) as i64, CHUNK);
+        patch.finish(CHUNK);
+        out.extend_from_slice(&patch.buffer[..CHUNK]);
+    }
+    out
+}
+
+/// A route from a note's source or the whole instrument's moves the speed of the Rotary in its own block, and a route
+/// to another block's speed moves nothing.
+#[test]
+fn every_kind_of_source_moves_a_rotarys_speed() {
+    let control = 1;
+    let still = held_under_a_cc(&rotary_moved_by(spec::NONE, spec::FX2_SPEED), control);
+    let sources = [
+        file_format::TrackSetting::VELOCITY.to_string(),
+        file_format::SoundPart::ENV1.to_string(),
+        spec::LFO1.to_string(),
+        format!("{}{control}", spec::CC),
+    ];
+    for source in sources {
+        let moved = held_under_a_cc(&rotary_moved_by(&source, spec::FX2_SPEED), control);
+        assert!(differs(&still, &moved), "{source} moves the speed");
+        let other = held_under_a_cc(&rotary_moved_by(&source, spec::FX1_SPEED), control);
+        assert!(!differs(&still, &other), "{source} moves no other block");
+    }
 }
 
 /// On every engine but the drums, a one-voice instrument slides into an overlapping note on the voice it was playing,

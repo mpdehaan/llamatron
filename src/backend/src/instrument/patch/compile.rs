@@ -20,7 +20,7 @@ use crate::parts::synth::envelopes::{
 };
 use crate::parts::synth::filters::{FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::{self, Destination, ModMatrix, Source};
+use crate::parts::synth::matrix::{self, Destination, ModMatrix, Source, SPEED_COUNT};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::OscillatorPart;
@@ -118,6 +118,7 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         matrix_reads_env2,
         snail_reads,
         noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
+        noted_speeds: [0.0; SPEED_COUNT],
         reads_env3: matrix.uses(Source::Env3) || gates_read(ENV3_PLACE),
         tuning_cents,
         filter,
@@ -178,10 +179,14 @@ impl Patch {
             Sound::Modular(Box::new(modular(spec, oscillators, rate)))
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
-        let voices_read = match &sound {
+        let mut voices_read = match &sound {
             Sound::Modular(modular) => modular.snail_reads.clone(),
             Sound::Drum(_) => Vec::new(),
         };
+        let speed_routes = matrix::speed_routes(list(spec, spec::MATRIX));
+        for speed in &speed_routes {
+            voices_read.extend(speed.route.snail_outputs_read());
+        }
         let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
         Patch {
             right: right_channel(&sound, &effects, rate),
@@ -191,6 +196,7 @@ impl Patch {
             glides: is_not_off(spec, spec::GLIDES),
             glide: number(spec, spec::GLIDE, 0.0),
             effects,
+            speed_routes,
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
                 .with_rate_routes(matrix::rate_routes(list(spec, spec::MATRIX)))
                 .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))

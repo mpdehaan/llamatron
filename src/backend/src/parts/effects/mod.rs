@@ -49,6 +49,8 @@ pub enum Kind {
 pub struct Effect {
     kind: Kind,
     mix: f64,
+    /// The place of its block among the instrument's blocks, which an empty one takes too.
+    block: usize,
 }
 
 /// An instrument's effects in order, from their specs.
@@ -63,6 +65,7 @@ pub fn compiled(specs: &[Value], rate: f64) -> Vec<Effect> {
         effects.push(Effect {
             kind: (entry.build)(spec, rate),
             mix,
+            block: number(spec, spec::BLOCK, 0.0) as usize,
         });
     }
     effects
@@ -156,6 +159,14 @@ pub fn effect(name: &str) -> Option<&'static Part> {
 
 /// How many effect blocks an instrument has, side by side on its Effects tab.
 pub const EFFECT_BLOCKS: i64 = 4;
+
+/// The Mod Matrix names that a block's effect gives, from their endings and the block's number.
+pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {
+    endings
+        .iter()
+        .map(|ending| format!("{}{number}{ending}", spec::FX))
+        .collect()
+}
 
 /// The setting every block has first, its effect.
 pub static EFFECT: Setting = Setting::new(
@@ -296,10 +307,11 @@ impl Effect {
         }
     }
 
-    /// Take a MIDI CC's new value, 0 to 127.
-    pub fn set_control(&mut self, number: usize, value: f64) {
+    /// Move its speed, if it has one, by what the blocks' speeds are moved by.
+    pub fn move_speed(&mut self, speeds: &[f64]) {
+        let moved = speeds.get(self.block).copied().unwrap_or(0.0);
         if let Kind::Rotary(rotary) = &mut self.kind {
-            rotary.set_control(number, value);
+            rotary.move_speed(moved);
         }
     }
 

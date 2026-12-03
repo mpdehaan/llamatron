@@ -123,8 +123,6 @@ pub enum Control {
         highest: i64,
         labels: &'static [&'static str],
     },
-    /// A MIDI CC's number, or none at zero, and the number offered when there is none.
-    OptionalCc { offered: i64 },
     /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.
     Zoned {
         highest: i64,
@@ -173,8 +171,6 @@ pub enum Condition {
     IsNot(&'static str, &'static str),
     /// The setting of this key is off.
     Off(&'static str),
-    /// The setting of this key holds a number other than zero.
-    IsSet(&'static str),
     /// Every one of these holds.
     All(&'static [Condition]),
     /// Any one of these holds.
@@ -209,8 +205,6 @@ pub struct Row {
 pub enum LayoutItem {
     Setting(&'static Setting),
     When(Condition, &'static Setting),
-    /// A setting that cannot be changed while a condition holds.
-    LockedWhile(Condition, &'static Setting),
     Row(Row),
 }
 

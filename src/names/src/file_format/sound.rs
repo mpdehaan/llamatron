@@ -607,6 +607,10 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     "lfo3_slower",
     "lfo4_slow",
     "lfo4_slower",
+    "fx1_speed",
+    "fx2_speed",
+    "fx3_speed",
+    "fx4_speed",
 ];
 
 pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];

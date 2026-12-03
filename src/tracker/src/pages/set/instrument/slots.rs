@@ -6,7 +6,7 @@
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_names::fill;
-use llamatron_strings::{marks, named};
+use llamatron_strings::named;
 
 use super::controls::{ControlContext, BLOCK_CELLS};
 use super::fields::RateDisplay;
@@ -70,27 +70,10 @@ impl InstrumentEditor {
                         fields.push(Self::labeled_field(setting, sound, slot, wiring));
                     }
                 }
-                LayoutItem::LockedWhile(condition, setting) => {
-                    let field = if slot.holds(condition, sound) {
-                        Self::locked_field(setting, slot)
-                    } else {
-                        Self::labeled_field(setting, sound, slot, wiring)
-                    };
-                    fields.push(field);
-                }
                 LayoutItem::Row(row) => fields.push(Self::row_field(row, sound, slot, wiring)),
             }
         }
         fields
-    }
-
-    fn locked_field(setting: &Setting, slot: Slot) -> Field {
-        let label = named(setting.label, &[(fill::NUMBER, slot.number.into())]);
-        let field = Field::fixed(&label, marks::MSG_BLOCKED_CELL);
-        match setting.shown {
-            Some(shown) => field.with_label_override(shown),
-            None => field,
-        }
     }
 
     pub(super) fn labeled_field(

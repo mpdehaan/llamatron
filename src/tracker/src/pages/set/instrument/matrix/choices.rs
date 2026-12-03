@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds which sources and destinations the Mod Matrix offers, and their names in its pickers.
 
+use llamatron_backend::parts::effects::{self, EFFECT_BLOCKS};
 use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::{fill, spec};
@@ -54,6 +55,16 @@ impl MatrixChoices {
             for part in modulators::REGISTRY {
                 let names = modulators::in_slot(&every_static(part.offers), number);
                 if part.name == held {
+                    given.slots.of_current_types.extend(names.clone());
+                }
+                given.slots.of_all_types.extend(names);
+            }
+        }
+        for number in 1..=EFFECT_BLOCKS as usize {
+            let held = text(&sound.effect_setting(number, spec::EFFECT));
+            for entry in effects::REGISTRY {
+                let names = effects::in_block(&every_static(entry.part.offers), number);
+                if entry.part.name == held {
                     given.slots.of_current_types.extend(names.clone());
                 }
                 given.slots.of_all_types.extend(names);

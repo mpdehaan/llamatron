@@ -8,8 +8,7 @@ use llamatron_backend::parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::fill;
-use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_strings::{marks, named, synths};
+use llamatron_strings::{named, synths};
 
 use super::values::{
     arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, TENTH_SECONDS_STRIDES,
@@ -98,10 +97,6 @@ impl InstrumentEditor {
                     ..NumberField::default()
                 }),
             ),
-            Control::OptionalCc { offered } => {
-                let number = value.as_i64().filter(|number| *number != 0);
-                wiring.connected(write, optional_cc_field(label, number, offered))
-            }
             Control::Scaled { .. } => wiring.connected(write, Self::scaled_field(place)),
             Control::TimeOrOff { .. } => wiring.connected(write, Self::time_or_off_field(place)),
             Control::Zoned { highest, zones } => {
@@ -438,23 +433,6 @@ impl InstrumentEditor {
             _ => wiring.connected(write, chosen(label, &[], &[], &text(value))),
         }
     }
-}
-
-fn optional_cc_field(label: &str, number: Option<i64>, offered: i64) -> Field {
-    let shown = match number {
-        Some(number) => number.to_string(),
-        None => marks::MSG_NONE_SHOWN.to_string(),
-    };
-    Field::number(NumberField {
-        label,
-        number,
-        lowest: Some(0),
-        highest: Some(MAX_CC_NUMBER),
-        start: offered,
-        shown: Some(shown),
-        ..NumberField::default()
-    })
-    .with_clear(marks::MSG_NONE_SHOWN)
 }
 
 pub(super) fn gauge_strides(unit: Unit) -> Strides {
