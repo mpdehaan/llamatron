@@ -1,48 +1,37 @@
 # Chain
 
+A chain runs several generators in order. Use one to put the same generators
+on several clips, scenes or tracks. Changing the chain changes all of them.
+
 ![The chain editor](../screenshots/chain_editor.svg)
-
-A Chain is a generator that runs other generators, one after another, as a
-list that several clips, scenes or tracks share. A change to the Chain reaches
-every clip that runs it.
-
-## How a Chain Runs
-
-A Chain runs its generators from top to bottom, each working on what the
-generator before it made. An arpeggiator followed by a second arpeggiator
-arpeggiates first and then turns each arpeggiated note into a figure of its
-own, while a Chords generator followed by an arpeggiator moves the chords
-first and then arpeggiates them.
-
-Listed on a clip, a scene or a track, a Chain runs its generators in its own
-place in that list. A clip whose Generators field holds a Guitarify, then a
-Chain of an arpeggiator and a Timing generator, then a Shapes generator, plays
-as if its list were the Guitarify, the arpeggiator, the Timing generator and
-the Shapes generator. A Chain's own steps are plain generators, never another
-Chain.
-
-## Placement
-
-A clip runs its own generators first, then its scene's, then its track's, and
-a generator, a Chain among them, listed twice runs twice. The clip page, the
-Scene page and the track editor each have a Generators field that opens the
-list, where a Chain sits beside any other generator.
-
-## Chain Editor
-
-Make a Chain on the Generators page with `A`, choosing Chain under the Chains
-heading; `ENTER` on it opens the chain editor.
-
-| Key | What it does |
-| --- | --- |
-| `A` | Add a step: any generator but a Chain, made first on the Generators page |
-| `ENTER` | Change the step to another generator |
-| `C` | Copy the step |
-| `M` | Pick it up: `↑↓` carry it, and `ENTER` drops it |
-| `Bksp` | Remove it |
-| `N` | Rename the Chain, which updates every list that runs it |
 
 ## Applying the Generator
 
-`examples/learning/15_complex_gifts_chain.yml` runs Chains of arpeggiators on
-Simple Gifts.
+1. On the Generators page, press `A` and choose Chain.
+2. Press `ENTER` on it, then `A` to add each generator. Make the generators
+   first, on the Generators page.
+3. Add the chain to the Generators field of a clip, a scene or a track.
+
+Open `examples/learning/15_complex_gifts_chain.yml` to hear chains of
+arpeggiators.
+
+## Order
+
+Generators run from top to bottom, and each one works on the result of the one
+before. A Chords generator before an arpeggiator moves the chords, then
+arpeggiates them. Two arpeggiators turn each arpeggiated note into a figure of
+its own.
+
+A chain in a list of generators runs where it is in the list. A generator that
+is used twice runs twice. A chain cannot hold another chain.
+
+## Chain Editor
+
+| Key | What it does |
+| --- | --- |
+| `A` | Adds a generator |
+| `ENTER` | Changes it to another generator |
+| `C` | Copies it |
+| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
+| `Bksp` | Removes it |
+| `N` | Renames the chain |

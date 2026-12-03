@@ -1,113 +1,83 @@
 # Musician
 
-A Musician is one player of the band: it plays a clip's notes as a player of
-its instrument would, differently in each kind of section, with room left for
-the tune, and with a touch of the player's own. A rhythm guitarist plays
-softer under the singer, a lead guitarist waits for the singer to breathe, an
-organist holds a chord, and the band plays a verse more gently than the
-chorus. Every note heard is a note the pattern wrote, which the Musician may
-move to the chord, leave out, hold, cut short, strike again or play louder or
-softer; it writes no new part.
+A Musician plays a part as a member of a band would. It can play softer under
+the tune, wait for gaps, sit out a section or play more gently in a verse. It
+uses the notes the pattern wrote, and can move, leave out, repeat or lengthen
+them.
+
+## Applying the Generator
 
 Make one Musician for each track, and add each to a chain on that track's
-clips.
+clips. Set Section on each scene, so that the Musician knows a verse from a
+chorus.
 
-## Instrument
-
-Instrument says who is playing, and with that what the player does unasked.
-The backing players, "rhythm guitarist", "backing piano", "backing organ",
-"backing synth", "backup singers", "horn section" and "string section", play
-softer while the tune sounds. The lead players, "lead guitarist", "lead
-organ", "lead piano", "lead synth" and "answering player", play only where the
-tune rests. The "bassist" gives way to nobody. An organ, a synth pad, singers
-and strings hold each note until the next, and a horn section plays short
-stabs. The "drummer" and the "percussionist" play drums, whose notes no chord
-moves.
-
-Each instrument also has a lowest and a highest note, which Range respects.
-
-## Chords From and Tune From
-
-Chords from names the track whose chords the Musician follows, in the same
-scene, exactly as a [Chords](CHORDS.md) generator in Follow Progression mode
-does: the part is written once over chord I, and the Musician moves the notes
-to whatever chord that track plays. A Musician with a track in Chords from
-needs no Follow Chords in its chain.
-
-Tune from names the track that carries the tune. The Musician listens to that
-track and makes room, as Gives way says.
-
-## Touch
-
-Activity says how much of the part the player plays. With "light" the player
-keeps the notes that start on a beat and every note a beat long or longer, and
-with "sparse" the notes on the first and third beats. With "busy" each note a
-quarter note or longer is struck twice, and with "very busy" each note an
-eighth note or longer.
-
-Loudness moves every note louder or softer, from -3 to 3. Looseness, from 0 to
-3, lets each note come out a little louder or softer than the last; 0 never
-wavers.
-
-Gives way says what the player does while the tune sounds: "none"; "some",
-softer; "often", softer still and only the notes on the beats; or "plays in
-the gaps", silent until the tune rests.
-
-Accents says which notes of the bar the player leans on: "downbeat", the first
-note of each bar; "backbeat", beats two and four; or "offbeats", the notes
-between the beats.
-
-Notes says how the notes are held: "as written", "held", each until the next
-note starts, or "short".
-
-Range moves the part an octave down with "low" or up with "high", and then
-brings any note the instrument cannot play back inside the instrument.
-
-## Kinds of Section
-
-A scene can say what kind of section it is, on the Scene page: a verse, a
-chorus, a breakdown and so on. Under the Musician's settings is the Sections
-table, a row for each kind of section the song's scenes have, with two
-columns, Plays and Played. Left and Right move between them: Space switches
-Plays, and `[` and `]` step Played, or ENTER picks it from a list. Where the
-player sits out, Played shows `·`.
-
-Plays says whether the player plays in that kind of section at all, such as
-sitting out the verses and coming in at the chorus.
-
-Played says how the part is played there:
-
-| Played | What is heard |
-| --- | --- |
-| "whole" | The part as the touch settings leave it |
-| "softer" | Every note softer |
-| "thinned" | Only the notes that start on a beat |
-| "head only" | The first bar of every two |
-| "muted" | Every note very short and a little softer, as a guitarist's palm mute |
-| "hits" | Only the first note of each bar, a quarter note long at most |
+Open `examples/learning/24_musician.yml` to hear a band before and after.
 
 ## Settings
 
-| Setting | Choices | A new Musician starts with |
+| Setting | Choices | Default |
 | --- | --- | --- |
-| Name | `ENTER` renames it, and every chain using it follows. | |
-| Instrument | The fifteen players named above | "rhythm guitarist" |
+| Name | Renames it, with `ENTER` | |
+| Instrument | One of fifteen players | "rhythm guitarist" |
 | Chords from | A track, or "(none)" | "(none)" |
 | Tune from | A track, or "(none)" | "(none)" |
 | Activity | "sparse", "light", "as written", "busy", "very busy" | "as written" |
 | Loudness | -3 to 3 | 0 |
 | Looseness | 0 to 3 | 0 |
-| Gives way | "none", "some", "often", "plays in the gaps" | What the instrument does |
+| Gives way | "none", "some", "often", "plays in the gaps" | Set by the instrument |
 | Accents | "none", "downbeat", "backbeat", "offbeats" | "none" |
-| Notes | "as written", "held", "short" | What the instrument does |
+| Notes | "as written", "held", "short" | Set by the instrument |
 | Range | "low", "as written", "high" | "as written" |
-| Plays, in a row of the Sections table | on or off | on |
-| Played, in a row of the Sections table | "whole", "softer", "thinned", "head only", "muted", "hits" | "whole" |
+| Plays, in the Sections table | on or off | on |
+| Played, in the Sections table | "whole", "softer", "thinned", "head only", "muted", "hits" | "whole" |
 
-A drummer and a percussionist have no Chords from and no Range.
+A drummer and a percussionist do not have Chords from or Range.
 
-## Applying the Generator
+### Instrument
 
-`examples/learning/24_musician.yml` plays a band's patterns as written and
-then hands the same patterns to Musicians, through a verse, a chorus and a
-breakdown, each setting heard against the scene before.
+| Players | What they do by default |
+| --- | --- |
+| "rhythm guitarist", "backing piano", "backing organ", "backing synth", "backup singers", "horn section", "string section" | Play softer under the tune |
+| "lead guitarist", "lead organ", "lead piano", "lead synth", "answering player" | Play only where the tune rests |
+| "bassist" | Plays throughout |
+| "drummer", "percussionist" | Play drums, which do not follow chords |
+
+Organs, synth pads, singers and strings hold each note until the next. A horn
+section plays short stabs. Gives way and Notes change these.
+
+### Chords From and Tune From
+
+Chords from chooses a track whose chords the part follows. Write the part over
+chord I. It works the same as
+[Follow Progression](CHORDS.md#follow-progression), so no Chords generator is
+needed.
+
+Tune from chooses the track that plays the tune, so that Gives way can make
+room for it.
+
+### Touch
+
+| Setting | What it does |
+| --- | --- |
+| Activity | How much of the part plays. "light" keeps notes on beats and long notes, and "sparse" keeps beats one and three. "busy" repeats quarter notes and longer, and "very busy" repeats eighths and longer. |
+| Loudness | Makes the part louder or softer |
+| Looseness | Varies how loud each note is |
+| Gives way | What happens under the tune. "some" is softer, "often" is softer still and only on beats, and "plays in the gaps" is silent until the tune rests. |
+| Accents | Which beats are louder. "downbeat" is the first note of the bar, "backbeat" is beats two and four, and "offbeats" is between the beats. |
+| Notes | Holds each note until the next, or plays it short |
+| Range | Moves the part down or up an octave, within what the instrument can play |
+
+### Sections Table
+
+There is a row for each kind of section in the song. Left and Right move
+between Plays and Played. `Space` turns Plays on or off. `[`, `]` or `ENTER`
+choose Played.
+
+| Played | What is heard |
+| --- | --- |
+| "whole" | The whole part |
+| "softer" | Every note softer |
+| "thinned" | Only notes on a beat |
+| "head only" | The first bar of every two |
+| "muted" | Very short notes, as a palm mute |
+| "hits" | Only the first note of each bar, kept short |
