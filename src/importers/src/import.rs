@@ -6,6 +6,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::fill;
@@ -250,7 +251,10 @@ impl MidiImport {
         if song.silent > 0 {
             warnings.push(llamatron_strings::named(
                 llamatron_strings::importing::MSG_WARN_SILENT,
-                &[(fill::COUNT, song.silent.into())],
+                &[
+                    (fill::COUNT, song.silent.into()),
+                    (fill::MOST, MOST_FLUIDSYNTH_TRACKS.into()),
+                ],
             ));
         }
         Imported {

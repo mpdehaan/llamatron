@@ -4,6 +4,7 @@
 //! The objects a set file stores.
 
 pub mod edits;
+pub mod fluidsynth_tracks;
 pub mod holder;
 pub mod instrument;
 pub mod instrument_keys;

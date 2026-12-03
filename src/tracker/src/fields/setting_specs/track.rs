@@ -4,6 +4,7 @@
 //! Specs for the settings of a track.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
@@ -15,7 +16,7 @@ use llamatron_names::file_format::{SceneSetting, Section, SongSetting, TrackSett
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, legends, marks, messages, named, shown};
+use llamatron_strings::{errors, labels, legends, marks, messages, named, shown};
 
 use crate::document::settings::shown_octave;
 use crate::fields::field::{Edit, Field, NumberField};
@@ -42,6 +43,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     },
     SettingSpec {
         omitted_default: Some(Plain::Flag(false)),
+        store_with: Some(store_mute),
         ..SettingSpec::new(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
     },
     SettingSpec {
@@ -80,6 +82,22 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
         ..SettingSpec::new(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
     },
 ];
+
+/// Mute or unmute a track. Unmuting is refused when FluidSynth has no channel for the track.
+pub(crate) fn store_mute(app: &mut App, track: &TrackRef, value: Option<Data>) {
+    let is_muted = value.as_ref().is_some_and(Data::is_true);
+    let song = app.document.song();
+    if !is_muted && !song.can_unmute(&track.name, app.document.setlist()) {
+        app.refuse(&fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL));
+        return;
+    }
+    track.write(app, TrackSetting::MUTE, value);
+}
+
+/// A text about a track that FluidSynth has no channel for.
+pub(crate) fn fluidsynth_full(template: &str) -> String {
+    named(template, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
+}
 
 fn no_instrument(_app: &App, _track: &TrackRef) -> Option<String> {
     Some(marks::MSG_NONE_SHOWN.to_string())
