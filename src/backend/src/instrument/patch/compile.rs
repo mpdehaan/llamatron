@@ -11,6 +11,7 @@ use crate::dsp::{Random, MIDDLE_C, TENTHS_A_CENT};
 use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
+use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
@@ -119,7 +120,8 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
 fn chain_input(sound: &Sound) -> ChainInput {
     match sound {
         Sound::Modular(modular) if modular.oscillator.is_stereo() => ChainInput::Stereo,
-        Sound::Modular(_) | Sound::Drum(_) => ChainInput::Mono,
+        Sound::Drums(drums) if drums.is_stereo() => ChainInput::Stereo,
+        Sound::Modular(_) | Sound::Drums(_) => ChainInput::Mono,
     }
 }
 
@@ -129,7 +131,7 @@ fn right_channel(sound: &Sound, effects: &EffectChain, rate: f64) -> Option<Box<
     }
     let depth = match sound {
         Sound::Modular(modular) => modular.oscillator.chorus(),
-        Sound::Drum(_) => None,
+        Sound::Drums(_) => None,
     };
     let chorus = depth.map(|depth| StereoChorus::new(depth, rate));
     Some(Box::new(RightChannel::new(chain_input(sound), chorus)))
@@ -141,16 +143,20 @@ impl Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
-        let sound = if oscillators::plays_of(oscillators) == oscillators::Plays::Hits {
-            let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
-            Sound::Drum(Drum::compiled(oscillators, tuned_from))
-        } else {
-            Sound::Modular(Box::new(modular(spec, oscillators, rate)))
+        let sound = match oscillators::plays_of(oscillators) {
+            oscillators::Plays::Hits => {
+                let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
+                Sound::Drums(Drums::One(Drum::compiled(oscillators, tuned_from)))
+            }
+            oscillators::Plays::Kit => Sound::Drums(Drums::kit(oscillators)),
+            oscillators::Plays::Voices => {
+                Sound::Modular(Box::new(modular(spec, oscillators, rate)))
+            }
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
         let mut voices_read = match &sound {
             Sound::Modular(modular) => modular.snail_reads.clone(),
-            Sound::Drum(_) => Vec::new(),
+            Sound::Drums(_) => Vec::new(),
         };
         let speed_routes = matrix::speed_routes(list(spec, spec::MATRIX));
         for speed in &speed_routes {

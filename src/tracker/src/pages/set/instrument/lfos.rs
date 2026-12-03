@@ -48,7 +48,7 @@ impl InstrumentEditor {
                         .iter()
                         .flat_map(|column| Self::layout_fields(column.items, sound, slot, wiring))
                         .collect(),
-                    Layout::List(_) => Vec::new(),
+                    Layout::List(_) | Layout::OneOfList(_) => Vec::new(),
                 };
                 fields.extend(own);
             }

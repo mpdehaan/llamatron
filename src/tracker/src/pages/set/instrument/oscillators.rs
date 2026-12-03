@@ -10,13 +10,15 @@ use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 
 impl InstrumentEditor {
-    pub(super) fn oscillators_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn oscillators_tab(app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
         top.extend(Self::voices_field(sound, wiring));
-        let mut columns = Self::list_columns(sound, spec::OSCILLATORS, wiring);
+        let mut columns = Self::kit_columns(app, sound, wiring);
+        columns.extend(Self::list_columns(sound, spec::OSCILLATORS, wiring));
         if let Some(laid_out) = Self::described_columns(sound, spec::OSCILLATORS, wiring) {
             columns.extend(laid_out);
             let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);

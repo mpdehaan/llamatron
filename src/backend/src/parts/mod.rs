@@ -58,6 +58,8 @@ impl Preset {
 pub enum Control {
     /// A whole number between its ends, typed or stepped.
     Number { lowest: i64, highest: i64 },
+    /// A MIDI note, shown by its name.
+    Note,
     /// A whole number between its ends drawn as a gauge, its value shown in its unit, or by a word where it is zero.
     Bounded {
         lowest: i64,
@@ -400,6 +402,20 @@ pub enum Layout {
     /// The items of a list setting side by side, each a column under its heading filled with its number, its settings
     /// laid out by the list's items.
     List(List),
+    /// The items of a list setting one at a time: a column of their names, then the columns of the chosen one.
+    OneOfList(OneOfList),
+}
+
+/// A list setting whose items are shown one at a time: its key, the heading of the column of names, the setting of an
+/// item that renames it, the name each item starts with, and the columns of an item's settings, the first of which is
+/// under the item's name where it has no heading.
+#[derive(Clone, Copy, Debug)]
+pub struct OneOfList {
+    pub key: &'static str,
+    pub heading: &'static str,
+    pub name_key: &'static str,
+    pub names: &'static [&'static str],
+    pub columns: &'static [Column],
 }
 
 /// A list setting laid out as columns: its key, how many of its items show, the heading each is under, filled with

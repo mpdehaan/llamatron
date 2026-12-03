@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Track;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
@@ -80,6 +81,19 @@ impl InstrumentEditor {
             InstrumentRole::NORMAL
         };
         role.to_string()
+    }
+
+    /// The kind of track the instrument is for: a kit's, or else as its role says.
+    pub(super) fn track_kind(&self, app: &App, instrument: &Instrument) -> TrackKind {
+        let track = app.document.song().track(self.label());
+        if track.map(Track::kind) == Some(TrackKind::Kit) {
+            return TrackKind::Kit;
+        }
+        if self.role(app, instrument) == spec::PERCUSSION {
+            TrackKind::Drum
+        } else {
+            TrackKind::Normal
+        }
     }
 
     pub(super) fn engine_of(instrument: &Instrument) -> &'static str {

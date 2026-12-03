@@ -6,6 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -58,6 +59,9 @@ impl Document {
         pattern: &str,
         opened_track: Option<&str>,
     ) -> ListenedInstrument {
+        if let Some(instrument) = preview_instrument(pattern) {
+            return ListenedInstrument::Held(instrument.to_string());
+        }
         let opened = opened_track.filter(|track| self.song().track(track).is_some());
         let track = opened
             .or_else(|| self.first_track_playing(pattern))

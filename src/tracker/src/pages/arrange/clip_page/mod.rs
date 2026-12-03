@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{ClipSlotSetting, Section, TrackSetting};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, messages, named, names};
@@ -84,9 +85,12 @@ impl SettingsPage for ClipPage {
             return PageLayout::default();
         };
         let holder = GeneratorHolder::Clip(target.clone());
+        let kind = holder.track_kind(song);
+        let mut columns = vec![order_column(clip, kind)];
+        columns.extend(playing_column(kind));
         let settings = TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
-            columns: vec![order_column(clip), playing_column()],
+            columns,
         };
         let velocity = VelocityTab {
             document: &app.document,
@@ -99,7 +103,7 @@ impl SettingsPage for ClipPage {
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
-        for kind in built_in_kinds(holder.track_kind(song)) {
+        for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
         let crumbs = self.crumbs(app);
@@ -195,14 +199,15 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
     },
 ];
 
-fn order_column(clip: &ClipSlot) -> ColumnLayout {
+/// A kit's hits have no notes between two patterns to morph through.
+fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout {
     let mut fields = vec![
         FieldLayout::new(ClipSlotSetting::PATTERN_ORDER),
         FieldLayout::new(ClipSlotSetting::DIRECTION),
         FieldLayout::new(ClipSlotSetting::REPEAT),
         FieldLayout::new(ClipSlotSetting::LOOP),
     ];
-    let repeats = clip.repeat() > 1;
+    let repeats = clip.repeat() > 1 && track != TrackKind::Kit;
     if repeats {
         fields.push(FieldLayout::new(ClipSlotSetting::MORPH_TO));
     }
@@ -217,14 +222,18 @@ fn order_column(clip: &ClipSlot) -> ColumnLayout {
     }
 }
 
-fn playing_column() -> ColumnLayout {
-    ColumnLayout {
+/// A kit pattern has no scale and no step that grabs a note.
+fn playing_column(track: TrackKind) -> Option<ColumnLayout> {
+    if track == TrackKind::Kit {
+        return None;
+    }
+    Some(ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
         fields: vec![
             FieldLayout::new(ClipSlotSetting::SCALE),
             FieldLayout::new(ClipSlotSetting::GRAB_TRACK),
         ],
-    }
+    })
 }
 
 fn has_built_in_on(built_ins: Option<&Data>, kind: &str) -> bool {

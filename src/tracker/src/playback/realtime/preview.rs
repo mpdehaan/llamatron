@@ -14,10 +14,11 @@ use llamatron_engine::order::walk_order;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
-use llamatron_model::objects::instrument_previews::starting_preview;
+use llamatron_model::objects::instrument_previews::{starting_preview, PreviewKind};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -424,13 +425,23 @@ fn pattern_copy(
     Ok(OneClip { copy, track, scale })
 }
 
+/// What an instrument's starting preview is for: a kit on a kit track, or else what its sound plays.
+fn preview_kind(document: &Document, held: &Instrument, key: &str) -> PreviewKind {
+    let on = HoldingTrack::of_key(key);
+    let track = on.and_then(|on| document.setlist().song(on.song)?.track(on.track));
+    if track.map(Track::kind) == Some(TrackKind::Kit) {
+        return PreviewKind::Kit;
+    }
+    Sound::of(held).preview_kind(held)
+}
+
 /// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
 /// through the instrument: a drum pattern under no scale, any other under the hidden chromatic scale on C.
 fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
     let held = instrument(document, name).ok_or_else(|| name.to_string())?;
     let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
-        None => starting_preview(Sound::of(held).preview_kind(held)),
+        None => starting_preview(preview_kind(document, held, name)),
     };
     let setting = instrument_setting(&ListenedInstrument::Held(name.to_string()));
     one_clip_copy(document, &pattern, TRIAL_PASSES, Some(&setting))

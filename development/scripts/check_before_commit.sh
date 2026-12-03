@@ -106,7 +106,7 @@ if [ -n "$changed" ]; then
     # reach it, and so does a layout problem at 80x24 or 160x50, with where it is.
     sweep=/tmp/claude/llamatron/crash_sweep.txt
     crash_sweep() {
-        swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
+        swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
         "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic\|^layout' "$sweep"; return 1; }
         echo "crash sweep: $(head -1 "$sweep")"
     }

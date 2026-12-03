@@ -4,6 +4,7 @@
 //! Writes what a field of the instrument page changes.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
@@ -21,8 +22,8 @@ use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
-use crate::playback::instrument_sound::Sound;
-use crate::tables::sounds::described;
+use crate::playback::instrument_sound::{ListItemEntry, Sound};
+use crate::tables::sounds::{described, KIT_ENGINE};
 
 struct FieldWrite {
     write: Write,
@@ -75,6 +76,8 @@ fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data
         Edit::Number(number) => Some(Some(Data::whole(number))),
         Edit::Toggle(on) => Some(Some(Data::Bool(on))),
         Edit::Choice(chosen) => Some(Some(Data::text(&chosen))),
+        Edit::Text(text) if text.trim().is_empty() => Some(None),
+        Edit::Text(text) => Some(Some(Data::text(text.trim()))),
         Edit::Clear => Some(None),
         Edit::Adjust(offset) if write == Write::GmSound => {
             let sound = gm_sound + offset;
@@ -113,6 +116,16 @@ fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data
         Write::ListItem(part, number, name) => {
             let list = part_list(sound, part)?;
             Some(sound.with_list_item(&list, number, name, sound_value(value)))
+        }
+        Write::ListItemEntry(entry) => {
+            let list = part_list(sound, entry.part)?;
+            let entry = ListItemEntry {
+                list: &list,
+                number: entry.number,
+                setting: entry.setting,
+                place: entry.index,
+            };
+            Some(sound.with_list_item_entry(&entry, sound_value(value)))
         }
         Write::ListEntry(part, key, place) => {
             Some(sound.with_list_entry(part, key, place, sound_value(value)))
@@ -276,11 +289,23 @@ impl InstrumentEditor {
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device.map(|device| Data::text(&device)),
         };
-        let written = vec![
+        let mut written = vec![
             (InstrumentSetting::KIND, kind),
             (InstrumentSetting::DEVICE, device),
         ];
+        if engine == page_names::BUILT_IN_SYNTH && self.lacks_kit(app) {
+            let kit = Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]);
+            written.push((InstrumentSetting::SOUND, Some(kit)));
+        }
         self.target().write_all(app, written);
+    }
+
+    /// Whether the instrument is a kit track's and has no sound, so that the built-in engine would not be a kit.
+    fn lacks_kit(&self, app: &App) -> bool {
+        self.instrument(app).is_some_and(|instrument| {
+            let has_sound = instrument.stored_value(InstrumentSetting::SOUND).is_some();
+            !has_sound && self.track_kind(app, instrument) == TrackKind::Kit
+        })
     }
 
     fn choose_device(&self, app: &mut App, edit: Edit) {

@@ -46,7 +46,7 @@ impl InstrumentEditor {
                             .collect();
                         Self::layout_fields(first.items, sound, slot, wiring)
                     }
-                    Layout::Columns([]) | Layout::List(_) => Vec::new(),
+                    Layout::Columns([]) | Layout::List(_) | Layout::OneOfList(_) => Vec::new(),
                 };
                 fields.extend(own);
                 fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));

@@ -31,6 +31,17 @@ impl Field {
         self
     }
 
+    pub(crate) fn on_focus(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
+        self.handlers.focus = Some(Rc::new(handler));
+        self
+    }
+
+    pub(crate) fn focus(&self, app: &mut App) {
+        if let Some(handler) = &self.handlers.focus {
+            handler(app);
+        }
+    }
+
     pub(crate) fn with_question(mut self, question: impl Fn(&App) -> Question + 'static) -> Field {
         self.handlers.question = Some(Rc::new(move |app| Ok(question(app))));
         self

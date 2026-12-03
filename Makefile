@@ -12,7 +12,7 @@ COMPARER := src/target/release/llamatron-compare
 # Every comparison with the frozen and committed answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav screens
 # The sets whose walk between them reaches every kind of page, for the key map.
-WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
+WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml,src/tests/data/pages/kits.yml
 
 .PHONY: help setup check-tools build run test test-release check audit-chains answer-change compare compare-all compare-tool shots site docs \
 	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push

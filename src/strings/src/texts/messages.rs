@@ -91,6 +91,7 @@ pub static MSG_CHANGED_WORDS: &[(&str, &str)] = &[(file_format::Section::SCALES,
 pub const MSG_NEW_SONG_PROMPT: &str = "New song";
 pub const MSG_RENAME_SONG_PROMPT: &str = "Rename song ({name})";
 pub const MSG_RENAME_TRACK_PROMPT: &str = "Rename track ({name})";
+pub const MSG_RENAME_VOICE_PROMPT: &str = "Rename voice ({name})";
 pub const MSG_RENAME_SCENE_PROMPT: &str = "Rename scene ({name})";
 pub const MSG_RENAME_CLIP_PROMPT: &str = "Rename clip ({name})";
 pub const MSG_EDITING: &str = "editing: Tab reaches Save and CANCEL, ESC cancels";

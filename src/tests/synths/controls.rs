@@ -14,6 +14,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
+use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::{file_format, scenario, spec};
 use llamatron_tests::set_text;
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
@@ -271,7 +272,7 @@ fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
-fn values_of(kind: Control) -> Vec<Data> {
+pub(crate) fn values_of(kind: Control) -> Vec<Data> {
     match kind {
         Control::Choice { choices, .. } | Control::Named { choices, .. } => {
             choices.iter().map(|choice| Data::text(choice)).collect()
@@ -299,6 +300,7 @@ fn values_of(kind: Control) -> Vec<Data> {
         Control::Division { divisions, .. } => {
             divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }
+        Control::Note => vec![Data::whole(MIN_MIDI_NUMBER), Data::whole(MAX_MIDI_NUMBER)],
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::TimeOrOff { highest, .. } | Control::Zoned { highest, .. } => {
             vec![Data::Whole(0), Data::whole(highest)]
