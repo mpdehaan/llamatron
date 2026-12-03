@@ -38,7 +38,7 @@ yet; their pages say so.
   [Monorail](synths/engines/MONORAIL.md) (planned).
 - Analog Poly: [Choir](synths/engines/CHOIR.md) (planned),
   [MozaicClassic](synths/engines/MOZAICCLASSIC.md) (planned),
-  [MozaicHypersaw](synths/engines/MOZAICHYPERSAW.md) (planned),
+  [Ultrasawrus](synths/engines/ULTRASAWRUS.md),
   [Syrup](synths/engines/SYRUP.md) (planned).
 - Chip: [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md),
   [PowerCart](synths/engines/POWERCART.md),
@@ -49,7 +49,9 @@ yet; their pages say so.
   Organ](synths/engines/COMBO_ORGAN.md) (planned),
   [Stringy](synths/engines/STRINGY.md) (planned).
 - Digital: [FM](synths/engines/FM.md) (planned).
-- Noise and Glitch: [Bit Saw](synths/engines/BIT_SAW.md) (planned),
+- Noise and Glitch: [Glitch Computer](synths/engines/GLITCH_COMPUTER.md),
+  [Glitch Saw](synths/engines/GLITCH_SAW.md),
+  [Bit Saw](synths/engines/BIT_SAW.md) (planned),
   [PhoneHome](synths/engines/PHONEHOME.md) (planned),
   [Dialup](synths/engines/DIALUP.md) (planned).
 - Other Modeling: [Pluck](synths/engines/PLUCK.md) (planned),
@@ -64,8 +66,7 @@ yet; their pages say so.
 - Classic: [MechaKit](synths/engines/MECHAKIT.md),
   [Oh8](synths/engines/OH8.md) (planned), [Oh9](synths/engines/OH9.md)
   (planned), [SynTom](synths/engines/SYNTOM.md) (planned).
-- FM Drums: [FM](synths/engines/FM_DRUMS.md) (planned).
-- Noise: [Glitch1](synths/engines/GLITCH1.md) (planned),
+- Noise: [Glitch1](synths/engines/GLITCH1.md),
   [Chirpy](synths/engines/CHIRPY.md) (planned), [Pocket
   Drum](synths/engines/POCKET_DRUM.md) (planned).
 - Modeling: [Struck](synths/engines/STRUCK.md) (planned).
