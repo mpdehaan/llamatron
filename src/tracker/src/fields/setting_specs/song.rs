@@ -415,6 +415,7 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
         current: visualizer.as_deref().unwrap_or(first),
         shown: Some(visualizer.as_deref().map_or(first.to_string(), mode_name)),
         leaves_out: Some(first),
+        ..ChoiceField::default()
     };
     Field::choice(made)
         .on_change(change_visualizer)

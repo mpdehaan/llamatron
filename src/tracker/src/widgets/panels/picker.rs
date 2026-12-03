@@ -75,9 +75,10 @@ pub(crate) fn complete_search(labels: &[String], typed: &str) -> String {
     first[..length].iter().collect()
 }
 
+/// The options at the indexes `unavailable` are dim, and the cursor passes over them.
 pub struct ChoiceList {
     pub options: Vec<String>,
-    pub headings: Vec<usize>,
+    pub unavailable: Vec<usize>,
     pub current: usize,
     pub typed: String,
 }
@@ -87,7 +88,7 @@ impl ChoiceList {
         let current = current.min(options.len().saturating_sub(1));
         ChoiceList {
             options,
-            headings: Vec::new(),
+            unavailable: Vec::new(),
             current,
             typed: String::new(),
         }
@@ -98,13 +99,13 @@ impl ChoiceList {
         (0..self.options.len())
             .filter(|index| {
                 self.options[*index].to_lowercase().contains(&wanted)
-                    && !self.headings.contains(index)
+                    && !self.unavailable.contains(index)
             })
             .collect()
     }
 
     fn visible_options(&self) -> Vec<usize> {
-        if !self.typed.is_empty() || self.headings.is_empty() {
+        if !self.typed.is_empty() || self.unavailable.is_empty() {
             return self.matches();
         }
         (0..self.options.len()).collect()
@@ -172,7 +173,7 @@ impl ChoiceList {
     }
 
     fn picker_row(&self, index: usize) -> PickerRow {
-        let style = if self.headings.contains(&index) {
+        let style = if self.unavailable.contains(&index) {
             Style::DIM
         } else {
             Style::PLAIN
