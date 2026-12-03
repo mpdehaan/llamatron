@@ -15,10 +15,6 @@ use crate::fields::field::{ChoiceField, Field};
 use crate::playback::instrument_sound::{PartList, Sound};
 use crate::tables::sounds::offered_types;
 
-pub(super) fn flag_or_on(value: &Data) -> bool {
-    !matches!(value, Data::Bool(false))
-}
-
 pub(super) fn glides_on(sound: &Sound) -> bool {
     !matches!(sound.value(spec::GLIDES), Data::Bool(false))
 }

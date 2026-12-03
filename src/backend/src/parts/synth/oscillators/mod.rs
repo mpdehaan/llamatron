@@ -23,6 +23,7 @@ pub mod glitch_saw;
 pub mod grain;
 pub mod names;
 pub mod pocket;
+pub mod power_cart;
 pub mod sid;
 pub mod tables;
 pub mod texts;
@@ -134,6 +135,7 @@ pub struct OscillatorState {
     pub glitch_saw: glitch_saw::GlitchSawState,
     pub glitch_drum: glitch_drum::GlitchDrumState,
     pub ultrasawrus: ultrasawrus::UltrasawrusState,
+    pub power_cart: power_cart::PowerCartState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -182,6 +184,7 @@ pub enum OscillatorPart {
     GlitchSaw(Box<glitch_saw::GlitchSaw>),
     GlitchDrum(Box<glitch_drum::GlitchDrum>),
     Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
+    PowerCart(Box<power_cart::PowerCart>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -357,6 +360,13 @@ pub static REGISTRY: &[Entry] = &[
         plays: Plays::Voices,
         range: Range::Chords,
     },
+    Entry {
+        name: power_cart::POWER_CART.name,
+        part: &power_cart::POWER_CART,
+        build: power_cart::compiled,
+        plays: Plays::Voices,
+        range: Range::Any,
+    },
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -484,6 +494,9 @@ impl OscillatorPart {
                 state.ticks = 0;
             }
         }
+        if let OscillatorPart::PowerCart(cart) = self {
+            cart.retune(state, pitch, sweep);
+        }
         if sweep == Sweep::Restarts {
             self.strike(state);
         }
@@ -535,6 +548,7 @@ impl OscillatorPart {
             }
             OscillatorPart::GlitchSaw(saw) => saw.free_run(state, random),
             OscillatorPart::Ultrasawrus(stack) => stack.free_run(state, random),
+            OscillatorPart::PowerCart(cart) => cart.free_run(state, random),
             _ => {}
         }
     }
@@ -608,6 +622,7 @@ impl OscillatorPart {
                 OscillatorSample::ending(drum.sample(state, pitch, moves))
             }
             OscillatorPart::Ultrasawrus(stack) => stack.sample(state, pitch, moves),
+            OscillatorPart::PowerCart(cart) => OscillatorSample::ending(cart.sample(state, note)),
             OscillatorPart::Silent => OscillatorSample::mono(0.0),
         }
     }

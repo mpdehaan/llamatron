@@ -436,25 +436,25 @@ pub struct Part {
     pub unhooks: &'static [Unhook],
 }
 
-/// A connection that a type switches off, always or while a setting of its own is on.
+/// A connection that a type switches off, always or while a condition holds of its own settings.
 #[derive(Clone, Copy, Debug)]
 pub struct Unhook {
     pub connection: &'static str,
-    pub while_on: Option<&'static str>,
+    pub condition: Option<Condition>,
 }
 
 impl Unhook {
     pub const fn always(connection: &'static str) -> Unhook {
         Unhook {
             connection,
-            while_on: None,
+            condition: None,
         }
     }
 
-    pub const fn while_on(connection: &'static str, setting: &'static str) -> Unhook {
+    pub const fn when(connection: &'static str, condition: Condition) -> Unhook {
         Unhook {
             connection,
-            while_on: Some(setting),
+            condition: Some(condition),
         }
     }
 }

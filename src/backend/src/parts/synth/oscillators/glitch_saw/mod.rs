@@ -138,5 +138,8 @@ pub static GLITCH_SAW: Part = Part {
             spec::ENV_MOD,
         ],
     },
-    unhooks: &[Unhook::while_on(spec::DISCONNECT_AMP, spec::ENVELOPE_ON)],
+    unhooks: &[Unhook::when(
+        spec::DISCONNECT_AMP,
+        Condition::On(spec::ENVELOPE_ON),
+    )],
 };

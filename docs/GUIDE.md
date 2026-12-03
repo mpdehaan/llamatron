@@ -206,7 +206,7 @@ and each of its parts.
 | --- | --- |
 | [SID](synths/engines/SID.md) | An 8-bit sound chip's voice. |
 | [Pocket](synths/engines/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
-| [DustCart](synths/engines/DUSTCART.md) | Planned. |
+| [PowerCart](synths/engines/POWERCART.md) | An early home console's pulse, triangle and noise. |
 | [BitArcade](synths/engines/BITARCADE.md) | Planned. |
 | [Bytecrunch](synths/engines/BYTECRUNCH.md) | Planned. |
 
