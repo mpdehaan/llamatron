@@ -84,12 +84,12 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::LISTEN,
-            when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Listen),
-            action: |page, app, _| listen_to_pattern(app, &page.name),
+            when: |page, app| pattern_listen_key(app, &page.name) == ListenKey::Listen,
+            action: |page, app, _| listen_to_pattern(app, &page.listened()),
         },
         KeyEntry {
             binding: &Keys::STOP_LISTENING,
-            when: |page, app| pattern_listen_key(app, &page.name) == Some(ListenKey::Stop),
+            when: |page, app| pattern_listen_key(app, &page.name) == ListenKey::Stop,
             action: |_, app, _| stop_listening_to_pattern(app),
         },
     ],

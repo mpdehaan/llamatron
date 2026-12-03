@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Songs page, which lists the set's songs and chooses the current one.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill};
@@ -17,7 +16,6 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::song_page::SongPage;
-use crate::preferences::track_instrument::for_new_track;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -170,20 +168,9 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
         ));
         return;
     }
-    let melodic = false;
-    let drum = true;
-    let main_instrument = new_track_instrument(app, melodic);
-    let drum_instrument = new_track_instrument(app, drum);
-    if let Err(problem) = app
-        .document
-        .add_song(text, main_instrument, drum_instrument)
-    {
+    if let Err(problem) = app.document.add_song(text) {
         app.refuse(&problem);
     }
-}
-
-fn new_track_instrument(app: &App, drum: bool) -> Data {
-    for_new_track(&app.preferences, app.fluidsynth_installed, drum)
 }
 
 static KEY_ENTRIES: &[ListKeyEntry<SongsPage>] = &[

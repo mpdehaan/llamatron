@@ -637,10 +637,10 @@ const SONG_GROOVE: Lookup = Lookup {
     fill: fill::NAME,
 };
 
-/// A song's preview instrument: blank, or a track the song has, or an instrument the set has.
+/// A song's preview instrument: blank, or a track the song has.
 const PREVIEW_INSTRUMENT: Lookup = Lookup {
     blank: Blank::Allowed,
-    has: |song, name| song.has_track(name) || song.has_instrument(name),
+    has: |song, name| song.has_track(name),
     refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
     fill: fill::NAME,
 };

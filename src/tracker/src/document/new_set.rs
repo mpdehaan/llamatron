@@ -7,11 +7,13 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
-    SongSetting, TrackSetting,
+    ClipSlotSetting, FileLayout, InstrumentRole, PatternSetting, Row, ScaleSetting, Section,
+    SetlistSetting, SongSetting, TrackSetting,
 };
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{named, names};
+
+use crate::document::new_instrument::new_instrument;
 
 const DEFAULT_DRUM_OCTAVE: i128 =
     llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
@@ -39,13 +41,7 @@ struct NewSongNames<'a> {
     scale: &'a str,
 }
 
-/// The instruments the two tracks of a new set's song hold.
-struct NewSongInstruments {
-    main: Data,
-    drum: Data,
-}
-
-fn new_song(song_names: &NewSongNames<'_>, instruments: NewSongInstruments) -> Data {
+fn new_song(song_names: &NewSongNames<'_>) -> Data {
     let NewSongNames {
         main,
         drum,
@@ -62,12 +58,18 @@ fn new_song(song_names: &NewSongNames<'_>, instruments: NewSongInstruments) -> D
             Data::List(vec![
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(main)),
-                    (TrackSetting::INSTRUMENT, instruments.main),
+                    (
+                        TrackSetting::INSTRUMENT,
+                        new_instrument(InstrumentRole::NORMAL),
+                    ),
                 ]),
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(drum)),
                     (TrackSetting::DRUM, Data::Bool(true)),
-                    (TrackSetting::INSTRUMENT, instruments.drum),
+                    (
+                        TrackSetting::INSTRUMENT,
+                        new_instrument(InstrumentRole::PERCUSSION),
+                    ),
                 ]),
             ]),
         ),
@@ -87,7 +89,7 @@ fn new_song(song_names: &NewSongNames<'_>, instruments: NewSongInstruments) -> D
     ])
 }
 
-pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, String> {
+pub fn new_set() -> Result<Setlist, String> {
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
@@ -115,11 +117,7 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         pattern: &pattern,
         scale: &scale,
     };
-    let instruments = NewSongInstruments {
-        main: main_instrument,
-        drum: drum_instrument,
-    };
-    let song = new_song(&song_names, instruments);
+    let song = new_song(&song_names);
     let set = Data::map_of(vec![
         (SetlistSetting::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
         (

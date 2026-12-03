@@ -7,24 +7,11 @@ use super::*;
 use crate::document::Document;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
-use crate::preferences::track_instrument::new_track_instrument;
-use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::Screen;
 
 #[test]
 fn the_main_screen_names_each_page_once() {
-    let fluidsynth_installed = false;
-    let synth = |drum: bool| {
-        new_track_instrument(
-            TrackInstrumentDefault::BuiltIn,
-            drum,
-            fluidsynth_installed,
-            None,
-        )
-    };
-    let (melodic, drum) = (false, true);
-    let mut tracker =
-        Tracker::new(Document::new_set(synth(melodic), synth(drum)).expect("a new set"));
+    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
     let pages = [
         labels::PageName::ARRANGE,
         labels::PageName::SONGS,

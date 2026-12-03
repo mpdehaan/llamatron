@@ -10,7 +10,7 @@ use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::page_core::app::App;
-use crate::playback::realtime::preview::{PatternPreview, SoundTrial};
+use crate::playback::realtime::preview::SoundTrial;
 
 pub type Sound = (String, usize);
 
@@ -89,10 +89,6 @@ impl SoundDialog {
     }
 
     fn try_sound(&mut self, app: &mut App, value: usize) {
-        if let Some(refusal) = PatternPreview::sound_refusal(&app.document) {
-            self.refusal = refusal;
-            return;
-        }
         let low = RUN_OCTAVE * HALF_STEPS_PER_OCTAVE;
         let mut run: Vec<i64> = MAJOR.iter().map(|step| low + step).collect();
         run.push(low + HALF_STEPS_PER_OCTAVE);

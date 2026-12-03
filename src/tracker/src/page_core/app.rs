@@ -11,7 +11,6 @@ use crate::document::Document;
 use crate::page_core::page::{Dialog, Layer, Page};
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;
-use crate::preferences::Preferences;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
@@ -108,7 +107,6 @@ pub struct App {
     pub status: StatusMessage,
     pub session: Session,
     pub fluidsynth_installed: bool,
-    pub preferences: Preferences,
     pub screen: Size,
     pub is_key_held: bool,
     requests: Vec<Request>,
@@ -124,7 +122,6 @@ impl App {
             status: StatusMessage::default(),
             session: Session::default(),
             fluidsynth_installed: false,
-            preferences: Preferences::default(),
             screen: Size {
                 width: SMALL_WIDTH,
                 height: SMALL_HEIGHT,

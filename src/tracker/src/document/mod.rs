@@ -7,7 +7,9 @@ mod adding;
 mod arrangement;
 pub mod clips;
 pub mod history;
+pub mod listened_instrument;
 pub mod named;
+pub mod new_instrument;
 pub mod new_set;
 pub mod patterns;
 pub mod settings;
@@ -78,11 +80,8 @@ impl Document {
         }
     }
 
-    pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Document, String> {
-        Ok(Document::new(
-            new_set::new_set(main_instrument, drum_instrument)?,
-            None,
-        ))
+    pub fn new_set() -> Result<Document, String> {
+        Ok(Document::new(new_set::new_set()?, None))
     }
 
     pub fn file_text(&self) -> String {

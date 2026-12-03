@@ -29,6 +29,7 @@ use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::open_pattern;
+use crate::playback::realtime::preview::ListenedPattern;
 use crate::screen::drawing::{Align, Style};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -221,12 +222,12 @@ impl PatternsPage {
 
     fn can_listen(&self, app: &App, row: Option<&str>) -> bool {
         let pattern = row.filter(|row| *row != BUTTON_ROW);
-        pattern.is_some_and(|name| matches!(pattern_listen_key(app, name), Some(ListenKey::Listen)))
+        pattern.is_some_and(|name| pattern_listen_key(app, name) == ListenKey::Listen)
     }
 
     fn is_listening(&self, app: &App, row: Option<&str>) -> bool {
         let pattern = row.filter(|row| *row != BUTTON_ROW);
-        pattern.is_some_and(|name| matches!(pattern_listen_key(app, name), Some(ListenKey::Stop)))
+        pattern.is_some_and(|name| pattern_listen_key(app, name) == ListenKey::Stop)
     }
 
     fn on_a_group(&self, app: &App, _row: Option<&str>) -> bool {
@@ -243,7 +244,11 @@ impl PatternsPage {
     }
 
     fn listen(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        listen_to_pattern(app, row?);
+        let listened = ListenedPattern {
+            pattern: row?.to_string(),
+            opened_track: None,
+        };
+        listen_to_pattern(app, &listened);
         None
     }
 

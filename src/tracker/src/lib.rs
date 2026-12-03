@@ -18,7 +18,6 @@ pub mod music;
 pub mod page_core;
 pub mod pages;
 pub mod playback;
-pub mod preferences;
 pub mod screen;
 pub mod tables;
 #[cfg(test)]

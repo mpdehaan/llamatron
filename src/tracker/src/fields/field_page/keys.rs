@@ -85,16 +85,22 @@ impl<F: Form> FieldPage<F> {
         visible: &VisibleFields,
         row: Option<&Field>,
     ) -> Vec<KeyItem> {
-        let here = match self.cursor_place(visible).box_cursor() {
+        let has_other_tabs = visible
+            .tab_box()
+            .is_some_and(|tab_box| tab_box.tabs.len() > 1);
+        let other_tabs = has_other_tabs.then(|| self.bind(&Keys::TAB_PAGES));
+        let (here, first) = match self.cursor_place(visible).box_cursor() {
+            None => return vec![self.bind(&Keys::TO_TABS)],
             // If the tab has no fields, the cursor stays on the row of tabs, and PgUp and PgDn
             // still change tabs.
-            Some(BoxCursor::Tabs) => {
-                return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
-            }
-            None => return vec![self.bind(&Keys::TO_TABS)],
-            Some(BoxCursor::Field(here)) => here,
+            Some(BoxCursor::Tabs) => (None, self.bind(&Keys::INTO_TAB)),
+            Some(BoxCursor::Field(here)) => (Some(here), self.bind(&Keys::TO_TABS)),
         };
-        let mut keys = vec![self.bind(&Keys::TO_TABS), self.bind(&Keys::TAB_PAGES)];
+        let mut keys = vec![first];
+        keys.extend(other_tabs);
+        let Some(here) = here else {
+            return keys;
+        };
         let beside = self.box_layout(app, visible).has_columns_beside(here);
         if !row.is_some_and(Field::is_cells) && beside {
             keys.push(self.bind(&Keys::ACROSS));

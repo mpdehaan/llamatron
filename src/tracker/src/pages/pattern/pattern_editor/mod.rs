@@ -42,6 +42,7 @@ use crate::page_core::page::{
     Identity, Keyed, ListenOwner, Named, Page,
 };
 use crate::pages::pattern::rows_view::Rows;
+use crate::playback::realtime::preview::ListenedPattern;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
@@ -89,6 +90,13 @@ impl PatternEditor {
             opener_crumbs: Some(opener_crumbs),
             opened_track: Some(track.to_string()),
             ..PatternEditor::new(name)
+        }
+    }
+
+    fn listened(&self) -> ListenedPattern {
+        ListenedPattern {
+            pattern: self.name.clone(),
+            opened_track: self.opened_track.clone(),
         }
     }
 
