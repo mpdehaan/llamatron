@@ -8,7 +8,7 @@ use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, unique_name};
 use llamatron_model::objects::setlist::Item;
 use llamatron_names::file_format;
-use llamatron_names::file_format::Section;
+use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, Section};
 use llamatron_strings::names;
 
 use crate::document::Document;
@@ -65,6 +65,23 @@ impl Document {
     ) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         self.edit_data(|data| edits::added_track(data, &song, track, Some(instrument)))
+    }
+
+    /// Switch off the instrument of a track just added, if FluidSynth has no channel for it. Returns whether it did.
+    pub fn silence_past_fluidsynth(&mut self, track: &str) -> bool {
+        if !self.song().exceeds_fluidsynth(track, self.setlist()) {
+            return false;
+        }
+        let song = self.current_song_name().to_string();
+        let off = Data::text(InstrumentKind::OFF);
+        self.change_set(|setlist| {
+            let held = setlist.song_mut(&song);
+            let instrument = held.and_then(|song| song.own_instrument_mut(track));
+            if let Some(instrument) = instrument {
+                instrument.set_written(InstrumentSetting::KIND, Some(off));
+            }
+        });
+        true
     }
 
     pub fn give_track_own_instrument(&mut self, track: &str) -> Result<(), String> {

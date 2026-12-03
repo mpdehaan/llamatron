@@ -126,6 +126,7 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
         current: current.unwrap_or(first),
         shown: Some(current.map_or(first.to_string(), mode_name)),
         leaves_out: Some(first),
+        ..ChoiceField::default()
     };
     Field::choice(made)
         .on_change(change_visualizer)

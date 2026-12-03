@@ -7,6 +7,8 @@ use llamatron_model::file::data::Data;
 use llamatron_names::file_format::TrackSetting;
 
 use super::ArrangePage;
+use crate::fields::setting_specs::track::store_mute;
+use crate::fields::settings_target::TrackRef;
 use crate::page_core::app::App;
 
 impl ArrangePage {
@@ -34,14 +36,10 @@ impl ArrangePage {
 
     pub(super) fn toggle_mute(&self, app: &mut App, track: &str) {
         let muted = Self::track_flag(app, track, TrackSetting::MUTE);
-        let track = track.to_string();
-        Self::change_song(app, |song| {
-            song.set_track_written(
-                &track,
-                TrackSetting::MUTE,
-                (!muted).then_some(Data::Bool(true)),
-            );
-        });
+        let track = TrackRef {
+            name: track.to_string(),
+        };
+        store_mute(app, &track, (!muted).then_some(Data::Bool(true)));
     }
 
     pub(super) fn toggle_solo(&self, app: &mut App, track: &str) {

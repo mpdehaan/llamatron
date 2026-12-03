@@ -10,12 +10,12 @@ use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, Section, FLUIDSYNTH_DEVICE};
-use llamatron_names::midi::MELODIC_CHANNELS;
 use llamatron_names::pairs::{lookup, put, put_first};
 use llamatron_names::{characters, file_format, fill, midi};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -403,7 +403,7 @@ impl SongWriter<'_> {
             if !voice.drum {
                 melodic += 1;
             }
-            made.push(if voice.drum || melodic <= MELODIC_CHANNELS.len() {
+            made.push(if voice.drum || melodic <= MOST_FLUIDSYNTH_TRACKS {
                 fluidsynth_instrument(voice)
             } else {
                 silent_instrument(voice)
@@ -414,7 +414,7 @@ impl SongWriter<'_> {
 
     fn silent_count(&self) -> i64 {
         let melodic = self.voices.iter().filter(|voice| !voice.drum).count();
-        melodic.saturating_sub(MELODIC_CHANNELS.len()) as i64
+        melodic.saturating_sub(MOST_FLUIDSYNTH_TRACKS) as i64
     }
 
     /// The set's patterns as it writes them, without their groups, which say only where the Patterns page lists them, by

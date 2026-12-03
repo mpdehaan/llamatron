@@ -82,7 +82,7 @@ pub(super) fn named_choice<'a>(
         names: Some(names.to_vec()),
         current,
         shown: Some(shown),
-        leaves_out: None,
+        ..ChoiceField::default()
     }
 }
 

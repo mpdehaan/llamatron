@@ -13,7 +13,7 @@ use super::*;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
 use crate::fields::pickers::groove_names;
-use crate::fields::setting_specs::track::OctaveSide;
+use crate::fields::setting_specs::track::{fluidsynth_full, OctaveSide};
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
     PromptDialog as PromptKeys,
@@ -95,6 +95,77 @@ fn an_instrument_a_track_uses_cannot_be_used_from_another() {
         &[(fill::NAME, USING_TRACK.into())],
     );
     assert!(Screen::of(&tracker).status().contains(&refusal));
+}
+
+/// A track's page, in a set with as many unmuted melodic tracks through FluidSynth as it plays.
+fn with_fluidsynth_full(track: &str, side: TrackSide) -> Tracker {
+    let set = read_set("playing/as_many_melodic_tracks_as_fluidsynth_plays.yml");
+    let mut tracker = Tracker::new(Document::new(set, None));
+    let page = track_page(&tracker.app, track, side, SideCursor::InSide);
+    tracker.app.show_page(page);
+    tracker.process_requests();
+    tracker
+}
+
+fn on_full_engine(track: &str) -> Tracker {
+    let mut tracker = with_fluidsynth_full(track, TrackSide::Instrument);
+    press(&mut tracker, &InstrumentKeys::INTO_TAB);
+    tracker.press(keys::PAGEDOWN);
+    go_to(&mut tracker, &[synths::MSG_ENGINE_LABEL]);
+    tracker
+}
+
+#[test]
+fn a_melodic_track_past_the_last_fluidsynth_channel_steps_over_fluidsynth() {
+    use llamatron_names::page_names::FLUIDSYNTH;
+    let mut tracker = on_full_engine("silent melody");
+    let fluidsynth = named_in(labels::MSG_ENGINE_KIND_NAMES, FLUIDSYNTH);
+    let midi = named_in(
+        labels::MSG_ENGINE_KIND_NAMES,
+        file_format::InstrumentKind::MIDI,
+    );
+    let engine = |tracker: &Tracker| {
+        let shown = Screen::of(tracker).value_at_cursor(synths::MSG_ENGINE_LABEL);
+        shown.unwrap_or_default()
+    };
+    press(&mut tracker, &FieldKeys::MORE);
+    assert!(engine(&tracker).starts_with(&midi), "{}", engine(&tracker));
+    press(&mut tracker, &FieldKeys::MORE);
+    assert!(!engine(&tracker).starts_with(&fluidsynth));
+    press(&mut tracker, &FieldKeys::ENTER);
+    assert!(Screen::of(&tracker).shows(&fluidsynth), "dim in the picker");
+}
+
+#[test]
+fn a_muted_track_past_the_last_fluidsynth_channel_stays_muted() {
+    let muted_track = "muted melody";
+    let mut tracker = with_fluidsynth_full(muted_track, TrackSide::Track);
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    tracker.press(keys::SPACE);
+    let refusal = fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL);
+    assert!(Screen::of(&tracker).status().contains(&refusal));
+    let muted = track_written(&tracker.app, muted_track, TrackSetting::MUTE);
+    assert_eq!(muted, Some(Data::Bool(true)));
+}
+
+#[test]
+fn a_muted_track_is_unmuted_once_fluidsynth_has_a_channel() {
+    let muted_track = "muted melody";
+    let mut tracker = with_fluidsynth_full("melody 2", TrackSide::Track);
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    tracker.press(keys::SPACE);
+    let page = track_page(
+        &tracker.app,
+        muted_track,
+        TrackSide::Track,
+        SideCursor::InSide,
+    );
+    tracker.app.show_page(page);
+    tracker.process_requests();
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    tracker.press(keys::SPACE);
+    let muted = track_written(&tracker.app, muted_track, TrackSetting::MUTE);
+    assert_ne!(muted, Some(Data::Bool(true)));
 }
 
 fn on_the_bass_track() -> Tracker {

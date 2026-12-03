@@ -16,10 +16,10 @@ use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
 use super::gm_sounds::gm_sound_text;
-use super::values::{chosen, names_in};
+use super::values::{chosen, named_choice, names_in};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
-use crate::fields::field::{Field, NumberField};
+use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::app::App;
@@ -35,15 +35,17 @@ impl InstrumentEditor {
         let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
-        let mut top = vec![wiring.connected(
-            Write::Engine,
-            chosen(
+        let engine_names = names_in(labels::MSG_ENGINE_KIND_NAMES, self.engines());
+        let engines = ChoiceField {
+            unavailable: self.unavailable_engines(app),
+            ..named_choice(
                 synths::MSG_ENGINE_LABEL,
                 self.engines(),
-                &names_in(labels::MSG_ENGINE_KIND_NAMES, self.engines()),
+                &engine_names,
                 engine,
-            ),
-        )];
+            )
+        };
+        let mut top = vec![wiring.connected(Write::Engine, Field::choice(engines))];
         if let Some(other) = instrument.other_track() {
             top.push(self.other_track_field(app, other, wiring));
         }

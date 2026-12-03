@@ -39,11 +39,12 @@ pub struct NumberField<'a> {
 }
 
 /// `leaves_out` is the choice that removes the setting, such as (none). `shown` is the text to show
-/// in place of the choice.
+/// in place of the choice. The `unavailable` choices cannot be chosen.
 #[derive(Clone, Debug, Default)]
 pub struct ChoiceField<'a> {
     pub label: &'a str,
     pub choices: Vec<String>,
+    pub unavailable: Vec<String>,
     pub names: Option<Vec<String>>,
     pub current: &'a str,
     pub shown: Option<String>,
@@ -137,6 +138,7 @@ impl Field {
         let ChoiceField {
             label,
             choices,
+            unavailable,
             names,
             current,
             shown,
@@ -146,6 +148,7 @@ impl Field {
         let choice = Choice {
             choices,
             current: current.to_string(),
+            unavailable,
             leaves_out: leaves_out.map(str::to_string),
             names,
             picked: None,

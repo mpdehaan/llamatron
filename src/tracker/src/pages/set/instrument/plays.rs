@@ -42,12 +42,24 @@ impl InstrumentEditor {
         }
     }
 
+    /// The choices of the Engine field that cannot be chosen: FluidSynth, when it has no channels for the tracks that
+    /// play this instrument.
+    pub(super) fn unavailable_engines(&self, app: &App) -> Vec<String> {
+        let song = app.document.song();
+        let setlist = app.document.setlist();
+        if !self.is_held_by_a_track() || song.can_play_fluidsynth(self.label(), setlist) {
+            return Vec::new();
+        }
+        vec![page_names::FLUIDSYNTH.to_string()]
+    }
+
     /// The other tracks of the song whose instruments this one could be used from.
     pub(super) fn tracks_to_use(&self, app: &App) -> Vec<String> {
         let song = app.document.song();
+        let setlist = app.document.setlist();
         let mut names = Vec::new();
         for (track, _) in song.sounding_instruments() {
-            if track != self.label() {
+            if track != self.label() && song.can_use_instrument(self.label(), track, setlist) {
                 names.push(track.to_string());
             }
         }

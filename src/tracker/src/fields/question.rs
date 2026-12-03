@@ -29,11 +29,12 @@ pub enum Question {
         value: i64,
         range: DividedRange,
     },
-    /// The dialog opens on the index `opens_on`.
+    /// The dialog opens on the index `opens_on`. The picks at the indexes `unavailable` are dim.
     Choice {
         title: String,
         picks: Vec<Pick<String>>,
         opens_on: usize,
+        unavailable: Vec<usize>,
     },
     Text {
         title: String,
@@ -129,7 +130,20 @@ impl Question {
             title: title.to_string(),
             picks,
             opens_on: index.unwrap_or(0),
+            unavailable: Vec::new(),
         }
+    }
+
+    /// The same choice with some of its values dim, which cannot be picked.
+    pub(crate) fn without(mut self, values: &[String]) -> Question {
+        if let Question::Choice {
+            picks, unavailable, ..
+        } = &mut self
+        {
+            let is_dim = |index: &usize| values.contains(&picks[*index].value);
+            *unavailable = (0..picks.len()).filter(is_dim).collect();
+        }
+        self
     }
 
     pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
@@ -138,8 +152,10 @@ impl Question {
                 title,
                 picks,
                 opens_on,
+                unavailable,
             } => {
-                let dialog = ChoiceDialog::answering(&title, picks, opens_on);
+                let mut dialog = ChoiceDialog::answering(&title, picks, opens_on);
+                dialog.list.unavailable = unavailable;
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }

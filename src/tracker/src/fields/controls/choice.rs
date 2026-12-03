@@ -15,11 +15,13 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 /// `leaves_out` is the choice that removes the setting. `names` is the text shown in the picker.
-/// The picker opens on `picked`, or else on `current`.
+/// The picker opens on `picked`, or else on `current`. The `unavailable` choices are dim in the
+/// picker, and stepping passes over them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub choices: Vec<String>,
     pub current: String,
+    pub unavailable: Vec<String>,
     pub leaves_out: Option<String>,
     pub names: Option<Vec<String>>,
     pub picked: Option<String>,
@@ -27,13 +29,16 @@ pub struct Choice {
 
 impl Choice {
     pub fn step(&self, offset: i64) -> Edit {
-        Edit::Choice(stepped(&self.choices, &self.current, offset))
+        let mut available = self.choices.clone();
+        available.retain(|choice| *choice == self.current || !self.unavailable.contains(choice));
+        Edit::Choice(stepped(&available, &self.current, offset))
     }
 
     pub fn question(&self, title: &str) -> Question {
         let opens_on = self.picked.as_deref().unwrap_or(&self.current);
         let options = self.names.clone().unwrap_or_else(|| self.choices.clone());
         Question::choice_starting_at(title, options, self.choices.clone(), opens_on)
+            .without(&self.unavailable)
     }
 }
 
@@ -97,6 +102,7 @@ mod tests {
         Choice {
             choices: choices.iter().map(|each| each.to_string()).collect(),
             current: current.to_string(),
+            unavailable: Vec::new(),
             leaves_out: None,
             names: None,
             picked: None,
@@ -128,6 +134,19 @@ mod tests {
         assert_eq!(choice.step(down), Edit::Choice(first.to_string()));
         let at_last = choice_of(&[first, middle, last], last);
         assert_eq!(at_last.step(up), Edit::Choice(last.to_string()));
+    }
+
+    #[test]
+    fn an_unavailable_choice_is_stepped_over() {
+        let first = "1/16";
+        let middle = "1/8";
+        let last = "1/4";
+        let choice = Choice {
+            unavailable: vec![middle.to_string()],
+            ..choice_of(&[first, middle, last], first)
+        };
+        let up = 1;
+        assert_eq!(choice.step(up), Edit::Choice(last.to_string()));
     }
 
     #[test]
