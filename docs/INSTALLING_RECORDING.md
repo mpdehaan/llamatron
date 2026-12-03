@@ -1,51 +1,41 @@
 # Recording
 
-This page covers installing and setting up what the demo recorder needs before
-its first take. [Recording](RECORDING.md) covers the takes themselves.
+This page covers what to install and set up before recording a first video.
+[Recording](RECORDING.md) covers making the videos.
 
 ## Requirements
 
-1. **A MIDI port the DAW listens on.** This is the IAC bus
-   ([MIDI Setup](MIDI_SETUP.md)), with a Live set holding a MIDI track for
-   each channel used. The first track of a set plays on channel 1, the second
-   on channel 2 and so on, so a Live set with a track listening to
-   `IAC Driver Bus 1` on each of channels 1 to 4 covers a demo with four
-   tracks. Each Live track's Monitor switch must be set to **In**. A take
-   through FluidSynth needs none of this.
-2. **A loopback audio device.** A Mac can't record what comes out of its
-   speakers by itself, so the recorder records from BlackHole 2ch, a free,
-   open-source loopback device. Install it from the project folder:
+1. **A MIDI port the DAW listens on.** A take that plays only through
+   FluidSynth does not need this. Set up the IAC bus first
+   ([MIDI Setup](MIDI_SETUP.md)). In Ableton Live, make a MIDI track for each
+   channel, listening to `IAC Driver Bus 1`. The set's first track plays on
+   channel 1, the second on channel 2, and so on. Set each Live track's
+   Monitor switch to **In**.
+2. **A loopback audio device.** A Mac cannot record its own speakers, so the
+   recorder uses BlackHole 2ch, a free audio driver. Install it from the
+   project folder:
 
    ```
    sh user_scripts/install_blackhole.sh
    ```
 
-   The script uses Homebrew, offering to install it first, and asks before
-   installing BlackHole, an audio driver, for which macOS asks for the
-   password and restarts the audio; it does nothing when BlackHole is
-   installed already, and ends by saying how to make the Multi-Output Device
-   below. BlackHole can also be installed by hand from
-   https://existential.audio/blackhole/, the 2-channel build. macOS may then
-   ask to allow the driver in System Settings under Privacy & Security.
-3. **A Multi-Output Device**, so that the DAW is heard while the take is
-   recorded. In Audio MIDI Setup, press `+` at the bottom left, choose
-   **Create Multi-Output Device**, and tick the speakers or headphones and
-   **BlackHole 2ch**. Tick **Drift Correction** on BlackHole. In the DAW's
-   audio preferences, choose that Multi-Output Device as the output. The DAW
-   then plays into the speakers and into BlackHole at once, and the recorder
-   reads BlackHole.
+   The script asks before installing. macOS asks for the password and restarts
+   the audio. It may then ask to allow the driver in System Settings under
+   Privacy & Security. BlackHole can also be installed by hand from
+   https://existential.audio/blackhole/, using the 2-channel build.
+3. **A Multi-Output Device.** This sends sound to the speakers and to the
+   recorder together. In Audio MIDI Setup, press `+` at the bottom left and
+   choose **Create Multi-Output Device**. Tick the speakers or headphones and
+   **BlackHole 2ch**, and tick **Drift Correction** on BlackHole. Choose the
+   Multi-Output Device as the output in the DAW's audio preferences.
 
-   The Multi-Output Device can make the Mac's sound substantially quieter, and
-   macOS's volume keys do not reach it, so use it only while recording. For
-   composing, choose the speakers or headphones as the Mac's output instead,
-   from the sound control in the menu bar, and set the DAW's output back to
-   them too.
+   Use it only while recording. It can make the Mac much quieter, and the
+   volume keys do not change its level. For composing, choose the speakers or
+   headphones again in the menu bar's sound control and in the DAW.
 4. **Screen Recording permission** for the terminal program. The first take
-   asks for it; after allowing it in System Settings under Privacy & Security,
-   quit and reopen the terminal, since the permission reaches new processes
-   only.
-5. **Xcode's command line tools**, for the `swift` command the recorder uses
-   once per take to find BlackHole's id:
+   asks for it. Allow it in System Settings under Privacy & Security, then
+   quit and reopen the terminal.
+5. **Xcode's command line tools:**
 
    ```
    xcode-select --install

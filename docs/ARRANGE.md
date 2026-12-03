@@ -1,104 +1,79 @@
 # Arrange
 
-Arrange is where a song is put together: scenes as rows, tracks as columns,
-and a clip where a row and a column meet. This page covers the Arrange page;
-[Tracks](TRACKS.md), [Scenes](SCENES.md) and [Clips](CLIPS.md) cover the
-settings of each, and [Playing Live](PLAYING_LIVE.md) covers playing the song.
+Build the song on Arrange. Tracks are columns and scenes are rows. Each cell
+can hold a clip, which plays a pattern. Scenes play from top to bottom.
 
 ![The Arrange page, showing the clip grid of
 minimal_techno](screenshots/arrange.svg)
 
+[Tracks](TRACKS.md), [Scenes](SCENES.md) and [Clips](CLIPS.md) describe the
+settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
+
 ## Grid Layout
 
-`A` on the main screen opens the current song's arrangement. The track names
-run across the top, and the first column holds the scene names, each with its
-repeat count and length. Scenes play from top to bottom. A new song starts
-with a main track, `main1`, a drum track, `drum1`, and `scene-1`; new main
-tracks are numbered `main2`, `main3` and on, new drum tracks `drum2`, `drum3`
-and on, and new scenes `scene-2` and on, until renamed on their own pages.
+Press `A` on the main screen. Move the double-lined box with the arrows.
 
-The main tracks come first, then a green double line, then the drum tracks,
-each group in the set's order. `I` (insert) adds a scene after the scene under
-the cursor, or a track of the cursor's track's kind after it, so the grid
-draws no `+` row or column. A song keeps at least one main track and one drum
-track; an older set with no tracks of one kind shows a `+` in that group's
-heading, where `I` makes its first track. By default, a new melodic track uses
-the Synth engine with the Basic oscillators. A new drum track uses the Synth
-engine with MechaDrum, the drum machine, set to a kick drum. Change the sound
-on the Instrument side of the track page. Copying a track also copies its
-instrument settings. A track's kind, melodic or drum, never changes: an empty cell offers
-only patterns of its track's kind, and a new pattern made there is already the
-right kind.
+Melodic tracks come first, then drum tracks, with a green double line between
+them. A track's kind is chosen when it is made, and cannot be changed. A drum
+track plays only drum patterns, and a melodic track plays only melodic ones.
 
-Light blue lines run between the tracks and under each scene, and green lines
-frame the headings: the double line right of the scene names, the line under
-the track names, and the double line between the main and the drum tracks. A
-double-lined box marks what the cursor is on: a clip, a scene, a track name,
-or an empty group's `+`. The arrows move the box. When there are more tracks
-or scenes than fit, the clips scroll while the track names and the scene
-column stay. An empty cell is blank until the cursor reaches it, when it
-shows `+` and `add`.
+An empty cell shows `+` when the box reaches it. The bar under a scene shows
+its length against the longest scene. The bar under a clip shows its length
+against the scene.
 
-Under each scene is a bar of its length against the longest scene's, and under
-each clip a bar of the clip's length against its scene's: full for a clip that
-fills its scene or loops, shorter for one that ends early.
+## Adding Tracks and Scenes
+
+Press `I` on a track's name to add a track of the same kind after it. Press
+`I` on a scene's row to add a scene after it.
+
+By default, a new melodic track uses the Synth engine with the Basic
+oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
+machine, set to a kick drum. Change the sound on the Instrument side of the
+[track page](TRACKS.md#track-page).
+
+Copying a track also copies its instrument settings. At most 15 unmuted
+melodic tracks can play through FluidSynth. A copy past that has its Engine
+set to Off until another of them is muted or changed.
+
+A song needs at least one melodic track, one drum track and one scene, so the
+last of each cannot be deleted.
 
 ## Keys
 
-The keys depend on what is under the cursor:
-
 | Where | Key | What it does |
 | --- | --- | --- |
-| A track's name | `ENTER` | Open the track editor ([Tracks](TRACKS.md)) |
-| A track's name | `I` | Insert a blank track of its kind after it |
-| An empty group's `+` | `I` | Make the group's first track |
-| A track's name | `C` | Copy the track and its clips to its right, asking whether the copy plays the same patterns or copies of them |
-| A track's name | `T` | Cut the track: `P` on another track of its kind pastes it after that track, and `ESC` lets go |
-| A track's name | `Bksp` | Delete the track and its clips, after asking; the last main track and the last drum track can't be deleted |
-| A scene's name | `ENTER` | Open the Scene page ([Scenes](SCENES.md)) |
-| A scene's row | `I` | Insert a blank scene after it |
-| A scene's row | `C` | Copy the scene and all its clips below it, asking whether the copy plays the same patterns or copies of them |
-| A scene's name | `T` | Cut the scene: `P` on another scene's name pastes it after that scene, and `ESC` lets go |
-| A clip | `T` | Cut the clip: `P` on an empty cell moves it there, and `ESC` lets go |
-| Anywhere in a track's column | `M` | Mute or unmute the track, the track editor's Mute: its column turns dim and its name shows an amber `M` |
-| Anywhere in a track's column | `S` | Solo the track, or lift its solo: one track is soloed at a time, its name showing a green `S`, and every other track is silent and dim, in real time and in every export |
-| A scene's name | `Bksp` | Delete the scene and its clips, after asking; the last scene can't be deleted |
-| An empty cell | `ENTER` | Choose what the new clip plays: "(new pattern)", first, does what `B` does; an existing pattern adds a clip of it, and `ENTER` on the clip again opens it |
-| An empty cell | `B` | Make a blank pattern named after the track, add a clip of it and open it in the pattern editor |
-| A clip | `ENTER` | Open the clip page ([Clips](CLIPS.md)) |
-| A clip | `J` | Jump to the clip's pattern in the pattern editor; `ESC` comes back to the clip |
-| A clip | `C` | Copy the clip |
-| A clip | `Bksp` | Delete the clip, after asking |
-| A cell, after copying a clip | `P` | Paste the copied clip here, replacing what's there |
-| The corner over the scene names | `Space` | Play the song from the top, or stop everything, when a track's instrument can sound |
-| A scene's name | `Space` | Play the song from this scene, or stop everything, when a track's instrument can sound |
-| A clip | `Space` | Play this clip on its own, or stop its track, when a track's instrument can sound |
-| Anywhere | `D` | Show or hide the details of every cell (Details View, below) |
-| A track's name, a scene's name or a clip | `Tab` | Lock into its details to pick, open, add or remove chains and open other settings (Details View, below) |
-| A scene's name | `V` | Open Scene View, the scene's notes laid out by track (Scene View, below) |
-| Anywhere | `Z` | Show the next visualizer mode over the clips, and after the last, the clips again ([Visualizers](VISUALIZERS.md)) |
-| Anywhere | `F` | Fracture: give every clip a pattern of its own, after asking (Fracture, below) |
+| The top left corner | `Space` | Plays the song from the top, or stops it |
+| A scene's name | `Space` | Plays the song from this scene, or stops it |
+| A clip | `Space` | Plays this clip, or stops its track |
+| A track's name | `ENTER` | Opens the track page |
+| A track's name | `I` | Adds a track after it |
+| A track's name | `C` | Copies the track and its clips |
+| A track's name | `T` | Cuts the track. `P` on another track of its kind pastes it after that track, and `ESC` cancels. |
+| A track's name | `Bksp` | Deletes the track and its clips |
+| A track's column | `M` | Mutes or unmutes the track. A muted track is dim and shows an amber `M`. |
+| A track's column | `S` | Solos the track, in playback and in exports, or ends its solo. It shows a green `S`. |
+| A scene's name | `ENTER` | Opens the Scene page |
+| A scene's row | `I` | Adds a scene after it |
+| A scene's name | `C` | Copies the scene and its clips |
+| A scene's name | `T` | Cuts the scene. `P` on another scene's name pastes it after that scene, and `ESC` cancels. |
+| A scene's name | `V` | Opens [Scene View](#scene-view) |
+| A scene's name | `Bksp` | Deletes the scene and its clips |
+| An empty cell | `ENTER` | Adds a clip of a pattern chosen from a list |
+| An empty cell | `B` | Makes a blank pattern, adds a clip of it and opens it |
+| A clip | `ENTER` | Opens the clip page |
+| A clip | `J` | Opens the clip's pattern |
+| A clip | `C` | Copies the clip. `P` on another cell pastes it there. |
+| A clip | `T` | Cuts the clip. `P` on an empty cell moves it there, and `ESC` cancels. |
+| A clip | `Bksp` | Deletes the clip |
+| Anywhere | `D` | Shows or hides [details](#details-view) |
+| A track's name, a scene's name or a clip | `Tab` | Picks a line of its [details](#details-view) |
+| Anywhere | `Z` | Shows the next visualizer while the song can play ([Visualizers](VISUALIZERS.md)) |
+| Anywhere | `F` | Gives every clip its own pattern ([Fracture](#fracture)) |
 
-
-## Fracture
-
-Fracture gives every clip a pattern of its own, so that clips sharing a
-pattern, such as every verse's bass line, can be edited apart, as can the
-sections of a [Song Wizard](WIZARD.md) song.
-
-`F` asks "Do you really want to give all clips unique patterns?", and on YES
-every clip of the song gets a pattern of its own. Reading the scenes from the
-top and each scene's tracks from the left, the first clip to play a pattern
-keeps it, and each later clip that plays it plays a copy, numbered as any
-duplicate is: a pattern `bass` used by three clips leaves `bass`, `bass-2`
-and `bass-3`. The copies stay in the pattern's group, the song sounds exactly
-as before, and one `Ctrl+Z` undoes it all. A clip that plays several patterns
-gets its own copy of each pattern another clip plays, and a pattern named
-twice in the clip's own list stays one pattern there.
+Copying a track or a scene asks whether the copy plays the same patterns or
+copies of them.
 
 ## Clip Marks
-
-Marks after a clip's pattern name show its settings:
 
 | Mark | Meaning |
 | --- | --- |
@@ -108,55 +83,64 @@ Marks after a clip's pattern name show its settings:
 | `d` | Has its own play direction |
 | `g` | Grabs notes from another track |
 
+## Fracture
+
+Clips that share a pattern all change when it is edited. Press `F` to give
+every clip a pattern of its own, so that each can be edited separately. The
+song sounds the same afterward.
+
+The first clip to play a pattern keeps it, and later clips play numbered
+copies. A pattern `bass` used by three clips becomes `bass`, `bass-2` and
+`bass-3`. `Ctrl+Z` undoes it.
+
 ## Details View
 
-`D` shows the details view, and `D` again returns to the usual grid. Under
-each scene's bar, each clip's bar and each track's name are the chains it
-runs, in order, each written `chain: name`, then a `+` for adding another,
-then each setting that isn't its default, a line each, such as `scale:` for a
-scale other than the song's, `morph: other`, `direction: pendulum`, `density:
-25→100` or `inst: piano`. A cell with nothing of its own says `stock`. Columns
-widen to fit, and every key works as in the usual grid.
+Press `D` to show each cell's chains and any settings changed from their
+defaults, such as `scale:`, `direction: pendulum` or `density: 25→100`. A cell
+with none says `stock`.
 
 ![Arrange's details view of mainstreet_hoedown, showing each clip's
 chains](screenshots/arrange_details.svg)
 
-The details are also where a cell's chains are edited. With the cursor on a
-track's name, a scene's name or a clip, `Tab` locks into that cell's details,
-in the usual grid too, where it opens that one cell's details. The cell's box
-turns green and the first line that names something is picked, in brackets.
-`↑↓` choose a line. `ENTER` on a chain, a scale, an instrument or a groove
-opens its page, and `ESC` comes back to the locked cell. `ENTER` on `+` offers
-the set's chains and adds the one chosen to this cell alone. `Bksp` on a
-`chain:` line takes that chain out of this cell alone; the chain stays in the
-set and in every other cell that runs it. `Tab` again or `ESC` leaves the
-cell, and `D` leaves it and closes every detail.
+To edit the chains of one cell, press `Tab` on it. The cell's box turns green.
+
+| Key | What it does |
+| --- | --- |
+| `↑↓` | Chooses a line |
+| `ENTER` | Opens the chain, scale, instrument or groove on that line |
+| `ENTER` on `+` | Adds a chain to this cell |
+| `Bksp` on a `chain:` line | Removes the chain from this cell only |
+| `Tab` or `ESC` | Leaves the cell |
+| `D` | Closes the details |
 
 ![Locked into a clip's details, its chain
 picked](screenshots/arrange_details_locked.svg)
 
 ## Scene View
 
-`V` on a scene's name opens Scene View, a window over Arrange laying out every
-note the scene plays on one piano roll: each track in its own color, the drum
-tracks in the lanes at the foot, the chord on each beat named above, and at
-the right each track's chains and settings, as the details view shows them.
-It opens on the patterns as written, before any generator, groove or draw,
-with a purple border.
+Press `V` on a scene's name to see all its notes on one piano roll, with each
+track in its own color. Drums are at the bottom, and the chord on each beat is
+named at the top. The chains and settings of each track are at the right.
+
+Scene View opens with a purple border and shows the patterns as written.
 
 ![Scene View of the intro of edm_density, as
 written](screenshots/scene_view.svg)
 
-`V` switches to the notes as played, after every chain, groove, strum, shape
-and draw, with a blue border, showing one take of the song's random parts.
-The arrows move the cursor, and the line under the roll names the notes under
-it. `PgUp` and `PgDn` jump a bar, `-` and `=` make each step narrower or
-wider, and `[` and `]` scroll the tracks at the right. `ESC` closes it.
+Press `V` again to see the notes as they play, after every generator, groove
+and draw. The border is then blue. Random parts show one possible take.
 
-Each chord heard is named in the scene's scale with its Roman numeral. A chord
-that leads to another chord of the key is numbered by that chord: in C major,
-D7 is V7/V, E7 is V7/vi and F#dim7 is vii°7/V. A chord borrowed from the minor
-key is numbered by its root and spelled with a flat, such as iv for Fm and
-♭VII for Bb.
+| Key | What it does |
+| --- | --- |
+| Arrows | Move the cursor. The line under the roll names the notes there. |
+| `PgUp`, `PgDn` | Move a bar |
+| `-`, `=` | Make steps narrower or wider |
+| `[`, `]` | Scroll the tracks at the right |
+| `ESC` | Closes Scene View |
+
+Chords are named with a Roman numeral in the scene's scale. A chord that leads
+to another chord is numbered by that chord. In C major, D7 is V7/V and E7 is
+V7/vi. A chord borrowed from the minor key has a flat where needed, such as iv
+for Fm and ♭VII for Bb.
 
 ![Scene View of the same scene, as played](screenshots/scene_view_played.svg)

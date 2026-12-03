@@ -1,138 +1,102 @@
 # Object Model
 
-A file is a set of songs, which share its patterns, scales, generators, chains
-and grooves. This page covers the File/Global page, the Songs page and each
-song's settings.
+A set is one file that can hold several songs. The songs share patterns,
+scales, generators, chains and grooves. This page covers the settings of the
+set and of each song.
 
 ## File/Global Page
 
+Press `F` on the main screen for the set's title, notes and defaults.
+
 ![The File/Global page](screenshots/file.svg)
-
-`F` on the main screen opens the File/Global page: what the file says about
-the set, the defaults every song starts from, and the buttons New, Open, Save
-and Save As.
-
-The settings travel with the set's file, in two columns: General, what the set
-is and how it shows, and Defaults, what a new clip, note or step takes unless
-it sets its own.
 
 **General**
 
 | Setting | What it does |
 | --- | --- |
-| Title | The set's name, for anyone reading the file. It changes nothing that plays; `Bksp` clears it. |
-| Author | Who wrote the set, also only for people reading the file. |
-| Description, Notes | What the set is, in a line, and anything else to say about it; see Description and Notes below. |
-| Protected | Whether the file is protected from being saved over. `Space` or `ENTER` toggles it. Every set in `examples/` is protected: `Ctrl+S` offers to save an unprotected copy under another name instead. A new set isn't protected unless this is turned on. |
-| Octave labels | How octaves are numbered on screen: as Live labels them, middle C being C3, or in llamatron's own numbering from 0, middle C being C5. `ENTER` chooses. It changes only what is shown, never the notes or the file. See Octave Numbering below. |
-| Visualizer | The visualizer mode Arrange's visualizer key shows first, unless a song names its own. `ENTER` chooses. |
-| Hide Visualizers | The modes the visualizer key leaves out, listed by name. `ENTER` opens a list where `Space` picks or unpicks each mode, `ENTER` keeps the choice and `ESC` changes nothing. |
+| Title, Author | The set's name, and who wrote it. `Bksp` clears either. |
+| Description, Notes | A one-line description, and longer notes. See [Description and Notes](#description-and-notes). |
+| Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
+| Octave labels | How octaves are numbered on screen. See [Octave Numbering](#octave-numbering). |
+| Visualizer | The visualizer that Arrange shows first. A song can choose its own. |
+| Hide Visualizers | Visualizers that Arrange skips. `ENTER` opens a list, `Space` picks each one, and `ENTER` accepts. |
 
 **Defaults**
 
 | Setting | What it does |
 | --- | --- |
-| Follow action | What a clip's Follow action does in real-time playback, unless the clip sets its own: "With Scene", "Next" or "Off". No export reads it. `ENTER` chooses. |
-| Drum octave | The octave a new drum note gets. |
-| Octave | The octave a new note gets, in the set's octave labels. |
-| Step size | How long each step of a pattern is, unless the pattern sets its own, from 1/64 to a whole note. `ENTER` chooses from the list. A pattern's own step size is set in the pattern editor through `R` (Reconfigure). |
+| Follow action | What happens after a clip plays live, unless the clip sets its own. The choices are "With Scene", "Next" and "Off". Exports ignore it. |
+| Drum octave | The octave a new drum note goes in. |
+| Octave | The octave a new note goes in. |
+| Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern with `R` (Reconfigure) in the pattern editor. |
 
-Below the settings, `↓` from the last setting reaches the buttons: `←` and `→`
-choose, **Save** saves the set as `Ctrl+S` does, and **Open** opens another as
-`Ctrl+O` does. [Opening and Saving](GETTING_STARTED.md#opening-and-saving)
-describes **New** and **Save As**. Below the buttons, the page shows the path
-of the set's file and where the current song exports.
+Move down from the last setting to reach the buttons **New**, **Open**,
+**Save** and **Save As**. See
+[Opening and Saving](GETTING_STARTED.md#opening-and-saving). The page also
+shows where the set is saved and where the current song exports.
 
 ### Description and Notes
 
-The Description is one line saying what the set is, such as the tune it
-plays: `The Wellerman`, or `a C major scale`. `ENTER` types it and `Bksp`
-clears it. [About Demos](DEMOS.md) shows each example's description.
-
-The Notes are any length, for anyone reading the file, and change nothing that
-plays. The
-File/Global page shows their first line, or `not set`, and they are saved at
-the top of the file, where they read as plain text.
+The Description is one line, such as `The Wellerman`. Press `ENTER` to type
+it. The Notes can be any length. Press `ENTER` on Notes to open them.
 
 ### Notes Page
 
-`ENTER` on Notes opens the Notes page for editing. Typing adds text at the
-cursor, `ENTER` starts a new line, `Bksp` erases, and the arrows move; while
-editing, every letter is text, and only `Tab`, `ESC` and the arrows act as
-keys. `Tab` moves onto the Save and CANCEL buttons under the text, Left and
-Right choose one, `ENTER` presses it, and `Tab` returns to the text.
+Type to add text. `ENTER` starts a new line and `Bksp` erases. Press `Tab` to
+reach the Save and CANCEL buttons, and `Tab` again to return to the text.
+CANCEL or `ESC` discards what was typed.
 
-Save keeps the text in the set, to be saved with it, as one undo step.
-CANCEL, or `ESC` anywhere on the page, throws away what was typed since
-editing began. Either leaves the page reading, where Up and Down scroll, `E`
-edits again, `Bksp` clears all the notes after asking, and `ESC` goes back to
-the File/Global page. A protected set's notes open for reading only, without
-`E` and `Bksp` until Protected is turned off.
+After that, the page shows the notes for reading. Up and Down scroll, `E`
+edits, `Bksp` clears all the notes after asking, and `ESC` goes back. The
+notes of a protected set cannot be edited until Protected is turned off.
 
 ### Octave Numbering
 
-Octaves are shown as Live labels them unless the Octave labels setting says
-otherwise. With Live's labels, octaves run from -2 to 8, and degree 1 of C
-major in octave 3 is middle C (C3, MIDI note 60). llamatron's own labels count
-from 0, where C0 is MIDI note 0, so middle C is C5 and the top octave is 10.
-The file always stores llamatron's numbering, whichever labels are shown;
-a file from an earlier version, which stored Live's numbering, is converted
-when it loads (File/Globals, below).
+By default, octaves are numbered as in Live, where middle C is C3 and octaves
+run from -2 to 8. The other choice numbers them from 0, where middle C is C5.
+Change it with Octave labels on the File/Global page. It changes only what is
+shown.
 
 ## Songs Page
 
-![The Songs page](screenshots/songs.svg)
+Press `S` on the main screen. `●` marks the current song, which Draws and
+Arrange edit and `Ctrl+X` exports.
 
-`S` on the main screen opens the Songs page. The set's songs are listed with
-their tempo, scale, and number of tracks and scenes, and `●` marks the current
-song: the song Draws and Arrange edit and `Ctrl+X` exports. Each song has its
-own tracks, scenes and draws, and all share the set's patterns, scales,
-generators, chains and grooves.
+![The Songs page](screenshots/songs.svg)
 
 | Key | What it does |
 | --- | --- |
-| `Space` | Make the selected song current |
-| `ENTER` | Make it current and open its settings |
-| `A` | Add a song, asking for its name |
-| `N` | Rename it. The song's name and the set's are independent. |
-| `C` | Copy it, with its tracks, scenes and draws, named with the next free number: a copy of `verse` is `verse-2`, and a copy of `verse-2` is `verse-3`. Every copy on every page is named this way. |
-| `M` | Pick it up: `↑↓` carry it, and `ENTER` drops it |
-| `S` | Sort the list by name |
-| `Bksp` | Delete it, after asking. The set always keeps at least one song. |
+| `Space` | Makes the song current |
+| `ENTER` | Makes it current and opens its settings |
+| `A` | Adds a song |
+| `N` | Renames it |
+| `C` | Copies it, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`. |
+| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
+| `S` | Sorts the list by name |
+| `Bksp` | Deletes it, after asking. A set needs at least one song. |
 
 ### Song Page
 
-![The Song page](screenshots/song.svg)
+Press `ENTER` on a song.
 
-`ENTER` on a song opens the Song page.
+![The Song page](screenshots/song.svg)
 
 | Setting | What it does |
 | --- | --- |
-| Name | The song's name, shown in the header. `ENTER` renames it, the same as `N` on the Songs page. |
-| Tempo | Beats per minute for the whole song, from 10 to 999. A scene can set its own. |
-| Time signature | Beats over a note value, 4/4 to start. `[` and `]` step through the common ones, and `ENTER` types any other, such as 7/8. It changes no note's timing: the pattern editor marks its beats with bold numbers and double lines, real-time launches wait for its bars, and the exports carry it so Live and other DAWs draw the right bars. A pattern can have its own, through `R` (Reconfigure). |
-| Entry size | How long a note placed on a pattern's piano roll lasts, when the pattern doesn't set its own: one of the step sizes, or `(one step)` of the pattern, which a new song starts with. `[` and `]` step through the sizes, `ENTER` picks one from a list, and `Bksp` goes back to one step. |
-| Scale | The song's scale, from the Scales page; a scene or a clip can use another. `Bksp` sets no scale, and then patterns with degrees can't play or export. |
-| Groove | The swing or other timing feel every clip plays with, unless its scene or track chooses another, from the Grooves page. `none`, which a new song starts with, plays straight. `[` and `]` step through the grooves, and `ENTER` picks one from a list. |
-| Genre | What kind of music the song is, such as Folk or Electronic, chosen from a list, "(undefined)" until chosen. `ENTER` chooses it and `Bksp` clears it. [About Demos](DEMOS.md) groups the examples by genre. |
-| Subgenre | A subgenre of the song's Genre, for a genre that has subgenres, chosen from a list. A Mashup's Subgenre is the genre it is mashed with. |
-| Variant | A variant of the song's Subgenre, for a subgenre that has variants, chosen from a list. |
-| Live response | When an edit made while the song plays is heard: "next bar", the default, "clip restart", at each playing clip's next pass, or "ASAP", at once. |
-| Visualizer | The visualizer mode Arrange's visualizer key shows first for this song, in place of the File/Global page's. `ENTER` chooses. |
-| Default Preview Instrument | The track whose instrument plays a pattern in Listen when no track in the song plays that pattern. By default it is `(Basic)`, which plays the Basic oscillators for a melodic pattern. A drum pattern plays a MechaDrum kick unless the track chosen here is a drum track. `[` and `]` step through the song's tracks, `ENTER` picks one, and `Bksp` goes back to `(Basic)`. |
-| Export | `ENTER` here exports this song, the same as `Ctrl+X` anywhere, asking which kind of output first. |
+| Name | The song's name. `ENTER` renames it. |
+| Tempo | Beats per minute, from 10 to 999. A scene can set its own. |
+| Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own with `R` (Reconfigure). |
+| Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
+| Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
+| Groove | The groove every clip plays with, unless its scene or track sets another. The default, `none`, plays straight. |
+| Genre, Subgenre, Variant | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
+| Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |
+| Visualizer | The visualizer that Arrange shows first for this song. |
+| Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, or a MechaDrum kick for a drum pattern. A melodic pattern needs a melodic track here, and a drum pattern needs a drum track. |
+| Export | Exports this song, as `Ctrl+X` does. |
 
 ## File/Globals
 
-Sets are saved as YAML, each file recording the version of llamatron that
-saved it. The format stays readable so sets can be compared in version
-control; the files in `examples/` show every part of it.
-
-The shared sections come first, `scales`, `patterns`, the generators, `chains`
-and `grooves`, then `songs` holds each song by name, with its tempo, scale,
-groove, draws, tracks and scenes. Patterns are stored as the editor shows
-them, one list per row, so a change in the tracker makes a small change to the
-file. Every setting has a default, so a file can leave anything out, and a
-file from an older version still loads: one saved before llamatron 1.0.30,
-which stored Live's octave numbering, is moved up when it loads and written
-the new way when saved.
+Sets are saved as YAML, a text format that works well with version control.
+The files in `examples/` show every part of it. Any setting can be left out of
+a file, and its default is used.
