@@ -7,23 +7,16 @@ mod sound;
 
 use llamatron_names::spec;
 
+pub use self::sound::*;
 use super::{
-    no_own_settings, texts, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT,
-    KEY_TRACK, RESONANCE,
+    no_own_settings, texts, FilterMode, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
+    RESONANCE,
 };
 use crate::parts::{Layout, Offers, Part};
 
-/// How much harder Drive pushes the OTA than the other filters.
-const OTA_PUSH: f64 = 1.2;
-
-/// How the OTA is built: low-pass alone, pushed harder, saturating in its loop, at twice the rate when pushed, four
-/// stages.
 pub(crate) static RULES: FilterRules = FilterRules {
     modes: &[FilterMode::Low],
-    push: OTA_PUSH,
-    saturates: true,
-    rate: FilterRate::Doubled,
-    four_stages: true,
+    push: 1.0,
     own_settings: no_own_settings,
 };
 

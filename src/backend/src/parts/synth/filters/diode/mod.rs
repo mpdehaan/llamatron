@@ -10,8 +10,8 @@ use rmpv::Value;
 
 pub use self::sound::*;
 use super::{
-    texts, FilterMode, FilterRate, FilterRules, OwnSettings, CUTOFF, DRIVE, ENVELOPE_OCTAVES,
-    ENV_AMOUNT, KEY_TRACK, RESONANCE,
+    texts, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT,
+    KEY_TRACK, RESONANCE,
 };
 use crate::dsp::OCTAVE;
 use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
@@ -24,14 +24,9 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-/// How the Diode is built: low-pass alone, pushed harder, its circuit at a rate of its own, four stages, its envelope
-/// mapped as the acid bass's is, and Filter FM on its Modded circuit.
 pub(crate) static RULES: FilterRules = FilterRules {
     modes: &[FilterMode::Low],
     push: DIODE_PUSH,
-    saturates: false,
-    rate: FilterRate::Own,
-    four_stages: true,
     own_settings,
 };
 

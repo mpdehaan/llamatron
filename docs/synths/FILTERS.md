@@ -8,10 +8,10 @@ Filter tab holds one filter, or the low-pass gate, or none.
 Cutoff is where the filter starts cutting, in hertz. Env 2 opens it on each
 note by its Env amount, a share of several octaves; below zero, Env 2 closes
 it instead. Key track moves the cutoff with the note, gliding as it glides, so
-a high note is as bright as a low one. Drive pushes the sound into the filter for grit; any
-driven filter runs its Drive at twice the sample rate or more, smoothed so a
-high note driven hard stays clean. The cutoff is moved in octaves, by all of
-these and the [Mod Matrix](MOD_MATRIX.md) together, sample by sample.
+a high note is as bright as a low one. Drive pushes the sound into the filter
+for grit, at four times the sample rate or more, smoothed so a high note
+driven hard stays clean. The cutoff is moved in octaves, by all of these and
+the [Mod Matrix](MOD_MATRIX.md) together, sample by sample.
 
 ## How the Filters Are Built
 
@@ -21,8 +21,8 @@ input with no delay; a simple digital filter waits one sample to feed back,
 which detunes it and lets it blow up when its cutoff moves fast. Here the loop
 is solved exactly each sample, so the filter behaves as its circuit does at
 every cutoff, and the cutoff can sweep as fast as an envelope moves it with no
-stepping and no blow-up. The coefficients are worked out again every few
-samples, too often to hear as steps. Each filter's state is flushed to zero
+stepping and no blow-up. The coefficients are worked out at every sample, so
+that filter FM is smooth rather than stepped. Each filter's state is flushed to zero
 once its tail falls below hearing, so a long fade never slows into the tiny
 numbers a processor is slow with.
 
@@ -60,12 +60,9 @@ feedback still taken from the last.
 A state-variable filter: two integrators in a loop, which give a low-pass, a
 band-pass and a high-pass at once, and a notch from their sum. Mode picks
 which is heard, and the resonance sets its Q, how sharply it peaks at the
-cutoff. Its band integrator saturates softly, so a loud, resonant peak is held
-round rather than ringing out of bounds, while quiet sounds pass as before.
-
-On every filter, a cutoff the Mod Matrix moves at audio rate, by an
-oscillator or an LFO at Very High speed, is worked out afresh every sample, so
-filter FM is smooth rather than stepped.
+cutoff. Its damping grows with its peak, so a loud, resonant peak is held round
+and stays in tune, while quiet sounds pass as before. It runs at four times the
+sample rate.
 
 ## Sallen-Key
 
@@ -99,10 +96,11 @@ moving the cutoff, which adds growl.
 
 ![The OTA filter](../screenshots/filter_ota.svg)
 
-A creamier four-pole ladder, with a softer drive before it, as filters built
-on transconductance amplifiers sound. Driven, or set past half its Resonance,
-it runs at twice the sample rate, so its saturation's harmonics are filtered
-away rather than folding back down.
+A four-pole filter of transconductance amplifiers, solved as its circuit. Each
+stage can move only so fast, so loud, quick edges are rounded while a loud bass
+note passes clean, and Drive adds grit ahead of the stages. Each instrument's
+OTA is a unit of its own, as the Ladder is. It runs at four times the sample
+rate, and at eight once Drive is turned up.
 
 ## Low-pass Gate
 

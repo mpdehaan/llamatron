@@ -9,13 +9,13 @@
 //!   rises, as the transistor ladder does; a slope of one to four poles taps an earlier stage, the feedback still from the last.
 //! - Diode: the acid bass's ladder, its feedback weaker so that it stops short of oscillating and keeps its bass, driven
 //!   harder before and soft-clipped after, its floor lowered a little by its Env amount as that circuit's is.
-//! - OTA: the creamier ladder, a softer drive before it.
-//! - Multimode: a state-variable filter, low, band, high or notch, its Q from the resonance.
+//! - OTA: four transconductance stages, which round fast edges and pass loud bass clean.
+//! - Multimode: a state-variable filter whose damping grows with its peak, low, band, high or notch, its Q from the resonance.
 //! - Sallen-Key: the resonant two-pole circuit (`sallen_key/`), low or high pass, two poles with a high-pass in its loop, Drive
 //!   pushing the sound into it, its loop saturating harder near full resonance, stopping short of self-oscillation.
 //!
-//! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix; its
-//! coefficients are worked out again every `COEFFICIENT_STEP` samples, which no ear can hear as steps.
+//! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix, and each
+//! filter's coefficients are worked out at every sample.
 
 pub mod diode;
 pub mod ladder;
@@ -29,12 +29,13 @@ use llamatron_strings::{marks, synths};
 use rmpv::Value;
 
 use self::diode::AcidFilterState;
-use self::ladder::{LadderSettings, LadderState, LadderUnit};
-use self::sallen_key::SallenKeyState;
-use crate::dsp::cutoff::{octaves_ratio, prewarped};
-use crate::dsp::oversample::Halfband;
-use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF};
+use self::ladder::{LadderSettings, LadderState};
+use self::multimode::{MultimodeSettings, MultimodeState};
+use self::ota::{OtaSettings, OtaState};
+use self::sallen_key::{SallenKeySettings, SallenKeyState};
+use crate::dsp::cutoff::octaves_ratio;
+use crate::dsp::four_stages::{StageUnit, STAGES};
+use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
@@ -44,16 +45,7 @@ use crate::registry::{self, Registered};
 const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
-const OTA_FEEDBACK: f64 = 3.8;
-const LOWEST_Q: f64 = 0.5;
-const MOST_Q: f64 = 20.0;
-const HIGH_SHARE: f64 = 0.3;
-const HIGH_Q: f64 = 10.0;
 const MOST_DRIVE: f64 = 10.0;
-/// How much faster an oversampled filter runs, and the set Resonance past which a saturating filter is oversampled.
-const OVERSAMPLED: f64 = 2.0;
-const OVERSAMPLED_FROM_RESONANCE: f64 = 0.5;
-
 /// The Filter slot's name when it holds no filter.
 pub const NO_FILTER: &str = spec::NONE;
 
@@ -204,14 +196,6 @@ impl FilterMode {
     }
 }
 
-/// Whether a filter runs at twice the rate when pushed hard enough for its saturation to alias, or at a rate its own
-/// circuit sets.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum FilterRate {
-    Doubled,
-    Own,
-}
-
 /// The settings a type of filter may read for itself as it is built, each starting from what every filter has.
 pub(crate) struct OwnSettings {
     pub cutoff: f64,
@@ -222,14 +206,10 @@ pub(crate) struct OwnSettings {
 }
 
 /// How a type of filter is built from its spec, said in its own folder: the modes it offers, how much harder Drive
-/// pushes it than the others, whether it saturates in its loop, the rate it runs at, whether it is four stages in a
-/// ladder, and the settings only it reads.
+/// pushes it than the others, and the settings only it reads.
 pub(crate) struct FilterRules {
     pub modes: &'static [FilterMode],
     pub push: f64,
-    pub saturates: bool,
-    pub rate: FilterRate,
-    pub four_stages: bool,
     pub own_settings: fn(&Value, &mut OwnSettings),
 }
 
@@ -255,42 +235,75 @@ pub struct FilterPart {
     pub amount: f64,
     pub key_track: f64,
     pub push: f64,
-    /// The tanh of the push, by which Drive's curve is held at full scale, worked out once as the filter is compiled
-    /// rather than at every sample.
-    push_full_scale: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub ladder: LadderSettings,
+    pub ota: OtaSettings,
     pub poles: usize,
     /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
     pub fm: f64,
     pub rate: f64,
-    /// Whether it runs at twice the rate: a saturating filter pushed hard enough for its saturation to alias, by Drive or
-    /// by a set Resonance past half, decided once as the instrument is compiled, so that its delay never changes mid-note.
-    pub oversampled: bool,
-    /// Whether its coefficients are worked out every sample, where the Mod Matrix moves its cutoff at audio rate, rather
-    /// than every COEFFICIENT_STEP samples.
-    pub every_sample: bool,
 }
 
-/// What a filter keeps from sample to sample: its stages' states, its coefficients and when they were worked out.
+/// What a filter keeps from sample to sample: each type's circuit.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct FilterState {
-    stages: [f64; ladder::STAGES],
-    g: f64,
-    feedback: f64,
-    countdown: usize,
     /// The Diode filter's own circuit, the acid bass's (`diode/`), made the first time it plays.
     acid: Option<AcidFilterState>,
-    /// The Sallen-Key's circuit, its coefficients and sections.
     sallen_key: SallenKeyState,
-    /// Twice the rate for a saturating filter pushed hard (FilterPart::oversampled).
-    halfband: Halfband,
-    /// Drive's curve, anti-aliased, at the rate the filter runs at.
-    drive_curve: SmoothTanh,
-    /// The Ladder's circuit.
+    multimode: MultimodeState,
+    ota: OtaState,
     ladder: LadderState,
-    /// The ladder's stages' last outputs, from which each stage's saturation is worked out for the next sample.
-    outputs: [f64; ladder::STAGES],
+}
+
+/// How far a sample's cutoff is moved, in octaves, and its resonance, as a share.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FilterMoves {
+    pub octaves: f64,
+    pub resonance: f64,
+}
+
+/// The cutoff in hertz and the resonance from 0 to 1 that a sample is filtered at.
+#[derive(Clone, Copy, Debug)]
+pub struct Tuned {
+    pub cutoff: f64,
+    pub resonance: f64,
+}
+
+impl Tuned {
+    /// The cutoff held within what a rate can take.
+    #[inline]
+    pub fn held(&self, rate: f64) -> f64 {
+        self.cutoff.clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate)
+    }
+}
+
+/// A sample on its way in, and the rate it comes at.
+#[derive(Clone, Copy)]
+pub struct Sample {
+    pub input: f64,
+    pub rate: f64,
+}
+
+/// How the knob's turn is bent before Drive climbs, under one so that the grit comes on sooner in the knob's travel.
+const DRIVE_BEND: f64 = 0.75;
+
+/// What Drive, from 0 to 1, does to a circuit that takes a full-scale sample at one level when undriven and at another at
+/// full Drive: the gain into it, climbing exponentially, so that each step of the knob sounds as large as the last, and
+/// the gain after it, which holds the level as Drive rises by the square root of the knob's gain.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DriveGain {
+    pub input: f64,
+    pub output: f64,
+}
+
+impl DriveGain {
+    pub fn new(drive: f64, undriven: f64, most: f64) -> DriveGain {
+        let gain = (most / undriven).powf(drive.clamp(0.0, 1.0).powf(DRIVE_BEND));
+        DriveGain {
+            input: undriven * gain,
+            output: 1.0 / (undriven * gain.sqrt()),
+        }
+    }
 }
 
 impl FilterState {
@@ -307,9 +320,10 @@ impl FilterState {
 
 impl FilterPart {
     /// Seed what makes the instrument's filter a unit of its own by a number, such as the instrument's: the spread of
-    /// its Ladder's parts.
+    /// its parts.
     pub fn seed_unit(&mut self, seed: u64) {
-        self.ladder.unit = LadderUnit::seeded(seed);
+        self.ladder.unit = StageUnit::seeded(seed, &ladder::SPREAD);
+        self.ota.unit = StageUnit::seeded(seed, &ota::SPREAD);
     }
 
     /// The filter a spec describes, or None for none or the low-pass gate.
@@ -325,227 +339,66 @@ impl FilterPart {
         let mut own = OwnSettings {
             cutoff: number(spec, spec::CUTOFF, DEFAULT_CUTOFF_HERTZ),
             amount: number(spec, spec::ENV_AMOUNT, 0.0),
-            poles: ladder::STAGES,
+            poles: STAGES,
             bass_compensation: 0.0,
             fm: 0.0,
         };
         (rules.own_settings)(spec, &mut own);
-        let push = (1.0 + number(spec, spec::DRIVE, 0.0) * MOST_DRIVE) * rules.push;
-        let resonance = number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0);
-        let driven = number(spec, spec::DRIVE, 0.0) > 0.0;
-        // Drive's curve makes harmonics far above the note, so any driven filter runs it at twice the rate or more,
-        // unless its circuit runs at a rate of its own.
-        let oversampled = rules.rate == FilterRate::Doubled
-            && ((rules.saturates && resonance > OVERSAMPLED_FROM_RESONANCE) || driven);
-        let ladder = LadderSettings::new(
-            number(spec, spec::DRIVE, 0.0),
-            own.bass_compensation,
-            own.poles,
-        );
+        let drive = number(spec, spec::DRIVE, 0.0);
         Some(FilterPart {
             kind,
             mode,
             cutoff: own.cutoff,
-            resonance,
+            resonance: number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0),
             amount: own.amount,
             key_track: number(spec, spec::KEY_TRACK, 0.0),
-            push,
-            push_full_scale: push.tanh(),
-            ladder,
+            push: (1.0 + drive * MOST_DRIVE) * rules.push,
+            ladder: LadderSettings::new(drive, own.bass_compensation, own.poles),
+            ota: OtaSettings::new(drive),
             poles: own.poles,
             fm: own.fm,
             rate,
-            oversampled,
-            every_sample: false,
         })
     }
 
-    /// How many samples its coefficients last: one where its cutoff moves at audio rate, else COEFFICIENT_STEP.
-    fn coefficient_step(&self) -> usize {
-        if self.every_sample {
-            1
-        } else {
-            COEFFICIENT_STEP
-        }
-    }
-
-    /// The rate it runs at: twice the instrument's where it is oversampled.
-    fn running_rate(&self) -> f64 {
-        if self.oversampled {
-            OVERSAMPLED * self.rate
-        } else {
-            self.rate
-        }
-    }
-
-    fn is_ladder(&self) -> bool {
-        self.kind.rules().four_stages
-    }
-
-    /// One sample through the filter, its cutoff moved by octaves and its resonance by a share.
+    /// One sample through the filter, its coefficients worked out for it.
     #[inline]
-    pub fn process(
-        &self,
-        state: &mut FilterState,
-        input: f64,
-        octaves: f64,
-        resonance_moved: f64,
-    ) -> f64 {
-        if self.kind == FilterKind::Diode {
-            return self.acid(state, input, octaves, resonance_moved);
-        }
-        if self.kind == FilterKind::Ladder {
-            return self.transistor_ladder(state, input, octaves, resonance_moved);
-        }
-        if self.kind == FilterKind::SallenKey {
-            if !self.oversampled {
-                return self.sallen_key(state, input, octaves, resonance_moved);
+    pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterMoves) -> f64 {
+        let tuned = Tuned {
+            cutoff: self.cutoff * octaves_ratio(moves.octaves + self.fm * input),
+            resonance: (self.resonance + moves.resonance).clamp(0.0, 1.0),
+        };
+        let rate = self.rate;
+        let sample = Sample { input, rate };
+        match self.kind {
+            FilterKind::Ladder => {
+                state.ladder.prepare(&self.ladder, tuned, rate);
+                state.ladder.process(&self.ladder, input, rate)
             }
-            // Twice the rate, so that the loop's saturation does not fold its harmonics back down.
-            let (first, second) = state.halfband.up(input);
-            let first = self.sallen_key(state, first, octaves, resonance_moved);
-            let second = self.sallen_key(state, second, octaves, resonance_moved);
-            return state.halfband.down(first, second);
-        }
-        if state.countdown == 0 {
-            self.prepare(state, octaves, resonance_moved);
-            state.countdown = self.coefficient_step();
-        }
-        state.countdown -= 1;
-        let out = if self.oversampled {
-            // Twice the rate, so that Drive's curve and the saturating stages do not fold their harmonics back down.
-            let (first, second) = state.halfband.up(input);
-            let first = self.driven(state, first);
-            let first = self.core(state, first);
-            let second = self.driven(state, second);
-            let second = self.core(state, second);
-            state.halfband.down(first, second)
-        } else {
-            let driven = self.driven(state, input);
-            self.core(state, driven)
-        };
-        for stage in state.stages.iter_mut().chain(state.outputs.iter_mut()) {
-            *stage = flushed(*stage);
-        }
-        out
-    }
-
-    /// A sample pushed through Drive's curve, kept at full scale; untouched without Drive.
-    #[inline]
-    fn driven(&self, state: &mut FilterState, input: f64) -> f64 {
-        if self.push == 1.0 {
-            input
-        } else {
-            state.drive_curve.process(input * self.push) / self.push_full_scale
-        }
-    }
-
-    /// A sample through the ladder or the state-variable filter, at the rate the filter runs at.
-    #[inline]
-    fn core(&self, state: &mut FilterState, input: f64) -> f64 {
-        if self.is_ladder() {
-            self.ota_stages(state, input)
-        } else {
-            self.state_variable(state, input)
-        }
-    }
-
-    /// The Ladder: the transistor ladder's circuit (ladder.rs), its coefficients worked out again every COEFFICIENT_STEP
-    /// samples as the cutoff moves.
-    #[inline]
-    fn transistor_ladder(
-        &self,
-        state: &mut FilterState,
-        input: f64,
-        octaves: f64,
-        resonance_moved: f64,
-    ) -> f64 {
-        if state.countdown == 0 {
-            let cutoff = self.cutoff * octaves_ratio(octaves);
-            let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
-            let step = self.coefficient_step();
-            state
-                .ladder
-                .prepare(&self.ladder, cutoff, resonance, self.rate, step);
-            state.countdown = step;
-        }
-        state.countdown -= 1;
-        state.ladder.process(&self.ladder, input, self.rate)
-    }
-
-    /// The Diode filter: the acid bass's own circuit after Open303 (acid.rs), its input pushed by Drive, its coefficients
-    /// worked out again every COEFFICIENT_STEP samples as the cutoff moves.
-    #[inline]
-    fn acid(&self, state: &mut FilterState, input: f64, octaves: f64, resonance_moved: f64) -> f64 {
-        let acid = state
-            .acid
-            .get_or_insert_with(|| AcidFilterState::new(self.rate));
-        // Filter FM moves the cutoff at the audio's own rate, so its coefficients are worked out every sample.
-        if state.countdown == 0 || self.fm != 0.0 {
-            let cutoff = self.cutoff * octaves_ratio(octaves + self.fm * input);
-            let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
-            acid.prepare(cutoff, resonance, self.rate);
-            state.countdown = self.coefficient_step();
-        }
-        state.countdown -= 1;
-        // Drive's curve runs inside the circuit's own four times the rate, so that its harmonics are filtered away.
-        acid.process(input, self.push)
-    }
-
-    /// The Sallen-Key: the sound pushed by Drive, then the resonant two-pole circuit (`sallen_key/`), its coefficients
-    /// worked out again every COEFFICIENT_STEP samples.
-    #[inline]
-    fn sallen_key(
-        &self,
-        state: &mut FilterState,
-        input: f64,
-        octaves: f64,
-        resonance_moved: f64,
-    ) -> f64 {
-        let form = if self.mode == FilterMode::High {
-            sallen_key::Form::High
-        } else {
-            sallen_key::Form::Low
-        };
-        if state.countdown == 0 {
-            let cutoff = (self.cutoff * octaves_ratio(octaves))
-                .clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
-            let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
-            state
-                .sallen_key
-                .prepare(form, cutoff, resonance, self.running_rate());
-            state.countdown = self.coefficient_step();
-        }
-        state.countdown -= 1;
-        let out = match form {
-            sallen_key::Form::Low => state.sallen_key.low(input, self.push),
-            sallen_key::Form::High => state.sallen_key.high(input, self.push),
-        };
-        state.sallen_key.flush(flushed);
-        out
-    }
-
-    fn prepare(&self, state: &mut FilterState, octaves: f64, resonance_moved: f64) {
-        let cutoff =
-            (self.cutoff * octaves_ratio(octaves)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
-        state.g = prewarped(cutoff / self.running_rate());
-        let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
-        state.feedback = match self.kind {
-            // The Ladder runs its own circuit (`ladder/`), never the shared ladder.
-            FilterKind::Ladder => 0.0,
-            // The Diode filter runs its own circuit (acid), never the shared ladder.
-            FilterKind::Diode => 0.0,
-            FilterKind::Ota => OTA_FEEDBACK * resonance,
-            // The Sallen-Key runs its own circuit (sallen_key), never the state-variable filter.
-            FilterKind::SallenKey => 0.0,
+            FilterKind::Diode => {
+                let acid = state.acid.get_or_insert_with(|| AcidFilterState::new(rate));
+                acid.prepare(tuned.cutoff, tuned.resonance, rate);
+                acid.process(input, self.push)
+            }
+            FilterKind::Ota => state.ota.process(&self.ota, tuned, sample),
             FilterKind::Multimode => {
-                let mut quality = LOWEST_Q + resonance * MOST_Q;
-                if cutoff > HIGH_SHARE * self.rate {
-                    quality = quality.min(HIGH_Q);
-                }
-                1.0 / quality
+                let settings = MultimodeSettings {
+                    mode: self.mode,
+                    push: self.push,
+                };
+                state.multimode.process(settings, tuned, sample)
             }
-        };
+            FilterKind::SallenKey => {
+                let settings = SallenKeySettings {
+                    form: match self.mode {
+                        FilterMode::High => sallen_key::Form::High,
+                        _ => sallen_key::Form::Low,
+                    },
+                    push: self.push,
+                };
+                state.sallen_key.process(settings, tuned, sample)
+            }
+        }
     }
 }
 
@@ -568,6 +421,13 @@ mod tests {
     /// The second and third harmonics, by their numbers.
     const SECOND_HARMONIC: usize = 2;
     const THIRD_HARMONIC: usize = 3;
+
+    fn moved(octaves: f64) -> FilterMoves {
+        FilterMoves {
+            octaves,
+            ..FilterMoves::default()
+        }
+    }
 
     /// A filter of a kind at a Resonance, at the tried cutoff.
     fn part(kind: &str, resonance: f64) -> FilterPart {
@@ -595,7 +455,11 @@ mod tests {
         let mut state = FilterState::default();
         let mut peak: f64 = 0.0;
         for place in 0..SECOND {
-            let out = filter.process(&mut state, sine(frequency, QUIET_LEVEL, place), 0.0, 0.0);
+            let out = filter.process(
+                &mut state,
+                sine(frequency, QUIET_LEVEL, place),
+                FilterMoves::default(),
+            );
             if place > HALF_SECOND {
                 peak = peak.max(out.abs());
             }
@@ -619,7 +483,7 @@ mod tests {
         let mut late: f64 = 0.0;
         for place in 0..dies_within + QUARTER_SECOND {
             let input = if place == 0 { 1.0 } else { 0.0 };
-            let out = filter.process(&mut state, input, 0.0, 0.0);
+            let out = filter.process(&mut state, input, FilterMoves::default());
             if place > dies_within {
                 late = late.max(out.abs());
             }
@@ -641,10 +505,62 @@ mod tests {
                 let late = loudest_after_ringing(&filter, dies_within);
                 assert!(late < rung_out, "{kind} at {cutoff} Hz still rings: {late}");
                 let mut quiet = FilterState::default();
-                let silent = (0..SECOND).all(|_| filter.process(&mut quiet, 0.0, 0.0, 0.0) == 0.0);
+                let silent = (0..SECOND)
+                    .all(|_| filter.process(&mut quiet, 0.0, FilterMoves::default()) == 0.0);
                 assert!(silent, "{kind} at {cutoff} Hz sounds from silence");
             }
         }
+    }
+
+    #[test]
+    fn no_filter_rings_on_after_its_resonance_is_swept_at_audio_rate() {
+        let (hertz, half, rung_out) = (2_000.0, 0.5, 1e-4);
+        let (swept_for, dies_within) = (HALF_SECOND, SECOND + SECOND);
+        for kind in REGISTRY
+            .iter()
+            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .map(|entry| entry.name)
+        {
+            let filter = part_at(kind, half, 1.0, TRIED_CUTOFF);
+            let mut state = FilterState::default();
+            let mut late: f64 = 0.0;
+            for place in 0..swept_for + dies_within + QUARTER_SECOND {
+                let sounds = place < swept_for;
+                let input = if sounds {
+                    saw(MEASURED_NOTE, 1.0, place)
+                } else {
+                    0.0
+                };
+                let moves = FilterMoves {
+                    octaves: 0.0,
+                    resonance: sine(hertz, half, place),
+                };
+                let out = filter.process(&mut state, input, moves);
+                if place > swept_for + dies_within {
+                    late = late.max(out.abs());
+                }
+            }
+            assert!(late < rung_out, "{kind} still rings: {late}");
+        }
+    }
+
+    #[test]
+    fn an_undriven_ota_passes_a_loud_bass_note_clean() {
+        use crate::dsp::spectrum::harmonic_decibels;
+        let (hertz, open, clean, gritty) = (100, 4_000.0, -60.0, -35.0);
+        let third = |drive: f64| {
+            let filter = part_at(spec::OTA, 0.0, drive, open);
+            let mut state = FilterState::default();
+            let out: Vec<f32> = (0..TWO_SECONDS)
+                .map(|place| {
+                    let input = sine(hertz as f64, 1.0, place);
+                    filter.process(&mut state, input, FilterMoves::default()) as f32
+                })
+                .collect();
+            harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
+        };
+        assert!(third(0.0) < clean, "{:.1} dB", third(0.0));
+        assert!(third(1.0) > gritty, "{:.1} dB", third(1.0));
     }
 
     #[test]
@@ -659,8 +575,11 @@ mod tests {
             let mut state = FilterState::default();
             for place in 0..SECOND {
                 let octaves = sweep_octaves * (place as f64 / sweep_samples).sin();
-                let out =
-                    filter.process(&mut state, (place as f64 * input_step).sin(), octaves, 0.0);
+                let out = filter.process(
+                    &mut state,
+                    (place as f64 * input_step).sin(),
+                    moved(octaves),
+                );
                 assert!(out.is_finite() && out.abs() < bound, "{kind}");
             }
         }
@@ -676,7 +595,11 @@ mod tests {
             (0..SECOND)
                 .map(|place| {
                     ladder
-                        .process(&mut state, sine(near_cutoff, amplitude, place), 0.0, 0.0)
+                        .process(
+                            &mut state,
+                            sine(near_cutoff, amplitude, place),
+                            FilterMoves::default(),
+                        )
                         .abs()
                 })
                 .skip(HALF_SECOND)
@@ -701,7 +624,11 @@ mod tests {
             (0..SECOND)
                 .map(|place| {
                     multimode
-                        .process(&mut state, sine(TRIED_CUTOFF, amplitude, place), 0.0, 0.0)
+                        .process(
+                            &mut state,
+                            sine(TRIED_CUTOFF, amplitude, place),
+                            FilterMoves::default(),
+                        )
                         .abs()
                 })
                 .fold(0.0_f64, f64::max)
@@ -729,7 +656,11 @@ mod tests {
             let mut state = FilterState::default();
             let out: Vec<f32> = (0..TWO_SECONDS)
                 .map(|place| {
-                    filter.process(&mut state, sine(hertz as f64, loud, place), 0.0, 0.0) as f32
+                    filter.process(
+                        &mut state,
+                        sine(hertz as f64, loud, place),
+                        FilterMoves::default(),
+                    ) as f32
                 })
                 .collect();
             let stray = stray_decibels(&out, SECOND, hertz);
@@ -745,7 +676,7 @@ mod tests {
         let out: Vec<f32> = (0..SECOND)
             .map(|place| {
                 let input = saw(hertz, TONE_LEVEL, place);
-                filter.process(&mut state, input, 0.0, 0.0) as f32
+                filter.process(&mut state, input, FilterMoves::default()) as f32
             })
             .collect();
         decibels(rms(&out[HALF_SECOND..]))
@@ -803,22 +734,25 @@ mod tests {
     fn a_ladders_unit_gives_it_even_harmonics() {
         use crate::dsp::spectrum::harmonic_decibels;
         let (hertz, heard, none) = (200, -70.0, -100.0);
-        let second = |unit: LadderUnit| {
+        let second = |unit: StageUnit| {
             let (resonance, drive, cutoff) = (0.3, 0.5, 4000.0);
             let mut filter = part_at(spec::LADDER, resonance, drive, cutoff);
             filter.ladder.unit = unit;
             let mut state = FilterState::default();
             let out: Vec<f32> = (0..TWO_SECONDS)
                 .map(|place| {
-                    filter.process(&mut state, sine(hertz as f64, TONE_LEVEL, place), 0.0, 0.0)
-                        as f32
+                    filter.process(
+                        &mut state,
+                        sine(hertz as f64, TONE_LEVEL, place),
+                        FilterMoves::default(),
+                    ) as f32
                 })
                 .collect();
             harmonic_decibels(&out, SECOND, hertz, SECOND_HARMONIC)
         };
-        let matched = LadderUnit::matched();
+        let matched = StageUnit::matched();
         assert!(
-            second(LadderUnit::seeded(1)) > heard,
+            second(StageUnit::seeded(1, &ladder::SPREAD)) > heard,
             "a unit's own second harmonic"
         );
         assert!(second(matched) < none, "a matched unit has none");
@@ -832,7 +766,11 @@ mod tests {
         let mut state = FilterState::default();
         let out: Vec<f32> = (0..TWO_SECONDS)
             .map(|place| {
-                filter.process(&mut state, sine(hertz as f64, TONE_LEVEL, place), 0.0, 0.0) as f32
+                filter.process(
+                    &mut state,
+                    sine(hertz as f64, TONE_LEVEL, place),
+                    FilterMoves::default(),
+                ) as f32
             })
             .collect();
         harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
@@ -864,7 +802,7 @@ mod tests {
             TONE_LEVEL * (OCTAVE * ((place as f64 * hertz as f64 / RATE).fract()) - 1.0)
         };
         let out: Vec<f32> = (0..TWO_SECONDS)
-            .map(|place| filter.process(&mut state, saw(place), 0.0, 0.0) as f32)
+            .map(|place| filter.process(&mut state, saw(place), FilterMoves::default()) as f32)
             .collect();
         let peak = harmonic_decibels(&out, SECOND, hertz, near_cutoff);
         assert!(peak > stands_out, "{peak:.1} dB over the note");
@@ -891,23 +829,18 @@ mod tests {
             .map(|place| {
                 let octaves = slow_octaves * sine(slow_hertz, 1.0, place)
                     + audio_octaves * sine(audio_hertz, 1.0, place);
-                filter.process(&mut state, saw(MEASURED_NOTE, level, place), octaves, 0.0)
+                filter.process(&mut state, saw(MEASURED_NOTE, level, place), moved(octaves))
             })
             .collect()
     }
 
-    /// A filter of a kind at every measured setting, its coefficients worked out every sample and every few.
+    /// A filter of a kind at every measured setting.
     fn measured_filters(kind: &str) -> Vec<FilterPart> {
         let mut filters = Vec::new();
         for cutoff in MEASURED_CUTOFFS {
             for resonance in MEASURED_RESONANCES {
                 for drive in MEASURED_DRIVES {
-                    let filter = part_at(kind, resonance, drive, cutoff);
-                    let every_sample = FilterPart {
-                        every_sample: true,
-                        ..filter
-                    };
-                    filters.extend([filter, every_sample]);
+                    filters.push(part_at(kind, resonance, drive, cutoff));
                 }
             }
         }

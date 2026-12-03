@@ -7,10 +7,15 @@
 //!
 //! The zero-delay-feedback model is read from sst-filters' K35Filter.h, by the Surge Synth Team, GPL-3.0-or-later,
 //! itself adapted from Odin 2 by TheWaveWarden, GPL-3.0-or-later, after Will Pirkle's virtual-analog
-//! design of the circuit. The implementation here is our own.
+//! design of the circuit. The implementation here is our own, the amplifier's limits solved inside the loop by Newton's
+//! method at four times the rate.
 
 use crate::dsp::cutoff::prewarped;
-use crate::dsp::saturation::SmoothTanh;
+use crate::dsp::flushed;
+use crate::dsp::four_stages::fast_tanh;
+use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::saturation::DrivenInput;
+use crate::parts::synth::filters::{Sample, Tuned};
 
 /// The loop gain at full resonance, as sst-filters has it: just short of two, where the loop would ring on by itself, so
 /// that full resonance rings long after a note but never holds a tone with no input to stop it.
@@ -31,21 +36,38 @@ pub enum Form {
     High,
 }
 
+/// How many halfbands the circuit runs behind.
+const HALFBANDS: usize = 2;
+const CLOSE_ENOUGH: f64 = 1e-6;
+const MOST_PASSES: usize = 6;
+
 /// The circuit's coefficients at one cutoff and resonance, its three one-pole sections' states, and its Drive.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SallenKeyState {
+    halfbands: StackedHalfbands,
+    circuit: Circuit,
+    drive: DrivenInput,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Circuit {
     share: f64,
     low_beta: f64,
     high_beta: f64,
     loop_gain: f64,
     edge: f64,
-    alpha: f64,
     first: f64,
     feedback_high: f64,
     second: f64,
-    drive_curve: SmoothTanh,
-    push: f64,
-    push_full_scale: f64,
+    /// The loop's saturated signal, from which the next step's is first guessed.
+    solved: f64,
+}
+
+/// What a Sallen-Key is asked for: its form, and how hard Drive pushes the sound in, at least 1.
+#[derive(Clone, Copy)]
+pub struct SallenKeySettings {
+    pub form: Form,
+    pub push: f64,
 }
 
 /// One trapezoidal one-pole low-pass section: its output, its state carried for the next sample.
@@ -65,11 +87,39 @@ fn high_pass(share: f64, input: f64, state: &mut f64) -> f64 {
 }
 
 impl SallenKeyState {
-    /// Work out the coefficients for a cutoff in hertz and a resonance from 0 to 1 at a sample rate.
+    /// One sample through the circuit at a rate, pushed by Drive.
+    #[inline]
+    pub fn process(&mut self, settings: SallenKeySettings, tuned: Tuned, sample: Sample) -> f64 {
+        let fast = sample.rate * (1usize << HALFBANDS) as f64;
+        let held = tuned.held(sample.rate);
+        self.circuit
+            .prepare(settings.form, held / fast, tuned.resonance);
+        let mut halfbands = self.halfbands;
+        let out = halfbands.run(HALFBANDS, sample.input, &mut |input| {
+            self.step(settings, input)
+        });
+        self.halfbands = halfbands;
+        self.circuit.flush();
+        out
+    }
+
+    #[inline]
+    fn step(&mut self, settings: SallenKeySettings, input: f64) -> f64 {
+        let driven = self.drive.process(input, settings.push);
+        match settings.form {
+            Form::Low => self.circuit.low(driven),
+            Form::High => self.circuit.high(driven),
+        }
+    }
+}
+
+impl Circuit {
+    /// Work out the coefficients for a cutoff's share of the rate and a resonance from 0 to 1.
     // After sst-filters' K35Filter.h makeCoefficients (Surge Synth Team, GPL-3.0-or-later), from Odin 2
     // (TheWaveWarden, GPL-3.0-or-later).
-    pub fn prepare(&mut self, form: Form, cutoff: f64, resonance: f64, rate: f64) {
-        let g = prewarped(cutoff / rate);
+    #[inline]
+    fn prepare(&mut self, form: Form, cutoff_share: f64, resonance: f64) {
+        let g = prewarped(cutoff_share);
         let share = g / (1.0 + g);
         let loop_gain = (resonance * MOST_LOOP_GAIN).clamp(LEAST_LOOP_GAIN, MOST_LOOP_GAIN);
         self.share = share;
@@ -86,55 +136,58 @@ impl SallenKeyState {
                 self.high_beta = -share / (1.0 + g);
             }
         }
-        self.alpha = 1.0 / (1.0 - loop_gain * share + loop_gain * share * share);
     }
 
-    /// A sample pushed through Drive's curve, a full-scale one staying full scale; untouched at a push of 1.
+    /// The loop's signal after its amplifier, whose limits are inside the loop: what `fed + returned * curve(gain *
+    /// signal)` settles at, the curve's slope at most one and `returned * gain` under a half, so that it has one answer.
     #[inline]
-    fn drive(&mut self, input: f64, push: f64) -> f64 {
-        if push == 1.0 {
-            return input;
+    fn settled(&mut self, fed: f64, gain: f64, returned: f64) -> f64 {
+        let edge = self.edge;
+        let mut signal = self.solved;
+        for _ in 0..MOST_PASSES {
+            let curve = fast_tanh(gain * signal * edge);
+            let error = signal - returned * curve / edge - fed;
+            let slope = 1.0 - returned * gain * (1.0 - curve * curve);
+            let moved = error / slope;
+            signal -= moved;
+            if moved.abs() < CLOSE_ENOUGH {
+                break;
+            }
         }
-        if push != self.push {
-            self.push = push;
-            self.push_full_scale = push.tanh();
-        }
-        self.drive_curve.process(input * push) / self.push_full_scale
+        self.solved = flushed(signal);
+        fast_tanh(gain * signal * edge) / edge
     }
 
-    /// One sample through the low-pass form, its loop saturating harder as the resonance nears the top.
-    // After sst-filters' K35Filter.h process_lp (Surge Synth Team, GPL-3.0-or-later).
+    /// One step of the low-pass form, its amplifier saturating harder as the resonance nears the top.
+    // After sst-filters' K35Filter.h process_lp (Surge Synth Team, GPL-3.0-or-later); the loop's solution is our own.
     #[inline]
-    pub fn low(&mut self, input: f64, push: f64) -> f64 {
+    fn low(&mut self, input: f64) -> f64 {
         let share = self.share;
-        let driven = self.drive(input, push);
-        let first = low_pass(share, driven, &mut self.first);
-        let fed_back = self.low_beta * self.second + self.high_beta * self.feedback_high;
-        let solved = self.alpha * (first + fed_back);
-        let saturated = (solved * self.edge).tanh() / self.edge;
+        let first = low_pass(share, input, &mut self.first);
+        let fed = first + self.low_beta * self.second + self.high_beta * self.feedback_high;
+        let returned = self.loop_gain * share * (1.0 - share);
+        let saturated = self.settled(fed, 1.0, returned);
         let out = self.loop_gain * low_pass(share, saturated, &mut self.second);
         high_pass(share, out, &mut self.feedback_high);
         out / self.loop_gain
     }
 
-    /// One sample through the high-pass form, its output saturating harder as the resonance nears the top.
-    // After sst-filters' K35Filter.h process_hp (Surge Synth Team, GPL-3.0-or-later).
+    /// One step of the high-pass form.
+    // After sst-filters' K35Filter.h process_hp (Surge Synth Team, GPL-3.0-or-later); the loop's solution is our own.
     #[inline]
-    pub fn high(&mut self, input: f64, push: f64) -> f64 {
+    fn high(&mut self, input: f64) -> f64 {
         let share = self.share;
-        let driven = self.drive(input, push);
-        let first = high_pass(share, driven, &mut self.feedback_high);
-        let fed_back = self.high_beta * self.second + self.low_beta * self.first;
-        let solved = self.alpha * (first + fed_back);
-        let clean = self.loop_gain * solved;
-        let out = (clean * self.edge).tanh() / self.edge;
+        let first = high_pass(share, input, &mut self.feedback_high);
+        let fed = first + self.high_beta * self.second + self.low_beta * self.first;
+        let out = self.settled(fed, self.loop_gain, share * (1.0 - share));
         let passed = high_pass(share, out, &mut self.second);
         low_pass(share, passed, &mut self.first);
         out / self.loop_gain
     }
 
     /// The sections' states flushed of values too small to matter, so that silence costs no denormal arithmetic.
-    pub fn flush(&mut self, flushed: fn(f64) -> f64) {
+    #[inline]
+    fn flush(&mut self) {
         self.first = flushed(self.first);
         self.second = flushed(self.second);
         self.feedback_high = flushed(self.feedback_high);
@@ -155,18 +208,25 @@ mod tests {
     const HIGH_HERTZ: f64 = 8_000.0;
     const PASSED: f64 = 0.8;
 
+    /// One sample through a form of the filter at a resonance.
+    fn played(state: &mut SallenKeyState, form: Form, resonance: f64, input: f64) -> f64 {
+        let settings = SallenKeySettings { form, push: 1.0 };
+        let tuned = Tuned {
+            cutoff: CUTOFF,
+            resonance,
+        };
+        let sample = Sample { input, rate: RATE };
+        state.process(settings, tuned, sample)
+    }
+
     /// The loudest a quiet sine comes out of a form of the filter at a resonance, against its own level, over the second
     /// half of a quarter second, once the filter has settled.
     fn steady_state_level(form: Form, frequency: f64, resonance: f64) -> f64 {
         let mut state = SallenKeyState::default();
-        state.prepare(form, CUTOFF, resonance, RATE);
         let mut most: f64 = 0.0;
         for place in 0..QUARTER_SECOND {
             let input = sine(frequency, QUIET, place);
-            let out = match form {
-                Form::Low => state.low(input, 1.0),
-                Form::High => state.high(input, 1.0),
-            } / QUIET;
+            let out = played(&mut state, form, resonance, input) / QUIET;
             if place > EIGHTH_SECOND {
                 most = most.max(out.abs());
             }
@@ -188,10 +248,10 @@ mod tests {
         );
         let ringing = |from: f64, to: f64| {
             let mut state = SallenKeyState::default();
-            state.prepare(Form::Low, CUTOFF, 1.0, RATE);
             let mut most: f64 = 0.0;
             for place in 0..(RATE * to) as usize {
-                let out = state.low(if place == 0 { 1.0 } else { 0.0 }, 1.0);
+                let click = if place == 0 { 1.0 } else { 0.0 };
+                let out = played(&mut state, Form::Low, 1.0, click);
                 if place as f64 > RATE * from {
                     most = most.max(out.abs());
                 }

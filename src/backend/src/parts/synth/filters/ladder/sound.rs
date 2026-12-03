@@ -24,21 +24,14 @@
 
 use std::f64::consts::TAU;
 
+use super::super::{DriveGain, Tuned};
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
-use crate::dsp::oversample::Halfband;
+use crate::dsp::four_stages::{draw, fast_tanh, StageEquations, StageSpread, StageUnit, STAGES};
+use crate::dsp::oversample::StackedHalfbands;
 use crate::dsp::{
-    flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, LOWEST_CUTOFF, NOISE_SEED_SCALE, TWICE,
-    UNIFORM_VARIANCE_DIVISOR,
+    flushed, HIGHEST_SHARE, LOWEST_CUTOFF, NOISE_SEED_SCALE, TWICE, UNIFORM_VARIANCE_DIVISOR,
 };
 
-/// The ladder's stages.
-pub const STAGES: usize = 4;
-/// The continued fraction's [7/6] rational for tanh: the top's coefficients, x(135135 + 17325x² + 378x⁴ + x⁶), and the
-/// bottom's, 135135 + 62370x² + 3150x⁴ + 28x⁶.
-const TANH_TOP: [f64; 3] = [135_135.0, 17_325.0, 378.0];
-const TANH_BOTTOM: [f64; 4] = [135_135.0, 62_370.0, 3_150.0, 28.0];
-/// Where the units' xorshift starts again if its state is ever empty.
-const XORSHIFT_RESTART: u64 = 0x2545_F491_4F6C_DD1D;
 /// How many halfbands the stages run behind, each doubling the rate: three, eight times the rate, when Drive pushes
 /// the input pair hard enough to make harmonics far up; two, four times, when only the Resonance saturates the loop.
 const HALFBANDS: usize = 3;
@@ -62,91 +55,24 @@ const FULL_SCALE: f64 = 0.35;
 /// eight times the rate; Drive's knob climbs to it exponentially, so that each step of the knob sounds as large as the
 /// last.
 const MOST_DRIVEN_LEVEL: f64 = 17.9;
-/// How the knob's turn is bent before it climbs, under one so that the grit comes on sooner in the knob's travel.
-const DRIVE_BEND: f64 = 0.75;
 /// The output's coupling capacitor, whose corner keeps the transistors' offsets from leaving a steady level.
 const COUPLING_HERTZ: f64 = 5.0;
-/// How far each stage's capacitor is off its value, and each pair's offset, at most, as shares.
-const CAPACITOR_TOLERANCE: f64 = 0.015;
-const LEAST_OFFSET: f64 = 0.02;
-const MOST_OFFSET: f64 = 0.06;
+pub static SPREAD: StageSpread = StageSpread {
+    capacitors: 0.015,
+    least_offset: 0.02,
+    most_offset: 0.06,
+};
 /// The thermal voltage's slow wander: how far it strays as a share, how quickly, and the cutoff the exponential
 /// converter is centered on, from which a stray moves a higher cutoff more.
 const DRIFT_DEPTH: f64 = 0.001;
 const DRIFT_HERTZ: f64 = 0.05;
 const CONVERTER_CENTER_HERTZ: f64 = 500.0;
 
-/// Past this the rational tanh has reached one, to the precision a sample holds.
-const TANH_END: f64 = 4.97;
-
-/// The hyperbolic tangent by its continued fraction's [7/6] rational, within a few millionths of the true value and
-/// held at one past TANH_END; several times cheaper than the library's, which the ladder calls dozens of times a sample.
-// The continued fraction of tanh, a textbook result (Lambert); the rational's coefficients are its convergent.
-#[inline]
-fn fast_tanh(x: f64) -> f64 {
-    if x.abs() >= TANH_END {
-        return 1f64.copysign(x);
-    }
-    let square = x * x;
-    let [t0, t1, t2] = TANH_TOP;
-    let [b0, b1, b2, b3] = TANH_BOTTOM;
-    let top = x * (t0 + square * (t1 + square * (t2 + square)));
-    let bottom = b0 + square * (b1 + square * (b2 + square * b3));
-    top / bottom
-}
-
-/// A seeded xorshift's next draw, from -1 to 1.
-#[inline]
-fn draw(state: &mut u64) -> f64 {
-    signed_draw(state, XORSHIFT_RESTART)
-}
-
-/// The parts of one ladder that are its own: each stage's capacitor's share of its value and each pair's offset.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct LadderUnit {
-    pub capacitors: [f64; STAGES],
-    pub offsets: [f64; STAGES],
-    /// Each offset's own tanh, worked out once, which each stage's curve takes away so that it passes through nothing.
-    rests: [f64; STAGES],
-    /// One over each capacitor's share, worked out once, by which the stages' gains are multiplied as the cutoff moves.
-    capacitor_inverses: [f64; STAGES],
-}
-
-impl LadderUnit {
-    /// A unit seeded by a number, such as the instrument's, so that the same number always makes the same unit.
-    pub fn seeded(seed: u64) -> LadderUnit {
-        let mut state = seed.wrapping_mul(GOLDEN_GAMMA) | 1;
-        let capacitors = std::array::from_fn(|_| 1.0 + CAPACITOR_TOLERANCE * draw(&mut state));
-        let offsets = std::array::from_fn(|_| {
-            let size = LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / 2.0;
-            size.copysign(draw(&mut state))
-        });
-        let rests = offsets.map(fast_tanh);
-        LadderUnit {
-            capacitors,
-            offsets,
-            rests,
-            capacitor_inverses: capacitors.map(|capacitor| 1.0 / capacitor),
-        }
-    }
-
-    /// A unit of perfectly matched parts, which no circuit is: for the tests that hear what the spread adds.
-    #[cfg(test)]
-    pub fn matched() -> LadderUnit {
-        LadderUnit {
-            capacitors: [1.0; STAGES],
-            offsets: [0.0; STAGES],
-            rests: [0.0; STAGES],
-            capacitor_inverses: [1.0; STAGES],
-        }
-    }
-}
-
 /// A Ladder's own settings, shared by every note: its unit, Drive and Bass compensation from 0 to 1, the stage read,
 /// 1 to 4, and how many halfbands it runs behind, decided once so that its delay never changes mid-note.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LadderSettings {
-    pub unit: LadderUnit,
+    pub unit: StageUnit,
     pub drive: f64,
     pub compensation: f64,
     pub poles: usize,
@@ -165,9 +91,9 @@ impl LadderSettings {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
     pub fn new(drive: f64, compensation: f64, poles: usize) -> LadderSettings {
         let drive = drive.clamp(0.0, 1.0);
-        let drive_gain = (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(drive.powf(DRIVE_BEND));
+        let gain = DriveGain::new(drive, FULL_SCALE, MOST_DRIVEN_LEVEL);
         LadderSettings {
-            unit: LadderUnit::default(),
+            unit: StageUnit::seeded(0, &SPREAD),
             drive,
             compensation: compensation.clamp(0.0, 1.0),
             poles: poles.clamp(1, STAGES),
@@ -176,8 +102,8 @@ impl LadderSettings {
             } else {
                 UNDRIVEN_HALFBANDS
             },
-            input_gain: FULL_SCALE * drive_gain,
-            output_level: 1.0 / (FULL_SCALE * drive_gain.sqrt()),
+            input_gain: gain.input,
+            output_level: gain.output,
             close_enough: CLOSE_ENOUGH,
             most_passes: MOST_PASSES,
         }
@@ -200,12 +126,6 @@ impl LadderSettings {
     }
 }
 
-impl Default for LadderUnit {
-    fn default() -> Self {
-        LadderUnit::seeded(0)
-    }
-}
-
 /// What one note's ladder keeps: the stages' voltages and the integrators' states, its coefficients, the halfbands up
 /// to four times the rate and back, the coupling capacitor, and the thermal voltage's wander and its seeded noise.
 #[derive(Clone, Copy, Debug, Default)]
@@ -217,7 +137,7 @@ pub struct LadderState {
     gains: [f64; STAGES],
     feedback: f64,
     compensation: f64,
-    halfbands: [Halfband; HALFBANDS],
+    halfbands: StackedHalfbands,
     coupled_in: f64,
     coupled_out: f64,
     drift: f64,
@@ -230,17 +150,10 @@ impl LadderState {
         self.noise = ((random + 1.0) * NOISE_SEED_SCALE) as u64 + 1;
     }
 
-    /// Work the coefficients out for a cutoff in hertz, a Resonance and a Bass compensation from 0 to 1, at a rate,
-    /// moving the thermal voltage's wander on by the samples since the last time.
-    pub fn prepare(
-        &mut self,
-        settings: &LadderSettings,
-        cutoff: f64,
-        resonance: f64,
-        rate: f64,
-        samples: usize,
-    ) {
-        let pull = TAU * DRIFT_HERTZ * samples as f64 / rate;
+    /// Work the coefficients out for a sample's cutoff and Resonance at a rate, moving the thermal voltage's wander on.
+    pub fn prepare(&mut self, settings: &LadderSettings, tuned: Tuned, rate: f64) {
+        let Tuned { cutoff, resonance } = tuned;
+        let pull = TAU * DRIFT_HERTZ / rate;
         // Low-passed white noise, scaled so that it strays about DRIFT_DEPTH: its spread is the noise's times
         // sqrt(pull / 2), and a uniform draw's spread is 1/sqrt(3).
         let scale = DRIFT_DEPTH * UNIFORM_VARIANCE_DIVISOR.sqrt() / (pull / TWICE).sqrt();
@@ -268,38 +181,17 @@ impl LadderState {
         let thermal = 1.0 + self.drift;
         let fed = input * settings.input_gain / thermal;
         let tap = settings.poles - 1;
-        let out = self.oversampled(0, settings, fed, tap);
+        let mut halfbands = self.halfbands;
+        let out = halfbands.run(settings.halfbands, fed, &mut |fast| {
+            self.step(settings, fast, tap)
+        });
+        self.halfbands = halfbands;
         // The level held as Drive rises by the square root of its gain, as a player sets a driven filter's level.
         // Bass compensation gives back what the Resonance thins, 1/(1 + k) of the passband, at the output, so that Drive
         // alone decides how hard the input pair is pushed.
         let given_back = 1.0 + self.compensation * self.feedback;
         let level = thermal * given_back * settings.output_level;
         self.coupled(out * level, rate)
-    }
-
-    /// A sample made two by a halfband, each made more by the next or stepped at the last, then made one again.
-    // Recursion over a fixed few halfbands keeps one path; it unrolls into a fixed chain.
-    #[inline]
-    fn oversampled(
-        &mut self,
-        halfband: usize,
-        settings: &LadderSettings,
-        input: f64,
-        tap: usize,
-    ) -> f64 {
-        let (first, second) = self.halfbands[halfband].up(input);
-        let (first, second) = if halfband + 1 < settings.halfbands {
-            (
-                self.oversampled(halfband + 1, settings, first, tap),
-                self.oversampled(halfband + 1, settings, second, tap),
-            )
-        } else {
-            (
-                self.step(settings, first, tap),
-                self.step(settings, second, tap),
-            )
-        };
-        self.halfbands[halfband].down(first, second)
     }
 
     /// The output through its coupling capacitor, which takes away any steady level.
@@ -344,12 +236,7 @@ impl LadderState {
     /// sech²(u_i), and the last enters the first by c = g_0 k sech²(u_0); each move is written as alpha_i + beta_i times
     /// the first's, which the first's own equation then settles.
     #[inline]
-    fn newton_pass(
-        &self,
-        unit: &LadderUnit,
-        input: f64,
-        voltages: &[f64; STAGES],
-    ) -> [f64; STAGES] {
+    fn newton_pass(&self, unit: &StageUnit, input: f64, voltages: &[f64; STAGES]) -> [f64; STAGES] {
         let mut wanted = [0.0; STAGES];
         let mut diagonal = [0.0; STAGES];
         let mut coupling = [0.0; STAGES];
@@ -371,18 +258,12 @@ impl LadderState {
             diagonal[stage] = 1.0 + gain * (1.0 - own_tanh * own_tanh);
             coupling[stage] = gain * (1.0 - driving_tanh * driving_tanh);
         }
-        let from_last = coupling[0] * self.feedback;
-        let (mut alpha, mut beta) = ([0.0; STAGES], [0.0; STAGES]);
-        beta[0] = 1.0;
-        // Each stage's diagonal divides both its alpha and its beta, so it is turned over once and multiplied by; the
-        // four turn over side by side, ahead of the alphas' chain, which then runs on multiplications alone.
-        let inverse = diagonal.map(|entry| 1.0 / entry);
-        for stage in 1..STAGES {
-            alpha[stage] = (wanted[stage] + coupling[stage] * alpha[stage - 1]) * inverse[stage];
-            beta[stage] = coupling[stage] * beta[stage - 1] * inverse[stage];
+        StageEquations {
+            from_last: coupling[0] * self.feedback,
+            wanted,
+            diagonal,
+            coupling,
         }
-        let last = STAGES - 1;
-        let first = (wanted[0] - from_last * alpha[last]) / (diagonal[0] + from_last * beta[last]);
-        std::array::from_fn(|stage| alpha[stage] + beta[stage] * first)
+        .moves()
     }
 }
