@@ -118,6 +118,28 @@ impl SmoothTanh {
     }
 }
 
+/// A sound pushed into a part through a curve that keeps a full-scale sample at full scale, and untouched at a push of 1.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DrivenInput {
+    curve: SmoothTanh,
+    push: f64,
+    full_scale: f64,
+}
+
+impl DrivenInput {
+    #[inline]
+    pub fn process(&mut self, input: f64, push: f64) -> f64 {
+        if push == 1.0 {
+            return input;
+        }
+        if push != self.push {
+            self.push = push;
+            self.full_scale = push.tanh();
+        }
+        self.curve.process(input * push) / self.full_scale
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

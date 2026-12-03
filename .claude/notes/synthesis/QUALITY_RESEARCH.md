@@ -1429,10 +1429,17 @@ headroom, and there are three answers of rising merit.
   full scale the peak rounds and detunes downward, below that it breaks
   up as 3.12 describes. Low is `lp`, band `d bp`, high `hp`, notch `x - d
   bp`.
+  Driven hard, though, the saturating integrators are not only bent but
+  chaotic: two renders whose cutoffs differ by a ten-billionth part ways
+  within a quarter of a second (measured in a trial at Q 10 to 20 and six
+  times the knee). That is a character of its own, and not a clean filter's.
 - **Add damping that grows with the peak**, a diode pair across the
   damping path: `hp = x - d bp - b sinh(bp / c) - lp`. It holds the peak
   without slewing, a rounder limit that keeps the tuning; the same scalar
   solve, with `F'` larger by the diodes' slope.
+  A cube in place of the `sinh`, `0.06 bp^3`, holds a full-scale tone at the
+  cutoff of a Q of 20 to about three times full scale, has the same one root,
+  and is not chaotic at any setting tried.
 
 By SY9 the damping has a floor (0.05, a Q of 20); with it, the saturating
 integrators only ever remove energy and the ring from an impulse dies at

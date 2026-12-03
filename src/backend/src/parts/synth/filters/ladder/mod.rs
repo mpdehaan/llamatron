@@ -10,9 +10,9 @@ use rmpv::Value;
 
 pub use self::sound::*;
 use super::{
-    texts, FilterMode, FilterRate, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
-    RESONANCE,
+    texts, FilterMode, FilterRules, OwnSettings, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
+use crate::dsp::four_stages::STAGES;
 use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 
@@ -24,14 +24,9 @@ const DB_A_POLE: f64 = 6.0;
 /// The slope of all four poles, in decibels an octave.
 const FULL_SLOPE_DB: f64 = 24.0;
 
-/// How the Ladder is built: low-pass alone, saturating in its loop, its circuit at four times the rate always, four
-/// stages, and its Slope and bass compensation its own.
 pub(crate) static RULES: FilterRules = FilterRules {
     modes: &[FilterMode::Low],
     push: 1.0,
-    saturates: true,
-    rate: FilterRate::Own,
-    four_stages: true,
     own_settings,
 };
 

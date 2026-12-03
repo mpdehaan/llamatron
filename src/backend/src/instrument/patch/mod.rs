@@ -35,7 +35,7 @@ use crate::parts::synth::amp::Opening;
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::parts::synth::filters::ENVELOPE_OCTAVES;
+use crate::parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
 use crate::parts::synth::matrix::{Moved, Sources, SpeedRoute, SPEED_COUNT};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
@@ -896,7 +896,11 @@ fn filter_stage(modular: &mut Modular, voice: &mut Voice, unfiltered: Unfiltered
     };
     let octaves = moved.cutoff + cutoff_octaves(modular, voice, env2);
     if modular.own_filter {
-        return filter.process(&mut voice.filter, wave, octaves, moved.resonance);
+        let moves = FilterMoves {
+            octaves,
+            resonance: moved.resonance,
+        };
+        return filter.process(&mut voice.filter, wave, moves);
     }
     if is_newest {
         modular.shared_octaves[at] = octaves;
@@ -942,7 +946,11 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
         wave = gate.process(state, wave, light, gate_note);
     } else if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
         let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, side.env2);
-        wave = filter.process(&mut voice.right_filter, wave, octaves, side.moved.resonance);
+        let moves = FilterMoves {
+            octaves,
+            resonance: side.moved.resonance,
+        };
+        wave = filter.process(&mut voice.right_filter, wave, moves);
     }
     let Some(gate) = &modular.gates[AMP_GATE] else {
         return modular

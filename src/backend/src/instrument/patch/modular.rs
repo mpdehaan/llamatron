@@ -8,7 +8,7 @@ use crate::dsp::Random;
 use crate::instrument::patch::voice::GATE_COUNT;
 use crate::parts::synth::amp::AmpPart;
 use crate::parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
-use crate::parts::synth::filters::{FilterPart, FilterState};
+use crate::parts::synth::filters::{FilterMoves, FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
 use crate::parts::synth::matrix::{ModMatrix, SPEED_COUNT};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
@@ -62,12 +62,11 @@ impl Modular {
             return;
         };
         for (place, sample) in buffer.iter_mut().enumerate() {
-            let out = filter.process(
-                state,
-                *sample as f64,
-                self.shared_octaves[place],
-                self.shared_resonance[place],
-            );
+            let moves = FilterMoves {
+                octaves: self.shared_octaves[place],
+                resonance: self.shared_resonance[place],
+            };
+            let out = filter.process(state, *sample as f64, moves);
             *sample = out as f32;
         }
     }
