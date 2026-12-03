@@ -27,7 +27,9 @@ These play notes, for leads, basses, pads and chords.
 | Chip | [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md) and [PowerCart](synths/engines/POWERCART.md) |
 | Noise and Glitch | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) and [Glitch Saw](synths/engines/GLITCH_SAW.md) |
 
-These play drums, and only drum tracks can use them. The note tunes the drum.
+These play drums. One whose name ends in (Voice) plays one drum on a Drum
+(Single Voice) track, and the note tunes it. One whose name ends in (Kit) plays
+a whole kit on a Kit track.
 
 | Kind | Synths |
 | --- | --- |

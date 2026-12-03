@@ -13,9 +13,11 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 
 Press `A` on the main screen. Move the double-lined box with the arrows.
 
-Melodic tracks come first, then drum tracks, with a green double line between
-them. A track's kind is chosen when it is made, and cannot be changed. A drum
-track plays only drum patterns, and a melodic track plays only melodic ones.
+Normal tracks come first, then drum tracks, with a green double line between
+them. A drum track is either Drum (Single Voice), which plays one drum, or Kit,
+which plays a whole kit. A track's kind is chosen when it is made, and cannot
+be changed. A track plays only
+[patterns of its kind](PATTERNS.md#pattern-kinds).
 
 An empty cell shows `+` when the box reaches it. The bar under a scene shows
 its length against the longest scene. The bar under a clip shows its length
@@ -23,19 +25,20 @@ against the scene.
 
 ## Adding Tracks and Scenes
 
-Press `I` on a track's name to add a track of the same kind after it. Press
-`I` on a scene's row to add a scene after it.
+Press `I` on a track's name to add a track after it. On a drum track, choose
+Drum (Single Voice) or Kit. Press `I` on a scene's row to add a scene after it.
 
-By default, a new melodic track uses the Synth engine with the Basic
+By default, a new Normal track uses the Synth engine with the Basic
 oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
-machine, set to a kick drum. Change the sound on the Instrument side of the
-[track page](TRACKS.md#track-page).
+machine. MechaDrum is set to a kick drum on a Drum (Single Voice) track, and to
+a kit of twelve drums on a Kit track. Change the sound on the Instrument side of
+the [track page](TRACKS.md#track-page).
 
 Copying a track also copies its instrument settings. At most 15 unmuted
-melodic tracks can play through FluidSynth. A copy past that has its Engine
+Normal tracks can play through FluidSynth. A copy past that has its Engine
 set to Off until another of them is muted or changed.
 
-A song needs at least one melodic track, one drum track and one scene, so the
+A song needs at least one Normal track, one drum track and one scene, so the
 last of each cannot be deleted.
 
 ## Keys

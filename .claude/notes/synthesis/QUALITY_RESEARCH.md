@@ -2639,6 +2639,39 @@ different sequence at a different rate. The hit's noise is drawn at one
 fixed rate, whatever the output's, and raised to the render's rate, so
 that a kit sounds the same at 44.1 and 48 kHz and a render repeats.
 
+### 9.11 Several drums in one instrument
+
+A kit played by one instrument is several replayed hits summed, each with
+its own gains, before one chain of effects.
+
+**The pan.** A hit moved across the stereo field by a linear crossfade
+loses 3 dB of power in the middle. The constant-power law keeps
+`left^2 + right^2` the same at every place, and scaled so that the middle
+plays a hit at its own level it is
+
+```
+theta = (1 + p) pi / 4          p from -1, hard left, to 1, hard right
+left  = g sqrt(2) cos(theta)
+right = g sqrt(2) sin(theta)
+```
+
+so the middle gives `g` on both sides, and a hard pan gives `g sqrt(2)` on
+one side and nothing on the other. A mono listener hears a hard-panned hit
+3 dB under the same hit in the middle, which is the law's cost.
+
+**Two kinds of cut.** A voice struck again cuts its own last hit, unless
+its hits overlap, as a drum machine's one circuit a voice restarts. A
+choke group cuts the others of the group and never the voice itself: a
+closed hat stops an open one, and an open hat struck twice obeys its own
+overlap. Both cuts are the same short fade (3 ms), because a step to zero
+is a click. Voices are told apart by the note that plays them, since a
+kit's voices each answer a note of their own.
+
+**The balance.** Hits that share one peak are balanced by their voices'
+levels (9.8): with the kick at 1, a snare and a clap near 0.68, a closed
+hat and a rim near 0.6, an open hat near 0.48 because it lasts, toms near
+0.88 and a cowbell near 0.44.
+
 ## 10. Low-Frequency Oscillators
 
 - **Discontinuous shapes.** A square or saw LFO jumping instantly clicks when it moves amplitude or a cutoff. A slew of
