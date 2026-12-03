@@ -52,6 +52,9 @@ pub struct Voice {
     pub(super) filter: FilterState,
     /// The voice's low-pass gates, in the Filter's place and the Amp's.
     pub(super) gates: [GateState; GATE_COUNT],
+    /// The right channel's filter and gates, in a stereo instrument.
+    pub(super) right_filter: FilterState,
+    pub(super) right_gates: [GateState; GATE_COUNT],
     pub(super) glide_from: f64,
     pub(super) glide_at: i64,
     pub(super) random: f64,
@@ -74,6 +77,8 @@ impl Voice {
         self.oscillator = old.oscillator;
         self.filter = old.filter;
         self.gates = old.gates;
+        self.right_filter = old.right_filter;
+        self.right_gates = old.right_gates;
         self.lfo_cycles = old.lfo_cycles;
         self.last_wave = old.last_wave;
         self.reach = old.reach;
@@ -121,6 +126,8 @@ impl Voice {
             envelopes: [EnvelopeState::default(); ENVELOPE_COUNT],
             filter: FilterState::default(),
             gates: [GateState::default(); GATE_COUNT],
+            right_filter: FilterState::default(),
+            right_gates: [GateState::default(); GATE_COUNT],
             glide_from: pitch,
             glide_at: start,
             random: 0.0,

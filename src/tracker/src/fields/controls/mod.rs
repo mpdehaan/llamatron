@@ -134,6 +134,11 @@ pub(crate) trait Control: Debug {
         Edit::Adjust(offset)
     }
 
+    /// What a step does while its key is held down.
+    fn held_step_edit(&self, offset: i64) -> Edit {
+        self.step_edit(offset)
+    }
+
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
         KeyOutcome::Edit(Edit::Enter)
     }

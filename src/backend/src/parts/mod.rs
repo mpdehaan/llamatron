@@ -123,6 +123,30 @@ pub enum Control {
         highest: i64,
         labels: &'static [&'static str],
     },
+    /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.
+    Zoned {
+        highest: i64,
+        zones: &'static [Zone],
+    },
+}
+
+/// The part of a gauge that starts at a number, and how it shows a number in it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Zone {
+    pub from: i64,
+    pub shown: &'static str,
+}
+
+impl Zone {
+    pub const fn from(from: i64, shown: &'static str) -> Zone {
+        Zone { from, shown }
+    }
+
+    /// How the zone that a number is in shows it.
+    pub fn shown_of(zones: &[Zone], number: i64) -> &'static str {
+        let reached = zones.iter().rev().find(|zone| zone.from <= number);
+        reached.map_or("", |zone| zone.shown)
+    }
 }
 
 /// The unit a gauge's number is shown in.
@@ -221,7 +245,7 @@ impl Read {
 /// The most a percent holds, the longest time a time's gauge reaches, in milliseconds, and the top of a panel's knob.
 const FULL_PERCENT: i64 = 100;
 const LONGEST_TIME_MS: i64 = 10_000;
-const KNOB_TOP: i64 = 10;
+pub const KNOB_TOP: i64 = 10;
 
 impl Control {
     /// A number between its ends drawn as a gauge, shown in its unit.
@@ -409,7 +433,30 @@ pub struct Part {
     pub offers: Offers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
     /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
-    pub unhooks: &'static [&'static str],
+    pub unhooks: &'static [Unhook],
+}
+
+/// A connection that a type switches off, always or while a setting of its own is on.
+#[derive(Clone, Copy, Debug)]
+pub struct Unhook {
+    pub connection: &'static str,
+    pub while_on: Option<&'static str>,
+}
+
+impl Unhook {
+    pub const fn always(connection: &'static str) -> Unhook {
+        Unhook {
+            connection,
+            while_on: None,
+        }
+    }
+
+    pub const fn while_on(connection: &'static str, setting: &'static str) -> Unhook {
+        Unhook {
+            connection,
+            while_on: Some(setting),
+        }
+    }
 }
 
 /// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's

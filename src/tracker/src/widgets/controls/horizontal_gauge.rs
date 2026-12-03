@@ -21,13 +21,25 @@ pub enum Growth {
     Logarithmic,
 }
 
-fn gauge_bar(share: f64, cells: usize) -> String {
-    let filled = ((share * cells as f64).round_ties_even() as usize).min(cells);
+/// Filled from the origin to the share, both of them shares of the bar.
+fn gauge_bar(origin: f64, share: f64, cells: usize) -> String {
+    let cell_at = |share: f64| ((share * cells as f64).round_ties_even() as usize).min(cells);
+    let (start, end) = (cell_at(origin.min(share)), cell_at(origin.max(share)));
     format!(
-        "{}{}",
-        synths::MSG_SOUND_GAUGE_FULL.repeat(filled),
-        synths::MSG_SOUND_GAUGE_EMPTY.repeat(cells - filled)
+        "{}{}{}",
+        synths::MSG_SOUND_GAUGE_EMPTY.repeat(start),
+        synths::MSG_SOUND_GAUGE_FULL.repeat(end - start),
+        synths::MSG_SOUND_GAUGE_EMPTY.repeat(cells - end)
     )
+}
+
+/// Where zero is on a gauge, as a share of it. A gauge that does not go both ways starts at its lowest.
+pub(crate) fn gauge_origin(lowest: i64, highest: i64) -> f64 {
+    if lowest < 0 && highest > 0 {
+        -lowest as f64 / (highest - lowest) as f64
+    } else {
+        0.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +51,8 @@ pub enum GaugeLayout {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextGauge<'a> {
+    /// Where the bar fills from.
+    pub origin: f64,
     pub share: f64,
     pub cells: usize,
     pub value: &'a str,
@@ -47,7 +61,7 @@ pub struct TextGauge<'a> {
 
 impl TextGauge<'_> {
     pub fn shown(&self) -> String {
-        let bar = gauge_bar(self.share, self.cells);
+        let bar = gauge_bar(self.origin, self.share, self.cells);
         let template = match self.layout {
             GaugeLayout::Field => synths::MSG_SOUND_GAUGE,
             GaugeLayout::InARow => synths::MSG_NARROW_GAUGE,
@@ -105,6 +119,7 @@ impl HorizontalGauge<'_> {
     pub fn shown(&self) -> String {
         let value = self.value();
         let text_gauge = TextGauge {
+            origin: gauge_origin(self.lowest, self.highest),
             share: self.share(),
             cells: self.cells,
             value: &value,
@@ -131,6 +146,28 @@ mod tests {
 
     fn full_cells(shown: &str) -> usize {
         shown.matches(synths::MSG_SOUND_GAUGE_FULL).count()
+    }
+
+    #[test]
+    fn a_gauge_that_goes_both_ways_fills_from_its_middle() {
+        let ends = 100;
+        let shown_at = |number: i64| {
+            let gauge = HorizontalGauge {
+                number,
+                lowest: -ends,
+                highest: ends,
+                cells: GAUGE_CELLS,
+                unit: synths::MSG_SOUND_PERCENT_SHOWN,
+                growth: Growth::Even,
+                divisor: 1,
+            };
+            gauge.shown()
+        };
+        assert_eq!(full_cells(&shown_at(0)), 0);
+        let half = GAUGE_CELLS / 2;
+        assert_eq!(full_cells(&shown_at(ends)), half);
+        assert_eq!(full_cells(&shown_at(-ends)), half);
+        assert_ne!(shown_at(ends), shown_at(-ends));
     }
 
     #[test]

@@ -13,7 +13,7 @@ use llamatron_names::{part_values, spec};
 
 pub use self::sound::*;
 use crate::parts::{
-    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
+    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unhook, Unit,
 };
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
@@ -120,7 +120,7 @@ pub static IN_FILTER: Part = Part {
     changes: &[],
     offers: Offers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
-    unhooks: &[spec::DISCONNECT_FILTER],
+    unhooks: &[Unhook::always(spec::DISCONNECT_FILTER)],
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
@@ -183,5 +183,8 @@ pub static IN_AMP: Part = Part {
     offers: Offers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.
-    unhooks: &[spec::DISCONNECT_AMP, spec::DISCONNECT_FILTER],
+    unhooks: &[
+        Unhook::always(spec::DISCONNECT_AMP),
+        Unhook::always(spec::DISCONNECT_FILTER),
+    ],
 };

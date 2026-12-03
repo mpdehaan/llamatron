@@ -23,6 +23,12 @@ pub enum Question {
         lowest: Option<i64>,
         highest: Option<i64>,
     },
+    /// A number that is shown and typed divided.
+    Divided {
+        title: String,
+        value: i64,
+        range: DividedRange,
+    },
     /// The dialog opens on the index `opens_on`.
     Choice {
         title: String,
@@ -57,6 +63,40 @@ pub enum Question {
     },
 }
 
+/// The ends of a number before it is divided.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DividedRange {
+    pub lowest: i64,
+    pub highest: i64,
+    pub divisor: i64,
+}
+
+impl DividedRange {
+    fn shown(&self, number: i64) -> String {
+        (number as f64 / self.divisor as f64).to_string()
+    }
+
+    fn parse(&self, app: &mut App, text: &str) -> Option<Edit> {
+        let typed = text.trim().parse::<f64>();
+        let Some(typed) = typed.ok().filter(|typed| typed.is_finite()) else {
+            let words = [(fill::TEXT, text.into())];
+            app.refuse(&named(errors::ERR_TYPED_NOT_A_NUMBER, &words));
+            return None;
+        };
+        let number = (typed * self.divisor as f64).round() as i64;
+        if (self.lowest..=self.highest).contains(&number) {
+            return Some(Edit::Number(number));
+        }
+        let words = [
+            (fill::NUMBER, text.trim().into()),
+            (fill::LOW, self.shown(self.lowest).as_str().into()),
+            (fill::HIGH, self.shown(self.highest).as_str().into()),
+        ];
+        app.refuse(&named(errors::ERR_OUT_OF_RANGE, &words));
+        None
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum KeyOutcome {
     Edit(Edit),
@@ -68,6 +108,7 @@ pub enum KeyOutcome {
 pub(crate) enum PendingAnswer {
     Choice,
     Number(Option<i64>, Option<i64>),
+    Divided(DividedRange),
     Text,
     Many,
 }
@@ -134,6 +175,14 @@ impl Question {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
                 PendingAnswer::Number(lowest, highest)
             }
+            Question::Divided {
+                title,
+                value,
+                range,
+            } => {
+                app.show_dialog(Box::new(PromptDialog::new(&title, &range.shown(value))));
+                PendingAnswer::Divided(range)
+            }
             Question::Text { title, value } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
                 PendingAnswer::Text
@@ -164,6 +213,7 @@ impl PendingAnswer {
             (PendingAnswer::Number(lowest, highest), Answer::Typed(text)) => {
                 parse_number_answer(app, &text, lowest, highest)
             }
+            (PendingAnswer::Divided(range), Answer::Typed(text)) => range.parse(app, &text),
             (PendingAnswer::Text, Answer::Typed(text)) => Some(Edit::Text(text)),
             (PendingAnswer::Many, Answer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,

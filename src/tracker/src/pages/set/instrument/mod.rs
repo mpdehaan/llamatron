@@ -66,7 +66,9 @@ impl InstrumentEditor {
         let Some(instrument) = self.instrument(app) else {
             return (Vec::new(), Wiring::of(self));
         };
-        let sound = Sound::of(instrument);
+        let stored = Sound::of(instrument);
+        let role = self.role(app, instrument, &stored);
+        let sound = stored.for_role(&role);
         let mut wiring = Wiring::of(self);
         let mut nodes = Vec::new();
         let settings_tab = self.settings_tab(instrument, &mut wiring);

@@ -4,7 +4,7 @@
 //! Builds the field of a synth setting, by the kind of control that the setting has.
 
 use llamatron_backend::parts::synth::speeds as lfo_speed;
-use llamatron_backend::parts::{Control, Preset, Setting, Unit};
+use llamatron_backend::parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::fill;
@@ -19,7 +19,9 @@ use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
 use crate::tables::sounds::SID_ATTACK_MS;
-use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge, TextGauge};
+use crate::widgets::controls::horizontal_gauge::{
+    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
+};
 
 pub(super) const BLOCK_CELLS: usize = 8;
 const MAX_PERCENT: i64 = 100;
@@ -96,6 +98,17 @@ impl InstrumentEditor {
             ),
             Control::Scaled { .. } => wiring.connected(write, Self::scaled_field(place)),
             Control::TimeOrOff { .. } => wiring.connected(write, Self::time_or_off_field(place)),
+            Control::Zoned { highest, zones } => {
+                let number = value.as_i64().unwrap_or(0);
+                let shown = Zone::shown_of(zones, number);
+                let zoned = BoundedNumber {
+                    number,
+                    lowest: 0,
+                    highest,
+                    value: &named(shown, &[(fill::NUMBER, number.into())]),
+                };
+                wiring.connected(write, bounded_gauge(label, &zoned))
+            }
         }
     }
 
@@ -181,6 +194,7 @@ impl InstrumentEditor {
             highest: Some(highest),
             start,
             shown: Some(scaled.shown()),
+            divisor: (divisor != 1).then_some(divisor),
             ..NumberField::default()
         })
     }
@@ -212,6 +226,7 @@ impl InstrumentEditor {
             return gauge(label, &time);
         }
         let none = TextGauge {
+            origin: 0.0,
             share: 0.0,
             cells,
             value: off,
@@ -240,6 +255,7 @@ impl InstrumentEditor {
         let share = (decibels + most) as f64 / (most + most) as f64;
         let level = shown(decibels);
         let shelf = TextGauge {
+            origin: gauge_origin(-most, most),
             share,
             cells: BLOCK_CELLS,
             value: &level,
@@ -324,6 +340,7 @@ impl InstrumentEditor {
                     &[(fill::NUMBER, number.into())],
                 );
                 let narrow = TextGauge {
+                    origin: 0.0,
                     share: number as f64 / MAX_PERCENT as f64,
                     cells,
                     value: &percent,

@@ -299,7 +299,9 @@ fn values_of(kind: Control) -> Vec<Data> {
             divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::TimeOrOff { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
+        Control::TimeOrOff { highest, .. } | Control::Zoned { highest, .. } => {
+            vec![Data::Whole(0), Data::whole(highest)]
+        }
         Control::Arpeggio => {
             let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
             vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]

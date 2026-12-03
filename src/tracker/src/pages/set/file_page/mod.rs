@@ -133,10 +133,7 @@ impl FilePage {
             .iter()
             .map(|choice| choice.word().to_string())
             .collect();
-        let current = app
-            .preferences
-            .track_instrument_default(app.fluidsynth_installed)
-            .word();
+        let current = app.preferences.track_instrument_default().word();
         let names = words
             .iter()
             .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))

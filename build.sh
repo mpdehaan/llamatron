@@ -72,5 +72,9 @@ if [ "$(uname -s)" = 'Darwin' ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null 
 fi
 # The development tools are built with llamatron, so that nothing they read, measure or show comes from a build older
 # than the code (.claude/rules/COMMUNICATION.md, B9).
+mkdir -p src/target/release
+touch src/target/release/build_started
 cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-compare -p llamatron-checks
+# The time that the last whole build started, which development/scripts/check_shell_command.py compares with the code.
+mv src/target/release/build_started src/target/release/built_at
 echo 'llamatron is built: ./llamatron.sh opens it.'

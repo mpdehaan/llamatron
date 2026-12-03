@@ -23,7 +23,7 @@ const FIRST_CHANNEL: i128 = 1;
 /// The instrument a new track of a kind gets of its own, by the config file's Track Inst. Default: the first MIDI device
 /// found is looked for only where it plays through one.
 pub fn for_new_track(preferences: &Preferences, fluidsynth_installed: bool, drum: bool) -> Data {
-    let default = preferences.track_instrument_default(fluidsynth_installed);
+    let default = preferences.track_instrument_default();
     let first_device = if default == TrackInstrumentDefault::ExternalMidi {
         device_port_names().into_iter().next()
     } else {

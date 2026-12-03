@@ -52,3 +52,26 @@ pub struct Modular {
     pub(super) newest: u64,
     pub(super) random: Random,
 }
+
+impl Modular {
+    /// Filter a chunk that every note was summed into, where the notes share one filter.
+    pub(super) fn filter_shared(&self, state: &mut FilterState, buffer: &mut [f32]) {
+        let (Some(filter), false) = (&self.filter, self.own_filter) else {
+            return;
+        };
+        for (place, sample) in buffer.iter_mut().enumerate() {
+            let out = filter.process(
+                state,
+                *sample as f64,
+                self.shared_octaves[place],
+                self.shared_resonance[place],
+            );
+            *sample = out as f32;
+        }
+    }
+
+    /// Whether a note rings past its end, by an envelope of its oscillator's own that nothing else closes.
+    pub(super) fn rings_out(&self) -> bool {
+        self.oscillator.rings_out() && !self.env1_to_amp
+    }
+}

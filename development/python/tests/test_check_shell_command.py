@@ -7,7 +7,9 @@ redirect into the scratch folder pass.
 """
 
 import importlib.util
+import os
 import pathlib
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -26,6 +28,11 @@ BUILD_ALONE = "sh build.sh > /tmp/claude/llamatron/build.log 2>&1"
 SED_ON_A_SCRATCH_FILE = "sed -i '' 's/\"Old\"/\"New\"/' /tmp/claude/llamatron/scripts/rename.py"
 # A command the check refuses: an edit in place of a file of the repository.
 SED_ON_A_REPOSITORY_FILE = "sed -i '' 's/old/new/' README.md"
+# A file of code, a build's stamp, and two times in seconds, the second before the first.
+CODE_FILE = "code.rs"
+STAMP = "built_at"
+EARLIER = 2000
+EARLIEST = 1000
 
 
 class ShellCommandTest(unittest.TestCase):
@@ -38,6 +45,23 @@ class ShellCommandTest(unittest.TestCase):
     def test_a_quoted_arrow_a_build_alone_and_an_edit_of_a_scratch_file_pass(self):
         for command in (QUOTED_ARROW, BUILD_ALONE, SED_ON_A_SCRATCH_FILE):
             self.assertIsNone(CHECK.refusal(command, str(TOP)), command)
+
+
+class OldBuildTest(unittest.TestCase):
+    """Whether a build is older than the code, in a folder made for the test."""
+
+    def test_a_build_is_older_than_code_changed_after_it_and_where_there_is_none(self):
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            code = top / CODE_FILE
+            code.touch()
+            stamp = top / STAMP
+            self.assertTrue(CHECK.is_older(stamp, [top]))
+            stamp.touch()
+            os.utime(code, (EARLIER, EARLIER))
+            self.assertFalse(CHECK.is_older(stamp, [top]))
+            os.utime(stamp, (EARLIEST, EARLIEST))
+            self.assertTrue(CHECK.is_older(stamp, [top]))
 
 
 if __name__ == "__main__":

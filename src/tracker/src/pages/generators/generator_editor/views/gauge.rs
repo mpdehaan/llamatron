@@ -9,7 +9,7 @@ use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::GaugeView;
-use crate::widgets::controls::horizontal_gauge::{GaugeLayout, TextGauge};
+use crate::widgets::controls::horizontal_gauge::{gauge_origin, GaugeLayout, TextGauge};
 
 impl View for GaugeView {
     fn setting(&self) -> Option<&'static str> {
@@ -22,6 +22,7 @@ impl View for GaugeView {
         let steps = self.highest - self.lowest;
         let place = number.to_string();
         let gauge = TextGauge {
+            origin: gauge_origin(self.lowest, self.highest),
             share: (number - self.lowest) as f64 / steps.max(1) as f64,
             cells: steps.max(0) as usize,
             value: &place,

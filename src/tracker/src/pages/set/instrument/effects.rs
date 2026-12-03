@@ -10,7 +10,7 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::{named, synths};
 
 use super::slots::Slot;
-use super::values::{chosen, text};
+use super::values::{sorted_by_name, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -23,20 +23,11 @@ impl InstrumentEditor {
         for number in 1..=EFFECT_BLOCKS as usize {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
             let chosen_effect = text(&effect(number, spec::EFFECT));
-            let offered = effects::offered();
-            let choices: Vec<&str> = offered.iter().map(|(name, _)| *name).collect();
-            let names: Vec<String> = offered
-                .iter()
-                .map(|(_, shown)| (*shown).to_string())
-                .collect();
+            let label = numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL);
+            let effect_types = sorted_by_name(effects::offered());
             let mut fields = vec![wiring.connected(
                 Write::Item(spec::EFFECTS, number, spec::EFFECT),
-                chosen(
-                    &numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL),
-                    &choices,
-                    &names,
-                    &chosen_effect,
-                ),
+                type_choice(&label, effect_types, &chosen_effect),
             )];
             let slot = Slot {
                 list: spec::EFFECTS,

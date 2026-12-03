@@ -26,10 +26,17 @@ impl<F: Form> FieldPage<F> {
     ) {
         let FieldKeyPress { field, item, key } = press;
         let at = self.cursor(visible);
+        let held_edit = if app.is_key_held {
+            field.held_edit(item)
+        } else {
+            None
+        };
         match field.key_outcome(item, self.form.slot_keys()) {
             Some(KeyOutcome::Rename) => self.rename_from_field(app, Some(at)),
             Some(KeyOutcome::Section) => toggle_section(app, &field.label),
-            Some(KeyOutcome::Edit(edit)) => self.apply_edit(app, at, edit),
+            Some(KeyOutcome::Edit(edit)) => {
+                self.apply_edit(app, at, held_edit.unwrap_or(edit));
+            }
             Some(KeyOutcome::OpenDialog(question)) => self.ask(app, at, question),
             None => self.press_page_key(app, self.own_key(visible, item, key)),
         }

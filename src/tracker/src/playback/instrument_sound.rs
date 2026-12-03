@@ -3,13 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
+use llamatron_backend::parts::synth::oscillators;
 use llamatron_backend::parts::{effects, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
+use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
     described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, VOICE_PARTS,
 };
@@ -47,16 +50,43 @@ fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
 /// An instrument's sound as it holds it.
 pub struct Sound {
     written: Option<Data>,
+    is_percussion: bool,
 }
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
+        let role = instrument.stored_value(InstrumentSetting::ROLE);
         Sound {
+            is_percussion: role.and_then(Data::as_str) == Some(spec::PERCUSSION),
             written: instrument
                 .stored_value(InstrumentSetting::SOUND)
                 .filter(|sound| !sound.is_null())
                 .cloned(),
         }
+    }
+
+    /// What the instrument's starting preview pattern is for.
+    pub fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
+        if !is_built_in(instrument) {
+            return PreviewKind::Melody;
+        }
+        let kind = self.part_type(spec::OSCILLATORS);
+        match oscillators::range(&kind) {
+            oscillators::Range::Drum => PreviewKind::Drum,
+            oscillators::Range::Bass => PreviewKind::Bass,
+            oscillators::Range::Chords => PreviewKind::Chords,
+            oscillators::Range::Any => PreviewKind::Melody,
+        }
+    }
+
+    /// The sound as an instrument of a role offers it.
+    pub fn for_role(mut self, role: &str) -> Sound {
+        self.is_percussion = role == spec::PERCUSSION;
+        self
+    }
+
+    pub fn is_percussion(&self) -> bool {
+        self.is_percussion
     }
 
     fn own(&self, name: &str) -> Option<Data> {
@@ -97,16 +127,18 @@ impl Sound {
             return default.to_data();
         }
         if name == spec::VOICES {
-            if let Some(voices) = self
-                .oscillators_preset()
-                .and_then(|preset| preset.get(name))
-            {
+            if let Some(voices) = self.oscillators_voices() {
                 return voices.to_data();
             }
         }
         self.engine_preset()
             .and_then(|preset| preset.get(name))
             .map_or(Data::Null, Preset::to_data)
+    }
+
+    fn oscillators_voices(&self) -> Option<Preset> {
+        let of_type = type_default(&self.part_type(spec::OSCILLATORS), spec::VOICES);
+        of_type.or_else(|| self.oscillators_preset()?.get(spec::VOICES))
     }
 
     fn preset_part(&self, part: &str) -> Data {
@@ -260,10 +292,20 @@ impl Sound {
         if let Some(own) = self.own(key) {
             return own.is_true();
         }
-        VOICE_PARTS.iter().any(|part| {
-            described(&self.part_type(part))
-                .is_some_and(|described| described.unhooks.contains(&key))
-        })
+        VOICE_PARTS.iter().any(|part| self.part_unhooks(part, key))
+    }
+
+    /// Whether a part's type switches a connection off.
+    pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
+        let Some(described) = described(&self.part_type(part)) else {
+            return false;
+        };
+        let is_on = |setting: &str| self.part_value(part, setting) != Data::Bool(false);
+        described
+            .unhooks
+            .iter()
+            .filter(|unhook| unhook.connection == connection)
+            .any(|unhook| unhook.while_on.is_none_or(is_on))
     }
 
     pub fn with_value(&self, name: &str, value: Data) -> Data {

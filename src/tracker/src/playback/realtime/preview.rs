@@ -497,13 +497,7 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
     let held = instrument(document, name).ok_or_else(|| name.to_string())?;
     let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
-        None => {
-            let sound = Sound::of(held);
-            let drum = is_built_in(held)
-                && sound.part_type(file_format::SoundSetting::OSCILLATORS)
-                    == file_format::TrackSetting::DRUM;
-            starting_preview(drum)
-        }
+        None => starting_preview(Sound::of(held).preview_kind(held)),
     };
     one_clip_copy(document, &pattern, TRIAL_PASSES, Some(name))
 }

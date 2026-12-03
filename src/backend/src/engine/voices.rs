@@ -39,8 +39,10 @@ impl Engine {
                 }
             }
             ALL_OFF => {
+                let patch = self.instruments[instrument].as_ref();
+                let rings_out = patch.is_some_and(|patch| patch.rings_out());
                 for voice in self.voices_of(instrument) {
-                    if voice.hit.is_some() && voice.cut_at.is_none() {
+                    if (voice.hit.is_some() || rings_out) && voice.cut_at.is_none() {
                         voice.cut_at = Some(event.sample);
                     } else if voice.hit.is_none() && voice.release_at.is_none() {
                         voice.release_at = Some(event.sample);

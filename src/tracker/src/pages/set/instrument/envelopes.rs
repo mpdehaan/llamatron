@@ -12,7 +12,6 @@ use crate::document::settings::named_in;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
-use crate::tables::sounds::described;
 
 impl InstrumentEditor {
     pub(super) fn envelopes_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
@@ -44,8 +43,6 @@ impl InstrumentEditor {
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {
-        let filter_type = sound.part_type(spec::FILTER);
-        described(&filter_type)
-            .is_some_and(|described| described.unhooks.contains(&spec::DISCONNECT_FILTER))
+        sound.part_unhooks(spec::FILTER, spec::DISCONNECT_FILTER)
     }
 }

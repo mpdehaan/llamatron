@@ -9,7 +9,7 @@ use llamatron_strings::{named, shown, synths};
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::widgets::controls::horizontal_gauge::{
-    GaugeLayout, HorizontalGauge, TextGauge, GAUGE_CELLS,
+    gauge_origin, GaugeLayout, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
 pub(crate) fn hertz_text(hertz: f64) -> String {
@@ -44,6 +44,7 @@ pub(crate) fn bounded_gauge(label: &str, bounded: &BoundedNumber<'_>) -> Field {
         value,
     } = *bounded;
     let gauge = TextGauge {
+        origin: gauge_origin(lowest, highest),
         share: (number - lowest) as f64 / (highest - lowest).max(1) as f64,
         cells: GAUGE_CELLS,
         value,
