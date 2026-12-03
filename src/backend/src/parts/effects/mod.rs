@@ -9,9 +9,13 @@
 
 pub mod bax;
 pub mod bitcrush;
+pub mod chain;
 pub mod drive;
 pub mod multitap;
+pub mod reverb2;
+pub mod rotary;
 pub mod texts;
+pub mod wow_flutter;
 
 use llamatron_names::spec;
 use rmpv::Value;
@@ -20,6 +24,10 @@ use self::bax::Bax;
 use self::bitcrush::Bitcrush;
 use self::drive::{Curve, Drive};
 use self::multitap::MultiTap;
+use self::reverb2::Reverb2;
+use self::rotary::Rotary;
+use self::wow_flutter::WowFlutter;
+use crate::dsp::resample::Sides;
 use crate::parts::{Control, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Registered};
@@ -30,6 +38,9 @@ pub enum Kind {
     Drive(Box<Drive>),
     Bax(Box<Bax>),
     MultiTap(Box<MultiTap>),
+    Reverb2(Box<Reverb2>),
+    Rotary(Box<Rotary>),
+    WowFlutter(Box<WowFlutter>),
 }
 
 pub struct Effect {
@@ -102,6 +113,18 @@ pub static REGISTRY: &[Entry] = &[
         part: &multitap::MULTITAP,
         build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
     },
+    Entry {
+        part: &reverb2::REVERB2,
+        build: |spec, rate| Kind::Reverb2(Box::new(Reverb2::compiled(spec, rate))),
+    },
+    Entry {
+        part: &rotary::ROTARY,
+        build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
+    },
+    Entry {
+        part: &wow_flutter::WOW_FLUTTER,
+        build: |spec, rate| Kind::WowFlutter(Box::new(WowFlutter::compiled(spec, rate))),
+    },
 ];
 
 /// The effect a spec names, where one is registered.
@@ -173,12 +196,15 @@ pub fn default_of(effect_name: &str, key: &str) -> Option<Preset> {
 /// What an effect with no memory of its own keeps sounding after its input falls silent: its oversampler's and filters'
 /// settling, in samples.
 const SHORT_TAIL_SAMPLES: usize = 4096;
+/// How much of a mono sound a stereo effect takes at a time.
+const MONO_PIECE: usize = 64;
 
 impl Effect {
     /// How many samples the effect keeps sounding after its input falls silent.
     pub fn tail_samples(&self) -> usize {
         match &self.kind {
             Kind::MultiTap(delay) => delay.tail_samples(),
+            Kind::Reverb2(reverb) => reverb.tail_samples(),
             _ => SHORT_TAIL_SAMPLES,
         }
     }
@@ -214,6 +240,63 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
+            Kind::WowFlutter(tape) => {
+                for sample in buffer.iter_mut() {
+                    let dry = *sample as f64;
+                    let wet = tape.process(dry);
+                    *sample = (dry + (wet - dry) * mix) as f32;
+                }
+            }
+            Kind::Reverb2(_) | Kind::Rotary(_) => {
+                let mut right = [0.0; MONO_PIECE];
+                for piece in buffer.chunks_mut(MONO_PIECE) {
+                    let other = &mut right[..piece.len()];
+                    other.copy_from_slice(piece);
+                    self.apply_stereo(piece, other);
+                }
+            }
+        }
+    }
+
+    /// Whether its left and right differ.
+    pub fn is_stereo(&self) -> bool {
+        match &self.kind {
+            Kind::Reverb2(_) | Kind::Rotary(_) => true,
+            Kind::WowFlutter(tape) => tape.is_stereo(),
+            Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => false,
+        }
+    }
+
+    /// Shape both sides in place, for an effect that is stereo.
+    pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
+        let mix = self.mix;
+        for (left, right) in left.iter_mut().zip(right.iter_mut()) {
+            let dry = Sides {
+                left: *left as f64,
+                right: *right as f64,
+            };
+            let wet = match &mut self.kind {
+                Kind::Reverb2(reverb) => reverb.process(dry),
+                Kind::Rotary(rotary) => rotary.process(dry),
+                Kind::WowFlutter(tape) => tape.process_sides(dry),
+                Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => dry,
+            };
+            *left = (dry.left + (wet.left - dry.left) * mix) as f32;
+            *right = (dry.right + (wet.right - dry.right) * mix) as f32;
+        }
+    }
+
+    /// Take a MIDI CC's new value, 0 to 127.
+    pub fn set_control(&mut self, number: usize, value: f64) {
+        if let Kind::Rotary(rotary) = &mut self.kind {
+            rotary.set_control(number, value);
+        }
+    }
+
+    /// Seed what wanders in it by its instrument's number.
+    pub fn seed(&mut self, number: u64) {
+        if let Kind::WowFlutter(tape) = &mut self.kind {
+            tape.seed(number);
         }
     }
 
@@ -224,6 +307,9 @@ impl Effect {
             Kind::Bax(bax) => bax.reset(),
             Kind::MultiTap(delay) => delay.reset(),
             Kind::Drive(drive) => drive.reset(),
+            Kind::Reverb2(reverb) => reverb.reset(),
+            Kind::Rotary(rotary) => rotary.reset(),
+            Kind::WowFlutter(tape) => tape.reset(),
         }
     }
 

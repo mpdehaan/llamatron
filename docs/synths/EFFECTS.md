@@ -96,17 +96,45 @@ Mix sets how loud the echoes come in under the sound, which itself stays
 whole, 35% as a new MultiTap starts. The delay holds up to four seconds, a bar
 at 60 beats a minute.
 
-## Planned
+## Reverb2
 
-The agreed effects, by kind: Drive and Bitcrush for dirt, Bitcrush gaining a
-gentle drive, a rate that can follow the note and its top bits as switches;
-Legend and Spring for space; Chorus, Flanger, Phaser, Tremolo and Auto-pan,
-and Rotary for motion; Tape, Tape Echo, Phone and Stutter for lo-fi and
-glitch; and EQ and Filter for tone. The planned effects go in four FX blocks,
-each with its own tab and presets.
+Reverb2 puts the sound in a room or on a plate, dense and smooth from its
+first moment. It makes the instrument stereo. Decay is how long a sound takes
+to die away, and Pre-delay how long the reverb waits.
 
-Tape's wow is to be a moving read of a delay line: the sound is written into a
-delay line and read back from a point that drifts slowly back and forth, so
-the pitch bends a little and back. The instrument's notes are started early by
-the delay's length, so the effect costs no lateness. Tape Echo shares the same
-code, read at a fixed distance and fed back into itself for repeats.
+| Program | What it is |
+| --- | --- |
+| Stereo room | A large hall that keeps the left and right apart. Position moves from the front, where the early reflections are loudest, to the back. Diffusion goes from separate reflections to smooth. Low factor and High factor make the lows under Low rolloff and the highs over High rolloff last longer or shorter than the middle. |
+| Room | A plain room, with a Position of its own. |
+| Plate | A bright plate. |
+| Dense plate | A bigger, heavier plate. |
+
+## Rotary
+
+Rotary is a speaker cabinet whose horn and drum turn, heard by two
+microphones. It makes the instrument stereo. The pitch, the level and the
+brightness of each rotor change as it comes round, and each takes its own time
+to change speed.
+
+| Setting | What it does |
+| --- | --- |
+| Speed | Stop, Slow or Fast. |
+| Speed CC | A MIDI CC that picks the speed in place of Speed: 1 to 63 is Slow and 64 to 127 is Fast. The rotors play Slow until one arrives. |
+| CC at 0 | Whether a CC of 0 is Slow or Stop. |
+| Volume | The cabinet's amplifier, which overdrives as it is turned up. |
+| Distance | How far the microphones are. |
+| Width | How far apart the microphones are. |
+| Balance | More drum below 0, more horn above. |
+
+## Wow & Flutter
+
+Wow & Flutter bends the pitch as an unsteady tape machine does.
+
+| Setting | What it does |
+| --- | --- |
+| Machine | How fast each part of the machine turns. |
+| Wow | The slow bend, up to 3%. |
+| Flutter | The fast waver, up to 1%. |
+| Uneven | How much each turn differs from the last. |
+| Drift | A slow wander over several seconds. |
+| Stereo | Gives each side a movement of its own, which makes the instrument stereo. |

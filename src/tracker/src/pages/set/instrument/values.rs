@@ -95,6 +95,8 @@ pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> 
 
 pub(super) const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 
+pub(super) const TENTH_SECONDS_STRIDES: Strides = (&[(20, 1), (50, 2), (100, 5), (300, 10)], 50);
+
 pub(super) const HERTZ_STRIDES: Strides = (
     &[
         (100, 5),
@@ -149,7 +151,9 @@ pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
         return None;
     };
     let first = list.items.iter().find_map(|item| match item {
-        LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
+        LayoutItem::Setting(setting)
+        | LayoutItem::When(_, setting)
+        | LayoutItem::LockedWhile(_, setting) => Some(*setting),
         LayoutItem::Row(_) => None,
     })?;
     Some(PartList {

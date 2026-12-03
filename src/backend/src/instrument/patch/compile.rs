@@ -14,7 +14,7 @@ use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
-use crate::parts::effects;
+use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -136,17 +136,23 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     }
 }
 
-fn right_channel(sound: &Sound, spec: &Value, rate: f64) -> Option<Box<RightChannel>> {
-    let Sound::Modular(modular) = sound else {
-        return None;
-    };
-    if !modular.oscillator.is_stereo() {
+fn chain_input(sound: &Sound) -> ChainInput {
+    match sound {
+        Sound::Modular(modular) if modular.oscillator.is_stereo() => ChainInput::Stereo,
+        Sound::Modular(_) | Sound::Drum(_) => ChainInput::Mono,
+    }
+}
+
+fn right_channel(sound: &Sound, effects: &EffectChain, rate: f64) -> Option<Box<RightChannel>> {
+    if !effects.is_stereo() {
         return None;
     }
-    let effects = effects::compiled(list(spec, spec::EFFECTS), rate);
-    let depth = modular.oscillator.chorus();
+    let depth = match sound {
+        Sound::Modular(modular) => modular.oscillator.chorus(),
+        Sound::Drum(_) => None,
+    };
     let chorus = depth.map(|depth| StereoChorus::new(depth, rate));
-    Some(Box::new(RightChannel::new(effects, chorus)))
+    Some(Box::new(RightChannel::new(chain_input(sound), chorus)))
 }
 
 impl Patch {
@@ -176,14 +182,15 @@ impl Patch {
             Sound::Modular(modular) => modular.snail_reads.clone(),
             Sound::Drum(_) => Vec::new(),
         };
+        let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
         Patch {
-            right: right_channel(&sound, spec, rate),
+            right: right_channel(&sound, &effects, rate),
             sound,
             volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
             glides: is_not_off(spec, spec::GLIDES),
             glide: number(spec, spec::GLIDE, 0.0),
-            effects: effects::compiled(list(spec, spec::EFFECTS), rate),
+            effects,
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
                 .with_rate_routes(matrix::rate_routes(list(spec, spec::MATRIX)))
                 .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))
