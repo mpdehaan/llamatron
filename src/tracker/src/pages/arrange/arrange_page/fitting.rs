@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How Arrange fits its page: each track's width and each scene's lines, the tracks and scenes that show, and the
-//! scroll that keeps the cursor's cell among them.
+//! Sizes Arrange's columns and rows, and scrolls them to show the cursor.
 
 use std::ops::Range;
 
@@ -11,8 +10,7 @@ use crate::page_core::app::App;
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
 use crate::widgets::viewport::{ScrollingList, VariableSizeList};
 
-/// The cells the tracks have beside the scene names, in a width.
-fn tracks_room(width: usize) -> usize {
+fn tracks_width(width: usize) -> usize {
     width.saturating_sub(SCENE_WIDTH + 1)
 }
 
@@ -93,7 +91,6 @@ impl ArrangePage {
         }
     }
 
-    /// The lines a run of scenes takes, one after another.
     fn lines_of_scenes(
         &self,
         app: &App,
@@ -107,7 +104,6 @@ impl ArrangePage {
         lines
     }
 
-    /// The cells a run of tracks takes, one beside another.
     fn columns_of_tracks(
         &self,
         app: &App,
@@ -130,8 +126,6 @@ impl ArrangePage {
         SCENE_WIDTH + self.columns_of_tracks(app, layout, self.left..place)
     }
 
-    /// Settle the first track shown so that the cursor's column fits, and as few columns as can be are left empty at the
-    /// right.
     pub(super) fn scroll_tracks(
         &mut self,
         app: &App,
@@ -145,7 +139,6 @@ impl ArrangePage {
         };
     }
 
-    /// The first track shown where tracks are drawn with their details, each as wide as its own.
     fn first_detailed_track(
         &self,
         app: &App,
@@ -154,13 +147,12 @@ impl ArrangePage {
     ) -> usize {
         let window = VariableSizeList {
             item_count: Self::places(app).len(),
-            visible_size: tracks_room(width),
+            visible_size: tracks_width(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
         window.fill_empty_space(window.scroll_to_cursor(self.left, self.cursor.place()))
     }
 
-    /// The first track shown where every track is a plain cell, a count of them fitting.
     fn first_plain_track(&self, total: usize, count: usize) -> usize {
         let window = ScrollingList {
             item_count: total,
@@ -171,12 +163,10 @@ impl ArrangePage {
         window.visible_items().start
     }
 
-    /// How many columns of plain cells fit beside the scene names.
     fn plain_columns(width: usize) -> usize {
-        (tracks_room(width) / (CELL_WIDTH + COLUMN_EXTRA)).max(1)
+        (tracks_width(width) / (CELL_WIDTH + COLUMN_EXTRA)).max(1)
     }
 
-    /// The tracks shown, from the first the scroll settled on to the last that fits.
     pub(super) fn visible_tracks(
         &self,
         app: &App,
@@ -190,14 +180,13 @@ impl ArrangePage {
         }
         let window = VariableSizeList {
             item_count: total,
-            visible_size: tracks_room(width),
+            visible_size: tracks_width(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
         let shown = window.visible_items(left);
         (shown.start, shown.end)
     }
 
-    /// Settle the first scene shown so that the cursor's row fits.
     pub(super) fn scroll_scenes(
         &mut self,
         app: &App,
@@ -212,7 +201,6 @@ impl ArrangePage {
         self.top = window.scroll_to_cursor(self.top, Some(self.scene_index()));
     }
 
-    /// The scenes shown, from the first the scroll settled on to the last that fits.
     pub(super) fn visible_scenes(
         &self,
         app: &App,

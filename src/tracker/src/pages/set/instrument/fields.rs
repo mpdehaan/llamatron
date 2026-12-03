@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields every tab is built from: a part's type, its settings by their kinds, and the voices.
+//! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
 use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
@@ -11,7 +11,7 @@ use llamatron_names::file_format::FILTER_SHARINGS;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};
 
-use super::controls::ControlPlace;
+use super::controls::ControlContext;
 use super::values::{
     arpeggio_field, chosen, flag_or_on, glides_on, listed_types, names_in, part_label, part_list,
     text, TIME_STRIDES,
@@ -28,10 +28,8 @@ use crate::widgets::controls::horizontal_gauge::{
     GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
-/// A Rate as it is shown: the label it is shown under, its value, the Speed it runs at, and how many cells its gauge
-/// takes.
 #[derive(Clone, Copy)]
-pub(super) struct RateShown<'a> {
+pub(super) struct RateDisplay<'a> {
     pub label: &'a str,
     pub value: &'a Data,
     pub speed: &'a str,
@@ -44,7 +42,7 @@ impl InstrumentEditor {
         let types = listed_types(part);
         let kinds: Vec<&str> = types.iter().map(|(kind, _)| *kind).collect();
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
-        wiring.wired(
+        wiring.connected(
             Write::PartType(part),
             chosen(&label, &kinds, &names, &sound.part_type(part))
                 .with_label_override(synths::MSG_PART_TYPE_LABEL),
@@ -57,15 +55,11 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> Vec<Field> {
         let kind = sound.part_type(part);
-        // A type of no description, such as no filter, has no settings.
         crate::tables::sounds::described(&kind).map_or_else(Vec::new, |described| {
             Self::described_part_fields(described, sound, part, wiring)
         })
     }
 
-    /// A part's fields as its type's description lays them out: each setting in order, or each item of its own layout,
-    /// a setting shown only while its condition holds among the part's settings; a layout in columns stands its
-    /// columns one under another.
     fn described_part_fields(
         described: &Part,
         sound: &Sound,
@@ -84,13 +78,10 @@ impl InstrumentEditor {
                 .iter()
                 .flat_map(|column| Self::items_fields(column.items, sound, part, wiring))
                 .collect(),
-            // A list's items are columns of their own (list_columns).
             Layout::List(_) => Vec::new(),
         }
     }
 
-    /// A column for each item of a part's list, where its type is laid out as one: each under its heading filled with
-    /// its number, its settings by their labels filled with the same number.
     pub(super) fn list_columns(
         sound: &Sound,
         part: &'static str,
@@ -119,7 +110,7 @@ impl InstrumentEditor {
                     let value = sound.list_item(&part_list, number, setting);
                     let write = Write::ListItem(part, number, setting.key);
                     let label = numbered(setting.label);
-                    let place = ControlPlace {
+                    let place = ControlContext {
                         setting,
                         label: &label,
                         value: &value,
@@ -135,8 +126,6 @@ impl InstrumentEditor {
         columns
     }
 
-    /// A part's layout in columns, each column under its heading, the part's own where it names none; none where its
-    /// type is laid out otherwise.
     pub(super) fn described_columns(
         sound: &Sound,
         part: &'static str,
@@ -158,7 +147,6 @@ impl InstrumentEditor {
         Some(laid_out)
     }
 
-    /// The fields of a layout's items that show among a part's settings as they stand.
     fn items_fields(
         items: &[LayoutItem],
         sound: &Sound,
@@ -170,7 +158,7 @@ impl InstrumentEditor {
             .filter_map(|item| match item {
                 LayoutItem::Setting(setting) => Some(*setting),
                 LayoutItem::When(condition, setting) => {
-                    part_holds(condition, sound, part).then_some(*setting)
+                    part_condition_holds(condition, sound, part).then_some(*setting)
                 }
                 LayoutItem::Row(_) => None,
             })
@@ -178,8 +166,6 @@ impl InstrumentEditor {
             .collect()
     }
 
-    /// A described setting's fields: a gauge for each of a list's numbers under its own label, or the setting's one
-    /// field.
     fn part_fields(
         setting: &Setting,
         sound: &Sound,
@@ -208,7 +194,7 @@ impl InstrumentEditor {
                     growth: Growth::Even,
                     divisor: 1,
                 };
-                wiring.wired(
+                wiring.connected(
                     Write::ListEntry(part, setting.key, place),
                     gauge(label, &entry),
                 )
@@ -216,8 +202,6 @@ impl InstrumentEditor {
             .collect()
     }
 
-    /// A described setting's field: a Rate shown with the hertz its Speed gives, an arpeggio's steps, or the field its
-    /// control shows, under its label, with its short label beside it where it has one.
     fn part_field(
         setting: &Setting,
         sound: &Sound,
@@ -230,17 +214,17 @@ impl InstrumentEditor {
         let field = match setting.control {
             Control::Rate { speed } => {
                 let speed = text(&sound.part_value(part, speed));
-                let rate = RateShown {
+                let rate = RateDisplay {
                     label: &label,
                     value: &value,
                     speed: &speed,
                     cells: GAUGE_CELLS,
                 };
-                wiring.wired(write, Self::rate_field(&rate))
+                wiring.connected(write, Self::rate_field(&rate))
             }
-            Control::Arpeggio => return wiring.wired(write, arpeggio_field(&value)),
+            Control::Arpeggio => return wiring.connected(write, arpeggio_field(&value)),
             _ => {
-                let place = ControlPlace {
+                let place = ControlContext {
                     setting,
                     label: &label,
                     value: &value,
@@ -253,10 +237,8 @@ impl InstrumentEditor {
         field.with_label_override(setting.shown.unwrap_or(setting.label))
     }
 
-    /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there, under
-    /// an id.
-    pub(super) fn rate_field(rate: &RateShown<'_>) -> Field {
-        let RateShown {
+    pub(super) fn rate_field(rate: &RateDisplay<'_>) -> Field {
+        let RateDisplay {
             label,
             value,
             speed,
@@ -301,15 +283,15 @@ impl InstrumentEditor {
             divisor: 1,
         };
         let mut fields = vec![
-            wiring.wired(
+            wiring.connected(
                 Write::Sound(spec::GLIDES),
                 Field::toggle(synths::MSG_GLIDE_LABEL, glides_on(sound)),
             ),
-            wiring.wired(
+            wiring.connected(
                 Write::Sound(spec::GLIDE),
                 strided_gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time, TIME_STRIDES),
             ),
-            wiring.wired(
+            wiring.connected(
                 Write::Sound(spec::FILTER_SHARING),
                 chosen(
                     synths::MSG_FILTER_SHARING_LABEL,
@@ -319,21 +301,19 @@ impl InstrumentEditor {
                 ),
             ),
         ];
-        // A note's own filter or a shared one differ only while two notes sound at once, which one voice never does.
         if sound.value(spec::VOICES).as_i64().unwrap_or(0) <= 1 {
+            // Sharing a filter makes no difference if only one note sounds at a time.
             fields.retain(|field| field.label != synths::MSG_FILTER_SHARING_LABEL);
         }
         fields
     }
 
-    /// Voices, how many notes sound at once, beside the oscillators that play them, from 1 to 8, the Type's own unless
-    /// set; none for a drum, whose hits are its own.
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
         let kind = sound.part_type(spec::OSCILLATORS);
         if oscillator_types::plays(&kind) == oscillator_types::Plays::Hits {
             return None;
         }
-        Some(wiring.wired(
+        Some(wiring.connected(
             Write::Sound(spec::VOICES),
             Field::number(NumberField {
                 label: synths::MSG_VOICES_LABEL,
@@ -347,13 +327,10 @@ impl InstrumentEditor {
     }
 }
 
-/// Whether a layout's condition holds among a voice part's settings.
-fn part_holds(condition: &Condition, sound: &Sound, part: &str) -> bool {
+fn part_condition_holds(condition: &Condition, sound: &Sound, part: &str) -> bool {
     condition_holds(condition, &|key| sound.part_value(part, key))
 }
 
-/// Whether a layout's condition holds, each setting it names read by its key: a switch on, as it is unless set off,
-/// or off; a setting holding a value or not; and every or any of a list of conditions.
 pub(super) fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
     match condition {
         Condition::On(key) => flag_or_on(&value(key)),

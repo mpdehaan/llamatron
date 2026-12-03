@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Choosing in a Chords generator's progression: a chord from the Chord dialog, and a ready-made progression that
-//! fills it.
+//! Picks a chord for a progression, and fills a progression from a named one.
 
 use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
 use llamatron_names::file_format::PROGRESSION_CHORDS;
@@ -11,54 +10,54 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
-use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP_WRITTEN, TENSION_ROW};
+use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
 use crate::music::chord_text::scale_shape;
 use crate::page_core::app::App;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 
-/// How many half steps a numeral of a named progression, such as bVII, is above the key's root.
 fn numeral_half_steps(numeral: &str) -> i64 {
-    let (shift, bare) = if let Some(rest) = numeral.strip_prefix(file_format::Accidental::FLAT) {
-        (-1, rest)
-    } else if let Some(rest) = numeral.strip_prefix(SHARP_WRITTEN) {
-        (1, rest)
-    } else {
-        (0, numeral)
-    };
-    let place = ROMAN_NUMERALS
+    let (shift, bare_numeral) =
+        if let Some(rest) = numeral.strip_prefix(file_format::Accidental::FLAT) {
+            (-1, rest)
+        } else if let Some(rest) = numeral.strip_prefix(SHARP) {
+            (1, rest)
+        } else {
+            (0, numeral)
+        };
+    let index = ROMAN_NUMERALS
         .iter()
-        .position(|each| *each == bare.to_uppercase())
+        .position(|each| *each == bare_numeral.to_uppercase())
         .unwrap_or(0);
-    MAJOR_SHAPE[place] + shift
+    MAJOR_SHAPE[index] + shift
 }
 
-/// A named progression's chords as (degrees, sharps and flats) in a scale of a shape.
-fn matched_to(shape: &[i64], written: &str) -> (Vec<i64>, Vec<Option<String>>) {
+/// Returns degrees and accidentals. A root that is not in the scale is the flat of the note a half step above it, or
+/// else the sharp of the nearest note below it.
+fn match_to_scale(shape: &[i64], numerals: &str) -> (Vec<i64>, Vec<Option<String>>) {
     let (mut degrees, mut accidentals) = (Vec::new(), Vec::new());
-    for numeral in written.split_whitespace() {
+    for numeral in numerals.split_whitespace() {
         let within = numeral_half_steps(numeral).rem_euclid(HALF_STEPS_PER_OCTAVE);
-        if let Some(place) = shape.iter().position(|step| *step == within) {
-            degrees.push(place as i64 + 1);
+        if let Some(index) = shape.iter().position(|step| *step == within) {
+            degrees.push(index as i64 + 1);
             accidentals.push(None);
-        } else if let Some(place) = shape.iter().position(|step| *step == within + 1) {
-            degrees.push(place as i64 + 1);
+        } else if let Some(index) = shape.iter().position(|step| *step == within + 1) {
+            degrees.push(index as i64 + 1);
             accidentals.push(Some(file_format::Accidental::FLAT.to_string()));
         } else {
             let below = shape.iter().rposition(|step| *step < within).unwrap_or(0);
             degrees.push(below as i64 + 1);
-            accidentals.push(Some(SHARP_WRITTEN.to_string()));
+            accidentals.push(Some(SHARP.to_string()));
         }
     }
     (degrees, accidentals)
 }
 
-/// A named progression's numerals as the picker shows them, with flat signs.
-fn shown_numerals(written: &str) -> String {
+fn shown_numerals(numerals: &str) -> String {
     let flat = lookup(marks::MSG_ACCIDENTAL_MARKS, &file_format::Accidental::FLAT)
         .copied()
         .unwrap_or(file_format::Accidental::FLAT);
-    let shown: Vec<String> = written
+    let shown: Vec<String> = numerals
         .split_whitespace()
         .map(
             |numeral| match numeral.strip_prefix(file_format::Accidental::FLAT) {
@@ -71,18 +70,16 @@ fn shown_numerals(written: &str) -> String {
 }
 
 impl ChordsEditor {
-    /// Open the Chord dialog on a chord, on the list of the row the cursor is on, and store what it answers: its quality,
-    /// tensions, scale and inversion; with no quality the chord is the scale's own triad.
-    pub(super) fn pick_chord(&self, app: &mut App, place: usize) {
+    pub(super) fn pick_chord(&self, app: &mut App, index: usize) {
         use crate::dialogs::chord::{
             ChordChoice, ChordDialog, ChordDialogOptions, QUALITY_LIST, SCALE_LIST, TENSION_LIST,
         };
         let rows = self.rows(app);
         let current = ChordChoice {
-            quality: rows.qualities[place].clone(),
-            inversion: rows.inversions[place],
-            tensions: (!rows.tensions[place].is_empty()).then(|| rows.tensions[place].clone()),
-            kind: rows.scales[place].clone(),
+            quality: rows.qualities[index].clone(),
+            inversion: rows.inversions[index],
+            tensions: (!rows.tensions[index].is_empty()).then(|| rows.tensions[index].clone()),
+            kind: rows.scales[index].clone(),
             doubling: None,
         };
         let mut qualities = vec![None];
@@ -111,11 +108,11 @@ impl ChordsEditor {
         let where_ = named(
             messages::MSG_CHORD_OF_PROGRESSION,
             &[
-                (fill::CHORD, (place + 1).into()),
+                (fill::CHORD, (index + 1).into()),
                 (fill::PROGRESSION, self.name.as_str().into()),
             ],
         );
-        let said_editor = ChordsEditor {
+        let describing_editor = ChordsEditor {
             section: self.section,
             name: self.name.clone(),
             edited_row: self.edited_row,
@@ -135,33 +132,31 @@ impl ChordsEditor {
             inversions,
             doublings: None,
             current,
-            opens_on,
-            said: Box::new(move |app: &App, choice: &ChordChoice| {
-                let mut rows = said_editor.rows(app);
-                rows.qualities[place] = choice.quality.clone();
-                rows.tensions[place] = choice.tensions.clone().unwrap_or_default();
-                rows.scales[place] = choice.kind.clone();
-                Self::in_words(app, &rows, place).sentences()
+            initial_list: opens_on,
+            describe: Box::new(move |app: &App, choice: &ChordChoice| {
+                let mut rows = describing_editor.rows(app);
+                rows.qualities[index] = choice.quality.clone();
+                rows.tensions[index] = choice.tensions.clone().unwrap_or_default();
+                rows.scales[index] = choice.kind.clone();
+                Self::in_words(app, &rows, index).sentences()
             }),
             keyboard: None,
-            moved: None,
-            then: Box::new(move |app: &mut App, choice: &ChordChoice| {
+            on_change: None,
+            on_choose: Box::new(move |app: &mut App, choice: &ChordChoice| {
                 let mut rows = editor.rows(app);
-                rows.qualities[place] = choice.quality.clone();
-                rows.tensions[place] = choice.tensions.clone().unwrap_or_default();
-                rows.scales[place] = choice.kind.clone();
-                rows.inversions[place] = choice.inversion;
+                rows.qualities[index] = choice.quality.clone();
+                rows.tensions[index] = choice.tensions.clone().unwrap_or_default();
+                rows.scales[index] = choice.kind.clone();
+                rows.inversions[index] = choice.inversion;
                 editor.store(app, rows);
             }),
         };
         app.show_dialog(Box::new(ChordDialog::new(options)));
     }
 
-    /// Fill the chords with a progression as written, matched to the song's scale, every other row left blank, and
-    /// put the cursor on the first chord.
-    fn fill_with(&self, app: &mut App, written: &str) {
+    fn fill_with(&self, app: &mut App, numerals: &str) {
         let shape = scale_shape(Self::scale(app).as_ref());
-        let (chords, accidentals) = matched_to(&shape, written);
+        let (chords, accidentals) = match_to_scale(&shape, numerals);
         let count = chords.len();
         let rows = Rows {
             chords,
@@ -175,9 +170,6 @@ impl ChordsEditor {
         app.cursor_to("0");
     }
 
-    /// Fill the chords with a named progression from a picker of two columns, matched to the song's scale: a chord whose
-    /// root is a note of the scale becomes that plain degree, any other the degree a half step above it with a flat, or,
-    /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     pub(super) fn pick_progression(&self, app: &mut App) {
         use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
         use crate::tables::choices::progressions::NAMED_PROGRESSIONS;
@@ -186,16 +178,16 @@ impl ChordsEditor {
             .flat_map(|column| column.iter().copied())
             .collect();
         let mut columns = Vec::new();
-        let mut place = 0;
+        let mut index = 0;
         for (heading, column) in labels::MSG_PROGRESSION_GROUPS
             .iter()
             .zip(NAMED_PROGRESSIONS)
         {
             columns.push(vec![(
                 heading.to_string(),
-                (place..place + column.len()).collect(),
+                (index..index + column.len()).collect(),
             )]);
-            place += column.len();
+            index += column.len();
         }
         let options = keys
             .iter()
@@ -208,7 +200,7 @@ impl ChordsEditor {
             .collect();
         let details = keys
             .iter()
-            .map(|(_, written)| shown_numerals(written))
+            .map(|(_, numerals)| shown_numerals(numerals))
             .collect();
         let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
         let first = 0;
@@ -218,13 +210,13 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        let written: Vec<&'static str> = keys.iter().map(|(_, written)| *written).collect();
-        let fill = move |app: &mut App, written: &&'static str| editor.fill_with(app, written);
+        let numerals: Vec<&'static str> = keys.iter().map(|(_, numerals)| *numerals).collect();
+        let fill = move |app: &mut App, numerals: &&'static str| editor.fill_with(app, numerals);
         let dialog = GridChoiceDialog::new(
             messages::MSG_PROGRESSION_PICKER_TITLE,
             grid,
             Some(details),
-            WhenChosen::running(written, fill),
+            WhenChosen::running(numerals, fill),
         );
         app.show_dialog(Box::new(dialog));
     }

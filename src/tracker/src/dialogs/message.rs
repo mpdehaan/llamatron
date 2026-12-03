@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The message dialog: one thing said, waiting for OK.
+//! Shows a message until it is closed.
 
 use llamatron_strings::labels;
 
@@ -14,14 +14,12 @@ use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {
     title: String,
     messages: Vec<String>,
 }
 
 impl MessageDialog {
-    /// A message under a title.
     pub fn new(title: &str, messages: Vec<String>) -> MessageDialog {
         MessageDialog {
             title: title.to_string(),

@@ -1,13 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys a list of a section's named things shares: rename, copy, delete and sort the selected one, and Move
-//! mode, which carries it up and down the list.
+//! Renames, copies, deletes, sorts and moves the items of a list page.
 
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
 
-use super::{ListPage, Listing, NamedWords, SharedKey, MOST_USES_SHOWN};
+use super::{ItemWords, ListPage, Listing, SharedKey, MAX_LISTED_USES};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::uses::uses_of;
@@ -18,8 +17,6 @@ use crate::page_core::app::App;
 use crate::page_core::move_mode::say_carried;
 use crate::widgets::panels::dialog::TitleKind;
 
-/// Refuse to delete a named thing of a section that anything still uses, listing up to a few of the uses, and otherwise
-/// ask and delete it on YES; what is the template of its words in a question, taking its name.
 pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
     let what = named(what, &[(fill::NAME, name.into())]);
     let uses = uses_of(app.document.setlist(), section, name);
@@ -28,11 +25,11 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
             errors::ERR_STILL_USED,
             &[(fill::WHAT, what.as_str().into())],
         )];
-        lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
-        if uses.len() > MOST_USES_SHOWN {
+        lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
+        if uses.len() > MAX_LISTED_USES {
             lines.push(named(
                 errors::ERR_AND_MORE,
-                &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
+                &[(fill::COUNT, (uses.len() - MAX_LISTED_USES).into())],
             ));
         }
         app.show_dialog(Box::new(MessageDialog::new(
@@ -57,8 +54,6 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
 }
 
 impl<L: Listing> ListPage<L> {
-    /// Do what Move mode's keys do, or a key every list of named things shares where the row under the cursor offers it,
-    /// and say whether the key was one.
     pub(super) fn press_shared(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if self.move_mode.is_carrying() {
             self.press_moving(app, item, key);
@@ -75,8 +70,6 @@ impl<L: Listing> ListPage<L> {
         true
     }
 
-    /// Do what a shared key does to the named row: Move mode picks up any row, and the rest act on a section's named
-    /// thing.
     fn act_shared(&mut self, app: &mut App, shared: SharedKey, name: &str) {
         if let SharedKey::Move = shared {
             self.pick_up(app);
@@ -94,7 +87,6 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// A key in Move mode: ENTER, ESC or M drops the row carried, and the arrows carry it.
     fn press_moving(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::DROP) {
             self.move_mode.put_down();
@@ -103,14 +95,12 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// Pick up the row under the cursor in Move mode, saying so.
     fn pick_up(&mut self, app: &mut App) {
         let name = self.shown_name(app);
         self.move_mode.pick_up(app, &name);
     }
 
-    /// Copy the named thing under the cursor, the cursor going to the copy.
-    fn copy(&mut self, app: &mut App, words: &NamedWords, name: &str) {
+    fn copy(&mut self, app: &mut App, words: &ItemWords, name: &str) {
         match app.document.copy_named(words.section, name) {
             Ok(new) => {
                 app.say(&named(
@@ -123,21 +113,18 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// Sort the list for good, the cursor staying on the thing it was on.
-    fn sort(&mut self, app: &mut App, words: &NamedWords, name: &str) {
+    fn sort(&mut self, app: &mut App, words: &ItemWords, name: &str) {
         match app.document.sort_named(words.section) {
             Ok(()) => self.put_cursor_on(app, name),
             Err(problem) => app.refuse(&problem),
         }
     }
 
-    /// Ask for the selected thing's new name, which cannot be empty or another's.
-    fn rename(&self, app: &mut App, words: &NamedWords, name: &str) {
+    fn rename(&self, app: &mut App, words: &ItemWords, name: &str) {
         ask_rename(app, words.section, name, words.rename_prompt);
     }
 
-    /// Delete the selected thing after asking, or say what still uses it.
-    fn delete(&self, app: &mut App, words: &NamedWords, name: &str) {
+    fn delete(&self, app: &mut App, words: &ItemWords, name: &str) {
         if let Some(refusal) = self.listing.delete_refusal(app) {
             app.refuse(refusal);
             return;
@@ -145,7 +132,6 @@ impl<L: Listing> ListPage<L> {
         delete_after_checks(app, words.section, words.what, name);
     }
 
-    /// Carry the picked-up row one place up or down, the cursor going with it.
     fn carry(&mut self, app: &mut App, step: Step) {
         let place = self.list.row();
         let name = self.current(app);
@@ -165,7 +151,6 @@ impl<L: Listing> ListPage<L> {
         say_carried(app, &name);
     }
 
-    /// The name the row under the cursor shows, its first cell.
     fn shown_name(&self, app: &App) -> String {
         let rows = self.listed_rows(app);
         let row = rows.get(self.list.row());
@@ -174,7 +159,6 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-/// Carry a section's named thing, the row under the cursor by its name, one place in its section; whether it moved.
 fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step: Step) -> bool {
     let (Some(words), Some(name)) = (listing.named(), name) else {
         return false;

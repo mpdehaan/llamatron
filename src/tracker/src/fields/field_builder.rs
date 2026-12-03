@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_model::schema::validation::plain_data;
 use llamatron_strings::{labels, marks};
 
-use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
+use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
 use crate::document::settings::{named_in, sorted_names};
 use crate::fields::field::{self, ChoiceField, Edit, NumberField, Steps};
 use crate::fields::field_page::Node;
@@ -454,11 +454,11 @@ impl<T: SettingsTarget> NamePrompt<T> {
         let rename = SongRename {
             prompt: self.prompt,
             name: &self.name,
-            most: self.most,
+            max_length: self.most,
             taken: self.taken,
             store: Box::new(move |app, new| writer.write(app, Some(Data::text(new)))),
         };
-        ask_song_name(app, rename);
+        ask_new_name(app, rename);
     }
 }
 

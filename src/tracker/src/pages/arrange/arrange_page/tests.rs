@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `arrange_page`.
+//! Tests Arrange.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_track_name};
@@ -16,7 +16,6 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_until_available, go_to_cell, press, Screen};
 
-/// What a group's + shows under the header.
 const PLUS: &str = "+";
 
 fn arranged() -> Tracker {
@@ -31,28 +30,22 @@ fn drums_only() -> Tracker {
     Scenario::DRUMS_ONLY.on_arrange()
 }
 
-/// Move the cursor by the arrows until its box is on the line of one text drawn and in the column of another: a
-/// scene's cell under a track's heading, a track's heading (its name twice), or a scene's name (its name twice).
 fn at(tracker: &mut Tracker, line_of: &str, column_of: &str) {
     go_to_cell(tracker, line_of, column_of);
 }
 
-/// What the cursor's box holds, such as a track's name on its heading.
 fn boxed(tracker: &Tracker) -> String {
     Screen::of(tracker).boxed_text()
 }
 
-/// The status line's text.
 fn status(tracker: &Tracker) -> String {
     Screen::of(tracker).status()
 }
 
-/// The mute or solo mark a track's heading shows after its name, or nothing.
 fn mark(tracker: &Tracker, track: &str) -> String {
     Screen::of(tracker).mark_after(track)
 }
 
-/// The names of the tracks in the file's order.
 fn file_order(tracker: &Tracker) -> Vec<String> {
     tracker
         .app
@@ -64,7 +57,6 @@ fn file_order(tracker: &Tracker) -> Vec<String> {
         .collect()
 }
 
-/// The columns some texts first stand in on the screen, in their order.
 fn columns(tracker: &Tracker, texts: &[&str]) -> Vec<usize> {
     let screen = Screen::of(tracker);
     texts
@@ -73,13 +65,10 @@ fn columns(tracker: &Tracker, texts: &[&str]) -> Vec<usize> {
         .collect()
 }
 
-/// Whether some columns stand left to right in their order.
 fn left_to_right(columns: &[usize]) -> bool {
     columns.windows(units::PAIR).all(|pair| pair[0] < pair[1])
 }
 
-/// Arrange shows the melodic tracks first and the drum tracks after them, each in the file's order, which stays as it
-/// is, with no + after either group; a group with no tracks shows a + alone.
 #[test]
 fn main_tracks_show_first_and_drums_after_the_double_line() {
     let tracker = drums_first();
@@ -106,8 +95,6 @@ fn main_tracks_show_first_and_drums_after_the_double_line() {
     assert!(left_to_right(&columns(&tracker, &melodic_plus_first)));
 }
 
-/// I inserts after the cursor: on a melodic track a melodic track after it, on a scene a scene after it, and on the
-/// drum group's + the song's first drum track, the + then gone.
 #[test]
 fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     let mut tracker = arranged();
@@ -144,7 +131,6 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     assert!(Screen::of(&tracker).boxes_line_of(&made_name));
 }
 
-/// The instrument a track plays, as data, by its track's name.
 fn instrument_of(tracker: &Tracker, track: &str) -> (String, Data) {
     let app = &tracker.app;
     let name = app
@@ -160,9 +146,6 @@ fn instrument_of(tracker: &Tracker, track: &str) -> (String, Data) {
     (name, instrument)
 }
 
-/// I makes each new track an instrument of its own, named after it, by Track Inst. Default: with the built-in synths,
-/// a melodic track plays Basic and a drum track MechaDrum; a name taken by an instrument counts up; and the set's first
-/// instrument turns real-time playback on.
 #[test]
 fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
     use llamatron_names::file_format::InstrumentSetting;
@@ -192,7 +175,6 @@ fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
         instrument.get(InstrumentSetting::ROLE),
         Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
     );
-    // When the next track's name is an instrument's already, its instrument counts up from the name.
     let taken = ArrangePage::tracks(&tracker.app);
     let next = new_track_name(names::MSG_NEW_MAIN_TRACK_WORD, &taken);
     let instruments = file_format::Section::INSTRUMENTS;
@@ -210,7 +192,6 @@ fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
     assert_eq!(counted, copy_name(&next, std::slice::from_ref(&next)));
 }
 
-/// A copied track plays a copy of its instrument, named after the copy, so that the two can be changed apart.
 #[test]
 fn a_copied_track_plays_a_copy_of_its_instrument() {
     let mut tracker = arranged();
@@ -232,7 +213,6 @@ fn a_copied_track_plays_a_copy_of_its_instrument() {
     assert_eq!(copied, held);
 }
 
-/// Deleting every melodic track leaves the melodic +, where I makes a melodic track again.
 #[test]
 fn a_group_emptied_keeps_its_plus() {
     let mut tracker = drums_first();
@@ -250,8 +230,6 @@ fn a_group_emptied_keeps_its_plus() {
     assert_eq!(tracker.app.document.song().melodic_count(), 1);
 }
 
-/// A cut drum track pastes only among the drum tracks: on a melodic track it is refused and stays cut; after a drum
-/// track it lands after it.
 #[test]
 fn a_track_pastes_only_among_its_kind_after_the_cursor() {
     let (kick, hat) = (file_format::DrumMachine::KICK, test_names::HAT);
@@ -277,7 +255,6 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
     );
 }
 
-/// Under the header Left passes over a group's + onto the scene's name, and Right from the last track stays put.
 #[test]
 fn left_and_right_pass_over_a_plus_under_the_header() {
     let (verse, kick, hat) = (
@@ -296,7 +273,6 @@ fn left_and_right_pass_over_a_plus_under_the_header() {
     assert!(screen.boxes_line_of(verse) && screen.boxes_column_of(hat));
 }
 
-/// A copied drum clip pastes onto an empty drum cell, but not onto a melodic track.
 #[test]
 fn a_clip_pastes_only_onto_its_patterns_kind() {
     let (verse, chorus) = (
@@ -317,7 +293,6 @@ fn a_clip_pastes_only_onto_its_patterns_kind() {
     assert!(ArrangePage::clip(&tracker.app, in_chorus, kick).is_some());
 }
 
-/// M anywhere in a track's column mutes the track and unmutes it again; a muted track is silent.
 #[test]
 fn muting_anywhere_in_a_column_mutes_its_track() {
     let bass = file_format::Row::BASS;
@@ -333,7 +308,6 @@ fn muting_anywhere_in_a_column_mutes_its_track() {
     assert_eq!(mark(&tracker, bass), "");
 }
 
-/// S solos one track at a time, every other track silent; soloing another moves the solo, and S again lifts it.
 #[test]
 fn one_track_is_soloed_at_a_time() {
     let (verse, lead, bass) = (
@@ -371,8 +345,6 @@ fn scene_names(tracker: &Tracker) -> Vec<String> {
         .collect()
 }
 
-/// T cuts and P pastes: a scene goes after the scene under the cursor, a clip into the empty cell under it, each as
-/// one step to undo, and ESC lets go of a cut with nothing moved.
 #[test]
 fn scenes_and_clips_are_cut_and_pasted() {
     let (verse, chorus) = (
@@ -403,8 +375,6 @@ fn scenes_and_clips_are_cut_and_pasted() {
     assert!(ArrangePage::clip(&tracker.app, in_chorus, bass).is_some());
 }
 
-/// In the details view, ENTER on a clip's "+ add chain" line asks for one of the set's generators and adds it to the
-/// clip alone.
 #[test]
 fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     use crate::pages::arrange::arrange_tabs::chain_names;
@@ -430,8 +400,6 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
     assert_eq!(chains, [label_keys::LIFT]);
 }
 
-/// In Scene View, the sidebar of the tracks' details stops at its last line: scrolled down again and again, one scroll
-/// up brings an earlier track back, where a sidebar scrolled past its end would take as many scrolls up as it had down.
 #[test]
 fn scene_views_sidebar_stops_at_its_last_line() {
     let mut tracker = Scenario::FOUR_CLIP_SCENE.on_arrange();

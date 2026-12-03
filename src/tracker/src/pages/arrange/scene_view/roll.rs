@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scene View's drawing of its roll: the window's lines, the line of tracks in their colors, the chords heard, and
-//! each column of the roll with its keys' labels.
+//! Draws Scene View, except for its sidebar.
 
 use llamatron_names::characters::{DECIMAL_RADIX, SPACE};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, PAIR};
@@ -12,7 +11,7 @@ use llamatron_strings::{marks, named};
 
 use super::sidebar::{cut_text, track_label};
 use super::{
-    row_of, sixteenth, InsetDrawn, RollRoom, SceneRollCell, SceneRollRow, SceneView, CAPTION_STYLE,
+    row_of, sixteenth, InsetFrame, RollSize, SceneRollCell, SceneRollRow, SceneView, CAPTION_STYLE,
     COOL_COLORS, COUNT_COLOR, CURSOR_STYLE, LABEL_COLOR, LABEL_COLUMNS, LINE_COLOR,
     MANY_TRACKS_MARK, NOTE_CHARACTER, NOTE_LABEL_COLOR, NOTE_LABEL_COLUMN, OVERLAP_CHARACTER,
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
@@ -31,7 +30,6 @@ use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::{cut_line, InsetWindow};
 use crate::widgets::Widget;
 
-/// The style that draws a color, on a background color or the terminal's own.
 pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
     let mut written = Style::rgb(color);
     if let Some(background) = background {
@@ -40,9 +38,7 @@ pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>)
     Style::parse(&written)
 }
 
-/// Each track's color by its place: the drum tracks warm and the others cool, in order, a group that needs more taking
-/// the other group's that are left, and past every color going round.
-fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
+fn assign_colors(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
     let every: Vec<(u8, u8, u8)> = COOL_COLORS
         .iter()
         .chain(WARM_COLORS.iter())
@@ -70,7 +66,6 @@ fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
     colors
 }
 
-/// A cell where no note sounds: the line of each C, a bar's line, or blank.
 fn ruled_cell(key: SceneRollRow, column: i64, bar_columns: i64) -> (char, Option<Style>) {
     if matches!(key, SceneRollRow::Key(pitch) if pitch % HALF_STEPS_PER_OCTAVE == 0) {
         return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
@@ -81,7 +76,6 @@ fn ruled_cell(key: SceneRollRow, column: i64, bar_columns: i64) -> (char, Option
     (SPACE, None)
 }
 
-/// The width the roll and the chords take beside the sidebar.
 pub(super) fn body_width(width: usize) -> usize {
     width
         .saturating_sub(SIDEBAR_COLUMNS + 1)
@@ -89,7 +83,6 @@ pub(super) fn body_width(width: usize) -> usize {
 }
 
 impl SceneView {
-    /// The window's band color, which says which view shows.
     fn border_color(&self) -> (u8, u8, u8) {
         if self.written {
             WRITTEN_COLOR
@@ -98,8 +91,7 @@ impl SceneView {
         }
     }
 
-    /// A track's color, each track keeping its color from scene to scene, unless the song has more tracks than there are
-    /// colors, when only the tracks that play in the scene take them.
+    /// A track keeps its color from scene to scene, unless the song has more tracks than there are colors.
     pub(super) fn track_color(&self, app: &App, place: usize) -> (u8, u8, u8) {
         let song = app.document.song();
         let tracks = song.tracks();
@@ -119,7 +111,7 @@ impl SceneView {
             .copied()
             .filter(|each| !drums.contains(each))
             .collect();
-        let colors = colored(&drums, &others);
+        let colors = assign_colors(&drums, &others);
         let fallback: Vec<(u8, u8, u8)> = COOL_COLORS
             .iter()
             .chain(WARM_COLORS.iter())
@@ -131,7 +123,6 @@ impl SceneView {
             .map_or(fallback[place % every], |(_, color)| *color)
     }
 
-    /// The line that says which view shows.
     fn caption(&self) -> &'static str {
         if self.written {
             marks::MSG_SCENE_VIEW_WRITTEN
@@ -140,8 +131,6 @@ impl SceneView {
         }
     }
 
-    /// The window's lines: the caption, the effective values and the legend across, then the chords and the roll beside
-    /// the sidebar, then the line under the cursor.
     fn lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let mut lines = vec![Text::styled(
             &cut_text(&format!("{:<width$}", self.caption()), width),
@@ -190,7 +179,7 @@ impl SceneView {
         let legend = self.legend(app, &notes, &effective);
         lines.push(cut_line(&legend, width, unpadded));
         let body_width = body_width(width);
-        let room = self.roll_room(Size { width, height });
+        let room = self.roll_size(Size { width, height });
         let scale = effective
             .scale
             .as_deref()
@@ -207,14 +196,12 @@ impl SceneView {
         }
         lines.extend(body);
         lines.push(Text::plain(&cut_text(
-            &self.under_cursor(app, &notes),
+            &self.text_under_cursor(app, &notes),
             width,
         )));
         lines
     }
 
-    /// The legend: each track that plays in the scene in its color with its number, a clip's own scale after it, and the
-    /// mark of the clips that read the draws.
     fn legend(&self, app: &App, notes: &SceneNotes, effective: &Effective) -> Text {
         let mut text = Text::default();
         let mut tracks: Vec<usize> = notes.notes.iter().map(|note| note.track).collect();
@@ -246,13 +233,10 @@ impl SceneView {
         text
     }
 
-    /// Where a sixteenth's column is drawn among the roll's cells.
     fn x_of(&self, column: i64) -> i64 {
         (column - self.left) * self.zoom as i64
     }
 
-    /// The chord heard on each beat and its numeral, each written at its beat's column where it differs from the beat's
-    /// before and there is room.
     fn chord_lines(
         &self,
         notes: &SceneNotes,
@@ -310,8 +294,7 @@ impl SceneView {
         ]
     }
 
-    /// The roll's rows that show: the labels, then each sixteenth's cells, the cursor's cells reversed.
-    fn roll_lines(&self, app: &App, notes: &SceneNotes, room: RollRoom) -> Vec<Text> {
+    fn roll_lines(&self, app: &App, notes: &SceneNotes, room: RollSize) -> Vec<Text> {
         let rows = self.rows(app);
         let lanes = self.lanes(app);
         let keys = &rows[..rows.len() - lanes.len()];
@@ -338,7 +321,7 @@ impl SceneView {
                     bar_columns,
                     on_cursor_row: Some(*key) == cursor_row,
                 };
-                columns.push(self.drawn_column(app, notes, place));
+                columns.push(self.draw_column(app, notes, place));
             }
             let label = self.row_label(app, *key, &played);
             lines.push(RollLine { label, columns });
@@ -353,8 +336,7 @@ impl SceneView {
         roll.draw(room.columns as usize * self.zoom, &mut Map::default())
     }
 
-    /// What one column of a row shows: the notes sounding there or the row's ruled lines, the cursor's cell reversed.
-    fn drawn_column(&self, app: &App, notes: &SceneNotes, place: SceneRollCell) -> DrawnColumn {
+    fn draw_column(&self, app: &App, notes: &SceneNotes, place: SceneRollCell) -> DrawnColumn {
         let SceneRollCell {
             key,
             column,
@@ -384,7 +366,6 @@ impl SceneView {
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
-        // A bar's line, where no note sounds, stands in the column's first cell alone.
         let fill = if found.is_empty() && character == DASHED_BAR {
             Fill::First
         } else {
@@ -399,7 +380,6 @@ impl SceneView {
         }
     }
 
-    /// A row's label: its octave's name along a C and the key's own name where a note plays it, or its lane's name.
     fn row_label(&self, app: &App, key: SceneRollRow, played: &[i64]) -> Text {
         let label = color_style(LABEL_COLOR, None);
         let pitch = match key {
@@ -444,12 +424,6 @@ impl SceneView {
         line
     }
 
-    /// A cell's character and style: its note's; for tracks at once the first's color behind the second's bold X, or for
-    /// more the count in black; a line along a C, a mark at a bar, or a blank.
-    /// Draw a row's column a cell for each step of zoom: a note's end left blank, a beat's mark once, and notes of more
-    /// than one track marked in the middle alone.
-    /// A cell where notes sound: one track's note in its color, shaded where it is being read; two tracks' overlap; or
-    /// a count of three tracks or more. None where no note sounds.
     fn notes_cell(&self, app: &App, found: &[(&SceneNote, bool)]) -> Option<(char, Option<Style>)> {
         let (note, _) = found.first()?;
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
@@ -477,9 +451,7 @@ impl SceneView {
         Some((character, Some(style)))
     }
 
-    /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
-    /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
-    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetDrawn<'_>) -> Vec<Text> {
+    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetFrame<'_>) -> Vec<Text> {
         let window = InsetWindow {
             size: inset.size,
             title: inset.title,

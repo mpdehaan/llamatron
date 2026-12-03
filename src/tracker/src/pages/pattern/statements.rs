@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The statements about the draws that the pattern editor's When rows hold: how a statement is started and changed
-//! part by part.
+//! Makes a new statement, and changes a statement's parts.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format;
@@ -10,8 +9,6 @@ use llamatron_names::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, PARITY_OPERATORS,
 };
 
-/// The parts a statement holds after its operator, in order: none for odd and even, a value for a comparison, and a value,
-/// a comparison and what to compare with for a sum.
 fn parts_of(operator: &str) -> &'static [&'static str] {
     if PARITY_OPERATORS.contains(&operator) {
         &[]
@@ -26,12 +23,9 @@ fn parts_of(operator: &str) -> &'static [&'static str] {
     }
 }
 
-// The parts of a statement, as the file names them.
-/// What a new statement compares with, and what a dividing one divides by.
 const NEW_NUMBER: i128 = 0;
 const NEW_DIVISOR: i128 = 1;
 
-/// The statement a line starts as once given a register: the register less than 0, which is then edited.
 pub fn new_statement(register: &str) -> Data {
     Data::Map(vec![
         (
@@ -49,7 +43,6 @@ pub fn new_statement(register: &str) -> Data {
     ])
 }
 
-/// A statement with one part changed, the others kept in their order.
 pub fn with_part(statement: &Data, part: &str, value: Data) -> Data {
     let mut pairs: Vec<(Data, Data)> = statement
         .as_map()
@@ -62,8 +55,7 @@ pub fn with_part(statement: &Data, part: &str, value: Data) -> Data {
     Data::Map(pairs)
 }
 
-/// A statement given another operator, keeping each part the new operator still takes and filling in the rest, so that no
-/// statement is left half written.
+/// Keeps the parts that the new operator takes, and fills in the rest.
 pub fn with_operator(statement: &Data, operator: &str) -> Data {
     let divides = DIVIDING_OPERATORS.contains(&operator);
     let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };

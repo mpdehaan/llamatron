@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's settings as fields: its views read from the generator's data, section by section and tab by tab,
-//! each view made the field of its kind.
+//! Builds the fields of a generator's settings.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
@@ -10,7 +9,7 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::GENERATOR_ENABLED;
 use llamatron_names::generator_names;
 
-use super::views::acting;
+use super::views::view_behavior;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
@@ -21,20 +20,15 @@ use crate::tables::generator_views::{
     view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
 };
 
-/// What a page asks of a generator's settings while its fields are made: its data as written, its table of settings,
-/// and whether it is built into a track or a clip, which is off until enabled.
 pub struct GeneratorFieldBuilder<'a> {
     data: &'a Data,
     table: &'static [Setting],
-    /// Where the generator lives, which answers its fields' events; none for the shapes a scene or a clip holds.
     pub(super) generator_ref: Option<GeneratorRef>,
-    /// The generator's kind, as its view is named.
     pub(super) kind: &'static str,
     pub(super) view: &'static GeneratorView,
     pub(super) app: &'a App,
 }
 
-/// Whether a column of a view shows in a mode of the generator: one that names no modes shows in every mode.
 pub(super) fn shows_in(column: &ColumnView, mode: Option<&str>) -> bool {
     if column.modes.is_empty() {
         return true;
@@ -50,7 +44,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         self.data.get(setting).filter(|value| !value.is_null())
     }
 
-    /// The fields made from a generator's data, its kind naming its view and its table of settings.
     pub fn of(
         app: &'a App,
         kind: &'static str,
@@ -69,8 +62,8 @@ impl<'a> GeneratorFieldBuilder<'a> {
         })
     }
 
-    /// The fields made from a scene's or a clip's data, which no generator's view describes, for the shapes they hold.
-    pub fn over(app: &'a App, data: &'a Data) -> GeneratorFieldBuilder<'a> {
+    /// Builds a scene's or a clip's shapes. They are in no generator, so the first view stands in.
+    pub fn for_shapes(app: &'a App, data: &'a Data) -> GeneratorFieldBuilder<'a> {
         GeneratorFieldBuilder {
             data,
             table: &[],
@@ -81,11 +74,11 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// The generator's mode, as its view's mode setting chooses it, where its view has one.
     pub fn mode(&self) -> Option<String> {
         self.view.mode.map(|mode| self.chosen(mode))
     }
 
+    /// By default, a built-in generator is off and a generator of the set is on.
     pub fn is_enabled(&self) -> bool {
         match self.stored_value(GENERATOR_ENABLED) {
             Some(value) => value.is_true(),
@@ -96,7 +89,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// The fields of every setting of a column of the view, one under another.
     pub(super) fn column_fields(&mut self, column: &'static ColumnView) -> Vec<Field> {
         let mut fields = Vec::new();
         for setting in column.settings {
@@ -105,16 +97,12 @@ impl<'a> GeneratorFieldBuilder<'a> {
         fields
     }
 
-    /// The fields a view shows in a column of a tab, which heads its columns itself and so shows no heading among
-    /// them.
     fn unheaded_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
         let mut fields = self.fields_of(setting);
         fields.retain(|field| !field.is_heading());
         fields
     }
 
-    /// A column of the view as a tab's columns: its own settings under its heading, then each of its sections a
-    /// column of its own.
     fn tab_columns(&mut self, column: &'static ColumnView) -> Vec<TabColumn> {
         let mut own = Vec::new();
         let mut sections = Vec::new();
@@ -137,8 +125,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         columns
     }
 
-    /// The generator as a tab of a track's or a clip's page: whether it is on and its mode across the top, then its
-    /// columns, each section of its view a column of its own.
     pub fn tab(&mut self, label: &str) -> Tab {
         let mut top = vec![self.enabled_field()];
         let view = self.view;
@@ -183,7 +169,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// Whether a condition a field shows only when holds: the musician plays pitches, or names a tune.
     pub(super) fn holds(&self, condition: &str) -> bool {
         if condition == generator_names::PLAYS_PITCHES {
             return self.musician_kind().plays_pitches;
@@ -191,15 +176,13 @@ impl<'a> GeneratorFieldBuilder<'a> {
         self.stored_value(generator_names::TUNE_FROM).is_some()
     }
 
-    /// The fields a view shows, the one the view itself shows answering its events through the reference to the
-    /// generator, where there is one.
     pub(super) fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
-        let view = acting(setting);
+        let view = view_behavior(setting);
         let fields = view.fields(self);
         let Some(generator_ref) = self.generator_ref.clone() else {
             return fields;
         };
-        if !view.answers_its_field() {
+        if !view.has_own_field() {
             return fields;
         }
         let mut handled = fields;

@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialogs: each asks one thing in a box laid over the page that opened it, and hands its answer back to that page,
-//! or runs what it was given to do with it. Each dialog is a file of its own, drawn by the Dialog widget; this part
-//! holds what they share: the answer, a message's lines, and the completion of a typed search.
+//! The dialogs, with the answers that they give and the choices that they show.
 
 pub mod about;
 mod choice;
@@ -43,11 +41,8 @@ use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 
-/// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
 
-/// What a dialog answers: YES to a question, the value of the row chosen in a picker, the text typed, or the values
-/// picked together.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Answer {
     Yes,
@@ -56,7 +51,6 @@ pub enum Answer {
     Picked(Vec<String>),
 }
 
-/// One row a picker offers: what the row shows, and the value choosing it gives.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pick<T> {
     pub shown: String,
@@ -73,22 +67,17 @@ impl<T> Pick<T> {
 }
 
 impl Pick<String> {
-    /// A row that shows the value it gives, as a name does.
     pub fn name(name: &str) -> Pick<String> {
         Pick::of(name, name.to_string())
     }
 
-    /// A row for each name, in their order.
     pub fn names(names: &[String]) -> Vec<Pick<String>> {
         names.iter().map(|name| Pick::name(name)).collect()
     }
 }
 
-/// What a dialog does with its answer: run something it was given, or hand the answer back to the page that opened it.
 pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 
-/// What a message or a question shows: each message wrapped to the width, a blank line, and its answers as boxed buttons,
-/// each its name alone, the selected one double-lined.
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> = messages
         .iter()

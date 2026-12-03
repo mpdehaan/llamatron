@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Cut and paste on Arrange: a scene, track or clip cut, and pasted among its kind.
+//! Cuts a scene, a track or a clip on Arrange, and pastes it.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::ClipSlot;
@@ -14,8 +14,7 @@ use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place};
 use crate::page_core::app::App;
 
 impl ArrangePage {
-    /// Mark the scene, track or clip under the cursor as cut, for P to paste where the cursor then is; nothing moves until
-    /// it is pasted, so that a cut and its paste are one step to undo.
+    /// Nothing moves until the paste, so that a cut and its paste are one undo step.
     pub(super) fn start_cut(&mut self, app: &mut App, what: CutTarget) {
         let row = self.scene_index();
         let track = self.cursor_track(app).unwrap_or_default();
@@ -46,14 +45,11 @@ impl ArrangePage {
         app.say(&name);
     }
 
-    /// Put what was cut where the cursor is: a scene before the scene under the cursor, a track before the track under it,
-    /// a clip into the empty cell under it, as one step; what cannot go there is refused.
     pub(super) fn paste_cut(&mut self, app: &mut App) {
         let Some(cut) = self.cut.take() else { return };
         let to_row = self.scene_index();
         match cut.what {
             CutTarget::Scene => {
-                // After the scene under the cursor, as I inserts one.
                 let to = if to_row >= cut.row {
                     to_row
                 } else {
@@ -63,7 +59,6 @@ impl ArrangePage {
                 self.cursor.row = GridRow::Scene(to);
             }
             CutTarget::Track => {
-                // A track pastes only among its own kind, after the track under the cursor, as I inserts one.
                 let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
                     Some(Place::Track(name)) if Self::is_drum_track(app, &name) == drum => {
@@ -87,7 +82,6 @@ impl ArrangePage {
                         .position(|(held, _)| *held == after)
                         .and_then(|at| tracks.get(at + 1))
                         .map(|(held, _)| held.clone());
-                    // A track already right after the one under the cursor stays where it is.
                     if next.as_deref() != Some(name.as_str()) {
                         song.move_track_before(&name, next.as_deref());
                     }
@@ -112,8 +106,7 @@ impl ArrangePage {
         }
     }
 
-    /// Move a clip from one cell to an empty one as one step, dropping its grab where grabbing there would go round in a
-    /// circle, and saying so.
+    /// Removes the clip's Grab track if the grab would be circular.
     pub(super) fn move_clip(&mut self, app: &mut App, from: (usize, &str), to: (usize, &str)) {
         let ((from_row, from_track), (to_row, to_track)) = (from, to);
         let circles =
@@ -141,7 +134,6 @@ impl ArrangePage {
         }
     }
 
-    /// The track the cursor's column belongs to, anywhere in the column, or None on the scene names.
     pub(super) fn column_track(&self, app: &App) -> Option<String> {
         if !self.in_a_track_column() || self.on_corner() {
             return None;

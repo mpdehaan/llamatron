@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `listening`.
+//! Tests which clips play through FluidSynth's drum kit.
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::{generator_names, label_keys};
@@ -9,11 +9,9 @@ use llamatron_names::{generator_names, label_keys};
 use super::*;
 use crate::document::Document;
 
-/// A song of a drum track and a notes track, neither with an instrument, and a drum track with one.
+/// A drum track and a melodic track without instruments, and a drum track with one.
 const TRACKS_SET: &str = include_str!("../../../../tests/data/pages/tracks_set.yml");
 
-/// Listen on a drum track with no instrument plays FluidSynth's drum kit without asking, where FluidSynth is installed;
-/// a notes track, a drum track with an instrument of its own, or no FluidSynth, still go the usual way.
 #[test]
 fn a_drum_track_with_no_instrument_listens_through_the_drum_kit() {
     let setlist = Setlist::read_text(TRACKS_SET).expect("the scenario's set is valid");

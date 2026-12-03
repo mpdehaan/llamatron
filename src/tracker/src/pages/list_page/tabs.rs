@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of tabs over a list page: which tab shows, the keys on the row, and the cursor's way onto it and off it. The
-//! list under the row is a list page of its own, which shows the chosen tab's rows.
+//! A list page with tabs above its list. Its search covers every tab.
 
 use llamatron_names::page_names;
 
@@ -18,42 +17,33 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName};
 
-/// The blank lines inside a row of tabs' box above and below the list.
 const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
 
-/// The label of a page's chosen tab: the one the session holds for the page, or the first.
 pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
     let held = app.session.chosen_tabs.get(page);
     let chosen = tabs.iter().find(|tab| Some(*tab) == held);
     chosen.or(tabs.first()).cloned().unwrap_or_default()
 }
 
-/// Choose a page's tab by its label, for the session.
 pub fn choose_tab(app: &mut App, page: &str, label: &str) {
     app.session
         .chosen_tabs
         .insert(page.to_string(), label.to_string());
 }
 
-/// A listing under a row of tabs, whose rows are the chosen tab's, which `chosen_tab` names.
 pub trait TabbedListing: Listing {
-    /// The tabs' labels, in order.
     fn tabs(&self, app: &App) -> Vec<String>;
 
-    /// The keys the row of tabs offers besides moving along it and into the chosen tab.
     fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]
     where
         Self: Sized;
 
-    /// The label of the tab a row is in, which a search's ENTER chooses.
     fn tab_of(&self, app: &App, row: &str) -> String;
 }
 
-/// A list page under a row of tabs.
 pub struct TabbedListPage<L: TabbedListing> {
     list: ListPage<L>,
-    /// Whether the cursor is on the row of tabs.
     on_tabs: bool,
 }
 
@@ -65,7 +55,6 @@ impl<L: TabbedListing> TabbedListPage<L> {
         }
     }
 
-    /// The tab before or after the chosen one, stopping at both ends, the cursor on its first row.
     fn step_tab(&mut self, app: &mut App, step: Step) {
         let tabs = self.list.listing.tabs(app);
         let page = self.name();
@@ -76,13 +65,11 @@ impl<L: TabbedListing> TabbedListPage<L> {
         self.list.list.set_row(0);
     }
 
-    /// From the row of tabs into the chosen tab, onto its first row.
     fn enter_tab(&mut self) {
         self.on_tabs = false;
         self.list.list.set_row(0);
     }
 
-    /// The keys on the row of tabs: along it, into the chosen tab, the listing's own, and PgUp and PgDn.
     fn tab_row_keys(&self, app: &App) -> Vec<KeyItem> {
         let mut keys = vec![self.list.bind(&Keys::BACK)];
         keys.extend(self.list.list.keys(self.class()));
@@ -97,8 +84,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
         keys
     }
 
-    /// A key on the row of tabs: Down into the list, along the tabs, into the chosen tab, a search begun from it, or one
-    /// of the listing's own; says whether the key was one.
+    /// Returns whether the key was handled.
     fn press_on_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if item.is(&TabKeys::ALONG_TABS) || item.is(&TabKeys::TAB_PAGES) {
             self.step_tab(app, item.step_of(key));
@@ -117,7 +103,6 @@ impl<L: TabbedListing> TabbedListPage<L> {
         true
     }
 
-    /// Down from the row of tabs onto the first row shown; Up there goes nowhere.
     fn leave_tabs_down(&mut self, app: &App, key: &str) {
         let matches = self.list.matches(app);
         if arrow_step(key) == Step::Forward && !matches.is_empty() {
@@ -126,7 +111,6 @@ impl<L: TabbedListing> TabbedListPage<L> {
         }
     }
 
-    /// One of the listing's own keys on the row of tabs, where the chosen tab offers it.
     fn act_on_tabs(&mut self, app: &mut App, item: &KeyItem) {
         let entries = self.list.listing.tab_key_entries();
         let Some(entry) = entries.iter().find(|entry| item.is(entry.binding)) else {
@@ -137,8 +121,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
         }
     }
 
-    /// A key under the row of tabs that the tabs answer: Tab up to them, PgUp and PgDn along them, and Up from the first
-    /// row onto them; says whether the key was one.
+    /// Returns whether the key was handled.
     fn press_under_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if item.is(&SharedBindings::TO_TABS) {
             self.on_tabs = true;
@@ -155,8 +138,6 @@ impl<L: TabbedListing> TabbedListPage<L> {
         true
     }
 
-    /// A search's start or its ENTER: the cursor stays on the row it was on, which a search finds among every tab's rows
-    /// and ENTER finds again in its own tab, which it chooses.
     fn follow_search(&mut self, app: &mut App, item: &KeyItem, before: Option<String>) {
         let Some(row) = before else {
             return;
@@ -170,7 +151,6 @@ impl<L: TabbedListing> TabbedListPage<L> {
         self.list.put_cursor_on(app, &row);
     }
 
-    /// The list inside the tabs' box.
     fn body_lines(&self, app: &App, size: Size) -> Vec<Text> {
         let taken = TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1;
         let inside = Size {

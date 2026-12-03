@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's edits of the current song's clips: adding, pasting and deleting one, a blank pattern made for an empty
-//! cell, and the questions every edit of the page asks. A scene's edits are in `scene_edits.rs` and a track's in
-//! `track_edits.rs`.
+//! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::new_clip;
@@ -26,17 +24,14 @@ use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
 use crate::widgets::panels::dialog::TitleKind;
 
-/// What the picker of how a copy's patterns go answers: sharing them, or copies of them.
-const OWN_PATTERNS: usize = 1;
+const COPY_PATTERNS_CHOICE: usize = 1;
 
-/// What takes whether a copy gets copies of its patterns.
-type PatternsChosen = dyn Fn(&mut App, bool);
+type PatternsCallback = dyn Fn(&mut App, bool);
 
-/// Ask whether a copy shares the patterns its clips play or gets copies of them, and hand on whether it gets copies.
-pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsChosen>) {
+pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsCallback>) {
     let mut picks = Vec::new();
     for (place, choice) in labels::MSG_COPY_PATTERNS_CHOICES.iter().enumerate() {
-        picks.push(Pick::of(choice, place == OWN_PATTERNS));
+        picks.push(Pick::of(choice, place == COPY_PATTERNS_CHOICE));
     }
     let dialog = ChoiceDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
         then(app, *copies);
@@ -44,8 +39,6 @@ pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<Patter
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask whether to delete something, the question as the title in red and what else goes with it under it, and delete it on
-/// YES alone.
 pub(super) fn confirm_delete(
     app: &mut App,
     question: &str,
@@ -60,10 +53,6 @@ pub(super) fn confirm_delete(
     app.show_dialog(Box::new(dialog));
 }
 
-/// Make a blank pattern named after a track, a drum pattern on a drum track, put a clip of it in a scene's empty cell, and
-/// open it in the pattern editor with Arrange's crumbs before its own.
-/// How many steps a new blank pattern has: a bar of the song at the set's step size, or 16 where a bar is no whole number
-/// of steps.
 pub fn new_pattern_steps(app: &App) -> i64 {
     let bar =
         app.document.song().time_signature().bar_length() / app.document.setlist().step_size();
@@ -74,7 +63,6 @@ pub fn new_pattern_steps(app: &App) -> i64 {
     }
 }
 
-/// Ask before fracturing the song, giving each clip that shares a pattern a copy of its own, and say how many were made.
 pub(super) fn ask_fracture(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_FRACTURE_TITLE,
@@ -95,7 +83,7 @@ pub(super) fn ask_fracture(app: &mut App) {
     app.show_dialog(Box::new(dialog));
 }
 
-fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
+fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     let name = app.document.new_name(Section::PATTERNS, track);
     let song = app.document.song();
     let drum = song.track(track).is_some_and(|held| held.is_drum());
@@ -116,7 +104,6 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
         return;
     }
     if !drum {
-        // The pattern is written for a scale as large as the one its clip plays under.
         let setlist = app.document.setlist();
         let length = pattern_scale(setlist, app.document.song(), &name)
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
@@ -137,22 +124,19 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
 }
 
 impl ArrangePage {
-    /// A blank pattern in the cursor's cell, made and opened.
-    pub(super) fn blank_pattern_here(&self, app: &mut App) {
+    pub(super) fn add_blank_pattern(&self, app: &mut App) {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
         let row = self.scene_index();
         let crumbs = self.crumbs(app);
-        blank_pattern(app, row, &track, crumbs);
+        make_blank_pattern(app, row, &track, crumbs);
     }
 
-    /// Put the cursor where a dialog's answer said.
     pub(super) fn put_cursor_at(&mut self, row: &str) {
         self.cursor = GridCursor::from_text(row).unwrap_or(self.cursor);
     }
 
-    /// Make an edit of the set, refusing with why where it could not be made, and say whether it was made.
     pub(super) fn edited(
         app: &mut App,
         edit: impl FnOnce(&mut Document) -> Result<(), String>,
@@ -166,13 +150,11 @@ impl ArrangePage {
         }
     }
 
-    /// Ask what the empty cell's clip plays: a new blank pattern first, or one of the set's patterns.
     pub(super) fn add_clip(&self, app: &mut App) {
         let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        // A clip holds only a pattern of its track's kind.
         let drum = Self::is_drum_track(app, &track);
         let patterns = sorted_names(
             &app.document
@@ -185,8 +167,11 @@ impl ArrangePage {
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
         );
-        let a_new_pattern: Option<String> = None;
-        let mut picks = vec![Pick::of(messages::MSG_NEW_PATTERN_CHOICE, a_new_pattern)];
+        let new_pattern_choice: Option<String> = None;
+        let mut picks = vec![Pick::of(
+            messages::MSG_NEW_PATTERN_CHOICE,
+            new_pattern_choice,
+        )];
         for pattern in &patterns {
             picks.push(Pick::of(pattern, Some(pattern.clone())));
         }
@@ -198,7 +183,7 @@ impl ArrangePage {
             first,
             move |app: &mut App, pattern: &Option<String>| {
                 let Some(pattern) = pattern else {
-                    blank_pattern(app, row, &track, crumbs.clone());
+                    make_blank_pattern(app, row, &track, crumbs.clone());
                     return;
                 };
                 let clip = new_clip(pattern);
@@ -208,8 +193,6 @@ impl ArrangePage {
         app.show_dialog(Box::new(dialog));
     }
 
-    /// Put the clip copied with C on the cursor's cell; one that would grab from its own track or round in a circle keeps
-    /// its own notes, and says so.
     pub(super) fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
         let row = self.scene_index();
@@ -247,7 +230,6 @@ impl ArrangePage {
         }
     }
 
-    /// Delete the cursor's clip after asking.
     pub(super) fn delete_clip(&self, app: &mut App) {
         let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {

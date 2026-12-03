@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An on or off setting, its default the mode's where the view gives one by mode.
+//! A toggle, whose default can depend on the generator's mode.
 
 use llamatron_model::file::data::Data;
 
@@ -12,9 +12,7 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ToggleView;
 
 impl ToggleView {
-    /// Whether the setting is on where it is unwritten, in a mode of the generator: the mode's own default where the
-    /// view gives one by mode.
-    fn on_unwritten(&self, mode: Option<&str>) -> bool {
+    fn default_in_mode(&self, mode: Option<&str>) -> bool {
         self.by_mode
             .unwrap_or(&[])
             .iter()
@@ -28,20 +26,19 @@ impl View for ToggleView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let mode = made.mode();
-        let unwritten = self.on_unwritten(mode.as_deref());
-        let written = made.stored_value(self.setting);
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let mode = builder.mode();
+        let unwritten = self.default_in_mode(mode.as_deref());
+        let written = builder.stored_value(self.setting);
         let on = written.map_or(unwritten, Data::is_true);
         vec![Field::toggle(self.label, on)]
     }
 
-    /// On or off is left out where it is what the mode has unwritten.
     fn stored(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Toggle(on) = edit else {
             return None;
         };
-        let is_unwritten = *on == self.on_unwritten(mode);
+        let is_unwritten = *on == self.default_in_mode(mode);
         Some((self.setting, (!is_unwritten).then_some(Data::Bool(*on))))
     }
 }

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The rows view's drawing: each row's labels and each step's cell as text, and the grid's parts, rows and the
-//! rules between them, handed to the step grid widget.
+//! Writes the labels and cells of the rows view, and lays out its grid.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
@@ -27,8 +26,6 @@ use crate::widgets::controls::vertical_gauge::VerticalGauge;
 use crate::widgets::grids::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
 use crate::widgets::grids::step_grid::{GridPart, StepGrid};
 
-/// How the rows view's grid is drawn: the steps on screen, the cursor's step, the label column's width, and the step
-/// that sounds.
 #[derive(Clone, Copy)]
 pub struct GridView<'a> {
     pub span: StepSpan<'a>,
@@ -37,11 +34,10 @@ pub struct GridView<'a> {
     pub sounding: Option<usize>,
 }
 
-/// Whether a rule has joints where the steps' edges meet it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Joints {
     Drawn,
-    LeftOut,
+    Hidden,
 }
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
@@ -51,12 +47,10 @@ fn scale_kind(setlist: &Setlist, name: &str) -> String {
     }
 }
 
-/// A name as a title, its words apart: `Harmonic Minor`.
 fn title_words(text: &str) -> String {
     as_title(&as_words(text))
 }
 
-/// A draw's use at a step: it adds the draw (1), subtracts it (-1) or neither (0); an older file's true reads as adding.
 fn draw_use_text(held: Option<&Data>) -> String {
     match held {
         Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
@@ -70,7 +64,6 @@ fn draw_use_text(held: Option<&Data>) -> String {
     }
 }
 
-/// A chord's tensions in a cell: joined, closer where they would not fit, or counted where even then they would not.
 fn tension_text(held: Option<&Data>) -> String {
     let Some(Data::List(tensions)) = held else {
         return marks::MSG_UNSET_MARK.to_string();
@@ -87,8 +80,6 @@ fn tension_text(held: Option<&Data>) -> String {
     )
 }
 
-/// A value's cell on any other row: the row's default where it has bounds and is not quiet, a mark for none, a
-/// Double's own mark, or the value as written.
 fn value_text(name: &str, held: Option<&Data>) -> String {
     let description = described(name);
     match held {
@@ -110,7 +101,6 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
 }
 
 impl<'a> Rows<'a> {
-    // A row's lines.
     pub fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
@@ -234,7 +224,7 @@ impl<'a> Rows<'a> {
 
     pub(super) fn cell_text(&self, name: &str, step: usize) -> String {
         if let Some(slot) = slot_of_row(name) {
-            if !self.is_note(step) && !self.on_rests(name) {
+            if !self.is_note(step) && !self.applies_to_rests(name) {
                 return String::new();
             }
             let on = self.slot_is_on(slot, step);
@@ -245,7 +235,6 @@ impl<'a> Rows<'a> {
             }
             .to_string();
         }
-        // A statement's rows are none of the rows below, so its part is read first.
         if let Some((kind, place)) = Self::statement_place(name) {
             return match self.statement(kind, step) {
                 None => marks::MSG_UNSET_MARK.to_string(),
@@ -286,7 +275,7 @@ impl<'a> Rows<'a> {
             .contains(&name)
                 || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) =>
             {
-                if !note && !self.on_rests(name) {
+                if !note && !self.applies_to_rests(name) {
                     return String::new();
                 }
                 if held.is_some_and(Data::is_true) {
@@ -296,7 +285,6 @@ impl<'a> Rows<'a> {
                 }
                 .to_string()
             }
-            // A step adds the draw (1), subtracts it (-1) or neither (0); an older file's true reads as adding.
             _ if DRAW_NOTE_ROWS
                 .iter()
                 .chain(DRAW_VELOCITY_ROWS)
@@ -314,7 +302,7 @@ impl<'a> Rows<'a> {
                 })
             }
             _ => {
-                if !note && !self.on_rests(name) {
+                if !note && !self.applies_to_rests(name) {
                     return String::new();
                 }
                 value_text(name, held)
@@ -322,8 +310,6 @@ impl<'a> Rows<'a> {
         }
     }
 
-    /// The Degree cell: the degree as written, or with the gauge shown, the degree the gauge draws, marked where it
-    /// stands over the rows shown.
     fn degree_text(&self, held: Option<&Data>, step: usize) -> String {
         if !self.has_gauge() {
             return held.map(data_text).unwrap_or_default();
@@ -349,8 +335,6 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    /// A row as the grid draws it: a section's heading as a label alone, or the row's labels and each step's cells, the
-    /// cursor's line bold or reversed and its cell reversed.
     fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> GridPart {
         let GridView {
             span: StepSpan { first, last, beats },
@@ -363,14 +347,14 @@ impl<'a> Rows<'a> {
             .map(|number| {
                 if !(on_row && number == cursor_line) {
                     LabelKind::Plain
-                } else if self.marks_label(row) {
+                } else if self.is_heading(row) {
                     LabelKind::Reversed
                 } else {
                     LabelKind::Bold
                 }
             })
             .collect();
-        let node = if self.marks_label(row) {
+        let node = if self.is_heading(row) {
             RowLines {
                 labels,
                 label_kinds: kinds,
@@ -402,7 +386,6 @@ impl<'a> Rows<'a> {
         GridPart::Row(node)
     }
 
-    /// A rule across the grid of a kind, with joints where the steps' edges meet it or without.
     fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> GridPart {
         let StepSpan { first, last, beats } = view.span;
         GridPart::Rule(Rule {
@@ -415,18 +398,16 @@ impl<'a> Rows<'a> {
         })
     }
 
-    /// The rule between two rows: plain and without joints between two headings, closing the steps over a heading,
-    /// opening them under one, and an inner rule between two rows of steps.
     fn rule_between(
         &self,
         above: Option<&RowName>,
         below: &RowName,
         view: &GridView<'_>,
     ) -> GridPart {
-        let heading_above = above.is_some_and(|row| self.marks_label(row));
-        let heading_below = self.marks_label(below);
+        let heading_above = above.is_some_and(|row| self.is_heading(row));
+        let heading_below = self.is_heading(below);
         if heading_above && heading_below {
-            self.rule(RuleKind::Plain, Joints::LeftOut, view)
+            self.rule(RuleKind::Plain, Joints::Hidden, view)
         } else if heading_below {
             self.rule(RuleKind::Closing, Joints::Drawn, view)
         } else if heading_above {
@@ -436,8 +417,6 @@ impl<'a> Rows<'a> {
         }
     }
 
-    /// The grid as the step grid draws it: the rules, the Step row with the sounding step's number lit, the pinned rows
-    /// and the scrolled rows given, a rule where a row asks for one.
     pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
@@ -449,7 +428,6 @@ impl<'a> Rows<'a> {
         }
     }
 
-    /// The grid's parts, top to bottom.
     fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
         let mut parts = vec![
             self.rule(RuleKind::Top, Joints::Drawn, view),
@@ -468,8 +446,8 @@ impl<'a> Rows<'a> {
                 parts.push(self.rule_between(Some(row), &blocks[number + 1].0, view));
             }
         }
-        let joints = if blocks.last().is_some_and(|(row, _)| self.marks_label(row)) {
-            Joints::LeftOut
+        let joints = if blocks.last().is_some_and(|(row, _)| self.is_heading(row)) {
+            Joints::Hidden
         } else {
             Joints::Drawn
         };

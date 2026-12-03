@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `track_editor`.
+//! Tests the track page.
 
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
@@ -18,13 +18,10 @@ use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 
-/// The tracker on the track editor of the bass track.
 fn on_the_bass_track() -> Tracker {
     Scenario::TWO_TRACKS.on_track(file_format::Row::BASS)
 }
 
-/// On the track page, `[` and `]` step the Groove through its picker's choices: from above, off, then the set's
-/// grooves by name, stopping at the first.
 #[test]
 fn groove_steps_through_from_above_off_and_the_grooves() {
     let mut tracker = on_the_bass_track();
@@ -51,7 +48,6 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
     assert_eq!(groove(&tracker), None);
 }
 
-/// Type a new name into the rename prompt over the old one, and press ENTER.
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     for _ in old.chars() {
         press(tracker, &PromptKeys::ERASE);
@@ -62,7 +58,6 @@ fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     press(tracker, &PromptKeys::DONE);
 }
 
-/// The offsets the bass track's built-in arpeggiator holds, as written.
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
     let song = tracker.app.document.song();
     let track = song.track(file_format::Row::BASS)?;
@@ -73,13 +68,10 @@ fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
         .cloned()
 }
 
-/// On the track page's Arp tab, ENTER on Offsets opens the offsets editor over the track's own arpeggiator, titled
-/// by the track, and `]` there raises the first step's offset on the track.
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     let mut tracker = on_the_bass_track();
     let label = labels::MSG_OFFSETS_LABEL;
-    // The Arp tab is the one showing its Octave jump; its box is cut to the page, Offsets below its last row.
     go_to(&mut tracker, &[labels::MSG_KIND_LABEL]);
     let arp_tab = labels::MSG_OCTAVE_JUMP_LABEL;
     press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
@@ -114,8 +106,6 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     assert_eq!(first(&tracker), Some(Data::whole(1)));
 }
 
-/// On the track editor's Lowest octave, ENTER asks for the octave and the octave typed is the field's value; Bksp
-/// gives back the lowest octave.
 #[test]
 fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
     let mut tracker = on_the_bass_track();
@@ -133,8 +123,6 @@ fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
     assert_eq!(value(&tracker), Some(before));
 }
 
-/// On the track editor, `[` and `]` step an end of the octaves and stop at the end of the octaves and at the other
-/// end: Highest octave stays at the top, steps down one, and Lowest octave steps up no further than it.
 #[test]
 fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     let mut tracker = on_the_bass_track();
@@ -174,8 +162,6 @@ fn track_names(tracker: &Tracker) -> Vec<String> {
         .collect()
 }
 
-/// The track editor renames its track: F2 refuses a name another track has, and ENTER on the Name field asks for a
-/// new name and renames the track, the page following it.
 #[test]
 fn the_track_editor_renames_its_track() {
     let mut tracker = on_the_bass_track();

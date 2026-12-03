@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `patterns_page`.
+//! Tests the Patterns page.
 
 use llamatron_names::page_names;
 
@@ -11,13 +11,10 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{press, Screen};
 
-/// The Patterns page open on the set of grouped patterns.
 fn grouped_patterns_page() -> Tracker {
     Scenario::GROUPED_PATTERNS.on_patterns()
 }
 
-/// Up from a tab's first pattern goes to the row of tabs, Right there chooses the next group, and Down goes into it,
-/// onto its first pattern by name.
 #[test]
 fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
     let bass = "bass";
@@ -41,7 +38,6 @@ fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
     );
 }
 
-/// A search looks through every group, and its ENTER leaves the cursor on the pattern found, its group's tab chosen.
 #[test]
 fn a_search_keeps_the_pattern_found_and_chooses_its_group() {
     let leads = "leads";

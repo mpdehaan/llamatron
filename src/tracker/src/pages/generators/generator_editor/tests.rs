@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of a generator's page: what the keys on its shapes and the cells of its tables write.
+//! Tests what the keys store on a generator's page.
 
 use llamatron_names::{file_format, generator_names, keys, test_names};
 use llamatron_strings::{labels, marks, shown};
@@ -14,7 +14,6 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 
-/// A generator's page, opened from the Generators page.
 fn page_of(generator: &str) -> Tracker {
     let mut tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
     go_to(&mut tracker, &[generator]);
@@ -22,7 +21,6 @@ fn page_of(generator: &str) -> Tracker {
     tracker
 }
 
-/// The shapes' page with the Density section open.
 fn open_density() -> Tracker {
     let mut tracker = page_of(generator_names::SHAPES);
     let density = named_in(labels::MSG_SHAPE_NAMES, file_format::Shape::DENSITY);
@@ -31,7 +29,6 @@ fn open_density() -> Tracker {
     tracker
 }
 
-/// A generator's setting in the set.
 fn stored(tracker: &Tracker, generator: &str, kind: &'static str, setting: &str) -> Option<Data> {
     let editor = GeneratorEditor {
         kind,
@@ -42,13 +39,11 @@ fn stored(tracker: &Tracker, generator: &str, kind: &'static str, setting: &str)
     generator_ref.stored_value(document, setting).cloned()
 }
 
-/// Where the cursor's row shows a text.
 fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {
     let screen = Screen::of(tracker);
     screen.cursor_row().is_some_and(|row| row.contains(text))
 }
 
-/// A shape's start stepped down to 0% stays there, a start of its own, rather than going back to none.
 #[test]
 fn a_shapes_start_can_be_nothing_at_all() {
     let mut tracker = open_density();
@@ -71,7 +66,6 @@ fn a_shapes_start_can_be_nothing_at_all() {
     assert_eq!(written, Some(Data::whole(0)));
 }
 
-/// A shape's Over stepped back to the whole span leaves the setting out of the file.
 #[test]
 fn a_shape_over_its_whole_span_writes_no_length() {
     let mut tracker = open_density();
@@ -93,8 +87,6 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     assert_eq!(written, None);
 }
 
-/// A musician's cells of a kind of section: Plays turned over sits the musician out and back in, and Played steps among
-/// its choices, each written for that kind of section alone, and left out where it is what the musician does unwritten.
 #[test]
 fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     let mut tracker = page_of(generator_names::MUSICIAN);
@@ -121,7 +113,6 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     assert_eq!(written, None, "nothing is left to write for the verse");
 }
 
-/// A drift's cells: a number steps and Bksp empties it, and a scale steps from none to the set's first.
 #[test]
 fn a_drifts_cells_step_and_empty() {
     let mut tracker = page_of(generator_names::CLIMB);

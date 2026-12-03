@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Scales page: the set's scales, each with its notes,
-//! its size and how much uses it, the song's own marked; ENTER opens a scale's page.
+//! The Scales page, which lists the set's scales.
 
 use llamatron_model::objects::setlist::Item;
 use llamatron_names::file_format::Section;
@@ -13,7 +12,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, NamedWords, Row};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -102,8 +101,8 @@ impl Listing for ScalesPage {
         rows
     }
 
-    fn named(&self) -> Option<NamedWords> {
-        Some(NamedWords {
+    fn named(&self) -> Option<ItemWords> {
+        Some(ItemWords {
             section: Section::SCALES,
             rename_prompt: messages::MSG_RENAME_SCALE_PROMPT,
             what: legends::MSG_SCALE_WHAT,
@@ -111,7 +110,7 @@ impl Listing for ScalesPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
@@ -119,8 +118,6 @@ impl Listing for ScalesPage {
     }
 }
 
-/// A new scale, C major, named by its number as every new thing is, opened on its page to be changed; its name, or None
-/// where the set refused it.
 fn add_scale(app: &mut App) -> Option<String> {
     let word = names::MSG_NEW_SCALE_WORD;
     let name = app.document.new_name(Section::SCALES, word);
@@ -132,7 +129,6 @@ fn add_scale(app: &mut App) -> Option<String> {
     Some(name)
 }
 
-/// Open a scale's page.
 fn open_scale(app: &mut App, name: &str) {
     let page = ScalePage {
         name: name.to_string(),
@@ -140,15 +136,13 @@ fn open_scale(app: &mut App, name: &str) {
     app.show_page(Box::new(FieldPage::new(page)));
 }
 
-/// The Scales page's own key: ENTER opens the scale under the cursor.
-static OFFERS: &[ListKeyEntry<ScalesPage>] = &[ListKeyEntry {
+static KEY_ENTRIES: &[ListKeyEntry<ScalesPage>] = &[ListKeyEntry {
     binding: &Keys::EDIT,
-    when: on_a_thing,
+    when: on_item,
     action: ScalesPage::edit,
 }];
 
 impl ScalesPage {
-    /// ENTER: the scale under the cursor opened.
     fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         open_scale(app, row?);
         None

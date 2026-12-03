@@ -1,12 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's Keyswitch Map: ten slots, numbered from 0, each with a name
-//! and the note that switches it. Up and Down move through the slots and down to the OK and CANCEL buttons. On a slot, N
-//! names it, Bksp empties it, and ENTER opens the note picker, drawn over the map two cells down and to the right as every
-//! flyout is: one octave of keys, with the octave picked apart from the key. The picker opens on the slot's note, or, for a
-//! slot with none, a half step above the map's highest note, or on the lowest C for an empty map. Nothing changes in the
-//! set until OK.
+//! Edits an instrument's Keyswitch Map, the names and notes of its keyswitches.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -36,15 +31,11 @@ use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 use crate::widgets::Widget;
 
-/// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
-/// The row of buttons, under the last slot.
-const BUTTONS_PLACE: usize = SLOT_COUNT;
+const BUTTONS_ROW: usize = SLOT_COUNT;
 const OK: usize = 0;
-/// Where the cursor is along a slot's row: on the name, where ENTER renames, or on the note, where ENTER picks it.
 const NAME_CELL: usize = 0;
 const NOTE_CELL: usize = 1;
-/// The slots' two columns: the name, taking the room left, and the note, chosen from a picker.
 const COLUMNS: [TableColumn<'static>; 2] = [
     TableColumn {
         heading: labels::Column::NAME,
@@ -60,32 +51,26 @@ const COLUMNS: [TableColumn<'static>; 2] = [
     },
 ];
 
-/// What takes the ten slots, in order, on OK.
 pub type SlotsMapped = dyn Fn(&mut App, Vec<Keyswitch>);
 
-/// Answers with the ten slots on OK, or nothing when canceled.
 pub struct KeyswitchMapDialog {
     title: String,
-    /// The slots as they are being changed, shared with the prompt that names one.
     keyswitches: Rc<RefCell<Vec<Keyswitch>>>,
     cursor: usize,
     cell: usize,
     button: usize,
-    /// The note the picker is on while it is open, and None while it is closed.
-    picking: Option<i64>,
+    picker_note: Option<i64>,
     then: Box<SlotsMapped>,
 }
 
-/// A note moved along the keys by an arrow, within the octave shown, since the octave is picked apart from the key.
-fn note_along(note: i64, key: &str) -> i64 {
+fn step_note_in_octave(note: i64, key: &str) -> i64 {
     let within = note.rem_euclid(HALF_STEPS_PER_OCTAVE);
     let keys_shown = HALF_STEPS_PER_OCTAVE as usize;
     let moved = stepped_place(within as usize, keys_shown, arrow_step(key)) as i64;
     (note - within + moved).min(MAX_MIDI_NUMBER)
 }
 
-/// A note an octave higher for Up and lower for Down, staying put where that leaves the MIDI range.
-fn octave_moved(note: i64, key: &str) -> i64 {
+fn move_octave(note: i64, key: &str) -> i64 {
     let octave = match arrow_direction(key) {
         Direction::Up => HALF_STEPS_PER_OCTAVE,
         _ => -HALF_STEPS_PER_OCTAVE,
@@ -98,9 +83,7 @@ fn octave_moved(note: i64, key: &str) -> i64 {
     }
 }
 
-/// The note the picker opens on for a slot with none: a half step above the map's highest note, or the lowest C for an
-/// empty map.
-fn first_note_offered(keyswitches: &[Keyswitch]) -> i64 {
+fn suggest_note(keyswitches: &[Keyswitch]) -> i64 {
     match keyswitches
         .iter()
         .filter_map(|keyswitch| keyswitch.note)
@@ -123,26 +106,24 @@ impl KeyswitchMapDialog {
             cursor: 0,
             cell: NAME_CELL,
             button: OK,
-            picking: None,
+            picker_note: None,
             then,
         }
     }
 
     fn on_buttons(&self) -> bool {
-        self.cursor == BUTTONS_PLACE
+        self.cursor == BUTTONS_ROW
     }
 
     fn current(&self) -> Keyswitch {
         self.keyswitches.borrow()[self.cursor].clone()
     }
 
-    /// Open the note picker on the slot's note, or on the first note offered where it has none.
     fn open_picker(&mut self) {
         let note = self.current().note;
-        self.picking = Some(note.unwrap_or_else(|| first_note_offered(&self.keyswitches.borrow())));
+        self.picker_note = Some(note.unwrap_or_else(|| suggest_note(&self.keyswitches.borrow())));
     }
 
-    /// Press the button under the cursor: the map closes, and OK hands back its keyswitches.
     fn press_button(&self, app: &mut App) {
         app.go_back();
         if self.button == OK {
@@ -151,7 +132,6 @@ impl KeyswitchMapDialog {
         }
     }
 
-    /// Ask for the slot's name over the map, an empty answer leaving the slot without one.
     fn rename(&self, app: &mut App) {
         let place = self.cursor;
         let title = named(
@@ -170,14 +150,12 @@ impl KeyswitchMapDialog {
         app.show_dialog(Box::new(prompt));
     }
 
-    /// A note as the map writes it, (none) for none.
     fn note_text(app: &App, note: Option<i64>) -> String {
         note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| {
             crate::music::keyswitches::note_text(app, note)
         })
     }
 
-    /// One slot's row: its number, then its name and its note, each dim where it has none.
     fn slot_row(&self, app: &App, slot: usize) -> TableRow {
         let keyswitch = self.keyswitches.borrow()[slot].clone();
         let shown_name = keyswitch
@@ -206,7 +184,6 @@ impl KeyswitchMapDialog {
         }
     }
 
-    /// The slots as a table, the cursor on the name or the note of its slot.
     fn table(&self, app: &App) -> Table<'static> {
         Table {
             columns: &COLUMNS,
@@ -227,10 +204,8 @@ impl KeyswitchMapDialog {
         lines
     }
 
-    /// The note picker's lines while it is open: the slot, one octave of keys with the key picked filled and named, the
-    /// note and its octave, and the picker's keys.
     fn flyout_lines(&self, app: &App, width: usize) -> Option<Vec<Text>> {
-        let picking = self.picking?;
+        let picker_note = self.picker_note?;
         let keyswitch = self.current();
         let title = match &keyswitch.name {
             None => named(
@@ -247,11 +222,11 @@ impl KeyswitchMapDialog {
         };
         let octave = shown_octave(
             app.document.setlist(),
-            picking.div_euclid(HALF_STEPS_PER_OCTAVE),
+            picker_note.div_euclid(HALF_STEPS_PER_OCTAVE),
         );
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
         let keyboard = KeyboardView {
-            rows: one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)),
+            rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)),
         };
         lines.extend(keyboard.draw(width, &mut Map::default()));
         lines.push(Text::default());
@@ -259,7 +234,7 @@ impl KeyswitchMapDialog {
             messages::MSG_KEYSWITCH_PICKED_NOTE,
             &[(
                 fill::NOTE,
-                Self::note_text(app, Some(picking)).as_str().into(),
+                Self::note_text(app, Some(picker_note)).as_str().into(),
             )],
         )));
         lines.push(Text::plain(&named(
@@ -309,7 +284,7 @@ impl Dialog for KeyswitchMapDialog {
     }
 
     fn shift(&self) -> usize {
-        if self.picking.is_some() {
+        if self.picker_note.is_some() {
             FLYOUT_SHIFT
         } else {
             0
@@ -317,8 +292,6 @@ impl Dialog for KeyswitchMapDialog {
     }
 }
 
-/// The keys of the rows: ESC and Up and Down everywhere; on a keyswitch, Left or Right to the other cell, `N` to name it,
-/// ENTER to pick its note and Bksp to clear it; on the buttons, Left and Right along them and ENTER.
 static ROWS: KeyTable<KeyswitchMapDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -370,14 +343,13 @@ static ROWS: KeyTable<KeyswitchMapDialog> = KeyTable {
     ],
 };
 
-/// The keys while the note picker is open: ESC closes it, the arrows move the note and its octave, ENTER takes it.
 static PICKER: KeyTable<KeyswitchMapDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
         KeyEntry {
             binding: &Keys::CLOSE_PICKER,
             when: always,
-            action: |dialog, _, _| dialog.picking = None,
+            action: |dialog, _, _| dialog.picker_note = None,
         },
         KeyEntry {
             binding: &Keys::PICK_NOTE,
@@ -398,52 +370,45 @@ static PICKER: KeyTable<KeyswitchMapDialog> = KeyTable {
 };
 
 impl KeyswitchMapDialog {
-    /// The keys of what the dialog shows: an open note picker, or its rows.
     fn key_table(&self) -> &'static KeyTable<KeyswitchMapDialog> {
-        if self.picking.is_some() {
+        if self.picker_note.is_some() {
             &PICKER
         } else {
             &ROWS
         }
     }
 
-    /// The row above or below: the keyswitches, then the row of buttons.
     fn move_cursor(&mut self, key: &str) {
-        let rows = BUTTONS_PLACE + 1;
+        let rows = BUTTONS_ROW + 1;
         self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
     }
 
-    /// The button beside the one chosen.
     fn along_buttons(&mut self, key: &str) {
         let buttons = labels::MSG_OK_CANCEL_BUTTONS.len();
         self.button = stepped_place(self.button, buttons, arrow_step(key));
     }
 
-    /// Bksp: the keyswitch under the cursor emptied.
     fn clear_slot(&mut self) {
         self.keyswitches.borrow_mut()[self.cursor] = Keyswitch::default();
     }
 
-    /// Left or Right in the picker: the note beside.
     fn pick_note(&mut self, key: &str) {
-        if let Some(note) = self.picking {
-            self.picking = Some(note_along(note, key));
+        if let Some(note) = self.picker_note {
+            self.picker_note = Some(step_note_in_octave(note, key));
         }
     }
 
-    /// Up or Down in the picker: the note an octave away.
     fn pick_octave(&mut self, key: &str) {
-        if let Some(note) = self.picking {
-            self.picking = Some(octave_moved(note, key));
+        if let Some(note) = self.picker_note {
+            self.picker_note = Some(move_octave(note, key));
         }
     }
 
-    /// ENTER in the picker: its note given to the keyswitch under the cursor, and the picker closed.
     fn take_note(&mut self) {
-        let Some(note) = self.picking else {
+        let Some(note) = self.picker_note else {
             return;
         };
         self.keyswitches.borrow_mut()[self.cursor].note = Some(note);
-        self.picking = None;
+        self.picker_note = None;
     }
 }

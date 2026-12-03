@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The rows of a step's statements, each row one part of a statement: stepping a part, asking for one among its
-//! choices or as a number, and writing the whole statement back.
+//! Steps, asks for and writes the parts of a step's statements.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
@@ -12,14 +11,12 @@ use llamatron_names::file_format::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, marks, messages, named};
 
-use super::edits::{RowAsking, RowEdit};
-use super::keys::RowPlace;
+use super::edits::{RowEdit, RowQuestion};
+use super::keys::RowCell;
 use super::{data_text, Rows};
 use crate::document::settings::named_in;
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 
-/// The choices a statement's part steps through and its picker lists, in order: the draw it tests (none first), its
-/// operator, or its comparison; None for a part that holds a number.
 fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
     let texts = |names: &[&str]| -> Vec<Option<Data>> {
         names.iter().map(|name| Some(Data::text(name))).collect()
@@ -36,7 +33,6 @@ fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
     }
 }
 
-/// A step's statement of a kind and the part of it a row holds, before that part is given a value.
 #[derive(Clone)]
 pub struct StatementChange {
     kind: &'static str,
@@ -44,17 +40,14 @@ pub struct StatementChange {
     statement: Option<Data>,
 }
 
-/// What ENTER on a statement's row asks: the dialog's title, the change it makes, the part's choices (None where the
-/// part holds a number), and the value it holds now.
-pub struct StatementAsking {
+pub struct StatementQuestion {
     pub title: String,
     pub change: StatementChange,
     pub choices: Option<Vec<Option<Data>>>,
     pub current: Option<Data>,
 }
 
-impl StatementAsking {
-    /// The choices as the picker shows them, an empty one as `(none)`.
+impl StatementQuestion {
     pub fn shown_choices(&self) -> Vec<String> {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices
@@ -67,7 +60,6 @@ impl StatementAsking {
             .collect()
     }
 
-    /// Where the value held now stands among the choices, the first where it is none of them.
     pub fn current_place(&self) -> usize {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices
@@ -76,16 +68,13 @@ impl StatementAsking {
             .unwrap_or(0)
     }
 
-    /// The value held now, as the prompt shows it to be typed over.
     pub fn current_text(&self) -> String {
         self.current.as_ref().map(data_text).unwrap_or_default()
     }
 }
 
 impl StatementChange {
-    /// The edit that gives the statement's part a value: a register starts a statement where there is none and no
-    /// register takes it away, an operator keeps the parts it still takes, and nothing divides by zero.
-    pub fn given(&self, chosen: Option<Data>) -> RowEdit {
+    pub fn with_value(&self, chosen: Option<Data>) -> RowEdit {
         let (kind, part) = (self.kind, self.part);
         let stored = match (part, self.statement.clone(), chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,
@@ -121,7 +110,7 @@ impl StatementChange {
     }
 }
 
-/// The parts of a statement in the order its five rows hold them.
+/// In the order of each kind's rows in STATEMENT_ROWS.
 const STATEMENT_PART_NAMES: [&str; 5] = [
     file_format::StatementPart::REGISTER,
     file_format::StatementPart::OPERATOR,
@@ -131,7 +120,6 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
 ];
 
 impl<'a> Rows<'a> {
-    /// Step a statement's part to its next or last choice, or its number up or down, stopping at each end.
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
         let Some((kind, place)) = Self::statement_place(row) else {
             return RowEdit::default();
@@ -163,7 +151,6 @@ impl<'a> Rows<'a> {
         self.statement_part(row, step, Some(Data::whole(number)))
     }
 
-    /// A step's statement of a kind as one mapping of its parts, or None where it names no register.
     fn whole_statement(&self, kind: &str, step: usize) -> Option<Data> {
         let parts = self.statement(kind, step)?;
         let pairs = parts
@@ -174,8 +161,6 @@ impl<'a> Rows<'a> {
         Some(Data::Map(pairs))
     }
 
-    /// The edit that gives the cursor's step a row's part of its statement: a register starts a statement where there is
-    /// none and no register takes it away, an operator keeps the parts it still takes, and nothing divides by zero.
     pub(super) fn statement_part(&self, row: &str, step: usize, chosen: Option<Data>) -> RowEdit {
         let Some((kind, place)) = Self::statement_place(row) else {
             return RowEdit::default();
@@ -185,12 +170,10 @@ impl<'a> Rows<'a> {
             part: STATEMENT_PART_NAMES[place],
             statement: self.whole_statement(kind, step),
         };
-        change.given(chosen)
+        change.with_value(chosen)
     }
 
-    /// What ENTER on a statement's row asks: one of its part's choices in a picker, or its number in a prompt; nothing
-    /// where the step has no statement yet and the part is not the one that starts it.
-    pub(super) fn statement_prompt(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn statement_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let Some((kind, spot)) = Self::statement_place(place.row) else {
             return RowEdit::default();
         };
@@ -217,7 +200,7 @@ impl<'a> Rows<'a> {
                 ],
             )
         };
-        RowEdit::asking(RowAsking::Statement(StatementAsking {
+        RowEdit::question(RowQuestion::Statement(StatementQuestion {
             title,
             change: StatementChange {
                 kind,

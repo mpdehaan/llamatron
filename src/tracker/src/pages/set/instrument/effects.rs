@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Effects tab: each effect block, its effect's fields drawn from the effect's description (slots.rs), MultiTap's
-//! and its analog echo's by their own layout.
+//! The Effects tab.
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_backend::parts::{effects, Layout};
@@ -30,7 +29,7 @@ impl InstrumentEditor {
                 .iter()
                 .map(|(_, shown)| (*shown).to_string())
                 .collect();
-            let mut fields = vec![wiring.wired(
+            let mut fields = vec![wiring.connected(
                 Write::Item(spec::EFFECTS, number, spec::EFFECT),
                 chosen(
                     &numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL),
@@ -46,14 +45,12 @@ impl InstrumentEditor {
             };
             if let Some(part) = effects::effect(&chosen_effect) {
                 let own = match part.layout {
-                    Layout::Items(items) => Self::laid_out_fields(items, sound, slot, wiring),
+                    Layout::Items(items) => Self::layout_fields(items, sound, slot, wiring),
                     Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
-                    // An effect block is one column: an effect laid out in columns stands them one under another.
                     Layout::Columns(columns) => columns
                         .iter()
-                        .flat_map(|column| Self::laid_out_fields(column.items, sound, slot, wiring))
+                        .flat_map(|column| Self::layout_fields(column.items, sound, slot, wiring))
                         .collect(),
-                    // A list lays out a part's own items; no slot holds one.
                     Layout::List(_) => Vec::new(),
                 };
                 fields.extend(own);
@@ -67,8 +64,7 @@ impl InstrumentEditor {
     }
 }
 
-/// Where an effect block's settings start when one of them takes a value, as its effect's description says: every
-/// setting set with it, or nothing where the effect starts nowhere new on it.
+/// The settings that an effect changes when one of its settings takes a value, or None if it changes no others.
 pub(super) fn starting_point(
     sound: &Sound,
     number: usize,

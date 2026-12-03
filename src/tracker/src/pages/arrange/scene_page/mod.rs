@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene's page: its settings in tabs:
-//! its name and what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
-//! how long it plays.
+//! The page that edits a scene.
 
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
@@ -30,7 +28,7 @@ use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
-use crate::pages::arrange::arrange_tabs::{self, bars_text, labeled, VelocityTab};
+use crate::pages::arrange::arrange_tabs::{self, bars_text, find_for_ramp, VelocityTab};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
@@ -48,7 +46,6 @@ impl ScenePage {
         scene_name(app, &self.target())
     }
 
-    /// The Tempo ramps tab: a section for each way the scene's tempo ramps, in and out.
     fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::Tab {
         let ramps = TempoRamps {
             scene,
@@ -63,8 +60,6 @@ impl ScenePage {
     }
 }
 
-/// A scene's tempo ramps as the page's tab shows them: the scene, where their settings are stored, and the tempo the
-/// scene plays at.
 struct TempoRamps<'a> {
     scene: &'a Scene,
     target: SceneRef,
@@ -72,10 +67,8 @@ struct TempoRamps<'a> {
 }
 
 impl TempoRamps<'_> {
-    /// One way's section of the Tempo ramps tab: its heading, marked where the ramp is set, the tempo it starts and
-    /// ends at, and the bars it takes.
     fn fields(&self, way: &str) -> Vec<field::Field> {
-        let over_setting = labeled(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
+        let over_setting = find_for_ramp(TEMPO_RAMP_SETTINGS, way, file_format::RampPart::OVER);
         let over = self.scene.stored_value(over_setting).and_then(Data::as_i64);
         let ends = [file_format::RampPart::START, file_format::RampPart::END];
         let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
@@ -88,15 +81,13 @@ impl TempoRamps<'_> {
         ]
     }
 
-    /// The percent of the scene's tempo a ramp starts or ends at, where it is set.
     fn percent(&self, way: &str, part: &str) -> Option<Rational> {
         rational(
             self.scene
-                .stored_value(labeled(TEMPO_RAMP_SETTINGS, way, part)),
+                .stored_value(find_for_ramp(TEMPO_RAMP_SETTINGS, way, part)),
         )
     }
 
-    /// The tempo a ramp starts or ends at: a percent of the tempo the scene plays at, shown with the tempo it makes.
     fn end_field(&self, way: &str, part: &str) -> field::Field {
         let number = self.percent(way, part);
         let blank = percent_and_tempo(&shown::percent(AS_WRITTEN), self.played);
@@ -107,7 +98,7 @@ impl TempoRamps<'_> {
             }
         };
         field::Field::number(NumberField {
-            label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+            label: find_for_ramp(labels::MSG_TEMPO_RAMP_LABELS, way, part),
             number: number.map(|percent| percent.to_float().round() as i64),
             lowest: Some(MIN_TEMPO_PERCENT),
             highest: Some(MAX_TEMPO_PERCENT),
@@ -117,14 +108,13 @@ impl TempoRamps<'_> {
         })
         .with_clear(&blank)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .store_in_setting(&self.target, find_for_ramp(TEMPO_RAMP_SETTINGS, way, part))
     }
 
-    /// The bars a ramp takes, or none.
     fn bars_field(&self, way: &str, over: Option<i64>) -> field::Field {
         let part = file_format::RampPart::OVER;
         field::Field::number(NumberField {
-            label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+            label: find_for_ramp(labels::MSG_TEMPO_RAMP_LABELS, way, part),
             number: over,
             lowest: Some(MIN_RAMP_BARS),
             highest: Some(MAX_RAMP_BARS),
@@ -134,7 +124,7 @@ impl TempoRamps<'_> {
         })
         .with_clear(marks::MSG_NONE_SHOWN)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .store_in_setting(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .store_in_setting(&self.target, find_for_ramp(TEMPO_RAMP_SETTINGS, way, part))
     }
 }
 
@@ -230,8 +220,6 @@ impl SettingsPage for ScenePage {
     }
 }
 
-/// The Playing column: the scene's section, how often it repeats, whether its clips launch together, and its scale,
-/// groove and tempo.
 fn playing_column() -> ColumnLayout {
     let fields = vec![
         FieldLayout::new(SceneSetting::SECTION),
