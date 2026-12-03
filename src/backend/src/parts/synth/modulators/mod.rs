@@ -27,7 +27,7 @@ use crate::engine::{FIRST_TEMPO, MOST_FRAMES};
 use crate::parts::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::parts::synth::speeds as speed;
 use crate::parts::{Part, Setting};
-use crate::protocol::values::{number, truth, word};
+use crate::protocol::values::{is_on, number, word};
 use crate::registry::{self, Named};
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
@@ -37,6 +37,8 @@ const HALF_CYCLE: f64 = 0.5;
 
 pub const LFO_COUNT: usize = 4;
 const HELD_VALUES: usize = 4096;
+/// The most of a cycle a Key LFO moves a sample: just under half, the highest frequency a sample rate can hold.
+const MOST_KEY_STEP: f64 = 0.45;
 const HELD_SEED: u64 = 224;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -123,6 +125,8 @@ pub struct LfoBank {
     /// before, which those routes read.
     rate_routes: Vec<RateRoute>,
     last: [f64; LFO_COUNT],
+    /// How far each LFO moved on at each sample of the chunk now playing, where a route moves its rate.
+    moved_steps: Vec<Vec<f64>>,
     /// The sample rate, from which a tempo LFO's step is worked out whenever the tempo changes.
     rate: f64,
     /// How many players play the instrument now, and whether all have stopped, so that its LFOs stand still, costing
@@ -168,6 +172,47 @@ pub fn hertz_of(spec: &Value) -> f64 {
     speed::hertz(speed, number(spec, spec::RATE_PERCENT, 0.0))
 }
 
+/// Where a slot's Snail leaves its outputs for a chunk, empty with no Snail.
+fn snail_outputs(snail: &Option<Snail>) -> Vec<[f64; OUTPUT_COUNT]> {
+    match snail {
+        Some(_) => vec![[0.0; OUTPUT_COUNT]; MOST_FRAMES],
+        None => Vec::new(),
+    }
+}
+
+/// A slot's LFO, if its spec names one.
+fn lfo_of(spec: &Value, rate: f64) -> Option<Lfo> {
+    if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
+        return None;
+    }
+    let shape = registry::named(SHAPES, word(spec, spec::SHAPE, spec::SINE)).unwrap_or(Shape::Sine);
+    // Synced, the LFO's cycle is a division of the beat, timed by the song's tempo.
+    let quarters = is_on(spec, spec::SYNC)
+        .then(|| speed::quarters_of(word(spec, spec::DIVISION, speed::DEFAULT_DIVISION)));
+    let step = match quarters {
+        Some(quarters) => tempo_step(FIRST_TEMPO, quarters, rate),
+        None => hertz_of(spec) / rate,
+    };
+    // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
+    let at_audio_rate = word(spec, spec::SPEED, speed::DEFAULT_SPEED) == speed::AUDIO_SPEED;
+    let ratio = (at_audio_rate && is_on(spec, spec::KEY))
+        .then(|| speed::ratio_multiple(word(spec, spec::RATIO, speed::DEFAULT_RATIO)));
+    Some(Lfo {
+        shape,
+        step,
+        fade: number(spec, spec::FADE_IN, 0.0).max(0.0),
+        quarters,
+        ratio,
+        restart: match word(spec, spec::RESTART, spec::ON_PLAY) {
+            spec::EACH_NOTE => Restart::EachNote,
+            spec::EACH_SCENE => Restart::EachScene,
+            spec::NEVER => Restart::Never,
+            _ => Restart::OnPlay,
+        },
+        cycles: 0.0,
+    })
+}
+
 /// The settings of a Snail's weightings, Slow's and Slower's, each a fraction from -1 to 1.
 const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
 
@@ -201,58 +246,13 @@ impl LfoBank {
             .map(|_| random.between(-1.0, 1.0))
             .collect();
         let lfos = (0..LFO_COUNT)
-            .map(|place| {
-                let spec = specs.get(place)?;
-                if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
-                    return None;
-                }
-                let shape = registry::named(SHAPES, word(spec, spec::SHAPE, spec::SINE))
-                    .unwrap_or(Shape::Sine);
-                // Synced, the LFO's cycle is a division of the beat, timed by the song's tempo; Sync and Key are off
-                // unless set.
-                let off_unless_set = false;
-                let quarters = truth(spec, spec::SYNC, off_unless_set).then(|| {
-                    speed::quarters_of(word(spec, spec::DIVISION, speed::DEFAULT_DIVISION))
-                });
-                let step = match quarters {
-                    Some(quarters) => tempo_step(FIRST_TEMPO, quarters, rate),
-                    None => hertz_of(spec) / rate,
-                };
-                // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
-                let at_audio_rate =
-                    word(spec, spec::SPEED, speed::DEFAULT_SPEED) == speed::AUDIO_SPEED;
-                let ratio = (at_audio_rate && truth(spec, spec::KEY, off_unless_set))
-                    .then(|| speed::ratio_multiple(word(spec, spec::RATIO, speed::DEFAULT_RATIO)));
-                Some(Lfo {
-                    shape,
-                    step,
-                    fade: number(spec, spec::FADE_IN, 0.0).max(0.0),
-                    quarters,
-                    ratio,
-                    restart: match word(spec, spec::RESTART, spec::ON_PLAY) {
-                        spec::EACH_NOTE => Restart::EachNote,
-                        spec::EACH_SCENE => Restart::EachScene,
-                        spec::NEVER => Restart::Never,
-                        _ => Restart::OnPlay,
-                    },
-                    cycles: 0.0,
-                })
-            })
+            .map(|place| lfo_of(specs.get(place)?, rate))
             .collect();
         let no_spec = Value::Nil;
         let snails: Vec<Option<Snail>> = (0..LFO_COUNT)
             .map(|place| snail_of(specs.get(place).unwrap_or(&no_spec), 0, place))
             .collect();
-        let snail_now = snails
-            .iter()
-            .map(|snail| {
-                if snail.is_some() {
-                    vec![[0.0; OUTPUT_COUNT]; MOST_FRAMES]
-                } else {
-                    Vec::new()
-                }
-            })
-            .collect();
+        let snail_now = snails.iter().map(snail_outputs).collect();
         LfoBank {
             lfos,
             snails,
@@ -263,6 +263,7 @@ impl LfoBank {
             now: (0..LFO_COUNT).map(|_| vec![0.0; MOST_FRAMES]).collect(),
             rate_routes: Vec::new(),
             last: [0.0; LFO_COUNT],
+            moved_steps: vec![Vec::new(); LFO_COUNT],
             rate,
             players: 0,
             stopped: false,
@@ -371,6 +372,9 @@ impl LfoBank {
 
     /// The bank with the Mod Matrix's routes that move its LFOs' rates.
     pub fn with_rate_routes(mut self, routes: Vec<RateRoute>) -> LfoBank {
+        if !routes.is_empty() {
+            self.moved_steps = vec![vec![0.0; MOST_FRAMES]; LFO_COUNT];
+        }
         self.rate_routes = routes;
         self
     }
@@ -397,7 +401,7 @@ impl LfoBank {
     /// Work out the chunk ahead of the LFOs whose rates nothing moves.
     fn advance_lfos(&mut self, frames: usize) {
         for (lfo, values) in self.lfos.iter_mut().zip(self.now.iter_mut()) {
-            // A Key LFO follows each note's own pitch, so each voice works out its own (key_lfo_value).
+            // A Key LFO follows each note's own pitch, so each voice works out its own (voice_value).
             let Some(lfo) = lfo.as_mut().filter(|lfo| lfo.ratio.is_none()) else {
                 continue;
             };
@@ -418,6 +422,7 @@ impl LfoBank {
             now,
             rate_routes,
             last,
+            moved_steps,
             ..
         } = self;
         for sample in 0..frames {
@@ -430,13 +435,14 @@ impl LfoBank {
                 octaves[route.target] += value;
             }
             for (place, lfo) in lfos.iter_mut().enumerate() {
-                // A Key LFO follows each note's own pitch, so each voice works out its own (key_lfo_value).
+                // A Key LFO follows each note's own pitch, so each voice works out its own (voice_value).
                 let Some(lfo) = lfo.as_mut().filter(|lfo| lfo.ratio.is_none()) else {
                     continue;
                 };
                 let step = lfo.step * octaves[place].exp2();
                 let value = shaped(lfo.shape, lfo.cycles, step, held);
                 now[place][sample] = value;
+                moved_steps[place][sample] = step;
                 last[place] = value;
                 lfo.cycles = (lfo.cycles + step) % HELD_VALUES as f64;
             }
@@ -498,13 +504,40 @@ impl LfoBank {
         }
     }
 
-    /// The multiple of the note's frequency an LFO runs at where it follows the key, or None where it has a rate of its own.
-    pub fn ratio(&self, place: usize) -> Option<f64> {
-        self.lfos.get(place)?.as_ref()?.ratio
+    /// How far an LFO moves on a sample in a voice of its own, for a note of a frequency: one that follows the key, or one
+    /// that each note restarts. None for one that every voice shares.
+    pub fn voice_step(&self, place: usize, frequency: f64) -> Option<f64> {
+        let lfo = self.lfos.get(place)?.as_ref()?;
+        match lfo.ratio {
+            Some(ratio) => Some((ratio * frequency / self.rate).min(MOST_KEY_STEP)),
+            None => (lfo.restart == Restart::EachNote).then_some(lfo.step),
+        }
     }
 
-    /// A Key LFO's value at a voice's own phase, moved on by a step of the note's frequency times its ratio over the rate.
-    pub fn key_lfo_value(&self, place: usize, cycles: &mut f64, step: f64) -> f64 {
+    /// How far an LFO whose rate a route moves goes on at a sample of the chunk now playing.
+    #[inline]
+    pub fn moved_step(&self, place: usize, sample: usize) -> Option<f64> {
+        let follows_key = self.lfos.get(place)?.as_ref()?.ratio.is_some();
+        if follows_key {
+            return None;
+        }
+        self.moved_steps[place].get(sample).copied()
+    }
+
+    /// Start again, in a voice, every LFO that each note restarts.
+    pub fn restart_in(&self, cycles: &mut [f64; LFO_COUNT]) {
+        for (lfo, place) in self.lfos.iter().zip(cycles.iter_mut()) {
+            let restarts = lfo
+                .as_ref()
+                .is_some_and(|lfo| lfo.restart == Restart::EachNote && lfo.ratio.is_none());
+            if restarts {
+                *place = 0.0;
+            }
+        }
+    }
+
+    /// The value of an LFO that a voice runs at its own phase, moved on by a step.
+    pub fn voice_value(&self, place: usize, cycles: &mut f64, step: f64) -> f64 {
         let Some(Some(lfo)) = self.lfos.get(place) else {
             return 0.0;
         };
