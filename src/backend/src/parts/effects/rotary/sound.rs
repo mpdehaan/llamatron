@@ -17,8 +17,9 @@ use crate::protocol::values::{number, word};
 
 const SPEED_OF_SOUND: f64 = 340.0;
 const CROSSOVER_HERTZ: f64 = 800.0;
-/// A second-order Linkwitz-Riley pair's Q.
-const CROSSOVER_QUALITY: f64 = 0.5;
+const SPLIT_SECTIONS: usize = 4;
+/// The Qs of an eighth-order Linkwitz-Riley pair, steep so that the two rotors share few tones.
+const SPLIT_QUALITIES: [f64; SPLIT_SECTIONS] = [0.541_196_1, 1.306_563, 0.541_196_1, 1.306_563];
 /// Below this the drum is too small to aim the sound.
 const AIMED_HERTZ: f64 = 200.0;
 const SECONDS_A_MINUTE: f64 = 60.0;
@@ -50,7 +51,7 @@ impl RotorSpec {
 /// How near its speed, in turns a second, a rotor has reached it.
 const SETTLED_TURNS: f64 = 0.02;
 const REFLECTIONS: usize = 4;
-const REFLECTION_RATE: f64 = 48_000.0;
+const REFLECTION_RATE: f64 = 22_100.0;
 const HORN: RotorSpec = RotorSpec {
     slow_rpm: 40.32,
     fast_rpm: 423.36,
@@ -70,7 +71,8 @@ const DRUM: RotorSpec = RotorSpec {
     reflections: [36.0, 79.0, 116.0, 123.0],
 };
 /// How loud each reflection is, and how far round the cabinet it sees the rotor from.
-const REFLECTION_LEVELS: [f64; REFLECTIONS] = [0.28, 0.22, 0.17, 0.13];
+// Together they stay under the direct sound of a rotor turned away, so that no tone is ever cancelled.
+const REFLECTION_LEVELS: [f64; REFLECTIONS] = [0.07, 0.055, 0.04, 0.03];
 const REFLECTION_ANGLES: [f64; REFLECTIONS] = [FRAC_PI_2, PI, -FRAC_PI_2, PI];
 const REFLECTION_HERTZ: f64 = 3_500.0;
 
@@ -80,12 +82,12 @@ struct Aim {
     away_hertz: f64,
 }
 const HORN_AIM: Aim = Aim {
-    away_level: 0.22,
-    away_hertz: 1_400.0,
+    away_level: 0.36,
+    away_hertz: 2_500.0,
 };
 const DRUM_AIM: Aim = Aim {
-    away_level: 0.35,
-    away_hertz: 500.0,
+    away_level: 0.5,
+    away_hertz: 900.0,
 };
 
 const NEAREST_METERS: f64 = 0.35;
@@ -127,13 +129,54 @@ pub struct Rotary {
     cc: Option<usize>,
     speed_at_zero: Speed,
     amplifier: Amplifier,
-    low: Biquad,
-    high: Biquad,
-    aimed: Biquad,
+    crossover: Split,
+    aimed: Split,
+    /// What the drum is too small to aim, as late as the drum's own sound is.
+    around: DelayLine,
+    around_delay: f64,
     horn: Rotor,
     drum: Rotor,
     horn_level: f64,
     drum_level: f64,
+}
+
+/// A steep split into two bands that add up flat.
+struct Split {
+    low: [Biquad; SPLIT_SECTIONS],
+    high: [Biquad; SPLIT_SECTIONS],
+}
+
+struct Bands {
+    low: f64,
+    high: f64,
+}
+
+impl Split {
+    fn new(hertz: f64, rate: f64) -> Split {
+        Split {
+            low: SPLIT_QUALITIES.map(|quality| Biquad::low_pass(hertz, quality, rate)),
+            high: SPLIT_QUALITIES.map(|quality| Biquad::high_pass(hertz, quality, rate)),
+        }
+    }
+
+    fn reset(&mut self) {
+        for filter in self.low.iter_mut().chain(self.high.iter_mut()) {
+            filter.reset();
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, input: f64) -> Bands {
+        let mut bands = Bands {
+            low: input,
+            high: input,
+        };
+        for (low, high) in self.low.iter_mut().zip(self.high.iter_mut()) {
+            bands.low = low.process(bands.low);
+            bands.high = high.process(bands.high);
+        }
+        bands
+    }
 }
 
 struct Amplifier {
@@ -211,9 +254,10 @@ impl Rotary {
                 drive: LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * volume * volume,
                 saturation: SmoothTanh::default(),
             },
-            low: Biquad::low_pass(CROSSOVER_HERTZ, CROSSOVER_QUALITY, rate),
-            high: Biquad::high_pass(CROSSOVER_HERTZ, CROSSOVER_QUALITY, rate),
-            aimed: Biquad::high_pass(AIMED_HERTZ, CROSSOVER_QUALITY, rate),
+            crossover: Split::new(CROSSOVER_HERTZ, rate),
+            aimed: Split::new(AIMED_HERTZ, rate),
+            around: DelayLine::new((LONGEST_SECONDS * rate) as usize),
+            around_delay: DRUM.radius / SPEED_OF_SOUND * rate + LEAST_DELAY,
             horn,
             drum,
             horn_level: DECIBEL_BASE.powf(balance / DECIBELS_A_DECADE),
@@ -250,9 +294,9 @@ impl Rotary {
     }
 
     pub fn reset(&mut self) {
-        self.low.reset();
-        self.high.reset();
+        self.crossover.reset();
         self.aimed.reset();
+        self.around.reset();
         self.horn.reset();
         self.drum.reset();
     }
@@ -260,13 +304,12 @@ impl Rotary {
     #[inline]
     pub fn process(&mut self, input: Sides) -> Sides {
         let amplified = self.amplifier.process((input.left + input.right) / 2.0);
-        // The pair adds up flat with one side turned over.
-        let treble = -self.high.process(amplified);
-        let bass = self.low.process(amplified);
-        let aimed = self.aimed.process(bass);
-        let around = bass - aimed;
-        let horn = self.horn.process(treble, self.speed);
-        let drum = self.drum.process(aimed, self.speed);
+        let halves = self.crossover.process(amplified);
+        let bass = self.aimed.process(halves.low);
+        self.around.push(bass.low);
+        let around = self.around.read(self.around_delay);
+        let horn = self.horn.process(halves.high, self.speed);
+        let drum = self.drum.process(bass.high, self.speed);
         Sides {
             left: horn.left * self.horn_level + (drum.left + around) * self.drum_level,
             right: horn.right * self.horn_level + (drum.right + around) * self.drum_level,
@@ -494,6 +537,7 @@ mod tests {
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
     const TONE_HERTZ: f64 = 2_000.0;
+    const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
 
     fn rotary(pairs: &[(&str, Value)]) -> Rotary {
         let (distance, width) = (4.0, 7.0);
@@ -576,6 +620,42 @@ mod tests {
         }
         let (least, most) = (0.02, 0.028);
         assert!((least..most).contains(&most_bent), "{most_bent}");
+    }
+
+    /// The quietest and the loudest a held tone gets as the rotors turn, in decibels.
+    fn range_of_tone(hertz: f64) -> f64 {
+        let mut rotary = rotary(&[]);
+        let seconds = 3;
+        let piece = 1_200;
+        let half = 0.5;
+        let left: Vec<f32> = (0..seconds * SECOND)
+            .map(|place| sine(hertz, half, place))
+            .map(|sample| {
+                let sides = Sides {
+                    left: sample,
+                    right: sample,
+                };
+                rotary.process(sides).left as f32
+            })
+            .collect();
+        let levels = left[TENTH_SECOND..]
+            .chunks_exact(piece)
+            .map(|chunk| decibels(rms(chunk)));
+        let (mut least, mut most) = (f64::MAX, f64::MIN);
+        for level in levels {
+            least = least.min(level);
+            most = most.max(level);
+        }
+        most - least
+    }
+
+    #[test]
+    fn no_tone_away_from_the_crossover_is_cancelled_as_the_rotors_turn() {
+        let deepest = 24.0;
+        for hertz in TONES {
+            let range = range_of_tone(hertz);
+            assert!(range < deepest, "{hertz} Hz moves {range:.1} dB");
+        }
     }
 
     #[test]
