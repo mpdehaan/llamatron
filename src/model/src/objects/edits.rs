@@ -6,8 +6,8 @@
 //! the item, so that nothing is left naming a name that has gone.
 
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, SceneSetting, Section, SetlistSetting,
-    SongSetting, TrackSetting,
+    ClipSlotSetting, FileLayout, InstrumentKind, InstrumentSetting, PatternSetting, SceneSetting,
+    Section, SetlistSetting, SongSetting, TrackSetting,
 };
 use llamatron_names::{generator_names, spec};
 
@@ -26,6 +26,7 @@ const TRACK_REFERENCES: [(&str, &str); 2] = [
     (Section::GROOVES, TrackSetting::GROOVE),
     (Section::INSTRUMENTS, TrackSetting::INSTRUMENT),
 ];
+const INSTRUMENT_REFERENCES: [(&str, &str); 1] = [(Section::TRACKS, InstrumentSetting::TRACK)];
 const SCENE_REFERENCES: [(&str, &str); 2] = [
     (Section::SCALES, SceneSetting::SCALE),
     (Section::GROOVES, SceneSetting::GROOVE),
@@ -132,6 +133,9 @@ fn rename_in_song(song: &mut Data, rename: &Rename<'_>) {
     for track in values_mut(song, Section::TRACKS) {
         rename_references(track, &TRACK_REFERENCES, rename);
         rename_holder(track, rename);
+        if let Some(instrument) = entry_mut(track, TrackSetting::INSTRUMENT) {
+            rename_references(instrument, &INSTRUMENT_REFERENCES, rename);
+        }
     }
     for scene in items_mut(song, Section::SCENES) {
         rename_references(scene, &SCENE_REFERENCES, rename);
@@ -392,6 +396,7 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
         return set;
     };
     if let Some(Data::Map(tracks)) = entry_mut(held, Section::TRACKS) {
+        hand_over_instrument(tracks, name);
         tracks.retain(|(each, _)| each.as_str() != Some(name));
     }
     for scene in items_mut(held, Section::SCENES) {
@@ -400,6 +405,44 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
         }
     }
     set
+}
+
+/// Whether a track's instrument plays through another track's, by that track's name.
+fn uses_instrument_of(track: &Data, other: &str) -> bool {
+    track
+        .get(TrackSetting::INSTRUMENT)
+        .is_some_and(|instrument| {
+            let kind = instrument
+                .get(InstrumentSetting::KIND)
+                .and_then(Data::as_str);
+            let from = instrument
+                .get(InstrumentSetting::TRACK)
+                .and_then(Data::as_str);
+            kind == Some(InstrumentKind::OTHER_TRACK) && from == Some(other)
+        })
+}
+
+/// Give the instrument of a track about to go to the first track that plays through it, and have the others that do play
+/// through that track's.
+fn hand_over_instrument(tracks: &mut [(Data, Data)], name: &str) {
+    let leaving = tracks.iter().find(|(each, _)| each.as_str() == Some(name));
+    let Some(instrument) = leaving.and_then(|(_, track)| track.get(TrackSetting::INSTRUMENT))
+    else {
+        return;
+    };
+    let instrument = instrument.clone();
+    let mut users = tracks
+        .iter_mut()
+        .filter(|(_, track)| uses_instrument_of(track, name));
+    let Some((heir, heirs_track)) = users.next() else {
+        return;
+    };
+    heirs_track.set(TrackSetting::INSTRUMENT, instrument);
+    for (_, track) in users {
+        if let Some(instrument) = entry_mut(track, TrackSetting::INSTRUMENT) {
+            instrument.set(InstrumentSetting::TRACK, heir.clone());
+        }
+    }
 }
 
 /// A song's data with a track renamed: the track, its clips in every scene, and every grab from it.

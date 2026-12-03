@@ -461,9 +461,11 @@ pub static INSTRUMENT: &[Setting] = &[
             Plain::Text(file_format::InstrumentKind::OFF),
             Plain::Text(file_format::InstrumentKind::MIDI),
             Plain::Text(file_format::InstrumentKind::BUILT_IN),
+            Plain::Text(file_format::InstrumentKind::OTHER_TRACK),
         ],
         errors::ERR_BAD_INSTRUMENT_KIND,
     ),
+    Setting::text(file_format::InstrumentSetting::TRACK, errors::ERR_NOT_TEXT),
     Setting::whole(
         file_format::InstrumentSetting::LATENCY,
         limits::MIN_INSTRUMENT_LATENCY,
