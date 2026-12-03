@@ -903,8 +903,8 @@ for a one-pole, `a = exp(-2 pi f0 / fs)`, `y = a (y + x - x_prev)`.
 ### 9.7 A smoothed stack at twice the rate
 
 A jump smoothed by the integrated cubic B-spline over two samples either side loses its top octave: the kernel's
-response is `sinc^4(f / fs)`, -5 dB at a quarter of the rate and -16 dB at half of it. Run at twice the rate and
-brought down by one halfband, the same kernel is -1 dB at 12 kHz and -5 dB at 24 kHz (48 kHz out), so the stack is
+response is `sinc^4(f / fs)`, -4 dB at a quarter of the rate and -16 dB at half of it. Run at twice the rate and
+brought down by one halfband, the same kernel is -1 dB at 12 kHz and -4 dB at 24 kHz (48 kHz out), so the stack is
 brighter, and the harmonics it passes fold far above hearing. Measured on seven saws in tune at 1760 Hz: stray tones
 -39 dB at the rate and -53 dB at twice it, and those under 12 kHz about -102 dB; with a `tanh` driven hard after the
 sum, -32 dB and -47 dB, since the curve runs at twice the rate too. A stack of 64 saws costs 111 ns a sample at the
