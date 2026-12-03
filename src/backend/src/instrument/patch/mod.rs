@@ -65,6 +65,8 @@ pub struct Patch {
     pub(crate) speed_routes: Vec<SpeedRoute>,
     pub lfos: LfoBank,
     pub buffer: Vec<f32>,
+    /// What the other voices have added, while a fading voice is worked out alone.
+    set_aside: Vec<f32>,
     pub(crate) right: Option<Box<RightChannel>>,
     pub used: bool,
     /// How many more samples the effects keep sounding after the last voice ended, so that a delay's echoes ring out.
@@ -291,52 +293,93 @@ impl Patch {
             return true;
         }
         let offset = offset.max(0) as usize;
-        let count = frames - offset;
-        let rate = self.rate;
-        if let Some(released) = voice.release_at {
-            if !voice.release_told {
-                voice.release_told = true;
-                let (began, ended) = (voice.start as f64 / rate, released as f64 / rate);
-                tell_release(&mut self.sound, began, ended);
-            }
-            if voice.cut_at.is_none() && (start - released) as f64 > LONGEST_RING_SECONDS * rate {
-                voice.cut_at = Some(start);
-            }
-        }
-        self.used = true;
-        let fade = (CUT_FADE_SECONDS * rate) as i64;
-        let mut ended = false;
-        let played = if let Some(hit) = &voice.hit {
-            let left = hit.len().saturating_sub(voice.age);
-            let take = left.min(count);
-            for place in 0..take {
-                self.buffer[offset + place] += hit[voice.age + place] * voice.level as f32;
-            }
-            ended = voice.age + take >= hit.len();
-            take
-        } else {
-            let chunk = Chunk {
-                first: start + offset as i64,
-                offset,
-                count,
-            };
-            self.sound_voice(voice, chunk);
-            count
+        let chunk = Chunk {
+            first: start + offset as i64,
+            offset,
+            count: frames - offset,
         };
-        let mut alive = true;
-        if let Some(cut) = voice.cut_at {
-            let first = start + offset as i64 - cut;
-            for place in 0..played {
-                let gain = (1.0 - (first + place as i64) as f64 / fade as f64).clamp(0.0, 1.0);
-                self.buffer[offset + place] *= gain as f32;
-                if let Some(channel) = self.right.as_deref_mut() {
-                    channel.buffer[offset + place] *= gain as f32;
-                }
-            }
-            alive = first + (played as i64) - 1 < fade;
+        self.follow_release(voice, start);
+        self.used = true;
+        let sounds = match voice.cut_at {
+            Some(cut) => self.add_faded(voice, chunk, cut),
+            None => self.add_voice(voice, chunk),
+        };
+        sounds && !voice.silent
+    }
+
+    /// Tell the sound of a voice's release once, and cut a voice that has rung too long after it.
+    fn follow_release(&mut self, voice: &mut Voice, start: i64) {
+        let Some(released) = voice.release_at else {
+            return;
+        };
+        let rate = self.rate;
+        if !voice.release_told {
+            voice.release_told = true;
+            let (began, ended) = (voice.start as f64 / rate, released as f64 / rate);
+            tell_release(&mut self.sound, began, ended);
         }
-        voice.age += played;
-        alive && !ended && !voice.silent
+        if voice.cut_at.is_none() && (start - released) as f64 > LONGEST_RING_SECONDS * rate {
+            voice.cut_at = Some(start);
+        }
+    }
+
+    /// Add a voice's part of a chunk to the buffer, and return whether its hit goes on past the chunk, as a voice with
+    /// no hit always does.
+    fn add_voice(&mut self, voice: &mut Voice, chunk: Chunk) -> bool {
+        let Some(hit) = voice.hit.clone() else {
+            self.sound_voice(voice, chunk);
+            voice.age += chunk.count;
+            return true;
+        };
+        let unplayed = hit.get(voice.age..).unwrap_or_default();
+        for (out, sample) in self.buffer[chunk.offset..][..chunk.count]
+            .iter_mut()
+            .zip(unplayed)
+        {
+            *out += sample * voice.level as f32;
+        }
+        voice.age += unplayed.len().min(chunk.count);
+        voice.age < hit.len()
+    }
+
+    /// Add a voice's part of a chunk as it fades out from the sample it was cut at, and return whether it still sounds.
+    /// It is worked out apart from the other voices, so that only it fades.
+    fn add_faded(&mut self, voice: &mut Voice, chunk: Chunk, cut: i64) -> bool {
+        let began = voice.age;
+        self.swap_buffers();
+        let goes_on = self.add_voice(voice, chunk);
+        let fade = (CUT_FADE_SECONDS * self.rate) as i64;
+        let first = chunk.first - cut;
+        for place in 0..chunk.count {
+            let gain = (1.0 - (first + place as i64) as f64 / fade as f64).clamp(0.0, 1.0);
+            self.buffer[chunk.offset + place] *= gain as f32;
+            if let Some(channel) = self.right.as_deref_mut() {
+                channel.buffer[chunk.offset + place] *= gain as f32;
+            }
+        }
+        self.add_set_aside(chunk);
+        let played = (voice.age - began) as i64;
+        goes_on && first + played - 1 < fade
+    }
+
+    /// Set aside what the voices before have added, leaving silent buffers for one voice alone.
+    fn swap_buffers(&mut self) {
+        self.set_aside.fill(0.0);
+        std::mem::swap(&mut self.buffer, &mut self.set_aside);
+        if let Some(channel) = self.right.as_deref_mut() {
+            channel.set_aside.fill(0.0);
+            std::mem::swap(&mut channel.buffer, &mut channel.set_aside);
+        }
+    }
+
+    /// Take back what was set aside, with the one voice's chunk added to it.
+    fn add_set_aside(&mut self, chunk: Chunk) {
+        std::mem::swap(&mut self.buffer, &mut self.set_aside);
+        add_chunk(&mut self.buffer, &self.set_aside, chunk);
+        if let Some(channel) = self.right.as_deref_mut() {
+            std::mem::swap(&mut channel.buffer, &mut channel.set_aside);
+            add_chunk(&mut channel.buffer, &channel.set_aside, chunk);
+        }
     }
 
     // Written the plain way, what a chunk keeps the same as one value and a function for each stage of a sample
@@ -769,6 +812,13 @@ struct Chunk {
     first: i64,
     offset: usize,
     count: usize,
+}
+
+fn add_chunk(to: &mut [f32], from: &[f32], chunk: Chunk) {
+    let span = chunk.offset..chunk.offset + chunk.count;
+    for (out, sample) in to[span.clone()].iter_mut().zip(&from[span]) {
+        *out += sample;
+    }
 }
 
 /// What a sample asks of a voice's envelopes: the note's time, and whether anything reads Env 2.

@@ -202,6 +202,7 @@ impl Patch {
                 .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))
                 .hearing_only(&voices_read),
             buffer: vec![0.0; MOST_FRAMES],
+            set_aside: vec![0.0; MOST_FRAMES],
             used: false,
             tail_left: 0,
             controls: [0.0; CONTROL_COUNT],

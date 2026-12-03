@@ -11,6 +11,8 @@ use crate::parts::synth::filters::FilterState;
 
 pub(crate) struct RightChannel {
     pub(super) buffer: Vec<f32>,
+    /// What the other voices have added, while a fading voice is worked out alone.
+    pub(super) set_aside: Vec<f32>,
     /// Whether the notes are stereo, or become so in the effects.
     pub(super) input: ChainInput,
     shared: FilterState,
@@ -21,6 +23,7 @@ impl RightChannel {
     pub(super) fn new(input: ChainInput, chorus: Option<StereoChorus>) -> RightChannel {
         RightChannel {
             buffer: vec![0.0; MOST_FRAMES],
+            set_aside: vec![0.0; MOST_FRAMES],
             input,
             shared: FilterState::default(),
             chorus,

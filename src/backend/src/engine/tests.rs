@@ -2,8 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The engine's tests.
+use std::sync::Arc;
+
 use llamatron_names::spec;
-use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
+use llamatron_names::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 use rmpv::Value;
 
 use super::*;
@@ -423,6 +425,45 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
             .all(|voice| voice.envelope_starts()[0] > 0.0),
         "each new note rose from where its voice was"
     );
+}
+
+/// A drum whose hits overlap, struck by flat hits of some levels together and stopped a while after.
+fn stopped_hits(levels: &[f32]) -> Vec<f32> {
+    let oscillators = Value::Map(vec![
+        (spec::TYPE.into(), spec::DRUM.into()),
+        (spec::OVERLAP.into(), true.into()),
+    ]);
+    let spec = Value::Map(vec![(spec::OSCILLATORS.into(), oscillators)]);
+    let mut engine = Engine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    for level in levels {
+        engine.schedule(Event {
+            hit: Some(Arc::new(vec![*level; TENTH_SECOND])),
+            ..note(0, NOTE_ON, MIDDLE_C)
+        });
+    }
+    let stopped_at = (CHUNK + CHUNK) as i64;
+    engine.schedule(note(stopped_at, ALL_OFF, MIDDLE_C));
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut heard = Vec::new();
+    for chunk in 0..FORTY_CHUNKS {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        heard.extend_from_slice(&left);
+    }
+    heard
+}
+
+#[test]
+fn a_cut_note_fades_alone() {
+    let (low, high) = (0.05, 0.1);
+    let together = stopped_hits(&[low, low]);
+    let as_one = stopped_hits(&[high]);
+    let near = 1e-5;
+    let most = together
+        .iter()
+        .zip(&as_one)
+        .fold(0.0f32, |most, (two, one)| most.max((two - one).abs()));
+    assert!(most < near, "{most}");
 }
 
 #[test]
