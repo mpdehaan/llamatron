@@ -27,49 +27,23 @@ Release, and a vactrol its Cell, Memory, Age and Stability.
 
 The engines come in two lists. A standard engine plays notes, for a lead, a
 bass, a pad or a chord. A drum engine plays hits, for a percussion instrument,
-each note tuning the drum. Engines marked planned are agreed and not built
-yet; their pages say so.
+each note tuning the drum.
 
 ### Standard
 
 - Basic: [Basic](synths/engines/BASIC.md).
 - Analog Mono: [Oh3](synths/engines/OH3.md),
-  [Asheville](synths/engines/ASHEVILLE.md),
-  [Monorail](synths/engines/MONORAIL.md) (planned).
-- Analog Poly: [Choir](synths/engines/CHOIR.md) (planned),
-  [MozaicClassic](synths/engines/MOZAICCLASSIC.md) (planned),
-  [Ultrasawrus](synths/engines/ULTRASAWRUS.md),
-  [Syrup](synths/engines/SYRUP.md) (planned).
+  [Asheville](synths/engines/ASHEVILLE.md).
+- Analog Poly: [Ultrasawrus](synths/engines/ULTRASAWRUS.md).
 - Chip: [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md),
-  [PowerCart](synths/engines/POWERCART.md),
-  [BitArcade](synths/engines/BITARCADE.md) (planned),
-  [Bytecrunch](synths/engines/BYTECRUNCH.md) (planned).
-- Classic Keys: [Piano](synths/engines/PIANO.md) (planned),
-  [Tonewheel](synths/engines/TONEWHEEL.md) (planned), [Combo
-  Organ](synths/engines/COMBO_ORGAN.md) (planned),
-  [Stringy](synths/engines/STRINGY.md) (planned).
-- Digital: [FM](synths/engines/FM.md) (planned).
+  [PowerCart](synths/engines/POWERCART.md).
 - Noise and Glitch: [Glitch Computer](synths/engines/GLITCH_COMPUTER.md),
-  [Glitch Saw](synths/engines/GLITCH_SAW.md),
-  [Bit Saw](synths/engines/BIT_SAW.md) (planned),
-  [PhoneHome](synths/engines/PHONEHOME.md) (planned),
-  [Dialup](synths/engines/DIALUP.md) (planned).
-- Other Modeling: [Pluck](synths/engines/PLUCK.md) (planned),
-  [Strings](synths/engines/STRINGS.md) (planned),
-  [Pipe](synths/engines/PIPE.md) (planned).
-- Wavetable: [Wavetable](synths/engines/WAVETABLE.md) (planned).
-- West Coast: [ComplexOsc](synths/engines/COMPLEXOSC.md) (planned),
-  [Harm](synths/engines/HARM.md) (planned).
+  [Glitch Saw](synths/engines/GLITCH_SAW.md).
 
 ### Drum
 
-- Classic: [MechaKit](synths/engines/MECHAKIT.md),
-  [Oh8](synths/engines/OH8.md) (planned), [Oh9](synths/engines/OH9.md)
-  (planned), [SynTom](synths/engines/SYNTOM.md) (planned).
-- Noise: [Glitch1](synths/engines/GLITCH1.md),
-  [Chirpy](synths/engines/CHIRPY.md) (planned), [Pocket
-  Drum](synths/engines/POCKET_DRUM.md) (planned).
-- Modeling: [Struck](synths/engines/STRUCK.md) (planned).
+- Classic: [MechaKit](synths/engines/MECHAKIT.md).
+- Noise: [Glitch1](synths/engines/GLITCH1.md).
 
 ## How a Voice Is Wired
 

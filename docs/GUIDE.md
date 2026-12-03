@@ -189,16 +189,12 @@ and each of its parts.
 | --- | --- |
 | [Oh3](synths/engines/OH3.md) | The acid bass. |
 | [Asheville](synths/engines/ASHEVILLE.md) | The three-oscillator mono synth, its ladder filter and drift. |
-| [Monorail](synths/engines/MONORAIL.md) | Planned. |
 
 #### Analog Poly
 
 | Page | What it covers |
 | --- | --- |
-| [Choir](synths/engines/CHOIR.md) | Planned. |
-| [MozaicClassic](synths/engines/MOZAICCLASSIC.md) | Planned. |
 | [Ultrasawrus](synths/engines/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
-| [Syrup](synths/engines/SYRUP.md) | Planned. |
 
 #### Chip
 
@@ -207,23 +203,6 @@ and each of its parts.
 | [SID](synths/engines/SID.md) | An 8-bit sound chip's voice. |
 | [Pocket](synths/engines/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
 | [PowerCart](synths/engines/POWERCART.md) | An early home console's pulse, triangle and noise. |
-| [BitArcade](synths/engines/BITARCADE.md) | Planned. |
-| [Bytecrunch](synths/engines/BYTECRUNCH.md) | Planned. |
-
-#### Classic Keys
-
-| Page | What it covers |
-| --- | --- |
-| [Piano](synths/engines/PIANO.md) | Planned. |
-| [Tonewheel](synths/engines/TONEWHEEL.md) | Planned. |
-| [Combo Organ](synths/engines/COMBO_ORGAN.md) | Planned. |
-| [Stringy](synths/engines/STRINGY.md) | Planned. |
-
-#### Digital
-
-| Page | What it covers |
-| --- | --- |
-| [FM](synths/engines/FM.md) | Planned. |
 
 #### Noise and Glitch
 
@@ -231,30 +210,6 @@ and each of its parts.
 | --- | --- |
 | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | A tone made by stepping a register of bits. |
 | [Glitch Saw](synths/engines/GLITCH_SAW.md) | Six saws, or other waves, for aggressive basses. |
-| [Bit Saw](synths/engines/BIT_SAW.md) | Planned. |
-| [PhoneHome](synths/engines/PHONEHOME.md) | Planned. |
-| [Dialup](synths/engines/DIALUP.md) | Planned. |
-
-#### Other Modeling
-
-| Page | What it covers |
-| --- | --- |
-| [Pluck](synths/engines/PLUCK.md) | Planned. |
-| [Strings](synths/engines/STRINGS.md) | Planned. |
-| [Pipe](synths/engines/PIPE.md) | Planned. |
-
-#### Wavetable
-
-| Page | What it covers |
-| --- | --- |
-| [Wavetable](synths/engines/WAVETABLE.md) | Planned. |
-
-#### West Coast
-
-| Page | What it covers |
-| --- | --- |
-| [ComplexOsc](synths/engines/COMPLEXOSC.md) | Planned. |
-| [Harm](synths/engines/HARM.md) | Planned. |
 
 ### Drum Engines
 
@@ -263,23 +218,12 @@ and each of its parts.
 | Page | What it covers |
 | --- | --- |
 | [MechaKit](synths/engines/MECHAKIT.md) | A drum machine of fifteen drums. |
-| [Oh8](synths/engines/OH8.md) | Planned. |
-| [Oh9](synths/engines/OH9.md) | Planned. |
-| [SynTom](synths/engines/SYNTOM.md) | Planned. |
 
 #### Noise
 
 | Page | What it covers |
 | --- | --- |
 | [Glitch1](synths/engines/GLITCH1.md) | Six tones struck together, for kicks above all. |
-| [Chirpy](synths/engines/CHIRPY.md) | Planned. |
-| [Pocket Drum](synths/engines/POCKET_DRUM.md) | Planned. |
-
-#### Modeling
-
-| Page | What it covers |
-| --- | --- |
-| [Struck](synths/engines/STRUCK.md) | Planned. |
 
 ## Advanced
 
