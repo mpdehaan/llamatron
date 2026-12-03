@@ -25,7 +25,7 @@ track; an older set with no tracks of one kind shows a `+` in that group's
 heading, where `I` makes its first track. Each new track comes with an
 instrument of its own, named after it, which plays through what the
 File/Global page's Track Inst. Default chooses: Sampled (FluidSynth)'s grand
-piano or its drums, Synth's Basic or MechaDrum, or the first MIDI device
+piano or its drums, Synth's Basic or MechaKit, or the first MIDI device
 found; a copied track gets a copy of its instrument, so the two can be changed
 apart. A track's kind, melodic or drum, never changes: an empty cell offers
 only patterns of its track's kind, and a new pattern made there is already the

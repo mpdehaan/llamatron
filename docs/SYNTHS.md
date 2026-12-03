@@ -61,11 +61,11 @@ yet; their pages say so.
 
 ### Drum
 
-- Classic: [MechaDrum](synths/engines/MECHADRUM.md),
+- Classic: [MechaKit](synths/engines/MECHAKIT.md),
   [Oh8](synths/engines/OH8.md) (planned), [Oh9](synths/engines/OH9.md)
   (planned), [SynTom](synths/engines/SYNTOM.md) (planned).
 - FM Drums: [FM](synths/engines/FM_DRUMS.md) (planned).
-- Noise: [Glitch Drum](synths/engines/GLITCH_DRUM.md) (planned),
+- Noise: [Glitch1](synths/engines/GLITCH1.md) (planned),
   [Chirpy](synths/engines/CHIRPY.md) (planned), [Pocket
   Drum](synths/engines/POCKET_DRUM.md) (planned).
 - Modeling: [Struck](synths/engines/STRUCK.md) (planned).

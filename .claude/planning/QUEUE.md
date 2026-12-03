@@ -8,7 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2; SYN-115 Glitch Drum 3.
+- SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch Drum 3.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-121 Tube Distortion; SYN-122 Tube Saturator;
@@ -42,7 +42,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
-- SYN-33 A riser synth; SYN-102 MechaDrum's crash.
+- SYN-33 A riser synth; SYN-102 MechaKit's crash.
 - SYN-41 The agreed engines' designs, each with its demo from DEMO_IDEAS (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
 - OTH-11 Drum-kit sequencing, at the end of all synth work.

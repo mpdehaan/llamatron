@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Glitch Drum: six tones struck together, for kicks above all, with an envelope of their own.
+//! Glitch1: six tones struck together, for kicks above all, with an envelope of their own.
 
 mod sound;
 pub mod texts;
