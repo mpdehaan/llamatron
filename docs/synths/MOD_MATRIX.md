@@ -27,7 +27,8 @@ moves: `Osc / Pitch`, `Osc / Pulse Width`, `Osc / Detune` and `Osc / Fine`
 (the oscillator's tuning, by up to a semitone and a tenth of one), `Osc /
 Interval` (how far the SID's second oscillator stands from the note, for
 sweeping a sync lead), `Filter / Cutoff`, `Filter / Resonance`, `Amp / Level`,
-or a Modulators slot's input, such as `Mod 1 / Rate`. On Asheville, whose
+a Modulators slot's input, such as `Mod 1 / Rate`, or the speed of an effect
+that has one, such as `FX 1 / Speed`. On Asheville, whose
 three oscillators each have their own, the oscillator's destinations are each
 oscillator's alone, `Osc 1 / Pitch` to `Osc 3 / Fine`, so that a route can
 wobble Osc 2 against the other two. Amount is how far, either way, as a share

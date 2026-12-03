@@ -151,9 +151,7 @@ pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
         return None;
     };
     let first = list.items.iter().find_map(|item| match item {
-        LayoutItem::Setting(setting)
-        | LayoutItem::When(_, setting)
-        | LayoutItem::LockedWhile(_, setting) => Some(*setting),
+        LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
         LayoutItem::Row(_) => None,
     })?;
     Some(PartList {

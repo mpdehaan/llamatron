@@ -95,9 +95,10 @@ impl EffectChain {
         }
     }
 
-    pub fn set_control(&mut self, number: usize, value: f64) {
+    /// Move each block's speed, by its place.
+    pub fn move_speeds(&mut self, speeds: &[f64]) {
         for effect in self.left.iter_mut() {
-            effect.set_control(number, value);
+            effect.move_speed(speeds);
         }
     }
 

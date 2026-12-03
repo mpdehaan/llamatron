@@ -7,45 +7,26 @@ pub mod names;
 mod sound;
 pub mod texts;
 
+use llamatron_names::spec;
 use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
-use crate::parts::{
-    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, KNOB_TOP,
-};
-
-const OFFERED_CC: i64 = 1;
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting, Zone, KNOB_TOP};
 
 pub static SPEED: Setting = Setting {
     shown: Some(texts::MSG_SPEED_SHOWN),
     ..Setting::new(
         names::SPEED,
         texts::MSG_SPEED_LABEL,
-        Control::named(
-            &[names::STOP, names::SLOW, names::FAST],
-            texts::MSG_SPEED_NAMES,
-        ),
-        Preset::Text(names::SLOW),
-    )
-};
-pub static SPEED_CC: Setting = Setting {
-    shown: Some(texts::MSG_SPEED_CC_SHOWN),
-    ..Setting::new(
-        names::SPEED_CC,
-        texts::MSG_SPEED_CC_LABEL,
-        Control::OptionalCc {
-            offered: OFFERED_CC,
+        Control::Zoned {
+            highest: names::FAST,
+            zones: &[
+                Zone::from(names::STOP, texts::MSG_STOP_SHOWN),
+                Zone::from(names::SLOW, texts::MSG_SLOW_SHOWN),
+                Zone::from(names::FAST, texts::MSG_FAST_SHOWN),
+            ],
         },
-        Preset::Whole(0),
-    )
-};
-pub static CC_AT_ZERO: Setting = Setting {
-    shown: Some(texts::MSG_CC_AT_ZERO_SHOWN),
-    ..Setting::new(
-        names::CC_AT_ZERO,
-        texts::MSG_CC_AT_ZERO_LABEL,
-        Control::named(&[names::SLOW, names::STOP], texts::MSG_SPEED_NAMES),
-        Preset::Text(names::SLOW),
+        Preset::Whole(names::SLOW),
     )
 };
 pub static VOLUME: Setting = Setting {
@@ -85,31 +66,16 @@ pub static BALANCE: Setting = Setting {
     )
 };
 
-const WHILE_CC: Condition = Condition::IsSet(names::SPEED_CC);
-
 pub static ROTARY: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[
-        &SPEED,
-        &SPEED_CC,
-        &CC_AT_ZERO,
-        &VOLUME,
-        &DISTANCE,
-        &WIDTH,
-        &BALANCE,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::LockedWhile(WHILE_CC, &SPEED),
-        LayoutItem::Setting(&SPEED_CC),
-        LayoutItem::When(WHILE_CC, &CC_AT_ZERO),
-        LayoutItem::Setting(&VOLUME),
-        LayoutItem::Setting(&DISTANCE),
-        LayoutItem::Setting(&WIDTH),
-        LayoutItem::Setting(&BALANCE),
-    ]),
+    settings: &[&SPEED, &VOLUME, &DISTANCE, &WIDTH, &BALANCE],
+    layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
-    offers: Offers::NOTHING,
+    offers: Offers {
+        sources: &[],
+        destinations: &[spec::BLOCK_SPEED],
+    },
     unhooks: &[],
 };

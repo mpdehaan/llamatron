@@ -136,9 +136,7 @@ to change speed.
 
 | Setting | What it does |
 | --- | --- |
-| Speed | Stop, Slow or Fast. |
-| Speed CC | A MIDI CC that picks the speed in place of Speed: 1 to 63 is Slow and 64 to 127 is Fast. The rotors play Slow until one arrives. |
-| CC at 0 | Whether a CC of 0 is Slow or Stop. |
+| Speed | Stop, Slow or Fast. A [Mod Matrix](MOD_MATRIX.md) route to the block's Speed adds its amount to the gauge, where Stop is 0%, Slow 50% and Fast 100%, and the sum is cut into three equal parts. |
 | Volume | The cabinet's amplifier, which overdrives as it is turned up. |
 | Distance | How far the microphones are. |
 | Width | How far apart the microphones are. |

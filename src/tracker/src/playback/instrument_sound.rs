@@ -27,7 +27,6 @@ pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> b
     match condition {
         Condition::On(key) => is_on(key),
         Condition::Off(key) => !is_on(key),
-        Condition::IsSet(key) => value(key).as_i64().is_some_and(|number| number != 0),
         Condition::Is(key, wanted) => value(key).as_str() == Some(wanted),
         Condition::IsNot(key, wanted) => value(key).as_str() != Some(wanted),
         Condition::All(conditions) => conditions

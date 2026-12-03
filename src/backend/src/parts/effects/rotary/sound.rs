@@ -13,7 +13,7 @@ use crate::dsp::delay_line::DelayLine;
 use crate::dsp::resample::Sides;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
-use crate::protocol::values::{number, word};
+use crate::protocol::values::number;
 
 const SPEED_OF_SOUND: f64 = 340.0;
 const CROSSOVER_HERTZ: f64 = 800.0;
@@ -100,7 +100,8 @@ const WIDEST: f64 = FRAC_PI_2;
 const MOST_DRIVE: f64 = 14.0;
 const LEAST_DRIVE: f64 = 0.4;
 const LEAN: f64 = 0.18;
-const FAST_FROM: f64 = 64.0;
+const SLOW_FROM: f64 = 1.0 / 3.0;
+const FAST_FROM: f64 = 2.0 / 3.0;
 const LONGEST_SECONDS: f64 = 0.02;
 /// The shortest path, in samples, which leaves room to read between samples.
 const LEAST_DELAY: f64 = 2.0;
@@ -115,19 +116,22 @@ enum Speed {
 }
 
 impl Speed {
-    fn named(name: &str) -> Speed {
-        match name {
-            names::STOP => Speed::Stop,
-            names::FAST => Speed::Fast,
-            _ => Speed::Slow,
+    /// The speed at a place from 0 to 1, which is cut into three equal regions.
+    fn at(place: f64) -> Speed {
+        if place < SLOW_FROM {
+            Speed::Stop
+        } else if place < FAST_FROM {
+            Speed::Slow
+        } else {
+            Speed::Fast
         }
     }
 }
 
 pub struct Rotary {
     speed: Speed,
-    cc: Option<usize>,
-    speed_at_zero: Speed,
+    /// The setting's place, from 0 to 1, before anything moves it.
+    set_place: f64,
     amplifier: Amplifier,
     crossover: Split,
     aimed: Split,
@@ -235,21 +239,17 @@ impl Rotary {
             distance,
             angle: share(names::WIDTH).clamp(0.0, 1.0) * WIDEST,
         };
-        let cc = number(spec, names::SPEED_CC, 0.0) as usize;
         let balance = share(names::BALANCE) * BALANCE_DECIBELS / 2.0;
         let volume = share(names::VOLUME).clamp(0.0, 1.0);
-        let speed = match cc {
-            0 => Speed::named(word(spec, names::SPEED, names::SLOW)),
-            _ => Speed::Slow,
-        };
+        let set_place = number(spec, names::SPEED, names::SLOW as f64) / names::FAST as f64;
+        let speed = Speed::at(set_place);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
         let mut drum = Rotor::new(&DRUM, &DRUM_AIM, microphones, rate);
         horn.turns_a_second = HORN.turns_a_second(speed);
         drum.turns_a_second = DRUM.turns_a_second(speed);
         Rotary {
             speed,
-            cc: (cc != 0).then_some(cc),
-            speed_at_zero: Speed::named(word(spec, names::CC_AT_ZERO, names::SLOW)),
+            set_place,
             amplifier: Amplifier {
                 drive: LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * volume * volume,
                 saturation: SmoothTanh::default(),
@@ -265,24 +265,13 @@ impl Rotary {
         }
     }
 
-    pub fn set_control(&mut self, number: usize, value: f64) {
-        if self.cc != Some(number) {
-            return;
-        }
-        self.speed = if value >= FAST_FROM {
-            Speed::Fast
-        } else if value >= 1.0 {
-            Speed::Slow
-        } else {
-            self.speed_at_zero
-        };
+    /// Pick the speed at its setting's place, moved by a share of the whole.
+    pub fn move_speed(&mut self, moved: f64) {
+        self.speed = Speed::at(self.set_place + moved);
     }
 
     /// Go on turning from where another's rotors are, as an edit swaps an instrument's sound.
     pub fn carry(&mut self, from: &Rotary) {
-        if self.cc.is_some() && self.cc == from.cc {
-            self.speed = from.speed;
-        }
         self.horn.carry(&from.horn);
         self.drum.carry(&from.drum);
     }
@@ -669,22 +658,18 @@ mod tests {
     }
 
     #[test]
-    fn a_cc_picks_the_speed_once_one_arrives() {
-        let (wheel, other) = (1, 7);
-        let mut rotary = rotary(&[
-            (names::SPEED, names::FAST.into()),
-            (names::SPEED_CC, Value::from(wheel as f64)),
-            (names::CC_AT_ZERO, names::STOP.into()),
-        ]);
-        assert_eq!(rotary.speed, Speed::Slow);
-        let (top, middle) = (127.0, 63.0);
-        rotary.set_control(other, top);
-        assert_eq!(rotary.speed, Speed::Slow);
-        rotary.set_control(wheel, FAST_FROM);
-        assert_eq!(rotary.speed, Speed::Fast);
-        rotary.set_control(wheel, middle);
-        assert_eq!(rotary.speed, Speed::Slow);
-        rotary.set_control(wheel, 0.0);
-        assert_eq!(rotary.speed, Speed::Stop);
+    fn a_whole_route_over_a_stopped_speed_cuts_a_ccs_values_into_three() {
+        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let (top, last_stop, first_slow, last_slow, first_fast) = (127.0, 42.0, 43.0, 84.0, 85.0);
+        let mut speed_at = |value: f64| {
+            rotary.move_speed(value / top);
+            rotary.speed
+        };
+        assert_eq!(speed_at(0.0), Speed::Stop);
+        assert_eq!(speed_at(last_stop), Speed::Stop);
+        assert_eq!(speed_at(first_slow), Speed::Slow);
+        assert_eq!(speed_at(last_slow), Speed::Slow);
+        assert_eq!(speed_at(first_fast), Speed::Fast);
+        assert_eq!(speed_at(top), Speed::Fast);
     }
 }
