@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Renaming a named thing of the set: a prompt for a
-//! new name, which cannot be empty or another thing's, the rename followed through every reference by name and by every
-//! open page that shows the thing.
+//! Asks for a new name, and refuses one that is empty or already used.
 
 use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -13,35 +11,29 @@ use llamatron_strings::{errors, named};
 use crate::dialogs::{Answer, PromptDialog};
 use crate::page_core::app::App;
 
-/// What stores a new name once it is accepted.
 pub type StoreName = Box<dyn Fn(&mut App, &str)>;
 
-/// A new name asked for a thing of the current song that is no section's, a scene or a clip.
+/// A new name to ask for, and the names that it cannot be.
 pub struct SongRename<'a> {
-    /// The prompt's title, a template taking the old name.
     pub prompt: &'a str,
     pub name: &'a str,
-    /// The most characters the name takes.
-    pub most: usize,
-    /// The names a new one cannot be.
+    pub max_length: usize,
     pub taken: Vec<String>,
     pub store: StoreName,
 }
 
-/// Ask for a new name for a thing of the current song that is no section's: a prompt refusing an empty name or one
-/// the taken names hold, and storing the new one.
-pub fn ask_song_name(app: &mut App, rename: SongRename<'_>) {
+pub fn ask_new_name(app: &mut App, rename: SongRename<'_>) {
     let SongRename {
         prompt,
         name,
-        most,
+        max_length,
         taken,
         store,
     } = rename;
     let old = name.to_string();
     let title = named(prompt, &[(fill::NAME, name.into())]);
     let mut dialog = PromptDialog::new(&title, name);
-    dialog.max_length = Some(most);
+    dialog.max_length = Some(max_length);
     let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
         let Answer::Typed(typed) = answer else { return };
         let text = typed.trim();
@@ -59,7 +51,6 @@ pub fn ask_song_name(app: &mut App, rename: SongRename<'_>) {
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask for a new name for a thing of a section, titled by a prompt template that takes the old name.
 pub fn ask_rename(app: &mut App, section: &'static str, name: &str, prompt: &str) {
     let old = name.to_string();
     let taken: Vec<String> = app

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's drawing: the piano roll's and the rows view's bodies, each under the header (`header.rs`) and
-//! over the line describing the cursor's step (`describing.rs`).
+//! Draws the pattern editor's rows view and piano roll.
 
 use llamatron_math::Rational;
 use llamatron_names::page_names;
@@ -28,8 +27,6 @@ use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// A step on a pitch's row of the roll: the pitch, the step, the cursor's step where the cursor is on the row, and
-/// whether the pitch is one the instrument plays.
 #[derive(Clone, Copy)]
 struct RollStep {
     pitch: i64,
@@ -38,8 +35,6 @@ struct RollStep {
     in_range: bool,
 }
 
-/// The part of the roll on screen: its first and last steps (the last excluded), the steps that start a beat, and the
-/// pitch the cursor is on.
 struct Window {
     first: usize,
     last: usize,
@@ -47,16 +42,14 @@ struct Window {
     cursor_pitch: i64,
 }
 
-/// How many of a cell's columns a part of a step fills, rounded to the nearest, never none or all.
+/// Rounds to the nearest column, but never to none or to the whole cell.
 fn filled_columns(part: Rational) -> usize {
-    // Rounded to the nearest column: twice the columns plus one, halved.
     let twice = HALVES as i128;
     let columns = (part.numerator() * CELL_WIDTH as i128 * twice + part.denominator())
         .div_euclid(part.denominator() * twice);
     (columns as usize).clamp(1, CELL_WIDTH - 1)
 }
 
-/// An exact length as a file writes it: a whole number, or a fraction like 3/16.
 pub(super) fn fraction(length: Rational) -> String {
     if length.denominator() == 1 {
         length.numerator().to_string()
@@ -84,7 +77,6 @@ impl PatternEditor {
             .collect()
     }
 
-    /// A rule across the roll of a kind, boxing the cursor's step where the cursor's pitch stands beside it.
     fn rule(&self, kind: RuleKind, window: &Window, boxed: Option<usize>) -> RollPart {
         RollPart::Rule(Rule {
             kind,
@@ -96,8 +88,6 @@ impl PatternEditor {
         })
     }
 
-    /// A pitch's row of the roll: its label, bold on the cursor's pitch and dim out of the scale or the range, and each
-    /// step's edge and cell.
     fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &Window) -> RollPart {
         let (first, last, beats) = (window.first, window.last, &window.beats);
         let on_row = pitch == window.cursor_pitch;
@@ -136,8 +126,6 @@ impl PatternEditor {
         })
     }
 
-    /// The edge before a step on a pitch's row and the step's cell: a note that starts or lasts there, a ghost of a
-    /// chord's other notes, or nothing.
     fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (Edge, RollCell) {
         let RollStep {
             pitch,
@@ -154,7 +142,7 @@ impl PatternEditor {
         };
         let selected = cursor_step == Some(step);
         let note_here = start.is_some() && pitch_of_start == Some(pitch);
-        let hollow = start.is_some_and(|start| roll.root_is_lifted(start));
+        let hollow = start.is_some_and(|start| roll.is_root_moved_or_omitted(start));
         let columns_of = |start: usize| {
             if step == start + note_span(roll.pattern, start, roll.step_size) - 1 {
                 partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_WIDTH, filled_columns)
@@ -283,7 +271,7 @@ impl PatternEditor {
         let mut map = Map::default();
         lines.extend(grid.draw(width, &mut map));
         Drawn {
-            lines: Self::with_description(
+            lines: Self::append_description(
                 lines,
                 &self.describe(app, &roll),
                 Size { width, height },
@@ -300,7 +288,7 @@ impl PatternEditor {
         let (first, last) =
             self.window_of_steps(count, self.visible_step_count(width, label_width));
         let (_, cursor) = self.row_cursor(&rows);
-        let shown = rows.shown_from(height, self.rows.first_row);
+        let shown = rows.visible_rows_from(height, self.rows.first_row);
         let section = rows.section_of(&cursor);
         let hint = match section {
             Some(section) if section == page_names::KEYSWITCH_SECTION => {
@@ -340,7 +328,7 @@ impl PatternEditor {
         let mut map = Map::default();
         lines.extend(grid.draw(width, &mut map));
         Drawn {
-            lines: Self::with_description(
+            lines: Self::append_description(
                 lines,
                 &self.describe(app, &roll),
                 Size { width, height },

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages, in folders by what they edit.
+//! The tracker's pages.
 
 pub mod arrange;
 pub mod generators;

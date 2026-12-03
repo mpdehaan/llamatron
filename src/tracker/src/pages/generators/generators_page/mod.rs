@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Generators page: every generator of the set in one list sorted by name, each with its kind and how often it is used,
-//! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
+//! The Generators page, which lists the set's generators and chains.
 
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -20,13 +19,12 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{on_a_thing, ListKeyEntry, ListPage, Listing, Row, MOST_USES_SHOWN};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row, MAX_LISTED_USES};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
-/// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;
 const COLUMNS: [TableColumn<'static>; 3] = [
     TableColumn {
@@ -49,7 +47,6 @@ const COLUMNS: [TableColumn<'static>; 3] = [
     },
 ];
 
-/// A generator kind's label, the word its pages call it by.
 pub fn label_of(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
@@ -68,7 +65,6 @@ pub fn label_of(kind: &str) -> &'static str {
     }
 }
 
-/// A generator the Generators page lists: its kind, its name, and its kind's section and label.
 struct ListedGenerator<'g> {
     kind: &'g str,
     name: &'g str,
@@ -76,7 +72,6 @@ struct ListedGenerator<'g> {
     label: &'static str,
 }
 
-/// Ask for a generator's new name.
 fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     let prompt = named(
         messages::MSG_RENAME_GENERATOR_PROMPT,
@@ -85,7 +80,6 @@ fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     ask_rename(app, generator.section, generator.name, &prompt);
 }
 
-/// Ask whether to delete a generator, saying which chains and lists it is taken out of.
 fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     let ListedGenerator {
         name,
@@ -113,24 +107,23 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     app.show_dialog(Box::new(confirm));
 }
 
-/// What a generator is taken out of, as the question to delete it says: up to a few uses, and how many more.
 fn usage_lines(uses: &[String]) -> Vec<String> {
     let mut lines = Vec::new();
     if uses.is_empty() {
         return lines;
     }
     lines.push(messages::MSG_TAKEN_OUT_OF.to_string());
-    lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
-    if uses.len() > MOST_USES_SHOWN {
+    lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
+    if uses.len() > MAX_LISTED_USES {
         lines.push(named(
             errors::ERR_AND_MORE,
-            &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
+            &[(fill::COUNT, (uses.len() - MAX_LISTED_USES).into())],
         ));
     }
     lines
 }
 
-/// Each kind of generator with its section and its label, the chains among them.
+/// Returns each kind with its section and its label.
 pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
     let mut kinds: Vec<(&str, &str, &str)> = GENERATOR_REGISTRY
         .iter()
@@ -141,7 +134,6 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
     kinds
 }
 
-/// The editor of a generator of a kind: a chain's list of steps, or a generator kind's settings page.
 pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
         Some(entry) => Box::new(FieldPage::new(GeneratorEditor {
@@ -154,16 +146,12 @@ pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     }
 }
 
-/// A name the tracker makes up from a label: lowercase, an underscore where a space would be.
 fn suggested_word(label: &str) -> String {
     label.trim().to_lowercase().replace(characters::SPACE, "_")
 }
 
-/// What takes a generator chosen or made, by its kind and name.
 pub type GeneratorChosen = dyn Fn(&mut App, &str, &str);
 
-/// Ask which of some kinds of generator to make, each (kind, section, label), make one named after the kind and numbered,
-/// and hand its kind and name on.
 pub fn new_generator(
     app: &mut App,
     kinds: Vec<(&'static str, &'static str, &'static str)>,
@@ -190,17 +178,12 @@ pub fn new_generator(
     app.show_dialog(Box::new(dialog));
 }
 
-/// The Generators page's listing: every generator of the set in one list sorted by name, each with its kind and how
-/// often it is used, then + (New).
 #[derive(Default)]
 pub struct GeneratorsPage {
-    /// The generator the cursor goes to when the page is next laid out, such as one a dialog just made or renamed.
-    going_to: Option<String>,
+    requested_row: Option<String>,
 }
 
-/// A generator of the set by its name, with its kind, its section and its kind's label; a set's generators and chains
-/// share one list of names, so a name finds one.
-fn generator_named<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
+fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
     let setlist = app.document.setlist();
     for (kind, section, label) in listed_kinds() {
         if setlist
@@ -220,7 +203,6 @@ fn generator_named<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> 
 }
 
 impl GeneratorsPage {
-    /// Ask which type of generator to make, make one, put the cursor on it and open it.
     fn add(&self, app: &mut App) {
         new_generator(
             app,
@@ -232,23 +214,20 @@ impl GeneratorsPage {
         );
     }
 
-    /// ENTER: the generator under the cursor opened on its own page.
     fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = generator_named(app, row?)?;
+        let generator = find_generator(app, row?)?;
         app.show_page(editor_of(generator.kind, generator.name));
         None
     }
 
-    /// `N`: a prompt for the generator's new name.
     fn rename(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = generator_named(app, row?)?;
+        let generator = find_generator(app, row?)?;
         rename_generator(app, &generator);
         None
     }
 
-    /// `C`: the generator copied, the status line saying what the copy is called and the cursor going to it.
     fn copy(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = generator_named(app, row?)?;
+        let generator = find_generator(app, row?)?;
         match app.document.copy_named(generator.section, generator.name) {
             Ok(new) => {
                 app.say(&named(
@@ -264,34 +243,32 @@ impl GeneratorsPage {
         }
     }
 
-    /// Bksp: a question whether to delete the generator, saying what it is taken out of.
     fn delete(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = generator_named(app, row?)?;
+        let generator = find_generator(app, row?)?;
         ask_delete_generator(app, &generator);
         None
     }
 }
 
-/// The Generators page's own keys: ENTER opens a generator, and `N`, `C` and Bksp rename, copy and delete it.
-static OFFERS: &[ListKeyEntry<GeneratorsPage>] = &[
+static KEY_ENTRIES: &[ListKeyEntry<GeneratorsPage>] = &[
     ListKeyEntry {
         binding: &Keys::EDIT,
-        when: on_a_thing,
+        when: on_item,
         action: GeneratorsPage::open,
     },
     ListKeyEntry {
         binding: &Keys::RENAME,
-        when: on_a_thing,
+        when: on_item,
         action: GeneratorsPage::rename,
     },
     ListKeyEntry {
         binding: &Keys::COPY,
-        when: on_a_thing,
+        when: on_item,
         action: GeneratorsPage::copy,
     },
     ListKeyEntry {
         binding: &Keys::DELETE,
-        when: on_a_thing,
+        when: on_item,
         action: GeneratorsPage::delete,
     },
 ];
@@ -315,7 +292,6 @@ impl Identity for GeneratorsPage {
         Some(themes::GENERATORS)
     }
 
-    /// After a rename made here, the cursor goes to the generator under its new name.
     fn follow_renames(&mut self, renames: &Renames) {
         if !renames.made_here {
             return;
@@ -323,7 +299,7 @@ impl Identity for GeneratorsPage {
         let kinds = listed_kinds();
         for (section, _, new) in &renames.named {
             if kinds.iter().any(|(_, found, _)| found == section) {
-                self.going_to = Some(new.clone());
+                self.requested_row = Some(new.clone());
             }
         }
     }
@@ -334,7 +310,6 @@ impl Listing for GeneratorsPage {
         &COLUMNS
     }
 
-    /// Every generator of the set, sorted by name.
     fn rows(&self, app: &App) -> Vec<Row> {
         let setlist = app.document.setlist();
         let mut generators: Vec<(&str, &str, String)> = Vec::new();
@@ -354,7 +329,7 @@ impl Listing for GeneratorsPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
@@ -362,14 +337,13 @@ impl Listing for GeneratorsPage {
         None
     }
 
-    /// A generator by its kind, so that each kind's editor is reached.
-    fn row_place(&self, app: &App, row: &str) -> String {
-        let kind = generator_named(app, row).map_or("", |generator| generator.kind);
+    fn row_kind(&self, app: &App, row: &str) -> String {
+        let kind = find_generator(app, row).map_or("", |generator| generator.kind);
         named(names::MSG_GENERATOR_KIND_ROW, &[(fill::KIND, kind.into())])
     }
 
-    fn going_to(&mut self) -> Option<String> {
-        self.going_to.take()
+    fn requested_row(&mut self) -> Option<String> {
+        self.requested_row.take()
     }
 }
 

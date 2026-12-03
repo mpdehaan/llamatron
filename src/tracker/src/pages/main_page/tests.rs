@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `main_page`.
+//! Tests the main screen.
 
 use super::*;
 use crate::document::Document;
@@ -11,8 +11,6 @@ use crate::preferences::track_instrument::new_track_instrument;
 use crate::preferences::TrackInstrumentDefault;
 use crate::testing::screen_reader::Screen;
 
-/// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and
-/// a large one, so that no cell is drawn twice and none is missing.
 #[test]
 fn the_main_screen_names_each_page_once() {
     let fluidsynth_installed = false;

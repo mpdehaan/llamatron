@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How the Instrument page reads a sound's values and shows them: the small readers, the choice among named values, a part's types and list, and how far a time and a frequency step.
+//! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
@@ -18,7 +18,6 @@ pub(super) fn flag_or_on(value: &Data) -> bool {
     !matches!(value, Data::Bool(false))
 }
 
-/// Whether the instrument slides into glided steps: on unless set off.
 pub(super) fn glides_on(sound: &Sound) -> bool {
     !matches!(sound.value(spec::GLIDES), Data::Bool(false))
 }
@@ -31,11 +30,8 @@ pub(super) fn flag(value: &Data) -> bool {
     value.is_true()
 }
 
-/// How a choice that is no name, such as (none), begins.
 pub(super) const NOT_A_NAME: char = '(';
 
-/// A part's types, each with its name, in the order its picker lists them: the filter's and the envelopes' by name, as a
-/// picker's choices are, an entry that is no name, such as (none), first; another part's in its own order.
 pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
     let mut types: Vec<(&'static str, String)> = offered_types(part)
         .into_iter()
@@ -47,12 +43,10 @@ pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
     types
 }
 
-/// A choice among values, each shown by its name.
 pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
     Field::choice(named_choice(label, choices, names, current))
 }
 
-/// What a choice among values is made of, each value shown by its name.
 pub(super) fn named_choice<'a>(
     label: &'a str,
     choices: &[&str],
@@ -81,10 +75,8 @@ pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> 
         .collect()
 }
 
-/// How far [ and ] step a gauge of times in milliseconds, coarser as they grow.
 pub(super) const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 
-/// How far a frequency in hertz steps, coarser as it rises, so that a cutoff crosses its range in a few presses.
 pub(super) const HERTZ_STRIDES: Strides = (
     &[
         (100, 5),
@@ -118,7 +110,6 @@ pub(super) fn rate_text(rate: i64) -> String {
     }
 }
 
-/// A part's Arpeggio: its steps in a row, or none, edited in their own editor.
 pub(super) fn arpeggio_field(value: &Data) -> Field {
     let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
         steps
@@ -134,7 +125,6 @@ pub(super) fn arpeggio_field(value: &Data) -> Field {
     Field::opener(synths::MSG_ARPEGGIO_LABEL, &shown).with_clear(marks::MSG_NONE_SHOWN)
 }
 
-/// The list a part's type lays out as columns, where its type is laid out as one.
 pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
     let described = crate::tables::sounds::described(&sound.part_type(part))?;
     let Layout::List(list) = described.layout else {

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The instrument page's tests.
+//! Tests the instrument page.
 
 use llamatron_backend::parts::effects::bax::names::BASS;
 use llamatron_backend::parts::effects::multitap::names::{NAME, TAP2_ON};
@@ -44,8 +44,6 @@ use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::screen_reader::{go_to, press, Screen};
 
-/// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
-/// field's own handlers.
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
     let field = field_writing(app, write).expect("the field");
     let handled = field.handle(app, edit);
@@ -55,20 +53,18 @@ fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edi
     handled
 }
 
-/// The editor's field that writes something, where the page shows it.
 fn field_writing(app: &App, write: Write) -> Option<Field> {
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let (_, wiring) = editor.built(app);
     wiring
-        .wired
+        .connected
         .into_iter()
         .find(|(found, _)| *found == write)
         .map(|(_, field)| field)
 }
 
-/// A map of settings, built as data.
 fn map(pairs: &[(&str, Data)]) -> Data {
     Data::Map(
         pairs
@@ -78,14 +74,12 @@ fn map(pairs: &[(&str, Data)]) -> Data {
     )
 }
 
-/// A sound of an engine with more of its settings.
 fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
     let mut pairs = vec![(spec::ENGINE, Data::text(engine))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
 
-/// A built-in instrument, made up for a test, called fish, playing a sound.
 fn built_in_fish(sound: Data) -> Data {
     map(&[
         (FileLayout::NAME, Data::text(spec::FISH)),
@@ -98,19 +92,16 @@ fn built_in_fish(sound: Data) -> Data {
     ])
 }
 
-/// The instrument data describes.
 fn instrument_of(data: &Data) -> Instrument {
     Instrument::from_data(data).expect("the scenario's instrument is valid")
 }
 
-/// What the Mod Matrix offers an instrument of an engine, its Modulators slots as given.
 fn matrix_choices(engine: &str, slots: &[Data]) -> MatrixChoices {
     let more = [(spec::LFOS, Data::List(slots.to_vec()))];
     let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(engine, &more))));
     MatrixChoices::of(&sound)
 }
 
-/// A built-in instrument on a ladder filter at a cutoff in hertz.
 fn ladder_at(cutoff: i64) -> Instrument {
     let filter = map(&[
         (spec::TYPE, Data::text(spec::LADDER)),
@@ -122,7 +113,6 @@ fn ladder_at(cutoff: i64) -> Instrument {
     )))
 }
 
-/// The cutoff is a frequency, so its field shows hertz, never a percent.
 #[test]
 fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
@@ -140,8 +130,6 @@ fn a_filter_cutoff_shows_in_hertz() {
     assert!(field.value().ends_with(&hertz), "{}", field.value());
 }
 
-/// A lane's Source set to MIDI CC, chosen or stepped to, reads CC 74 and opens nothing; a row under the lane holds the
-/// CC's number in the Source column, "CC 74", where a number typed is the CC read and Bksp gives 74 back.
 #[test]
 fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
@@ -182,7 +170,6 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     assert_eq!(source_read(&app), first);
     let cleared = field_writing(&app, source).expect("the Source cell");
     let choices = &cleared.choices();
-    // The last entry is MIDI CC; the one before it, the last source.
     let before_midi_cc = 2;
     let last_source = choices[choices.len() - before_midi_cc].clone();
     edit_field(&editor, &mut app, source_cell, Edit::Choice(last_source));
@@ -197,7 +184,6 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     assert_eq!(handled, EditOutcome::Done, "stepping opens nothing");
 }
 
-/// The Filter field, a note's own or one shared, shows only on an instrument of more than one voice.
 #[test]
 fn the_filter_sharing_shows_only_with_more_than_one_voice() {
     let shows = |voices: i64| {
@@ -218,8 +204,6 @@ fn the_filter_sharing_shows_only_with_more_than_one_voice() {
     assert!(shows(several));
 }
 
-/// MultiTap shows Sync, a row of time and level for each of its four taps, then Feedback, Tone and its own Mix of 35%;
-/// a falling figure untouched, the taps on 1/8, 1/4, 1/4d and 1/2. With Sync off each tap's time is in milliseconds.
 #[test]
 fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let fields_of = |more: &[(&str, Data)]| {
@@ -290,8 +274,6 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     assert_eq!(switches, [true, false, true, true]);
 }
 
-/// A set of one song with the instrument given, called fish, and a track called bass playing it or not.
-/// Whether a track of the test's song plays the instrument.
 #[derive(Clone, Copy, PartialEq)]
 enum Played {
     ByATrack,
@@ -341,14 +323,12 @@ fn engine_app(instrument: Data, played: Played) -> App {
     App::new(Document::new(setlist, None))
 }
 
-/// An instrument called fish with the settings given.
 fn fish(more: &[(&str, Data)]) -> Data {
     let mut pairs = vec![(FileLayout::NAME, Data::text(spec::FISH))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
 
-/// The tabs of the Instrument page of fish, by their labels, and the Engine tab's fields under its Engine and Percussion.
 fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
@@ -369,7 +349,6 @@ fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
     (labels_shown, engine.columns[0].fields.clone())
 }
 
-/// A tab of an instrument's page, by its label.
 fn tab_named(app: &App, label: &str) -> Tab {
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
@@ -384,7 +363,6 @@ fn tab_named(app: &App, label: &str) -> Tab {
         .expect("the tab")
 }
 
-/// The Voices field a sound's Oscillators tab shows over its oscillators, if any.
 fn voices_field_of(sound: Data) -> Option<Field> {
     let app = engine_app(built_in_fish(sound), Played::ByNoTrack);
     let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
@@ -393,16 +371,12 @@ fn voices_field_of(sound: Data) -> Option<Field> {
         .find(|field| field.label == synths::MSG_VOICES_LABEL)
 }
 
-/// A sound whose engine is Basic and whose oscillators are of a Type.
 fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
     let mut pairs = vec![(spec::OSCILLATORS, map(&[(spec::TYPE, Data::text(kind))]))];
     pairs.extend(more.iter().cloned());
     sound_of(spec::BASIC, &pairs)
 }
 
-/// Voices stands over the oscillators of every Type but a drum's, and plays as the Type does unless set: one voice
-/// for the monosynths' oscillators, Asheville, SID, Pocket and Oh3's, even where the sound's engine is Basic's,
-/// several for Basic's; and a drum, MechaDrum, keeps its Oscillators tab and shows no Voices.
 #[test]
 fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     let monosynths = [spec::ASHEVILLE, spec::SID, spec::POCKET, spec::ACID];
@@ -427,8 +401,6 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     );
 }
 
-/// Choosing a Type of oscillators brings Voices back to the Type's own, however many the sound was set to, and
-/// Voices can then be raised again.
 #[test]
 fn a_new_type_of_oscillators_plays_its_own_voices() {
     let raised = Data::Whole(MAX_VOICES.into());
@@ -449,9 +421,6 @@ fn labels_of(fields: &[Field]) -> Vec<&str> {
     fields.iter().map(|field| field.label.as_str()).collect()
 }
 
-/// The Settings tab comes first and the Engine tab second, showing what the engine chosen plays by, and only LlamaSynth has the synth's tabs after them: a
-/// FluidSynth instrument its GM sound, Pan in the middle and an automatic channel, a percussion one the drums' channel
-/// and no GM sound; an outside device its Device, Channel, keyswitch lead and latency; LlamaSynth its Voice settings.
 #[test]
 fn the_engine_tab_shows_its_engines_own_fields() {
     let outside_device = "a synthesizer";
@@ -541,8 +510,6 @@ fn the_engine_tab_shows_its_engines_own_fields() {
     assert!(fields.is_empty());
 }
 
-/// Choosing an engine sets the instrument's Kind and Device: FluidSynth its device, an outside device's port kept,
-/// LlamaSynth the built-in synths, Off nothing played.
 #[test]
 fn choosing_an_engine_sets_kind_and_device() {
     let outside_device = "a synthesizer";
@@ -557,7 +524,7 @@ fn choosing_an_engine_sets_kind_and_device() {
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
-    let engine = Write::EngineOf;
+    let engine = Write::Engine;
     edit_field(
         &editor,
         &mut app,
@@ -593,7 +560,6 @@ fn choosing_an_engine_sets_kind_and_device() {
     );
     let held = instrument_of(&app);
     assert_eq!(InstrumentEditor::engine_of(&held), InstrumentKind::MIDI);
-    // Leaving FluidSynth for an outside device leaves no device chosen, rather than FluidSynth's.
     assert_eq!(
         held.stored_value(InstrumentSetting::DEVICE)
             .and_then(Data::as_str),
@@ -601,8 +567,6 @@ fn choosing_an_engine_sets_kind_and_device() {
     );
 }
 
-/// Choosing Analog for MultiTap's Mode sets the analog starting point, a dotted echo with the second tap off fed back
-/// from the third, shows the device's five gauges and hides Time change, which the device's one clock settles.
 #[test]
 fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     let multitap = map(&[(spec::EFFECT, Data::text(NAME))]);
@@ -662,8 +626,6 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     assert!(!shown.contains(&numbered(MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
 }
 
-/// Percussion changes only while no track plays the instrument, after a question starting on NO: a track playing
-/// it refuses the change and names the track; an unused one, answered YES, turns percussion with MechaDrum's sound.
 #[test]
 fn percussion_changes_only_while_unused_after_asking() {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
@@ -691,11 +653,11 @@ fn percussion_changes_only_while_unused_after_asking() {
     };
     edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
     tracker.process_requests();
-    let asked = named(
+    let question_for = named(
         messages::MSG_CHANGE_PERCUSSION_TITLE,
         &[(fill::NAME, spec::FISH.into())],
     );
-    assert_eq!(Screen::of(&tracker).dialog_title(), Some(asked));
+    assert_eq!(Screen::of(&tracker).dialog_title(), Some(question_for));
     press(&mut tracker, &ConfirmKeys::SELECT);
     press(&mut tracker, &ConfirmKeys::ANSWER);
     let Some(changed) = tracker.app.document.setlist().instrument(spec::FISH) else {
@@ -710,8 +672,6 @@ fn percussion_changes_only_while_unused_after_asking() {
     assert_eq!(Sound::of(changed).part_type(spec::OSCILLATORS), spec::DRUM);
 }
 
-/// An LFO's Rate shows its percentage with the hertz it gives at its Speed; the Key switch shows only at Very High,
-/// and with Key on the Rate is a ratio to the note.
 #[test]
 fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     let fields_of = |lfo: &[(&str, Data)]| {
@@ -767,7 +727,6 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     assert_eq!(ratio.value(), twice);
 }
 
-/// The filter's types are listed by name with (none) first, and an envelope's by name.
 #[test]
 fn filter_and_envelope_types_are_listed_by_name() {
     for part in [spec::FILTER, ENVELOPE_PARTS[0]] {
@@ -788,12 +747,9 @@ fn filter_and_envelope_types_are_listed_by_name() {
     }
 }
 
-/// Every field on every tab of the Instrument page, for every engine and every effect the registries hold, shows a
-/// label and a value with every placeholder filled: no `{` is ever drawn.
 #[test]
 fn no_field_shows_an_unfilled_placeholder() {
     let unfilled = '{';
-    // Every engine and every effect, walked from their lists, so that one added later is held too.
     let engines = ENGINES_OF_ROLE
         .iter()
         .flat_map(|(_, engines)| engines.iter().copied());
@@ -833,7 +789,6 @@ fn no_field_shows_an_unfilled_placeholder() {
     }
 }
 
-/// Basic's Oscillators tab shows its one oscillator's column and nothing more: no column of settings it has none of.
 #[test]
 fn basics_tab_shows_its_one_oscillator_alone() {
     let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByATrack);
@@ -862,8 +817,6 @@ fn basics_tab_shows_its_one_oscillator_alone() {
     assert_eq!(headings, [Some(first)]);
 }
 
-/// The Mod Matrix names each destination by its block: Asheville offers each oscillator's Pitch alone, as Osc 2 /
-/// Pitch, and any other engine its one oscillator's, as Osc / Pitch, and every engine the filter's Cutoff.
 #[test]
 fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
     let names = |engine: &str| -> Vec<String> {
@@ -884,8 +837,6 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
     assert!(asheville.contains(&shown(spec::CUTOFF)) && one.contains(&shown(spec::CUTOFF)));
 }
 
-/// The Mod Matrix offers what each Modulators slot holds: Mod 1 and Mod 1 rate while it holds an LFO, Mod 1 / Slow
-/// X and the rest of a Snail's outputs, and Mod 1 / Slow and Mod 1 / Slower, while it holds a Snail.
 #[test]
 fn the_matrix_offers_what_each_modulators_slot_holds() {
     let choices = |field: Field| -> Vec<String> { field.choices() };
@@ -912,9 +863,6 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
     }
 }
 
-/// The Mod Matrix's pickers name the type each Modulators slot and envelope holds right after the slot, "Mod 1 (Snail) /
-/// Slow X" and "Env 1 (ADSR)", for its sources and its destinations, while the cell holding the choice shows its short
-/// name alone.
 #[test]
 fn the_matrix_pickers_name_each_slots_type() {
     use llamatron_backend::parts::synth::envelopes::adsr::ADSR;
@@ -961,8 +909,6 @@ fn the_matrix_pickers_name_each_slots_type() {
     assert!(destinations.contains(&typed_input), "{destinations:?}");
 }
 
-/// The Mod Matrix offers each oscillator by its number: Osc 1 alone on an engine of one oscillator, Osc 1 to Osc 3 on
-/// Asheville, never the two together; Per Note S&H is a source and never a Via.
 #[test]
 fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     let (as_source, as_via) = (false, true);
@@ -998,8 +944,6 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     assert!(one.contains(&per_note) && !names_of(spec::BASIC, as_via).contains(&per_note));
 }
 
-/// The Mod Matrix tab draws its lanes as a table, as a person reads it at 80x24: a line of headings, then a row for each
-/// lane headed by its number, each cell its value; and the bottom edge of the box says what the cursor's lane does.
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
     use llamatron_backend::parts::synth::matrix::{slot, texts};
@@ -1080,14 +1024,11 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     assert!(edge.starts_with(BoxCharacters::BOTTOM_LEFT), "{edge}");
 }
 
-/// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.
 fn is_connection_visible(app: &App, key: &'static str) -> bool {
     let field = field_writing(app, Write::Connection(key)).expect("the toggle is drawn");
     field.value() == marks::MSG_TOGGLE_ON
 }
 
-/// Choosing the low-pass gate on the Amp tab switches To Amp and To Filter off, a hand-set value of either giving way,
-/// in one undo step; choosing another type brings them back on, but a toggle switched off by hand stays off.
 #[test]
 fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     use llamatron_backend::parts::synth::{amp, low_pass_gate};
@@ -1103,7 +1044,6 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     let amp_type = Write::PartType(spec::AMP);
     let to_amp_toggle = Write::Connection(to_amp);
     let gate = low_pass_gate::IN_AMP.name.to_string();
-    // To Amp set On by hand, as a person sets it: switched off, then on again.
     edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(!on));
     edit_field(&editor, &mut app, to_amp_toggle, Edit::Toggle(on));
     app.document.record_edit();
@@ -1150,14 +1090,10 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     );
 }
 
-/// Whether the Envelopes tab draws the toggle of one of the voice's connections at all.
 fn connection_drawn(app: &App, key: &'static str) -> bool {
     field_writing(app, Write::Connection(key)).is_some()
 }
 
-/// To Filter is hidden while the Filter tab holds the low-pass gate, which has no Env amount for Env 2 to reach, and
-/// comes back with another filter; with the low-pass gate on the Amp tab instead, a filter stays on the Filter tab, and
-/// To Filter stays drawn, off, so that Env 2 can be wired back to it.
 #[test]
 fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     use llamatron_backend::parts::synth::{filters, low_pass_gate};
@@ -1193,8 +1129,6 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     );
 }
 
-/// The instruments list names the synth an instrument plays as its oscillators are now: one opened on Basic and changed
-/// to Asheville on the Oscillators tab reads Asheville, not the Basic it started from.
 #[test]
 fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
     use llamatron_backend::parts::synth::oscillators::{asheville, basic};
@@ -1216,8 +1150,6 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
     assert_eq!(listed(&app), shown(asheville::ASHEVILLE.shown_name));
 }
 
-/// A number typed into a gauge whose steps grow is taken as typed, while [ and ] step it by its stride: 5 typed into an
-/// AR's Release of 200 ms makes 5 ms, and ] from 200 ms makes 210 ms.
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     use llamatron_backend::parts::synth::envelopes::ar;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Amp tab: the volume and the amp's settings.
+//! The Amp tab.
 
 use llamatron_model::schema::tables::limits::MAX_VOLUME_PERCENT;
 use llamatron_names::spec;
@@ -16,7 +16,6 @@ use crate::playback::instrument_sound::Sound;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
 impl InstrumentEditor {
-    /// The instrument's Volume, a gauge dimming everything it plays, after its effects.
     pub(super) fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         let volume = HorizontalGauge {
             number: sound.value(spec::VOLUME).as_i64().unwrap_or(0),
@@ -27,13 +26,12 @@ impl InstrumentEditor {
             growth: Growth::Even,
             divisor: 1,
         };
-        wiring.wired(
+        wiring.connected(
             Write::Sound(spec::VOLUME),
             gauge(synths::MSG_VOLUME_LABEL, &volume),
         )
     }
 
-    /// The Amp tab: its type, then the instrument's Volume, then the Amp's own settings.
     pub(super) fn amp_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let top = vec![Self::type_field(sound, spec::AMP, wiring)];
         let mut fields = vec![Self::volume_field(sound, wiring)];

@@ -1,11 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The New Pattern dialog: asks what kind of pattern to make, one written for a
-//! scale of so many notes or a drum pattern. Up and Down move between the Scale length, the Drum pattern toggle and the row
-//! of buttons. On the Scale length [ and ] step the number, any scale below the fewest notes, and ENTER is OK; on the
-//! toggle Space or ENTER flips it, and a drum pattern has no scale length, so that row then shows the blocked cell's mark;
-//! on the buttons Left and Right choose and ENTER presses. ESC cancels.
+//! Asks for a new pattern's scale length, or whether it is a drum pattern.
 
 use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
@@ -23,25 +19,18 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
 
-/// The rows the cursor moves over, in the order drawn.
 const SCALE_LENGTH: usize = 0;
 const DRUM: usize = 1;
 const BUTTONS: usize = 2;
 const ROWS: usize = 3;
-/// The buttons, in the order drawn.
 const OK_BUTTON: usize = 0;
-/// What pads the labels past the longest.
-const LABEL_ROOM: usize = 4;
+const LABEL_PADDING: usize = 4;
 
-/// What takes the kind of pattern chosen: whether it is a drum pattern, and the scale length of one that is not, None
-/// for any scale.
+/// Takes whether it is a drum pattern, and its scale length, which is None for a drum pattern or any scale.
 pub type KindChosen = dyn Fn(&mut App, bool, Option<i64>);
 
-/// Asks for a new pattern's scale length, or whether it is a drum pattern, and hands the kind on, or nothing when
-/// canceled.
 pub struct NewPatternDialog {
     scale_length: Option<i64>,
     drum: bool,
@@ -61,14 +50,12 @@ impl NewPatternDialog {
         }
     }
 
-    /// What the Scale length steps through: any scale, then each number of notes.
     fn lengths() -> Vec<Option<i64>> {
         std::iter::once(None)
             .chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some))
             .collect()
     }
 
-    /// Step the scale length, any scale below the fewest notes, stopping at either end.
     fn step(&mut self, step: Step) {
         let lengths = Self::lengths();
         let place = lengths
@@ -78,14 +65,12 @@ impl NewPatternDialog {
         self.scale_length = lengths[stepped_place(place, lengths.len(), step)];
     }
 
-    /// Close and hand on the kind chosen.
     fn accept(&mut self, app: &mut App) {
         app.go_back();
         let length = if self.drum { None } else { self.scale_length };
         (self.then)(app, self.drum, length);
     }
 
-    /// Each field's value as shown: a drum pattern's scale length is the blocked cell's mark.
     fn values(&self) -> [String; FIELDS] {
         let length = self
             .scale_length
@@ -105,8 +90,6 @@ impl NewPatternDialog {
         [shown, toggle.to_string()]
     }
 
-    /// The dialog's lines: each setting drawn as a settings page draws it, dim where it cannot be set, a blank line, then
-    /// the buttons.
     fn lines(&self) -> Vec<Text> {
         let labels = [
             labels::MSG_SCALE_LENGTH_LABEL,
@@ -117,7 +100,7 @@ impl NewPatternDialog {
             .map(|label| cell_width(label))
             .max()
             .unwrap_or(0)
-            + LABEL_ROOM;
+            + LABEL_PADDING;
         let mut lines = Vec::new();
         for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
             let settable = if row == SCALE_LENGTH && self.drum {
@@ -177,8 +160,6 @@ impl Dialog for NewPatternDialog {
     }
 }
 
-/// The dialog's keys: ESC and Up and Down on every row; `[` and `]` and ENTER on the scale's length, `[` and `]` only for
-/// a pattern of notes; Space on Drum; Left and Right and ENTER on the buttons.
 static KEYS: KeyTable<NewPatternDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -226,13 +207,10 @@ static KEYS: KeyTable<NewPatternDialog> = KeyTable {
 };
 
 impl NewPatternDialog {
-    /// Whether the cursor is on the row of buttons.
     fn on_buttons(&self, _app: &App) -> bool {
         self.row != SCALE_LENGTH && self.row != DRUM
     }
 
-    /// The button beside the one chosen.
-    /// Up or Down: the cursor to the row above or below, stopping at the first and the last.
     fn move_cursor(&mut self, key: &str) {
         self.row = stepped_place(self.row, ROWS, arrow_step(key));
     }
@@ -242,7 +220,6 @@ impl NewPatternDialog {
         self.button = stepped_place(self.button, buttons, arrow_step(key));
     }
 
-    /// ENTER on the buttons: OK makes the pattern, CANCEL closes the dialog.
     fn press_button(&mut self, app: &mut App) {
         if self.button == OK_BUTTON {
             self.accept(app);

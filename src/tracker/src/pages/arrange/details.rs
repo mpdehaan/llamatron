@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's details: under each track's name, scene's bar and clip's bar,
-//! the chains it runs and the settings that are not their defaults, and the room the columns and rows need for them.
-//!
-//! The details are pieces of Arrange's grid, drawn by the Arrange grid widget in the grid's own columns.
+//! Lists the chains and the changed settings of Arrange's tracks, scenes and clips, and the space that the lines need.
 
 use std::collections::HashMap;
 
@@ -33,12 +30,10 @@ use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::arrange_grid::TextKind;
 
-/// How wide a line of details may be.
 pub const DETAIL_WIDTH: usize = 24;
-/// What the + under a cell's chains adds, which names no section.
 pub const ADD_CHAIN: &str = "add chain";
 
-/// What a line of details names, which ENTER opens: a section's thing by its name, a chain by its place among the cell's.
+/// The item that a line of details opens. `place` is a chain's index among the cell's chains.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Target {
     pub kind: &'static str,
@@ -46,7 +41,6 @@ pub struct Target {
     pub place: Option<usize>,
 }
 
-/// One line of a cell's details: its text, cut to the details' width, how it is drawn, and what it names.
 #[derive(Clone, Debug)]
 pub struct DetailLine {
     pub text: String,
@@ -55,7 +49,6 @@ pub struct DetailLine {
 }
 
 impl DetailLine {
-    /// The color a line naming a thing is drawn in, its kind's pages' color, or None.
     pub fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
         if kind == Section::CHAINS
@@ -75,7 +68,6 @@ impl DetailLine {
     }
 }
 
-/// A cell of the grid: a track's name, a scene's, or a clip by its scene's place and its track.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum CellPlace {
     Track(String),
@@ -83,7 +75,6 @@ pub enum CellPlace {
     Clip(usize, String),
 }
 
-/// The current song's details and the room they need.
 pub struct DetailsLayout {
     pub track_details: Vec<Vec<DetailLine>>,
     pub track_widths: Vec<usize>,
@@ -394,7 +385,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     lines
 }
 
-/// The lines, with "stock" first where nothing is set but the + that adds a chain.
+/// Adds a line that says "stock" if there is nothing but the line that adds a chain.
 pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     if lines.iter().all(|line| {
         line.target
@@ -412,7 +403,6 @@ pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     lines
 }
 
-/// A clip as the details view names it: its name whole, with its loop and repeat marks.
 pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     let mut shown = Vec::new();
     if clip.loops() {
@@ -440,20 +430,16 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     )
 }
 
-/// The rooms a cell keeps beside its text: the least width of a column, beside a clip's name, beside a detail, and beside a
-/// track's name.
-pub struct Rooms {
-    pub least_width: usize,
-    pub name_room: usize,
-    pub detail_room: usize,
-    pub track_name_room: usize,
+pub struct CellPadding {
+    pub min_width: usize,
+    pub name_padding: usize,
+    pub detail_padding: usize,
+    pub track_name_padding: usize,
 }
 
-/// The current song's details and the room they need.
-pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
+pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
     let setlist = app.document.setlist();
     let song = app.document.song();
-    // In Arrange's order, the melodic tracks first and then the drum tracks.
     let names: Vec<String> = song
         .shown_tracks()
         .iter()
@@ -472,15 +458,15 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
     let longest = |lines: &[DetailLine]| {
         lines
             .iter()
-            .map(|line| cell_width(&line.text) + rooms.detail_room)
+            .map(|line| cell_width(&line.text) + padding.detail_padding)
             .max()
             .unwrap_or(0)
     };
     let mut cells = HashMap::new();
     for (name, lines) in names.iter().zip(&in_tracks) {
-        let width = rooms
-            .least_width
-            .max(cell_width(name).min(DETAIL_WIDTH) + rooms.track_name_room)
+        let width = padding
+            .min_width
+            .max(cell_width(name).min(DETAIL_WIDTH) + padding.track_name_padding)
             .max(longest(lines));
         cells.insert(CellPlace::Track(name.clone()), width);
     }
@@ -500,9 +486,9 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
             let lines = or_stock(clip_lines(setlist, song, clip));
             let shown = detailed_clip_text(clip);
             tallest = tallest.max(lines.len());
-            let width = rooms
-                .least_width
-                .max(cell_width(&shown) + rooms.name_room)
+            let width = padding
+                .min_width
+                .max(cell_width(&shown) + padding.name_padding)
                 .max(longest(&lines));
             cells.insert(CellPlace::Clip(index, name.clone()), width);
             widths[place] = widths[place].max(width);

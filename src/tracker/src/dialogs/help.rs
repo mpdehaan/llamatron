@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The F1 dialog: the everywhere keys, then the page's own, in two columns.
+//! The F1 dialog, which lists the keys that work everywhere and then the page's own.
 
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
@@ -14,11 +14,8 @@ use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::key_columns::KeyColumns;
 
-/// How many columns the help's keys panel lays its keys out in.
 const HELP_COLUMNS: usize = 2;
 
-/// The F1 dialog: every key that works on a page, the everywhere keys above the page's own, laid out
-/// in two columns.
 pub struct HelpDialog {
     place: String,
     everywhere: Vec<KeyItem>,
@@ -26,7 +23,6 @@ pub struct HelpDialog {
 }
 
 impl HelpDialog {
-    /// The keys of a page: where it is, the everywhere keys and its own keys.
     pub fn new(place: &str, everywhere: Vec<KeyItem>, own: Vec<KeyItem>) -> HelpDialog {
         HelpDialog {
             place: place.to_string(),
@@ -35,7 +31,6 @@ impl HelpDialog {
         }
     }
 
-    /// The heading: the page whose keys these are.
     fn title(&self) -> String {
         named(
             messages::MSG_HELP_TITLE,
@@ -43,7 +38,6 @@ impl HelpDialog {
         )
     }
 
-    /// The everywhere keys, a blank line and the page's own keys.
     fn lines(&self, width: usize) -> Vec<Text> {
         let everywhere = KeyColumns {
             keys: &self.everywhere,

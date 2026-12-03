@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's keys, in groups of one class each: the editor's own, which both views share, and the rows
-//! view's and the piano roll's. Each view lists its groups in the legend's order. Each key says where it is offered and
-//! what it does, so that what the legend shows and what the page answers are one list. The rows view's per-row keys
-//! come from the row the cursor is on.
+//! The pattern editor's keys, except those of the rows view's rows.
 
 use llamatron_model::objects::instrument_previews;
 use llamatron_names::file_format::Row;
@@ -21,7 +18,6 @@ use crate::pages::listening::{
 use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
 
-/// The rows view's keys, group by group in the legend's order; the row under the cursor adds its own after them.
 pub(super) static ROWS: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &BACK,
     &ROWS_MOVING,
@@ -30,7 +26,6 @@ pub(super) static ROWS: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &WHOLE_PATTERN,
 ]);
 
-/// The piano roll's keys, group by group in the legend's order.
 pub(super) static ROLL: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &BACK,
     &ROLL_MOVING,
@@ -39,7 +34,6 @@ pub(super) static ROLL: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &ROLL_EDITS,
 ]);
 
-/// The editor's ESC, first in both views.
 static BACK: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
     table: &[KeyEntry {
@@ -49,7 +43,6 @@ static BACK: KeyTable<PatternEditor> = KeyTable {
     }],
 };
 
-/// The key to the other view.
 static VIEW_SWITCH: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -66,7 +59,6 @@ static VIEW_SWITCH: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-/// The keys of the whole pattern, and listening to it.
 static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -103,7 +95,6 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-/// The rows view's arrows, ends and jump between sections.
 static ROWS_MOVING: KeyTable<PatternEditor> = KeyTable {
     class: &RowsKeys::CLASS,
     table: &[
@@ -125,24 +116,22 @@ static ROWS_MOVING: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-/// The rows view's keys that insert and remove a step.
 static ROWS_STEPS: KeyTable<PatternEditor> = KeyTable {
     class: &RowsKeys::CLASS,
     table: &[
         KeyEntry {
             binding: &RowsKeys::INSERT_STEP,
             when: always,
-            action: |page, app, _| page.insert_step_here(app),
+            action: |page, app, _| page.insert_step_at_cursor(app),
         },
         KeyEntry {
             binding: &RowsKeys::REMOVE_STEP,
-            when: PatternEditor::removes_step_here,
-            action: |page, app, _| page.remove_step_here(app),
+            when: PatternEditor::can_remove_step,
+            action: |page, app, _| page.remove_step_at_cursor(app),
         },
     ],
 };
 
-/// The piano roll's arrows and ends.
 static ROLL_MOVING: KeyTable<PatternEditor> = KeyTable {
     class: &RollKeys::CLASS,
     table: &[
@@ -159,54 +148,53 @@ static ROLL_MOVING: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-/// The piano roll's keys that edit the notes at the cursor.
 static ROLL_EDITS: KeyTable<PatternEditor> = KeyTable {
     class: &RollKeys::CLASS,
     table: &[
         KeyEntry {
             binding: &RollKeys::PLACE,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::place_or_take_out),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::toggle_note_at_cursor),
         },
         KeyEntry {
             binding: &RollKeys::CHORD,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::chord_here),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::pick_chord_at_cursor),
         },
         KeyEntry {
             binding: &RollKeys::KEYSWITCH,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::keyswitches_here),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::pick_keyswitches_at_cursor),
         },
         KeyEntry {
             binding: &RollKeys::SHORTER,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::shorten),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::shorten),
         },
         KeyEntry {
             binding: &RollKeys::LONGER,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::lengthen),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::lengthen),
         },
         KeyEntry {
             binding: &RollKeys::KNIFE,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::split),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::split),
         },
         KeyEntry {
             binding: &RollKeys::ACCIDENTAL,
             when: always,
-            action: |page, app, _| page.cycle_accidental_here(app),
+            action: |page, app, _| page.cycle_accidental_at_cursor(app),
         },
         KeyEntry {
             binding: &RollKeys::ERASE,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::take_out),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::remove_note),
         },
         KeyEntry {
             binding: &RollKeys::GRAB,
             when: always,
-            action: |page, app, _| page.at_roll_place(app, PatternEditor::toggle_grab),
+            action: |page, app, _| page.edit_roll(app, PatternEditor::toggle_grab),
         },
         KeyEntry {
             binding: &RollKeys::ENTRY_SIZE,
@@ -217,7 +205,6 @@ static ROLL_EDITS: KeyTable<PatternEditor> = KeyTable {
 };
 
 impl View {
-    /// The view's keys, group by group in the legend's order.
     pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
         match self {
             View::Rows => &ROWS,
@@ -226,21 +213,16 @@ impl View {
     }
 }
 
-/// The rows view and the piano roll, the one shown swapped for the other.
 fn switch_view(app: &mut App) {
     app.session.on_roll = !app.session.on_roll;
 }
 
-/// Where each key is offered, and what the keys of the whole pattern do.
 impl PatternEditor {
-    /// Whether the pattern plays notes rather than drums, which the piano roll shows.
     fn is_melodic(&self, app: &App) -> bool {
         !self.rows(app).pattern.is_drum()
     }
 
-    /// Where the pattern has a step to spare and the row under the cursor does not take letters, as a drum pattern's
-    /// Degree row does.
-    fn removes_step_here(&self, app: &App) -> bool {
+    fn can_remove_step(&self, app: &App) -> bool {
         let rows = self.rows(app);
         let (_, cursor) = self.row_cursor(&rows);
         let takes_letters = rows.pattern.is_drum() && cursor == RowName::Row(Row::DEGREE);
@@ -248,21 +230,20 @@ impl PatternEditor {
     }
 
     fn ask_size(&self, app: &mut App) {
-        let place = self.whole_pattern_place(app);
-        whole_pattern::ask_steps(app, &place);
+        let target = self.whole_pattern_target(app);
+        whole_pattern::ask_steps(app, &target);
     }
 
     fn ask_munge(&self, app: &mut App) {
-        let place = self.whole_pattern_place(app);
-        whole_pattern::munge(app, &place);
+        let target = self.whole_pattern_target(app);
+        whole_pattern::munge(app, &target);
     }
 
     fn ask_reconfigure(&self, app: &mut App) {
-        let place = self.whole_pattern_place(app);
-        whole_pattern::reconfigure(app, &place);
+        let target = self.whole_pattern_target(app);
+        whole_pattern::reconfigure(app, &target);
     }
 
-    /// A new name asked for; an instrument's preview pattern goes by its instrument's name, so it keeps it.
     fn ask_rename(&self, app: &mut App) {
         if instrument_previews::is_preview(&self.name) {
             app.refuse(errors::ERR_PREVIEW_KEEPS_ITS_NAME);
@@ -271,35 +252,32 @@ impl PatternEditor {
         whole_pattern::rename(app, &self.name);
     }
 
-    /// The arrows in the rows view, which end any number being typed.
     fn move_in_rows(&mut self, app: &App, key: &str) {
         self.rows.typed.clear();
         self.move_rows(app, key);
     }
 
-    fn insert_step_here(&self, app: &mut App) {
+    fn insert_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
             pattern.insert_step(step).map_err(|problem| problem.message)
         });
     }
 
-    fn remove_step_here(&self, app: &mut App) {
+    fn remove_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
             pattern.remove_step(step).map_err(|problem| problem.message)
         });
     }
 
-    /// Cycle the accidental of the note at the roll's cursor, which follows the note to its new pitch.
-    fn cycle_accidental_here(&mut self, app: &mut App) {
-        let place = self.roll_place(app);
-        self.cycle_accidental(app, &place);
+    fn cycle_accidental_at_cursor(&mut self, app: &mut App) {
+        let target = self.roll_target(app);
+        self.cycle_accidental(app, &target);
     }
 
-    /// Do what a key of the roll does at the cursor's place.
-    fn at_roll_place(&self, app: &mut App, act: fn(&PatternEditor, &mut App, &RollEditTarget)) {
-        let place = self.roll_place(app);
-        act(self, app, &place);
+    fn edit_roll(&self, app: &mut App, act: fn(&PatternEditor, &mut App, &RollEditTarget)) {
+        let target = self.roll_target(app);
+        act(self, app, &target);
     }
 }

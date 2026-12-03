@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Picking in Arrange's details view: a cell's chains and generators opened, added and removed, and the grab circles.
+//! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{ClipSlotSetting, SceneSetting};
 
-use super::{ArrangePage, ROOMS};
+use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::ClipRef;
 use crate::page_core::app::App;
@@ -22,8 +22,6 @@ use crate::pages::set::instrument::InstrumentEditor;
 use crate::pages::set::scale_page::ScalePage;
 
 impl ArrangePage {
-    /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
-    /// grabbing, on and on, from the track itself.
     pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
         let circle = app.document.grab_circle(index, track, other);
         circle.is_some()
@@ -43,7 +41,6 @@ impl ArrangePage {
         self.opened = None;
     }
 
-    /// Open the page of what a picked line names: a chain's, a scale's, a groove's or an instrument's.
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
         use llamatron_names::file_format::Section;
         match target.kind {
@@ -63,12 +60,11 @@ impl ArrangePage {
                     name: target.name,
                 })));
             }
-            // The Add chain line is answered by its own key, so no other kind of line comes here.
+            // Only the line that adds a chain is left, and a different key acts on it.
             _ => {}
         }
     }
 
-    /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     pub(super) fn add_cell_chain(&self, app: &mut App) {
         use crate::fields::settings_target::{GeneratorHolder, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
@@ -80,12 +76,10 @@ impl ArrangePage {
             CellPlace::Scene(index) => GeneratorHolder::Scene(SceneRef { index }),
             CellPlace::Clip(scene, track) => GeneratorHolder::Clip(ClipRef { scene, track }),
         };
-        // Arrange's details stay where they are: the cursor is not put on the generator added.
-        let puts_cursor = false;
-        ask_to_add(app, holder, puts_cursor);
+        let moves_cursor = false;
+        ask_to_add(app, holder, moves_cursor);
     }
 
-    /// Take a chain out of the cursor's cell alone, the chain staying in the set.
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
         use llamatron_names::file_format::TrackSetting;
         let Some(cell) = self.cursor_cell(app) else {
@@ -130,7 +124,6 @@ impl ArrangePage {
         });
     }
 
-    /// The details of the cell the cursor is on, whether or not they show.
     pub(super) fn details_at_cursor(&self, app: &App, layout: &DetailsLayout) -> Vec<DetailLine> {
         match self.cursor_cell(app) {
             Some(CellPlace::Track(name)) => Self::tracks(app)
@@ -147,9 +140,8 @@ impl ArrangePage {
         }
     }
 
-    /// The places among the cursor's cell's lines of the lines that name something.
     pub(super) fn pickable(&self, app: &App) -> Vec<usize> {
-        let layout = details_layout(app, &ROOMS);
+        let layout = details_layout(app, &CELL_PADDING);
         self.details_at_cursor(app, &layout)
             .iter()
             .enumerate()
@@ -158,14 +150,12 @@ impl ArrangePage {
             .collect()
     }
 
-    /// Whether Tab has locked into the cursor's cell, which a cell gone away ends.
-    pub(super) fn picking(&self, app: &App) -> bool {
+    pub(super) fn is_picking(&self, app: &App) -> bool {
         self.locked && self.cursor_cell(app).is_some()
     }
 
-    /// The place among the cursor's cell's lines of the one picked, which is drawn in brackets.
     pub(super) fn picked_line(&self, app: &App) -> Option<usize> {
-        if !self.picking(app) {
+        if !self.is_picking(app) {
             return None;
         }
         let pickable = self.pickable(app);
@@ -175,7 +165,7 @@ impl ArrangePage {
 
     pub(super) fn picked_target(&self, app: &App) -> Option<Target> {
         let place = self.picked_line(app)?;
-        let layout = details_layout(app, &ROOMS);
+        let layout = details_layout(app, &CELL_PADDING);
         self.details_at_cursor(app, &layout)
             .get(place)
             .and_then(|line| line.target.clone())

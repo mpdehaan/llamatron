@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The piano roll's edits: what a key does to the note at the cursor, and the pickers of a step's chord, keyswitches
-//! and entry size.
+//! Edits the notes on the piano roll, and picks a step's chord, keyswitches and entry size.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -25,18 +24,15 @@ use crate::page_core::app::App;
 use crate::pages::pattern::whole_pattern;
 use crate::screen::text::Text;
 
-/// Whether a step switches keys: it sounds, and its Keyswitch row holds a slot.
 pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
     let holds_slot = value(roll.pattern, Row::KEYSWITCH, step)
         .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
     holds_slot && patterns::has_sound(roll.pattern, step)
 }
 
-/// What a key of the roll works on: the step, the note under the cursor at its pitch, the note covering the step at any
-/// pitch, the note the cursor's row writes, the step's length and the length a drawn note lasts.
 pub(super) struct RollEditTarget {
     step: usize,
-    here: Option<usize>,
+    note_under_cursor: Option<usize>,
     covering: Option<usize>,
     note: StepNote,
     step_size: Rational,
@@ -44,8 +40,6 @@ pub(super) struct RollEditTarget {
     grabs: bool,
 }
 
-/// A step's chord in words with a choice in place of the step's own, in the scale the pattern is known to play under; a
-/// step that grabs its note has no degree of its own, so its chord has no name.
 fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
     let setlist = app.document.setlist();
     let pattern = setlist.pattern(name);
@@ -70,7 +64,6 @@ fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> C
     }
 }
 
-/// The scale the pattern is known to play under, the first of its uses' scales, or None for a drum pattern or none.
 fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
     let setlist = app.document.setlist();
     if setlist.pattern(name).is_none_or(Pattern::is_drum) {
@@ -83,8 +76,6 @@ fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
     ChordScale::new(&scale_root(setlist, &scale), held.kind().as_str()?)
 }
 
-/// The lines of a keyboard showing a step's chord in the pattern's scale, for the Chord dialog: the scale's keys in an
-/// outline's color and the chord's filled; None where the scale isn't known for certain.
 fn step_keyboard(
     app: &App,
     name: &str,
@@ -122,8 +113,6 @@ fn step_keyboard(
     Some(view.draw(any_width, &mut Map::default()))
 }
 
-/// Write a chord choice on a step's Chord, Tension, Inversion, Scale and Double rows; a single note takes no tensions and
-/// no inversion.
 fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
     let symbol = choice.quality.as_ref().map(|symbol| {
         symbol
@@ -162,14 +151,13 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
 }
 
 impl PatternEditor {
-    /// What a key of the roll works on, as the roll stands.
-    pub(super) fn roll_place(&self, app: &App) -> RollEditTarget {
+    pub(super) fn roll_target(&self, app: &App) -> RollEditTarget {
         let step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
         let pitch = self.cursor_pitch(&roll, &rows);
         let covering = roll.covering.get(&step).copied();
-        let here = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
+        let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         let (degree, octave, accidental) = roll.note_at(pitch);
         let written = |data: Option<&Data>| {
             data.and_then(Data::as_str)
@@ -184,12 +172,12 @@ impl PatternEditor {
                 )
             })
             .unwrap_or(roll.step_size);
-        let grabs = here.is_some_and(|start| {
+        let grabs = note_under_cursor.is_some_and(|start| {
             value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())
         });
         RollEditTarget {
             step,
-            here,
+            note_under_cursor,
             covering,
             note: StepNote {
                 degree: Data::whole(degree),
@@ -202,30 +190,26 @@ impl PatternEditor {
         }
     }
 
-    /// The note the roll's cursor is on, or None with the status line saying there is none.
-    fn note_here(app: &mut App, place: &RollEditTarget) -> Option<usize> {
-        if place.here.is_none() {
+    fn find_note_under_cursor(app: &mut App, target: &RollEditTarget) -> Option<usize> {
+        if target.note_under_cursor.is_none() {
             app.refuse(errors::ERR_NO_NOTE_HERE);
         }
-        place.here
+        target.note_under_cursor
     }
 
-    /// Place a note where the cursor is, or take out the note it is on.
-    pub(super) fn place_or_take_out(&self, app: &mut App, place: &RollEditTarget) {
-        match place.here {
+    pub(super) fn toggle_note_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
+        match target.note_under_cursor {
             Some(start) => self.clear_note(app, start),
-            None => self.draw_here(app, place),
+            None => self.draw_note_at_cursor(app, target),
         }
     }
 
-    /// Take out the note the cursor is on.
-    pub(super) fn take_out(&self, app: &mut App, place: &RollEditTarget) {
-        if let Some(start) = Self::note_here(app, place) {
+    pub(super) fn remove_note(&self, app: &mut App, target: &RollEditTarget) {
+        if let Some(start) = Self::find_note_under_cursor(app, target) {
             self.clear_note(app, start);
         }
     }
 
-    /// Clear the note starting on a step.
     fn clear_note(&self, app: &mut App, start: usize) {
         self.change_pattern(app, |pattern| {
             pattern
@@ -234,45 +218,42 @@ impl PatternEditor {
         });
     }
 
-    /// Make the note the cursor is on a step longer.
-    pub(super) fn lengthen(&self, app: &mut App, place: &RollEditTarget) {
-        let Some(start) = Self::note_here(app, place) else {
+    pub(super) fn lengthen(&self, app: &mut App, target: &RollEditTarget) {
+        let Some(start) = Self::find_note_under_cursor(app, target) else {
             return;
         };
-        let step_size = place.step_size;
+        let step_size = target.step_size;
         self.reshape(app, errors::ERR_NO_ROOM_AFTER, |pattern| {
             patterns::lengthen_note(pattern, start, step_size)
         });
     }
 
-    /// Make the note the cursor is on a step shorter.
-    pub(super) fn shorten(&self, app: &mut App, place: &RollEditTarget) {
-        let Some(start) = Self::note_here(app, place) else {
+    pub(super) fn shorten(&self, app: &mut App, target: &RollEditTarget) {
+        let Some(start) = Self::find_note_under_cursor(app, target) else {
             return;
         };
-        let step_size = place.step_size;
+        let step_size = target.step_size;
         self.reshape(app, errors::ERR_NOTE_IS_ONE_STEP, |pattern| {
             patterns::shorten_note(pattern, start, step_size)
         });
     }
 
-    /// Split the note the cursor is inside at the cursor's step.
-    pub(super) fn split(&self, app: &mut App, place: &RollEditTarget) {
-        let inside = place.here.is_some_and(|start| start != place.step);
+    pub(super) fn split(&self, app: &mut App, target: &RollEditTarget) {
+        let inside = target
+            .note_under_cursor
+            .is_some_and(|start| start != target.step);
         if !inside {
             app.refuse(errors::ERR_NOTHING_TO_SPLIT);
             return;
         }
-        let step = place.step;
+        let step = target.step;
         self.reshape(app, errors::ERR_NOTHING_TO_SPLIT, |pattern| {
             patterns::split_note(pattern, step)
         });
     }
 
-    /// Cycle the accidental of the note the cursor is on, the cursor following the note to its new row, which may be a
-    /// row of its own between two degrees.
-    pub(super) fn cycle_accidental(&mut self, app: &mut App, place: &RollEditTarget) {
-        let Some(start) = Self::note_here(app, place) else {
+    pub(super) fn cycle_accidental(&mut self, app: &mut App, target: &RollEditTarget) {
+        let Some(start) = Self::find_note_under_cursor(app, target) else {
             return;
         };
         self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
@@ -282,12 +263,11 @@ impl PatternEditor {
         }
     }
 
-    /// Turn the grab of the note the cursor is on, on or off.
-    pub(super) fn toggle_grab(&self, app: &mut App, place: &RollEditTarget) {
-        let Some(start) = Self::note_here(app, place) else {
+    pub(super) fn toggle_grab(&self, app: &mut App, target: &RollEditTarget) {
+        let Some(start) = Self::find_note_under_cursor(app, target) else {
             return;
         };
-        let grabs = place.grabs;
+        let grabs = target.grabs;
         self.change_pattern(app, |pattern| {
             pattern
                 .set_value(Row::GRAB, start, Some(Data::Bool(!grabs)))
@@ -295,28 +275,24 @@ impl PatternEditor {
         });
     }
 
-    /// Pick a chord for the note covering the cursor's step, a note drawn there first where none covers it.
-    pub(super) fn chord_here(&self, app: &mut App, place: &RollEditTarget) {
-        if place.covering.is_none() {
-            self.draw_here(app, place);
+    pub(super) fn pick_chord_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
+        if target.covering.is_none() {
+            self.draw_note_at_cursor(app, target);
         }
         let roll = Roll::of(app, &self.name);
-        if let Some(start) = roll.covering.get(&place.step).copied() {
+        if let Some(start) = roll.covering.get(&target.step).copied() {
             self.pick_chord(app, start, QUALITY_LIST);
         }
     }
 
-    /// Pick the keyswitches of the note covering the cursor's step, refused where no note covers it.
-    pub(super) fn keyswitches_here(&self, app: &mut App, place: &RollEditTarget) {
-        let Some(start) = place.covering else {
+    pub(super) fn pick_keyswitches_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
+        let Some(start) = target.covering else {
             app.refuse(errors::ERR_NO_NOTE_ON_STEP);
             return;
         };
         self.pick_keyswitches(app, start);
     }
 
-    /// Open the Chord dialog on a step, a single note among the qualities, and store what it answers on the step's Chord,
-    /// Tension, Inversion, Scale and Double rows; the editor underneath shows the chord as the choice moves.
     pub(super) fn pick_chord(&self, app: &mut App, step: usize, opens_on: usize) {
         use llamatron_model::schema::tables::limits::INVERSIONS;
         use llamatron_names::file_format::{CHORD_SYMBOLS, DOUBLINGS};
@@ -371,7 +347,7 @@ impl PatternEditor {
         let name = self.name.clone();
         let in_words =
             move |app: &App, choice: &ChordChoice| chord_in_words(app, &name, step, choice);
-        let said_words = in_words.clone();
+        let describe_words = in_words.clone();
         let keyboard_words = in_words;
         let name = self.name.clone();
         let keyboard = move |app: &App, choice: &ChordChoice| {
@@ -390,19 +366,17 @@ impl PatternEditor {
             inversions,
             doublings: Some(doublings),
             current,
-            opens_on,
-            said: Box::new(move |app: &App, choice: &ChordChoice| {
-                said_words(app, choice).sentences()
+            initial_list: opens_on,
+            describe: Box::new(move |app: &App, choice: &ChordChoice| {
+                describe_words(app, choice).sentences()
             }),
             keyboard: Some(Box::new(keyboard)),
-            moved: Some(Box::new(written.clone())),
-            then: Box::new(written),
+            on_change: Some(Box::new(written.clone())),
+            on_choose: Box::new(written),
         };
         app.show_dialog(Box::new(ChordDialog::new(options)));
     }
 
-    /// Open the dialog that picks the keyswitches of the note starting on a step, and store what it answers on the step's
-    /// Keyswitch row.
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
         let (instrument, said) =
             keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
@@ -461,19 +435,17 @@ impl PatternEditor {
         )));
     }
 
-    /// Draw a note of the entry size at the cursor.
-    fn draw_here(&self, app: &mut App, place: &RollEditTarget) {
-        let note = place.note.clone();
+    fn draw_note_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
+        let note = target.note.clone();
         let span = NoteSpan {
-            step: place.step,
-            length: place.entry_size,
-            step_size: place.step_size,
+            step: target.step,
+            length: target.entry_size,
+            step_size: target.step_size,
         };
         self.change_pattern(app, |pattern| patterns::draw_note(pattern, note, &span));
     }
 
-    /// Change a note through an edit that says whether it could, noting a change only where it did and saying why not
-    /// otherwise.
+    /// `change` returns false if the note cannot change, and then `refusal` is shown.
     fn reshape(
         &self,
         app: &mut App,
@@ -494,7 +466,6 @@ impl PatternEditor {
         }
     }
 
-    /// Ask for the pattern's entry size: the song's first, then the step sizes, opening on what the pattern has now.
     pub(super) fn pick_entry_size(&self, app: &mut App) {
         use llamatron_names::file_format::STEP_SIZE_CHOICES;
         let written = app
@@ -504,8 +475,8 @@ impl PatternEditor {
             .and_then(|pattern| pattern.stored_value(PatternSetting::ENTRY_SIZE))
             .and_then(Data::as_str)
             .map(str::to_string);
-        let the_songs: Option<&'static str> = None;
-        let mut picks = vec![Pick::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, the_songs)];
+        let from_song: Option<&'static str> = None;
+        let mut picks = vec![Pick::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
         for choice in STEP_SIZE_CHOICES {
             picks.push(Pick::of(choice, Some(*choice)));
         }
@@ -516,7 +487,7 @@ impl PatternEditor {
                     .iter()
                     .position(|choice| choice == written)
             })
-            .map_or(0, |place| place + 1);
+            .map_or(0, |index| index + 1);
         let name = self.name.clone();
         let dialog = ChoiceDialog::running(
             labels::MSG_ENTRY_SIZE_LABEL,

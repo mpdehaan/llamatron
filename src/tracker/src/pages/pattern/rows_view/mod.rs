@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's rows view: the pinned Degree gauge and Octave rows, then the rows in sections that open and
-//! close, each row's cells per step, and the keys of the row the cursor is on.
-//!
-//! The step grid widget draws the rows view's grid; the rows view says what its parts hold.
+//! The pattern editor's rows view: which rows it has, and what they read from the pattern.
 
 mod drawing;
 mod edits;
@@ -27,9 +24,9 @@ use llamatron_names::{file_format, generator_names, page_names};
 use llamatron_strings::reprs;
 
 pub use self::drawing::GridView;
-pub use self::edits::{RowAsking, RowEdit};
+pub use self::edits::{RowEdit, RowQuestion};
 pub use self::keys::RowKey;
-pub use self::statements::{StatementAsking, StatementChange};
+pub use self::statements::{StatementChange, StatementQuestion};
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
@@ -51,24 +48,18 @@ const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;
 const LINES_AROUND_GRID: usize = 6;
 
-/// The rows pinned at the top, Degree and Octave, which never scroll; the status line and the rule over the legend,
-/// which the rows' room leaves out; the most text a cell shows; the digit keys a
-/// degree is typed with; and what a row takes where its description says nothing: its highest octave, its longest gate
-/// in whole notes, a step size of a sixteenth, and MIDI's top.
 const PINNED_ROWS: usize = 2;
 const STATUS_AND_RULE: usize = 2;
 const CELL_TEXT_WIDTH: usize = 5;
 const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const DEFAULT_STEP_DIVISOR: i128 = 16;
 
-/// A row of the rows view: a pattern row by its name, or a section's heading.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowName {
     Row(&'static str),
     Section(&'static str),
 }
 
-/// What the rows view reads of the pattern, gathered once a key or a drawing.
 pub struct Rows<'a> {
     pub setlist: &'a Setlist,
     pub song: &'a Song,
@@ -78,19 +69,16 @@ pub struct Rows<'a> {
     pub open: &'a OpenHeadings,
     pub gauge_rows: usize,
     pub default_octave: i64,
-    /// The slots the Keyswitch section has a row for, each slot's name, and the hint over them.
     pub keyswitch_slots: Vec<usize>,
     pub slot_names: Vec<String>,
     pub keyswitch_hint: String,
 }
 
-/// A row's description from the schema's table of rows, which describes every row the rows view shows.
 #[expect(
     clippy::expect_used,
     reason = "the rows view's sections hold only rows the schema describes, every one reached by the key tour's sweep"
 )]
 fn described(row: &str) -> &'static RowDescription {
-    // A keyswitch slot's row reads and writes the one Keyswitch row, and is described by it.
     let row = if slot_of_row(row).is_some() {
         Row::KEYSWITCH
     } else {
@@ -186,7 +174,6 @@ impl<'a> Rows<'a> {
             .map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
     }
 
-    /// A section's rows, leaving out those a drum pattern has no use for.
     pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
         if section == page_names::KEYSWITCH_SECTION {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
@@ -243,8 +230,7 @@ impl<'a> Rows<'a> {
         self.open.is_open(section)
     }
 
-    /// The rows the cursor can reach: the pinned ones, then each section's heading with its rows when it's open.
-    pub fn reachable(&self) -> Vec<RowName> {
+    pub fn reachable_rows(&self) -> Vec<RowName> {
         let mut names = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
         for section in self.shown_sections() {
             names.push(RowName::Section(section));
@@ -255,7 +241,6 @@ impl<'a> Rows<'a> {
         names
     }
 
-    /// Every row there could be, open or closed, which sizes the label column.
     pub fn every_row(&self) -> Vec<RowName> {
         let mut names = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
         for section in self.shown_sections() {
@@ -275,7 +260,6 @@ impl<'a> Rows<'a> {
         }
     }
 
-    // The Degree gauge.
     fn has_gauge(&self) -> bool {
         !self.is_drum()
     }
@@ -330,11 +314,10 @@ impl<'a> Rows<'a> {
         }
     }
 
-    pub fn marks_label(&self, row: &RowName) -> bool {
+    pub fn is_heading(&self, row: &RowName) -> bool {
         matches!(row, RowName::Section(_))
     }
 
-    /// Whether a step plays its note with a keyswitch slot's keyswitch.
     fn slot_is_on(&self, slot: usize, step: usize) -> bool {
         value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
@@ -345,7 +328,7 @@ impl<'a> Rows<'a> {
             })
     }
 
-    fn on_rests(&self, name: &str) -> bool {
+    fn applies_to_rests(&self, name: &str) -> bool {
         name == Row::DEGREE
             || name == Row::TIE
             || name == Row::GRAB
@@ -371,7 +354,7 @@ impl<'a> Rows<'a> {
         })
     }
 
-    /// A step's statement of a kind: its parts, None for a part left out, or None where it names no register.
+    /// The parts of a step's statement, or None if the step has no statement of this kind.
     fn statement(&self, kind: &str, step: usize) -> Option<Vec<Option<&'a Data>>> {
         let rows = STATEMENT_ROWS.iter().find(|(found, _)| *found == kind)?.1;
         let parts: Vec<Option<&Data>> = rows
@@ -405,11 +388,10 @@ impl<'a> Rows<'a> {
                 .statement(kind, step)
                 .is_none_or(|parts| parts[place].is_none());
         }
-        !(self.is_note(step) || self.on_rests(name))
+        !(self.is_note(step) || self.applies_to_rests(name))
     }
 }
 
-/// The note a grab on an empty step of a drum pattern plays.
 const DRUM_GRAB_NOTE: &str = "C";
 
 #[cfg(test)]

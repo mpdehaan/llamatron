@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages of the set as a whole.
+//! The pages of the set's file, songs, scales, grooves, instruments and draws.
 
 pub mod draws_page;
 pub mod file_page;

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drift's table of values, a row a value with a cell for each of its two versions, which shows no field of its
-//! own: each cell writes its version's setting of the value.
+//! The table of a drift's values, with a column for each of its two versions.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::values::tables::note::ROOT_NAMES;
@@ -21,7 +20,6 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::DriftValuesView;
 
-/// The values a drift moves between, in the order of its rows.
 const VALUES: [&str; 8] = [
     file_format::TrackSetting::VELOCITY,
     file_format::Row::PROBABILITY,
@@ -33,11 +31,8 @@ const VALUES: [&str; 8] = [
     file_format::DriftValue::ROOT_PROBABILITY,
 ];
 
-/// The choice of a scale or a root that stands for none.
 const NO_NAME: &str = "";
 
-/// A value of the drift in one of its versions, as a cell of the table holds it: where the drift lives, the version's
-/// setting of the value, and the value's label.
 #[derive(Clone)]
 struct DriftCell {
     generator_ref: GeneratorRef,
@@ -47,13 +42,11 @@ struct DriftCell {
 }
 
 impl DriftCell {
-    /// Whether the value is a scale or a root, chosen by name, rather than a number.
     fn is_chosen_by_name(&self) -> bool {
         self.value == file_format::SongSetting::SCALE
             || self.value == file_format::ScaleSetting::ROOT
     }
 
-    /// The name written, or the one that stands for none.
     fn name(&self, app: &App) -> String {
         let written = self
             .generator_ref
@@ -62,7 +55,6 @@ impl DriftCell {
         name.unwrap_or(NO_NAME).to_string()
     }
 
-    /// The number written, or 0.
     fn number(&self, app: &App) -> i64 {
         let written = self
             .generator_ref
@@ -70,7 +62,6 @@ impl DriftCell {
         written.and_then(Data::as_i64).unwrap_or(0)
     }
 
-    /// The names the value may be, none first: the set's scales by name, or the roots.
     fn names(&self, app: &App) -> Vec<String> {
         let mut names = vec![NO_NAME.to_string()];
         if self.value == file_format::ScaleSetting::ROOT {
@@ -85,7 +76,6 @@ impl DriftCell {
         names
     }
 
-    /// The picker of the names, opening on the one written.
     fn name_question(&self, app: &App) -> Question {
         let names = self.names(app);
         let mut options = names.clone();
@@ -93,7 +83,6 @@ impl DriftCell {
         Question::choice_starting_at(&self.label, options, names, &self.name(app))
     }
 
-    /// The prompt for the number, within its setting's bounds.
     fn number_question(&self, app: &App, kind: &str) -> Question {
         let (lowest, highest) = setting_limits(kind, &self.setting);
         let words = [
@@ -109,7 +98,6 @@ impl DriftCell {
         }
     }
 
-    /// Write the name chosen, or take the setting out of the file for none.
     fn write_name(&self, app: &mut App, edit: &Edit) {
         if let Edit::Choice(name) = edit {
             let value = (name != NO_NAME).then(|| Data::text(name));
@@ -117,7 +105,6 @@ impl DriftCell {
         }
     }
 
-    /// Write the number typed or stepped, or take the setting out of the file for 0.
     fn write_number(&self, app: &mut App, kind: &str, edit: &Edit) {
         let (lowest, highest) = setting_limits(kind, &self.setting);
         let number = match edit {
@@ -129,7 +116,6 @@ impl DriftCell {
         self.generator_ref.write(app, &self.setting, value);
     }
 
-    /// The field of a scale or a root, chosen in a picker or stepped.
     fn name_field(self, app: &App) -> Field {
         let name = self.name(app);
         let shown = if name == NO_NAME {
@@ -144,7 +130,6 @@ impl DriftCell {
             .on_change(move |app, edit| self.write_name(app, edit))
     }
 
-    /// The field of a number, typed or stepped.
     fn number_field(self, app: &App, kind: &'static str) -> Field {
         let shown = self.number(app).to_string();
         let asking = self.clone();
@@ -153,7 +138,6 @@ impl DriftCell {
             .on_change(move |app, edit| self.write_number(app, kind, edit))
     }
 
-    /// The cell's field, which Bksp empties.
     fn field(self, app: &App, kind: &'static str) -> Field {
         let cleared = self.clone();
         let field = if self.is_chosen_by_name() {
@@ -167,9 +151,8 @@ impl DriftCell {
     }
 }
 
-/// A value's row: a cell for each of the drift's two versions.
 fn row(
-    made: &GeneratorFieldBuilder<'_>,
+    builder: &GeneratorFieldBuilder<'_>,
     generator_ref: &GeneratorRef,
     value: &'static str,
 ) -> Field {
@@ -182,24 +165,24 @@ fn row(
             setting: format!("{version}_{value}"),
             label: label.clone(),
         };
-        cells.push(cell.field(made.app, made.kind));
+        cells.push(cell.field(builder.app, builder.kind));
     }
     Field::with_cells(&label, cells)
 }
 
 impl View for DriftValuesView {
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let Some(generator_ref) = made.generator_ref.clone() else {
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let Some(generator_ref) = builder.generator_ref.clone() else {
             return Vec::new();
         };
         let mut rows = Vec::new();
         for value in VALUES {
-            rows.push(row(made, &generator_ref, value));
+            rows.push(row(builder, &generator_ref, value));
         }
         rows
     }
 
-    fn answers_its_field(&self) -> bool {
+    fn has_own_field(&self) -> bool {
         false
     }
 }

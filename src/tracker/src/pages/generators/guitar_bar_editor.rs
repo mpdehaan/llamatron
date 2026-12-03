@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Guitarify's bar: a stroke a cell, each accented or not, and how long
-//! a cell lasts.
+//! The page that edits the bar of strokes of a Guitarify generator.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{Stroke, STROKES};
@@ -28,11 +27,9 @@ use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 3;
-const MOST_CELLS: usize = 32;
-/// The cell lengths S steps through, in order.
+const MAX_CELLS: usize = 32;
 const CELL_LENGTHS: [&str; 5] = ["1/4", "1/8", "1/16", "1/12", "1/32"];
 
-/// A bar of strokes: a stroke a cell, whether each is accented, and how long a cell lasts.
 #[derive(Clone, PartialEq)]
 pub struct GuitarBar {
     pub strokes: Vec<String>,
@@ -40,14 +37,12 @@ pub struct GuitarBar {
     pub cell: String,
 }
 
-/// A written value as text.
 fn text_of(value: &Data) -> String {
     value
         .as_str()
         .map_or_else(|| format!("{value:?}"), str::to_string)
 }
 
-/// Whether each of a bar's strokes is accented, from the accents written: a stroke they do not reach is not.
 fn accents_of(written: Option<&[Data]>, strokes: usize) -> Vec<bool> {
     let written = written.unwrap_or(&[]);
     let mut accents = Vec::new();
@@ -58,7 +53,6 @@ fn accents_of(written: Option<&[Data]>, strokes: usize) -> Vec<bool> {
 }
 
 impl GuitarBar {
-    /// A ready-made bar.
     pub fn ready(ready: &ReadyBar) -> GuitarBar {
         let mut strokes = Vec::new();
         for stroke in ready.strokes {
@@ -71,7 +65,6 @@ impl GuitarBar {
         }
     }
 
-    /// A Guitarify's bar as its settings hold it, the default ready-made bar where they leave it out.
     pub fn of(written: &dyn Fn(&str) -> Option<Data>) -> GuitarBar {
         let default = GuitarBar::ready(&DEFAULT_READY_BAR);
         let bar = written(file_format::GuitarifySetting::BAR);
@@ -94,7 +87,6 @@ impl GuitarBar {
         }
     }
 
-    /// The name of the ready-made bar the bar is, where it is one.
     pub fn ready_name(&self) -> Option<&'static str> {
         READY_BARS
             .iter()
@@ -103,7 +95,6 @@ impl GuitarBar {
     }
 }
 
-/// The bar of strokes of a guitarify, a named one or one built into a track or a clip.
 pub struct GuitarBarEditor {
     pub generator_ref: GeneratorRef,
 }
@@ -118,7 +109,6 @@ impl GuitarBarEditor {
         })
     }
 
-    /// Store the bar's strokes, accents and cell, as one edit of the set.
     fn store(&self, app: &mut App, bar: GuitarBar) {
         let strokes = Data::List(bar.strokes.into_iter().map(Data::Text).collect());
         let accents = Data::List(bar.accents.into_iter().map(Data::Bool).collect());
@@ -133,7 +123,6 @@ impl GuitarBarEditor {
         self.generator_ref.write_all(app, written);
     }
 
-    /// Ask which ready-made bar to take, opening on the one the bar is now where it is one, and take its cells.
     fn pick_ready_bar(&self, app: &mut App, bar: &GuitarBar) {
         let options: Vec<String> = READY_BARS
             .iter()
@@ -200,12 +189,12 @@ impl OneRow for GuitarBarEditor {
         CELL_WIDTH
     }
 
-    fn most(&self) -> i64 {
+    fn max_value(&self) -> i64 {
         1
     }
 
-    fn most_steps(&self) -> usize {
-        MOST_CELLS
+    fn max_steps(&self) -> usize {
+        MAX_CELLS
     }
 
     fn insert(&self) -> &'static Binding {
@@ -220,7 +209,7 @@ impl OneRow for GuitarBarEditor {
         marks::MSG_CELLS_SHOWN
     }
 
-    fn steps_values(&self) -> bool {
+    fn edits_numbers(&self) -> bool {
         false
     }
 
@@ -320,7 +309,7 @@ impl OneRow for GuitarBarEditor {
     }
 
     fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_step(&mut self, app: &mut App, step: usize) {
@@ -331,7 +320,7 @@ impl OneRow for GuitarBarEditor {
         self.store(app, bar);
     }
 
-    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+    fn remove_step(&mut self, app: &mut App, step: usize) {
         let mut bar = self.bar(app);
         bar.strokes.remove(step);
         bar.accents.remove(step);
@@ -339,9 +328,7 @@ impl OneRow for GuitarBarEditor {
     }
 }
 
-/// The guitar bar editor's own keys: `[` and `]` step the cell's stroke, and keys switch its accent, step the cells'
-/// length and pick a ready bar.
-static OFFERS: &[StepKeyEntry<GuitarBarEditor>] = &[
+static KEY_ENTRIES: &[StepKeyEntry<GuitarBarEditor>] = &[
     StepKeyEntry {
         binding: &Keys::LESS,
         when: on_every_step,
@@ -370,7 +357,6 @@ static OFFERS: &[StepKeyEntry<GuitarBarEditor>] = &[
 ];
 
 impl GuitarBarEditor {
-    /// `[` or `]`: the stroke before or after the cell's.
     fn step_stroke(&mut self, app: &mut App, step: usize, way: Step) {
         let mut bar = self.bar(app);
         let strokes: Vec<String> = STROKES.iter().map(|stroke| stroke.to_string()).collect();
@@ -378,14 +364,12 @@ impl GuitarBarEditor {
         self.store(app, bar);
     }
 
-    /// The cell's accent switched on or off.
     fn switch_accent(&mut self, app: &mut App, step: usize) {
         let mut bar = self.bar(app);
         bar.accents[step] = !bar.accents[step];
         self.store(app, bar);
     }
 
-    /// The cells' length stepped to the next, from the first after the last, or to the first where it is none of them.
     fn next_cell_length(&mut self, app: &mut App) {
         let mut bar = self.bar(app);
         bar.cell = match CELL_LENGTHS.iter().position(|length| *length == bar.cell) {
@@ -395,7 +379,6 @@ impl GuitarBarEditor {
         self.store(app, bar);
     }
 
-    /// The picker of ready bars, opened on the bar as it is.
     fn pick_ready(&mut self, app: &mut App) {
         let bar = self.bar(app);
         self.pick_ready_bar(app, &bar);

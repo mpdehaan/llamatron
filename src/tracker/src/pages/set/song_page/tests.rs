@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `song_page`.
+//! Tests the Song page.
 
 use llamatron_names::file_format::SongSetting;
 
@@ -12,8 +12,6 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};
 
-/// ENTER on the Song page's Export button starts the export as Ctrl+X does: a set never saved is asked to be saved
-/// first.
 #[test]
 fn enter_on_the_export_button_starts_the_export() {
     let mut tracker = Scenario::TWO_TRACKS.on_song();
@@ -25,8 +23,6 @@ fn enter_on_the_export_button_starts_the_export() {
     );
 }
 
-/// On the Song page's Visualizer, `]` steps from the set's choice to a mode, which the song then holds, and `[` steps
-/// back to the set's choice, which leaves the song holding none of its own.
 #[test]
 fn stepping_the_visualizer_back_to_the_sets_choice_leaves_the_songs_own_out() {
     let mut tracker = Scenario::TWO_TRACKS.on_song();

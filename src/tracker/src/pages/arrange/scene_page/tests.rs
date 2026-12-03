@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `scene_page`.
+//! Tests the scene page.
 
 use llamatron_names::{label_keys, test_names};
 use llamatron_strings::legends;
@@ -17,7 +17,6 @@ use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 
-/// Type a new name into the rename prompt over the old one, and press ENTER.
 fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
     for _ in old.chars() {
         press(tracker, &PromptKeys::ERASE);
@@ -39,7 +38,6 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
         .collect()
 }
 
-/// With the cursor on the scene page's Name, the legend reads ENTER as rename.
 #[test]
 fn the_legend_reads_enter_on_the_name_as_rename() {
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
@@ -52,7 +50,6 @@ fn the_legend_reads_enter_on_the_name_as_rename() {
     );
 }
 
-/// ENTER on the scene page's Name renames the scene, and a name another scene has is refused.
 #[test]
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
@@ -86,7 +83,6 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
     );
 }
 
-/// Undo and redo of a scene's move, from its Scene page, leave the page showing the same scene.
 #[test]
 fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
     let intro = file_format::SectionKind::INTRO;
@@ -108,8 +104,6 @@ fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
     assert_eq!(shown_name(&tracker).as_deref(), Some(intro));
 }
 
-/// On the scene page's tab of other generators, Bksp on the Generators field takes every generator off the scene,
-/// as the legend's (none) says.
 #[test]
 fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
@@ -133,7 +127,6 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     assert_eq!(holder.written(song, holder.chains_setting()), None);
 }
 
-/// A scene that cannot be played says why under its settings, after its length.
 #[test]
 fn a_scene_that_cannot_play_says_why() {
     let mut tracker = Scenario::EVERY_CLIP_LOOPS.on_scene(test_names::ONE);
@@ -151,8 +144,6 @@ fn a_scene_that_cannot_play_says_why() {
     );
 }
 
-/// On the scene page's Velocity tab, `]` on Velocity writes the scene a level one above as written, and Bksp takes
-/// the level out of the scene again.
 #[test]
 fn the_velocity_tab_stores_its_level_in_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();

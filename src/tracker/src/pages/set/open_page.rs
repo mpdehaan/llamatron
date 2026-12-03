@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Open page: picks a set file to open, starting in the
-//! examples folder, or the folder it was last in this session. Ctrl+O shows it from every page. A folder's rows are the
-//! folder above, then its folders, then its set files, each sorted by name with capitals ignored.
+//! The page that picks a set to open, or a MIDI file to import.
 
 use std::path::{Path, PathBuf};
 
@@ -19,7 +17,7 @@ use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{Duration, Identity, Named};
-use crate::pages::list_page::{on_a_thing, ListKeyEntry, ListPage, Listing, Row};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::screen::drawing::{Align, Style, INDENT};
 use crate::screen::text::Text;
@@ -27,7 +25,6 @@ use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
-/// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";
 const HIDDEN_PREFIX: char = '.';
 const MIDI_SUFFIXES: [&str; 2] = [".mid", ".midi"];
@@ -39,16 +36,12 @@ static COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     picks: false,
 }];
 
-/// The Open page: a folder's rows, and ENTER going into a folder, or opening a set file, or, as the MIDI import's picker,
-/// reading a MIDI file and asking how to import it.
 pub struct OpenPage {
     folder: PathBuf,
-    /// Whether it picks a MIDI file to import rather than a set to open.
     midi: bool,
 }
 
 impl OpenPage {
-    /// The Open page in the folder it was last in this session, or the examples folder, or here.
     pub fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
@@ -61,8 +54,6 @@ impl OpenPage {
         })
     }
 
-    /// The MIDI import's picker, in the folder it was last in this session, or the home folder, since a MIDI file may be
-    /// anywhere on the computer.
     pub fn for_midi(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
@@ -72,7 +63,6 @@ impl OpenPage {
         ListPage::new(OpenPage { folder, midi: true })
     }
 
-    /// The endings of the files it lists.
     fn suffixes(&self) -> &'static [&'static str] {
         if self.midi {
             &MIDI_SUFFIXES
@@ -81,7 +71,6 @@ impl OpenPage {
         }
     }
 
-    /// Keep the folder shown for the session, so that the next picker of these files starts in it.
     fn remember_folder(&self, app: &mut App) {
         if self.midi {
             app.session.last_midi_folder = Some(self.folder.clone());
@@ -90,7 +79,6 @@ impl OpenPage {
         }
     }
 
-    /// Read a MIDI file and ask how to import it, or say in a dialog why it cannot be read.
     fn offer_import(app: &mut App, path: &Path) {
         let file = path
             .file_name()
@@ -116,18 +104,16 @@ impl OpenPage {
                         (fill::PROBLEM, problem.as_str().into()),
                     ],
                 );
-                let told = MessageDialog::new(errors::ERR_CANT_IMPORT_TITLE, vec![said]);
-                app.show_dialog(Box::new(told));
+                let dialog = MessageDialog::new(errors::ERR_CANT_IMPORT_TITLE, vec![said]);
+                app.show_dialog(Box::new(dialog));
             }
         }
     }
 
-    /// Whether a name in the folder is a folder the picker shows, hidden ones left out.
     fn is_folder(&self, name: &str) -> bool {
         self.folder.join(name).is_dir() && !name.starts_with(HIDDEN_PREFIX)
     }
 
-    /// The path a row leads to, the folder above taken as its parent.
     fn path_of(&self, name: &str) -> PathBuf {
         let joined = self.folder.join(name);
         if name == PARENT {
@@ -139,7 +125,6 @@ impl OpenPage {
         joined
     }
 
-    /// The whole path of the folder, which the page shows over its rows.
     fn shown_path(&self) -> String {
         std::path::absolute(&self.folder).map_or_else(
             |_| self.folder.display().to_string(),
@@ -147,8 +132,6 @@ impl OpenPage {
         )
     }
 
-    /// Open a set file in place of the set open now, and say so; a file that cannot be opened is told in a dialog, saying
-    /// why.
     fn open_file(app: &mut App, path: &Path) {
         match Document::open_corrected(path) {
             Ok(opened) if opened.corrections.is_empty() => {
@@ -160,17 +143,15 @@ impl OpenPage {
                 offer_corrected(app, opened);
             }
             Err(error) => {
-                let told = MessageDialog::new(errors::ERR_CANT_OPEN_TITLE, vec![error]);
-                app.show_dialog(Box::new(told));
+                let dialog = MessageDialog::new(errors::ERR_CANT_OPEN_TITLE, vec![error]);
+                app.show_dialog(Box::new(dialog));
             }
         }
     }
 }
 
-/// The most corrections the Corrections dialog lists, the rest counted, so that it fits with each on two lines.
-const MOST_CORRECTIONS_SHOWN: usize = 4;
+const MAX_LISTED_CORRECTIONS: usize = 4;
 
-/// Open a set in place of the set open now, and say so, or say what converting its older file changed.
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document
         .path()
@@ -183,8 +164,6 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     warn_of_silent_instruments(app);
 }
 
-/// Ask whether to open a set whose file's values had to be corrected, listing the corrections, and open it on YES; on NO
-/// nothing opens.
 pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
     let OpenedSet {
         document,
@@ -192,7 +171,7 @@ pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
         note,
     } = opened;
     let file = document.file_name().unwrap_or_default();
-    let shown = corrections.len().min(MOST_CORRECTIONS_SHOWN);
+    let shown = corrections.len().min(MAX_LISTED_CORRECTIONS);
     let mut lines = vec![named(
         messages::MSG_CORRECTIONS_INTRO,
         &[(fill::FILE, file.as_str().into())],
@@ -305,19 +284,17 @@ impl Listing for OpenPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 }
 
-/// The Open page's own key: ENTER opens the folder or the file under the cursor.
-static OFFERS: &[ListKeyEntry<OpenPage>] = &[ListKeyEntry {
+static KEY_ENTRIES: &[ListKeyEntry<OpenPage>] = &[ListKeyEntry {
     binding: &Keys::OPEN,
-    when: on_a_thing,
+    when: on_item,
     action: OpenPage::open_row,
 }];
 
 impl OpenPage {
-    /// ENTER: a folder shown, the cursor on its way back up, or a file opened or offered to import.
     fn open_row(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         let path = self.path_of(row?);
         if path.is_dir() {
@@ -345,8 +322,6 @@ mod corrections_tests {
     use crate::testing::screen_reader::Screen;
     use crate::testing::sets::set_path;
 
-    /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
-    /// then opens unsaved.
     #[test]
     fn a_corrected_set_opens_unsaved_after_yes() {
         let path = set_path("opening/velocity_too_loud.yml");
@@ -362,8 +337,6 @@ mod corrections_tests {
         assert!(tracker.app.document.is_dirty());
     }
 
-    /// A set with a generator of a kind there is no generator for opens only after the dialog, which names the
-    /// generator and its kind, is answered YES, and then opens unsaved.
     #[test]
     fn a_generator_of_an_unknown_kind_is_named_before_the_set_opens() {
         let path = set_path("opening/generator_of_unknown_kind.yml");
@@ -383,7 +356,6 @@ mod corrections_tests {
         assert!(tracker.app.document.is_dirty());
     }
 
-    /// The tracker on a set with no file, offered a set whose file needed corrections.
     fn tracker_offered(path: &Path) -> Tracker {
         let opened = Document::open_corrected(path).expect("the set opens corrected");
         assert!(!opened.corrections.is_empty());

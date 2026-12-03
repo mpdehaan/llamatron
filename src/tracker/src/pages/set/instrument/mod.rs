@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's page: its name, how loud it plays, its role, kind and engine, then its MIDI tab and its
-//! built-in sound's tabs, and its buttons.
+//! The page that edits an instrument.
 
 mod amp;
 mod controls;
@@ -51,14 +50,12 @@ pub struct InstrumentEditor {
     pub name: String,
 }
 
-/// The instrument the page shows, and its sound.
 pub(super) struct InstrumentView<'a> {
     pub instrument: &'a Instrument,
     pub sound: &'a Sound,
 }
 
 impl InstrumentEditor {
-    /// The instrument that the page reads and writes settings in.
     fn target(&self) -> InstrumentRef {
         InstrumentRef {
             name: self.name.clone(),
@@ -73,7 +70,6 @@ impl InstrumentEditor {
         let mut wiring = Wiring::of(self);
         let mut nodes = Vec::new();
         let settings_tab = self.settings_tab(instrument, &mut wiring);
-        // The synth's own tabs follow the Engine tab only where LlamaSynth plays the instrument.
         let mut tabs = vec![
             settings_tab,
             self.engine_tab(
@@ -108,7 +104,6 @@ impl InstrumentEditor {
         (nodes, wiring)
     }
 
-    /// The page's buttons, each pressing what it says: the preview pattern, the keyswitch map, and listening.
     fn buttons(&self, app: &App) -> Vec<Field> {
         vec![
             Field::button(synths::MSG_PREVIEW_PATTERN_LABEL, "", legends::What::EDIT)
@@ -176,7 +171,6 @@ impl Identity for InstrumentEditor {
 }
 
 impl Form for InstrumentEditor {
-    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
         ask_rename(
             app,
@@ -197,7 +191,6 @@ impl Form for InstrumentEditor {
     }
 }
 
-/// The Instrument page's own keys: the keyswitch map, and the key that plays or stops the instrument.
 static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
     FormKeyEntry {
         binding: &Keys::KEYSWITCH_MAP,

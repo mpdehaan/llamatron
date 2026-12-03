@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tabs a scene's page and a clip's page share: how loud it plays and its ramps, its shapes, the draws it resets and its other generators.
+//! The tabs that the scene, clip and track pages share.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
@@ -31,7 +31,6 @@ use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::ListPage;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
-/// The bars a ramp takes as its field shows them.
 pub fn bars_text(bars: i64) -> String {
     if bars == MIN_RAMP_BARS {
         marks::MSG_RAMP_ONE_BAR_SHOWN.to_string()
@@ -40,8 +39,7 @@ pub fn bars_text(bars: i64) -> String {
     }
 }
 
-/// What a table keyed by a ramp's way and part holds for one, such as velocity_in_start.
-pub fn labeled(
+pub fn find_for_ramp(
     table: &'static [(&'static [&'static str], &'static str)],
     way: &str,
     part: &str,
@@ -53,11 +51,10 @@ pub fn labeled(
 }
 
 fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
-    labeled(VELOCITY_RAMP_SETTINGS, way, part)
+    find_for_ramp(VELOCITY_RAMP_SETTINGS, way, part)
 }
 
-/// A Velocity tab being built: the set it reads, the scene or clip it shows, and the scene a clip takes its ramps from,
-/// where it shows a clip.
+/// `above` is the scene that a clip takes its ramps from. It is None if the target is a scene.
 pub struct VelocityTab<'a, T> {
     pub document: &'a Document,
     pub target: &'a T,
@@ -65,19 +62,16 @@ pub struct VelocityTab<'a, T> {
 }
 
 impl<T: SettingsTarget> VelocityTab<'_, T> {
-    /// A setting of the scene or clip itself.
     fn own(&self, setting: &str) -> Option<i64> {
         let stored = self.target.stored_value(self.document, setting)?;
         stored.as_i64()
     }
 
-    /// A setting of the scene a clip takes it from.
     fn inherited(&self, setting: &str) -> Option<i64> {
         let stored = self.above?.stored_value(self.document, setting)?;
         stored.as_i64()
     }
 
-    /// The tab: the level across the top, then a column for each ramp.
     pub fn build(&self) -> Tab {
         let mut fields = Vec::new();
         for way in RAMP_WAYS {
@@ -88,7 +82,6 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         tab
     }
 
-    /// How loud the scene or clip plays.
     fn level_field(&self) -> Field {
         let setting = file_format::TrackSetting::VELOCITY;
         let level = self.own(setting);
@@ -105,7 +98,6 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         .store_in_setting(self.target, setting)
     }
 
-    /// A ramp's section: its heading, marked where the ramp is set, its start and end, and how long it takes.
     fn ramp_fields(&self, way: &str) -> Vec<Field> {
         let is_set = RAMP_PARTS
             .iter()
@@ -119,7 +111,6 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         ]
     }
 
-    /// A ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
     fn ramp_end_field(&self, way: &str, part: &str) -> Field {
         let setting = velocity_ramp_setting(way, part);
         let own = self.own(setting);
@@ -139,7 +130,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             shown::percent(AS_WRITTEN)
         };
         Field::number(NumberField {
-            label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_VELOCITY_PERCENT),
             highest: Some(MAX_VELOCITY_PERCENT),
@@ -152,7 +143,6 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         .store_in_setting(self.target, setting)
     }
 
-    /// How many bars a ramp takes: its own, the scene's where a clip takes it from there, or none.
     fn ramp_over_field(&self, way: &str) -> Field {
         let part = file_format::RampPart::OVER;
         let setting = velocity_ramp_setting(way, part);
@@ -173,7 +163,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             marks::MSG_NONE_SHOWN
         };
         Field::number(NumberField {
-            label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+            label: find_for_ramp(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
             number: own,
             lowest: Some(MIN_RAMP_BARS),
             highest: Some(MAX_RAMP_BARS),
@@ -187,9 +177,8 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 }
 
-/// The Shapes tab: a column for each shape a scene or a clip, whose data is given, places on its notes.
 pub fn shapes_tab<T: SettingsTarget>(app: &App, data: &Data, target: &T) -> Tab {
-    let mut made = GeneratorFieldBuilder::over(app, data);
+    let mut made = GeneratorFieldBuilder::for_shapes(app, data);
     let mut fields = Vec::new();
     for shape in PLACED_SHAPES {
         fields.extend(made.shape_fields(shape, target));
@@ -197,7 +186,6 @@ pub fn shapes_tab<T: SettingsTarget>(app: &App, data: &Data, target: &T) -> Tab 
     Tab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }
 
-/// The draws of a song that hold a value in a slot, in order.
 pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
     DRAW_NAMES
         .iter()
@@ -214,8 +202,6 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .collect()
 }
 
-/// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts,
-/// pressing it switching that draw's reset.
 pub fn reset_draws_tab(song: &Song, holder: &GeneratorHolder) -> Tab {
     let setting = holder.reset_setting();
     let reset = setting.and_then(|setting| holder.written(song, setting).cloned());
@@ -249,8 +235,6 @@ pub fn reset_draws_tab(song: &Song, holder: &GeneratorHolder) -> Tab {
     tab
 }
 
-/// One draw's toggle on the Reset Draws tab: what holds the resets, the setting they are written in, the draws reset
-/// now, the draw, and whether it is reset.
 struct ResetToggle {
     holder: GeneratorHolder,
     setting: Option<&'static str>,
@@ -260,16 +244,14 @@ struct ResetToggle {
 }
 
 impl ResetToggle {
-    /// The draw's reset switched.
     fn press(&self, app: &mut App) {
         if let Some(setting) = self.setting {
-            let value = resets_after(self.reset.as_ref(), self.draw, !self.on);
+            let value = set_reset(self.reset.as_ref(), self.draw, !self.on);
             self.holder.write(app, setting, value);
         }
     }
 }
 
-/// The tab of other generators: one field listing each, its kind before its name, ENTER opening the list of them.
 pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.setlist();
     let chains = holder.written(app.document.song(), holder.chains_setting());
@@ -294,7 +276,6 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
     )
 }
 
-/// The list of what a holder's generators are, opened from its page.
 fn open_generators(app: &mut App, holder: &GeneratorHolder, opener_crumbs: &[String]) {
     let page = GeneratorListPage {
         holder: holder.clone(),
@@ -303,7 +284,6 @@ fn open_generators(app: &mut App, holder: &GeneratorHolder, opener_crumbs: &[Str
     app.show_page(Box::new(ListPage::new(page)));
 }
 
-/// A generator of a list as a page shows it, its kind before its name, as Chain (fills).
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let kind = GENERATOR_REGISTRY
         .iter()
@@ -315,7 +295,6 @@ pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     )
 }
 
-/// The names a list of generators holds, as written.
 pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
     chains.and_then(Data::as_list).map_or(Vec::new(), |names| {
         names
@@ -325,21 +304,17 @@ pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
     })
 }
 
-/// Whether a built-in generator's data says it is switched on, which it is not until enabled.
 pub fn built_in_on(data: Option<&Data>) -> bool {
     data.and_then(|settings| settings.get(GENERATOR_ENABLED))
         .is_some_and(|value| value.is_true())
 }
 
-/// A tab of a generator built into a track or a clip, made from its kind's view, its fields
-/// answering their own events through where the generator lives; None for a kind no view describes.
 pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str) -> Option<Tab> {
     let data = generator_ref.data(app);
     let mut made = GeneratorFieldBuilder::of(app, kind, &data, generator_ref)?;
     Some(made.tab(&tab_label_of(kind)))
 }
 
-/// A built-in generator's tab's label.
 pub fn tab_label_of(kind: &str) -> String {
     use llamatron_strings::generator_texts::{arp, chords, guitarify, phrasing, timing};
     match kind {
@@ -352,7 +327,6 @@ pub fn tab_label_of(kind: &str) -> String {
     .to_string()
 }
 
-/// The kinds built into a track or a clip, in the order their tabs stand.
 pub fn built_in_kinds() -> Vec<&'static str> {
     let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
         .iter()
@@ -362,7 +336,6 @@ pub fn built_in_kinds() -> Vec<&'static str> {
     kinds.into_iter().map(|(_, name)| name).collect()
 }
 
-/// Change the current song, as one edit of the set.
 pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
     let name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
@@ -372,8 +345,7 @@ pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
     });
 }
 
-/// The draws a scene or a clip resets with one switched on or off, in the draws' order, or None where it resets none.
-pub fn resets_after(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
+pub fn set_reset(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
     let mut names: Vec<String> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
         names
             .iter()
@@ -393,7 +365,6 @@ pub fn resets_after(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> 
     (!ordered.is_empty()).then_some(Data::List(ordered))
 }
 
-/// The set's scales by name, sorted.
 pub fn scale_names(app: &App) -> Vec<String> {
     let names: Vec<String> = app
         .document

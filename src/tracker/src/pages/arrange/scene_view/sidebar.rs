@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scene View's sidebar of each track's details, and the line naming the notes under the cursor.
+//! Draws Scene View's sidebar, and describes the notes under its cursor.
 
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -21,7 +21,6 @@ use crate::screen::text::Text;
 use crate::screen::themes::text_style;
 use crate::widgets::panels::inset_window::cut_line;
 
-/// A track's name with its number, counted from 1, as the legend shows it.
 pub(super) fn track_label(name: &str, place: usize) -> String {
     named(
         marks::MSG_SCENE_VIEW_TRACK,
@@ -32,12 +31,10 @@ pub(super) fn track_label(name: &str, place: usize) -> String {
     )
 }
 
-/// Text cut to a width of characters, as a Python slice cuts.
 pub(super) fn cut_text(text: &str, width: usize) -> String {
     text.chars().take(width).collect()
 }
 
-/// An exact length as a file holds it, a whole number or text like 3/16.
 fn length_text(length: Rational) -> String {
     if length.denominator() == 1 {
         length.numerator().to_string()
@@ -47,8 +44,6 @@ fn length_text(length: Rational) -> String {
 }
 
 impl SceneView {
-    /// The sidebar's lines in full: each track that plays in the scene, by its name and number in its color, then its
-    /// clip's details in the scene and its own, as Arrange's details view shows them.
     pub(super) fn sidebar_lines(&self, app: &App) -> Vec<Text> {
         let song = app.document.song();
         let setlist = app.document.setlist();
@@ -63,7 +58,7 @@ impl SceneView {
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));
-            // Scene View only shows, so the + that adds a chain on Arrange is left out, and stock stands for nothing.
+            // Scene View cannot add a chain.
             details.retain(|detail| {
                 detail
                     .target
@@ -84,10 +79,9 @@ impl SceneView {
         lines
     }
 
-    /// The sidebar's lines that show, from where it has been scrolled, each SIDEBAR_COLUMNS wide.
     pub(super) fn sidebar(&self, app: &App, height: usize) -> Vec<Text> {
         let lines = self.sidebar_lines(app);
-        let top = self.side_top.min(lines.len().saturating_sub(height));
+        let top = self.sidebar_top.min(lines.len().saturating_sub(height));
         let mut shown: Vec<Text> = lines.into_iter().skip(top).take(height).collect();
         while shown.len() < height {
             shown.push(Text::default());
@@ -99,9 +93,7 @@ impl SceneView {
             .collect()
     }
 
-    /// The line under the roll: every note sounding at the cursor's cell, by its track and number, name and length, or
-    /// where the cursor is when none.
-    pub(super) fn under_cursor(&self, app: &App, notes: &SceneNotes) -> String {
+    pub(super) fn text_under_cursor(&self, app: &App, notes: &SceneNotes) -> String {
         let rows = self.rows(app);
         let key = rows.get(self.row).copied();
         let time = Rational::new(self.column as i128, COLUMNS_PER_WHOLE);
@@ -148,7 +140,6 @@ impl SceneView {
         )
     }
 
-    /// A pitch's name with its octave in the set's octave labels.
     pub(super) fn note_name(&self, app: &App, pitch: i64) -> String {
         let octave = shown_octave(
             app.document.setlist(),

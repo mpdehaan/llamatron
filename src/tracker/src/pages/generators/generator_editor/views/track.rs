@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track of the song chosen by name, or none.
+//! A field that chooses a track of the song, or none.
 
 use llamatron_model::file::data::Data;
 use llamatron_strings::marks;
@@ -18,13 +18,12 @@ impl View for TrackView {
         Some(self.setting)
     }
 
-    /// None first, then the song's tracks by name, with the track written where the song has none of its name.
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let none = marks::MSG_NONE_SHOWN;
-        let written = made.stored_value(self.setting);
+        let written = builder.stored_value(self.setting);
         let current = written.map_or(none.to_string(), data_text);
         let mut tracks = Vec::new();
-        for track in made.app.document.song().track_names() {
+        for track in builder.app.document.song().track_names() {
             tracks.push(track.to_string());
         }
         if current != none && !tracks.contains(&current) {
@@ -42,7 +41,6 @@ impl View for TrackView {
         vec![field.with_clear(none)]
     }
 
-    /// A track is written by its name; none, which leaves the setting out, comes as the field's clear.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;

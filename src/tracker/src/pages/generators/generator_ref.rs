@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where the generator a row editor edits lives: a named generator of the set, or one built into a track or a clip,
-//! which has no name. The offsets, step row and guitar bar editors read and store their settings, and name themselves
-//! in their crumbs and title, through it.
+//! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
@@ -24,12 +22,12 @@ use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 
-/// Where a generator lives.
 #[derive(Clone)]
 pub enum GeneratorRef {
-    /// A generator of the set, by its section and name.
-    Named { section: &'static str, name: String },
-    /// A generator built into a track or a clip, by its kind, with the crumbs of the page that opened its editor.
+    Named {
+        section: &'static str,
+        name: String,
+    },
     BuiltIn {
         holder: GeneratorHolder,
         kind: &'static str,
@@ -38,12 +36,10 @@ pub enum GeneratorRef {
 }
 
 impl GeneratorRef {
-    /// Whether the generator is built into a track or a clip rather than one of the set's.
     pub fn is_built_in(&self) -> bool {
         matches!(self, GeneratorRef::BuiltIn { .. })
     }
 
-    /// The generator's settings as written, an empty map where it has none.
     pub fn data(&self, app: &App) -> Data {
         let written = match self {
             GeneratorRef::Named { section, name } => app
@@ -59,13 +55,11 @@ impl GeneratorRef {
         written.unwrap_or_else(|| Data::Map(Vec::new()))
     }
 
-    /// The generator's mode, as its kind's view chooses it, where the view has one.
     pub fn mode(&self, app: &App, kind: &'static str) -> Option<String> {
         let data = self.data(app);
         GeneratorFieldBuilder::of(app, kind, &data, self)?.mode()
     }
 
-    /// The generator's kind.
     fn kind(&self) -> Option<&'static str> {
         match self {
             GeneratorRef::Named { section, .. } => kind_of_section(section),
@@ -73,7 +67,6 @@ impl GeneratorRef {
         }
     }
 
-    /// Follow a rename of the generator, or of the track that holds it.
     pub fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorRef::Named { section, name } => {
@@ -83,7 +76,6 @@ impl GeneratorRef {
         }
     }
 
-    /// The editor's crumbs: the generator's own, or those of the page that opened it, then the editor's.
     pub fn crumbs(&self, editor: &str) -> Vec<String> {
         let mut crumbs = match self {
             GeneratorRef::Named { name, .. } => vec![
@@ -96,8 +88,6 @@ impl GeneratorRef {
         crumbs
     }
 
-    /// The editor's title, by the word for the generator's kind: "EDITING ARPEGGIATOR: name" for a named generator,
-    /// "EDITING TRACK (name) ARPEGGIATOR" for one built into a track, which has no name.
     pub fn caption(&self, app: &App, what: &str) -> String {
         let what = what.to_uppercase();
         match self {
@@ -171,7 +161,6 @@ impl SettingsTarget for GeneratorRef {
     }
 }
 
-/// The kind of the generators a section of a set holds.
 fn kind_of_section(section: &str) -> Option<&'static str> {
     let entry = GENERATOR_REGISTRY
         .iter()
@@ -179,18 +168,15 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
     Some(entry.name)
 }
 
-/// A track's or a clip's built-in generators as written in a song; a scene holds none.
 fn built_ins_in<'a>(song: &'a Song, holder: &GeneratorHolder) -> Option<&'a Data> {
     holder.written(song, holder.built_in_setting()?)
 }
 
-/// What holds a built-in generator as a title names it: the word for its kind, and its name in parentheses.
 struct HolderDisplay {
     word: String,
     name: String,
 }
 
-/// What holds a built-in generator as a title names it, a clip by its scene's and its track's names.
 fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
     let song = app.document.song();
     match holder {

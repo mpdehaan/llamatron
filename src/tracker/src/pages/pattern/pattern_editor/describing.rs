@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The line under the pattern editor's grid that describes the cursor's step: its note by name, its length and what
-//! else is written on it.
+//! Writes the line that describes the cursor's step, under the pattern editor's grid.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -24,7 +23,6 @@ use crate::screen::drawing::{fit, Style, SPACE};
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
 
-/// A step's value as the description says it: a text or a whole number as it is written.
 fn data_text(value: &Data) -> String {
     match value {
         Data::Text(text) => text.clone(),
@@ -126,7 +124,6 @@ impl PatternEditor {
         )
     }
 
-    /// The name of the note a step plays, with its octave as the set labels octaves, or None for a degree with no scale.
     fn note_name(app: &App, roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
         let degree = value(roll.pattern, Row::DEGREE, step)?;
         let accidental = value(roll.pattern, Row::ACCIDENTAL, step)
@@ -179,8 +176,7 @@ impl PatternEditor {
         ))
     }
 
-    /// The header and grid lines with the description after them, set apart by a blank line where there's room.
-    pub(super) fn with_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text> {
+    pub(super) fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text> {
         let fitted = fit(said, room.width.saturating_sub(1));
         let description = Text::styled(&format!("{SPACE}{fitted}"), Style::BOLD);
         if lines.len() + LINES_AFTER_GRID <= room.height {

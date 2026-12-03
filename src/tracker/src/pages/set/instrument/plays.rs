@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What plays an instrument: its kind, whether it is normal or percussion, and its engine.
+//! Finds an instrument's kind, its role and the engine that plays it.
 
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_model::file::data::Data;
@@ -15,7 +15,6 @@ use super::InstrumentEditor;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 
-/// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
 pub(super) const ENGINES: &[&str] = &[
     spec::OFF,
     InstrumentKind::MIDI,
@@ -32,7 +31,6 @@ impl InstrumentEditor {
             .to_string()
     }
 
-    /// Whether the instrument is normal or percussion: as written, or as its tracks play it, or by its drum machine.
     pub(super) fn role(&self, app: &App, instrument: &Instrument, sound: &Sound) -> String {
         if let Some(role) = instrument
             .stored_value(InstrumentSetting::ROLE)
@@ -64,8 +62,6 @@ impl InstrumentEditor {
         InstrumentRole::NORMAL.to_string()
     }
 
-    /// The engine that plays an instrument, from its Kind and Device: off, an outside MIDI device, FluidSynth, or the
-    /// built-in synths.
     pub(super) fn engine_of(instrument: &Instrument) -> &'static str {
         let device = instrument
             .stored_value(InstrumentSetting::DEVICE)

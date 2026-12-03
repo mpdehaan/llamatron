@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The groove editor: one groove's cells in a row, each a percentage of its cell
-//! late or early, which can be edited unless the groove is a factory one, which can only be looked at.
+//! The page that shows a groove's cells, and edits them unless it is a factory groove.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
@@ -32,10 +31,8 @@ use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
-/// How long a groove's cell can be, in the order S steps through them.
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
 
-/// A groove's cells and its cell length as the file writes it, a factory one's or the set's own.
 pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     if let Some((_, cells, (numerator, denominator))) =
         FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
@@ -68,7 +65,6 @@ pub struct GrooveEditor {
 }
 
 impl GrooveEditor {
-    /// Store the groove's cells, keeping its cell length.
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
@@ -97,7 +93,6 @@ impl GrooveEditor {
         });
     }
 
-    /// `S`: the groove's cell length stepped to the next choice, the last going round to the first.
     fn next_cell_length(&self, app: &mut App) {
         let (_, current) = groove_of(app, &self.name);
         let place = CELL_LENGTH_CHOICES
@@ -158,15 +153,15 @@ impl OneRow for GrooveEditor {
         CELL_WIDTH
     }
 
-    fn most(&self) -> i64 {
+    fn max_value(&self) -> i64 {
         MAX_GROOVE_AMOUNT
     }
 
-    fn most_steps(&self) -> usize {
+    fn max_steps(&self) -> usize {
         MAX_GROOVE_CELLS as usize
     }
 
-    fn fewest_steps(&self) -> usize {
+    fn min_steps(&self) -> usize {
         MIN_GROOVE_CELLS as usize
     }
 
@@ -202,7 +197,6 @@ impl OneRow for GrooveEditor {
         }
     }
 
-    /// A new cell is straight, and a groove keeps within its fewest and most cells.
     fn add_step(&mut self, app: &mut App, step: usize) {
         let (mut cells, _) = groove_of(app, &self.name);
         if cells.len() >= MAX_GROOVE_CELLS as usize {
@@ -212,7 +206,7 @@ impl OneRow for GrooveEditor {
         self.store_cells(app, &cells);
     }
 
-    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+    fn remove_step(&mut self, app: &mut App, step: usize) {
         let (mut cells, _) = groove_of(app, &self.name);
         if cells.len() <= MIN_GROOVE_CELLS as usize || step >= cells.len() {
             return;
@@ -291,12 +285,11 @@ impl OneRow for GrooveEditor {
     }
 
     fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 }
 
-/// The groove editor's own keys: the cells' length stepped, and `N` to rename the groove.
-static OFFERS: &[StepKeyEntry<GrooveEditor>] = &[
+static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
     StepKeyEntry {
         binding: &Keys::CELL_LENGTH,
         when: on_every_step,
@@ -310,7 +303,6 @@ static OFFERS: &[StepKeyEntry<GrooveEditor>] = &[
 ];
 
 impl GrooveEditor {
-    /// `N`: a prompt for the groove's new name.
     fn rename(&self, app: &mut App) {
         let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
         ask_rename(app, Section::GROOVES, &self.name, prompt);

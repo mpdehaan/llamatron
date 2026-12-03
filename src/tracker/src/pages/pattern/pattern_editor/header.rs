@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The header above the pattern editor's grids: the pattern's settings on two lines, the scale the pattern is heard
-//! in and the steps shown.
+//! Writes the two lines of settings above the pattern editor's grid.
 
 use std::collections::BTreeMap;
 
@@ -24,8 +23,6 @@ use crate::pages::pattern::pattern_editor::drawing::fraction;
 use crate::screen::drawing::fit;
 use crate::screen::text::{cell_width, Text};
 
-/// What the header above a grid shows besides the pattern's own settings: the roll it reads them from, the width it
-/// fits, the first step shown and the one after the last, and the cells the view adds to its second line.
 pub(super) struct Header<'a> {
     pub(super) roll: &'a Roll<'a>,
     pub(super) width: usize,
@@ -33,7 +30,6 @@ pub(super) struct Header<'a> {
     pub(super) extra: Vec<String>,
 }
 
-/// The header lines laid out as columns of cells, each column as wide as its widest cell, a line's last cell as it is.
 fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
     let mut widths: BTreeMap<usize, usize> = BTreeMap::new();
     for cells in lines {
@@ -86,35 +82,31 @@ impl PatternEditor {
         )
     }
 
-    /// What the header says about the scale, followed by the number of notes the pattern was written for where a scale it
-    /// plays under has another number.
     pub(super) fn scale_text(&self, app: &App, roll: &Roll<'_>) -> String {
-        let said = self.scale_named(app, roll);
+        let scale_text = self.scale_named(app, roll);
         let Some(length) = roll
             .pattern
             .stored_value(PatternSetting::SCALE_LENGTH)
             .and_then(Data::as_whole)
         else {
-            return said;
+            return scale_text;
         };
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
         let unsuited = scales
             .iter()
             .any(|scale| scale_half_steps(roll.setlist, scale).len() as i128 != length);
         if !unsuited {
-            return said;
+            return scale_text;
         }
         named(
             labels::MSG_WRITTEN_FOR,
             &[
-                (fill::SCALE, said.as_str().into()),
+                (fill::SCALE, scale_text.as_str().into()),
                 (fill::LENGTH, (length as i64).into()),
             ],
         )
     }
 
-    /// What the header says about the scale: the one the rows are drawn in, that there are several, or that drums need
-    /// none.
     fn scale_named(&self, app: &App, roll: &Roll<'_>) -> String {
         if roll.pattern.is_drum() {
             return shown::scale_heading(labels::MSG_NO_SCALE_NEEDED);
@@ -127,8 +119,6 @@ impl PatternEditor {
         }
     }
 
-    /// The two lines above the grid: the pattern's steps, step size, kind and direction, then its time signature and
-    /// what the view adds, with the steps shown at the right where not all are.
     pub(super) fn header_lines(&self, app: &App, header: Header<'_>) -> Vec<Text> {
         let Header {
             roll,
@@ -201,7 +191,6 @@ impl PatternEditor {
         vec![Text::plain(&lines[0]), Text::plain(&second)]
     }
 
-    /// The second header line's cells after Time on the roll: the scale and the entry size.
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
         let entry = app
@@ -233,8 +222,6 @@ impl PatternEditor {
     }
 }
 
-/// The heading for the one scale a pattern's rows are drawn in: its name, followed by its root and kind where the name
-/// is not the one the tracker makes from them.
 fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     let root = scale_root(roll.setlist, scale);
     let kind = match roll.setlist.named_scale(scale) {

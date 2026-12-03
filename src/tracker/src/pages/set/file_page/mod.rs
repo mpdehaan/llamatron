@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The File/Global page in two tabs: File, the set's own
-//! settings, General and Defaults side by side, and Global, the settings of the config file for every set; its buttons
-//! New, Open, Save and Save As; and under them where the set's file is, where the current song exports, and where the
-//! config file is.
+//! The File/Global page, which edits the set's settings and those of the config file.
 
 use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::{fill, page_names};
@@ -27,7 +24,6 @@ use crate::screen::themes::{self, Color};
 
 pub struct FilePage;
 
-/// The instrument a new track gets, chosen, written to the config file's settings.
 fn change_track_instrument_default(app: &mut App, change: &Edit) {
     let Edit::Choice(chosen) = change else {
         return;
@@ -40,20 +36,16 @@ fn change_track_instrument_default(app: &mut App, change: &Edit) {
     }
 }
 
-/// The Save button: the set saved, and the config file with it, since it holds the Global tab's settings.
 fn save_with_config(app: &mut App) {
     crate::page_core::everywhere::save(app, None);
     save_config(app);
 }
 
-/// The Save As button: the set saved under a name asked for, and the config file with it.
 fn save_as_with_config(app: &mut App) {
     crate::page_core::everywhere::save_as(app, None);
     save_config(app);
 }
 
-/// Where the set's exports go, as the File page says it: beside the set, named for it and its current song, or that the
-/// set is saved first.
 fn exports_note(document: &Document) -> String {
     let Some(path) = document.path() else {
         return marks::MSG_EXPORTS_AFTER_SAVING.to_string();
@@ -74,8 +66,6 @@ fn exports_note(document: &Document) -> String {
     )
 }
 
-/// The File tab's General column: what the set is, and how it shows. Octave labels say how the set's notes show, so
-/// they stand with the set's other ways of showing.
 fn general_column() -> ColumnLayout {
     let fields = vec![
         layout::FieldLayout::new(SetlistSetting::TITLE),
@@ -93,7 +83,6 @@ fn general_column() -> ColumnLayout {
     }
 }
 
-/// The File tab's Defaults column: what a new clip, note or step takes unless it sets its own.
 fn defaults_column() -> ColumnLayout {
     let fields = vec![
         layout::FieldLayout::new(SetlistSetting::DEFAULT_FOLLOW_ACTION),
@@ -107,7 +96,6 @@ fn defaults_column() -> ColumnLayout {
     }
 }
 
-/// The page's buttons: New, Open, Save and Save As.
 fn buttons() -> Vec<ButtonLayout<TheSet>> {
     let new_set = ButtonLayout {
         face: Field::button(labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT),
@@ -133,10 +121,8 @@ fn buttons() -> Vec<ButtonLayout<TheSet>> {
 }
 
 impl FilePage {
-    /// The Global tab's fields: the config file's settings.
     fn global_fields(&self, app: &App) -> Vec<Field> {
         use crate::preferences::TrackInstrumentDefault;
-        // FluidSynth is offered only where it is installed.
         let offered: Vec<TrackInstrumentDefault> = TrackInstrumentDefault::ALL
             .into_iter()
             .filter(|choice| {
@@ -170,7 +156,6 @@ impl FilePage {
     }
 }
 
-/// Write the config file, refusing with why where it cannot be written.
 fn save_config(app: &mut App) {
     if let Err(problem) = app.preferences.save() {
         app.refuse(&problem);

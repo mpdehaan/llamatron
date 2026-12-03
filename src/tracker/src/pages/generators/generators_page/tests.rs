@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `generators_page`.
+//! Tests the Generators page.
 
 use llamatron_names::{generator_names, test_names};
 use llamatron_strings::marks;
@@ -12,12 +12,10 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{press, Screen};
 
-/// The Generators page open on the set of mixed kinds.
 fn mixed_kinds_page() -> Tracker {
     Scenario::MIXED_KINDS.on_generators()
 }
 
-/// Every generator is in one list by name, ignoring case, whatever its kind, each row naming its kind, then the + row.
 #[test]
 fn the_page_lists_every_generator_by_name_with_its_kind() {
     let tracker = mixed_kinds_page();
@@ -47,8 +45,6 @@ fn the_page_lists_every_generator_by_name_with_its_kind() {
     assert!(new_row > line_above, "the + row comes last");
 }
 
-/// A generator made from the page opens on its own page, and ESC from there comes back with the cursor on the new
-/// generator's row, wherever its name sorts it.
 #[test]
 fn the_cursor_is_on_a_generator_made_here_after_coming_back() {
     let mut tracker = mixed_kinds_page();

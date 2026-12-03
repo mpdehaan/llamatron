@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A chord progression, shown as Roman numerals in the song's scale, edited in its own editor.
+//! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
 use llamatron_engine::units::{
     AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
@@ -25,21 +25,17 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::ProgressionView;
 
-/// The major scale's half steps, which a song with no scale places degrees by.
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 pub(crate) const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
-/// A scale's third and fifth, two and four steps above a degree.
 const THIRD_STEPS: i64 = 2;
 const FIFTH_STEPS: i64 = 4;
 
-/// How far above a degree of a scale the degree some steps up the scale is, in half steps within an octave.
 fn half_steps_above(shape: &[i64], place: i64, steps: i64) -> i64 {
     let length = shape.len() as i64;
     let above = shape[((place + steps) % length) as usize];
     (above - shape[place as usize]).rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
-/// The quality of the triad with a third and a fifth so many half steps above its root.
 fn triad_quality(third: i64, fifth: i64) -> &'static str {
     if third == MINOR_THIRD && fifth == PERFECT_FIFTH {
         return Quality::MINOR;
@@ -53,7 +49,6 @@ fn triad_quality(third: i64, fifth: i64) -> &'static str {
     Quality::MAJOR
 }
 
-/// The sharp or the flat in front of a chord with an accidental, nothing for one with none.
 fn accidental_mark(accidental: Option<&str>) -> &'static str {
     let Some(accidental) = accidental else {
         return "";
@@ -63,9 +58,6 @@ fn accidental_mark(accidental: Option<&str>) -> &'static str {
         .unwrap_or("")
 }
 
-/// A chord's Roman numeral in a scale: upper case major, lower case minor, a mark for diminished or augmented, a
-/// sharp or a flat in front, the quality the triad the scale builds on the degree has, or the first degree's where it
-/// has an accidental.
 fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String {
     let has_accidental = accidental.is_some_and(|accidental| !accidental.is_empty());
     let place = if has_accidental {
@@ -86,8 +78,6 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
     format!("{sign}{numeral}{quality_mark}")
 }
 
-/// The half steps of the scale a progression's degrees are placed in: the song's scale, or the major scale where the
-/// song has none.
 fn degrees_shape(app: &App) -> Vec<i64> {
     let Some(scale) = app.document.song().scale_name() else {
         return MAJOR_SHAPE.to_vec();
@@ -99,7 +89,6 @@ fn degrees_shape(app: &App) -> Vec<i64> {
     shape
 }
 
-/// The degrees a progression writes, the first degree alone where it writes none.
 fn written_degrees(chords: Option<&[Data]>) -> Vec<i64> {
     let first_degree = 1;
     let Some(chords) = chords else {
@@ -113,12 +102,12 @@ fn written_degrees(chords: Option<&[Data]>) -> Vec<i64> {
 }
 
 impl View for ProgressionView {
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let shape = degrees_shape(made.app);
-        let chords = made
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let shape = degrees_shape(builder.app);
+        let chords = builder
             .stored_value(generator_names::CHORDS)
             .and_then(Data::as_list);
-        let written = made
+        let written = builder
             .stored_value(generator_names::ACCIDENTALS)
             .and_then(Data::as_list);
         let accidentals = written.unwrap_or(&[]);
@@ -131,7 +120,6 @@ impl View for ProgressionView {
         vec![Field::opener(self.label, &shown)]
     }
 
-    /// The progression's editor. A progression is a named generator's alone: no track or clip builds one in.
     fn editor(
         &self,
         _app: &mut App,

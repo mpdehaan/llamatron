@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The choice dialog: a list to pick from, searched as a person types. The list is the picker widget, which answers its
-//! own keys; the dialog adds ESC and hands back the choice.
+//! A dialog that picks one choice from a list, which can be searched by typing.
 
 use super::{Answer, Pick};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
@@ -14,25 +13,21 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::ChoiceList;
 use crate::widgets::{PressOutcome, Widget};
 
-/// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.
 pub struct ChoiceDialog {
     pub title: String,
     pub list: ChoiceList,
     when_chosen: WhenChosen,
 }
 
-/// What a picker does with the row chosen, which it knows by its place among its own rows: hands the row's value to
-/// the layer that opened it, or runs what it was given with the row's value.
+/// Sends the chosen value to the page that opened the dialog, or calls a function with it.
 pub(crate) enum WhenChosen {
     Answers(Vec<String>),
-    Runs(RunsAtPlace),
+    Runs(IndexCallback),
 }
 
-/// What a picker runs with the place of the row chosen, which looks up the row's value.
-type RunsAtPlace = Box<dyn FnMut(&mut App, usize)>;
+type IndexCallback = Box<dyn FnMut(&mut App, usize)>;
 
 impl WhenChosen {
-    /// What runs a function with the value of the row chosen.
     pub(crate) fn running<T: 'static>(
         values: Vec<T>,
         mut then: impl FnMut(&mut App, &T) + 'static,
@@ -44,7 +39,6 @@ impl WhenChosen {
         }))
     }
 
-    /// Do it for the row at a place.
     pub(crate) fn chosen(&mut self, app: &mut App, place: usize) {
         match self {
             WhenChosen::Answers(values) => {
@@ -57,8 +51,7 @@ impl WhenChosen {
     }
 }
 
-/// The rows' shown texts and their values, apart.
-fn shown_and_values<T>(picks: Vec<Pick<T>>) -> (Vec<String>, Vec<T>) {
+fn split_picks<T>(picks: Vec<Pick<T>>) -> (Vec<String>, Vec<T>) {
     let mut shown = Vec::new();
     let mut values = Vec::new();
     for pick in picks {
@@ -69,9 +62,8 @@ fn shown_and_values<T>(picks: Vec<Pick<T>>) -> (Vec<String>, Vec<T>) {
 }
 
 impl ChoiceDialog {
-    /// A picker that hands the value of the row chosen to the layer that opened it, opening on the row at a place.
     pub fn answering(title: &str, picks: Vec<Pick<String>>, opens_on: usize) -> ChoiceDialog {
-        let (shown, values) = shown_and_values(picks);
+        let (shown, values) = split_picks(picks);
         ChoiceDialog {
             title: title.to_string(),
             list: ChoiceList::new(shown, opens_on),
@@ -79,14 +71,13 @@ impl ChoiceDialog {
         }
     }
 
-    /// A picker that runs a function with the value of the row chosen, opening on the row at a place.
     pub fn running<T: 'static>(
         title: &str,
         picks: Vec<Pick<T>>,
         opens_on: usize,
         then: impl FnMut(&mut App, &T) + 'static,
     ) -> ChoiceDialog {
-        let (shown, values) = shown_and_values(picks);
+        let (shown, values) = split_picks(picks);
         ChoiceDialog {
             title: title.to_string(),
             list: ChoiceList::new(shown, opens_on),
@@ -94,18 +85,15 @@ impl ChoiceDialog {
         }
     }
 
-    /// Do what the picker does with the row at a place, the dialog already closed.
     pub(crate) fn chosen(&mut self, app: &mut App, place: usize) {
         self.when_chosen.chosen(app, place);
     }
 
-    /// The dialog closed, and what it does with the row chosen done.
     fn choose(&mut self, app: &mut App, chosen: usize) {
         app.go_back();
         self.chosen(app, chosen);
     }
 
-    /// The list's lines: what is typed while searching, then the choices around the cursor.
     pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         self.list.lines(width)
     }

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's row of steps, each on or off, such as the steps a Timing
-//! rushes.
+//! The page that edits a generator's row of steps, each on or off.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
@@ -22,14 +21,11 @@ use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
-/// The row a generator holds where its file leaves it out.
-const UNLIT_STEPS: usize = 4;
+const DEFAULT_STEP_COUNT: usize = 4;
 
 pub struct StepRowEditor {
-    /// The generator's kind, and where it lives.
     pub kind: &'static str,
     pub generator_ref: GeneratorRef,
-    /// The setting that holds the row, the row's name and what the row does.
     pub setting: &'static str,
     pub row_name: &'static str,
     pub note: &'static str,
@@ -40,7 +36,7 @@ impl StepRowEditor {
         let written = self.generator_ref.stored_value(&app.document, self.setting);
         match written.and_then(Data::as_list) {
             Some(steps) => steps.iter().map(Data::is_true).collect(),
-            None => vec![false; UNLIT_STEPS],
+            None => vec![false; DEFAULT_STEP_COUNT],
         }
     }
 
@@ -87,15 +83,15 @@ impl OneRow for StepRowEditor {
         CELL_WIDTH
     }
 
-    fn most(&self) -> i64 {
+    fn max_value(&self) -> i64 {
         1
     }
 
-    fn most_steps(&self) -> usize {
+    fn max_steps(&self) -> usize {
         MAX_STEP_ROW as usize
     }
 
-    fn fewest_steps(&self) -> usize {
+    fn min_steps(&self) -> usize {
         MIN_STEP_ROW as usize
     }
 
@@ -107,7 +103,7 @@ impl OneRow for StepRowEditor {
         &Keys::REMOVE_STEP
     }
 
-    fn steps_values(&self) -> bool {
+    fn edits_numbers(&self) -> bool {
         false
     }
 
@@ -178,7 +174,7 @@ impl OneRow for StepRowEditor {
     }
 
     fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_step(&mut self, app: &mut App, step: usize) {
@@ -188,22 +184,20 @@ impl OneRow for StepRowEditor {
         self.store(app, steps);
     }
 
-    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+    fn remove_step(&mut self, app: &mut App, step: usize) {
         let mut steps = self.steps(app);
         steps.remove(step);
         self.store(app, steps);
     }
 }
 
-/// The step row editor's own key: Space switches the cursor's step on or off.
-static OFFERS: &[StepKeyEntry<StepRowEditor>] = &[StepKeyEntry {
+static KEY_ENTRIES: &[StepKeyEntry<StepRowEditor>] = &[StepKeyEntry {
     binding: &Keys::TOGGLE,
     when: on_every_step,
     action: |row, app, press| row.switch(app, press.step),
 }];
 
 impl StepRowEditor {
-    /// Space: the step switched on or off.
     fn switch(&mut self, app: &mut App, step: usize) {
         let mut steps = self.steps(app);
         steps[step] = !steps[step];

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Grooves page: the factory grooves every set has,
-//! then the set's own, each with its cells, its cell length and its uses; a factory groove can only be looked at and copied.
+//! The Grooves page, which lists the factory grooves and the set's own.
 
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
@@ -16,17 +15,14 @@ use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{
-    ListKeyEntry, Listing, NamedWords, Row, SharedKey, EVERY_SHARED_KEY,
-};
+use crate::pages::list_page::{ItemWords, ListKeyEntry, Listing, Row, SharedKey, ALL_SHARED_KEYS};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
-/// How many cells a new groove has: one bar of straight 16ths.
-const GROOVE_CELLS: usize = 16;
+const NEW_GROOVE_CELL_COUNT: usize = 16;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
     TableColumn {
@@ -61,7 +57,6 @@ const COLUMNS: [TableColumn<'static>; 5] = [
     },
 ];
 
-/// Numbers with a space between them and a dash for each that isn't set, like 74 - - 1.
 pub fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
         .iter()
@@ -126,8 +121,8 @@ impl Listing for GroovesPage {
         rows
     }
 
-    fn named(&self) -> Option<NamedWords> {
-        Some(NamedWords {
+    fn named(&self) -> Option<ItemWords> {
+        Some(ItemWords {
             section: Section::GROOVES,
             rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT,
             what: legends::MSG_GROOVE_WHAT,
@@ -135,27 +130,25 @@ impl Listing for GroovesPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         Some(add_groove(app))
     }
 
-    /// A factory groove can only be copied; a groove of the set's has every shared key.
     fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
         if is_factory_groove(row) {
             &[SharedKey::Copy]
         } else {
-            &EVERY_SHARED_KEY
+            &ALL_SHARED_KEYS
         }
     }
 }
 
-/// A new straight groove, named as new grooves are, opened in its editor; its name.
 fn add_groove(app: &mut App) -> String {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
-    let groove = Groove::straight(GROOVE_CELLS);
+    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT);
     app.document.change_set(|setlist| {
         setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
     });
@@ -163,7 +156,6 @@ fn add_groove(app: &mut App) -> String {
     name
 }
 
-/// Open a groove's editor.
 fn open_groove(app: &mut App, name: &str) {
     let editor = GrooveEditor {
         name: name.to_string(),
@@ -171,8 +163,7 @@ fn open_groove(app: &mut App, name: &str) {
     app.show_page(Box::new(OneRowEditor::new(editor)));
 }
 
-/// The Grooves page's own keys: ENTER edits a groove of the set's and views a factory groove.
-static OFFERS: &[ListKeyEntry<GroovesPage>] = &[
+static KEY_ENTRIES: &[ListKeyEntry<GroovesPage>] = &[
     ListKeyEntry {
         binding: &Keys::EDIT,
         when: GroovesPage::on_a_set_groove,
@@ -186,17 +177,14 @@ static OFFERS: &[ListKeyEntry<GroovesPage>] = &[
 ];
 
 impl GroovesPage {
-    /// Whether the cursor is on a groove the set holds.
     fn on_a_set_groove(&self, _app: &App, row: Option<&str>) -> bool {
         row.is_some_and(|row| !is_factory_groove(row))
     }
 
-    /// Whether the cursor is on a factory groove.
     fn on_a_factory_groove(&self, _app: &App, row: Option<&str>) -> bool {
         row.is_some_and(is_factory_groove)
     }
 
-    /// ENTER: the groove under the cursor opened.
     fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         open_groove(app, row?);
         None

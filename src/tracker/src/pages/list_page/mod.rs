@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The list page: a table with a cursor, a + row at the
-//! bottom where the page adds, and / searching the rows by their names; a page of a section's named things adds the keys
-//! that open, rename, copy, delete, move and sort the selected one.
+//! A page that shows a list in a table, with a search and a row that adds an item.
 
 mod drawing;
 mod named_things;
@@ -30,10 +28,8 @@ use crate::widgets::map::Map;
 use crate::widgets::panels::table::TableColumn;
 use crate::widgets::PressOutcome;
 
-/// The lines over the list, its headings and the blank line under them.
 pub(crate) const HEADING_LINES: usize = 2;
 
-/// A row: what it is, by its key, and its columns' text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub key: String,
@@ -46,39 +42,32 @@ impl Row {
     }
 }
 
-/// What a list page says of itself, besides what names and places it.
 pub trait Listing: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
     fn rows(&self, app: &App) -> Vec<Row>;
 
-    /// Whether the page adds, with a + row at the bottom.
     fn can_add(&self) -> bool {
         true
     }
 
-    /// Whether a row is the list's current item, such as the current song, a kind of place of its own.
     fn is_current(&self, _app: &App, _row: &str) -> bool {
         false
     }
 
-    /// The page's own keys, each with the rows it is offered on and what it does there.
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>]
     where
         Self: Sized;
 
-    /// Which of the keys every list of named things shares the row under the cursor offers: all of them on a section's
-    /// named thing, none on a list of anything else.
     fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
         if self.named().is_some() {
-            &EVERY_SHARED_KEY
+            &ALL_SHARED_KEYS
         } else {
             &[]
         }
     }
 
-    /// What kind of place a row is, as a walk of the program tells one row from another: the current item's row, or any
-    /// other.
-    fn row_place(&self, app: &App, row: &str) -> String {
+    /// Tells the key walk which rows to treat as different places.
+    fn row_kind(&self, app: &App, row: &str) -> String {
         if self.is_current(app, row) {
             page_names::CURRENT_ROW
         } else {
@@ -87,12 +76,12 @@ pub trait Listing: Identity + 'static {
         .to_string()
     }
 
-    /// The row the cursor goes to when the page is next laid out, taken once, such as a thing a dialog just made.
-    fn going_to(&mut self) -> Option<String> {
+    /// The row to move the cursor to, returned only once.
+    fn requested_row(&mut self) -> Option<String> {
         None
     }
 
-    /// Add a new thing, from `A` or ENTER on the + row, saying the row the cursor goes to after, where it moves.
+    /// Returns the row to move the cursor to, if it moves.
     fn add_new(&mut self, _app: &mut App) -> Option<String> {
         None
     }
@@ -101,79 +90,65 @@ pub trait Listing: Identity + 'static {
         Style::PLAIN.to_string()
     }
 
-    /// Every row a search looks through: on a page of tabs, every tab's.
     fn every_row(&self, app: &App) -> Vec<Row> {
         self.rows(app)
     }
 
-    /// Lines the page shows over its table, such as the Open page's folder.
     fn lines_above(&self, _app: &App) -> Vec<Text> {
         Vec::new()
     }
 
-    /// The section of the set the page lists, with the words its prompts and questions use for one of its things, where
-    /// the page renames, copies, deletes, moves and sorts them as every list of named things does.
-    fn named(&self) -> Option<NamedWords> {
+    /// None if the rows are not the items of a section.
+    fn named(&self) -> Option<ItemWords> {
         None
     }
 
-    /// Whether Move mode carries the page's rows, which are not a section's named things, such as a chain's steps: carry_row
-    /// moves the row at a place one place up or down, and says whether it moved.
     fn carries_rows(&self) -> bool {
         false
     }
+    /// Returns whether the row moved.
     fn carry_row(&mut self, _app: &mut App, _place: usize, _step: Step) -> bool {
         false
     }
 
-    /// Why the selected thing cannot be deleted at all, such as the set's last song, or None.
     fn delete_refusal(&self, _app: &App) -> Option<&'static str> {
         None
     }
 
-    /// How wide the names' column may grow, or None for as wide as there is room.
     fn name_column_width(&self) -> Option<usize> {
         Some(MAX_NAME_LENGTH as usize)
     }
 }
 
-/// What a list of a section's named things says of them: its section, the title of the prompt that renames one, and the
-/// words for one in a question, each a template taking the name.
-pub struct NamedWords {
+pub struct ItemWords {
     pub section: &'static str,
     pub rename_prompt: &'static str,
     pub what: &'static str,
 }
 
-/// How many of the things that still use an item the refusal to delete it lists.
-pub const MOST_USES_SHOWN: usize = 5;
+pub const MAX_LISTED_USES: usize = 5;
 
-/// Whether the list marks its cursor's row: it does while the cursor is on the list, and not on tabs over it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CursorMark {
     Shown,
     Hidden,
 }
 
-/// One of a list page's own keys: its binding, the rows it is offered on, and what it does to the row under the cursor,
-/// None on the + row, saying the row the cursor goes to after, where it moves.
+/// A key of the page's own. The action returns the row to move the cursor to, if it moves.
 pub struct ListKeyEntry<L: 'static> {
     pub binding: &'static Binding,
     pub when: fn(&L, &App, Option<&str>) -> bool,
     pub action: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
 }
 
-/// A key offered on every row that is something, never on the + row.
-pub fn on_a_thing<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
+pub fn on_item<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
     row.is_some()
 }
 
-/// A key offered wherever the cursor is.
 pub fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
     true
 }
 
-/// A key every list of named things shares, which the list page does itself to the row under the cursor.
 #[derive(Clone, Copy)]
 pub enum SharedKey {
     Rename,
@@ -195,8 +170,7 @@ impl SharedKey {
     }
 }
 
-/// The keys a section's named thing offers: rename, copy, delete, move and sort.
-pub const EVERY_SHARED_KEY: [SharedKey; 5] = [
+pub const ALL_SHARED_KEYS: [SharedKey; 5] = [
     SharedKey::Rename,
     SharedKey::Copy,
     SharedKey::Delete,
@@ -206,23 +180,20 @@ pub const EVERY_SHARED_KEY: [SharedKey; 5] = [
 
 pub struct ListPage<L: Listing> {
     pub listing: L,
-    /// The cursor and the search, which the list cursor widget moves and answers.
     list: ListCursor,
-    /// Move mode: whether M has picked up the cursor's row.
     move_mode: MoveMode,
 }
 
 impl<L: Listing> ListPage<L> {
-    /// A row of the list, or the + row.
     fn cursor_place(&self, app: &App) -> String {
-        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
+        // A search has different keys, so the key walk treats it as a place of its own.
         if self.list.is_searching() {
             return page_names::SEARCHING.to_string();
         }
         let Some(row) = self.current(app) else {
             return page_names::NEW_ROW_PLACE.to_string();
         };
-        self.listing.row_place(app, &row)
+        self.listing.row_kind(app, &row)
     }
 
     pub fn new(listing: L) -> ListPage<L> {
@@ -233,7 +204,6 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// The rows' names, as the search reads them, with how many rows there are, the + row among them.
     fn named_rows(&self, app: &App) -> (Vec<String>, usize) {
         let names = self
             .listed_rows(app)
@@ -247,7 +217,6 @@ impl<L: Listing> ListPage<L> {
         KeyItem::of(self.listing.class(), binding)
     }
 
-    /// The rows listed: the chosen tab's, or every tab's while searching.
     fn listed_rows(&self, app: &App) -> Vec<Row> {
         if self.list.is_searching() {
             self.listing.every_row(app)
@@ -256,7 +225,6 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// The rows with the + row at the bottom where the page adds.
     fn rows_with_plus(&self, app: &App) -> Vec<Option<Row>> {
         let mut rows: Vec<Option<Row>> = self.listed_rows(app).into_iter().map(Some).collect();
         if self.listing.can_add() {
@@ -269,13 +237,11 @@ impl<L: Listing> ListPage<L> {
         self.list.row()
     }
 
-    /// The selected row's key, or None on the + row.
     fn current(&self, app: &App) -> Option<String> {
         let rows = self.listed_rows(app);
         rows.get(self.place(app)).map(|row| row.key.clone())
     }
 
-    /// The places of the rows a search keeps, or of every row and the + row when not searching.
     fn matches(&self, app: &App) -> Vec<usize> {
         let (names, count) = self.named_rows(app);
         self.list.matches(ListRows {
@@ -284,7 +250,6 @@ impl<L: Listing> ListPage<L> {
         })
     }
 
-    /// A key of the listing's own, or `A` or ENTER on the + row adding, the cursor following the row it names afterwards.
     fn press_listing_key(&mut self, app: &mut App, item: &KeyItem) {
         let current = self.current(app);
         let adds = item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE);
@@ -302,7 +267,6 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// Do what the listing's own key does where the row under the cursor offers it, saying the row the cursor goes to.
     fn act_own(&mut self, app: &mut App, item: &KeyItem, current: Option<&str>) -> Option<String> {
         let entries = self.listing.key_entries();
         let entry = entries.iter().find(|entry| item.is(entry.binding))?;
@@ -312,7 +276,6 @@ impl<L: Listing> ListPage<L> {
         (entry.action)(&mut self.listing, app, current)
     }
 
-    /// The status line's `/ba` while searching, saying what is typed.
     fn show_search(&self, app: &mut App) {
         if !self.list.is_searching() {
             return;
@@ -343,7 +306,6 @@ impl<L: Listing> ListPage<L> {
         keys
     }
 
-    /// The keys F1 lists: Move mode's or the search's own, or the page's where the cursor is, given, with the search.
     fn key_table_of(&self, app: &App, keys: Vec<KeyItem>) -> Vec<KeyItem> {
         let class = self.listing.class();
         if self.move_mode.is_carrying() {
@@ -360,12 +322,10 @@ impl<L: Listing> ListPage<L> {
         in_order(class, table)
     }
 
-    /// Whether the cursor is on the first row shown, not searching.
     fn on_first_row(&self, app: &App) -> bool {
         !self.list.is_searching() && self.matches(app).first() == Some(&self.list.row())
     }
 
-    /// Put the cursor on the row of a name.
     fn put_cursor_on(&mut self, app: &App, name: &str) {
         if let Some(place) = self.listed_rows(app).iter().position(|row| row.key == name) {
             self.list.set_row(place);
@@ -384,9 +344,8 @@ impl<L: Listing> Named for ListPage<L> {
 }
 
 impl<L: Listing> Keyed for ListPage<L> {
-    /// The cursor kept on the list as rows go.
     fn lay_out(&mut self, app: &App, _screen: Size) {
-        if let Some(row) = self.listing.going_to() {
+        if let Some(row) = self.listing.requested_row() {
             self.put_cursor_on(app, &row);
         }
         let count = self.rows_with_plus(app).len();
@@ -405,7 +364,6 @@ impl<L: Listing> Keyed for ListPage<L> {
         self.list.is_searching()
     }
 
-    /// A character typed into the search, which keeps the rows holding what was typed.
     fn type_text(&mut self, app: &mut App, character: char) {
         let (names, count) = self.named_rows(app);
         self.list.type_character(
@@ -426,7 +384,6 @@ impl<L: Listing> Keyed for ListPage<L> {
             app.go_back();
             return;
         }
-        // The cursor and the search answer their own keys; the rest are the listing's.
         let (names, count) = self.named_rows(app);
         let rows = ListRows {
             names: &names,
@@ -444,7 +401,6 @@ impl<L: Listing> Page for ListPage<L> {
         self.put_cursor_on(app, row);
     }
 
-    /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators a track, a scene or a clip runs besides its built-in ones, in the order they run, each its kind before its
-//! name.
+//! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
@@ -20,7 +19,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, Row, SharedKey};
+use crate::pages::list_page::{on_item, ListKeyEntry, Listing, Row, SharedKey};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -34,7 +33,6 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
 
 pub struct GeneratorListPage {
     pub holder: GeneratorHolder,
-    /// The crumbs of the page that opened this one, which come first.
     pub opener_crumbs: Vec<String>,
 }
 
@@ -45,22 +43,18 @@ impl GeneratorListPage {
         chain_names(chains)
     }
 
-    /// Keep a new list on what holds it, as one edit of the set; an empty list leaves the setting out of the file.
     fn store(&self, app: &mut App, names: Vec<String>) {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         self.holder.write(app, self.holder.chains_setting(), value);
     }
 
-    /// Ask which of the set's generators to add at the end of the list, and put the cursor on it.
     fn add(&self, app: &mut App) {
         ask_to_add(app, self.holder.clone(), true);
     }
 }
 
-/// Ask which of the set's generators to add at the end of a track's, a scene's or a clip's list, putting the cursor on it
-/// where the list is the page under the picker; a set with none says so.
-pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, puts_cursor: bool) {
+pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
     {
         let setlist = app.document.setlist();
         let offered = generators_to_add(setlist);
@@ -90,7 +84,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, puts_cursor: bool) {
                 names.push(generator.clone());
                 let added = (names.len() - 1).to_string();
                 page.store(app, names);
-                if puts_cursor {
+                if moves_cursor {
                     app.cursor_to(&added);
                 }
             },
@@ -99,10 +93,8 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, puts_cursor: bool) {
     }
 }
 
-/// Where the picker of generators to add opens.
 const FIRST_CHOICE: usize = 0;
 
-/// The names of every generator of the set, a chain among them, sorted by what the kind is called and then by name.
 fn generators_to_add(setlist: &Setlist) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
     for entry in GENERATOR_REGISTRY.iter() {
@@ -161,7 +153,6 @@ impl Listing for GeneratorListPage {
         true
     }
 
-    /// Swap the generator at a place with its neighbor, and say whether it moved.
     fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
         let mut names = self.names(app);
         let moved = place as i64 + step.offset();
@@ -174,7 +165,7 @@ impl Listing for GeneratorListPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
@@ -182,21 +173,18 @@ impl Listing for GeneratorListPage {
         None
     }
 
-    /// The list's rows are moved, though they are not a section's named things.
     fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
         &[SharedKey::Move]
     }
 }
 
-/// The list's own key: Bksp takes the generator under the cursor off the list.
-static OFFERS: &[ListKeyEntry<GeneratorListPage>] = &[ListKeyEntry {
+static KEY_ENTRIES: &[ListKeyEntry<GeneratorListPage>] = &[ListKeyEntry {
     binding: &Keys::REMOVE,
-    when: on_a_thing,
+    when: on_item,
     action: GeneratorListPage::remove,
 }];
 
 impl GeneratorListPage {
-    /// Bksp: the generator under the cursor taken off the list.
     fn remove(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         let place: usize = row?.parse().ok()?;
         let mut names = self.names(app);

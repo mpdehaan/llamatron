@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a musician does with a setting left out, and a shape's fields.
+//! Finds a musician's default settings, and builds the fields of a shape.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{SHAPE_PARTS, SHAPE_THENS};
@@ -18,7 +18,6 @@ use crate::fields::settings_target::SettingsTarget;
 use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
 impl<'a> GeneratorFieldBuilder<'a> {
-    /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
     pub(super) fn musician_kind(&self) -> MusicianKind {
         let instrument = self
             .stored_value(file_format::TrackSetting::INSTRUMENT)
@@ -29,8 +28,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
             .unwrap_or(&MUSICIAN_KINDS[0])
     }
 
-    /// One of the musician's settings, or what the musician does with it left out.
-    pub(super) fn musician_own(&self, setting: &str) -> String {
+    pub(super) fn musician_setting(&self, setting: &str) -> String {
         if let Some(written) = self.stored_value(setting) {
             return data_text(written);
         }
@@ -45,8 +43,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
     }
 
-    /// A shape's section, stored in a target: its heading, then its start and end, each a percentage, how long it
-    /// takes, and what it does then.
     pub fn shape_fields<T: SettingsTarget>(&mut self, shape: &str, target: &T) -> Vec<Field> {
         let is_set = SHAPE_PARTS
             .iter()
@@ -72,7 +68,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         fields
     }
 
-    /// A shape's start or end, a percentage.
     fn shape_end_field(&self, shape: &str, part: &str) -> Field {
         let stored = self.stored_value(&shape_setting(shape, part));
         let percent = stored.and_then(Data::as_i64);
@@ -90,7 +85,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         .with_clear(legends::What::CLEAR)
     }
 
-    /// How long a shape takes.
     fn shape_over_field(&mut self, shape: &str) -> Field {
         let part = file_format::RampPart::OVER;
         self.time_field(
@@ -100,7 +94,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         )
     }
 
-    /// What a shape does once it has run.
     fn shape_then_field(&self, shape: &str) -> Field {
         let part = file_format::ShapePart::THEN;
         let stored = self.stored_value(&shape_setting(shape, part));
@@ -114,12 +107,10 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 }
 
-/// The setting a shape's part is stored in.
 fn shape_setting(shape: &str, part: &str) -> String {
     format!("{shape}_{part}")
 }
 
-/// A shape's part by its whole name, such as a prompt asks for it by.
 fn shape_label(shape: &str, part: &str) -> String {
     let name = named_in(labels::MSG_SHAPE_NAMES, shape);
     named(
@@ -128,7 +119,6 @@ fn shape_label(shape: &str, part: &str) -> String {
     )
 }
 
-/// A shape's percentage as its field shows it.
 fn shape_percent_text(percent: i64) -> String {
     named(
         marks::MSG_SHAPE_PERCENT_SHOWN,
@@ -136,7 +126,6 @@ fn shape_percent_text(percent: i64) -> String {
     )
 }
 
-/// The lowest and highest percentages a shape starts or ends at.
 fn shape_percents(shape: &str) -> (i64, i64) {
     match shape {
         file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),

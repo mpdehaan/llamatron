@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Patterns page: every pattern of the set in a
-//! tab of its group, a tab per group sorted by name, then Ungrouped while a pattern is in no group, then + New; each group's
-//! patterns sorted by name, with + (New) under them. A listing of the list page, which holds the row of tabs; Tab goes
-//! between the row of tabs and the list.
+//! The Patterns page, with a tab for each group of patterns.
 
 mod edits;
 
@@ -26,7 +23,7 @@ use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{clock_from_rational, Identity, Named};
 use crate::pages::list_page::{
-    chosen_tab, ListKeyEntry, Listing, NamedWords, Row, SharedKey, TabbedListing,
+    chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
 };
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -69,14 +66,11 @@ const COLUMNS: [TableColumn<'static>; 5] = [
     },
 ];
 
-/// The row of a tab that is not a pattern: a group's + (New) row, or the + New tab's button that makes a group. No
-/// pattern's name is empty, so it is told apart from every pattern's row.
+/// Empty, because no pattern has an empty name.
 const BUTTON_ROW: &str = "";
 
-/// The keys every list of named things shares that a pattern's row offers: rename, copy and delete.
 const PATTERN_KEYS: [SharedKey; 3] = [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete];
 
-/// A tab of the page: a group's, Ungrouped, or + New.
 #[derive(Clone, Debug, PartialEq)]
 enum PatternTab {
     Group(String),
@@ -84,13 +78,10 @@ enum PatternTab {
     New,
 }
 
-/// The Patterns page's listing.
 #[derive(Default)]
 pub struct PatternsPage {
-    /// The groups made on the page that hold no pattern yet, shared with the dialogs that make and rename them.
     new_groups: Rc<RefCell<Vec<String>>>,
-    /// The pattern the cursor goes to when the page is next laid out, such as one just renamed here.
-    going_to: Option<String>,
+    requested_row: Option<String>,
 }
 
 fn group_of(item: &Item) -> Option<String> {
@@ -112,7 +103,7 @@ impl PatternsPage {
             .iter()
             .filter_map(|(_, item)| group_of(item))
             .collect();
-        for made in self.groups_made_here() {
+        for made in self.empty_new_groups() {
             if !groups.contains(&made) {
                 groups.push(made);
             }
@@ -202,7 +193,6 @@ impl PatternsPage {
         cells
     }
 
-    /// The group a pattern is in, where it is in one.
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
         app.document
             .setlist()
@@ -212,72 +202,58 @@ impl PatternsPage {
             .map(str::to_string)
     }
 
-    /// Whether the cursor is on a pattern's row.
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {
         row.is_some_and(|row| row != BUTTON_ROW)
     }
 
-    /// Whether the cursor is on a pattern in a group.
     fn on_a_grouped_pattern(&self, app: &App, row: Option<&str>) -> bool {
         let pattern = row.filter(|row| *row != BUTTON_ROW);
         pattern.is_some_and(|name| Self::group_of_pattern(app, name).is_some())
     }
 
-    /// Whether the cursor is on a group's + (New) row.
     fn on_a_new_pattern_row(&self, app: &App, row: Option<&str>) -> bool {
         row == Some(BUTTON_ROW) && matches!(self.chosen(app), PatternTab::Group(_))
     }
 
-    /// Whether the cursor is on the + New tab's button.
     fn on_the_new_group_button(&self, app: &App, row: Option<&str>) -> bool {
         row == Some(BUTTON_ROW) && self.chosen(app) == PatternTab::New
     }
 
-    /// Whether the pattern under the cursor can be listened to now.
     fn can_listen(&self, app: &App, row: Option<&str>) -> bool {
         let pattern = row.filter(|row| *row != BUTTON_ROW);
         pattern.is_some_and(|name| matches!(pattern_listen_key(app, name), Some(ListenKey::Listen)))
     }
 
-    /// Whether the pattern under the cursor is being listened to.
     fn is_listening(&self, app: &App, row: Option<&str>) -> bool {
         let pattern = row.filter(|row| *row != BUTTON_ROW);
         pattern.is_some_and(|name| matches!(pattern_listen_key(app, name), Some(ListenKey::Stop)))
     }
 
-    /// Whether the chosen tab is a group's.
     fn on_a_group(&self, app: &App, _row: Option<&str>) -> bool {
         matches!(self.chosen(app), PatternTab::Group(_))
     }
 
-    /// Whether the chosen tab is + New.
     fn on_the_new_tab(&self, app: &App, _row: Option<&str>) -> bool {
         self.chosen(app) == PatternTab::New
     }
 
-    /// ENTER: the pattern under the cursor opened.
     fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         app.show_page(open_pattern(row?));
         None
     }
 
-    /// `L`: the pattern under the cursor played to listen to it.
     fn listen(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         listen_to_pattern(app, row?);
         None
     }
 
-    /// The pattern being listened to stopped.
     fn stop_listening(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         stop_listening_to_pattern(app);
         None
     }
 }
 
-/// The keys of the Patterns page's rows: ENTER opens a pattern, `G` moves it to a group, `A` makes a pattern in its
-/// group, the key that plays or stops it; ENTER on a group's + (New) row makes a pattern, and on the + New tab's button
-/// a group.
-static OFFERS: &[ListKeyEntry<PatternsPage>] = &[
+static KEY_ENTRIES: &[ListKeyEntry<PatternsPage>] = &[
     ListKeyEntry {
         binding: &Keys::EDIT,
         when: PatternsPage::on_a_pattern,
@@ -315,9 +291,7 @@ static OFFERS: &[ListKeyEntry<PatternsPage>] = &[
     },
 ];
 
-/// The keys of the row of tabs: on a group's tab, `A` makes a pattern in it, `N` renames it, `C` copies it and Bksp
-/// takes every pattern out of it; on the + New tab, ENTER makes a group.
-static TAB_OFFERS: &[ListKeyEntry<PatternsPage>] = &[
+static TAB_KEY_ENTRIES: &[ListKeyEntry<PatternsPage>] = &[
     ListKeyEntry {
         binding: &Keys::NEW_GROUP,
         when: PatternsPage::on_the_new_tab,
@@ -364,7 +338,6 @@ impl Identity for PatternsPage {
         Some(themes::PATTERNS)
     }
 
-    /// After a rename made here, the cursor goes to the pattern under its new name.
     fn follow_renames(&mut self, renames: &Renames) {
         if !renames.made_here {
             return;
@@ -374,7 +347,7 @@ impl Identity for PatternsPage {
             .iter()
             .find(|(section, _, _)| section == Section::PATTERNS);
         if let Some((_, _, new)) = renamed {
-            self.going_to = Some(new.clone());
+            self.requested_row = Some(new.clone());
         }
     }
 }
@@ -385,10 +358,9 @@ impl TabbedListing for PatternsPage {
     }
 
     fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        TAB_OFFERS
+        TAB_KEY_ENTRIES
     }
 
-    /// A pattern's tab: its group's, or Ungrouped.
     fn tab_of(&self, app: &App, row: &str) -> String {
         let group = Self::group_of_pattern(app, row);
         group.unwrap_or_else(|| labels::MSG_UNGROUPED.to_string())
@@ -400,8 +372,6 @@ impl Listing for PatternsPage {
         &COLUMNS
     }
 
-    /// The chosen tab's rows: a group's patterns and its + (New) row, the patterns in no group, or the + New tab's
-    /// button.
     fn rows(&self, app: &App) -> Vec<Row> {
         match self.chosen(app) {
             PatternTab::New => vec![Row::new(
@@ -420,13 +390,12 @@ impl Listing for PatternsPage {
         }
     }
 
-    /// The page's rows are its tabs', each with its + rows of its own.
     fn can_add(&self) -> bool {
         false
     }
 
-    fn named(&self) -> Option<NamedWords> {
-        Some(NamedWords {
+    fn named(&self) -> Option<ItemWords> {
+        Some(ItemWords {
             section: Section::PATTERNS,
             rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT,
             what: legends::MSG_PATTERN_WHAT,
@@ -441,7 +410,6 @@ impl Listing for PatternsPage {
         }
     }
 
-    /// A pattern's row is plain, and a row that is a button is in the page's color.
     fn row_style(&self, _app: &App, row: &str) -> String {
         if row == BUTTON_ROW {
             themes::text_style(themes::PATTERNS)
@@ -451,10 +419,9 @@ impl Listing for PatternsPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
-    /// Every group's patterns, then those in no group, as the tabs list them.
     fn every_row(&self, app: &App) -> Vec<Row> {
         let mut rows = Vec::new();
         for tab in self.pattern_tabs(app) {
@@ -467,8 +434,7 @@ impl Listing for PatternsPage {
         rows
     }
 
-    /// A pattern, a group's + (New) row, or the button that makes a group.
-    fn row_place(&self, app: &App, row: &str) -> String {
+    fn row_kind(&self, app: &App, row: &str) -> String {
         if row != BUTTON_ROW {
             return file_format::ClipSlotSetting::PATTERN.to_string();
         }
@@ -479,8 +445,8 @@ impl Listing for PatternsPage {
         }
     }
 
-    fn going_to(&mut self) -> Option<String> {
-        self.going_to.take()
+    fn requested_row(&mut self) -> Option<String> {
+        self.requested_row.take()
     }
 }
 

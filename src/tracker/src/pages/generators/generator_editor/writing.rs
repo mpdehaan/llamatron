@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a generator's setting takes: its limits and its choices, and a value as text.
+//! Finds the limits of a generator's settings, and writes their values as text.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::generator_setting_table;
@@ -17,7 +17,6 @@ pub(super) fn plain_text(value: &Plain) -> String {
     }
 }
 
-/// The lowest and highest number a generator's setting may hold, as its table of settings describes it.
 pub(super) fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
     let table = generator_setting_table(kind).unwrap_or(&[]);
     match table
@@ -32,7 +31,6 @@ pub(super) fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
     }
 }
 
-/// The lowest and highest octave a generator's setting may hold, as its table of settings describes it.
 pub(crate) fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
     let table = generator_setting_table(kind).unwrap_or(&[]);
     match table

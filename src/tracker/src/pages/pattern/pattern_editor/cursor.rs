@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's cursors: where each view's cursor stands, how the arrows move it, and how the layout step
-//! keeps the cursor's step, row and pitch in sight.
+//! Moves the pattern editor's cursors, and scrolls each view to show its cursor.
 
 use super::roll::Roll;
 use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
@@ -17,8 +16,6 @@ use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
 use crate::widgets::viewport::{ScrollingList, VariableSizeList};
 
-/// Where the rows view's cursor is: its place among the rows it can reach, the first scrolled row shown, the rows the
-/// Degree gauge takes, and the digits typed into the cursor's cell, so that a second digit makes a number with the first.
 #[derive(Default)]
 pub(super) struct RowsCursor {
     pub(super) row: usize,
@@ -27,15 +24,12 @@ pub(super) struct RowsCursor {
     pub(super) typed: TypedDigits,
 }
 
-/// Where the piano roll's cursor is: the pitch it is on and the pitch at the top of the roll, None until the roll first
-/// shows the pattern.
 #[derive(Default)]
 pub(super) struct RollCursor {
     pub(super) pitch: Option<i64>,
     top_pitch: Option<i64>,
 }
 
-/// The pitches the roll can show, highest first, the cursor's pitch among them, and the lines the roll has room for.
 pub(super) struct PitchSpan<'a> {
     pub(super) rows: &'a [i64],
     pub(super) pitch: i64,
@@ -43,8 +37,6 @@ pub(super) struct PitchSpan<'a> {
 }
 
 impl RollCursor {
-    /// Settle the pitch at the top of the roll, moved from where it was only as far as keeps the cursor's pitch in
-    /// sight.
     fn scroll_top_pitch(&mut self, roll: &Roll<'_>, span: &PitchSpan<'_>) {
         let PitchSpan { rows, pitch, room } = *span;
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
@@ -63,7 +55,6 @@ impl RollCursor {
         self.top_pitch = Some(rows[window.scroll_to_cursor(top, Some(cursor))]);
     }
 
-    /// The pitches shown, from the one at the top, as many as there is room for.
     pub(super) fn visible_pitches(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
         let PitchSpan { rows, room, .. } = *span;
         let top_pitch = self.top_pitch.unwrap_or(rows[0]);
@@ -77,7 +68,6 @@ impl RollCursor {
     }
 }
 
-/// The lines pitches take on the roll: one each, and a rule after each but the last that starts an octave.
 fn lines_for(roll: &Roll<'_>, pitches: &[i64]) -> usize {
     let ruled = pitches[..pitches.len().saturating_sub(1)]
         .iter()
@@ -87,12 +77,10 @@ fn lines_for(roll: &Roll<'_>, pitches: &[i64]) -> usize {
 }
 
 impl PatternEditor {
-    /// The cursor's step, on the pattern however it shrank.
     pub(super) fn cursor_step(&self, app: &App) -> usize {
         self.step.min(self.step_count(app).saturating_sub(1))
     }
 
-    /// The roll's cursor pitch: the pattern's first note, or the root in the default octave, the first time, and on a row.
     pub(super) fn cursor_pitch(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
         let pitch = match self.roll.pitch {
             Some(pitch) => pitch,
@@ -101,20 +89,19 @@ impl PatternEditor {
                 .and_then(|step| roll.pitch_of(*step))
                 .unwrap_or(roll.default_octave * roll.per_octave),
         };
-        roll.snapped(roll.clamped(pitch), rows)
+        roll.snap_to_row(roll.clamp_pitch(pitch), rows)
     }
 
     pub(super) fn row_cursor(&self, rows: &Rows<'_>) -> (usize, RowName) {
-        let reachable = rows.reachable();
-        let place = self.rows.row.min(reachable.len() - 1);
-        (place, reachable[place].clone())
+        let reachable_rows = rows.reachable_rows();
+        let place = self.rows.row.min(reachable_rows.len() - 1);
+        (place, reachable_rows[place].clone())
     }
 
     pub(super) fn visible_step_count(&self, width: usize, label_width: usize) -> usize {
         (width.saturating_sub(label_width + LABEL_GAP) / (CELL_WIDTH + 1)).max(1)
     }
 
-    /// The window of steps a width shows, from the first step shown, keeping the cursor's step in it.
     fn steps_window(&self, count: usize, shown: usize) -> ScrollingList {
         ScrollingList {
             item_count: count,
@@ -124,14 +111,11 @@ impl PatternEditor {
         }
     }
 
-    /// The first and last steps shown, from the first the layout settled on.
     pub(super) fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
         let steps = self.steps_window(count, shown).visible_items();
         (steps.start, steps.end)
     }
 
-    /// The cursor kept on the pattern as it changes, and each part of the view showing scrolled to keep it in sight,
-    /// at the room the body has.
     pub(super) fn clamp_cursor_and_scroll(&mut self, app: &App, width: usize, room: usize) {
         self.step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
@@ -146,8 +130,6 @@ impl PatternEditor {
         }
     }
 
-    /// The Degree gauge fitted to the screen, the row kept among the rows the cursor can reach, and the rows scrolled
-    /// to keep it in sight.
     fn scroll_rows_to_cursor(&mut self, app: &App, room: usize) {
         let mut rows = self.rows(app);
         let screen_height = app.screen.height;
@@ -159,11 +141,10 @@ impl PatternEditor {
         self.rows.gauge_rows = rows.gauge_rows;
         let (place, _) = self.row_cursor(&rows);
         self.rows.row = place;
-        let first = rows.scrolled_first(room, place, self.rows.first_row);
+        let first = rows.scroll_to_row(room, place, self.rows.first_row);
         self.rows.first_row = first;
     }
 
-    /// The roll's cursor pitch kept on a row, and the pitches scrolled to keep it in sight.
     fn scroll_roll_to_cursor(&mut self, roll: &Roll<'_>, room: usize) {
         let rows = roll.rows();
         let pitch = self.cursor_pitch(roll, &rows);
@@ -176,13 +157,12 @@ impl PatternEditor {
         self.roll.scroll_top_pitch(roll, &span);
     }
 
-    /// An arrow in the rows view: Left and Right to the step beside, Up and Down to the row above or below.
     pub(super) fn move_rows(&mut self, app: &App, key: &str) {
         let Some(direction) = Direction::of_key(key) else {
             return;
         };
         if direction.is_vertical() {
-            let count = self.rows(app).reachable().len();
+            let count = self.rows(app).reachable_rows().len();
             let row = stepped_place(self.rows.row, count, direction.step());
             self.rows.row = row;
         } else {
@@ -191,7 +171,6 @@ impl PatternEditor {
         }
     }
 
-    /// Home or End: the cursor to the pattern's first step, or its last.
     pub(super) fn jump_to_end(&mut self, app: &App, step: Step) {
         let last = self.step_count(app).saturating_sub(1);
         let end = match step {
@@ -201,11 +180,10 @@ impl PatternEditor {
         self.step = end;
     }
 
-    /// Move the cursor to the next section's heading, or the one before, stopping at the first and the last.
     pub(super) fn jump_section(&mut self, app: &App, step: Step) {
         let rows = self.rows(app);
         let headings: Vec<usize> = rows
-            .reachable()
+            .reachable_rows()
             .iter()
             .enumerate()
             .filter(|(_, row)| matches!(row, RowName::Section(_)))
@@ -216,7 +194,6 @@ impl PatternEditor {
         }
     }
 
-    /// An arrow on the piano roll: Up and Down to the pitch above or below, Left and Right to the step beside.
     pub(super) fn move_roll(&mut self, app: &App, key: &str) {
         let Some(direction) = Direction::of_key(key) else {
             return;

@@ -1,12 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The import dialog says what a MIDI file holds, dim, then the import's choices as fields, what the import would make and
-//! its warnings, and Import and CANCEL. Up and Down move between the fields and the row of buttons; on a field [ and ] step
-//! its value, Space or ENTER flips a toggle and ENTER renames the song; on the buttons Left and Right choose and ENTER
-//! presses. Each change works the import out again, so that what it says is always for the choices shown; nothing is added
-//! to the set until Import, which adds the song as one edit, makes it current, goes back to the main screen and says what
-//! was made in the dialog of `imported.rs`.
+//! Asks how to import a MIDI file, showing what the import will make, and adds the imported song to the set.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -34,7 +29,6 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
 const LONGEST: usize = 1;
 const UNIQUE_NAMES: usize = 2;
@@ -50,14 +44,10 @@ const LABELS: [&str; 6] = [
     importing::MSG_IMPORT_CONTROLS,
     importing::MSG_IMPORT_STEP_SIZE,
 ];
-/// The buttons, in the order drawn.
 const IMPORT_BUTTON: usize = 0;
-/// How many keys the found line names before it counts the rest.
-const KEYS_NAMED: usize = 2;
-/// The step sizes the Step size field steps through, as numerators and denominators, after auto.
+const MAX_NAMED_KEYS: usize = 2;
 const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
 
-/// The step sizes the Step size field offers, auto (None) first.
 fn step_sizes() -> Vec<Option<Rational>> {
     std::iter::once(None)
         .chain(
@@ -68,7 +58,6 @@ fn step_sizes() -> Vec<Option<Rational>> {
         .collect()
 }
 
-/// An exact length as a file holds it: a whole number, or text like 1/16.
 fn fraction_text(value: Rational) -> String {
     if value.denominator() == 1 {
         value.numerator().to_string()
@@ -77,18 +66,15 @@ fn fraction_text(value: Rational) -> String {
     }
 }
 
-/// Asks how to import one MIDI file, and adds what the import made to the set on Import.
 pub struct ImportDialog {
     import: Rc<MidiImport>,
     choices: ImportChoices,
     row: usize,
     button: usize,
-    /// What the import makes for each set of choices tried, worked out once each.
-    cached: RefCell<Vec<(ImportChoices, Rc<Imported>)>>,
+    cache: RefCell<Vec<(ImportChoices, Rc<Imported>)>>,
 }
 
 impl ImportDialog {
-    /// The dialog on a file read for importing, the song named after the file, or a copy's name where the set has that song.
     pub fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
         let taken: Vec<&str> = app.document.setlist().song_names();
         let name = if taken.contains(&song_name) {
@@ -101,28 +87,26 @@ impl ImportDialog {
             choices: ImportChoices::named(&name),
             row: SONG_NAME,
             button: IMPORT_BUTTON,
-            cached: RefCell::new(Vec::new()),
+            cache: RefCell::new(Vec::new()),
         }
     }
 
-    /// What the import makes with the choices as they are now, worked out once for each set of choices.
-    fn made(&self, app: &App) -> Rc<Imported> {
-        if let Some((_, made)) = self
-            .cached
+    fn imported(&self, app: &App) -> Rc<Imported> {
+        if let Some((_, imported)) = self
+            .cache
             .borrow()
             .iter()
             .find(|(choices, _)| *choices == self.choices)
         {
-            return made.clone();
+            return imported.clone();
         }
-        let made = Rc::new(self.import.imported(app.document.setlist(), &self.choices));
-        self.cached
+        let imported = Rc::new(self.import.imported(app.document.setlist(), &self.choices));
+        self.cache
             .borrow_mut()
-            .push((self.choices.clone(), made.clone()));
-        made
+            .push((self.choices.clone(), imported.clone()));
+        imported
     }
 
-    /// Step the Longest pattern or the Step size field through its choices, stopping at either end.
     fn step(&mut self, step: Step) {
         if self.row == LONGEST {
             let place = LONGEST_PATTERN_CHOICES
@@ -142,7 +126,6 @@ impl ImportDialog {
         }
     }
 
-    /// Flip the toggle under the cursor.
     fn toggle(&mut self) {
         match self.row {
             UNIQUE_NAMES => self.choices.unique_names = !self.choices.unique_names,
@@ -151,9 +134,8 @@ impl ImportDialog {
         }
     }
 
-    /// Each field's value as shown.
     fn values(&self, app: &App) -> Vec<String> {
-        let made = self.made(app);
+        let imported = self.imported(app);
         let choices = &self.choices;
         let toggle = |on: bool| {
             if on {
@@ -170,12 +152,15 @@ impl ImportDialog {
         let step = match choices.step_size {
             None => named(
                 importing::MSG_IMPORT_AUTO_STEP,
-                &[(fill::SIZE, fraction_text(made.step_size).as_str().into())],
+                &[(
+                    fill::SIZE,
+                    fraction_text(imported.step_size).as_str().into(),
+                )],
             ),
             Some(size) => fraction_text(size),
         };
         vec![
-            made.song.name.clone(),
+            imported.song.name.clone(),
             named(
                 importing::MSG_IMPORT_STEPS,
                 &[(fill::COUNT, choices.longest_pattern.into())],
@@ -187,7 +172,6 @@ impl ImportDialog {
         ]
     }
 
-    /// The line of what the file holds, each key named once, in the order first heard.
     fn found_text(&self) -> String {
         let found = self.import.found();
         let mut names: Vec<String> = Vec::new();
@@ -197,7 +181,7 @@ impl ImportDialog {
                 names.push(name);
             }
         }
-        let keys = if names.len() <= KEYS_NAMED {
+        let keys = if names.len() <= MAX_NAMED_KEYS {
             names.join(importing::MSG_IMPORT_KEYS_JOIN)
         } else {
             named(
@@ -221,31 +205,29 @@ impl ImportDialog {
         )
     }
 
-    /// The line of what the import makes.
-    fn makes_text(&self, made: &Imported) -> String {
-        if made.long_patterns != 0 {
+    fn makes_text(&self, imported: &Imported) -> String {
+        if imported.long_patterns != 0 {
             return named(
                 importing::MSG_IMPORT_MAKES_LONG,
                 &[
-                    (fill::TRACKS, made.tracks.into()),
-                    (fill::PATTERNS, made.patterns.into()),
-                    (fill::LONG, made.long_patterns.into()),
+                    (fill::TRACKS, imported.tracks.into()),
+                    (fill::PATTERNS, imported.patterns.into()),
+                    (fill::LONG, imported.long_patterns.into()),
                     (fill::LONGEST, self.choices.longest_pattern.into()),
-                    (fill::SCENES, made.scenes.into()),
+                    (fill::SCENES, imported.scenes.into()),
                 ],
             );
         }
         named(
             importing::MSG_IMPORT_MAKES,
             &[
-                (fill::TRACKS, made.tracks.into()),
-                (fill::PATTERNS, made.patterns.into()),
-                (fill::SCENES, made.scenes.into()),
+                (fill::TRACKS, imported.tracks.into()),
+                (fill::PATTERNS, imported.patterns.into()),
+                (fill::SCENES, imported.scenes.into()),
             ],
         )
     }
 
-    /// What the file holds, dim, the choices, what the import makes and its warnings, and the Import and CANCEL buttons.
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
         let dim = |text: &str| -> Vec<Text> {
             wrapped(text, width)
@@ -272,16 +254,16 @@ impl ImportDialog {
             };
             lines.push(setting.line());
         }
-        let made = self.made(app);
+        let imported = self.imported(app);
         lines.push(Text::default());
-        lines.extend(wrapped(&self.makes_text(&made), width));
-        if made.song.shared != 0 {
+        lines.extend(wrapped(&self.makes_text(&imported), width));
+        if imported.song.shared != 0 {
             lines.extend(dim(&named(
                 importing::MSG_IMPORT_SHARED,
-                &[(fill::COUNT, made.song.shared.into())],
+                &[(fill::COUNT, imported.song.shared.into())],
             )));
         }
-        for warning in &made.warnings {
+        for warning in &imported.warnings {
             lines.extend(dim(warning));
         }
         lines.push(Text::default());
@@ -294,27 +276,25 @@ impl ImportDialog {
         lines
     }
 
-    /// Add what the import made to the set, make the song current, go back to the main screen, and say what was made and
-    /// what had to change, on the status line and in a dialog with one OK button.
     fn import_now(&self, app: &mut App) {
-        let made = self.made(app);
+        let imported = self.imported(app);
         app.go_back();
-        if let Err(problem) = app.document.import_song(&made.song) {
+        if let Err(problem) = app.document.import_song(&imported.song) {
             app.refuse(&problem);
             return;
         }
         app.go_back();
-        let said = named(
+        let message = named(
             importing::MSG_IMPORTED,
             &[
-                (fill::NAME, made.song.name.as_str().into()),
-                (fill::TRACKS, made.tracks.into()),
-                (fill::PATTERNS, made.patterns.into()),
-                (fill::SCENES, made.scenes.into()),
+                (fill::NAME, imported.song.name.as_str().into()),
+                (fill::TRACKS, imported.tracks.into()),
+                (fill::PATTERNS, imported.patterns.into()),
+                (fill::SCENES, imported.scenes.into()),
             ],
         );
-        app.say(&said);
-        app.show_dialog(Box::new(ImportedDialog::new(&made)));
+        app.say(&message);
+        app.show_dialog(Box::new(ImportedDialog::new(&imported)));
     }
 }
 
@@ -330,7 +310,6 @@ impl Named for ImportDialog {
 
 impl Keyed for ImportDialog {
     fn answered(&mut self, _app: &mut App, answer: Answer) {
-        // The song's name, typed; an empty answer keeps the old one.
         if let Answer::Typed(text) = answer {
             if !text.trim().is_empty() {
                 self.choices.song_name = text.trim().to_string();
@@ -362,8 +341,6 @@ impl Dialog for ImportDialog {
     }
 }
 
-/// The dialog's keys: ESC and Up and Down on every row; ENTER on the song's name to rename it; `[` and `]` on the
-/// longest note and the step size; Space on a true-or-false choice; Left and Right and ENTER on the buttons.
 static KEYS: KeyTable<ImportDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -411,28 +388,23 @@ static KEYS: KeyTable<ImportDialog> = KeyTable {
 };
 
 impl ImportDialog {
-    /// Whether the cursor is on a number stepped with `[` and `]`: the longest note or the step size.
     fn on_a_number(&self, _app: &App) -> bool {
         matches!(self.row, LONGEST | STEP_SIZE)
     }
 
-    /// Whether the cursor is on a true-or-false choice.
     fn on_a_toggle(&self, _app: &App) -> bool {
         matches!(self.row, UNIQUE_NAMES | CHORDS | CONTROLS)
     }
 
-    /// Whether the cursor is on the row of buttons, under every setting.
     fn on_buttons(&self, app: &App) -> bool {
         self.row != SONG_NAME && !self.on_a_number(app) && !self.on_a_toggle(app)
     }
 
-    /// The row above or below: the settings, then the row of buttons.
     fn select_row(&mut self, key: &str) {
         let rows = BUTTONS + 1;
         self.row = stepped_place(self.row, rows, arrow_step(key));
     }
 
-    /// ENTER on the song's name: a prompt for it, whose answer the dialog takes.
     fn ask_song_name(&self, app: &mut App) {
         let mut prompt =
             PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
@@ -440,13 +412,11 @@ impl ImportDialog {
         app.show_dialog(Box::new(prompt));
     }
 
-    /// The button beside the one chosen.
     fn choose_button(&mut self, key: &str) {
         let buttons = importing::MSG_IMPORT_BUTTONS.len();
         self.button = stepped_place(self.button, buttons, arrow_step(key));
     }
 
-    /// ENTER on the buttons: IMPORT imports, CANCEL closes the dialog.
     fn press_button(&mut self, app: &mut App) {
         if self.button == IMPORT_BUTTON {
             self.import_now(app);

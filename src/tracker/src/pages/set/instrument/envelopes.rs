@@ -21,9 +21,6 @@ impl InstrumentEditor {
             .map(|part| {
                 let mut fields = vec![Self::type_field(sound, part, wiring)];
                 fields.extend(Self::setting_fields(sound, part, wiring));
-                // Each envelope's connection stands at the foot of its column, so that its settings sit level with the
-                // others': Env 1's To Amp, and Env 2's To Filter while Env 2 is on and the Filter tab holds a part with
-                // an Env amount for it to reach.
                 let connection = match *part {
                     spec::ENV1 => Some((spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
                     spec::ENV2
@@ -35,7 +32,7 @@ impl InstrumentEditor {
                     _ => None,
                 };
                 if let Some((key, label)) = connection {
-                    fields.push(wiring.wired(
+                    fields.push(wiring.connected(
                         Write::Connection(key),
                         Field::toggle(label, !sound.connection_off(key)),
                     ));
@@ -46,8 +43,6 @@ impl InstrumentEditor {
         Tab::new(synths::MSG_ENVELOPES_TAB, columns)
     }
 
-    /// Whether the Filter tab's part takes Env 2's place itself, as a low-pass gate does, leaving To Filter nothing to
-    /// reach.
     fn filter_unhooks_env2(sound: &Sound) -> bool {
         let filter_type = sound.part_type(spec::FILTER);
         described(&filter_type)

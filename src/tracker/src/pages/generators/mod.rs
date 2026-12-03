@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages of the generators.
+//! The pages for generators.
 
 pub mod chain_editor;
 pub mod chords_editor;

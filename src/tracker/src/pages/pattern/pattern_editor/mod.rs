@@ -1,13 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor: one pattern's steps in two views, the rows view, a row a setting of each step, and the piano
-//! roll, a row per note of the scale across the octaves with notes as bars, each under a header of the pattern's
-//! settings and over a line describing the cursor's step.
-//!
-//! This file holds the page itself; its cursors, its drawing, its keys, what the roll knows of the pattern, and each
-//! view's edits are files beside it. The step grid and roll grid widgets draw the editor's two grids; the editor
-//! says what their parts hold.
+//! The page that edits a pattern, in a rows view or a piano roll.
 
 mod cursor;
 mod describing;
@@ -51,17 +45,13 @@ use crate::pages::pattern::rows_view::Rows;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
 
-/// The notes of a scale where none is known.
 const DIATONIC_NOTES: usize = 7;
 
-/// The lines the roll's header, rules, numbers and description take around its rows, and the fewest rows it shows.
 const LINES_AROUND_ROWS: usize = 7;
 const LINES_AFTER_GRID: usize = 2;
-/// The legend's usual height, which the Degree gauge is fitted to, so that it keeps one height as the cursor moves.
 const LEGEND_LINES: usize = 4;
 const REFERENCE_OCTAVE: i64 = 5;
 
-/// The editor's two views of a pattern, each with its own keys, cursor and drawing.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum View {
     Rows,
@@ -72,14 +62,9 @@ pub struct PatternEditor {
     pub name: String,
     step: usize,
     first_step: usize,
-    /// Where the rows view's cursor is.
     rows: RowsCursor,
-    /// Where the piano roll's cursor is.
     roll: RollCursor,
-    /// The crumbs of the page a clip opened the editor from, Arrange or the clip page, which come first in the editor's so
-    /// that they say where ESC goes back to; None when the Patterns page opened it.
     opener_crumbs: Option<Vec<String>>,
-    /// The track of the clip that opened the editor, whose instrument names the keyswitches, or None.
     opened_track: Option<String>,
 }
 
@@ -99,7 +84,6 @@ impl PatternEditor {
         }
     }
 
-    /// The editor opened from a clip's page, whose crumbs come before the pattern's.
     pub fn opened_from(name: &str, opener_crumbs: Vec<String>, track: &str) -> PatternEditor {
         PatternEditor {
             opener_crumbs: Some(opener_crumbs),
@@ -108,7 +92,6 @@ impl PatternEditor {
         }
     }
 
-    /// The editor opened on an instrument's preview pattern from the instrument's page, whose crumbs come before it.
     pub fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
         PatternEditor {
             opener_crumbs: Some(opener_crumbs),
@@ -120,7 +103,6 @@ impl PatternEditor {
         self.view(app) == View::Roll
     }
 
-    /// The view showing: the piano roll where it was last chosen and the pattern plays notes, the rows view otherwise.
     fn view(&self, app: &App) -> View {
         let drum = app
             .document
@@ -178,7 +160,6 @@ impl PatternEditor {
         }
     }
 
-    /// Change the editor's pattern through one of its methods, as one change, saying why where it refused.
     fn change_pattern(
         &self,
         app: &mut App,
@@ -198,9 +179,7 @@ impl PatternEditor {
         }
     }
 
-    /// Where the editor is, for a whole-pattern dialog: the pattern, the cursor's step, and what its notes are measured
-    /// against, the scale the pattern is known to play under, none for a drum pattern.
-    fn whole_pattern_place(&self, app: &App) -> super::whole_pattern::Place {
+    fn whole_pattern_target(&self, app: &App) -> super::whole_pattern::PatternTarget {
         let step = self.cursor_step(app);
         let setlist = app.document.setlist();
         #[expect(
@@ -224,7 +203,7 @@ impl PatternEditor {
             })
             .flatten()
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64);
-        super::whole_pattern::Place {
+        super::whole_pattern::PatternTarget {
             name: self.name.clone(),
             step,
             steps: pattern.step_count() as usize,
@@ -252,7 +231,6 @@ impl Keyed for PatternEditor {
         self.clamp_cursor_and_scroll(app, screen.width, room);
     }
 
-    /// The editor's own keys, the view's, and in the rows view the keys of the row the cursor is on.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         let view = self.view(app);
         let mut keys = view.keys().keys(self, app);
@@ -262,7 +240,6 @@ impl Keyed for PatternEditor {
         keys
     }
 
-    /// Do what the key does: one of the editor's or the view's own, or, in the rows view, the row's under the cursor.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let view = self.view(app);
         if let Some(act) = view.keys().action_for(item) {
@@ -337,7 +314,6 @@ impl Identity for PatternEditor {
 }
 
 impl Page for PatternEditor {
-    /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if row == page_names::TOP {
             self.rows.row = 0;
@@ -347,8 +323,6 @@ impl Page for PatternEditor {
         }
     }
 
-    /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
-    /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
     fn resting_status(&self, app: &App) -> String {
         let step = self.cursor_step(app);
         let setlist = app.document.setlist();
@@ -402,7 +376,6 @@ impl Page for PatternEditor {
         ))
     }
 
-    /// The rows view or the piano roll, with the map of the grid drawn, the cursor's cell among it.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         match self.view(app) {
             View::Rows => self.rows_body(app, width, height),

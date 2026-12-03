@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track's page: its settings in tabs:
-//! Settings, with its name, its routing and its notes, its MIDI CC lanes, a tab for each generator built into it, and its other
-//! generators.
+//! The page that edits a track.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Track;
@@ -28,15 +26,13 @@ use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
-/// The most clips a built-in generator's tab lists as overriding it.
-const MOST_CLIPS_LISTED: usize = 3;
+const MAX_LISTED_CLIPS: usize = 3;
 
 pub struct TrackEditor {
     pub name: String,
 }
 
 impl TrackEditor {
-    /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().track(&self.name)
     }
@@ -62,13 +58,12 @@ impl TrackEditor {
                     ..NumberField::default()
                 })
                 .with_clear(marks::MSG_NONE_SHOWN);
-                cc_handled(field, &self.name, lane)
+                with_cc_handlers(field, &self.name, lane)
             })
             .collect();
         Tab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
     }
 
-    /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
         let generator_ref = GeneratorRef::BuiltIn {
             holder: GeneratorHolder::Track(TrackRef::named(&self.name)),
@@ -112,7 +107,7 @@ impl TrackEditor {
             };
             let clips = overriding
                 .iter()
-                .take(MOST_CLIPS_LISTED)
+                .take(MAX_LISTED_CLIPS)
                 .cloned()
                 .collect::<Vec<_>>()
                 .join(messages::MSG_LIST_JOIN);
@@ -209,7 +204,6 @@ impl SettingsPage for TrackEditor {
     }
 }
 
-/// The Routing column: the track's instrument, its kind, which never changes, Mute and its groove.
 fn routing_column() -> ColumnLayout {
     let fields = vec![
         layout::FieldLayout::new(TrackSetting::INSTRUMENT),
@@ -223,7 +217,6 @@ fn routing_column() -> ColumnLayout {
     }
 }
 
-/// The Notes column: Transpose, the track's octave range, Default velocity, Accent and Velocity.
 fn notes_column() -> ColumnLayout {
     let fields = vec![
         layout::FieldLayout::new(TrackSetting::TRANSPOSE),
@@ -239,8 +232,7 @@ fn notes_column() -> ColumnLayout {
     }
 }
 
-/// The track's CC numbers with one lane's number typed or cleared, left out of the file where every lane is blank.
-fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> Option<Data> {
+fn set_cc_lane(written: Option<&Data>, lane: usize, number: Option<i64>) -> Option<Data> {
     let mut lanes: Vec<Data> = written
         .and_then(Data::as_list)
         .map(<[Data]>::to_vec)
@@ -253,12 +245,10 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
         .then_some(Data::List(lanes))
 }
 
-/// Write a setting of a track by its name, or take it out of the file with None.
 fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
     TrackRef::named(track).write(app, setting, value);
 }
 
-/// A setting of a track by its name, as written, a null as none.
 fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
     TrackRef::named(track)
         .stored_value(&app.document, setting)
@@ -266,15 +256,13 @@ fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
         .cloned()
 }
 
-/// A MIDI CC lane's number typed, stepped or cleared, the lanes left out of the file where every one is blank.
 fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
     let written = track_written(app, track, TrackSetting::CC);
-    let value = cc_lanes_after(written.as_ref(), lane, number);
+    let value = set_cc_lane(written.as_ref(), lane, number);
     write_track(app, track, TrackSetting::CC, value);
 }
 
-/// A MIDI CC lane with handlers writing its number and blanking it with Bksp.
-fn cc_handled(field: Field, track: &str, lane: usize) -> Field {
+fn with_cc_handlers(field: Field, track: &str, lane: usize) -> Field {
     let changed = track.to_string();
     let cleared = track.to_string();
     field
@@ -282,7 +270,6 @@ fn cc_handled(field: Field, track: &str, lane: usize) -> Field {
         .on_clear(move |app| write_cc_lane(app, &cleared, lane, None))
 }
 
-/// A MIDI CC lane's number typed or stepped.
 fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Edit) {
     if let Edit::Number(number) = change {
         write_cc_lane(app, track, lane, Some(*number));

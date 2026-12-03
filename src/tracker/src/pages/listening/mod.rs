@@ -1,12 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Listening: how the clip page plays one clip again and again, and how the
-//! Patterns page and the pattern editor play a pattern through the pattern preview, beside the song, with one key.
-//!
-//! A clip plays as its scene would, looping until stopped, through its track's instrument; where the track has none, a
-//! picker asks which of the set's instruments to play through, for this listening alone. With the set's Real Time switch
-//! off, the clip plays through General MIDI in FluidSynth instead.
+//! Plays a pattern, an instrument or a clip on its own, to listen to it.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews::preview_instrument;
@@ -24,14 +19,12 @@ use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
 use crate::playback::realtime::transport::{device_of, is_built_in};
 
-/// What a pattern's Listen key does now: listen, or stop the pattern playing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListenKey {
     Listen,
     Stop,
 }
 
-/// The Listen button of the clip page and the instrument editor, which does what L does: Listen, or Stop while it plays.
 pub fn listen_button(key: ListenKey) -> Field {
     let listen = ButtonFace {
         name: labels::MSG_LISTEN_LABEL,
@@ -47,11 +40,9 @@ pub fn listen_button(key: ListenKey) -> Field {
     }
 }
 
-/// The key that listens to a pattern, or stops it while it is the one playing, or none when nothing could sound: the
-/// song names no Preview instrument and FluidSynth is not installed.
+/// None if nothing can play the pattern.
 pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
     if let Some(instrument) = preview_instrument(pattern) {
-        // An instrument's preview pattern is listened to through its instrument.
         return Some(instrument_listen_key(app, instrument));
     }
     if app.preview.playing_pattern() == Some(pattern) {
@@ -62,7 +53,6 @@ pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
     sounds.then_some(ListenKey::Listen)
 }
 
-/// Play a pattern at once, again and again, beside whatever the song plays, and say the scale it plays in.
 pub fn listen_to_pattern(app: &mut App, pattern: &str) {
     if let Some(instrument) = preview_instrument(pattern) {
         let instrument = instrument.to_string();
@@ -81,7 +71,7 @@ pub fn listen_to_pattern(app: &mut App, pattern: &str) {
         )));
         return;
     }
-    let said = match app.preview.scale() {
+    let message = match app.preview.scale() {
         None => named(
             messages::MSG_LISTENING_TO_PATTERN,
             &[(fill::NAME, pattern.into())],
@@ -91,10 +81,9 @@ pub fn listen_to_pattern(app: &mut App, pattern: &str) {
             &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
         ),
     };
-    app.say(&said);
+    app.say(&message);
 }
 
-/// The key that listens to an instrument's preview pattern through the instrument, or stops it while it plays.
 pub fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
     if app.preview.playing_instrument() == Some(instrument) {
         ListenKey::Stop
@@ -103,7 +92,6 @@ pub fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
     }
 }
 
-/// Play an instrument's preview pattern through the instrument, again and again until stopped.
 pub fn listen_to_instrument(app: &mut App, instrument: &str) {
     if let Some(refusal) = PatternPreview::instrument_refusal(&app.document, instrument) {
         app.refuse(&refusal);
@@ -122,19 +110,16 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
     ));
 }
 
-/// Stop the pattern's preview alone, leaving a song played from Arrange playing.
 pub fn stop_listening_to_pattern(app: &mut App) {
     app.preview.stop();
     app.say(messages::MSG_STOPPED);
 }
 
-/// Whether a clip plays on its own: through its track's instrument, or through General MIDI while Real Time is off.
 pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
     app.transport.is_clip_playing(index, track)
         || app.preview.playing() == Some(&Previewing::Clip(index, track.to_string()))
 }
 
-/// Play one clip of the current song on its own and again and again, asking for an instrument when its track has none.
 pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     let real_time = app
         .document
@@ -157,7 +142,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
-    let said = named(
+    let message = named(
         messages::MSG_LISTENING,
         &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
     );
@@ -191,7 +176,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     }
     let track = track.to_string();
     if has_device {
-        play_through(app, &what, &said, |app| {
+        play_through(app, &what, &message, |app| {
             app.transport
                 .play_clips(&app.document, looping_launch(index, &track), &[])
         });
@@ -211,7 +196,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         0,
         move |app: &mut App, chosen: &String| {
             let instead = vec![(track.clone(), chosen.clone())];
-            play_through(app, &what, &said, |app| {
+            play_through(app, &what, &message, |app| {
                 app.transport
                     .play_clips(&app.document, looping_launch(index, &track), &instead)
             });
@@ -220,8 +205,6 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     app.show_dialog(Box::new(dialog));
 }
 
-/// The launch of one track's clip of a scene on its own, which plays again and again until stopped, as a clip
-/// listened to does.
 fn looping_launch(index: usize, track: &str) -> ClipLaunch {
     ClipLaunch {
         scene: index,
@@ -230,13 +213,10 @@ fn looping_launch(index: usize, track: &str) -> ClipLaunch {
     }
 }
 
-/// Whether a listening page's preview plays: a pattern's, an instrument's or a clip on its own.
 pub fn is_previewing(app: &App) -> bool {
     app.preview.playing().is_some() || app.transport.is_previewing()
 }
 
-/// Whether a clip of a track is listened to through FluidSynth's drum kit without asking for an instrument: a drum track
-/// with no instrument of its own, where FluidSynth is installed, as it is heard with Real Time off.
 pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
     let Some(held) = app.document.song().track(track) else {
         return false;
@@ -246,8 +226,7 @@ pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
         && app.fluidsynth_installed
 }
 
-/// Stop every listening page's preview, a pattern's, an instrument's or a clip played on its own again and again, so that
-/// what starts next is heard alone; a song played from Arrange plays on.
+/// Does not stop a song that plays from Arrange.
 pub fn stop_every_preview(app: &mut App) {
     if app.preview.playing().is_some() {
         app.preview.stop();
@@ -257,15 +236,12 @@ pub fn stop_every_preview(app: &mut App) {
     }
 }
 
-/// Stop listening: the preview and the clip.
 pub fn stop_listening(app: &mut App) {
     app.preview.stop();
     app.transport.stop_all();
     app.say(messages::MSG_STOPPED);
 }
 
-/// The step of a pattern that sounds now, for the pattern editor's read head: in the pattern's or a clip's Listen first,
-/// then in a song playing from Arrange, or None.
 pub fn sounding_step(app: &App, pattern: &str) -> Option<usize> {
     app.preview
         .playing_step(&app.document, pattern)

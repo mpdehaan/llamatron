@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the piano roll knows of a pattern and its scale: the pitches it shows as rows, each row's label, and the
-//! note a step plays.
+//! Converts between a pattern's notes and the piano roll's rows.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,7 +28,6 @@ use crate::music::scales::SPELLING_OCTAVE;
 use crate::page_core::app::App;
 use crate::screen::text::cell_width;
 
-/// What the roll needs to know of the pattern and its scale, gathered once a key or a drawing.
 pub(super) struct Roll<'a> {
     pub(super) setlist: &'a Setlist,
     pub(super) pattern: &'a Pattern,
@@ -88,8 +86,7 @@ impl<'a> Roll<'a> {
         }
     }
 
-    /// The rows of the notes a note's chord adds above its own, for the thin lines the roll draws them as; a step that grabs
-    /// has none, since its chord is built on whatever note the grab takes.
+    /// The other notes of a step's chord.
     pub(super) fn ghost_pitches(&self, start: usize) -> BTreeSet<i64> {
         let mut ghosts = BTreeSet::new();
         if self.grabs(start) {
@@ -122,9 +119,7 @@ impl<'a> Roll<'a> {
         ghosts
     }
 
-    /// Whether a note doesn't sound where it is written: its chord has an inversion, which plays the root an octave up, or
-    /// its Omit row leaves the root out.
-    pub(super) fn root_is_lifted(&self, start: usize) -> bool {
+    pub(super) fn is_root_moved_or_omitted(&self, start: usize) -> bool {
         if value(self.pattern, Row::CHORD, start).is_none() {
             return false;
         }
@@ -144,7 +139,7 @@ impl<'a> Roll<'a> {
         (MAX_OCTAVE + 1) * self.per_octave - 1
     }
 
-    pub(super) fn clamped(&self, pitch: i64) -> i64 {
+    pub(super) fn clamp_pitch(&self, pitch: i64) -> i64 {
         pitch.clamp(0, self.highest_pitch())
     }
 
@@ -183,7 +178,7 @@ impl<'a> Roll<'a> {
                 _ => 0,
             };
         }
-        Some(self.clamped(pitch))
+        Some(self.clamp_pitch(pitch))
     }
 
     pub(super) fn is_degree(&self, pitch: i64) -> bool {
@@ -191,7 +186,6 @@ impl<'a> Roll<'a> {
             .contains(&pitch.rem_euclid(self.per_octave))
     }
 
-    /// The degree, octave and accidental a row writes.
     pub(super) fn note_at(&self, pitch: i64) -> (i64, i64, Option<&'static str>) {
         let (octave, within) = (
             pitch.div_euclid(self.per_octave),
@@ -225,8 +219,7 @@ impl<'a> Roll<'a> {
         )
     }
 
-    /// Every row the roll has, highest first: a row per degree of every octave, and a row between two degrees where a note is
-    /// sharp or flat.
+    /// Every note of the scale in every octave, and the pitches between them that the pattern has. Highest first.
     pub(super) fn rows(&self) -> Vec<i64> {
         let mut pitches: BTreeSet<i64> = BTreeSet::new();
         for octave in 0..=MAX_OCTAVE {
@@ -243,7 +236,7 @@ impl<'a> Roll<'a> {
         pitches.into_iter().rev().collect()
     }
 
-    pub(super) fn snapped(&self, pitch: i64, rows: &[i64]) -> i64 {
+    pub(super) fn snap_to_row(&self, pitch: i64, rows: &[i64]) -> i64 {
         rows.iter()
             .find(|row| **row <= pitch)
             .copied()
@@ -251,8 +244,6 @@ impl<'a> Roll<'a> {
             .unwrap_or(pitch)
     }
 
-    /// The label of a pitch's row: the note's name with its octave and its degree of the scale, the octave alone where
-    /// no scale is known, and the name alone for a pitch between the scale's notes.
     pub(super) fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.note_at(pitch);
         let shown = |octave: i64| shown_octave(self.setlist, octave).to_string();

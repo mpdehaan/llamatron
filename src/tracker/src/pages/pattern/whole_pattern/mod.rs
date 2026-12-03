@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's whole-pattern keys: S asks for the number of steps, N renames the
-//! pattern, R reconfigures it (load over, step size, time signature, drum, direction, rename, scale length) and M munges
-//! it, rearranging, copying, clearing and reshaping its steps. Each answers through the editor's cursor request: a step to
-//! put the cursor on, or the top of the rows view.
+//! Asks for a pattern's number of steps and its name, and shares the questions of the other whole-pattern edits.
 
 mod munging;
 mod reconfiguring;
@@ -24,35 +21,27 @@ use crate::document::uses::counted;
 use crate::page_core::app::App;
 use crate::widgets::panels::dialog::TitleKind;
 
-/// The fewest steps a pattern is rolled or split into.
-const FIRST_ROLL: usize = 1;
+const MIN_ROLL: usize = 1;
 
-/// How many steps each new pattern of a split has unless told otherwise, and how many of their names a split lists.
 const SPLIT_STEPS: usize = 16;
-const SPLIT_NAMES_SHOWN: usize = 8;
+const MAX_LISTED_SPLITS: usize = 8;
 
-/// Voice leading moves a chord toward the chord before it, so a pattern needs this many chords.
-const FEWEST_CHORDS_TO_LEAD: usize = 2;
+const MIN_CHORDS_TO_LEAD: usize = 2;
 
-/// The fewest steps a pattern is reversed, pivoted or randomized from, and the doubling a mirror and a stretch make.
-const FEWEST_STEPS: usize = 2;
+const MIN_STEPS_TO_REORDER: usize = 2;
 const DOUBLED: usize = 2;
 
-/// Where the editor is: its pattern, the cursor's step, and what the pattern's notes are measured against.
 #[derive(Clone)]
-pub struct Place {
+pub struct PatternTarget {
     pub name: String,
     pub step: usize,
     pub steps: usize,
     pub drum: bool,
     pub default_octave: i64,
-    /// How many notes the scale the pattern is known to play under has, or None where no one scale is known.
     pub scale_size: Option<i64>,
-    /// The editor's step length, which dividing long notes measures their gates by.
     pub step_size: Rational,
 }
 
-/// Change a pattern of the set by its name, as one edit, saying on the status line why where it refuses.
 pub fn change_pattern(
     app: &mut App,
     name: &str,
@@ -71,7 +60,6 @@ pub fn change_pattern(
     }
 }
 
-/// Ask for a line of text and hand on what was typed.
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
     let dialog =
         PromptDialog::new(title, value).then(Box::new(move |app: &mut App, answer: &Answer| {
@@ -82,20 +70,18 @@ fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &st
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
     let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, TitleKind::Confirm)
         .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
     app.show_dialog(Box::new(dialog));
 }
 
-/// S: ask for the number of steps, asking first where steps that hold anything would go.
-pub fn ask_steps(app: &mut App, place: &Place) {
-    let name = place.name.clone();
+pub fn ask_steps(app: &mut App, target: &PatternTarget) {
+    let name = target.name.clone();
     ask_text(
         app,
         messages::MSG_STEPS_PROMPT,
-        &place.steps.to_string(),
+        &target.steps.to_string(),
         move |app, text| {
             let Some(steps) = typed_integer(app, text) else {
                 return;
@@ -135,7 +121,6 @@ pub fn ask_steps(app: &mut App, place: &Place) {
     );
 }
 
-/// N, and Reconfigure's rename: ask for the pattern's new name, which every clip and chain naming it follows.
 pub fn rename(app: &mut App, name: &str) {
     ask_rename(
         app,

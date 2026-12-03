@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's cell in the Arrange grid: its patterns, its marks and its length against its scene's.
+//! Draws a clip's cell on Arrange.
 
 use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
@@ -10,7 +10,7 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named, shown};
 
 use super::{
-    ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_ROOM,
+    ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_MARGIN,
     FRAME_SIDES, LINES_UNDER_A_SCENE, PLAY_BUTTON_WIDTH,
 };
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
@@ -19,9 +19,8 @@ use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{LengthBar, Piece, TextKind};
 
-/// A clip's cell as drawn: its scene's index, its column's place, its track, and the clip.
 #[derive(Clone, Copy)]
-pub(super) struct ClipAt<'a> {
+pub(super) struct ClipCell<'a> {
     pub(super) index: usize,
     pub(super) place: usize,
     pub(super) track: &'a String,
@@ -67,13 +66,11 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
 }
 
 impl ArrangePage {
-    /// A clip's cell: its name, dim where its track is silenced, its length bar filling as it plays, its play button
-    /// while the song plays in real time, and its details where its cell is open.
     pub(super) fn draw_clip(
         &self,
         grid: GridDrawing<'_>,
         lines: &mut [Vec<Piece>],
-        at: ClipAt<'_>,
+        at: ClipCell<'_>,
     ) {
         let GridDrawing {
             app,
@@ -81,7 +78,7 @@ impl ArrangePage {
             lengths,
             ..
         } = grid;
-        let ClipAt {
+        let ClipCell {
             index,
             place,
             track,
@@ -89,10 +86,10 @@ impl ArrangePage {
         } = at;
         let count = lines.len();
         let real_time = Self::real_time_on(app);
-        let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+        let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
         let width = self.track_width(app, layout, place);
         let cell = CellPlace::Clip(index, track.clone());
-        let open = layout.is_some() && self.cell_open(app, &cell);
+        let open = layout.is_some() && self.is_cell_open(app, &cell);
         let playing = real_time && app.transport.is_clip_playing(index, track);
         let repeats_left = if playing {
             app.transport.repeats_left(index, track)
@@ -109,7 +106,6 @@ impl ArrangePage {
         } else {
             clip_text(clip, repeats_left)
         };
-        // A silent track's clips are dim: muted, or another track soloed.
         let ink = if Self::is_silenced(app, track) {
             TextKind::Faint
         } else {

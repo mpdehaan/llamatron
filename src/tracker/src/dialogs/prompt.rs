@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The prompt: a line to type a name or a number on, and the reading of a typed integer or length that every prompt
-//! asking for one shares.
+//! A dialog with a line to type on, and the functions that read a typed integer or length.
 
 use llamatron_math::Rational;
 use llamatron_names::fill;
@@ -19,7 +18,6 @@ use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {
     pub title: String,
     pub label: String,
@@ -30,13 +28,11 @@ pub struct PromptDialog {
 }
 
 impl PromptDialog {
-    /// The prompt running something with what was typed, in place of handing it back to the page that opened it.
     pub fn then(mut self, then: Then) -> PromptDialog {
         self.then = Some(then);
         self
     }
 
-    /// A prompt holding a value to change, the cursor after it.
     pub fn new(title: &str, value: &str) -> PromptDialog {
         PromptDialog {
             title: title.to_string(),
@@ -48,13 +44,17 @@ impl PromptDialog {
         }
     }
 
-    /// The typed line: the mark, the label and the text around the cursor, the cursor's character reversed.
     fn typed_line(&self, width: usize) -> Text {
         let characters: Vec<char> = self.value.chars().collect();
-        let shown =
+        let visible_count =
             width.saturating_sub(cell_width(marks::MSG_PROMPT_MARK) + cell_width(&self.label) + 1);
-        let start = (self.cursor + 1).saturating_sub(shown);
-        let text: Vec<char> = characters.iter().skip(start).take(shown).copied().collect();
+        let start = (self.cursor + 1).saturating_sub(visible_count);
+        let text: Vec<char> = characters
+            .iter()
+            .skip(start)
+            .take(visible_count)
+            .copied()
+            .collect();
         let at = self.cursor - start;
         let before: String = text[..at.min(text.len())].iter().collect();
         let mut line = Text::plain(&format!("{}{}{before}", marks::MSG_PROMPT_MARK, self.label));
@@ -120,7 +120,7 @@ impl Dialog for PromptDialog {
     }
 }
 
-/// A typed integer, or None with the status line saying why the text is not one.
+/// Refuses text that is not an integer on the status line, and returns None.
 pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
     let Ok(number) = text.trim().parse::<i64>() else {
         app.refuse(&named(
@@ -132,7 +132,7 @@ pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
     Some(number)
 }
 
-/// A typed length of more than nothing and at most the longest, or None with the status line saying why not.
+/// Refuses text that is not a length, or that is out of range, on the status line, and returns None.
 pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
     let text = text.trim();
     let Ok(length) = Rational::parse(text) else {
@@ -152,7 +152,6 @@ pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Opti
     Some(length)
 }
 
-/// The prompt's keys: ESC, the arrows along the text, ENTER to answer and Bksp to erase.
 static KEYS: KeyTable<PromptDialog> = KeyTable {
     class: &PromptKeys::CLASS,
     table: &[
@@ -180,13 +179,11 @@ static KEYS: KeyTable<PromptDialog> = KeyTable {
 };
 
 impl PromptDialog {
-    /// The cursor a character left or right, standing before any character or after the last.
     fn move_cursor(&mut self, key: &str) {
         let places = cell_width(&self.value) + 1;
         self.cursor = stepped_place(self.cursor, places, arrow_step(key));
     }
 
-    /// ENTER: the dialog closed with the text typed as its answer.
     fn done(&mut self, app: &mut App) {
         app.go_back();
         let answer = Answer::Typed(self.value.clone());
@@ -196,7 +193,6 @@ impl PromptDialog {
         }
     }
 
-    /// Bksp: the character before the cursor erased, where there is one.
     fn erase(&mut self) {
         if self.cursor == 0 {
             return;

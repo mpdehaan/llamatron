@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an edit on an instrument's page writes: a setting of the instrument, a value of its built-in sound, its
-//! engine, its percussion, its arpeggio and its device.
+//! Writes what a field of the instrument page changes.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
@@ -28,28 +27,23 @@ use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, ENGINES_OF_ROLE};
 use crate::widgets::panels::dialog::TitleKind;
 
-/// What a field writes, and the value it writes, or None to leave the setting out.
 struct FieldWrite {
     write: Write,
     value: Option<Data>,
 }
 
-/// An edit of one part's setting, by the part's name.
 struct PartEdit {
     part: &'static str,
     edit: Edit,
 }
 
-/// The CC a Mod Matrix slot's Source or Via is made to read by an edit: the slot, which of the two, and the CC.
-struct ReadsCc {
+struct CcChange {
     number: usize,
     name: &'static str,
     control: i64,
 }
 
-/// What an edit makes a slot's Source or Via read, where it makes it read a CC: MIDI CC chosen or stepped to reads the
-/// CC it read before, else CC 74, and the CC's number on the row under the slot, typed, stepped or cleared, changes it.
-fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc> {
+fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> {
     let (number, name, control) = match (write, edit) {
         (
             Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
@@ -72,16 +66,14 @@ fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc>
         }
         _ => return None,
     };
-    Some(ReadsCc {
+    Some(CcChange {
         number,
         name,
         control,
     })
 }
 
-/// The value an edit writes, None taking the setting out of the file, or None where the edit writes nothing; `[` and
-/// `]` on the General MIDI sound step from the one written, none below the first.
-fn value_of(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
+fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
     match edit {
         Edit::Number(number) => Some(Some(Data::whole(number))),
         Edit::Toggle(on) => Some(Some(Data::Bool(on))),
@@ -95,9 +87,7 @@ fn value_of(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
     }
 }
 
-/// The sound with a setting of it changed, or None where the write is not one of the sound's: an effect's rate is a
-/// number of hertz, chosen as its text, and an effect turned analog starts from its warm starting point.
-fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
+fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
     let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
     match write {
         Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),
@@ -107,10 +97,9 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
                 .and_then(Data::as_str)
                 .unwrap_or("")
                 .to_string();
-            // Choosing a type that unhooks a connection switches it off, in the same undo step, a connection switched
-            // on by hand giving way; leaving the type gives it back, but one switched off by hand stays off.
             let mut changed = sound.with_part_type(part, &kind);
             let unhooks = described(&kind).map_or(&[][..], |part| part.unhooks);
+            // A connection that was turned on by hand is removed, so that the new type turns it off.
             for key in unhooks {
                 if changed.get(key) == Some(&Data::Bool(false)) {
                     changed.remove(key);
@@ -119,7 +108,7 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
             Some(changed)
         }
         Write::Connection(key) => {
-            // The toggle shows the connection on; the sound holds whether it is unhooked.
+            // The sound stores whether the connection is off.
             let on = value.as_ref().is_some_and(flag);
             Some(sound.with_value(key, Data::Bool(!on)))
         }
@@ -146,13 +135,11 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
             };
             Some(sound.with_item(list, number, name, sound_value(value)))
         }
-        Write::Setting(_) | Write::EngineOf | Write::Percussion | Write::GmSound => None,
+        Write::Setting(_) | Write::Engine | Write::Percussion | Write::GmSound => None,
     }
 }
 
 impl InstrumentEditor {
-    /// Do what an edit of a field does to what the field writes: the General MIDI sound or the device picked, a
-    /// part's arpeggio, a Mod Matrix lane given to a CC, or the value the field makes of the edit.
     pub(super) fn edit_write(&self, app: &mut App, write: Write, edit: &Edit) {
         let Some(instrument) = self.instrument(app) else {
             return;
@@ -178,7 +165,7 @@ impl InstrumentEditor {
             self.edit_arpeggio(app, &sound, part_edit);
             return;
         }
-        if let Some(read) = controlled_by_cc(write, edit, &sound) {
+        if let Some(read) = find_cc_change(write, edit, &sound) {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
             let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
@@ -189,19 +176,16 @@ impl InstrumentEditor {
             .stored_value(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_i64)
             .unwrap_or(0);
-        let Some(value) = value_of(edit.clone(), write, gm_sound) else {
+        let Some(value) = value_to_write(edit.clone(), write, gm_sound) else {
             return;
         };
         self.write_value(app, &sound, FieldWrite { write, value });
     }
 
-    /// Write one of the instrument's settings. None removes it from the file.
     fn write_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
         self.target().write(app, setting, value);
     }
 
-    /// Write a value where a field writes it: one of the instrument's own settings, a Keyswitch lead of 0 left out, the
-    /// engine and whether it is percussion asked of their own methods, or a setting of its sound.
     fn write_value(&self, app: &mut App, sound: &Sound, written: FieldWrite) {
         let FieldWrite { write, value } = written;
         match write {
@@ -211,7 +195,7 @@ impl InstrumentEditor {
             }
             Write::Setting(setting) => self.write_setting(app, setting, value),
             Write::GmSound => self.write_setting(app, InstrumentSetting::GM_SOUND, value),
-            Write::EngineOf => {
+            Write::Engine => {
                 let engine = value
                     .as_ref()
                     .and_then(Data::as_str)
@@ -229,21 +213,19 @@ impl InstrumentEditor {
                 self.change_percussion(app, sound, on);
             }
             _ => {
-                if let Some(changed) = sound_written(sound, write, value) {
+                if let Some(changed) = change_sound(sound, write, value) {
                     self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
                 }
             }
         }
     }
 
-    /// Store the General MIDI sound picked, a number as text. "0" removes the setting.
     fn choose_gm_sound(&self, app: &mut App, chosen: &str) {
         let number = chosen.parse::<i128>().ok();
         let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
         self.write_setting(app, InstrumentSetting::GM_SOUND, sound);
     }
 
-    /// Store an edit of a part's Arpeggio. Bksp empties it, and bad text is refused on the status line.
     fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part_edit: PartEdit) {
         let PartEdit { part, edit } = part_edit;
         let steps = match edit {
@@ -262,8 +244,6 @@ impl InstrumentEditor {
         self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
     }
 
-    /// Change the engine that plays the instrument, as one undo step. It sets Kind, and sets Device if the engine is
-    /// FluidSynth or an outside MIDI device. The other engines' settings are kept.
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
@@ -326,7 +306,6 @@ impl InstrumentEditor {
         app.show_dialog(Box::new(dialog));
     }
 
-    /// Store the Device picked. Bksp and the picker's first row remove the setting.
     fn choose_device(&self, app: &mut App, edit: Edit) {
         let value = match edit {
             Edit::Choice(chosen) => chosen_name(&chosen),
@@ -337,7 +316,6 @@ impl InstrumentEditor {
     }
 }
 
-/// The semitones typed for an Arpeggio, or None if one is not an integer in range or there are too many.
 fn parse_arpeggio(text: &str) -> Option<Vec<i64>> {
     let words = text.split_whitespace();
     let steps: Vec<i64> = words.map(|word| word.parse().ok()).collect::<Option<_>>()?;
@@ -346,7 +324,6 @@ fn parse_arpeggio(text: &str) -> Option<Vec<i64>> {
     (is_short_enough && are_in_range).then_some(steps)
 }
 
-/// The refusal of an Arpeggio's text.
 fn bad_arpeggio_text(text: &str) -> String {
     let words = [
         (spec::MOST, MAX_ARPEGGIO_STEPS.into()),

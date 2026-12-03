@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `clip_page`.
+//! Tests the clip page.
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
@@ -29,7 +29,6 @@ fn clip_name(tracker: &Tracker) -> Option<String> {
         .map(str::to_string)
 }
 
-/// ENTER on the clip page's Name names the clip, and Bksp gives it back its pattern's name.
 #[test]
 fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);
@@ -53,7 +52,6 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     assert_eq!(clip_name(&tracker), None);
 }
 
-/// Undo and redo of a scene's move, from the page of a clip in the scene, leave the page showing the same clip.
 #[test]
 fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
     let verse = file_format::SectionKind::VERSE;
@@ -78,7 +76,6 @@ fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
     }
 }
 
-/// The key that opens a pattern opens the clip's first where the cursor is on a setting, not on a pattern.
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     let mut tracker = clip_of_two_patterns();
@@ -89,7 +86,6 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_a_setting() {
     assert_eq!(tracker.depth(), pages + 1);
 }
 
-/// The key that opens a pattern opens the clip's first from the row of tabs too.
 #[test]
 fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     let mut tracker = clip_of_two_patterns();
@@ -101,8 +97,6 @@ fn the_key_that_opens_a_pattern_opens_the_first_from_the_row_of_tabs() {
     assert_eq!(tracker.depth(), pages + 1);
 }
 
-/// Choosing a Grab track that would go round in a circle shows the Circular grab dialog naming the circle, and the
-/// grab is not written.
 #[test]
 fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     let mut tracker = Scenario::GRAB_FROM_THE_LEAD.on_clip(test_names::ONE, label_keys::LEAD);
@@ -127,12 +121,10 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     assert_eq!(lead.stored_value(ClipSlotSetting::GRAB_TRACK), None);
 }
 
-/// The clip page of the lead's clip, playing tune then hook, the set also holding bridge and the drum pattern beat.
 fn clip_of_two_patterns() -> Tracker {
     Scenario::CLIP_OF_TWO_PATTERNS.on_clip(test_names::ONE, label_keys::LEAD)
 }
 
-/// The patterns the clip's list holds, in order.
 fn clip_patterns(tracker: &Tracker) -> Vec<String> {
     tracker.app.document.song().scenes()[0]
         .clip_slot(label_keys::LEAD)
@@ -140,7 +132,6 @@ fn clip_patterns(tracker: &Tracker) -> Vec<String> {
         .pattern_names()
 }
 
-/// Bksp on a pattern of the list takes it out of the clip; the last one stays, the status line saying why.
 #[test]
 fn bksp_takes_a_pattern_out_and_keeps_the_last() {
     let mut tracker = clip_of_two_patterns();
@@ -157,8 +148,6 @@ fn bksp_takes_a_pattern_out_and_keeps_the_last() {
     );
 }
 
-/// M picks a pattern up, Down carries it after the next, the cursor going with it, ENTER drops it, and one undo puts
-/// the list back.
 #[test]
 fn move_carries_a_pattern_down_the_list_in_one_undo() {
     let mut tracker = clip_of_two_patterns();
@@ -179,8 +168,6 @@ fn move_carries_a_pattern_down_the_list_in_one_undo() {
     assert_eq!(clip_patterns(&tracker), [spec::TUNE, test_names::HOOK]);
 }
 
-/// A asks whether to add an existing pattern or a new one: the existing ones offered are of the clip's kind, and a
-/// new one, named after the track, is made and added.
 #[test]
 fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     let mut tracker = clip_of_two_patterns();
@@ -213,8 +200,6 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     assert!(tracker.app.document.setlist().pattern(&added).is_some());
 }
 
-/// A new pattern added to the clip is one undo step of its own: Undo takes the new pattern out of the clip and the
-/// set, and leaves the pattern added before it.
 #[test]
 fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     let mut tracker = clip_of_two_patterns();
@@ -237,8 +222,6 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     assert!(setlist.pattern(&added).is_none());
 }
 
-/// The cursor stays on its field when a row above it goes: with the cursor on Pattern order, Undo takes the pattern
-/// added last out of the list above, and the cursor is still on Pattern order.
 #[test]
 fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
     let mut tracker = clip_of_two_patterns();
@@ -261,8 +244,6 @@ fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
     );
 }
 
-/// Adding a pattern given up with ESC leaves nothing waiting: a choice stepped after it changes its own field, and no
-/// pattern is added.
 #[test]
 fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     let mut tracker = clip_of_two_patterns();
@@ -279,8 +260,6 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     assert_eq!(clip_patterns(&tracker), before);
 }
 
-/// On the clip page, `[` and `]` step the Direction round its short cycle: back from the pattern's own way to the
-/// last direction, and on from there to the pattern's own way again.
 #[test]
 fn direction_steps_round_its_short_cycle() {
     use llamatron_names::file_format::DIRECTIONS;
@@ -298,7 +277,6 @@ fn direction_steps_round_its_short_cycle() {
     assert_eq!(direction(&tracker), None);
 }
 
-/// ENTER on Grab track with no other track to grab from says so in a dialog rather than an empty picker.
 #[test]
 fn grab_track_with_no_other_track_says_to_add_one() {
     let mut tracker = clip_of_two_patterns();
@@ -310,15 +288,12 @@ fn grab_track_with_no_other_track_says_to_add_one() {
     assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
 }
 
-/// The repeating clip's repeats as its Repeat field shows them.
 const FOUR_REPEATS: &str = "4";
 
-/// The clip page of the repeating clip.
 fn repeating_clip() -> Tracker {
     Scenario::REPEATING_CLIP.on_clip(test_names::ONE, label_keys::LEAD)
 }
 
-/// Choose the set's other pattern in the Morph to field's list, leaving the cursor on the field.
 fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
     let morph_to = labels::MSG_MORPH_TO_LABEL;
     go_to(tracker, &[morph_to]);
@@ -331,14 +306,11 @@ fn choose_the_other_pattern_to_morph_to(tracker: &mut Tracker) {
     press(tracker, &ChoiceDialog::CHOOSE);
 }
 
-/// Whether the field under the cursor has a label and shows a value, before any mark of its kind.
 fn field_shows(tracker: &Tracker, label: &str, choice: &str) -> bool {
     let value = Screen::of(tracker).value_at_cursor(label);
     value.is_some_and(|shown| shown.starts_with(choice))
 }
 
-/// On a repeating clip, ENTER on Morph to lists the set's other pattern, choosing it shows it and brings Morph
-/// direction, and `]` there steps the direction from its first to the next.
 #[test]
 fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     let mut tracker = repeating_clip();
@@ -358,8 +330,6 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     assert!(shows(&tracker, direction, second));
 }
 
-/// A clip given a pattern to morph to, its Morph direction never touched or cleared with Bksp, is a set that reads
-/// back as a saved file would.
 #[test]
 fn a_clip_given_a_morph_is_a_set_that_reads_back() {
     let mut tracker = repeating_clip();
@@ -374,8 +344,6 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
     assert_eq!(reads_back(&tracker), Ok(()));
 }
 
-/// A morphing clip stepped down to one repeat loses its morph, whose fields leave the page, and one undo brings the
-/// last repeat and the morph back together.
 #[test]
 fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
     let mut tracker = repeating_clip();
@@ -393,14 +361,10 @@ fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
     assert!(field_shows(&tracker, morph_to, scenario::OTHER));
 }
 
-/// On the clip page's Arp tab, ENTER on Offsets opens the offsets editor over the clip's own arpeggiator, titled by
-/// the clip, and `]` there raises the first step's offset on the clip.
 #[test]
 fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let mut tracker = clip_of_two_patterns();
     let label = labels::MSG_OFFSETS_LABEL;
-    // From the row of tabs, Right steps the tabs, past any that hold no field; Offsets may stand below the rows the
-    // Arp tab's box shows.
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
     press(&mut tracker, &FieldKeys::TO_TABS);
     let arp_tab = arp::MSG_TAB_LABEL;
@@ -428,8 +392,6 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     assert_eq!(first(&tracker), Some(Data::whole(1)));
 }
 
-/// The tracker on the clip page with the cursor on Lowest octave of the clip's own chord generator, on the Chords
-/// tab.
 fn on_the_clips_lowest_octave() -> Tracker {
     let mut tracker = clip_of_two_patterns();
     go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
@@ -440,8 +402,6 @@ fn on_the_clips_lowest_octave() -> Tracker {
     tracker
 }
 
-/// On the clip page's Chords tab, `]` steps Lowest octave of the clip's own chord generator up no further than its
-/// Highest octave.
 #[test]
 fn a_built_in_lowest_octave_steps_up_to_its_highest() {
     use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
@@ -460,8 +420,6 @@ fn a_built_in_lowest_octave_steps_up_to_its_highest() {
     assert_eq!(stepped, top);
 }
 
-/// On the clip page's Chords tab, ENTER on Lowest octave asks for the octave of the clip's own chord generator, and
-/// the octave typed is the field's value.
 #[test]
 fn enter_on_a_built_in_octave_asks_for_it() {
     let mut tracker = on_the_clips_lowest_octave();
@@ -479,8 +437,6 @@ fn enter_on_a_built_in_octave_asks_for_it() {
     assert_eq!(value(&tracker).as_deref(), Some(typed));
 }
 
-/// In a song with no draws, PgDn turns onto the empty Reset Draws tab, which leaves the cursor on the row of tabs,
-/// and on past it to the Chords tab, the cursor back on a field in the box.
 #[test]
 fn pgdn_turns_past_an_empty_tab() {
     let mut tracker = clip_of_two_patterns();
@@ -501,7 +457,6 @@ fn pgdn_turns_past_an_empty_tab() {
     );
 }
 
-/// With the cursor on the clip page's Name, the legend reads ENTER as rename.
 #[test]
 fn the_legend_reads_enter_on_the_name_as_rename() {
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, label_keys::LEAD);

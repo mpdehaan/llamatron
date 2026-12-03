@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of steps, edited in its own editor.
+//! The field of a row of steps, which opens its editor.
 
 use llamatron_strings::marks;
 

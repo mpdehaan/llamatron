@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page the Rust tracker has not ported yet: it shows its name and takes no keys, so that the screen tour, following the
-//! Python's pages past it, goes on to the pages after it, counting its stops apart from real differences.
+//! A page that shows only a name and has no keys.
 
 use crate::keybindings::{KeyClass, Page as PageKeys};
 use crate::keys::shown::KeyItem;
@@ -11,11 +10,9 @@ use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::screen::text::Text;
 
 pub struct NotPorted {
-    /// The name of the page it stands for, as the frozen screens' tour records it.
     pub name: String,
 }
 
-/// The name the screen tour records for a page not ported yet.
 pub const NOT_PORTED: &str = "(not ported)";
 
 impl Named for NotPorted {
@@ -43,7 +40,6 @@ impl Identity for NotPorted {
 }
 
 impl Page for NotPorted {
-    /// The name of the page it stands for, alone.
     fn drawn(&self, _app: &App, _width: usize, _height: usize) -> Drawn {
         Drawn::unmapped(vec![Text::plain(&self.name)])
     }
