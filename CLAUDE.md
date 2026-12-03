@@ -25,7 +25,7 @@ These rules come before every other rule, whatever the task, the mode or a tool 
 | M1 | Outside path, as given | Claude MUST use a path outside the repository exactly as the user gave it. Where the path is missing or unreadable, Claude MUST stop and say so. Claude MUST NOT list its folder, search for a near name or guess another folder. |
 | M2 | Outside path, confirmed | Claude MUST NOT run a command in a path outside the repository, or a command that names, reads, writes or lists such a path, without the user's confirmation of that command or path in the conversation. This covers every tool, and Claude's scratch and memory folders too. A confirmation covers only what was confirmed, and only in that conversation. |
 | M3 | Temporary files | Claude MUST put every temporary file of its work in `/tmp/claude/llamatron`, in subfolders by purpose (demo sets for the user in `/tmp/claude/llamatron/demos`). |
-| M4 | No status in source control | Claude MUST NOT track the status of work or lists of planned work: what is done, partly done or next, a queue, a plan's state, a record of a conversation. A commit message MUST say what the code does. Claude MAY record how a built feature works. These are the exceptions: the ideas files of `.claude/features/` (only what each wanted idea is), `.claude/planning/QUEUE.md` (only the order), and `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md` (only agreed designs) (`I2`, `I4`, `I6`). |
+| M4 | No status in source control | Claude MUST NOT track the status of work or lists of planned work: what is done, partly done or next, a queue, a plan's state, a record of a conversation. A commit message MUST say what the code does. Claude MAY record how a built feature works. `.claude/planning/QUEUE.md` (only the order, by name) is the exception (`I4`). Designs are kept outside git (`I11`). |
 | M5 | New `.claude/` file | Claude MUST NOT make a new `.claude/` file without the user's agreement. Claude MAY suggest one. |
 
 The standing exceptions to `M2`:
@@ -36,6 +36,7 @@ The standing exceptions to `M2`:
 | folders under `/private/tmp` whose names start with `claude` | Claude MAY use these for Claude Code's session scratch files. |
 | `~/.claude/`, on any computer | Claude MAY read anything here (session transcripts, saved tool results). Claude MUST write here only through the memory and the tools that own it. |
 | `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` | Claude MAY run and read these, for the WAV export and its checks. |
+| `~/Devel/llamatron_designs/` | Claude MAY read and write everything here (`I11`). |
 | `~/Devel/backup_llamatron/` | Claude MUST write here only for the mirror before a rewrite of history that the user agreed (`B6`). |
 
 ## Every turn
@@ -75,7 +76,7 @@ needs it:
 
 | The work | Read |
 | --- | --- |
-| A wanted idea | its ideas file in `.claude/features/` (`SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md`), found by its bold name; the order in `.claude/planning/QUEUE.md`; agreed designs in `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md`, by section |
+| A wanted idea | its ideas file in `~/Devel/llamatron_designs/` (`SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md`), found by its bold name; agreed designs there in `DESIGNS.md` and `WIZARD_DESIGNS.md`, by section; the order in `.claude/planning/QUEUE.md` |
 | A mockup or a page's design | `.claude/rules/UX_DRAWING.md`, first |
 | An example or a demo | `.claude/format/EXAMPLES.md`; a mashup: `.claude/features/MASHUPS.md` |
 | The song wizard or its port | `.claude/features/SONG_WIZARD.md`; the retired one: `.claude/notes/wizard/RETIRED_WIZARD.md` |

@@ -50,7 +50,6 @@ summary of any of it written for people.
 | `BAND_INTERPLAY.md` | who answers whom, layering, room, trading parts |
 | `ARRANGING_ADVICE.md` | energy, joins, bridges, solos, players, each genre's tell |
 | `PLAYER_STYLE.md` | what separates skilled players, and when a rule is broken |
-| `TECHNIQUES.md` | things read about and not yet used |
 | `MUSICIANSHIP_MAP.md` | the bodies of musical knowledge, how they depend on each other, where the code holds them |
 | `genres/` | a file for each genre and its subgenres, and for kinds of music not yet a genre of the wizard |
 

@@ -86,8 +86,7 @@ its own; a song's `melody` adds habits too.
   with a running amount added: moved so many places up the ladder, going round at the top of the range, and begun so many
   notes later (the habit `evolve: {move, rotate}`, usually one place and none). A varied line begins one note later.
 
-Agreed and to come, each optional (`.claude/planning/WIZARD_DESIGNS.md`): phase and build-up; cells in order; a cellular automaton; chance tables;
-clouds; generate and test, with motif development and counterpoint last.
+What is agreed and to come is in `~/Devel/llamatron_designs/WIZARD_DESIGNS.md`.
 
 ## Players
 

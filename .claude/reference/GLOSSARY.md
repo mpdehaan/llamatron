@@ -51,7 +51,7 @@ says which, and a reply says which too. The rows where the user's word differs m
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom | `FieldPage` with `Field` and `Button`, and `ListPage` |
 | protected | the Protected toggle on the File/Global page | `protected`, `file_is_protected` |
 | the demos, the examples | the sets in `examples/` | every set in `examples/` |
-| the ideas files | the `*_IDEAS.md` files of `.claude/features/`, one a topic | |
+| the ideas files | the `*_IDEAS.md` files of `~/Devel/llamatron_designs/`, one a topic | |
 | the support folder | nothing on screen: `development/scripts/`, the folder of development tools and scripts | `development/scripts/` |
 | follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowAction`, `ClipSlotSetting::FOLLOW_ACTION`, `follow_action_field` |
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneSetting::LAUNCH_TOGETHER`, `Scene::launches_together` |

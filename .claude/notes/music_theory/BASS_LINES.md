@@ -50,7 +50,7 @@ over others.
   Fast heavy styles.
 - **The pedal**: one note held or repeated while the chords change above it,
   home or the fifth. Tension that the release, the bass finally moving, pays
-  off. (See `TECHNIQUES.md`.)
+  off.
 - **Root then rest**: the root on one, silence after; the space is the hook.
   Early pop ballads, reggae's kin.
 
