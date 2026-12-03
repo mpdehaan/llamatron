@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The waves that each of Glitch Drum's sources goes through, as the integrals of their cycles.
+//! The waves that each of Glitch1's sources goes through, as the integrals of their cycles.
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;

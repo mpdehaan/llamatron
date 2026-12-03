@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts of Glitch Drum.
+//! The texts of Glitch1.
 
-pub const MSG_GLITCH_DRUM_NAME: &str = "Glitch Drum";
+pub const MSG_GLITCH_DRUM_NAME: &str = "Glitch1";
 pub const MSG_TONE_HEADING: &str = "TONE";
 pub const MSG_HIT_HEADING: &str = "HIT";
 pub const MSG_MODE: &str = "Mode";

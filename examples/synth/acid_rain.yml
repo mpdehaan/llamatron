@@ -1,11 +1,11 @@
 version: 1.1.1
 title: Acid rain
-description: "acid house on Oh3, a squelching acid bass and a lead two octaves over it, over MechaDrum, on the built-in synths"
+description: "acid house on Oh3, a squelching acid bass and a lead two octaves over it, over MechaKit, on the built-in synths"
 notes: |
   Acid rain: acid house at 126 beats a minute in A minor, every part on the built-in synths. The squelch is Oh3's
   saw through its Diode filter, deep and resonant, its Acid gate Modded so that a run of accents climbs higher; the lead is
   Oh3's square on its Stock circuit, two octaves over the squelch, and an octave higher still at the peak, to show the
-  instrument's whole range. The drums are MechaDrum's synth kick, snare, hats and cowbell.
+  instrument's whole range. The drums are MechaKit's synth kick, snare, hats and cowbell.
 
   An acid line is a few pitches made interesting by which steps are loud and which slide, and the marks are rare: two
   accents a bar, off the beat and after a rest, and one slide a bar, aimed at the octave jump. On Oh3 a step at
@@ -20,7 +20,7 @@ notes: |
   Run it with: llamatron examples/synth/acid_rain.yml
 
   When changing this demo:
-  - Keep every part on the built-in synths, the acid lines on Oh3 and the drums on MechaDrum.
+  - Keep every part on the built-in synths, the acid lines on Oh3 and the drums on MechaKit.
   - Keep the marks rare: accents off the beat at 110 and over, every other step below it; one slide a bar into a jump.
   - Keep the lead about two octaves over the squelch, and the intro short.
 real_time: true

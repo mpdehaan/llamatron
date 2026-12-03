@@ -1,8 +1,8 @@
 version: 1.1.1
 title: Machine room
-description: "a drum machine jam that brings in every MechaDrum machine, swung, accented and layered with a hard kick, on the built-in synths"
+description: "a drum machine jam that brings in every MechaKit machine, swung, accented and layered with a hard kick, on the built-in synths"
 notes: |
-  Machine room: a drum machine jam at 122 beats a minute, every sound on MechaDrum, the built-in drum machine, each of its
+  Machine room: a drum machine jam at 122 beats a minute, every sound on MechaKit, the built-in drum machine, each of its
   ten machines heard. There is no lead and no chords: the groove is the music. The whole song swings its sixteenths a
   little (swing 58), so the hats, the rim and the snare's ghost notes shuffle while the kick on the beat stays put.
 
@@ -22,7 +22,7 @@ notes: |
   Run it with: llamatron examples/synth/machine_room.yml
 
   When changing this demo:
-  - Keep every sound on MechaDrum, and every machine heard at least once.
+  - Keep every sound on MechaKit, and every machine heard at least once.
   - Keep it a drum piece: no lead and no chords; the Karplus Drum plays the root and fifth as a conga.
   - Keep the closed and open hats in one choke group, and the tom fill to the last bar of a phrase.
 real_time: true

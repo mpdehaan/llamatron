@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Glitch Drum. Every hit starts at the same point of its waves, so that it always sounds the same.
+//! The sound of Glitch1. Every hit starts at the same point of its waves, so that it always sounds the same.
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 

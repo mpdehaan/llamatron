@@ -365,7 +365,7 @@ pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
     (spec::LFOS, Preset::List(&[])),
 ]);
 /// The engines an instrument of each role may play, the first the role's own.
-/// The first engine a role offers, which a new instrument of that role plays: Basic for a main track's, MechaDrum for a
+/// The first engine a role offers, which a new instrument of that role plays: Basic for a main track's, MechaKit for a
 /// drum track's.
 pub fn first_engine(role: &str) -> &'static str {
     ENGINES_OF_ROLE

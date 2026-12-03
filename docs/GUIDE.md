@@ -260,7 +260,7 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of fifteen drums. |
+| [MechaKit](synths/engines/MECHAKIT.md) | A drum machine of fifteen drums. |
 | [Oh8](synths/engines/OH8.md) | Planned. |
 | [Oh9](synths/engines/OH9.md) | Planned. |
 | [SynTom](synths/engines/SYNTOM.md) | Planned. |
@@ -275,7 +275,7 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [Glitch Drum](synths/engines/GLITCH_DRUM.md) | Planned. |
+| [Glitch1](synths/engines/GLITCH1.md) | Planned. |
 | [Chirpy](synths/engines/CHIRPY.md) | Planned. |
 | [Pocket Drum](synths/engines/POCKET_DRUM.md) | Planned. |
 

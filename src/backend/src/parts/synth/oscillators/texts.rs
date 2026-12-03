@@ -144,7 +144,7 @@ pub const MSG_DRUM_MACHINE_NAMES: [&str; 15] = [
 pub const MSG_CHOKE: &str = "Choke";
 pub const MSG_OVERLAP: &str = "Overlap";
 pub const MSG_KNOBS: &str = "Knobs";
-pub const MSG_DRUM_NAME: &str = "MechaDrum";
+pub const MSG_DRUM_NAME: &str = "MechaKit";
 pub const MSG_GRAIN: &str = "Grain";
 pub const MSG_GRAIN_NAMES: [&str; 7] = ["Off", "256", "128", "64", "32", "16", "8"];
 /// Basic's oscillators: each one's heading and labels, filled with its number, their short labels, and the names of

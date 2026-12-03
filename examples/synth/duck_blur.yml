@@ -32,7 +32,7 @@ notes: |
   Run it with: llamatron examples/synth/duck_blur.yml
 
   When changing this demo:
-  - Keep every part on the built-in synths, the drums on MechaDrum.
+  - Keep every part on the built-in synths, the drums on MechaKit.
   - Keep the verse's long lines and short tags, and the chorus's hook short and shouted, its answer high.
   - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
