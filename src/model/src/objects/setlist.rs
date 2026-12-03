@@ -520,6 +520,24 @@ impl Setlist {
         }
     }
 
+    /// Every instrument that holds a sound, the set's by their names and then each song's by the tracks that hold them.
+    pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
+        let mut found = Vec::new();
+        for (name, item) in self.items(Section::INSTRUMENTS) {
+            if let Item::Instrument(instrument) = item {
+                found.push((name.as_str(), instrument));
+            }
+        }
+        for song in self
+            .song_names()
+            .into_iter()
+            .filter_map(|name| self.song(name))
+        {
+            found.extend(song.sounding_instruments());
+        }
+        found
+    }
+
     pub fn instrument(&self, name: &str) -> Option<&Instrument> {
         match self.item(Section::INSTRUMENTS, name)? {
             Item::Instrument(instrument) => Some(instrument),
