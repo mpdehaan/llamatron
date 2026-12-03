@@ -174,6 +174,13 @@ pub trait Animated {
     fn launch_visualizer(&self, app: &App, mode: &str);
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListenOwner {
+    ThisPage,
+    /// The page that opened this one.
+    PageUnder,
+}
+
 pub trait Page: Keyed {
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn;
 
@@ -189,6 +196,11 @@ pub trait Page: Keyed {
     }
 
     fn go_to_row(&mut self, _app: &App, _row: &str) {}
+
+    /// The page whose leaving stops a Listen started here.
+    fn listen_owner(&self) -> ListenOwner {
+        ListenOwner::ThisPage
+    }
 
     fn resting_status(&self, _app: &App) -> String {
         String::new()
