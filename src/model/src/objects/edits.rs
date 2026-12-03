@@ -22,10 +22,7 @@ const SONG_REFERENCES: [(&str, &str); 3] = [
     (Section::SCALES, SongSetting::SCALE),
     (Section::GROOVES, SongSetting::GROOVE),
 ];
-const TRACK_REFERENCES: [(&str, &str); 2] = [
-    (Section::GROOVES, TrackSetting::GROOVE),
-    (Section::INSTRUMENTS, TrackSetting::INSTRUMENT),
-];
+const TRACK_REFERENCES: [(&str, &str); 1] = [(Section::GROOVES, TrackSetting::GROOVE)];
 const INSTRUMENT_REFERENCES: [(&str, &str); 1] = [(Section::TRACKS, InstrumentSetting::TRACK)];
 const SCENE_REFERENCES: [(&str, &str); 2] = [
     (Section::SCALES, SceneSetting::SCALE),

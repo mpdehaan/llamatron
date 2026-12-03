@@ -5,6 +5,7 @@
 
 use std::process::ExitCode;
 
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::svg::SCREENSHOT_TITLE;
 use llamatron_names::{
     characters, command_names, export_kinds, file_format, fill, generator_names, keys,
@@ -178,8 +179,8 @@ enum Leg {
     Generator(&'static str, usize),
 }
 
-/// How a shot's screen is reached from the main screen: by steps, or by opening an instrument of the synths' set,
-/// found by the Instruments page's search, which opens on its row of tabs.
+/// How a shot's screen is reached from the main screen: by steps, or by opening the Instrument side of a track of the
+/// synths' set.
 enum Route {
     Legs(&'static [Leg]),
     Instrument(&'static str),
@@ -415,14 +416,15 @@ const SHOTS: &[ShotEntry] = &[
         ])],
     ),
     shot(
-        file_format::Section::INSTRUMENTS,
-        SHOT_SET,
-        &[Leg::Keys(&[screen_names::I])],
-    ),
-    shot(
         screen_names::INSTRUMENT_EDITOR,
         SHOT_SET,
-        &[Leg::Keys(&[screen_names::I, keys::ENTER])],
+        &[Leg::Keys(&[
+            keys::A,
+            keys::UP,
+            keys::RIGHT,
+            keys::ENTER,
+            screen_names::I,
+        ])],
     ),
     // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
     synth(
@@ -583,8 +585,32 @@ pub(super) fn shots() -> Vec<Shot> {
 fn route_keys(route: &Route) -> Vec<String> {
     match route {
         Route::Legs(legs) => legs.iter().flat_map(leg_keys).collect(),
-        Route::Instrument(instrument) => searched(screen_names::I, instrument, 0),
+        Route::Instrument(track) => instrument_keys(track),
     }
+}
+
+/// Up from the first scene's name to Arrange's corner, Right to a track's name, and its Instrument side.
+fn instrument_keys(track: &str) -> Vec<String> {
+    let mut pressed = vec![keys::A.to_string(), keys::UP.to_string()];
+    let place = track_names_in(SYNTH_SET)
+        .iter()
+        .position(|name| name == track);
+    pressed.extend(vec![keys::RIGHT.to_string(); place.unwrap_or(0) + 1]);
+    pressed.extend([keys::ENTER.to_string(), screen_names::I.to_string()]);
+    pressed
+}
+
+/// The tracks of a set's first song, or none for a set that does not read.
+fn track_names_in(set: &str) -> Vec<String> {
+    let text = std::fs::read_to_string(set).unwrap_or_default();
+    let Ok(setlist) = Setlist::read_text(&text) else {
+        return Vec::new();
+    };
+    let songs = setlist.song_names();
+    let Some(song) = songs.first().and_then(|name| setlist.song(name)) else {
+        return Vec::new();
+    };
+    song.track_names().into_iter().map(str::to_string).collect()
 }
 
 /// The keys a step presses, in order.

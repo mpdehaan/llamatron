@@ -102,10 +102,6 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
             file_format::Section::PATTERNS,
             Data::List(vec![the_pattern(&written)]),
         ),
-        (
-            file_format::Section::INSTRUMENTS,
-            Data::List(vec![the_instrument(&written)]),
-        ),
     ];
     if let Place::Generator(kind) = place {
         let generator = written.in_part(the_generator(kind), place);
@@ -144,12 +140,6 @@ fn the_pattern(written: &Written<'_>) -> Data {
     written.in_part(pairs, Place::Pattern)
 }
 
-/// The set's one instrument.
-fn the_instrument(written: &Written<'_>) -> Data {
-    let pairs = vec![(file_format::FileLayout::NAME, Data::text(test_names::KEYS))];
-    written.in_part(pairs, Place::Instrument)
-}
-
 /// A generator of a kind, by its name.
 fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![
@@ -178,14 +168,12 @@ fn the_song(written: &Written<'_>) -> Data {
     written.in_part(pairs, Place::Song)
 }
 
-/// The song's one track, playing the instrument.
+/// The song's one track and its instrument.
 fn the_track(written: &Written<'_>) -> Data {
+    let instrument = written.in_part(Vec::new(), Place::Instrument);
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(label_keys::LEAD)),
-        (
-            file_format::TrackSetting::INSTRUMENT,
-            Data::text(test_names::KEYS),
-        ),
+        (file_format::TrackSetting::INSTRUMENT, instrument),
     ];
     written.in_part(pairs, Place::Track)
 }

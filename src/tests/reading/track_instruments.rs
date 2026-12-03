@@ -32,7 +32,7 @@ fn edited(data: &Data) -> Setlist {
 fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
     setlist
         .song(spec::SONG)?
-        .track_instrument(track, setlist)?
+        .track_instrument(track)?
         .stored_value(InstrumentSetting::GM_SOUND)?
         .as_whole()
 }
@@ -40,7 +40,7 @@ fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
 /// The track whose instrument a track plays through, or None where it holds a sound of its own.
 fn used_by(setlist: &Setlist, track: &str) -> Option<String> {
     let held = setlist.song(spec::SONG)?.track(track)?;
-    held.own_instrument()?.other_track().map(str::to_string)
+    held.own_instrument().other_track().map(str::to_string)
 }
 
 /// The track the song's Preview instrument field chooses.

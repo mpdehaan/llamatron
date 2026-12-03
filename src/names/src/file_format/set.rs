@@ -11,7 +11,6 @@ impl Section {
     pub const TRACKS: &'static str = "tracks";
     pub const CHAINS: &'static str = "chains";
     pub const GROOVES: &'static str = "grooves";
-    pub const INSTRUMENTS: &'static str = "instruments";
     pub const DRAWS: &'static str = "draws";
     pub const SONGS: &'static str = "songs";
     pub const SCENES: &'static str = "scenes";

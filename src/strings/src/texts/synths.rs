@@ -12,7 +12,6 @@ pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
 pub const MSG_ENGINE_TAB: &str = "Engine";
-pub const MSG_PERCUSSION_LABEL: &str = "Percussion";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";
 pub const MSG_ENVELOPES_TAB: &str = "Envelopes";
 pub const MSG_LFOS_TAB: &str = "Modulators";
@@ -61,7 +60,6 @@ pub const MSG_LFO_RATIO_LABEL: &str = "LFO {number} ratio";
 pub const MSG_LFO_FADE_IN_LABEL: &str = "LFO {number} fade in";
 pub const MSG_LFO_DIVISION_LABEL: &str = "LFO {number} division";
 pub const MSG_LFO_RESTART_LABEL: &str = "LFO {number} restart";
-pub const MSG_BUILT_IN_SHOWN: &str = "Synth: {engine}";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
 /// A percussion FluidSynth instrument's channel, the drums'.
@@ -71,8 +69,6 @@ pub const MSG_SOUND_GAUGE: &str = "▕{gauge}▏ {value:>7}";
 pub const MSG_NARROW_GAUGE: &str = "▕{gauge}▏{value:>5}";
 pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
 pub const MSG_SOUND_GAUGE_FULL: &str = "█";
-pub const MSG_INSTRUMENT_OFF_SHOWN: &str = "(off)";
-pub const MSG_NO_CHANNEL_SHOWN: &str = "";
 pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
 /// A Pan in the middle of the stereo field.

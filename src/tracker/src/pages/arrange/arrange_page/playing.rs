@@ -30,7 +30,7 @@ pub fn play_through(
     message: &str,
     play: impl FnOnce(&mut App) -> Result<bool, String>,
 ) {
-    if let Some(refusal) = app.transport.refusal(app, None) {
+    if let Some(refusal) = app.transport.refusal(app) {
         app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
@@ -75,7 +75,7 @@ impl ArrangePage {
                 tracks: vec![track.clone()],
                 forever,
             };
-            app.transport.play_clips(&app.document, launch, &[])
+            app.transport.play_clips(&app.document, launch)
         });
     }
 

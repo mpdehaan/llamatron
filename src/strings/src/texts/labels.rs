@@ -45,7 +45,6 @@ pub const MSG_DIRECTION_LABEL: &str = "Step direction";
 pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
 pub const MSG_MORPH_DIRECTION_LABEL: &str = "Morph direction";
 pub const MSG_GRAB_TRACK_LABEL: &str = "Grab track";
-pub const MSG_INSTRUMENT_LABEL: &str = "Instrument";
 pub const MSG_LISTEN_LABEL: &str = "Listen";
 pub const MSG_STOP_LISTENING_LABEL: &str = "Stop";
 pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
@@ -58,7 +57,7 @@ pub const MSG_EDITING_CAPTION: &str = "EDITING {what}: {name}";
 /// A generator built into a track or a clip, which has no name: what holds it, its name, and the generator's kind.
 pub const MSG_EDITING_BUILT_IN_CAPTION: &str = "EDITING {kind} {name} {what}";
 pub const MSG_TRACK_CAPTION_NAME: &str = "({name})";
-pub static MSG_CAPTION_WORDS: &[(&str, &str)] = &[(file_format::Section::SONGS, spec::SONG), (file_format::Section::PATTERNS, file_format::ClipSlotSetting::PATTERN), (file_format::Section::CHAINS, file_format::FileLayout::CHAIN), (file_format::Section::SCALES, file_format::SongSetting::SCALE), (file_format::Section::GROOVES, file_format::SongSetting::GROOVE), (file_format::Section::INSTRUMENTS, file_format::TrackSetting::INSTRUMENT), (file_format::Section::TRACKS, file_format::FileLayout::TRACK)];
+pub static MSG_CAPTION_WORDS: &[(&str, &str)] = &[(file_format::Section::SONGS, spec::SONG), (file_format::Section::PATTERNS, file_format::ClipSlotSetting::PATTERN), (file_format::Section::CHAINS, file_format::FileLayout::CHAIN), (file_format::Section::SCALES, file_format::SongSetting::SCALE), (file_format::Section::GROOVES, file_format::SongSetting::GROOVE), (file_format::TrackSetting::INSTRUMENT, file_format::TrackSetting::INSTRUMENT),(file_format::Section::TRACKS, file_format::FileLayout::TRACK)];
 pub const MSG_SCENE_CAPTION_WORD: &str = "scene";
 pub const MSG_CLIP_CAPTION_WORD: &str = "clip";
 pub const MSG_CLIP_CAPTION_NAME: &str = "({scene}, {track})";
@@ -81,7 +80,6 @@ impl PageName {
     pub const GENERATORS: &'static str = "Generators";
     pub const SCALES: &'static str = "Scales";
     pub const GROOVES: &'static str = "Grooves";
-    pub const INSTRUMENTS: &'static str = "Instruments";
     pub const DRAWS: &'static str = "Draws";
     pub const ARRANGE: &'static str = "Arrange";
     pub const SAVE: &'static str = "Save";
@@ -114,7 +112,6 @@ impl Crumb {
     pub const OFFSETS: &'static str = "OFFSETS";
     pub const SCALES: &'static str = "SCALES";
     pub const GROOVES: &'static str = "GROOVES";
-    pub const INSTRUMENTS: &'static str = "INSTRUMENTS";
     pub const DRAWS: &'static str = "DRAWS";
     pub const ARRANGE: &'static str = "ARRANGE";
     pub const EXPORT: &'static str = "EXPORT";
@@ -165,7 +162,6 @@ impl Column {
     pub const SELECT_SCALE: &'static str = "SELECT SCALE";
     pub const SELECT_CHAIN: &'static str = "SELECT CHAIN";
     pub const SELECT_GROOVE: &'static str = "SELECT GROOVE";
-    pub const SELECT_INSTRUMENT: &'static str = "SELECT INSTRUMENT";
     pub const SELECT_ANY_GENERATOR: &'static str = "SELECT GENERATOR";
     pub const SELECT_FILE: &'static str = "SELECT FILE";
 }
@@ -395,7 +391,6 @@ pub static MSG_ENGINE_KIND_NAMES: &[(&str, &str)] = &[(file_format::InstrumentKi
 pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";
-pub static MSG_ROLE_NAMES: &[(&str, &str)] = &[(file_format::InstrumentRole::NORMAL, "Normal"), (file_format::InstrumentRole::PERCUSSION, "Percussion")];
 pub static MSG_FILTER_SHARING_NAMES: &[(&str, &str)] = &[(file_format::FilterSharing::PER_NOTE, "Per note"), (file_format::FilterSharing::SHARED, "Shared")];
 pub static MSG_GLIDE_SHAPE_NAMES: &[(&str, &str)] = &[(file_format::GlideShape::FIXED_LOG, "fixed log"), (file_format::GlideShape::FIXED_LINEAR, "fixed linear"), (file_format::GlideShape::LINEAR, "linear")];
 pub static MSG_PART_NAMES: &[(&str, &str)] = &[(file_format::SoundSetting::OSCILLATORS, "Osc"), (file_format::SoundPart::ENV1, "Env 1"), (file_format::SoundPart::ENV2, "Env 2"), (file_format::SoundPart::ENV3, "Env 3"), (file_format::SoundSetting::FILTER, "Filter"), (file_format::MatrixDestination::AMP, "Amp")];

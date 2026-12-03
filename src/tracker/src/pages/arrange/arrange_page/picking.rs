@@ -14,12 +14,11 @@ use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
 };
-use crate::pages::arrange::track_sides::{track_page, track_sides, SideCursor};
+use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::list_page::ListPage;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
-use crate::pages::set::instrument::InstrumentEditor;
 use crate::pages::set::scale_page::ScalePage;
 
 impl ArrangePage {
@@ -43,8 +42,7 @@ impl ArrangePage {
     }
 
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_names::file_format::Section;
-        let instrument_side = TrackSide::Instrument;
+        use llamatron_names::file_format::{Section, TrackSetting};
         match target.kind {
             Section::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
@@ -57,14 +55,9 @@ impl ArrangePage {
                     name: target.name,
                 })));
             }
-            Section::INSTRUMENTS if track_sides(app, &target.name, instrument_side).is_some() => {
-                let page = track_page(app, &target.name, instrument_side, SideCursor::InSide);
-                app.show_page(page);
-            }
-            Section::INSTRUMENTS => {
-                app.show_page(Box::new(FieldPage::new(InstrumentEditor {
-                    name: target.name,
-                })));
+            TrackSetting::INSTRUMENT => {
+                let side = TrackSide::Instrument;
+                app.show_page(track_page(app, &target.name, side, SideCursor::InSide));
             }
             // Only the line that adds a chain is left, and a different key acts on it.
             _ => {}

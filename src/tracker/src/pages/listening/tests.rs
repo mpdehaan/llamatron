@@ -1,25 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests which clips play through FluidSynth's drum kit.
+//! Tests which clips can be listened to.
 
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::{generator_names, label_keys};
+use llamatron_names::scenario::LEAD;
 
 use super::*;
 use crate::document::Document;
-
-/// A drum track and a melodic track without instruments, and a drum track with one.
-const TRACKS_SET: &str = include_str!("../../../../tests/data/pages/tracks_set.yml");
+use crate::testing::sets::read_set;
 
 #[test]
-fn a_drum_track_with_no_instrument_listens_through_the_drum_kit() {
-    let setlist = Setlist::read_text(TRACKS_SET).expect("the scenario's set is valid");
-    let mut app = App::new(Document::new(setlist, None));
-    app.fluidsynth_installed = true;
-    assert!(listens_through_drum_kit(&app, spec::DRUMS));
-    assert!(!listens_through_drum_kit(&app, label_keys::LEAD));
-    assert!(!listens_through_drum_kit(&app, generator_names::PLAYED));
-    app.fluidsynth_installed = false;
-    assert!(!listens_through_drum_kit(&app, spec::DRUMS));
+fn a_clip_whose_track_is_off_is_refused() {
+    let document = Document::new(read_set("pages/listening.yml"), None);
+    let app = App::new(document);
+    let track_that_is_off = "bass track";
+    assert!(clip_refusal(&app, track_that_is_off).is_some());
+    assert!(clip_refusal(&app, LEAD).is_none());
 }

@@ -11,25 +11,24 @@ patterns:
     degree: [1, null, 1, 1]
     tie: [false, true, false, false]
     keyswitch: [[0], null, [1], [2]]
-instruments:
-  - name: violin
-    device: a port
-    keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
-  - name: early violin
-    device: a port
-    keyswitch_lead: 10
-    keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
-  - name: sampled violin
-    device: "*FluidSynth"
-    keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
 songs:
   - name: song
     tempo: 120
     scale: c_major
     tracks:
-      - { name: lead, instrument: violin }
-      - { name: early, instrument: early violin }
-      - { name: sampled, instrument: sampled violin }
+      - name: lead
+        instrument:
+          device: a port
+          keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
+      - name: early
+        instrument:
+          device: a port
+          keyswitch_lead: 10
+          keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
+      - name: sampled
+        instrument:
+          device: "*FluidSynth"
+          keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
     scenes:
       - name: one
         clips:

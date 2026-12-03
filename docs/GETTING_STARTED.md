@@ -126,7 +126,6 @@ Press a letter to open a page, or move the box with the arrows and press
 | `G` | Generators | Building generators and chains that change how patterns play |
 | `D` | Draws | Editing AD to HD, eight lists of numbers that pattern steps can use |
 | `V` | Grooves | Editing swing and other timing feels |
-| `I` | Instruments | Editing the sounds that tracks play |
 | `F` | File/Global | Editing the set's title, notes and defaults |
 | `O`, `X`, `L` | Open, Export, Load MIDI | Opening, exporting and importing |
 | `Q` | Quit | Leaving llamatron |
@@ -149,7 +148,6 @@ flowchart TD
     FilePage["File/Global"]
     GeneratorsPage["Generators"]
     GroovesPage["Grooves"]
-    InstrumentsPage["Instruments"]
     OpenPage["Open"]
     PatternsPage["Patterns"]
     ScalesPage["Scales"]
@@ -167,17 +165,16 @@ flowchart TD
     ArrangePage --> PatternEditor
     ArrangePage --> ScenePage
     ArrangePage --> TrackEditor
+    TrackEditor -- "I" --> InstrumentEditor
     ClipPage --> PatternEditor
     FilePage --> NotesPage
     GroovesPage --> GrooveEditor
     InstrumentEditor --> PatternEditor
-    InstrumentsPage --> InstrumentEditor
     MainPage -- "A" --> ArrangePage
     MainPage --> DrawsPage
     MainPage -- "F" --> FilePage
     MainPage -- "G" --> GeneratorsPage
     MainPage -- "V" --> GroovesPage
-    MainPage -- "I" --> InstrumentsPage
     MainPage -- "Ctrl+O" --> OpenPage
     MainPage -- "P" --> PatternsPage
     MainPage -- "Z" --> ScalesPage

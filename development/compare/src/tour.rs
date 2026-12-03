@@ -150,10 +150,9 @@ pub(super) const INVERTED_OCTAVE: i64 = 3;
 pub(super) const TONES_OCTAVE: i64 = 3;
 
 /// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name adds.
-pub(super) const EDITED_SECTIONS: [&str; 15] = [
+pub(super) const EDITED_SECTIONS: [&str; 14] = [
     file_format::Section::SCALES,
     file_format::Section::PATTERNS,
-    file_format::Section::INSTRUMENTS,
     file_format::Section::GROOVES,
     file_format::Section::CHAINS,
     generator_names::ARPS,

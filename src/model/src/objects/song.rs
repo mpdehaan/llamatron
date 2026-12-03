@@ -16,7 +16,6 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
-use crate::objects::setlist::Setlist;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
@@ -122,9 +121,6 @@ impl Context for Names<'_> {
     fn has_track(&self, name: &str) -> bool {
         self.tracks.iter().any(|track| track == name)
     }
-    fn has_instrument(&self, name: &str) -> bool {
-        self.set.has_instrument(name)
-    }
     fn has_groove(&self, name: &str) -> bool {
         self.set.has_groove(name)
     }
@@ -214,11 +210,11 @@ impl Draw {
     }
 }
 
-/// A track's settings, and the instrument it holds, or none.
+/// A track's settings and its instrument.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
     settings: Holder,
-    instrument: Option<Instrument>,
+    instrument: Instrument,
 }
 
 impl Track {
@@ -235,13 +231,11 @@ impl Track {
             )));
         }
         let instrument = match data.get(TrackSetting::INSTRUMENT) {
-            Some(held @ Data::Map(_)) => Some(Instrument::from_data(held)?),
-            _ => None,
+            None | Some(Data::Null) => Instrument::off(),
+            Some(held) => Instrument::from_data(held)?,
         };
-        let is_kept = |name: &str| {
-            in_table(TRACK, name) && (instrument.is_none() || name != TrackSetting::INSTRUMENT)
-        };
-        let data = built_ins_passed_over(&passed_over(&data, &is_kept), TrackSetting::BUILT_IN);
+        let data = passed_over(&data, &|name| in_table(TRACK, name));
+        let data = built_ins_passed_over(&data, TrackSetting::BUILT_IN);
         let settings = Holder::read(TRACK, &data, Some(names), &[])?;
         checked_octave_order(&settings)?;
         Ok(Track {
@@ -250,9 +244,9 @@ impl Track {
         })
     }
 
-    /// The instrument the track holds, which may play through another track's.
-    pub fn own_instrument(&self) -> Option<&Instrument> {
-        self.instrument.as_ref()
+    /// The track's instrument, which may play through another track's.
+    pub fn own_instrument(&self) -> &Instrument {
+        &self.instrument
     }
 
     pub fn is_drum(&self) -> bool {
@@ -263,20 +257,17 @@ impl Track {
         self.settings.get(name)
     }
 
-    /// Write one of its settings as a file holds it, or take it out with None; the name of one of the set's instruments
-    /// takes the place of an instrument the track holds.
+    /// Write one of its settings as a file holds it, or take it out with None.
     pub fn set_written(&mut self, name: &str, value: Option<Data>) {
-        if name == TrackSetting::INSTRUMENT {
-            self.instrument = None;
-        }
         self.settings.put(name, value);
     }
 
-    /// The settings the file writes, and the instrument the track holds, last.
+    /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
     pub fn to_data(&self) -> Data {
         let mut pairs = self.settings.written();
-        if let Some(instrument) = &self.instrument {
-            pairs.push((Data::text(TrackSetting::INSTRUMENT), instrument.to_data()));
+        if self.instrument != Instrument::off() {
+            let instrument = self.instrument.to_data();
+            pairs.push((Data::text(TrackSetting::INSTRUMENT), instrument));
         }
         Data::Map(pairs)
     }
@@ -862,18 +853,15 @@ fn tracks_from_data(
     Ok(read)
 }
 
-/// Refuse an instrument used from a track that the song does not have, or that holds none to use.
+/// Refuse an instrument used from a track that the song does not have, or that uses another's itself.
 fn checked_other_track(track: &Track, tracks: &[(String, Track)]) -> Result<(), InvalidValue> {
-    let Some(instrument) = track.own_instrument() else {
-        return Ok(());
-    };
+    let instrument = track.own_instrument();
     if instrument.kind() != InstrumentKind::OTHER_TRACK {
         return Ok(());
     }
     let other = instrument.other_track().unwrap_or_default();
     let has_one = lookup(tracks, other)
-        .and_then(Track::own_instrument)
-        .is_some_and(|held| held.kind() != InstrumentKind::OTHER_TRACK);
+        .is_some_and(|held| held.own_instrument().kind() != InstrumentKind::OTHER_TRACK);
     if has_one {
         return Ok(());
     }
@@ -1034,96 +1022,78 @@ impl Track {
         self.settings
             .whole_or(TrackSetting::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
     }
-
-    pub fn instrument_name(&self) -> Option<String> {
-        self.stored_value(TrackSetting::INSTRUMENT)
-            .and_then(Data::as_text)
-    }
 }
 
 impl Song {
     /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
     /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
-    pub fn plays_in_real_time(&self, setlist: &Setlist) -> bool {
+    pub fn plays_in_real_time(&self) -> bool {
         self.track_names()
             .iter()
             .filter_map(|name| self.track(name))
             .any(|track| {
-                self.instrument_of(track, setlist)
-                    .is_some_and(|instrument| {
-                        instrument.kind() == InstrumentKind::BUILT_IN
-                            || instrument.played_device().is_some()
-                    })
+                self.instrument_of(track).is_some_and(|instrument| {
+                    instrument.kind() == InstrumentKind::BUILT_IN
+                        || instrument.played_device().is_some()
+                })
             })
     }
 
     /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
-    pub fn default_velocity_of(&self, track: &Track, setlist: &Setlist) -> i64 {
+    pub fn default_velocity_of(&self, track: &Track) -> i64 {
         if let Some(own) = track.default_velocity() {
             return own;
         }
-        self.instrument_of(track, setlist)
+        self.instrument_of(track)
             .and_then(Instrument::default_velocity)
             .unwrap_or(defaults::DEFAULT_VELOCITY)
     }
 
     /// What an accented step adds on a track: the track's accent on top of its instrument's.
-    pub fn accent_of(&self, track: &Track, setlist: &Setlist) -> i64 {
+    pub fn accent_of(&self, track: &Track) -> i64 {
         let of_instrument = self
-            .instrument_of(track, setlist)
+            .instrument_of(track)
             .map(Instrument::accent)
             .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT);
         track.accent() + of_instrument
     }
 
-    /// The instrument a track plays through: its own, another track's, or one of the set's by its name.
-    pub fn instrument_of<'a>(
-        &'a self,
-        track: &'a Track,
-        setlist: &'a Setlist,
-    ) -> Option<&'a Instrument> {
-        let Some(own) = track.own_instrument() else {
-            return setlist.instrument(&track.instrument_name()?);
-        };
+    /// The instrument a track plays through: its own, or another track's.
+    pub fn instrument_of<'a>(&'a self, track: &'a Track) -> Option<&'a Instrument> {
+        let own = track.own_instrument();
         match own.other_track() {
-            Some(other) => self.track(other)?.own_instrument(),
+            Some(other) => self.track(other).map(Track::own_instrument),
             None => Some(own),
         }
     }
 
-    /// The instruments the song's tracks hold, by track, those that play through another track's left out.
+    /// The song's instruments, by track, without the tracks that play through another's.
     pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
         let mut found = Vec::new();
         for (name, track) in self.tracks() {
-            let own = track.own_instrument();
-            if let Some(instrument) = own.filter(|held| held.kind() != InstrumentKind::OTHER_TRACK)
-            {
+            let instrument = track.own_instrument();
+            if instrument.kind() != InstrumentKind::OTHER_TRACK {
                 found.push((name.as_str(), instrument));
             }
         }
         found
     }
 
-    /// The instrument a track holds, by the track's name, to change.
+    /// A track's own instrument, by the track's name, to change.
     pub fn own_instrument_mut(&mut self, track: &str) -> Option<&mut Instrument> {
         let tracks = self.tracks.as_mut()?;
         let (_, found) = tracks.iter_mut().find(|(name, _)| name == track)?;
-        found.instrument.as_mut()
+        Some(&mut found.instrument)
     }
 
-    /// The track that holds the instrument a track plays through, itself or another, or None where it plays one of the
-    /// set's or none.
+    /// The track whose instrument a track plays through, itself or another.
     pub fn instrument_owner<'a>(&'a self, track: &'a str) -> Option<&'a str> {
-        let own = self.track(track)?.own_instrument()?;
+        let own = self.track(track)?.own_instrument();
         Some(own.other_track().unwrap_or(track))
     }
 
     /// The instrument that a track, by its name, plays through.
-    pub fn track_instrument<'a>(
-        &'a self,
-        track: &str,
-        setlist: &'a Setlist,
-    ) -> Option<&'a Instrument> {
-        self.instrument_of(self.track(track)?, setlist)
+    pub fn track_instrument<'a>(&'a self, track: &str) -> Option<&'a Instrument> {
+        self.instrument_of(self.track(track)?)
     }
 }
