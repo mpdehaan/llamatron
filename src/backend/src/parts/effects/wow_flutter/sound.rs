@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of the wow and flutter (.claude/notes/synthesis/TAPE.md, 7): a delay whose length each turning part moves.
 
-use std::f64::consts::{FRAC_PI_4, PI, TAU};
+use std::f64::consts::{FRAC_2_PI, FRAC_PI_4, PI, TAU};
 
 use rmpv::Value;
 
 use super::names;
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::resample::Sides;
-use crate::dsp::Random;
+use crate::dsp::{Biquad, Random};
 use crate::protocol::values::{is_on, number, word};
 
 /// How many times a second each part turns.
@@ -80,6 +80,25 @@ const MOST_DRIFT_SECONDS: f64 = 0.006;
 const DRIFT_REACH: f64 = 2.5;
 const LONGEST_SECONDS: f64 = 0.12;
 const MARGIN_SECONDS: f64 = 0.0005;
+/// The scrape's band, how far its noise bends the pitch, and the furthest the noise goes against its usual level.
+const SCRAPE_HERTZ: f64 = 65.0;
+const SCRAPE_QUALITY: f64 = 0.5;
+const MOST_SCRAPE: f64 = 0.012;
+const SCRAPE_CURVE: f64 = 1.5;
+const SCRAPE_PEAK: f64 = 3.0;
+/// The level of even noise, from -1 to 1.
+const NOISE_LEVEL: f64 = 0.577;
+/// A catch: how often one comes at the most, how long the tape sticks and then runs to make it up, and the most it bends
+/// the pitch.
+const MOST_CATCHES_A_SECOND: f64 = 2.5;
+const STICK_SECONDS: f64 = 0.03;
+const SLIP_SECONDS: f64 = 0.09;
+const MOST_CATCH: f64 = 0.06;
+/// How much of its size a catch may lack.
+const CATCH_SPREAD: f64 = 0.6;
+/// How much of a turn the right side's wheels are from the left's.
+const RIGHT_TURN: f64 = 0.03;
+const SCRAPE_SEED: u64 = 23;
 const LEFT_SEED: u64 = 51;
 const RIGHT_SEED: u64 = 87;
 const SEED_STEP: u64 = 1009;
@@ -101,6 +120,8 @@ struct Transport {
     belt: Wheel,
     capstan: Wheel,
     drift: Drift,
+    scrape: Scrape,
+    catches: Catches,
     /// The delay that everything moves around, in samples.
     middle: f64,
     random: Random,
@@ -113,6 +134,8 @@ struct Wheel {
     reach: f64,
     uneven: f64,
     turn: f64,
+    /// How much of a turn ahead it is heard from.
+    lead: f64,
     pace: f64,
 }
 
@@ -124,12 +147,32 @@ struct Drift {
     until_moved: usize,
 }
 
+/// The tape trembling against the head.
+struct Scrape {
+    reach: f64,
+    /// What brings the band's noise to its usual level.
+    gain: f64,
+    band: Biquad,
+    random: Random,
+}
+
+/// The tape sticking for a moment and slipping free.
+struct Catches {
+    /// The share of samples one begins at.
+    chance: f64,
+    reach: f64,
+    size: f64,
+    seconds: f64,
+}
+
 /// The settings, from 0 to 1.
 struct Amounts {
     wow: f64,
     flutter: f64,
     uneven: f64,
     drift: f64,
+    scrape: f64,
+    catches: f64,
 }
 
 impl WowFlutter {
@@ -146,6 +189,8 @@ impl WowFlutter {
             flutter: MOST_FLUTTER * share(names::FLUTTER).powf(FLUTTER_CURVE),
             uneven: share(names::UNEVEN) * MOST_UNEVEN,
             drift: share(names::DRIFT),
+            scrape: MOST_SCRAPE * share(names::SCRAPE).powf(SCRAPE_CURVE),
+            catches: share(names::CATCHES),
         };
         WowFlutter {
             left: Transport::new(machine, &amounts, rate),
@@ -155,9 +200,14 @@ impl WowFlutter {
     }
 
     pub fn seed(&mut self, number: u64) {
-        self.left.seed(LEFT_SEED + number * SEED_STEP);
-        let right = if self.stereo { RIGHT_SEED } else { LEFT_SEED };
-        self.right.seed(right + number * SEED_STEP);
+        let step = number * SEED_STEP;
+        self.left.seed(LEFT_SEED + step);
+        self.right.seed(LEFT_SEED + step);
+        // Both sides pass one capstan, so they move together but for a little of it and the scrape.
+        if self.stereo {
+            self.right.lead_wheels(RIGHT_TURN);
+            self.right.scrape.random = Random::new(RIGHT_SEED + step);
+        }
     }
 
     pub fn is_stereo(&self) -> bool {
@@ -191,6 +241,7 @@ impl Transport {
             reach: deviation / (TAU * turns) * rate,
             uneven: amounts.uneven,
             turn: 0.0,
+            lead: 0.0,
             pace: 1.0,
         };
         let steady = 1.0 - machine.belt_share;
@@ -205,7 +256,10 @@ impl Transport {
             target: 0.0,
             until_moved: 0,
         };
-        let farthest = reel.reach + roller.reach + belt.reach + capstan.reach + drift.reach;
+        let scrape = Scrape::new(amounts.scrape, rate);
+        let catches = Catches::new(amounts.catches, rate);
+        let wheels = reel.reach + roller.reach + belt.reach + capstan.reach;
+        let farthest = wheels + drift.reach + scrape.farthest();
         let mut transport = Transport {
             line: DelayLine::new((LONGEST_SECONDS * rate) as usize),
             reel,
@@ -213,6 +267,8 @@ impl Transport {
             belt,
             capstan,
             drift,
+            scrape,
+            catches,
             middle: farthest + MARGIN_SECONDS * rate,
             random: Random::new(LEFT_SEED),
             rate,
@@ -223,6 +279,7 @@ impl Transport {
 
     fn seed(&mut self, seed: u64) {
         self.random = Random::new(seed);
+        self.scrape.random = Random::new(seed + SCRAPE_SEED);
         let wheels = [
             &mut self.reel,
             &mut self.roller,
@@ -231,6 +288,18 @@ impl Transport {
         ];
         for wheel in wheels {
             wheel.turn = self.random.uniform();
+        }
+    }
+
+    fn lead_wheels(&mut self, lead: f64) {
+        let wheels = [
+            &mut self.reel,
+            &mut self.roller,
+            &mut self.belt,
+            &mut self.capstan,
+        ];
+        for wheel in wheels {
+            wheel.lead = lead;
         }
     }
 
@@ -244,6 +313,8 @@ impl Transport {
         self.capstan.advance(&mut self.random, self.rate);
         delay += self.capstan.measured_wave();
         delay += self.drift.next(&mut self.random, self.rate);
+        delay += self.scrape.next();
+        delay += self.catches.next(&mut self.random, self.rate);
         self.line.read(delay)
     }
 }
@@ -265,7 +336,7 @@ impl Wheel {
             return 0.0;
         }
         self.advance(random, rate);
-        self.reach * (TAU * self.turn).sin()
+        self.reach * (TAU * (self.turn + self.lead)).sin()
     }
 
     #[inline]
@@ -276,10 +347,70 @@ impl Wheel {
         let mut sum = 0.0;
         for wave in 0..CAPSTAN_WAVES {
             let harmonic = (wave + 1) as f64;
-            let phase = TAU * self.turn * harmonic + CAPSTAN_PHASES[wave];
+            let phase = TAU * (self.turn + self.lead) * harmonic + CAPSTAN_PHASES[wave];
             sum += CAPSTAN_LEVELS[wave] * phase.cos();
         }
         self.reach * sum
+    }
+}
+
+impl Scrape {
+    fn new(deviation: f64, rate: f64) -> Scrape {
+        // The band's share of the noise's power, which its width over the rate's half gives.
+        let width = SCRAPE_HERTZ / SCRAPE_QUALITY * PI / 2.0;
+        let level = NOISE_LEVEL * (2.0 * width / rate).sqrt();
+        Scrape {
+            reach: deviation / (TAU * SCRAPE_HERTZ) * rate,
+            gain: 1.0 / level,
+            band: Biquad::band_pass(SCRAPE_HERTZ, SCRAPE_QUALITY, rate),
+            random: Random::new(SCRAPE_SEED),
+        }
+    }
+
+    /// The furthest it moves the delay, in samples.
+    fn farthest(&self) -> f64 {
+        self.reach * SCRAPE_PEAK
+    }
+
+    #[inline]
+    fn next(&mut self) -> f64 {
+        if self.reach == 0.0 {
+            return 0.0;
+        }
+        let noise = self.band.process(self.random.between(-1.0, 1.0)) * self.gain;
+        self.reach * noise.clamp(-SCRAPE_PEAK, SCRAPE_PEAK)
+    }
+}
+
+impl Catches {
+    fn new(amount: f64, rate: f64) -> Catches {
+        Catches {
+            chance: amount * MOST_CATCHES_A_SECOND / rate,
+            // A rise of half a cosine this high bends the pitch by the most at its middle.
+            reach: amount * MOST_CATCH * STICK_SECONDS * FRAC_2_PI * rate,
+            size: 0.0,
+            seconds: STICK_SECONDS + SLIP_SECONDS,
+        }
+    }
+
+    #[inline]
+    fn next(&mut self, random: &mut Random, rate: f64) -> f64 {
+        if self.reach == 0.0 {
+            return 0.0;
+        }
+        self.seconds += 1.0 / rate;
+        if self.seconds < STICK_SECONDS {
+            return self.size * (1.0 - (PI * self.seconds / STICK_SECONDS).cos()) / 2.0;
+        }
+        let slipped = (self.seconds - STICK_SECONDS) / SLIP_SECONDS;
+        if slipped < 1.0 {
+            return self.size * (1.0 + (PI * slipped).cos()) / 2.0;
+        }
+        if random.uniform() < self.chance {
+            self.seconds = 0.0;
+            self.size = self.reach * (1.0 - CATCH_SPREAD * random.uniform());
+        }
+        0.0
     }
 }
 
@@ -355,11 +486,48 @@ mod tests {
     }
 
     #[test]
+    fn the_two_sides_of_a_stereo_tape_move_mostly_together() {
+        let half = 5.0;
+        let spec = vec![
+            (Value::from(names::WOW), half.into()),
+            (names::FLUTTER.into(), half.into()),
+            (names::UNEVEN.into(), half.into()),
+            (names::CATCHES.into(), half.into()),
+            (names::STEREO.into(), true.into()),
+        ];
+        let mut effect = WowFlutter::compiled(&Value::Map(spec), RATE);
+        effect.seed(0);
+        let mut apart: f64 = 0.0;
+        let mut moved: f64 = 0.0;
+        for place in 0..HEARD_SECONDS * SECOND {
+            // A ramp reads back as the moment the head is at.
+            let ramp = place as f64;
+            let out = effect.process_sides(Sides {
+                left: ramp,
+                right: ramp,
+            });
+            if place > SECOND / llamatron_names::units::PAIR {
+                apart = apart.max((out.left - out.right).abs());
+                moved = moved.max((ramp - out.left - effect.left.middle).abs());
+            }
+        }
+        assert!(apart > 0.0);
+        assert!(apart < moved / 2.0, "{apart} of {moved}");
+    }
+
+    #[test]
     fn nothing_moves_at_zero_and_every_amount_moves_the_pitch() {
         let still = 0.0005;
         assert!(bend(&[], names::CASSETTE) < still);
         let half = 5.0;
-        for key in [names::WOW, names::FLUTTER, names::DRIFT] {
+        let keys = [
+            names::WOW,
+            names::FLUTTER,
+            names::DRIFT,
+            names::SCRAPE,
+            names::CATCHES,
+        ];
+        for key in keys {
             assert!(bend(&[(key, half)], names::CASSETTE) > still, "{key}");
         }
     }
