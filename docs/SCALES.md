@@ -1,62 +1,51 @@
 # Scales
 
-Patterns hold scale degrees, and scales say which notes the degrees play. This
-page covers the Scales page and editing a scale.
+Melodic patterns are written in scale degrees, and a scale says which notes
+they play. Change a song's scale to move the whole song to another key or
+mode.
 
-![The Scales page](screenshots/scales.svg)
+## Choosing a Scale
 
-## Named Scales
+Choose the song's scale on the Song page. A scene can use another on its page,
+and a clip can use another on its page. The clip's is used first, then the
+scene's, then the song's.
 
-A scale is a root note and a kind, such as C major, under any name. Scales
-belong to the set, and a new set has one scale, `scale-1`, C major. A new
-scale is named by its number, `scale-2`, `scale-3`, until renamed.
-
-A scale called `main` and used everywhere moves the whole song into a new key
-when `main` is changed. The song chooses a scale, each scene can choose
-another, and each clip can choose its own. A clip plays in its own scale when
-it has one, otherwise in its scene's, and otherwise in the song's.
+By default, a new set has one scale, `scale-1`, which is C major. Change it on
+the Scale page.
 
 ## Scales Page
 
-Press `Z` on the main screen to open the Scales page. The list shows each
-scale's notes, how many notes it has, and how many things use it.
+Press `Z` on the main screen.
+
+![The Scales page](screenshots/scales.svg)
 
 | Key | What it does |
 | --- | --- |
-| `A` | Add a C major scale, named after what it is, and open its page |
-| `ENTER` | Open the scale's page, below |
-| `N` | Rename it, which updates every song, scene and clip that uses it |
-| `C` | Copy it |
-| `M` | Pick it up: `↑↓` carry it, and `ENTER` drops it |
-| `S` | Sort the list by name |
-| `Bksp` | Delete it, once nothing uses it. To delete the song's scale, clear it on the Song page first. |
+| `A` | Adds a C major scale and opens it |
+| `ENTER` | Opens the scale |
+| `N` | Renames it |
+| `C` | Copies it |
+| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
+| `S` | Sorts the scales by name |
+| `Bksp` | Deletes it, once nothing uses it |
 
 ## Scale Page
 
 ![A scale's page](screenshots/scale.svg)
 
-The Scale page holds one scale's name, root and kind, with the notes they make
-underneath and how many songs and scenes use the scale.
-
 | Setting | What it does |
 | --- | --- |
-| Name | `ENTER` renames the scale, and the song and every scene using it follow. |
-| Root | The note the scale starts on. `[` and `]` step through the roots, and `ENTER` picks one on a keyboard. |
-| Kind | Major, minor, a mode or a world scale. `[` and `]` step through the kinds, and `ENTER` picks from two pages. |
+| Name | Renames the scale, with `ENTER` |
+| Root | The note the scale starts on. `[` and `]` step through the notes, and `ENTER` opens a keyboard. |
+| Kind | Major, minor, a mode or a world scale. `[` and `]` step through the kinds, and `ENTER` opens a list. |
 
-A scale named after its root and kind, such as `C_major`, as an import names
-its scales, is renamed as its root and kind change, so that the name keeps
-saying what the scale plays. Any other name, such as `main`, stays as it
-is, and so does a name of that default form when the new name is already
-taken.
+A scale named after its notes, such as `C_major`, is renamed when Root or Kind
+changes. Any other name stays the same.
 
 ## Scale Keyboard
 
-Under the settings, a two-octave keyboard shows the scale. The black keys sit
-on a row above the white keys, each between the two white keys it belongs to;
-the scale's keys are filled (`███`) and the rest hatched (`░░░`), and the root
-is bracketed in the row of names beneath, such as `[F]`, or under its black
-key, such as `[Bb]`. The keyboard redraws as Root and Kind change:
+The keyboard under the settings shows the notes of the scale as `███`. The
+root is in brackets.
 
 ```
       ░░░ ░░░     ░░░ ░░░ ███     ░░░ ░░░     ░░░ ░░░ ███
@@ -66,27 +55,18 @@ key, such as `[Bb]`. The keyboard redraws as Root and Kind change:
 
 ## Root Picker
 
-The root is picked on a keyboard, with each flat under the sharp that shares
-its key:
+Left and Right move along the keys. Up and Down switch between a sharp and its
+flat. A scale with a flat root is spelled with flats.
 
 ```
  C   C#   D   D#   E   F   F#   G   G#   A   A#   B
      Db       Eb           Gb       Ab       Bb
 ```
 
-Left and Right move along the keys, and Up and Down switch between a sharp and
-its flat. A scale rooted on a flat spells its notes with flats, and any other
-root spells them with sharps.
-
 ## Kind Picker
 
-The kind is picked from two pages, and the line underneath shows the notes of
-the kind under the cursor, such as `D dorian: D E F G A B C`. Up and Down move
-within a column, and Left and Right move to the next column. The top line
-names both pages, highlighting the current one, and shows `Tab ▸` when a page
-follows or `◂ Shift+Tab` when one comes before. `Tab` and `Shift+Tab` change
-page, as do Left and Right past the edge of a page, and neither goes round
-from the last page to the first.
+Move with the arrows, and change page with `Tab` and `Shift+Tab`. The line at
+the bottom shows the notes of the kind under the cursor.
 
 **Common**
 
@@ -107,9 +87,6 @@ from the last page to the first.
 | East Asia | hirajoshi, in sen, iwato, kumoi, yo, ryukyu |
 | India | todi, marwa, purvi |
 
-Ionian is the same scale as major, and aeolian and natural minor are the same
-as minor. Melodic minor appears on both pages, the second time leading its
-modes, whose names spell out flat and natural: dorian flat2 is dorian ♭2.
-Ryukyu is the Okinawan scale, and the ragas are given in their twelve-note
-versions. The picker shortens "diminished" to "dim" and "dominant" to "dom" to
-fit, while set files keep the full names, such as `whole_half_diminished`.
+Ionian is the same as major. Aeolian and natural minor are the same as minor.
+Ryukyu is the Okinawan scale. The Indian ragas are in their twelve-note
+versions. "dim" is diminished and "dom" is dominant.

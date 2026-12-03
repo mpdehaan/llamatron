@@ -1,75 +1,51 @@
 # Visualizers
 
-The lava lamp, the piano roll, the spectrum, the plasma and the cycle play
-now; the other modes below are coming back.
-
-While a song plays in real time, Arrange can show a visualizer in place of its
-clips: a moving picture in full color, drawn from the notes being played. The
-track names and scene names stay where they are. This page covers showing a
-visualizer, every mode, and recording one.
+A visualizer is a moving picture drawn from the notes as a song plays. It
+shows on Arrange in place of the clips, and can be recorded as a video
+([Recording](RECORDING.md)).
 
 [A video of the visualizers playing a
 song](https://www.youtube.com/watch?v=yt9NffJ1HF4) is on YouTube.
 
 ## Visualizer Controls
 
-Visualizers need a track of the song to play through an instrument that can
-sound. On Arrange:
+At least one track has to be able to sound. On Arrange:
 
 | Key | What it does |
 | --- | --- |
-| `Z` | Show the first visualizer mode over the clip area, and each press after that the next mode, and after the last, the clips again. |
-| `[` and `]` | Show the mode before or after the one showing, going round. |
-| `ESC` | Bring the clips back, staying on Arrange. |
+| `Z` | Shows the first visualizer, then the next, then the clips |
+| `[`, `]` | Shows the previous or next visualizer |
+| `ESC` | Shows the clips |
 
-A visualizer can show while nothing plays, and follows the music once the song
-starts with `Space` on the corner. When the mode changes, its name shows near
-the bottom for eight seconds.
+Play the song with `Space` on the corner before or after showing one.
 
-A visualizer hears the notes as they are played, with their tracks, pitches
-and velocities, and the song's beat, never the sound itself, so it works the
-same whatever plays the sound, and never knows a note before it plays.
+Choose which visualizer is first, and hide any of them, on the File/Global
+page. A song can choose its own first one on the Song page.
 
 ## Modes
 
 | Mode | What it shows |
 | --- | --- |
-| Lava lamp | A blob of color for each track, drifting on a path of its own; every note splashes a ripple into it, held notes keep pushing, and the whole picture turns and breathes with the beat. Dark in silence. |
-| Piano roll | Every note as a bar on a row for its pitch, coming in at the right as it starts and rolling off to the left, a held note growing long. Each track has a color of its own, and the legend across the top names the tracks with notes on the roll, in track order, and drums have lanes of their own at the bottom. The rows stay still while every pitch heard fits them, and otherwise ease slowly toward the notes that sound. |
-| Spectrum | A bar for each band of pitches, low at the left, lifted by each note's velocity, its neighbors a little, falling back steadily, with caps that hang and drop, green to yellow to red. |
-| Llamas (coming back) | An ASCII llama for each track that plays, strolling, turning at the edges, bobbing with the beat and hopping on its notes, growing and glowing as its track gets busier. |
-| Hypercube (coming back) | A tesseract turning in four dimensions, faster with the tempo, its edges shared out among the tracks' colors and glowing, pulsing with the beat. Bright even in silence. |
-| Pipes (coming back) | The old screensaver's pipes, one for each track, laid as its notes play. |
-| Plasma | Waves of color blended from the playing tracks' colors. |
-| Maze (coming back) | A maze carved on screen, with a walker for each track. |
-| Mystify (coming back) | The old screensaver's polygons with trails, over a field of stars, their corners following the held notes. |
-| Laser Llama (coming back) | A neon sunset over a perspective grid, and a llama firing beams on the notes. |
-| Mandelbrot (coming back) | The Mandelbrot set turning about a point on its edge, breathing in and out, colored from the tracks' hues. |
-| Digital rain (coming back) | Green streams of ones and zeros falling down the screen, a stream for each note in the column of its pitch, as bright as the note is loud, the green brightening as more plays. |
-| Cycle | Each mode above in turn, a new one every fifteen seconds. |
+| Lava lamp | A drifting blob of color for each track, which ripples with its notes |
+| Piano roll | Each note as a bar rolling to the left, with a color for each track and lanes for drums |
+| Spectrum | A bar for each band of pitches, low notes at the left, as high as the notes are loud |
+| Plasma | Waves of color blended from the colors of the playing tracks |
+| Cycle | Each of the others in turn, every fifteen seconds |
 
-Every track has a color of its own, which each mode leans by pitch and
-brightens by octave, so a track looks the same across modes.
+These are coming back in a later version: Llamas, Hypercube, Pipes, Maze,
+Mystify, Laser Llama, Mandelbrot and Digital rain.
 
-## Terminal Support
-
-A visualizer draws in full color where the terminal supports it, and in the
-nearest of 256 or 16 colors otherwise. A bigger window shows more detail, and
-every mode fits the window's size, starting again when the window is resized.
+Each track has the same color in every mode. A larger window shows more
+detail. Full color needs a terminal that supports it, and other terminals show
+the nearest colors.
 
 ## Launching and Recording
 
-A set can open straight onto a visualizer, playing, from the command line:
+Start a set playing with a visualizer:
 
 ```
 ./llamatron.sh examples/by_genre/electronic/edm_density.yml --visualizer lava_lamp
 ```
 
-The mode names on the command line are `lava_lamp`, `piano_roll`, `spectrum`,
-`llamas`, `hypercube`, `pipes`, `plasma`, `maze`, `mystify`, `laser_llama`,
-`mandelbrot`, `digital_rain` and `cycle`. Of these, `lava_lamp`,
-`piano_roll`, `spectrum`, `plasma` and `cycle` play now, and
-`./llamatron.sh --list-visualizers` prints them, each with its name.
-
-Every visualizer can be recorded into a video with its sound
-([Recording](RECORDING.md)).
+The names are `lava_lamp`, `piano_roll`, `spectrum`, `plasma` and `cycle`. Run
+`./llamatron.sh --list-visualizers` to list them.

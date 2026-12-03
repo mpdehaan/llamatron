@@ -1,75 +1,63 @@
 # Grooves
 
-A groove moves notes off the grid, as swing does. This page
-covers the Grooves page and the groove editor.
-
-![The Grooves page](screenshots/grooves.svg)
-
-## How a Groove Works
-
-A groove is a row of cells, one bar of sixteenths to start with, and each cell
-says how late (`+`) or early (`-`) a note that falls in it plays, as a
-percentage of the cell. `16` on every second sixteenth is the classic 58%
-swing, and `32` is the triplet feel of 66%.
-
-Grooves follow time rather than steps. The row repeats its own length from the
-start of each scene, and a note takes the amount of the cell its time falls
-in, whatever the step size or play direction of its pattern. A moved note
-keeps its gate, so a delayed note also ends later, and a step's CC values move
-with its note. Grooves are applied in real time and in every kind of export
-alike, never through Live's groove pool. A grab reads the other track's notes
-where the grid puts them.
-
-## Factory Grooves
-
-Every set has the factory grooves: `none`, which plays straight and is what a
-new song uses; `swing 54`, `swing 58`, `swing 62` and `swing 66` on
-sixteenths; `8th swing 58` and `8th swing 66` on eighths; and `push`, which
-plays the off-beat sixteenths early. A factory groove can be opened and
-copied, but not changed, renamed or deleted, and no other groove can take a
-factory groove's name.
-
-## Grooves Page
-
-Press `V` on the main screen to open the Grooves page. The list shows each
-groove's cells, the length of a cell, and how many songs, scenes and tracks
-use the groove.
-
-| Key | What it does |
-| --- | --- |
-| `A` | Adds a straight groove of the set's own, named `groove-1` and so on, and opens it. |
-| `ENTER` | Opens the groove: the set's own to edit, or a factory groove to look at. |
-| `C` | Copies the groove, factory or the set's own, to the end of the set's own grooves, which is how to change a factory groove. |
-| `N` | Renames one of the set's own grooves, updating every song, scene and track that chose it. |
-| `M` | Picks one of the set's own grooves up: `↑↓` carry it, and `ENTER` drops it. |
-| `S` | Sorts the set's own grooves by name. |
-| `Bksp` | Deletes one of the set's own grooves, once nothing uses it. |
+A groove moves notes slightly early or late, as swing does. It works in
+playback and in every export.
 
 ## Choosing a Groove
 
-The song chooses a groove on the Song page, and a scene or a track can choose
-another on its own page, or `off` to play straight. The track's choice wins
-over the scene's, and the scene's over the song's, except that `off` anywhere
-plays straight: a kick track set to `off` stays straight in a swung scene, and
-a scene set to `off` stays straight even for a swung hi-hat track.
+Choose a groove for the whole song on the Song page. Choose another for one
+scene or track on its own page, or `off` to play it straight.
+
+A track's groove is used before the scene's, and the scene's before the
+song's. `off` on either always plays straight. A kick track set to `off` stays
+straight in a swung scene.
+
+## Factory Grooves
+
+| Groove | What it does |
+| --- | --- |
+| `none` | Plays straight. This is the default for a new song. |
+| `swing 54`, `swing 58`, `swing 62`, `swing 66` | Swings sixteenths, lightly to heavily |
+| `8th swing 58`, `8th swing 66` | Swings eighths |
+| `push` | Plays the off-beat sixteenths early |
+
+Factory grooves cannot be changed. Copy one with `C` to make a version that
+can.
+
+## Grooves Page
+
+Press `V` on the main screen.
+
+![The Grooves page](screenshots/grooves.svg)
+
+| Key | What it does |
+| --- | --- |
+| `A` | Adds a groove and opens it |
+| `ENTER` | Opens the groove |
+| `C` | Copies the groove |
+| `N` | Renames it |
+| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
+| `S` | Sorts the grooves by name |
+| `Bksp` | Deletes it, once nothing uses it |
 
 ## Groove Editor
 
 ![The groove editor](screenshots/groove_editor.svg)
 
-The groove editor shows one groove's cells in a row, with the groove's name
-above them.
+A groove is a row of cells. By default there are sixteen, each a sixteenth
+note long. Each cell's number moves the notes in it, as a percentage of the
+cell. `+` plays late and `-` plays early. `16` on every second sixteenth is
+58% swing, and `32` is the triplet feel of 66%.
 
 | Key | What it does |
 | --- | --- |
-| Left, Right | Move along the cells. |
-| Digits | Type an amount; a minus sign is kept while typing into a negative cell. |
-| `[`, `]` or Up, Down | Change the amount by one. |
-| `I`, `D` | Insert a straight cell before the cursor, or remove the cursor's cell. |
-| `S` | Changes the length of a cell, going round a 32nd, sixteenth, eighth and quarter note. |
-| `N` | Renames the groove, updating every song, scene and track that chose it. |
+| Left, Right | Move between cells |
+| Digits | Type an amount, from -50 to 50 |
+| `[`, `]` or Up, Down | Change the amount by one |
+| `I`, `D` | Insert or remove a cell. A groove has 1 to 32. |
+| `S` | Changes the length of a cell to a 32nd, sixteenth, eighth or quarter note |
+| `N` | Renames the groove |
 
-Amounts run from -50 to 50, so notes never change order, and a groove
-has 1 to 32 cells. A groove wider than the screen scrolls sideways as the
-cursor moves, and the line with the name says which cells are shown, such as
-`cells 1-11 ›`. A factory groove opens the same way, but only to look at.
+The row repeats from the start of each scene. A pattern's step size and
+direction do not change it. A note keeps its length when it moves, and its CC
+values move with it.

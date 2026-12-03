@@ -1,83 +1,59 @@
 # Exporting
 
-llamatron writes a song out as a Live set to finish in a DAW, as MIDI files
-for any other DAW or player, or as a WAV file. This page covers every kind of
-export, where the files go, and exporting from the command line; [Opening and
-Saving](GETTING_STARTED.md#opening-and-saving) covers saving the set itself.
+Export a song as an Ableton Live set, as MIDI files, or as a WAV file.
 
 ## Tracker Export
 
-`Ctrl+X`, on any page, exports the current song and asks which kind first:
-Ableton Live set, `MIDI …` or WAV. `MIDI …` opens a small
-window of its four kinds over the list, where `ENTER` exports the one chosen
-and `ESC` goes back to the list. A set not yet saved is saved first, since an
-export is named after the set's file and written beside it. The status line
-says where the export went.
+Press `Ctrl+X` on any page and choose what to export. `MIDI …` opens a list of
+four kinds. A set that has not been saved is saved first. The status line
+shows where the export went.
 
-Every export is named `<set>_<song>`, so `songs/foo.yml` with a song called
-`bar` exports as:
+The files are written beside the set's file. A song called `bar` in
+`songs/foo.yml` exports as:
 
-| Kind | File | What it's for |
+| Kind | File | What it is for |
 | --- | --- | --- |
-| Ableton Live set | `songs/foo_bar.als` | For finishing in Live: each track a MIDI track, its clips in Session View and the scenes laid end to end in Arrangement View, ready for instruments, effects and mixing. |
-| MIDI (Stems) | `songs/foo_bar_stem_001-lead.mid` and so on | A file per track, each the full length of the song with the tempo changes, for hardware and samplers that take one file at a time. |
-| MIDI (Multitrack) | `songs/foo_bar.mid` | One file with a track per track and the tempo changes, which most DAWs import as aligned tracks in one drop. Every track is on channel 1 with no program change, so it plays whatever instrument the DAW gives it. For MuseScore, GarageBand or another player with General MIDI's sounds, choose MIDI (General MIDI). |
-| MIDI (Clips) | `songs/foo_bar_clip_s_002-chorus-t_001-lead.mid` and so on | A file per clip, named by scene and track, to drag into a project one by one. |
-| MIDI (General MIDI) | `songs/foo_bar_gm.mid` | One file for any General MIDI player, GarageBand or a phone: drums on channel 10, every other track on a channel of its own, each with its instrument's GM sound and, where set, its Pan. |
-| WAV | `songs/foo_bar.wav` | The song as audio, normalized to a peak 1 dB below full scale. A track through FluidSynth is silent where FluidSynth is not installed, and choosing the export says so first. |
+| Ableton Live set | `songs/foo_bar.als` | Finishing a song in Live. Each track is a MIDI track. Clips are in Session View, and the song is laid out in Arrangement View. |
+| MIDI (Stems) | `songs/foo_bar_stem_001-lead.mid` and so on | One file per track, each as long as the song. |
+| MIDI (Multitrack) | `songs/foo_bar.mid` | One file with every track, for importing into a DAW. It has no General MIDI sounds. |
+| MIDI (Clips) | `songs/foo_bar_clip_s_002-chorus-t_001-lead.mid` and so on | One file per clip, for dragging into a project. |
+| MIDI (General MIDI) | `songs/foo_bar_gm.mid` | One file for MuseScore, GarageBand, a phone or any General MIDI player. It includes each instrument's GM sound and Pan, with drums on channel 10. |
+| WAV | `songs/foo_bar.wav` | The song as audio. Tracks on FluidSynth are silent if FluidSynth is not installed, and a message says so first. |
 
 ## Export Contents
 
-An export plays the song as written, every scene once through from the top, as
-Live's Arrangement View lays it out, with every generator, groove, draw and
-random choice played into the notes. Every export is a new take of the song's
-random choices.
+An export plays every scene once, from the top, with all generators and
+grooves. Random choices are made again for every export.
 
-Some things belong to real-time playback alone and no export reads them:
-instruments' devices, a clip's follow action and a scene's Launch together,
-the Live response, and anything done by hand while the song played. Muted
-tracks are left out of the MIDI and WAV exports, and in the Live set they are
-switched off. The MIDI files lay the scenes end to end as Live's Arrangement
-View does, so a track that plays nothing in the first scenes starts with
-silence and every file lines up. A scene with no clips lasts a bar of four
-beats in every export. Every MIDI file carries the song's time
-signature, and so does the Live set, so a DAW draws its bar lines on the
-song's beats. The MIDI file, the MIDI stems, the MIDI clips and the Live set
-carry the keyswitch notes described in [Instruments](INSTRUMENTS.md); the
-General MIDI file and the WAV file leave them out.
+| In an export | What happens |
+| --- | --- |
+| Muted tracks | Left out of MIDI and WAV, and switched off in a Live set |
+| Follow action, Launch together, Live response | Ignored |
+| An empty scene | Four beats of silence |
+| Time signature | Included |
+| Keyswitches | Included, except in General MIDI and WAV |
+| [Tempo ramps](SCENES.md#tempo-ramps) | Included. In a Live set, they work in Arrangement View only. |
 
-A scene's [tempo ramps](SCENES.md#tempo-ramps) are written into every MIDI
-file and the WAV file, a tempo change at each step. In a Live set, the ramps
-are tempo automation in Arrangement View, which follows them. A scene in
-Live's Session View launches at one tempo and cannot ramp, so each scene there
-launches at the tempo of its first beat. To hear the ramps while launching
-scenes, play the song from llamatron into Live over MIDI in real time, or
-import the MIDI file.
+In Live's Session View, each scene launches at its first tempo. To hear tempo
+ramps while launching scenes, play the song from llamatron into Live over MIDI
+([MIDI Setup](MIDI_SETUP.md)).
 
 ## File Locations
 
-Exports sit beside the set's file wherever llamatron runs from, and every
-file of a song starts with `<set>_<song>`, so exporting one song never touches
-another's.
+Exporting a Live set over an earlier one asks first, once per session, because
+changes saved in Live would be lost. Save a Live project under another name
+before working on it. MIDI and WAV exports replace earlier ones without
+asking.
 
-Writing a Live set over an earlier one asks first, once in a session for each
-set, because replacing it loses anything saved over that set in Live; to keep
-work done in Live, save it there under another name. The MIDI
-kinds and the WAV just write over their earlier files. The exports of the sets
-in `examples/` are ignored by git.
-
-In Live, each llamatron track is a MIDI track with no instrument; drop one
-onto each track to hear it. Scenes keep their names, and each clip is named
-after the pattern it plays. The project was made with Ableton Live 12.3, and
-later versions should open it.
+In Live, add an instrument to each track to hear it. Live sets are made for
+Ableton Live 12.3 and later.
 
 ## Command-Line Export
 
-`--to` exports a set without opening the tracker, writing every song in it
-beside the set's file, the same as `Ctrl+X`. On its own it writes Live sets,
-and it can name another kind: `ableton`, `midi` (MIDI (Multitrack)), `stems`,
-`cliptree` (MIDI (Clips)), `gm` (MIDI (General MIDI)) or `wav` (WAV
-(FluidSynth)). Put it after the set's name:
+`--to` exports every song in a set without opening llamatron. By default it
+writes Live sets. Name another kind with `ableton`, `midi` (MIDI
+(Multitrack)), `stems`, `cliptree` (MIDI (Clips)), `gm` (MIDI (General MIDI))
+or `wav`:
 
 ```
 ./llamatron.sh examples/by_genre/electronic/minimal_techno.yml --to
@@ -89,18 +65,16 @@ and it can name another kind: `ableton`, `midi` (MIDI (Multitrack)), `stems`,
 
 | Option | What it does |
 | --- | --- |
-| `--song` | Exports only the song with that name. |
-| `--out` | Writes into that folder, with the same file names, in place of the set's own folder. |
-| `--replace` | Removes each song's earlier export first. |
-| `--template` | Builds the Ableton Live set from another Live set, such as one with other devices and routing, in place of the one installed with llamatron. |
-| `--force` | Exports a set that holds values that cannot be used, each changed to the nearest allowed value or to its default and listed, or a generator of a kind llamatron does not have, removed with every use and listed; the set file is not changed. Without it, such a set is refused, with each change it would make listed. |
-
-These only work with `--to`.
+| `--song` | Exports only the song with that name |
+| `--out` | Writes the files into that folder |
+| `--replace` | Removes each song's earlier export first |
+| `--template` | Builds the Live set from another Live set, such as one with other devices and routing |
+| `--force` | Exports a set that holds values llamatron cannot use. Each is replaced with the nearest allowed value or the default, and listed. Generators of an unknown kind are removed and listed. The set file does not change. Without `--force`, such a set is refused. |
 
 ## Batch Export Scripts
 
 | Script | What it does |
 | --- | --- |
-| `sh user_scripts/demos_to_live_sets.sh` | Every example as a Live set beside it, replacing earlier exports. |
-| `sh user_scripts/demos_to_midi.sh` | Every example as one General MIDI file in `output/previews/`, for any MIDI player. |
-| `sh user_scripts/demos_to_wavs.sh` | Those previews as WAV files through FluidSynth, installing it the first time. |
+| `sh user_scripts/demos_to_live_sets.sh` | Exports every demo as a Live set beside it |
+| `sh user_scripts/demos_to_midi.sh` | Exports every demo as General MIDI, into `output/previews/` |
+| `sh user_scripts/demos_to_wavs.sh` | Exports every demo as a WAV file through FluidSynth |

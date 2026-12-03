@@ -1,121 +1,107 @@
 # Draws
 
-A draw is a short list of numbers that the whole song shares, and each time a
-step of a pattern uses the draw it takes the next number and adds it to its
-note or its velocity. The song has eight, AD to HD.
+A draw is a short list of numbers that changes a pattern's notes or velocities
+each time it plays. Each step that uses a draw takes the next number and adds
+it.
 
-A drummer playing louder on every other hit is a draw of 0 and 20 moving
-forward; a line climbing a step each time is a draw of 0, 1, 2 and 3; a
-twelve-tone row is a draw of 0 to 11 dealt serially. The pattern's notes stay
-as written, and the draw decides how far each moves each time it plays, so one
-pattern can play a different melody on every pass.
-
-## How a Draw Moves
-
-Each draw has a direction, which says which slot comes next:
-
-| Direction | What comes next |
+| To make | Use a draw of |
 | --- | --- |
-| forward, reverse_a, reverse_b, alternate, pendulum, random, brownian, eitherway | The slots in the same order a pattern's steps play in under that direction. |
-| serial | Every slot once, in a random order, before any slot comes again: a new order each round. |
-| any | A slot at random every time, so the same value can come twice in a row, and a value held by two slots comes twice as often. |
+| Every other hit louder | 0 and 20, on velocity |
+| A line that climbs a step at a time | 0, 1, 2 and 3, on notes |
+| A twelve-tone row | 0 to 11 with the serial direction, on notes |
 
-A blank slot is passed over without using up a draw, so a draw of 0, blank, 5
-gives 0, 5, 0, 5. A draw with no value in any slot adds nothing. Every value
-runs from -99 to 99, and a draw's Value Min and Value Max keep its slots
-within a narrower range.
+Each song has eight draws, AD to HD.
 
-A draw belongs to the song, not to a pattern or a track. Every track that uses
-AD takes from the same AD, so two tracks using it at one moment take two
-values, in the order of the tracks, and a draw carries on from one scene to
-the next where the last left it.
+Open [`examples/learning/28_draws.yml`](../examples/learning/28_draws.yml) to
+hear them.
 
 ## The Draws Page
 
-Press `D` on the main screen to open the Draws page. Each draw is a section, a
-blank line apart, closed until `Space` or `ENTER` opens it, with these
-settings and, after them, its strip:
+Press `D` on the main screen. Press `Space` or `ENTER` to open a draw.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Direction | forward | Which slot comes next, as the table above says. |
-| Slots | 8 | How many slots the strip holds. New slots are blank, and slots past a smaller count are taken away. |
-| Value Min | -99 | The lowest value a slot can hold. Raising it moves every slot below it up to it. |
-| Value Max | 99 | The highest value a slot can hold. Lowering it moves every slot above it down to it. |
-| Conditions redraw | off | Whether a condition that reads the draw draws from it, as described under Draws in Conditions. |
+| Direction | forward | The order in which numbers are taken. See [How a Draw Moves](#how-a-draw-moves). |
+| Slots | 8 | How many numbers the draw can hold |
+| Value Min | -99 | The lowest number allowed. Lower ones are raised to it. |
+| Value Max | 99 | The highest number allowed. Higher ones are lowered to it. |
+| Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
 
-The strip is a row of boxes, the slots numbered above their values. On the
-strip, `Left` and `Right` move between the slots, `[` and `]` make the slot
-under the cursor less and more, a digit puts that number in the slot at once,
-`Space` or `ENTER` types any value and `Bksp` makes the slot blank. While the
-song plays, the slot each draw last took its value from is lit in violet, and
-a closed draw's heading says which slot it is.
+The numbers are in a row of slots:
+
+| Key | What it does |
+| --- | --- |
+| Left, Right | Move between slots |
+| Digits | Set the slot to that digit |
+| `Space` or `ENTER` | Types any number |
+| `[`, `]` | Lower or raise the number |
+| `Bksp` | Empties the slot |
+
+While the song plays, the slot used last is violet.
+
+## How a Draw Moves
+
+| Direction | Which number is next |
+| --- | --- |
+| forward, reverse_a, reverse_b, alternate, pendulum, random, brownian, eitherway | The same order as a pattern's steps in that direction |
+| serial | Each slot once in a random order, then each again in a new order |
+| any | A slot at random every time |
+
+Empty slots are skipped. A draw of 0, empty and 5 gives 0, 5, 0, 5.
+
+Every track that uses a draw takes numbers from the same list. A draw carries
+on from scene to scene.
 
 ## Use Draws
 
-In the pattern editor, the section Use Draws, after CCs, has three rows for
-each draw that holds a value in the current song; a draw's rows appear as soon
-as a value is put in its strip on the Draws page, and a song using no draws
-has no Use Draws section. Marks on the rows of a draw emptied again stay in
-the pattern and come back with the rows. The rows of each draw shown are:
+Once a draw has a number in it, the pattern editor's Use Draws section shows
+three rows for it.
 
 | Row | What a step does |
 | --- | --- |
-| Note+=AD | Adds the draw's next value to the step's note, along the scale (`+`), or takes it away (`-`). A drum pattern has no scale, so the row is only for melodic patterns. |
-| Vel+=AD | Adds the draw's next value to the step's velocity (`+`), or takes it away (`-`). |
-| Reset AD | Sends the draw back to its first slot, or a serial draw to a new round, before the step draws. |
+| Note+=AD | Adds the next number to the note, along the scale, or subtracts it. Only for melodic patterns. |
+| Vel+=AD | Adds the next number to the velocity, or subtracts it |
+| Reset AD | Goes back to the first slot before this step |
 
-`Space` or `ENTER` steps a Note+= or Vel+= cell through `+`, `-` and blank,
-and switches a Reset cell on and off. A step that uses a draw on both its note
-and its velocity takes one value for both: a step draws from a draw once,
-however many of its rows use it, and a step that uses no draw takes nothing
-from it. A step draws whether its note sounds or not, so a step that
-probability or a condition silences still moves the draw on.
+Press `Space` or `ENTER` to change a Note+= or Vel+= step between `+`, `-` and
+blank.
+
+A step that uses one draw for both its note and its velocity takes one number
+for both. A step that is silenced by probability or a condition still takes
+its number.
 
 ## Draws in Conditions
 
-Stop When, Restart When and Mute When on a step name a draw as what is tested,
-as the number it is compared with, or as what a sum is compared with. A draw
-is drawn at most once for each pattern step, before anything on that step is
-tested, so the conditions and the Note+= and Vel+= rows of one step all see
-the one value drawn. A step draws when its Note+= or Vel+= rows use the draw,
-or when one of its conditions names a draw whose Conditions redraw is on; a
-condition on a step that draws nothing looks at the value the draw last gave.
+Stop When, Restart When and Mute When can test a draw, so the numbers decide
+what plays.
 
-A hi-hat with Vel+=CD and Mute When CD = 0 drops out whenever its own hit
-draws a 0, and a bell with Mute When BD < 2, where BD redraws, plays the
-rhythm its own draws make.
+By default, a condition uses the last number taken. Turn on Conditions redraw
+to make it take a new one. All conditions and rows of one step use the same
+number.
+
+In an example scenario, a hi-hat has Vel+=CD on its steps and Mute When CD =
+0. It is silent each time it takes a 0.
 
 ## Statements About the Draws
 
-Stop When, Restart When and Mute When each hold one statement about the draws
-on a step, read from left to right; the step acts when it is true.
-
 | Statement | True when |
 | --- | --- |
-| `ignored` | Never. A line set to `ignored` does nothing. |
+| `ignored` | Never |
 | `AD < 4` | AD is less than 4. The comparisons are `<`, `<=`, `=`, `>=`, `>` and `!=`. |
-| `AD odd`, `AD even` | AD is odd, or even. |
-| `AD % 3 = 0` | The remainder of AD divided by 3 is 0, which is every third count. The sums are `+`, `-`, `%`, `*` and `/`, and the result is compared with the number at the end. |
-| `AD + BD > CD` | A draw may stand wherever a number does. |
+| `AD odd`, `AD even` | AD is odd, or even |
+| `AD % 3 = 0` | The remainder of AD divided by 3 is 0. The operators are `+`, `-`, `%`, `*` and `/`. |
+| `AD + BD > CD` | A draw can be used in place of any number |
 
-The sums are in whole numbers: a division rounds down, and a remainder is
-counted from 0 upward. A typed 0 is refused after `/` and `%`, and when a draw
-that divides holds 0 the statement counts as true.
+Division rounds down. Dividing by a draw that holds 0 makes the statement
+true.
 
-How a step's statement acts is in [Stop When, Restart When and Mute
-When](PATTERNS.md#stop-when-restart-when-and-mute-when).
+[Stop When, Restart When and Mute
+When](PATTERNS.md#stop-when-restart-when-and-mute-when) describes what each
+one does.
 
 ## Reset Draws on a Scene and a Clip
 
-The Scene page and the clip page each have a Reset Draws tab, with a Reset
-toggle for each draw that holds a value in the song, and the line "No draws
-configured" while none does. A scene resets a draw as it first starts, not on
-its repeats, sending it back to its first slot, or a serial draw to a new
-round, so a verse's melody starts the same way every time. A clip resets a
-draw as it starts, on its scene's first play alone, after the tracks to its
-left have taken their draws at that moment and before any of its own steps
-draws, so one part can start a draw afresh while the others carry on.
-
-The demo [`examples/learning/28_draws.yml`](../examples/learning/28_draws.yml)
-plays draws from a count-in to twelve-tone rows, melodies and gates.
+The Reset Draws tab on the Scene page and the clip page sends draws back to
+their first slot, so that a verse starts the same way each time. A scene
+resets a draw when it first starts, and not on its repeats. A clip resets a
+draw when it starts, on the scene's first play only.
