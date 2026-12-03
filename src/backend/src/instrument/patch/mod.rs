@@ -31,6 +31,7 @@ use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
 use crate::parts::effects::chain::EffectChain;
+use crate::parts::synth::amp::Opening;
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -589,12 +590,22 @@ impl Patch {
                     );
                     let gated = gate.process(&mut voice.gates[AMP_GATE], wave, light, gate_note);
                     if modular.env1_to_amp {
-                        modular.amp.process(gated, env1_opening, moved_amp)
+                        let opening = Opening {
+                            level: env1_opening,
+                            moved: moved_amp,
+                        };
+                        modular.amp.process(&mut voice.amp, gated, opening)
                     } else {
                         gated * moved_amp
                     }
                 }
-                None => modular.amp.process(wave, opening, moved_amp),
+                None => {
+                    let opening = Opening {
+                        level: opening,
+                        moved: moved_amp,
+                    };
+                    modular.amp.process(&mut voice.amp, wave, opening)
+                }
             };
             buffer[offset + place] += out as f32;
             if let Some(channel) = right_channel.as_deref_mut() {
@@ -605,8 +616,10 @@ impl Patch {
                     env2: sources.envelopes[ENV2_PLACE],
                     note,
                     sample,
-                    opening,
-                    moved_amp,
+                    opening: Opening {
+                        level: opening,
+                        moved: moved_amp,
+                    },
                 };
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
             }
@@ -914,8 +927,7 @@ struct RightSide<'m> {
     env2: f64,
     note: NoteTime,
     sample: i64,
-    opening: f64,
-    moved_amp: f64,
+    opening: Opening,
 }
 
 /// The right channel through a filter, a gate and an amp like the left's, with memories of their own.
@@ -931,15 +943,19 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
         wave = filter.process(&mut voice.right_filter, wave, octaves, side.moved.resonance);
     }
     let Some(gate) = &modular.gates[AMP_GATE] else {
-        return modular.amp.process(wave, side.opening, side.moved_amp);
+        return modular
+            .amp
+            .process(&mut voice.right_amp, wave, side.opening);
     };
     let state = &mut voice.right_gates[AMP_GATE];
     let light = gate.light(state, side.note, &side.lit);
     let gated = gate.process(state, wave, light, gate_note);
     if modular.env1_to_amp {
-        modular.amp.process(gated, side.opening, side.moved_amp)
+        modular
+            .amp
+            .process(&mut voice.right_amp, gated, side.opening)
     } else {
-        gated * side.moved_amp
+        gated * side.opening.moved
     }
 }
 
