@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A number within its setting's bounds, shown as the view words it, and cleared to its default.
+//! A number within its setting's limits.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::validation::plain_data;
@@ -15,8 +15,7 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::NumberView;
 
 impl NumberView {
-    /// A number as the view words it: its word for 0 where it has one, or its template filled where it has one.
-    fn worded(&self, number: i64) -> Option<String> {
+    fn number_text(&self, number: i64) -> Option<String> {
         if number == 0 && self.zero_shown.is_some() {
             return self.zero_shown.map(str::to_string);
         }
@@ -24,7 +23,6 @@ impl NumberView {
         Some(named(template, &[(fill::NUMBER, number.into())]))
     }
 
-    /// The number the generator takes where the setting is unwritten, where the view has one.
     fn default_number(&self) -> Option<i64> {
         let text = plain_text(self.default.as_ref()?);
         text.parse::<i64>().ok()
@@ -36,10 +34,9 @@ impl View for NumberView {
         Some(self.setting)
     }
 
-    /// The number as written, or its default; where it has neither it shows (none) and starts at its lowest.
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = made.stored_value(self.setting).and_then(Data::as_i64);
-        let (lowest, highest) = made.limits_of(self.setting);
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = builder.stored_value(self.setting).and_then(Data::as_i64);
+        let (lowest, highest) = builder.limits_of(self.setting);
         let default = self.default_number();
         let none = marks::MSG_NONE_SHOWN.to_string();
         let number = written.or(default);
@@ -50,11 +47,11 @@ impl View for NumberView {
             first
         };
         let shown = match number {
-            Some(number) => self.worded(number),
+            Some(number) => self.number_text(number),
             None => Some(none.clone()),
         };
         let cleared = match default {
-            Some(default) => self.worded(default).unwrap_or(default.to_string()),
+            Some(default) => self.number_text(default).unwrap_or(default.to_string()),
             None => none,
         };
         let field = Field::number(NumberField {
@@ -69,7 +66,6 @@ impl View for NumberView {
         vec![field.with_clear(&cleared)]
     }
 
-    /// A number is left out where it is the default, or 0 where the view has none.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Number(number) = edit else {
             return None;

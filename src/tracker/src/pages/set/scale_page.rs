@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One scale's page: its name, root and kind, and under them its
-//! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
+//! The page that edits a scale, and shows its notes on a keyboard.
 
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{ScaleSetting, Section};
@@ -30,7 +29,6 @@ use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// The kind of scale a file names.
 pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
     ScaleType::named(kind)
 }

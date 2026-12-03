@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's notes: read, or written while editing, as a draft of the page's own that
-//! Save stores in the set as one edit and CANCEL throws away.
+//! The page that shows and edits the set's Notes. Edits stay in a draft until Save.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::characters;
@@ -23,22 +22,17 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::TitleKind;
 
-/// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
-/// wrapped inside, its indent either side.
 const EDIT_MARGIN: usize = 6;
 const WRAP_MARGIN: usize = 4;
 
-/// The two buttons' places, in the order they stand.
 const SAVE: usize = 0;
 
 pub struct NotesPage {
-    /// The lines being typed, until Save stores them, while editing.
     draft: Option<Vec<String>>,
     on_buttons: bool,
     button: usize,
     row: usize,
     column: usize,
-    /// The first line shown, which the layout step keeps in range.
     top: usize,
 }
 
@@ -51,7 +45,6 @@ fn stored_text(app: &App) -> String {
         .to_string()
 }
 
-/// Ask before clearing all of the notes, and clear them on YES.
 fn ask_clear(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_CLEAR_NOTES_TITLE,
@@ -102,7 +95,6 @@ fn slice(line: &str, start: usize, end: usize) -> String {
 }
 
 impl NotesPage {
-    /// The page, editing at once where it opens to edit and the set is not protected.
     pub fn new(app: &App, editing: bool) -> NotesPage {
         let mut page = NotesPage {
             draft: None,
@@ -148,7 +140,6 @@ impl NotesPage {
         self.draft.clone().unwrap_or_else(|| stored_lines(app))
     }
 
-    /// ENTER on a button: Save stores the draft where it changed the notes, and either button stops editing.
     fn press_button(&mut self, app: &mut App) {
         let draft = self.draft.clone().unwrap_or_default();
         self.stop_editing(app);
@@ -157,14 +148,11 @@ impl NotesPage {
         }
     }
 
-    /// PgUp or PgDn: the notes scrolled a line, never above the first.
     fn scroll(&mut self, step: Step) {
         let top = self.top as i64 + step.offset();
         self.top = top.max(0) as usize;
     }
 
-    /// An arrow in the text: Up and Down a line, keeping the column where the line allows; Left and Right a character,
-    /// across the end of a line onto the next.
     fn move_cursor(&mut self, app: &App, key: &str) {
         let lines = self.lines(app);
         match arrow_direction(key) {
@@ -222,15 +210,12 @@ impl NotesPage {
         self.store(app, lines);
     }
 
-    /// The row of buttons under the draft, boxed as every row of buttons is, the chosen one double-lined while the
-    /// cursor is on the row.
     fn button_lines(&self) -> Vec<Text> {
         let selected = self.on_buttons.then_some(self.button);
         ButtonRow::named(labels::MSG_NOTES_BUTTONS, selected).boxed_lines()
     }
 }
 
-/// The keys on the buttons under the draft.
 static ON_BUTTONS: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -257,7 +242,6 @@ static ON_BUTTONS: KeyTable<NotesPage> = KeyTable {
     ],
 };
 
-/// The keys while the draft is edited.
 static EDITING: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -289,7 +273,6 @@ static EDITING: KeyTable<NotesPage> = KeyTable {
     ],
 };
 
-/// The keys while the notes are read.
 static READING: KeyTable<NotesPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -316,7 +299,6 @@ static READING: KeyTable<NotesPage> = KeyTable {
     ],
 };
 
-/// Ask to clear the notes, where there are any.
 fn clear_if_any(app: &mut App) {
     if !stored_text(app).is_empty() {
         ask_clear(app);
@@ -324,7 +306,6 @@ fn clear_if_any(app: &mut App) {
 }
 
 impl NotesPage {
-    /// The keys of what the page is doing: the draft's buttons, the draft, or the notes read.
     fn key_table(&self) -> &'static KeyTable<NotesPage> {
         if self.draft.is_none() {
             &READING
@@ -335,13 +316,11 @@ impl NotesPage {
         }
     }
 
-    /// The next or the previous button under the draft.
     fn select_button(&mut self, key: &str) {
         let buttons = labels::MSG_NOTES_BUTTONS.len();
         self.button = stepped_place(self.button, buttons, arrow_step(key));
     }
 
-    /// E: the notes opened to edit.
     fn edit(&mut self, app: &mut App) {
         self.start_editing(app);
         app.say(messages::MSG_EDITING);
@@ -359,8 +338,6 @@ impl Named for NotesPage {
 }
 
 impl Keyed for NotesPage {
-    /// The first line shown kept in range: on the draft, so that the line being edited shows; on the notes as read,
-    /// so that no room is left empty under the last.
     fn lay_out(&mut self, app: &App, screen: Size) {
         let room = body_room(&*self, app, screen.width, screen.height).max(1);
         self.top = match &self.draft {
@@ -405,7 +382,6 @@ impl Keyed for NotesPage {
 }
 
 impl NotesPage {
-    /// The lines between the header and the status line.
     fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let room = height.max(1);
         if let Some(lines) = &self.draft {
@@ -447,7 +423,6 @@ impl NotesPage {
             .collect()
     }
 
-    /// The lines the draft's text has room for, under it the blank line and the buttons.
     fn draft_room(&self, room: usize) -> usize {
         let blank_line = 1;
         room.saturating_sub(blank_line + self.button_lines().len())
@@ -455,7 +430,6 @@ impl NotesPage {
     }
 }
 
-/// The notes as read, each stored line wrapped to the width, an empty line kept as an empty one.
 fn read_lines(app: &App, width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     for line in stored_lines(app) {
@@ -486,7 +460,6 @@ impl Identity for NotesPage {
 }
 
 impl Page for NotesPage {
-    /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         Drawn::unmapped(self.body_lines(app, width, height))
     }

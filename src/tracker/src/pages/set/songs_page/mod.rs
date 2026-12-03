@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Songs page: every song of the set, the current one
-//! marked, each with its tempo, its scale and how many tracks and scenes it has; Space makes one current and ENTER opens its
-//! settings.
+//! The Songs page, which lists the set's songs and chooses the current one.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::is_taken;
@@ -17,7 +15,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{on_a_thing, ListKeyEntry, Listing, NamedWords, Row};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::song_page::SongPage;
 use crate::preferences::track_instrument::for_new_track;
 use crate::screen::drawing::Align;
@@ -123,8 +121,8 @@ impl Listing for SongsPage {
         app.document.current_song_name() == row
     }
 
-    fn named(&self) -> Option<NamedWords> {
-        Some(NamedWords {
+    fn named(&self) -> Option<ItemWords> {
+        Some(ItemWords {
             section: file_format::Section::SONGS,
             rename_prompt: messages::MSG_RENAME_SONG_PROMPT,
             what: legends::MSG_SONG_WHAT,
@@ -137,7 +135,7 @@ impl Listing for SongsPage {
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
@@ -146,7 +144,6 @@ impl Listing for SongsPage {
     }
 }
 
-/// Ask for a new song's name, which cannot be empty or another's, and add the song, making it current.
 fn ask_new_song(app: &mut App) {
     let taken = app.document.names_of(file_format::Section::SONGS);
     let mut prompt = PromptDialog::new(messages::MSG_NEW_SONG_PROMPT, "");
@@ -157,7 +154,6 @@ fn ask_new_song(app: &mut App) {
     app.show_dialog(Box::new(prompt));
 }
 
-/// Add the song a new name was typed for, making it current, or refuse a name that is empty or another's.
 fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
     let Answer::Typed(typed) = answer else {
         return;
@@ -174,7 +170,6 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
         ));
         return;
     }
-    // The song's main and drum tracks each get an instrument of their own, as a track made on Arrange does.
     let melodic = false;
     let drum = true;
     let main_instrument = new_track_instrument(app, melodic);
@@ -187,14 +182,11 @@ fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
     }
 }
 
-/// The instrument a new track gets, a drum track's or another's.
 fn new_track_instrument(app: &App, drum: bool) -> Data {
     for_new_track(&app.preferences, app.fluidsynth_installed, drum)
 }
 
-/// The Songs page's own keys: Space makes a song current, where it is not already (`UX.md`'s `G2`), and ENTER opens its
-/// settings.
-static OFFERS: &[ListKeyEntry<SongsPage>] = &[
+static KEY_ENTRIES: &[ListKeyEntry<SongsPage>] = &[
     ListKeyEntry {
         binding: &Keys::CURRENT,
         when: SongsPage::on_another_song,
@@ -202,24 +194,21 @@ static OFFERS: &[ListKeyEntry<SongsPage>] = &[
     },
     ListKeyEntry {
         binding: &Keys::SETTINGS,
-        when: on_a_thing,
+        when: on_item,
         action: SongsPage::open_settings,
     },
 ];
 
 impl SongsPage {
-    /// Whether the cursor is on a song that is not the current one.
     fn on_another_song(&self, app: &App, row: Option<&str>) -> bool {
         row.is_some_and(|row| !self.is_current(app, row))
     }
 
-    /// Space: the song under the cursor made current.
     fn make_current(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         app.document.select_song(row?);
         None
     }
 
-    /// ENTER: the song under the cursor made current, and its settings opened.
     fn open_settings(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         app.document.select_song(row?);
         app.show_page(Box::new(FieldPage::new(SongPage)));

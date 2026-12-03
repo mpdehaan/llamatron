@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of a list page's Move mode, on the Instruments page.
+//! Tests a list page's Move mode.
 
 use llamatron_names::file_format::Section;
 use llamatron_names::keys;
@@ -11,13 +11,11 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press};
 
-/// The set's instruments by name, in the file's order.
 fn instrument_names(tracker: &Tracker) -> Vec<String> {
     let instruments = tracker.app.document.setlist().items(Section::INSTRUMENTS);
     instruments.iter().map(|(name, _)| name.clone()).collect()
 }
 
-/// Pick up an instrument by its name, press each arrow in turn, and put the instrument down.
 fn move_with(tracker: &mut Tracker, name: &str, arrows: &[&str]) {
     go_to(tracker, &[name]);
     press(tracker, &ListKeys::MOVE);
@@ -27,8 +25,6 @@ fn move_with(tracker: &mut Tracker, name: &str, arrows: &[&str]) {
     press(tracker, &ListKeys::DROP);
 }
 
-/// A move is one undo step of its own, though its first arrow carried the row nowhere, against the top of the list:
-/// Undo then takes back that move alone, leaving the move before it.
 #[test]
 fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
     let sampled = "sampled";

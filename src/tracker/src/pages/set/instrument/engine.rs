@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
+//! The Engine tab, which chooses what plays the instrument.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -27,8 +27,6 @@ use crate::page_core::app::App;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
 impl InstrumentEditor {
-    /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a
-    /// General MIDI sound and pan, or the built-in synths' Voice settings.
     pub(super) fn engine_tab(
         &self,
         app: &App,
@@ -39,8 +37,8 @@ impl InstrumentEditor {
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
         let top = vec![
-            wiring.wired(
-                Write::EngineOf,
+            wiring.connected(
+                Write::Engine,
                 chosen(
                     synths::MSG_ENGINE_LABEL,
                     ENGINES,
@@ -48,13 +46,13 @@ impl InstrumentEditor {
                     engine,
                 ),
             ),
-            wiring.wired(
+            wiring.connected(
                 Write::Percussion,
                 Field::toggle(synths::MSG_PERCUSSION_LABEL, percussion),
             ),
         ];
         let sending = self.sending_fields(instrument, percussion, wiring);
-        let kept: &[&str] = match engine {
+        let visible_labels: &[&str] = match engine {
             InstrumentKind::MIDI => &[
                 synths::MSG_DEVICE_LABEL,
                 synths::MSG_CHANNEL_LABEL,
@@ -72,7 +70,7 @@ impl InstrumentEditor {
             _ => &[],
         };
         let mut fields: Vec<Field> = Vec::new();
-        for label in kept {
+        for label in visible_labels {
             fields.extend(
                 sending
                     .iter()
@@ -88,10 +86,6 @@ impl InstrumentEditor {
         tab
     }
 
-    /// Every field of how an instrument is sent to a device or FluidSynth, which the Engine tab shows those of its
-    /// engine from: its Device, Channel, General MIDI sound, Pan, keyswitch lead and latency.
-    /// An instrument's Channel: typed within MIDI's channels, or through FluidSynth, where every track gets a channel of
-    /// its own, shown as the drums' 10 for a percussion instrument and chosen for any other.
     pub(super) fn channel_field(
         instrument: &Instrument,
         through_fluidsynth: bool,
@@ -99,7 +93,6 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> Field {
         if through_fluidsynth {
-            // Every track through FluidSynth gets a channel of its own, a percussion instrument's tracks the drums' 10.
             let shown = if percussion {
                 synths::MSG_DRUM_CHANNEL_SHOWN
             } else {
@@ -111,7 +104,7 @@ impl InstrumentEditor {
                 .stored_value(InstrumentSetting::CHANNEL)
                 .and_then(Data::as_i64)
                 .unwrap_or(1);
-            wiring.wired(
+            wiring.connected(
                 Write::Setting(InstrumentSetting::CHANNEL),
                 Field::number(NumberField {
                     label: synths::MSG_CHANNEL_LABEL,
@@ -166,7 +159,7 @@ impl InstrumentEditor {
             )
         };
         let mut fields = vec![
-            wiring.wired(
+            wiring.connected(
                 Write::Setting(InstrumentSetting::DEVICE),
                 Field::picker(
                     synths::MSG_DEVICE_LABEL,
@@ -175,13 +168,13 @@ impl InstrumentEditor {
                 .with_clear(marks::MSG_NONE_SHOWN),
             ),
             channel,
-            wiring.wired(
+            wiring.connected(
                 Write::GmSound,
                 Field::stepped_picker(synths::MSG_GM_SOUND_LABEL, &sound_shown)
                     .with_clear(marks::MSG_NONE_SHOWN),
             ),
             Self::pan_field(instrument, wiring),
-            wiring.wired(
+            wiring.connected(
                 Write::Setting(InstrumentSetting::KEYSWITCH_LEAD),
                 Field::number(NumberField {
                     label: synths::MSG_KEYSWITCH_LEAD_LABEL,
@@ -199,7 +192,7 @@ impl InstrumentEditor {
                     ..NumberField::default()
                 }),
             ),
-            wiring.wired(
+            wiring.connected(
                 Write::Setting(InstrumentSetting::LATENCY),
                 Field::number(NumberField {
                     label: synths::MSG_LATENCY_LABEL,
@@ -218,14 +211,12 @@ impl InstrumentEditor {
                 }),
             ),
         ];
-        // Only FluidSynth is sent the pan, since a device's own pan is its player's to set.
         if device != Some(FLUIDSYNTH_DEVICE) {
             fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
         }
         fields
     }
 
-    /// A FluidSynth instrument's Pan, a gauge from hard left at 0% to hard right at 100%, the middle at 50% unless set.
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
         let pan = instrument.pan();
         let unit = if pan == DEFAULT_PAN {
@@ -246,7 +237,7 @@ impl InstrumentEditor {
             growth: Growth::Even,
             divisor: 1,
         };
-        wiring.wired(
+        wiring.connected(
             Write::Setting(InstrumentSetting::PAN),
             gauge(synths::MSG_PAN_LABEL, &measured).with_clear(&center),
         )

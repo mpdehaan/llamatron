@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Draws page: a section for each draw of the song, AD to HD,
-//! with how it moves through its slots, how many it has, the values a slot may hold, whether a condition draws again, and
-//! the strip of its slots.
+//! The Draws page, which edits the song's draws.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{
@@ -26,18 +24,14 @@ const DEFAULT_SLOT_COUNT: usize = 8;
 
 pub struct DrawsPage;
 
-/// A change to a draw's settings, as the pairs of its data.
 type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
 
-/// A draw's fields: the draw, and the values its slots take.
 struct DrawFields<'a> {
     draw: &'a str,
     lowest: i64,
     highest: i64,
 }
 
-/// A draw's slots as the cells of its strip: each a number within the draw's values, blank where the slot holds none,
-/// typed with a prompt naming the draw and the slot.
 fn slot_cells(strip: &DrawFields<'_>, slots: &[Option<i64>]) -> Vec<Field> {
     let mut cells = Vec::new();
     for (slot, value) in slots.iter().enumerate() {
@@ -46,7 +40,6 @@ fn slot_cells(strip: &DrawFields<'_>, slots: &[Option<i64>]) -> Vec<Field> {
     cells
 }
 
-/// One slot of a draw's strip, typed, stepped or cleared.
 fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     let DrawFields {
         draw,
@@ -80,7 +73,6 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null))
 }
 
-/// Change a draw of the current song, refusing with why where it could not be changed.
 fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
     let song = app.document.current_song_name().to_string();
     let mut refusal = None;
@@ -94,7 +86,6 @@ fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
     }
 }
 
-/// A setting among a draw's pairs set, or taken out with None.
 fn set_pair(pairs: &mut Vec<(Data, Data)>, setting: &str, value: Option<Data>) {
     pairs.retain(|(found, _)| found.as_str() != Some(setting));
     if let Some(value) = value {
@@ -102,7 +93,6 @@ fn set_pair(pairs: &mut Vec<(Data, Data)>, setting: &str, value: Option<Data>) {
     }
 }
 
-/// A draw's slots among its pairs, the default count of empty ones where it names none.
 fn slots_of(pairs: &[(Data, Data)]) -> Vec<Data> {
     pairs
         .iter()
@@ -111,14 +101,12 @@ fn slots_of(pairs: &[(Data, Data)]) -> Vec<Data> {
         .unwrap_or_else(|| vec![Data::Null; DEFAULT_SLOT_COUNT])
 }
 
-/// A draw's slots made a count long, the new ones empty.
 fn resize_slots(pairs: &mut Vec<(Data, Data)>, count: usize) {
     let mut slots = slots_of(pairs);
     slots.resize(count, Data::Null);
     set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
 }
 
-/// One of a draw's slots given a value, where the draw has that slot.
 fn set_slot(pairs: &mut Vec<(Data, Data)>, slot: usize, value: Data) {
     let mut slots = slots_of(pairs);
     if let Some(found) = slots.get_mut(slot) {
@@ -127,7 +115,6 @@ fn set_slot(pairs: &mut Vec<(Data, Data)>, slot: usize, value: Data) {
     set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
 }
 
-/// One setting of a draw written, or taken out with None.
 fn write_setting(app: &mut App, draw: &str, setting: &'static str, value: Option<Data>) {
     change_draw(
         app,
@@ -144,7 +131,6 @@ fn write_slot(app: &mut App, draw: &str, slot: usize, value: Data) {
     );
 }
 
-/// The Direction chosen, the first direction leaving it out.
 fn change_direction(app: &mut App, draw: &str, change: &Edit) {
     if let Edit::Choice(chosen) = change {
         let value = (chosen != DRAW_DIRECTIONS[0]).then(|| Data::text(chosen));
@@ -152,7 +138,6 @@ fn change_direction(app: &mut App, draw: &str, change: &Edit) {
     }
 }
 
-/// The count of Slots typed or stepped.
 fn change_slot_count(app: &mut App, draw: &str, change: &Edit) {
     if let Edit::Number(count) = change {
         let count = *count as usize;
@@ -160,7 +145,6 @@ fn change_slot_count(app: &mut App, draw: &str, change: &Edit) {
     }
 }
 
-/// The lowest or the highest value a draw's slots take.
 #[derive(Clone, Copy)]
 enum Bound {
     Lowest,
@@ -168,7 +152,6 @@ enum Bound {
 }
 
 impl Bound {
-    /// The setting the bound is written as.
     fn setting(self) -> &'static str {
         match self {
             Bound::Lowest => DrawSetting::VALUE_MIN,
@@ -176,7 +159,6 @@ impl Bound {
         }
     }
 
-    /// The value the bound has where the draw names none.
     fn default_value(self) -> i64 {
         match self {
             Bound::Lowest => MIN_DRAW_VALUE,
@@ -185,7 +167,6 @@ impl Bound {
     }
 }
 
-/// A bound typed or stepped, its default leaving it out.
 fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Edit) {
     if let Edit::Number(number) = change {
         let value = (*number != bound.default_value()).then_some(Data::whole(*number));
@@ -193,14 +174,12 @@ fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Edit) {
     }
 }
 
-/// A slot typed or stepped.
 fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Edit) {
     if let Edit::Number(number) = change {
         write_slot(app, draw, slot, Data::whole(*number));
     }
 }
 
-/// What a draw's fields show, read from the current song, each setting's default where the draw names none.
 struct DrawDisplay {
     direction: String,
     slots: Vec<Option<i64>>,
@@ -209,7 +188,6 @@ struct DrawDisplay {
     redraws: bool,
 }
 
-/// What a draw of the current song shows.
 fn draw_display(app: &App, name: &str) -> DrawDisplay {
     let song = app.document.song();
     let draw = song
@@ -244,7 +222,6 @@ fn draw_display(app: &App, name: &str) -> DrawDisplay {
     }
 }
 
-/// The draw's Direction, one of the directions.
 fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
     let draw = fields.draw.to_string();
     Field::choice(ChoiceField {
@@ -259,7 +236,6 @@ fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
     .on_change(move |app, change| change_direction(app, &draw, change))
 }
 
-/// How many Slots the draw has.
 fn slot_count_field(fields: &DrawFields<'_>, count: usize) -> Field {
     let draw = fields.draw.to_string();
     Field::number(NumberField {
@@ -272,7 +248,6 @@ fn slot_count_field(fields: &DrawFields<'_>, count: usize) -> Field {
     .on_change(move |app, change| change_slot_count(app, &draw, change))
 }
 
-/// The lowest or the highest value the draw's slots take, Bksp bringing back its default.
 fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
     let label = match bound {
         Bound::Lowest => labels::MSG_DRAW_VALUE_MIN_LABEL,
@@ -292,7 +267,6 @@ fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
     .on_clear(move |app| write_setting(app, &cleared, bound.setting(), None))
 }
 
-/// Whether the draw's conditions draw again, turned on or off.
 fn redraw_field(fields: &DrawFields<'_>, redraws: bool) -> Field {
     let draw = fields.draw.to_string();
     let turned = (!redraws).then_some(Data::Bool(true));
@@ -302,8 +276,6 @@ fn redraw_field(fields: &DrawFields<'_>, redraws: bool) -> Field {
 }
 
 impl DrawsPage {
-    /// A draw's fields: its Direction, Slots, lowest and highest values, whether conditions redraw, and its strip of
-    /// slots, each with what its events do.
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
         let shown = draw_display(app, name);
         let fields = DrawFields {
@@ -312,7 +284,6 @@ impl DrawsPage {
             highest: shown.highest,
         };
         let cells = slot_cells(&fields, &shown.slots);
-        // The slot this draw last took its value from lights while the song plays.
         let lit = app
             .transport
             .draw_places()
@@ -329,7 +300,6 @@ impl DrawsPage {
         ]
     }
 
-    /// Whether a draw's file holds anything of it.
     fn is_set(app: &App, name: &str) -> bool {
         let song = app.document.song();
         song.draws().iter().any(|(found, draw)| {
@@ -387,15 +357,12 @@ impl Form for DrawsPage {
     }
 }
 
-/// The Draws page's own key: on a strip with slots, a digit types into the slot under the cursor, which the slot's field
-/// answers itself as it answers ENTER; the key is listed so that the legend says so.
 static OWN_KEYS: &[FormKeyEntry<DrawsPage>] = &[FormKeyEntry {
     binding: &Keys::TYPE_SLOT,
     when: |_, _, row| row.is_some_and(is_a_strip_of_slots),
     action: |_, _, _| {},
 }];
 
-/// Whether a row is a strip with slots to type into.
 fn is_a_strip_of_slots(row: &Field) -> bool {
     !row.cells().is_empty()
 }

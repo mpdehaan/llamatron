@@ -1,20 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's drawing, as pieces the Arrange grid widget draws: each scene's row, the details under the headings and
-//! the clips, the rules between, and the frame of the cursor's cell. The headings are in `headings.rs` and a clip's
-//! cell in `clip_cells.rs`.
+//! Draws Arrange's grid.
 
 use llamatron_strings::{legends, marks};
 
-use super::visualizer::PageRoom;
+use super::visualizer::PageSize;
 use super::{
-    ArrangePage, GridDrawing, Place, BAR_LINE, FRAME_ROOM, LINES_UNDER_A_SCENE,
+    ArrangePage, GridDrawing, Place, BAR_LINE, FRAME_MARGIN, LINES_UNDER_A_SCENE,
     LINES_UNDER_THE_NAMES, SCENE_FRAME_RIGHT, SCENE_WIDTH,
 };
 use crate::music::lengths::Lengths;
 use crate::page_core::app::App;
-use crate::pages::arrange::arrange_page::clip_cells::ClipAt;
+use crate::pages::arrange::arrange_page::clip_cells::ClipCell;
 use crate::pages::arrange::details::DetailLine;
 use crate::screen::drawing::{fit_aligned, Align, Style};
 use crate::screen::text::Text;
@@ -23,8 +21,6 @@ use crate::widgets::grids::arrange_grid::{AboveRule, ArrangeGrid, CellFrame, Pie
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// A cell's lines of details as drawn: the lines, the column they start at, whether the cursor is on the cell, which
-/// brackets the picked line, and the room each is cut to, where they have one.
 #[derive(Clone, Copy)]
 pub(super) struct DetailsDrawn<'a> {
     pub(super) details: &'a [DetailLine],
@@ -33,7 +29,6 @@ pub(super) struct DetailsDrawn<'a> {
     pub(super) max_width: Option<usize>,
 }
 
-/// The `+` and `add` an empty cell under the cursor shows, ENTER adding a clip there.
 fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
     lines[1].push(Piece::Text {
         column,
@@ -48,7 +43,6 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
 }
 
 impl ArrangePage {
-    /// The lines between the columns in sight, down a line of the grid.
     pub(super) fn dividers(&self, grid: GridDrawing<'_>) -> Piece {
         let GridDrawing {
             app,
@@ -68,7 +62,6 @@ impl ArrangePage {
         }
     }
 
-    /// The rule under the headings, in the frame's green, or under a scene.
     pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, above: AboveRule) -> Piece {
         let GridDrawing {
             app,
@@ -89,8 +82,6 @@ impl ArrangePage {
         }
     }
 
-    /// Where the double line between the main tracks and the drum tracks falls, the left of the first drum column, when it
-    /// is on screen.
     fn drums_column(&self, grid: GridDrawing<'_>) -> Option<usize> {
         let (first, last) = grid.window;
         let place = Self::drum_start(grid.app);
@@ -98,8 +89,6 @@ impl ArrangePage {
         in_sight.then(|| self.cell_column(grid.app, grid.layout, place))
     }
 
-    /// Lay a cell's lines of details from its column, each cut to its room when given, the picked one in brackets where
-    /// the cursor is on the cell.
     pub(super) fn draw_details(
         &self,
         app: &App,
@@ -131,8 +120,6 @@ impl ArrangePage {
         }
     }
 
-    /// A scene's lines: the dividers, the rule under it, its heading, and each track's clip, or the + mark where the
-    /// cursor stands on an empty cell.
     fn draw_scene(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
         let GridDrawing {
             app,
@@ -149,11 +136,10 @@ impl ArrangePage {
         lines[count - 1].push(self.grid_rule(grid, AboveRule::Scene));
         self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
-            // A + column holds nothing under the header.
             let Place::Track(track) = held else { continue };
             match Self::clip(app, index, track) {
                 Some(clip) => {
-                    let at = ClipAt {
+                    let at = ClipCell {
                         index,
                         place,
                         track,
@@ -162,7 +148,7 @@ impl ArrangePage {
                     self.draw_clip(grid, lines, at);
                 }
                 None if self.on_clip_cell(index, place) => {
-                    let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+                    let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
                     draw_add_mark(lines, column, self.track_width(app, layout, place));
                 }
                 None => {}
@@ -170,7 +156,6 @@ impl ArrangePage {
         }
     }
 
-    /// The frame round the cell the cursor is on, where that cell is among the scenes and the columns in sight.
     pub(super) fn frame(
         &self,
         grid: GridDrawing<'_>,
@@ -180,13 +165,13 @@ impl ArrangePage {
         let (first, last) = grid.window;
         let header = self.header_lines(app, layout);
         let names = header - LINES_UNDER_THE_NAMES;
-        let style = if self.picking(app) || self.cut.is_some() {
+        let style = if self.is_picking(app) || self.cut.is_some() {
             Style::DETAILS_LOCKED
         } else {
             Style::SELECTED_EDGE
         };
         let around = |place: usize, top: usize, inside: usize| {
-            let left = self.cell_column(app, layout, place) + FRAME_ROOM;
+            let left = self.cell_column(app, layout, place) + FRAME_MARGIN;
             CellFrame {
                 left,
                 right: left + self.track_width(app, layout, place) + 1,
@@ -228,7 +213,6 @@ impl ArrangePage {
         Some(around(self.track_place(), line, inside))
     }
 
-    /// The lines between the header and the status line.
     pub(super) fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
         let held = self.layout(app);
@@ -255,7 +239,6 @@ impl ArrangePage {
             self.draw_scene(grid_drawing, &mut lines[start..start + rows], index);
             start += rows;
         }
-        // Under a visualizer the cursor has no frame, since the clips it would box are covered.
         let frames: Vec<CellFrame> = if self.shows_visualizer() {
             Vec::new()
         } else {
@@ -266,11 +249,11 @@ impl ArrangePage {
             frames: &frames,
         };
         let drawn = grid.draw(width, &mut Map::default());
-        let page = PageRoom {
+        let page = PageSize {
             header,
             width,
             height,
         };
-        self.visualized(app, drawn, page)
+        self.draw_visualizer(app, drawn, page)
     }
 }

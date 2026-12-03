@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A choice of a setting's values, each shown by its name where the view names it.
+//! A field that chooses one of a setting's values.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::validation::plain_data;
@@ -13,7 +13,6 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::ChoiceView;
 
 impl ChoiceView {
-    /// A choice by the name the view gives it, or as it is written where the view names none of it.
     fn name_of(&self, choice: &str) -> String {
         self.names
             .unwrap_or(&[])
@@ -28,8 +27,8 @@ impl View for ChoiceView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = made.stored_value(self.setting);
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = builder.stored_value(self.setting);
         let current = written.map_or_else(|| plain_text(&self.default), data_text);
         let mut choices = Vec::new();
         let mut names = Vec::new();
@@ -49,7 +48,6 @@ impl View for ChoiceView {
         vec![Field::choice(named)]
     }
 
-    /// A choice is written as the view's own value of it, and left out where it is the default.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The grid picker: choices in columns, over pages turned with Tab.
+//! A dialog that picks one choice from a grid, which can have several pages.
 
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
@@ -17,23 +17,14 @@ use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
 use crate::widgets::{PressOutcome, Widget};
 
-/// Choices laid out in a grid, with a line under it saying what the chosen one is. Up and Down
-/// keep to a column; Left and Right go to the next column across, landing on the choice nearest the row the cursor was on.
-/// A grid may have pages, named on the top line, which Tab and Shift+Tab turn, and Left and Right off a page's edge; every
-/// page is drawn as wide and as tall as the largest, so the box keeps its size.
 pub struct GridChoiceDialog {
     title: String,
-    /// The grid, the widget that answers the grid's keys.
     grid: GridChoices,
-    /// What each choice is, said under the grid, where the picker says so.
     details: Option<Vec<String>>,
-    /// What the picker does with the choice picked, which knows the value of each of the grid's options.
     when_chosen: WhenChosen,
 }
 
 impl GridChoiceDialog {
-    /// A grid picker under a title, with what each choice is said under it where details are given, and what it does
-    /// with the choice picked.
     pub(crate) fn new(
         title: &str,
         grid: GridChoices,
@@ -48,14 +39,11 @@ impl GridChoiceDialog {
         }
     }
 
-    /// Choose the cell under the cursor: the picker closes, and does what it does with the choice.
     fn choose(&mut self, app: &mut App, chosen: usize) {
         app.go_back();
         self.when_chosen.chosen(app, chosen);
     }
 
-    /// The top line: the title, and where there are pages, each page's name, the current one reversed, with the keys that
-    /// reach the others.
     fn heading(&self, width: usize) -> Vec<Text> {
         let pages = &self.grid.pages;
         let page = self.grid.page;
@@ -87,7 +75,6 @@ impl GridChoiceDialog {
         if page < pages.len() - 1 {
             tabs.append(marks::MSG_NEXT_PAGE_MARK, Style::BOLD);
         }
-        // The page names always fit, so the title is cut short rather than widening the dialog.
         let mut line = Text::styled(
             &fit(
                 &self.title,
@@ -101,7 +88,6 @@ impl GridChoiceDialog {
         vec![line]
     }
 
-    /// The grid's lines for the current page, made up to the tallest page's height, then what the chosen one is.
     fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines = self.grid.lines();
         if let Some(details) = &self.details {
@@ -156,8 +142,7 @@ impl Dialog for GridChoiceDialog {
     }
 }
 
-/// A grid's rows from columns of groups, each a heading and its choices' places, with a gap between the groups of a
-/// column; a shorter column is blank below its end.
+/// Each column is a list of groups, and each group is a heading and the indexes of its choices.
 pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridCell>> {
     let built: Vec<Vec<GridCell>> = columns
         .iter()

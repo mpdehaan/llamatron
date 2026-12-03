@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialog after an import: what the song was imported as and holds, and every warning, with one OK button.
+//! Says what an import made, and its warnings.
 
 use llamatron_importers::import::Imported;
 use llamatron_names::fill;
@@ -17,30 +17,28 @@ use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// The dialog after an import: what the song was imported as and holds, and every warning, with one OK button.
 pub struct ImportedDialog {
     messages: Vec<String>,
     warnings: Vec<String>,
 }
 
 impl ImportedDialog {
-    /// The dialog saying what an import made.
-    pub fn new(made: &Imported) -> ImportedDialog {
+    pub fn new(imported: &Imported) -> ImportedDialog {
         let mut messages = vec![named(
             importing::MSG_IMPORTED_SONG,
             &[
-                (fill::NAME, made.song.name.as_str().into()),
-                (fill::TRACKS, made.tracks.into()),
-                (fill::PATTERNS, made.patterns.into()),
-                (fill::SCENES, made.scenes.into()),
+                (fill::NAME, imported.song.name.as_str().into()),
+                (fill::TRACKS, imported.tracks.into()),
+                (fill::PATTERNS, imported.patterns.into()),
+                (fill::SCENES, imported.scenes.into()),
             ],
         )];
-        if !made.warnings.is_empty() {
+        if !imported.warnings.is_empty() {
             messages.push(importing::MSG_IMPORTED_WARNINGS.to_string());
         }
         ImportedDialog {
             messages,
-            warnings: made.warnings.clone(),
+            warnings: imported.warnings.clone(),
         }
     }
 }

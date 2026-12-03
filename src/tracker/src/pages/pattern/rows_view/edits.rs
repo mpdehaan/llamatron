@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The rows view's edits: what a key makes of the cell under the cursor, a value written, a question asked or a
-//! refusal, for the pattern editor to carry out.
+//! Decides what a key on a row of the rows view changes or asks. The pattern editor makes the change.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -13,17 +12,15 @@ use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named};
 
-use super::keys::{RowKey, RowPlace};
-use super::statements::StatementAsking;
+use super::keys::{RowCell, RowKey};
+use super::statements::StatementQuestion;
 use super::{data_text, described, Rows, DEFAULT_STEP_DIVISOR, DRUM_GRAB_NOTE};
 use crate::document::settings::{named_in, shown_octave};
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
-/// What a key on a row of the rows view does to the pattern, which the editor makes as one change: values written on rows
-/// of the cursor's step, a step's note erased, a statement stored, the number typed so far, whether the change continues
-/// the one before, as a second digit typed into a cell does, a refusal to say, and a dialog to ask in.
+/// What a key does to the cursor's step. `continues` is true if a typed digit extends the number in the last undo step.
 #[derive(Default)]
 pub struct RowEdit {
     pub writes: Vec<(String, Option<Data>)>,
@@ -32,11 +29,10 @@ pub struct RowEdit {
     pub typed: Option<String>,
     pub continues: bool,
     pub refusal: Option<String>,
-    pub asking: Option<RowAsking>,
+    pub question: Option<RowQuestion>,
 }
 
-/// What a row asks for in a dialog: a number in a range, or a length up to a most.
-pub enum RowAsking {
+pub enum RowQuestion {
     Number {
         row: String,
         title: String,
@@ -50,14 +46,13 @@ pub enum RowAsking {
         value: String,
         most: Rational,
     },
-    /// The Chord dialog, opened on one of its lists.
-    Chord { opens_on: usize },
-    /// A statement's part: a picker of its choices, or a prompt for its number.
-    Statement(StatementAsking),
+    Chord {
+        opens_on: usize,
+    },
+    Statement(StatementQuestion),
 }
 
 impl RowEdit {
-    /// The edit that writes one value.
     pub(super) fn write(row: &str, value: Option<Data>) -> RowEdit {
         RowEdit {
             writes: vec![(row.to_string(), value)],
@@ -65,16 +60,14 @@ impl RowEdit {
         }
     }
 
-    /// The edit that asks in a dialog before it writes.
-    pub(super) fn asking(asking: RowAsking) -> RowEdit {
+    pub(super) fn question(question: RowQuestion) -> RowEdit {
         RowEdit {
-            asking: Some(asking),
+            question: Some(question),
             ..RowEdit::default()
         }
     }
 
-    /// The edit that clears the step's sound, its note and what goes with it.
-    pub(super) fn sound_cleared() -> RowEdit {
+    pub(super) fn clear_step_sound() -> RowEdit {
         RowEdit {
             clear_sound: true,
             ..RowEdit::default()
@@ -82,7 +75,6 @@ impl RowEdit {
     }
 }
 
-/// The Chord dialog opened on a chord row's own list.
 pub(super) fn chord_prompt(row: &str) -> RowEdit {
     use crate::dialogs::chord::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
     let opens_on = match row {
@@ -90,19 +82,17 @@ pub(super) fn chord_prompt(row: &str) -> RowEdit {
         _ if row == Row::CHORD_SCALE => SCALE_LIST,
         _ => QUALITY_LIST,
     };
-    RowEdit::asking(RowAsking::Chord { opens_on })
+    RowEdit::question(RowQuestion::Chord { opens_on })
 }
 
-/// A digit typed into a number row's cell, within the row's bounds.
-pub(super) fn number_typed(row: &str, pressed: &RowKey<'_>) -> RowEdit {
+pub(super) fn type_number(row: &str, pressed: &RowKey<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(pressed.typed, pressed.key, lowest, highest);
-    typed_into(digits, |number| {
+    write_typed(digits, |number| {
         RowEdit::write(row, Some(Data::whole(number)))
     })
 }
 
-/// A row's lowest and highest number, as its description says.
 fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
     (
@@ -111,7 +101,6 @@ fn number_range(row: &str) -> (i64, i64) {
     )
 }
 
-/// The number a blank step of a row plays as, where a nudge starts.
 fn number_default(row: &str) -> i64 {
     match described(row).default.as_ref().map(plain_data) {
         Some(Data::Whole(whole)) => whole as i64,
@@ -119,7 +108,6 @@ fn number_default(row: &str) -> i64 {
     }
 }
 
-/// The options a chord row steps through, none first: the chord symbols, each tension alone, or each kind of scale.
 fn chord_options(row: &str) -> Vec<Option<Data>> {
     let mut options = vec![None];
     if row == Row::CHORD {
@@ -147,9 +135,7 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
     options
 }
 
-/// What digits typed into a cell write: the edit the number they make writes, keeping the digits so far, or the cell
-/// emptied where they make no number.
-fn typed_into(digits: Typed, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
+fn write_typed(digits: TypedNumber, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
     let Some(number) = digits.number else {
         return RowEdit {
             typed: Some(String::new()),
@@ -162,20 +148,18 @@ fn typed_into(digits: Typed, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
     edit
 }
 
-/// A digit typed into a cell: the number it makes with the digits typed before, or the digit alone where that would be out
-/// of range, or none where neither fits; extending the number continues the same edit, so that typing 12 is one undo step.
-struct Typed {
+struct TypedNumber {
     number: Option<i64>,
     text: String,
     continues: bool,
 }
 
-fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> Typed {
+fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNumber {
     for text in [format!("{typed}{digit}"), digit.to_string()] {
         if let Ok(number) = text.parse::<i64>() {
             if (lowest..=highest).contains(&number) {
                 let continues = !typed.is_empty() && text != digit;
-                return Typed {
+                return TypedNumber {
                     number: Some(number),
                     text,
                     continues,
@@ -183,7 +167,7 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> Typed {
             }
         }
     }
-    Typed {
+    TypedNumber {
         number: None,
         text: String::new(),
         continues: false,
@@ -191,7 +175,6 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> Typed {
 }
 
 impl<'a> Rows<'a> {
-    /// Turn a keyswitch slot on a step on or off, the step's slots kept in order and none left out of the file.
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
         let mut slots: Vec<i128> = value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
@@ -208,9 +191,8 @@ impl<'a> Rows<'a> {
         RowEdit::write(Row::KEYSWITCH, written)
     }
 
-    /// What a key on a row does at a step.
     pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
-        let place = RowPlace { row, step };
+        let place = RowCell { row, step };
         let entries = Self::kind_of(row).key_entries();
         match entries.iter().find(|entry| pressed.item.is(entry.binding)) {
             Some(entry) => (entry.action)(self, place, pressed),
@@ -218,31 +200,27 @@ impl<'a> Rows<'a> {
         }
     }
 
-    /// A drum's note written by its letter.
     pub(super) fn drum_note(&self, step: usize, key: &str) -> RowEdit {
         let note = Data::text(&key.to_uppercase());
         self.with_note(step, RowEdit::write(Row::DEGREE, Some(note)))
     }
 
-    /// A digit typed into the Degree row's cell, up to the scale's last degree.
-    pub(super) fn degree_typed(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
+    pub(super) fn type_degree(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
         let limit = self.degree_limit() as i64;
         let digits = typed_number(pressed.typed, pressed.key, MIN_DEGREE, limit);
-        typed_into(digits, |number| {
+        write_typed(digits, |number| {
             self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(number))))
         })
     }
 
-    /// A note switched on at the scale's first degree, or off where one is written.
-    pub(super) fn note_switched(&self, step: usize) -> RowEdit {
+    pub(super) fn toggle_note(&self, step: usize) -> RowEdit {
         if self.is_note(step) {
-            return RowEdit::sound_cleared();
+            return RowEdit::clear_step_sound();
         }
         let first = RowEdit::write(Row::DEGREE, Some(Data::whole(MIN_DEGREE)));
         self.with_note(step, first)
     }
 
-    /// The Octave row's lowest and highest octave, as its description bounds it.
     pub(super) fn octave_range() -> (i64, i64) {
         let described = described(Row::OCTAVE);
         (
@@ -251,27 +229,24 @@ impl<'a> Rows<'a> {
         )
     }
 
-    /// A digit typed into the Octave row's cell, as the set's octave labels show it.
-    pub(super) fn octave_typed(&self, pressed: &RowKey<'_>) -> RowEdit {
+    pub(super) fn type_octave(&self, pressed: &RowKey<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
         let shown = |octave| shown_octave(self.setlist, octave);
         let digits = typed_number(pressed.typed, pressed.key, shown(lowest), shown(highest));
-        typed_into(digits, |number| {
+        write_typed(digits, |number| {
             let stored = number - shown(0);
             RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
         })
     }
 
-    /// A keyswitch slot switched over at the step.
-    pub(super) fn slot_switched(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn toggle_slot(&self, place: RowCell<'_>) -> RowEdit {
         let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
         self.set_slot(slot, place.step, !self.slot_is_on(slot, place.step))
     }
 
-    /// A keyswitch slot switched off at the step.
-    pub(super) fn slot_off(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn turn_slot_off(&self, place: RowCell<'_>) -> RowEdit {
         let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
@@ -279,8 +254,7 @@ impl<'a> Rows<'a> {
         self.set_slot(slot, place.step, switched_off)
     }
 
-    /// The prompt for the Gate row's length at the step, up to the row's most.
-    pub(super) fn gate_prompt(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn gate_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
@@ -290,7 +264,7 @@ impl<'a> Rows<'a> {
             .and_then(Data::as_str)
             .unwrap_or_default()
             .to_string();
-        RowEdit::asking(RowAsking::Length {
+        RowEdit::question(RowQuestion::Length {
             row: place.row.to_string(),
             title: messages::MSG_GATE_PROMPT.to_string(),
             value: shown,
@@ -298,8 +272,7 @@ impl<'a> Rows<'a> {
         })
     }
 
-    /// The prompt for a number row's number at the step, within the row's bounds.
-    pub(super) fn number_prompt(&self, place: RowPlace<'_>) -> RowEdit {
+    pub(super) fn number_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let row = place.row;
         let (lowest, highest) = number_range(row);
         let label = named_in(labels::MSG_ROW_LABELS, row);
@@ -314,7 +287,7 @@ impl<'a> Rows<'a> {
         let now = value(self.pattern, row, place.step)
             .and_then(Data::as_whole)
             .map_or(number_default(row), |whole| whole as i64);
-        RowEdit::asking(RowAsking::Number {
+        RowEdit::question(RowQuestion::Number {
             row: row.to_string(),
             title,
             value: now,
@@ -323,7 +296,7 @@ impl<'a> Rows<'a> {
         })
     }
 
-    /// A new note made with what every note has: an octave, and no tie, since a tie only holds the note before it.
+    /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
         if value(self.pattern, Row::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.writes
@@ -338,8 +311,6 @@ impl<'a> Rows<'a> {
         edit
     }
 
-    /// Turn a row's value on or off: a grab on an empty step gives it a note first, and a keyswitch slot's row adds or takes
-    /// its slot from the step's keyswitches.
     pub(super) fn toggle(&self, row: &str, step: usize) -> RowEdit {
         let on = value(self.pattern, row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
@@ -355,7 +326,6 @@ impl<'a> Rows<'a> {
         edit
     }
 
-    /// Make a row's value less or more by one, as each kind of row steps.
     pub(super) fn nudge(&self, row: &str, step: usize, offset: i64) -> RowEdit {
         let held = value(self.pattern, row, step).cloned();
         if row == Row::DEGREE {
@@ -394,7 +364,6 @@ impl<'a> Rows<'a> {
         }
         let described = described(row);
         if !described.choices.is_empty() {
-            // A row of a few fixed choices goes round them, its blank first.
             let mut choices = vec![described.blank];
             choices.extend(described.choices.iter().copied());
             let blank = plain_data(&described.blank);
@@ -418,8 +387,6 @@ impl<'a> Rows<'a> {
         )
     }
 
-    /// Move the degree a step along the scale, stopping at the top or bottom of a known scale and saying so, a degree past the
-    /// scale written back within it with its octave moved to match.
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let Some(size) = self.scale_size() else {
             let now = value(self.pattern, Row::DEGREE, step)
@@ -462,8 +429,8 @@ impl<'a> Rows<'a> {
         }
         edit.writes
             .push((Row::DEGREE.to_string(), Some(Data::whole(degree))));
+        // The octave above must not be replaced with the default one.
         let mut filled = self.with_note(step, RowEdit::default());
-        // The octave just written stands, where filling in would give a blank one the default.
         filled
             .writes
             .retain(|(row, _)| !(row == Row::OCTAVE && shift != 0));
@@ -471,7 +438,6 @@ impl<'a> Rows<'a> {
         edit
     }
 
-    /// The next plain length longer or shorter than a gate is now, the pattern's step being a blank gate's length.
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
         let step = self
             .pattern

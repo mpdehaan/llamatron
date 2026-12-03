@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The confirm dialog: a question answered YES or NO.
+//! Asks a question that is answered with YES or NO.
 
 use llamatron_strings::labels;
 
@@ -15,23 +15,17 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::{PressOutcome, Widget};
 
-/// The YES button's place among a question's buttons, and NO's.
 const YES: usize = 0;
 const NO: usize = 1;
 
-/// A YES or NO question: Left and Right move between the buttons, ENTER presses the selected one,
-/// and ESC answers NO. YES runs what the dialog was given, or hands YES back to the page that opened it; NO does nothing.
 pub struct ConfirmDialog {
     title: String,
     messages: Vec<String>,
-    /// A question whose YES gives something up, its title red so that it isn't answered by habit.
     asks: TitleKind,
-    /// YES and NO, the widget that moves between them and presses the selected one.
     buttons: ButtonRow,
     then: Option<Then>,
 }
 
-/// The button a question opens on: YES, or NO where YES is easy to give by accident.
 #[derive(Clone, Copy, PartialEq)]
 pub enum OpensOn {
     Yes,
@@ -39,7 +33,6 @@ pub enum OpensOn {
 }
 
 impl ConfirmDialog {
-    /// A question, opening on the button asked for.
     pub fn new(
         title: &str,
         messages: Vec<String>,
@@ -59,7 +52,6 @@ impl ConfirmDialog {
         }
     }
 
-    /// The question running something on YES.
     pub fn then(mut self, then: Then) -> ConfirmDialog {
         self.then = Some(then);
         self

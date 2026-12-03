@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Listening to an instrument from its page: its Listen button, and the preview page it opens.
+//! Plays an instrument from its page, and opens its preview pattern.
 
 use llamatron_model::objects::instrument_previews::preview_key;
 use llamatron_names::spec;
@@ -15,7 +15,6 @@ use crate::pages::pattern::open_preview_pattern;
 use crate::playback::instrument_sound::Sound;
 
 impl InstrumentEditor {
-    /// The Listen button, which listens to the instrument, or stops it while it plays.
     pub(super) fn listen_button(&self, app: &App) -> Field {
         let key = if self.is_listening(app) {
             ListenKey::Stop
@@ -25,12 +24,10 @@ impl InstrumentEditor {
         crate::pages::listening::listen_button(key)
     }
 
-    /// Whether the instrument's preview pattern is being listened to.
     pub(super) fn is_listening(&self, app: &App) -> bool {
         app.preview.playing_instrument() == Some(self.name.as_str())
     }
 
-    /// L and the Listen button: listen to the instrument's preview pattern through it, or stop while it plays.
     pub(super) fn listen_or_stop(&self, app: &mut App) {
         if self.is_listening(app) {
             stop_listening_to_pattern(app);
@@ -39,8 +36,6 @@ impl InstrumentEditor {
         listen_to_instrument(app, &self.name);
     }
 
-    /// The Preview pattern button: open the pattern editor on the instrument's preview pattern, made first if it has none,
-    /// with this page's crumbs before it, so that ESC comes back here.
     pub(super) fn open_preview(&self, app: &mut App) {
         let Some(instrument) = self.instrument(app) else {
             return;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `pattern_editor`.
+//! Tests the pattern editor.
 
 use llamatron_names::file_format::Row;
 use llamatron_names::{keys, label_keys, test_names};
@@ -13,7 +13,6 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};
 
-/// A pattern written for a scale of five notes, played under one of seven, says so in its header.
 #[test]
 fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
     let tracker =
@@ -33,8 +32,6 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
     assert!(screen.shows(written), "{:#?}", screen.lines());
 }
 
-/// The pattern editor reports where its grid draws the cursor, and Right moves the reported cell along its line to
-/// the step after.
 #[test]
 fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     let mut tracker = Scenario::ONE_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
@@ -49,14 +46,11 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     assert!(after.left > before.left, "{before:?} then {after:?}");
 }
 
-/// The Velocity the scenario's pattern holds on its first step.
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
     let pattern = tracker.app.document.setlist().pattern(spec::TUNE)?;
     pattern.row(Row::VELOCITY)?.first()?.as_i64()
 }
 
-/// A number typed into a cell is an undo step of its own, though its first digit is the one the cell holds and so
-/// changes nothing: Undo takes back that number alone, leaving the number typed before it.
 #[test]
 fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     let mut tracker =

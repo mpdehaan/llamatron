@@ -1,11 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main screen: a button for every page and the file's actions, with a
-//! double-lined box around what the cursor is on. Arrange is a bar across the top; under it three rows of three, in the order
-//! a song is made; then a blank line and one bar with the file's six actions in two rows on the grid's own columns.
-//!
-//! The key grid widget draws the buttons; the page says what each shows and moves the cursor among them.
+//! The main screen, a grid of buttons that open the pages.
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_names::file_format::Section;
@@ -40,11 +36,9 @@ use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// The main screen's geometry: six rows on the key grid's columns, and the row its file bar starts on.
 const GRID_ROWS: usize = 6;
-const FILE_BAR_ROWS_FROM: usize = 4;
+const FIRST_FILE_BAR_ROW: usize = 4;
 
-/// The sections whose items a page's button counts, and the sections that hold generators.
 const GENERATOR_SECTIONS: [&str; 10] = [
     generator_names::ARPS,
     generator_names::CHORDS,
@@ -60,7 +54,6 @@ const GENERATOR_SECTIONS: [&str; 10] = [
 
 type Grid = [[&'static Binding; COLUMNS]; GRID_ROWS];
 
-/// The cells by the geometry drawn, six rows of three.
 fn rows() -> Grid {
     [
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE],
@@ -72,7 +65,6 @@ fn rows() -> Grid {
     ]
 }
 
-/// What a cell is called: the page its key opens, or the name of the action.
 fn cell_name(binding: &'static Binding) -> &'static str {
     let names: &[(&'static Binding, &'static str)] = &[
         (&PageKeys::SAVE, labels::PageName::SAVE),
@@ -106,8 +98,6 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         .map(|(_, theme)| *theme)
 }
 
-/// Every key of the main screen and what it does, in the order the page offers them: the pages it opens, the file's
-/// actions, then the cursor's keys, ENTER doing what the chosen button's own key does.
 static KEYS: KeyTable<MainPage> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -183,7 +173,7 @@ static KEYS: KeyTable<MainPage> = KeyTable {
         },
         KeyEntry {
             binding: &PageKeys::SAVE,
-            when: offered_by_the_tracker,
+            when: never_offered,
             action: |_, app, _| save(app),
         },
         KeyEntry {
@@ -199,8 +189,8 @@ static KEYS: KeyTable<MainPage> = KeyTable {
     ],
 };
 
-/// Save, which the tracker offers on every page itself, is left off the main screen's own keys.
-fn offered_by_the_tracker(_page: &MainPage, _app: &App) -> bool {
+/// For Save, which the tracker offers on every page.
+fn never_offered(_page: &MainPage, _app: &App) -> bool {
     false
 }
 
@@ -212,7 +202,6 @@ fn open_songs(app: &mut App) {
     app.show_page(Box::new(ListPage::new(SongsPage)));
 }
 
-/// The song wizard is not in this version: its key says so rather than opening a page.
 fn refuse_wizard(app: &mut App) {
     app.refuse(messages::MSG_WIZARD_NOT_YET);
 }
@@ -245,27 +234,24 @@ fn open_arrange(app: &mut App) {
     app.show_page(Box::new(ArrangePage::new()));
 }
 
-/// The MIDI import's file picker.
 fn open_import(app: &mut App) {
     let picker = OpenPage::for_midi(app);
     app.show_page(Box::new(picker));
 }
 
-/// Save the set where it was opened from, asking where for a set never saved.
 fn save(app: &mut App) {
     crate::page_core::everywhere::save(app, None);
 }
 
-fn same(first: &'static Binding, second: &'static Binding) -> bool {
+fn is_same_button(first: &'static Binding, second: &'static Binding) -> bool {
     std::ptr::eq(first, second)
 }
 
-/// Every row and column of the geometry a binding's cell covers, in reading order.
 fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)> {
     let mut positions = Vec::new();
     for (row, cells) in rows.iter().enumerate() {
         for (column, cell) in cells.iter().enumerate() {
-            if same(cell, binding) {
+            if is_same_button(cell, binding) {
                 positions.push((row, column));
             }
         }
@@ -273,9 +259,12 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
     positions
 }
 
-/// The row and column an arrow takes the cursor to, or None where it stops at an edge; a cell entered across the way it
-/// stretches remembers where, and one entered along it is at its first row and column.
-fn moved(rows: &Grid, position: (usize, usize), direction: Direction) -> Option<(usize, usize)> {
+/// None at an edge of the grid.
+fn next_position(
+    rows: &Grid,
+    position: (usize, usize),
+    direction: Direction,
+) -> Option<(usize, usize)> {
     let offset = direction.step().offset();
     let (row_step, column_step) = if direction.is_vertical() {
         (offset, 0)
@@ -291,7 +280,7 @@ fn moved(rows: &Grid, position: (usize, usize), direction: Direction) -> Option<
             return None;
         }
         let there = rows[row as usize][column as usize];
-        if !same(there, here) {
+        if !is_same_button(there, here) {
             break there;
         }
     };
@@ -323,7 +312,6 @@ impl MainPage {
         }
     }
 
-    /// ENTER: what the chosen button's own key does.
     fn open_chosen(&mut self, app: &mut App, press: &KeyPress<'_>) {
         let chosen = KeyItem::of(&Keys::CLASS, self.chosen);
         if let Some(act) = KEYS.action_for(&chosen) {
@@ -340,23 +328,22 @@ impl MainPage {
     }
 
     fn in_bar(&self) -> bool {
-        rows()[FILE_BAR_ROWS_FROM..]
+        rows()[FIRST_FILE_BAR_ROW..]
             .iter()
-            .any(|row| row.iter().any(|cell| same(cell, self.chosen)))
+            .any(|row| row.iter().any(|cell| is_same_button(cell, self.chosen)))
     }
 
     fn move_cursor(&mut self, key: &str) {
         let rows = rows();
-        if let Some(there) = moved(&rows, self.row_and_column(), arrow_direction(key)) {
+        if let Some(there) = next_position(&rows, self.row_and_column(), arrow_direction(key)) {
             self.chosen = rows[there.0][there.1];
             self.position = Some(there);
         }
     }
 
-    /// What a cell shows at its right: how many of its things the set has, or nothing.
     fn count(&self, app: &App, binding: &'static Binding) -> Option<String> {
         let setlist = app.document.setlist();
-        if same(binding, &Keys::GENERATORS) {
+        if is_same_button(binding, &Keys::GENERATORS) {
             return Some(
                 GENERATOR_SECTIONS
                     .iter()
@@ -373,31 +360,29 @@ impl MainPage {
             (&Keys::GROOVES, Section::GROOVES),
         ]
         .into_iter()
-        .find(|(cell, _)| same(cell, binding))
+        .find(|(cell, _)| is_same_button(cell, binding))
         .map(|(_, section)| section)?;
         Some(setlist.items(section).len().to_string())
     }
 
-    /// A key's button as the grid shows it, spanning some of its columns.
     fn button(&self, app: &App, binding: &'static Binding, span: usize) -> KeyButton {
         KeyButton {
             key: binding.name.to_string(),
             name: cell_name(binding).to_string(),
             count: self.count(app, binding),
             edge: self.edge_style(binding),
-            chosen: same(binding, self.chosen),
+            chosen: is_same_button(binding, self.chosen),
             span,
         }
     }
 
-    /// A row of the geometry as buttons, a key covering several places side by side one button spanning them all.
     fn button_row(&self, app: &App, row: &[&'static Binding; COLUMNS]) -> Vec<KeyButton> {
         let mut buttons = Vec::new();
         let mut column = 0;
         while column < COLUMNS {
             let binding = row[column];
             let mut last = column;
-            while last + 1 < COLUMNS && same(row[last + 1], binding) {
+            while last + 1 < COLUMNS && is_same_button(row[last + 1], binding) {
                 last += 1;
             }
             buttons.push(self.button(app, binding, last + 1 - column));
@@ -406,16 +391,14 @@ impl MainPage {
         buttons
     }
 
-    /// A key of the file bar as the grid shows it.
     fn bar_key(&self, binding: &'static Binding) -> BarKey {
         BarKey {
             key: binding.name.to_string(),
             name: cell_name(binding).to_string(),
-            chosen: same(binding, self.chosen),
+            chosen: is_same_button(binding, self.chosen),
         }
     }
 
-    /// The box style of a key's button while it is not chosen: its page's theme color, or dim.
     fn edge_style(&self, binding: &'static Binding) -> RichStyle {
         match cell_theme(binding) {
             None => RichStyle::parse(Style::DIM),
@@ -447,10 +430,9 @@ impl Keyed for MainPage {
 }
 
 impl MainPage {
-    /// A blank line, then the key grid: Arrange across the top and the pages under it, then the file bar.
     fn body_lines(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
-        let (buttons, bar) = rows.split_at(FILE_BAR_ROWS_FROM);
+        let (buttons, bar) = rows.split_at(FIRST_FILE_BAR_ROW);
         let bar_keys = |row: &[&'static Binding; COLUMNS]| -> Vec<BarKey> {
             row.iter().map(|binding| self.bar_key(binding)).collect()
         };
@@ -468,7 +450,6 @@ impl MainPage {
     }
 }
 
-/// The keys the main screen's footer shows.
 const FOOTER: [&Binding; 4] = [
     &Keys::SELECT,
     &Keys::OPEN,
@@ -501,7 +482,6 @@ impl Identity for MainPage {
 }
 
 impl Page for MainPage {
-    /// The footer: the cursor's keys, since the buttons show their own, then help and about.
     fn shown_keys(&self, _app: &App) -> Vec<KeyItem> {
         FOOTER
             .iter()
@@ -509,7 +489,6 @@ impl Page for MainPage {
             .collect()
     }
 
-    /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         Drawn::unmapped(self.body_lines(app, width, height))
     }

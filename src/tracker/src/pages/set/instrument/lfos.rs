@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Modulators tab: each slot's type, and the fields of what it holds, an LFO or a Snail, from its description.
+//! The Modulators tab.
 
 use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::Layout;
@@ -19,7 +19,6 @@ use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 
 impl InstrumentEditor {
-    /// A Modulators slot's Type: what the slot holds, each type its modulators' registry names.
     pub(super) fn slot_type_field(sound: &Sound, wiring: &mut Wiring, number: usize) -> Field {
         let label = named(synths::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
         let types: Vec<&str> = modulators::REGISTRY.iter().map(|part| part.name).collect();
@@ -27,7 +26,7 @@ impl InstrumentEditor {
             .iter()
             .map(|part| part.shown_name.to_string())
             .collect();
-        wiring.wired(
+        wiring.connected(
             Write::Item(spec::LFOS, number, spec::TYPE),
             chosen(
                 &label,
@@ -42,7 +41,6 @@ impl InstrumentEditor {
         )
     }
 
-    /// The Modulators tab: a boxed column for each slot, its Type, then the fields its type's description lays out.
     pub(super) fn lfos_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
@@ -55,13 +53,12 @@ impl InstrumentEditor {
             let kind = text(&sound.lfo_setting(number, spec::TYPE));
             if let Some(part) = modulators::modulator(&kind) {
                 let own = match part.layout {
-                    Layout::Items(items) => Self::laid_out_fields(items, sound, slot, wiring),
+                    Layout::Items(items) => Self::layout_fields(items, sound, slot, wiring),
                     Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
                     Layout::Columns(columns) => columns
                         .iter()
-                        .flat_map(|column| Self::laid_out_fields(column.items, sound, slot, wiring))
+                        .flat_map(|column| Self::layout_fields(column.items, sound, slot, wiring))
                         .collect(),
-                    // A list lays out a part's own items; no slot holds one.
                     Layout::List(_) => Vec::new(),
                 };
                 fields.extend(own);

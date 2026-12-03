@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Grouped Choice dialog: a picker whose choices lie under headings that
-//! open and close, and that still searches every choice as you type.
+//! A dialog that picks one choice from groups, whose headings open and close. Typing searches every group.
 
 use llamatron_names::{characters, fill};
 use llamatron_strings::{marks, named};
@@ -19,14 +18,8 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
-/// How many rows the list shows around the cursor, as every picker does.
-const SHOWN_ROWS: usize = 12;
+const VISIBLE_ROWS: usize = 12;
 
-/// KeyTable choices under headings, each closed until opened, and answers with the chosen item's place in the whole list.
-/// With nothing typed, the cursor moves over the headings and the choices of the open ones: Space or ENTER on a heading
-/// opens or closes it, PgUp and PgDn jump between headings, and ENTER on a choice picks it. Typing searches every choice,
-/// with no headings, as any picker does. The headings left open are kept for the session, so that the next Munge dialog
-/// opens as this one was left.
 pub struct GroupedChoiceDialog {
     choices: ChoiceDialog,
     headings: Vec<String>,
@@ -35,17 +28,15 @@ pub struct GroupedChoiceDialog {
     row: usize,
 }
 
-/// A row the cursor moves over: a heading by its number, and under an open one each choice by its place in the whole list.
+/// A heading's index, and the index of a choice among all the choices. None is the heading itself.
 type GroupRow = (usize, Option<usize>);
 
-/// A group of a grouped picker: its heading, and the rows under it.
 pub struct Group<T> {
     pub heading: String,
     pub picks: Vec<Pick<T>>,
 }
 
 impl GroupedChoiceDialog {
-    /// Take the groups in the order shown, the headings open, and what runs with the value of the row chosen.
     pub fn new<T: 'static>(
         title: &str,
         groups: Vec<Group<T>>,
@@ -64,7 +55,6 @@ impl GroupedChoiceDialog {
         }
     }
 
-    /// What the cursor moves over with nothing typed: each heading, and the choices of the open ones under it.
     fn rows(&self) -> Vec<GroupRow> {
         let mut rows = Vec::new();
         let mut first = 0;
@@ -78,7 +68,7 @@ impl GroupedChoiceDialog {
         rows
     }
 
-    fn heading_here(&self) -> &str {
+    fn heading_with_cursor(&self) -> &str {
         &self.headings[self.rows()[self.row].0]
     }
 
@@ -90,7 +80,6 @@ impl GroupedChoiceDialog {
         !self.choices.list.typed.is_empty()
     }
 
-    /// Move to the heading before or after the cursor, staying put at either end.
     fn jump(&mut self, step: Step) {
         let headings: Vec<usize> = self
             .rows()
@@ -109,8 +98,7 @@ impl GroupedChoiceDialog {
         }
     }
 
-    /// The row of a choice where its heading is open, and its heading's row otherwise.
-    fn row_showing(&self, place: usize) -> usize {
+    fn row_of_choice(&self, place: usize) -> usize {
         let rows = self.rows();
         if let Some(found) = rows.iter().position(|(_, choice)| *choice == Some(place)) {
             return found;
@@ -128,8 +116,6 @@ impl GroupedChoiceDialog {
         0
     }
 
-    /// The list's lines with nothing typed: the headings, each open or closed, and the choices of the open ones, around
-    /// the cursor.
     fn lines(&self, width: usize) -> Vec<Text> {
         if self.searching() {
             return self.choices.lines(width);
@@ -142,12 +128,11 @@ impl GroupedChoiceDialog {
         let picker = Picker {
             rows,
             cursor: self.row,
-            visible_count: SHOWN_ROWS,
+            visible_count: VISIBLE_ROWS,
         };
         picker.lines(width)
     }
 
-    /// A row's text: a heading after its open or closed mark, or a choice under it.
     fn row_text(&self, (number, place): GroupRow) -> String {
         let Some(place) = place else {
             let mark = if self.opened.is_open(&self.headings[number]) {
@@ -200,9 +185,8 @@ impl Keyed for GroupedChoiceDialog {
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if self.searching() {
             self.choices.press(app, item, key);
-            // Erasing the last typed character shows the headings again, the cursor on the choice the search was on.
             if !self.searching() {
-                self.row = self.row_showing(self.choices.list.current);
+                self.row = self.row_of_choice(self.choices.list.current);
             }
             return;
         }
@@ -233,8 +217,6 @@ impl Dialog for GroupedChoiceDialog {
     }
 }
 
-/// The dialog's keys while browsing: ESC, the arrows, ENTER to choose or to open or close the heading under the cursor,
-/// PgUp and PgDn between headings, and a letter to start a search.
 static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
@@ -255,12 +237,16 @@ static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::OPEN,
-            when: |dialog, _| dialog.on_heading() && !dialog.opened.is_open(dialog.heading_here()),
+            when: |dialog, _| {
+                dialog.on_heading() && !dialog.opened.is_open(dialog.heading_with_cursor())
+            },
             action: |dialog, app, _| dialog.toggle_heading(app),
         },
         KeyEntry {
             binding: &Keys::CLOSE,
-            when: |dialog, _| dialog.on_heading() && dialog.opened.is_open(dialog.heading_here()),
+            when: |dialog, _| {
+                dialog.on_heading() && dialog.opened.is_open(dialog.heading_with_cursor())
+            },
             action: |dialog, app, _| dialog.toggle_heading(app),
         },
         KeyEntry {
@@ -277,19 +263,16 @@ static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
 };
 
 impl GroupedChoiceDialog {
-    /// The cursor on the row above or below.
     fn move_cursor(&mut self, key: &str) {
         self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
     }
 
-    /// The heading under the cursor opened where closed and closed where open, remembered for the session.
     fn toggle_heading(&mut self, app: &mut App) {
-        let heading = self.heading_here().to_string();
+        let heading = self.heading_with_cursor().to_string();
         self.opened.toggle(&heading);
         app.session.open_munge_groups = self.opened.clone();
     }
 
-    /// ENTER on a choice: the dialog closed with it as the answer.
     fn choose(&mut self, app: &mut App) {
         let Some(place) = self.rows()[self.row].1 else {
             return;
@@ -298,7 +281,6 @@ impl GroupedChoiceDialog {
         self.choices.chosen(app, place);
     }
 
-    /// A letter: a search started with it.
     fn start_search(&mut self, app: &mut App, key: &str) {
         self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
     }

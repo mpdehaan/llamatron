@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A number drawn as a gauge from its lowest to its highest.
+//! A number drawn as a gauge.
 
 use llamatron_model::file::data::Data;
 
@@ -16,8 +16,8 @@ impl View for GaugeView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = made.stored_value(self.setting).and_then(Data::as_whole);
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = builder.stored_value(self.setting).and_then(Data::as_whole);
         let number = written.map_or(self.default, |whole| whole as i64);
         let steps = self.highest - self.lowest;
         let place = number.to_string();
@@ -39,7 +39,6 @@ impl View for GaugeView {
         vec![field]
     }
 
-    /// A gauge's number is left out where it is the default.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Number(number) = edit else {
             return None;

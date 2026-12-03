@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's page: its name,
-//! whether it is enabled, its mode where it has one, then each column of its kind's view as fields.
+//! The page that edits a generator's settings.
 
 mod generator_fields;
 mod tables;
@@ -17,7 +16,7 @@ use llamatron_strings::{labels, messages, named};
 
 use self::generator_fields::shows_in;
 pub use self::generator_fields::GeneratorFieldBuilder;
-pub(crate) use self::views::{acting, ROMAN_NUMERALS};
+pub(crate) use self::views::{view_behavior, ROMAN_NUMERALS};
 pub(crate) use self::writing::octave_limits;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
@@ -34,15 +33,12 @@ use crate::pages::generators::generators_page::listed_kinds;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
-/// The shapes' least and most percent where a shape names none of its own.
 const LEAST_SHAPE_PERCENT: i64 = 10;
 const MOST_SHAPE_PERCENT: i64 = 200;
 
-/// The highest a shape's start or end may be, in percent, for Density and for Swell.
 const MOST_DENSITY_PERCENT: i64 = 100;
 const MOST_SWELL_PERCENT: i64 = 200;
 
-/// How many steps an arpeggiator's offsets start with when its Offsets field first opens them.
 const NEW_OFFSET_STEPS: usize = 8;
 
 #[derive(Clone)]
@@ -51,7 +47,6 @@ pub struct GeneratorEditor {
     pub name: String,
 }
 
-/// A generator kind's word for what its page edits.
 pub fn caption_word(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
         arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
@@ -70,7 +65,6 @@ pub fn caption_word(kind: &str) -> &'static str {
 }
 
 impl GeneratorEditor {
-    /// Where the generator lives: the set's section of its kind, by its name.
     fn generator_ref(&self) -> GeneratorRef {
         GeneratorRef::Named {
             section: self.section(),
@@ -126,7 +120,6 @@ impl Identity for GeneratorEditor {
 }
 
 impl Form for GeneratorEditor {
-    /// ENTER on the Name field and F2 ask for a new name for the generator, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
         let label = listed_kinds()
             .into_iter()
@@ -149,7 +142,7 @@ impl Form for GeneratorEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        self.made(app)
+        self.build_fields(app)
             .into_iter()
             .map(|field| Node::Field(Box::new(field)))
             .collect()
@@ -160,8 +153,7 @@ impl Form for GeneratorEditor {
     }
 }
 
-/// Give a generator a row of offsets, each moving nothing, where it has none.
-fn give_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
+fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
     let written = generator_ref.stored_value(&app.document, setting);
     if written.is_some_and(|value| !value.is_null()) {
         return;
@@ -171,27 +163,26 @@ fn give_offsets(app: &mut App, generator_ref: &GeneratorRef, setting: &str) {
 }
 
 impl GeneratorEditor {
-    /// The page's fields: the generator's name, whether it is on, its mode where it has one, then the settings of
-    /// each column its mode shows.
-    fn made(&self, app: &App) -> Vec<Field> {
+    fn build_fields(&self, app: &App) -> Vec<Field> {
         let setlist = app.document.setlist();
         let Some(settings) = setlist.generator(self.section(), &self.name) else {
             return Vec::new();
         };
         let data = settings.written_data();
-        let Some(mut made) = GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())
+        let Some(mut builder) =
+            GeneratorFieldBuilder::of(app, self.kind, data, &self.generator_ref())
         else {
             return Vec::new();
         };
-        let view = made.view;
-        let mut fields = vec![Field::name(&self.name), made.enabled_field()];
-        let mode = made.mode();
+        let view = builder.view;
+        let mut fields = vec![Field::name(&self.name), builder.enabled_field()];
+        let mode = builder.mode();
         if let Some(mode_view) = view.mode {
-            fields.extend(made.fields_of(mode_view));
+            fields.extend(builder.fields_of(mode_view));
         }
         for column in view.columns {
             if shows_in(column, mode.as_deref()) {
-                fields.extend(made.column_fields(column));
+                fields.extend(builder.column_fields(column));
             }
         }
         fields

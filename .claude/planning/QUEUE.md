@@ -66,7 +66,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-68 The envelopes let go of the LPG.
 - SYN-69 Sine first on the Basic oscillators.
 - SYN-32 A speech synth.
-- SYN-70 NoiseBuster.
+- SYN-70 Glitch: Shift Register, Glitch: Saw and Glitch: Drum.
 - SYN-71 New filter characters.
 - UX-64 Drum engines first for a drum instrument.
 - SYN-23 Asheville's later-version features; SYN-24 Asheville-Poly.

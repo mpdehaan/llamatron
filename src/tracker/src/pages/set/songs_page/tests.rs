@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of `songs_page`.
+//! Tests the Songs page.
 
 use super::*;
 use crate::keybindings::ConfirmDialog as ConfirmKeys;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, Screen};
 
-/// On the Songs page, the current song's row offers no Space; another song's does, and Space makes it current,
-/// after which its row offers none.
 #[test]
 fn space_is_offered_on_every_song_but_the_current_one() {
     let mut tracker = Scenario::TWO_SONGS.on_songs();
@@ -23,8 +21,6 @@ fn space_is_offered_on_every_song_but_the_current_one() {
     assert!(!Screen::of(&tracker).has_key(&Keys::CURRENT));
 }
 
-/// Deleting a song asks first, with YES selected: ESC is NO, leaving the song and closing the dialog, and ENTER on
-/// YES deletes the song.
 #[test]
 fn esc_on_deleting_a_song_is_no_and_enter_on_yes_deletes_it() {
     let mut tracker = Scenario::TWO_SONGS.on_songs();

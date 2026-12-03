@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When the generator starts again, each choice shown by its name.
+//! A field that chooses when a generator restarts.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{GENERATOR_RESTART, RESTARTS};
@@ -15,8 +15,8 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::RestartView;
 
 impl View for RestartView {
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let written = made.stored_value(GENERATOR_RESTART);
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let written = builder.stored_value(GENERATOR_RESTART);
         let current = written.map_or(RESTARTS[0].to_string(), data_text);
         let mut choices = Vec::new();
         let mut names = Vec::new();
@@ -35,7 +35,6 @@ impl View for RestartView {
         vec![field]
     }
 
-    /// The first way of starting again leaves the setting out.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;

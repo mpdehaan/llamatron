@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a Chords generator's progression shows of a chord: its name in words, its Roman numeral, and the marks of
-//! its accidental, its tensions and the scale it borrows.
+//! Writes a progression's chords as text: names, Roman numerals, accidentals, tensions and scales.
 
 use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
 use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{marks, named};
 
-use super::{ChordsEditor, Rows, CELL_ROOM, FIGURE_DEGREE};
+use super::{ChordsEditor, Rows, FIGURE_DEGREE, MAX_CELL_TEXT};
 use crate::music::chord_text::{
     borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale,
 };
@@ -24,7 +23,7 @@ pub(super) fn tensions_text(tensions: &[String]) -> String {
     }
     for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
         let joined = tensions.join(separator);
-        if cell_width(&joined) <= CELL_ROOM {
+        if cell_width(&joined) <= MAX_CELL_TEXT {
             return joined;
         }
     }
@@ -44,7 +43,6 @@ pub(super) fn accidental_mark(accidental: Option<&str>) -> &'static str {
         .map_or("", |(_, mark)| mark)
 }
 
-/// The scale kind a named scale is, by its name in a file.
 fn scale_kind(app: &App, name: &str) -> Option<String> {
     match app.document.setlist().named_scale(name) {
         Some(scale) => scale.kind().as_str().map(str::to_string),
@@ -52,18 +50,16 @@ fn scale_kind(app: &App, name: &str) -> Option<String> {
     }
 }
 
-/// A chord's scale as its cell shows it: the kind's words in title case, cut to the cell, or nothing for none.
 pub(super) fn scale_text(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
         in_title_case(&as_words(kind))
             .chars()
-            .take(CELL_ROOM)
+            .take(MAX_CELL_TEXT)
             .collect()
     })
 }
 
 impl ChordsEditor {
-    /// The song's scale, which the chords are named in.
     pub(super) fn scale(app: &App) -> Option<ChordScale> {
         let song = app.document.song();
         let name = song.scale_name()?;
@@ -74,9 +70,9 @@ impl ChordsEditor {
         )
     }
 
-    pub(super) fn in_words(app: &App, rows: &Rows, place: usize) -> ChordInWords {
-        let accidental = rows.accidentals[place].clone();
-        let quality = rows.qualities[place].clone();
+    pub(super) fn in_words(app: &App, rows: &Rows, index: usize) -> ChordInWords {
+        let accidental = rows.accidentals[index].clone();
+        let quality = rows.qualities[index].clone();
         let own_degree = if accidental.is_some() && quality.is_none() {
             Some(FIGURE_DEGREE)
         } else {
@@ -84,28 +80,28 @@ impl ChordsEditor {
         };
         ChordInWords {
             scale: Self::scale(app),
-            degree: rows.chords[place],
+            degree: rows.chords[index],
             accidental,
-            kind: rows.scales[place].clone(),
+            kind: rows.scales[index].clone(),
             symbol: quality,
-            tensions: rows.tensions[place].clone(),
+            tensions: rows.tensions[index].clone(),
             own_degree,
             single_note: false,
             doubling: None,
         }
     }
 
-    pub(super) fn numeral(app: &App, rows: &Rows, place: usize) -> String {
-        let degree = rows.chords[place];
-        let accidental = rows.accidentals[place].as_deref();
-        let quality = rows.qualities[place].as_deref();
+    pub(super) fn numeral(app: &App, rows: &Rows, index: usize) -> String {
+        let degree = rows.chords[index];
+        let accidental = rows.accidentals[index].as_deref();
+        let quality = rows.qualities[index].as_deref();
         let own_degree = if accidental.is_some() && quality.is_none() {
             Some(FIGURE_DEGREE)
         } else {
             None
         };
         let scale = Self::scale(app);
-        let drawn_from = borrowed(scale.as_ref(), rows.scales[place].as_deref());
+        let drawn_from = borrowed(scale.as_ref(), rows.scales[index].as_deref());
         let own = chord_half_steps(drawn_from.as_ref(), degree, quality, &[], own_degree);
         let mut numeral = ROMAN_NUMERALS
             [(degree - 1).rem_euclid(ROMAN_NUMERALS.len() as i64) as usize]

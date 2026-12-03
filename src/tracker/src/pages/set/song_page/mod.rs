@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Song page: the current song's settings, its name, tempo,
-//! time signature, entry size, scale, groove, style, how soon an edit is heard, the instrument a pattern is heard through
-//! and its visualizer, then the Export button.
+//! The page that edits the current song's settings.
 
 use llamatron_names::file_format::{Section, SongSetting};
 use llamatron_strings::{labels, messages};
@@ -79,7 +77,6 @@ impl SettingsPage for SongPage {
             FieldLayout::new(SongSetting::PREVIEW_INSTRUMENT),
             FieldLayout::new(SongSetting::VISUALIZER),
         ];
-        // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
         let export_button = ButtonLayout {
             face: field::Field::button(
                 labels::PageName::EXPORT,

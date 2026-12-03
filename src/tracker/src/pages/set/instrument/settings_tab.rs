@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Instrument page's Settings tab: the instrument's Name, and the velocity its notes get.
+//! The Settings tab.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -18,16 +18,13 @@ use super::InstrumentEditor;
 use crate::fields::field::{Field, NumberField};
 use crate::fields::tab_box::{Tab, TabColumn};
 
-/// The most an instrument's accent adds to a note's velocity.
-const MOST_INSTRUMENT_ACCENT: i64 = 127;
+const MAX_INSTRUMENT_ACCENT: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
 
-/// An accent as its field shows it.
 fn accent_text(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
 }
 
-/// The velocity a step without one plays at.
 fn default_velocity_field(instrument: &Instrument) -> Field {
     let in_effect = instrument.default_velocity().unwrap_or(DEFAULT_VELOCITY);
     Field::number(NumberField {
@@ -41,14 +38,13 @@ fn default_velocity_field(instrument: &Instrument) -> Field {
     .with_clear(&DEFAULT_VELOCITY.to_string())
 }
 
-/// How much an accented step adds to its velocity.
 fn accent_field(instrument: &Instrument) -> Field {
     let accent = instrument.accent();
     Field::number(NumberField {
         label: labels::MSG_ACCENT_LABEL,
         number: Some(accent),
         lowest: Some(0),
-        highest: Some(MOST_INSTRUMENT_ACCENT),
+        highest: Some(MAX_INSTRUMENT_ACCENT),
         start: DEFAULT_ACCENT,
         shown: Some(accent_text(accent)),
         ..NumberField::default()
@@ -56,7 +52,6 @@ fn accent_field(instrument: &Instrument) -> Field {
     .with_clear(&accent_text(DEFAULT_ACCENT))
 }
 
-/// The share of its velocity every note of the instrument plays at.
 fn velocity_field(instrument: &Instrument) -> Field {
     let percent = instrument
         .stored_value(InstrumentSetting::VELOCITY)
@@ -74,16 +69,15 @@ fn velocity_field(instrument: &Instrument) -> Field {
 }
 
 impl InstrumentEditor {
-    /// The instrument's own settings, its Name among them, as the first tab, so that the tabs have the page's height.
     pub(super) fn settings_tab(&self, instrument: &Instrument, wiring: &mut Wiring) -> Tab {
         let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
         let accent = Write::Setting(InstrumentSetting::ACCENT);
         let velocity = Write::Setting(InstrumentSetting::VELOCITY);
         let settings = vec![
             Field::name(&self.name),
-            wiring.wired(default_velocity, default_velocity_field(instrument)),
-            wiring.wired(accent, accent_field(instrument)),
-            wiring.wired(velocity, velocity_field(instrument)),
+            wiring.connected(default_velocity, default_velocity_field(instrument)),
+            wiring.connected(accent, accent_field(instrument)),
+            wiring.connected(velocity, velocity_field(instrument)),
         ];
         Tab::new(
             synths::MSG_SETTINGS_TAB,

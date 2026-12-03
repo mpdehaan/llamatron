@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A choice whose first entry takes the value from above, shown with what it takes.
+//! A musician's setting whose first choice is to use the musician's default.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::fill;
@@ -18,9 +18,9 @@ impl View for InheritedChoiceView {
         Some(self.setting)
     }
 
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let value = made.musician_own(self.setting);
-        let is_from_above = made.stored_value(self.setting).is_none();
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let value = builder.musician_setting(self.setting);
+        let is_from_above = builder.stored_value(self.setting).is_none();
         let from_above = named(
             self.inherited_shown,
             &[(fill::VALUE, value.as_str().into())],
@@ -49,7 +49,6 @@ impl View for InheritedChoiceView {
         vec![field.with_clear(self.inherited_what)]
     }
 
-    /// The entry that takes the value from above leaves the setting out.
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         let Edit::Choice(chosen) = edit else {
             return None;

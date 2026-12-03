@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The About dialog, which F3 opens on every page: the cow saying the program's name,
-//! the version and when it was built, the links, a quote chosen as it opens, and the license.
+//! The About dialog, with a random quote.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_names::{characters, file_format, fill};
@@ -18,18 +17,14 @@ use crate::screen::text::{cell_width, Text};
 use crate::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;
 
-/// What the speech bubble is drawn with: its top and bottom rules, as wide as the text and the space either side of it.
 const BUBBLE_TOP_CHARACTER: &str = "_";
 const BUBBLE_BOTTOM_CHARACTER: &str = "-";
 const BUBBLE_MARGIN: usize = 2;
-/// How often the magic eight ball answers in place of a quote, and how many lines a quote may wrap onto.
 const EIGHT_BALL_CHANCE: f64 = 1.0 / 3.0;
 const QUOTE_LINES: usize = 4;
 
-/// The cow with text in its speech bubble.
 fn cow_saying(text: &str) -> Vec<String> {
     let rule_width = cell_width(text) + BUBBLE_MARGIN;
     let mut lines = vec![
@@ -53,8 +48,6 @@ fn cow_saying(text: &str) -> Vec<String> {
     lines
 }
 
-/// The magic eight ball's answer a third of the time, and otherwise one of the quotes, drawn afresh each time, since it
-/// isn't music.
 fn random_quote() -> String {
     let mut random = MersenneTwister::unseeded();
     if random.random() < EIGHT_BALL_CHANCE {
@@ -64,20 +57,17 @@ fn random_quote() -> String {
     random.choice(about::MSG_ABOUT_QUOTES).to_string()
 }
 
-/// The About dialog: what it says, and its quote, chosen as it opens.
 pub struct AboutDialog {
     quote: String,
 }
 
 impl AboutDialog {
-    /// The dialog with a quote chosen now.
     pub fn new() -> AboutDialog {
         AboutDialog {
             quote: random_quote(),
         }
     }
 
-    /// The dialog's lines at a width: the cow, the version straight under it, the links, the quote set off by blank lines
     /// where it is short, and the license.
     fn lines(&self, width: usize) -> Vec<Text> {
         let quote: Vec<String> = wrapped(&self.quote, width)
@@ -85,8 +75,6 @@ impl AboutDialog {
             .take(QUOTE_LINES)
             .map(Text::text)
             .collect();
-        // The dialog is exactly 24 lines with a one-line quote, so the blank line below the quote gives way when the quote
-        // wraps onto two lines, and the one above when it wraps onto three.
         let mut words = cow_saying(file_format::OctaveLabels::LLAMATRON);
         words.push(about::MSG_ABOUT_POWERED.to_string());
         words.push(named(

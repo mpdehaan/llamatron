@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The quit dialog: quitting with unsaved changes, saved first or not.
+//! Asks whether to save before quitting.
 
 use llamatron_strings::{labels, messages};
 
@@ -16,37 +16,30 @@ use crate::screen::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-/// What the quit dialog answers: quit without saving, or save and then quit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QuitAnswer {
     WithoutSaving,
     SaveFirst,
 }
 
-/// What each of the dialog's buttons answers, in the buttons' order; CANCEL answers nothing.
 const BUTTONS: [Option<QuitAnswer>; 3] = [
     Some(QuitAnswer::WithoutSaving),
     Some(QuitAnswer::SaveFirst),
     None,
 ];
 
-/// What takes the quit dialog's answer.
 pub(super) type ThenQuit = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
-/// Quitting with unsaved changes: Quit without saving, Save, then Quit, and CANCEL as boxed buttons,
-/// each with its key. Left and Right choose, ENTER presses, Q and S answer at once, and ESC cancels.
 pub struct QuitDialog {
     choice: usize,
     then: ThenQuit,
 }
 
 impl QuitDialog {
-    /// The question, opening on its first button, its answer handed to what is given; CANCEL does nothing.
     pub fn new(then: ThenQuit) -> QuitDialog {
         QuitDialog { choice: 0, then }
     }
 
-    /// Close the dialog with what a button answers, which CANCEL leaves alone.
     fn answer(&mut self, app: &mut App, answer: Option<QuitAnswer>) {
         app.go_back();
         if let Some(answer) = answer {
@@ -77,7 +70,6 @@ impl Keyed for QuitDialog {
     }
 }
 
-/// The dialog's keys: ESC, the arrows along the buttons, ENTER on the one chosen, and a letter for each answer.
 static KEYS: KeyTable<QuitDialog> = KeyTable {
     class: &QuitKeys::CLASS,
     table: &[
@@ -110,7 +102,6 @@ static KEYS: KeyTable<QuitDialog> = KeyTable {
 };
 
 impl QuitDialog {
-    /// The button beside the one chosen.
     fn select(&mut self, key: &str) {
         self.choice = stepped_place(self.choice, BUTTONS.len(), arrow_step(key));
     }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A bar of a guitar's strums, shown as the ready-made bar it is, or as its own, and edited in its own editor.
+//! The field of a guitar's bar of strokes, which opens its editor.
 
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
@@ -18,9 +18,8 @@ use crate::pages::one_row_editor::OneRowEditor;
 use crate::tables::generator_views::GuitarBarView;
 
 impl View for GuitarBarView {
-    /// The bar by the name of the ready-made bar it is, or as its own, with its cells and their length.
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let bar = GuitarBar::of(&|setting| made.stored_value(setting).cloned());
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+        let bar = GuitarBar::of(&|setting| builder.stored_value(setting).cloned());
         let name = match bar.ready_name() {
             Some(ready) => named_in(labels::MSG_READY_BAR_NAMES, ready),
             None => labels::MSG_OWN_BAR.to_string(),

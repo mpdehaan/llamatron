@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields several kinds of setting view share: a length of time, and whether the generator is on.
+//! Builds a field for a length of time, and a generator's Enabled field.
 
 use llamatron_names::file_format::TIME_CHOICES;
 use llamatron_strings::labels;
@@ -13,7 +13,6 @@ use crate::fields::field::{ChoiceField, Field};
 use crate::pages::generators::view_edit::switch_enabled;
 
 impl<'a> GeneratorFieldBuilder<'a> {
-    /// A length of time chosen from the plain lengths, the first choice standing for none of its own.
     pub(super) fn time_field(&mut self, label: &str, setting: &str, first: &str) -> Field {
         let mut times: Vec<String> = TIME_CHOICES
             .iter()
@@ -41,7 +40,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
         .with_clear(&name(first))
     }
 
-    /// Whether the generator is on, switched where it is known which generator it is.
     pub(super) fn enabled_field(&mut self) -> Field {
         let on = self.is_enabled();
         let field = Field::toggle(labels::MSG_ENABLED_LABEL, on);

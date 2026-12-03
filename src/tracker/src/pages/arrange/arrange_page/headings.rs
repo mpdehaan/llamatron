@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Arrange grid's headings: each track's over its column and each scene's beside its row.
+//! Draws the headings of Arrange's tracks and scenes.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
@@ -12,8 +12,8 @@ use llamatron_strings::{marks, named, shown};
 use super::grid_cursor::GridCursor;
 use super::{
     scene_name, ArrangePage, GridDrawing, Place, BAR_LINE, FIRST_DETAIL_LINE,
-    FIRST_TRACK_DETAIL_LINE, FRAME_ROOM, FRAME_SIDES, LINES_UNDER_A_SCENE, LINES_UNDER_A_TRACK,
-    MARK_ROOM, SCENE_BAR_COLUMN, SCENE_DETAIL_ROOM, SCENE_LABEL_COLUMN, SCENE_LABEL_WIDTH,
+    FIRST_TRACK_DETAIL_LINE, FRAME_MARGIN, FRAME_SIDES, LINES_UNDER_A_SCENE, LINES_UNDER_A_TRACK,
+    MARK_WIDTH, SCENE_BAR_COLUMN, SCENE_DETAIL_WIDTH, SCENE_LABEL_COLUMN, SCENE_LABEL_WIDTH,
     SCENE_WIDTH, SOUNDING_MARK_WIDTH, TRACK_DETAIL_INDENT,
 };
 use crate::music::lengths::Lengths;
@@ -25,9 +25,8 @@ use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{AboveRule, LengthBar, Piece, TextKind};
 
-/// A track's heading as drawn: its column's place and its name.
 #[derive(Clone, Copy)]
-struct TrackAt<'a> {
+struct TrackHeading<'a> {
     place: usize,
     name: &'a String,
 }
@@ -61,13 +60,16 @@ impl ArrangePage {
         )
     }
 
-    /// A track's heading: its name, dim where it is silenced and cut to its room, its solo or mute mark, its sounding
-    /// mark while it sounds in real time, and its details where its cell is open.
-    fn draw_track_heading(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], at: TrackAt<'_>) {
+    fn draw_track_heading(
+        &self,
+        grid: GridDrawing<'_>,
+        lines: &mut [Vec<Piece>],
+        at: TrackHeading<'_>,
+    ) {
         let GridDrawing { app, layout, .. } = grid;
-        let TrackAt { place, name } = at;
+        let TrackHeading { place, name } = at;
         let count = lines.len();
-        let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+        let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
         let width = self.track_width(app, layout, place);
         let shown = if layout.is_some() && cell_width(name) > DETAIL_WIDTH {
             fit(name, DETAIL_WIDTH).trim_end().to_string()
@@ -79,8 +81,6 @@ impl ArrangePage {
         } else {
             width
         };
-        // A muted or soloed track says so with an M or an S at the end of its heading, and a silent track's heading is
-        // dim.
         let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
             Some((marks::MSG_SOLOED_MARK, TextKind::Soloed))
         } else if Self::track_flag(app, name, TrackSetting::MUTE) {
@@ -89,7 +89,7 @@ impl ArrangePage {
             None
         };
         if let Some((text, kind)) = mark {
-            room -= MARK_ROOM;
+            room -= MARK_WIDTH;
             lines[1].push(Piece::Text {
                 column: column + room,
                 text: text.to_string(),
@@ -112,7 +112,7 @@ impl ArrangePage {
                 kind: TextKind::Sounding,
             });
         }
-        let open = self.cell_open(app, &CellPlace::Track(name.clone()));
+        let open = self.is_cell_open(app, &CellPlace::Track(name.clone()));
         let Some(layout) = layout.filter(|_| open) else {
             return;
         };
@@ -132,8 +132,6 @@ impl ArrangePage {
         self.draw_details(app, &mut lines[FIRST_TRACK_DETAIL_LINE..end], drawn);
     }
 
-    /// The header's lines: the play button over the scenes where the song plays in real time, each track's heading with
-    /// its mute, solo and sounding marks, its details where its cell is open, and the + column.
     pub(super) fn draw_header(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>]) {
         let GridDrawing {
             app,
@@ -167,9 +165,9 @@ impl ArrangePage {
         }
         for place in first..last {
             if let Some(Place::Track(name)) = places.get(place) {
-                self.draw_track_heading(grid, lines, TrackAt { place, name });
+                self.draw_track_heading(grid, lines, TrackHeading { place, name });
             } else {
-                let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+                let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
                 let width = self.track_width(app, layout, place);
                 lines[1].push(Piece::Text {
                     column,
@@ -183,12 +181,9 @@ impl ArrangePage {
                 column: self.cell_column(app, layout, last),
             });
         }
-        // The rule under the headings is the frame's.
         lines[count - 1].push(self.grid_rule(grid, AboveRule::Headings));
     }
 
-    /// A scene's heading: its name, its length bar, and its play button while the song plays in real time; and its
-    /// details, where its cell is open.
     pub(super) fn draw_scene_heading(
         &self,
         grid: GridDrawing<'_>,
@@ -207,7 +202,7 @@ impl ArrangePage {
             text: self.scene_label(app, lengths, index),
             kind: TextKind::Name,
         });
-        let open = self.cell_open(app, &CellPlace::Scene(index));
+        let open = self.is_cell_open(app, &CellPlace::Scene(index));
         if let Some(layout) = layout.filter(|_| open) {
             let here = self.cursor == GridCursor::on_name_of_scene(index);
             let end = count - LINES_UNDER_A_SCENE;
@@ -215,7 +210,7 @@ impl ArrangePage {
                 details: &layout.scene_details[index],
                 column: SCENE_BAR_COLUMN,
                 cursor_here: here,
-                max_width: Some(SCENE_DETAIL_ROOM),
+                max_width: Some(SCENE_DETAIL_WIDTH),
             };
             self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }

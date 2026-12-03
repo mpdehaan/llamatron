@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The offsets editor: an arpeggiator's
-//! offsets in a row, each step's offset a bar rising or falling from the zero line, a blank step silent.
+//! The page that edits an arpeggiator's offsets. A step without an offset is silent.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, generator_names};
@@ -23,21 +22,18 @@ use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 6;
-const MOST: i64 = 24;
-const MOST_STEPS: usize = 16;
+const MAX_OFFSET: i64 = 24;
+const MAX_STEPS: usize = 16;
 const LINES_AROUND_GAUGE: usize = 7;
 const MAX_GAUGE_LEVELS: usize = 7;
 
-/// The offsets of an arpeggiator, a named one or one built into a track or a clip.
 pub struct OffsetsEditor {
     pub generator_ref: GeneratorRef,
 }
 
-/// What an offset that moves its note nowhere is, as a new or a played-again step holds.
 const NO_OFFSET: i64 = 0;
 
 impl OffsetsEditor {
-    /// Store the arp's offsets, or take them out of the file with None.
     fn store(&self, app: &mut App, offsets: Option<Vec<Option<i64>>>) {
         let value = offsets.map(|offsets| {
             Data::List(
@@ -60,7 +56,6 @@ impl OffsetsEditor {
     }
 }
 
-/// A step's offset as the gauge's number row shows it: signed, marked where it passes the gauge's top or bottom.
 fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
     let text = match value {
         None => String::new(),
@@ -92,7 +87,6 @@ fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
     }
 }
 
-/// A level's cell of a step's offset, drawn by the vertical gauge, empty where the step has no offset.
 fn gauge_cell(value: Option<i64>, level: i64) -> String {
     value.map_or(String::new(), |value| {
         vertical_gauge::gauge_cell(value, level, Resolution::Whole).to_string()
@@ -137,12 +131,12 @@ impl OneRow for OffsetsEditor {
         CELL_WIDTH
     }
 
-    fn most(&self) -> i64 {
-        MOST
+    fn max_value(&self) -> i64 {
+        MAX_OFFSET
     }
 
-    fn most_steps(&self) -> usize {
-        MOST_STEPS
+    fn max_steps(&self) -> usize {
+        MAX_STEPS
     }
 
     fn insert(&self) -> &'static Binding {
@@ -165,21 +159,19 @@ impl OneRow for OffsetsEditor {
         }
     }
 
-    /// A new step plays its note unmoved.
     fn add_step(&mut self, app: &mut App, step: usize) {
         let mut offsets = self.offsets(app);
         offsets.insert(step.min(offsets.len()), Some(NO_OFFSET));
         self.store(app, Some(offsets));
     }
 
-    /// The last step taken out leaves no offsets at all.
-    fn remove_step_here(&mut self, app: &mut App, step: usize) {
+    fn remove_step(&mut self, app: &mut App, step: usize) {
         let mut offsets = self.offsets(app);
         if step < offsets.len() {
             offsets.remove(step);
         }
-        let kept = (!offsets.is_empty()).then_some(offsets);
-        self.store(app, kept);
+        let remaining = (!offsets.is_empty()).then_some(offsets);
+        self.store(app, remaining);
     }
 
     fn lines(
@@ -264,12 +256,11 @@ impl OneRow for OffsetsEditor {
     }
 
     fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {
-        OFFERS
+        KEY_ENTRIES
     }
 }
 
-/// The offsets editor's own keys: a step with an offset is silenced, and a silent step plays again with none.
-static OFFERS: &[StepKeyEntry<OffsetsEditor>] = &[
+static KEY_ENTRIES: &[StepKeyEntry<OffsetsEditor>] = &[
     StepKeyEntry {
         binding: &Keys::SILENT,
         when: OffsetsEditor::on_a_playing_step,
@@ -283,12 +274,10 @@ static OFFERS: &[StepKeyEntry<OffsetsEditor>] = &[
 ];
 
 impl OffsetsEditor {
-    /// Whether the cursor's step plays, holding an offset.
     fn on_a_playing_step(&self, app: &App, step: usize) -> bool {
         self.offsets(app).get(step).copied().flatten().is_some()
     }
 
-    /// A playing step silenced, or a silent step playing with no offset.
     fn switch_silent(&mut self, app: &mut App, step: usize) {
         let value = if self.on_a_playing_step(app, step) {
             None

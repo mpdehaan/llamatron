@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What each kind of setting view on a generator's page does: the fields it shows, what an edit of its field writes,
-//! and the editor ENTER opens on it. A kind is a type with a file of its own here; the table of views holds each
-//! kind's values.
+//! What each kind of setting view does on a generator's page.
 
 mod choice;
 mod drift_values;
@@ -32,37 +30,29 @@ use crate::page_core::app::App;
 use crate::page_core::page::Page;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::generators::octave_edit::OctaveEnd;
+use crate::pages::generators::octave_edit::OctaveLimit;
 use crate::tables::generator_views::SettingView;
 
-/// A setting and the value an edit writes there, None leaving it out of the file.
+/// A setting and its new value. None removes the setting from the file.
 pub(crate) type SettingWrite = (&'static str, Option<Data>);
 
-/// What a kind of setting view does on a generator's page.
 pub(crate) trait View {
-    /// The setting the view shows, where it shows one.
     fn setting(&self) -> Option<&'static str> {
         None
     }
 
-    /// The fields the view shows, read from the generator's settings, the first of them the view's own.
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field>;
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field>;
 
-    /// Whether the first field the view shows is its own and answers the view's events: a view that only lays out
-    /// other views, or a table of cells, shows none.
-    fn answers_its_field(&self) -> bool {
+    /// False if the view has no field of its own, only other views' fields or a table.
+    fn has_own_field(&self) -> bool {
         true
     }
 
-    /// What a value chosen, typed, stepped or switched on the view's field writes in a mode of the generator, the
-    /// value left out of the file where it is the one the generator takes unwritten; None where the view stores
-    /// nothing of the edit.
+    /// What an edit other than Clear writes. Most views remove the setting if the edit chooses its default.
     fn stored(&self, _edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {
         None
     }
 
-    /// What an edit of the view's field writes: Bksp takes the view's setting out of the file, and any other edit
-    /// stores what the view makes of it.
     fn written(&self, edit: &Edit, mode: Option<&str>) -> Option<SettingWrite> {
         if *edit == Edit::Clear {
             let setting = self.setting()?;
@@ -71,7 +61,6 @@ pub(crate) trait View {
         self.stored(edit, mode)
     }
 
-    /// The editor ENTER opens on the view for a generator of a kind wherever it lives, where the view has one.
     fn editor(
         &self,
         _app: &mut App,
@@ -81,14 +70,12 @@ pub(crate) trait View {
         None
     }
 
-    /// The end of a range of octaves the view shows on a kind of generator's page, where it shows one.
-    fn octave_end(&self, _kind: &'static str) -> Option<OctaveEnd> {
+    fn octave_limit(&self, _kind: &'static str) -> Option<OctaveLimit> {
         None
     }
 }
 
-/// A view of the table as the kind that acts for it.
-pub(crate) fn acting(view: &'static SettingView) -> &'static dyn View {
+pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
     match view {
         SettingView::Choice(view) => view,
         SettingView::Number(view) => view,

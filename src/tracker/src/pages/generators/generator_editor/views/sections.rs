@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A musician's table of the song's kinds of section: whether it plays in each, and how much of it. It shows no
-//! field of its own.
+//! The table of what a musician plays in each kind of song section.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::settings::Plain;
@@ -24,7 +23,6 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::tables::generator_views::SectionsView;
 use crate::widgets::panels::table::{widths, TableColumn};
 
-/// The kinds of section the current song's scenes are.
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
     for scene in app.document.song().scenes() {
@@ -34,17 +32,14 @@ fn used_kinds(app: &App) -> Vec<String> {
     kinds
 }
 
-/// What a musician has of its own for a kind of section, by where the musician lives.
 #[derive(Clone)]
 struct SectionSettings {
     generator_ref: GeneratorRef,
     kind: &'static str,
-    /// What each setting is where the musician writes none.
     defaults: &'static [(&'static str, Plain)],
 }
 
 impl SectionSettings {
-    /// Write one of the settings, left out of the file where it is the one the musician takes unwritten.
     fn write(&self, app: &mut App, setting: &str, value: Data) {
         let default = lookup(self.defaults, &setting).map(plain_data);
         let written = (default.as_ref() != Some(&value)).then_some(value);
@@ -58,22 +53,19 @@ impl SectionSettings {
 }
 
 impl SectionsView {
-    /// One of the musician's settings for a kind of section, where it writes one.
-    fn own(&self, made: &GeneratorFieldBuilder<'_>, kind: &str, setting: &str) -> Option<Data> {
-        let by_section = made.stored_value(generator_names::BY_SECTION)?;
+    fn own(&self, builder: &GeneratorFieldBuilder<'_>, kind: &str, setting: &str) -> Option<Data> {
+        let by_section = builder.stored_value(generator_names::BY_SECTION)?;
         let value = by_section.get(kind)?.get(setting)?;
         (!value.is_null()).then(|| value.clone())
     }
 
-    /// The kinds of section the table has a row for: those the song's scenes are, and those the musician has a
-    /// setting for.
-    fn kinds(&self, made: &GeneratorFieldBuilder<'_>) -> Vec<&'static str> {
-        let used = used_kinds(made.app);
+    fn kinds(&self, builder: &GeneratorFieldBuilder<'_>) -> Vec<&'static str> {
+        let used = used_kinds(builder.app);
         let mut kinds = Vec::new();
         for kind in SECTION_KINDS {
             let is_used = used.iter().any(|each| each == kind);
-            let plays = self.own(made, kind, self.plays);
-            let played = self.own(made, kind, self.played);
+            let plays = self.own(builder, kind, self.plays);
+            let played = self.own(builder, kind, self.played);
             if is_used || plays.is_some() || played.is_some() {
                 kinds.push(*kind);
             }
@@ -81,7 +73,6 @@ impl SectionsView {
         kinds
     }
 
-    /// The table's two columns' widths: each fits its heading and every value it can show.
     fn widths(&self) -> Vec<usize> {
         let toggle_marks = [marks::MSG_TOGGLE_ON, marks::MSG_FIELD_TOGGLE_OFF];
         let toggle_values = toggle_marks.map(str::to_string);
@@ -96,12 +87,10 @@ impl SectionsView {
         ])
     }
 
-    /// The cells of a kind of section's row: whether the musician plays in it, and how much of it, or that it sits
-    /// out.
-    fn cells(&'static self, made: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
-        let plays = self.own(made, kind, self.plays);
+    fn cells(&'static self, builder: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
+        let plays = self.own(builder, kind, self.plays);
         let on = plays.is_none_or(|value| value.is_true());
-        let Some(generator_ref) = made.generator_ref.clone() else {
+        let Some(generator_ref) = builder.generator_ref.clone() else {
             return Vec::new();
         };
         let section = SectionSettings {
@@ -116,7 +105,7 @@ impl SectionsView {
             let sits_out = Field::fixed(self.played_label, marks::MSG_SITS_OUT_SHOWN);
             return vec![toggle, sits_out];
         }
-        let played = self.own(made, kind, self.played);
+        let played = self.own(builder, kind, self.played);
         let current = played.map_or(generator_names::WHOLE.to_string(), |value| {
             data_text(&value)
         });
@@ -138,8 +127,7 @@ impl SectionsView {
         vec![toggle, how_much]
     }
 
-    /// The table's caption over its columns' headings.
-    fn captioned(&self, headings: &[String]) -> Caption {
+    fn caption(&self, headings: &[String]) -> Caption {
         Caption {
             text: self.caption.to_string(),
             headings: headings.to_vec(),
@@ -148,15 +136,14 @@ impl SectionsView {
 }
 
 impl View for SectionsView {
-    /// A row a kind of section, the first under the table's caption and its columns' headings.
-    fn fields(&'static self, made: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
+    fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let widths = self.widths();
         let headings = vec![self.plays_label.to_string(), self.played_label.to_string()];
         let mut rows = Vec::new();
-        for (place, kind) in self.kinds(made).into_iter().enumerate() {
-            let caption = (place == 0).then(|| self.captioned(&headings));
+        for (place, kind) in self.kinds(builder).into_iter().enumerate() {
+            let caption = (place == 0).then(|| self.caption(&headings));
             let row = TableRowControl {
-                cells: self.cells(made, kind),
+                cells: self.cells(builder, kind),
                 widths: widths.clone(),
                 caption,
                 remark: None,
@@ -166,7 +153,7 @@ impl View for SectionsView {
         rows
     }
 
-    fn answers_its_field(&self) -> bool {
+    fn has_own_field(&self) -> bool {
         false
     }
 }

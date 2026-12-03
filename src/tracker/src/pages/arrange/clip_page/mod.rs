@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's page: its name, its patterns with a + row, then its settings in tabs: its order and what it plays, its
-//! velocity, its shapes, the draws it resets, a tab for each generator built into it and its other generators; then its
-//! Listen button, and under them how long it plays.
+//! The page that edits a clip.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
@@ -41,7 +39,6 @@ use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
-/// The clip page of a track's clip in a scene, by the scene's place and the track.
 pub struct ClipPage {
     index: usize,
     track: String,
@@ -49,7 +46,6 @@ pub struct ClipPage {
 }
 
 impl ClipPage {
-    /// The page of the clip on a track in the scene at an index.
     pub fn new(index: usize, track: String) -> ClipPage {
         ClipPage {
             index,
@@ -58,14 +54,11 @@ impl ClipPage {
         }
     }
 
-    /// Whether the clip is playing to be heard.
     fn is_playing(&self, app: &App) -> bool {
         is_listening(app, self.index, &self.track)
     }
 }
 
-/// The clip's patterns: ENTER opens one, Bksp takes it out of the list, and the last one stays, since a clip plays
-/// something.
 const PATTERNS: NameList<ClipRef> = NameList {
     setting: ClipSlotSetting::PATTERNS,
     label: labels::MSG_PATTERNS_LABEL,
@@ -162,9 +155,6 @@ impl SettingsPage for ClipPage {
     }
 }
 
-/// The clip page's own keys: in Move mode only the arrows carrying the pattern and the keys putting it down; otherwise
-/// a key to add a pattern, `M` on a pattern to move it, a key to open a pattern, and the key that plays or stops the
-/// clip.
 static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
     FormKeyEntry {
         binding: &Keys::CARRY,
@@ -205,8 +195,6 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
     },
 ];
 
-/// The Order column: the order and direction the clip plays its patterns in, how often, its morph while it repeats,
-/// and what follows it.
 fn order_column(clip: &ClipSlot) -> ColumnLayout {
     let mut fields = vec![
         FieldLayout::new(ClipSlotSetting::PATTERN_ORDER),
@@ -229,7 +217,6 @@ fn order_column(clip: &ClipSlot) -> ColumnLayout {
     }
 }
 
-/// The Playing column: the scale the clip plays in, and the track it grabs notes from.
 fn playing_column() -> ColumnLayout {
     ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
@@ -240,13 +227,11 @@ fn playing_column() -> ColumnLayout {
     }
 }
 
-/// Whether a holder's built-in generators have one of a kind switched on.
 fn has_built_in_on(built_ins: Option<&Data>, kind: &str) -> bool {
     built_in_on(built_ins.and_then(|held| held.get(kind)))
 }
 
 impl ClipPage {
-    /// A built-in generator's tab, saying so where the clip's own switched on overrides the track's.
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
         let generator_ref = GeneratorRef::BuiltIn {
             holder: GeneratorHolder::Clip(self.target()),
@@ -270,7 +255,6 @@ impl ClipPage {
         Some(tab)
     }
 
-    /// The Listen button, which does what `L` does: Listen, or Stop while the clip plays.
     fn listen_button(&self, app: &App) -> ButtonLayout<ClipRef> {
         let key = if self.is_playing(app) {
             ListenKey::Stop
@@ -284,13 +268,11 @@ impl ClipPage {
     }
 }
 
-/// Whether a pattern has a step whose Grab row is on.
 fn has_grab_steps(pattern: &Pattern) -> bool {
     let steps = pattern.row(file_format::Row::GRAB);
     steps.is_some_and(|steps| steps.iter().any(|step| step.is_true()))
 }
 
-/// Whether the clip grabs from a track while none of its patterns has a step that grabs.
 fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
     let grab = clip.stored_value(ClipSlotSetting::GRAB_TRACK);
     if !grab.is_some_and(|value| !value.is_null()) {
@@ -301,7 +283,6 @@ fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
     !clip.pattern_names().iter().any(grabbing)
 }
 
-/// A scene's name, or the name a scene with none is shown by, from its number.
 fn scene_name(app: &App, index: usize) -> String {
     let scene = app.document.song().scenes().get(index);
     let own = scene.and_then(|scene| scene.name());
@@ -313,7 +294,6 @@ fn scene_name(app: &App, index: usize) -> String {
     })
 }
 
-/// The crumbs of a clip's page.
 fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
     let scene = scene_name(app, clip.scene);
     let crumb = named(
@@ -342,7 +322,6 @@ impl Identity for ClipPage {
         follow_name(&mut self.track, Section::TRACKS, renames);
     }
 
-    /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
     fn still_exists(&self, app: &App) -> bool {
         self.target().exists(&app.document)
     }
@@ -374,7 +353,6 @@ impl Identity for ClipPage {
     }
 }
 
-/// Listen to the clip, again and again, or stop it while it plays on its own.
 fn listen_or_stop(app: &mut App, clip: &ClipRef) {
     if is_listening(app, clip.scene, &clip.track) {
         stop_listening(app);
@@ -385,7 +363,6 @@ fn listen_or_stop(app: &mut App, clip: &ClipRef) {
     listen(app, clip.scene, &clip.track, &name);
 }
 
-/// Open the pattern editor on one pattern of the clip's list, with this page's crumbs before the pattern's.
 fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     let names = listed_names(app, clip, ClipSlotSetting::PATTERNS);
     let Some(name) = names.get(place) else {
@@ -395,25 +372,21 @@ fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     app.show_page(open_clip_pattern(name, crumbs, &clip.track));
 }
 
-/// Open the pattern under the cursor, or the clip's first where the cursor is on none.
 fn open_pattern_under(app: &mut App, clip: &ClipRef, place: Option<usize>) {
     open_pattern(app, clip, place.unwrap_or(0));
 }
 
-/// Which pattern the Add Pattern picker adds: one the set has, or a new one.
 #[derive(Clone, Copy)]
-enum Added {
+enum PatternSource {
     Existing,
     New,
 }
 
-/// The Add Pattern picker's rows, in the order of its choices' texts.
-const ADDED: [Added; 2] = [Added::Existing, Added::New];
+const PATTERN_SOURCES: [PatternSource; 2] = [PatternSource::Existing, PatternSource::New];
 
-/// ENTER on the + row or `A`: whether to add a pattern the set has or a new one, to the end of the clip's list.
 fn ask_to_add(app: &mut App, clip: &ClipRef) {
     let mut picks = Vec::new();
-    for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(ADDED) {
+    for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(PATTERN_SOURCES) {
         picks.push(Pick::of(shown, added));
     }
     let clip = clip.clone();
@@ -422,15 +395,14 @@ fn ask_to_add(app: &mut App, clip: &ClipRef) {
         labels::MSG_ADD_PATTERN_TITLE,
         picks,
         first,
-        move |app: &mut App, added: &Added| match added {
-            Added::Existing => ask_existing(app, &clip),
-            Added::New => ask_new_name(app, &clip),
+        move |app: &mut App, added: &PatternSource| match added {
+            PatternSource::Existing => ask_existing(app, &clip),
+            PatternSource::New => ask_new_name(app, &clip),
         },
     );
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask which of the set's patterns of the clip's kind to add.
 fn ask_existing(app: &mut App, clip: &ClipRef) {
     let names = sorted_names(&patterns_of_same_kind(app, clip));
     let first = 0;
@@ -444,7 +416,6 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask the new pattern's name, suggesting one for the clip's track.
 fn ask_new_name(app: &mut App, clip: &ClipRef) {
     let suggested = app.document.new_name(Section::PATTERNS, &clip.track);
     let clip = clip.clone();
@@ -455,19 +426,16 @@ fn ask_new_name(app: &mut App, clip: &ClipRef) {
     app.show_dialog(Box::new(dialog));
 }
 
-/// Add a new pattern named as typed.
 fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &Answer) {
     if let Answer::Typed(text) = answer {
         add_new(app, clip, text.trim());
     }
 }
 
-/// Put a pattern at the end of the clip's list.
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
     app.document.add_clip_pattern(clip.scene, &clip.track, name);
 }
 
-/// Bksp on a pattern of the list: take it out of the list, where the document lets it go.
 fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     let removed = app
         .document
@@ -477,8 +445,6 @@ fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     }
 }
 
-/// Make a blank pattern of the clip's kind, named as typed, and put it at the end of the clip's list; a name taken is
-/// refused.
 fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
     if name.is_empty() {
         return;
@@ -487,7 +453,6 @@ fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
         name,
         steps: new_pattern_steps(app),
     };
-    // Both changes are made under one key, and so are one undo step.
     let added = app
         .document
         .add_new_clip_pattern(clip.scene, &clip.track, &new);
