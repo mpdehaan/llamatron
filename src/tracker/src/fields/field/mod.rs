@@ -11,6 +11,7 @@ mod steps;
 use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeyContext, SlotKeys};
+pub(crate) use self::kinds::Chosen;
 pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
 pub use self::steps::{stepped, EndBehavior, Steps};
 use crate::dialogs::MessageDialog;

@@ -5,10 +5,21 @@
 
 use std::rc::Rc;
 
+use llamatron_backend::parts::Setting;
+
 use super::{pickers, InstrumentEditor};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::page_core::app::App;
+
+/// One number of a setting of an item of a part's list, such as a voice's Decay.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ItemEntry {
+    pub part: &'static str,
+    pub number: usize,
+    pub setting: &'static Setting,
+    pub index: usize,
+}
 
 /// What a field writes. The number of an item counts from 1, and the index of a ListEntry from 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -22,6 +33,7 @@ pub(super) enum Write {
     Part(&'static str, &'static str),
     ListItem(&'static str, usize, &'static str),
     ListEntry(&'static str, &'static str, usize),
+    ListItemEntry(ItemEntry),
     Item(&'static str, usize, &'static str),
 }
 

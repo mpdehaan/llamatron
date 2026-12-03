@@ -71,6 +71,41 @@ fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
 }
 
 #[test]
+fn a_boxed_column_cut_to_fit_has_both_its_edges_and_the_cursor_in_sight() {
+    let (fields, max_rows, wide) = (20, 6, 80);
+    let mut tab_box = tall_box(fields);
+    tab_box.tabs[0].columns[0].boxed = true;
+    let options = DrawOptions {
+        cell: 0,
+        open: &|_| false,
+    };
+    let mut first_row = 0;
+    for field in 0..fields {
+        let window = BoxWindow {
+            max_rows,
+            first_row,
+        };
+        let view = BoxView {
+            chosen: 0,
+            cursor: Some(BoxCursor::Field(field)),
+            width: wide,
+            window: Some(window),
+        };
+        let drawn = draw_tab_box(&options, &tab_box, &view);
+        let mut rows = Vec::new();
+        for line in &drawn.lines[TAB_ROW_LINES..TAB_ROW_LINES + max_rows] {
+            rows.push(line.text());
+        }
+        let with = |corner: &str| rows.iter().filter(|row| row.contains(corner)).count();
+        assert_eq!(with(Box::TOP_LEFT), 1, "field {field}: {rows:#?}");
+        assert_eq!(with(Box::BOTTOM_LEFT), 1, "field {field}: {rows:#?}");
+        let line = drawn.cursor_line.expect("the cursor's line");
+        assert!(drawn.lines[line].text().contains(&format!("Field {field}")));
+        first_row = drawn.first_row;
+    }
+}
+
+#[test]
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);
     let tab_box = tall_box(fields);

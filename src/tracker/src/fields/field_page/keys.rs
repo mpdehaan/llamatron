@@ -196,6 +196,24 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let before = self.state.cursor;
+        self.press_key(app, item, key);
+        if self.state.cursor != before {
+            self.focus_field(app);
+        }
+    }
+}
+
+impl<F: Form> FieldPage<F> {
+    /// Tell the field that the cursor came to.
+    fn focus_field(&self, app: &mut App) {
+        let visible = self.visible();
+        if let Some(field) = self.field_under_cursor(&visible) {
+            field.focus(app);
+        }
+    }
+
+    fn press_key(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let visible = self.visible();
         let step = item.step_of(key);
         if self.form.is_carrying() {

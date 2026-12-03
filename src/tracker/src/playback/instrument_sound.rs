@@ -8,6 +8,7 @@ use llamatron_backend::parts::{effects, Condition, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
@@ -68,14 +69,19 @@ fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
 /// An instrument's sound as it holds it.
 pub struct Sound {
     written: Option<Data>,
-    is_percussion: bool,
+    kind: TrackKind,
 }
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
         let role = instrument.stored_value(InstrumentSetting::ROLE);
+        let is_percussion = role.and_then(Data::as_str) == Some(spec::PERCUSSION);
         Sound {
-            is_percussion: role.and_then(Data::as_str) == Some(spec::PERCUSSION),
+            kind: if is_percussion {
+                TrackKind::Drum
+            } else {
+                TrackKind::Normal
+            },
             written: instrument
                 .stored_value(InstrumentSetting::SOUND)
                 .filter(|sound| !sound.is_null())
@@ -91,20 +97,29 @@ impl Sound {
         let kind = self.part_type(spec::OSCILLATORS);
         match oscillators::range(&kind) {
             oscillators::Range::Drum => PreviewKind::Drum,
+            oscillators::Range::Kit => PreviewKind::Kit,
             oscillators::Range::Bass => PreviewKind::Bass,
             oscillators::Range::Chords => PreviewKind::Chords,
             oscillators::Range::Any => PreviewKind::Melody,
         }
     }
 
-    /// The sound as an instrument of a role offers it.
-    pub fn for_role(mut self, role: &str) -> Sound {
-        self.is_percussion = role == spec::PERCUSSION;
+    /// The sound as an instrument of a kind of track offers it.
+    pub fn for_track(mut self, kind: TrackKind) -> Sound {
+        self.kind = kind;
         self
     }
 
-    pub fn is_percussion(&self) -> bool {
-        self.is_percussion
+    /// Whether an instrument offers a type of oscillators: one for a kit, for one drum or for neither, as its track is.
+    pub fn offers(&self, oscillators: &str) -> bool {
+        let suited = match oscillators::range(oscillators) {
+            oscillators::Range::Kit => TrackKind::Kit,
+            oscillators::Range::Drum => TrackKind::Drum,
+            oscillators::Range::Any | oscillators::Range::Bass | oscillators::Range::Chords => {
+                TrackKind::Normal
+            }
+        };
+        suited == self.kind
     }
 
     fn own(&self, name: &str) -> Option<Data> {
@@ -386,7 +401,7 @@ impl Sound {
             if part == spec::OSCILLATORS && starting.oscillators == kind {
                 let changed = Sound {
                     written: Some(sound),
-                    is_percussion: self.is_percussion,
+                    kind: self.kind,
                 };
                 sound = changed.with_part_type(starting.slot, starting.envelope);
             }
@@ -417,6 +432,30 @@ impl Sound {
         }
         put(&mut items[number - 1], name, value);
         self.with_part_value(list.part, list.key, Data::List(items))
+    }
+
+    /// The sound with one number of a setting of an item changed, such as a voice's Decay, by the item's number from 1
+    /// and the number's place from 0.
+    pub fn with_list_item_entry(&self, entry: &ListItemEntry<'_>, value: Data) -> Data {
+        let ListItemEntry {
+            list,
+            number,
+            setting,
+            place,
+        } = *entry;
+        let written = self.list_item(list, number, setting);
+        let mut entries = written.as_list().map_or(Vec::new(), <[Data]>::to_vec);
+        if let Some(changed) = entries.get_mut(place) {
+            *changed = value;
+        }
+        self.with_list_item(list, number, setting.key, Data::List(entries))
+    }
+
+    /// The name of an item of a part's list, by its number from 1, if a person gave it one.
+    pub fn list_item_name(&self, list: &PartList, number: usize, key: &str) -> Option<String> {
+        let items = self.part_value(list.part, list.key);
+        let item = items.as_list()?.get(number - 1)?;
+        item.get(key)?.as_text()
     }
 
     /// One setting of an item of a part's list, by its number from 1: its own, else the setting's default.
@@ -470,6 +509,15 @@ impl Sound {
         }
         self.with_part_value(part, key, Data::List(entries))
     }
+}
+
+/// One number of a setting of an item of a list: the item's number from 1, and the number's place from 0.
+#[derive(Clone, Copy)]
+pub struct ListItemEntry<'a> {
+    pub list: &'a PartList,
+    pub number: usize,
+    pub setting: &'static Setting,
+    pub place: usize,
 }
 
 /// A list setting of a voice part, such as Basic's oscillators: its part, its key, and its items' first setting, which

@@ -4,13 +4,15 @@
 //! Changes the hits of a kit pattern, plays a voice, and opens the kit's instrument.
 
 use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_names::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, named, synths};
 
 use super::lane::Lane;
 use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
 use crate::document::listened_instrument::ListenedInstrument;
+use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
 use crate::keys::stepping::Step;
 use crate::page_core::app::{App, TrackSide};
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
@@ -148,14 +150,19 @@ impl PatternEditor {
         HoldingTrack::of_key(&key).map(|held| held.track.to_string())
     }
 
+    /// Whether the instrument has a page to open; a preview pattern was opened from it.
     pub(in crate::pages::pattern::pattern_editor) fn has_kit_track(&self, app: &App) -> bool {
-        self.kit_track(app).is_some()
+        !is_preview(&self.name) && self.kit_track(app).is_some()
     }
 
     pub(in crate::pages::pattern::pattern_editor) fn open_kit_instrument(&self, app: &mut App) {
         let Some(track) = self.kit_track(app) else {
             return;
         };
+        app.session.kit_voice = self.kit.voice;
+        let tabs = &mut app.session.chosen_tabs;
+        let tab = synths::MSG_OSCILLATORS_TAB.to_string();
+        tabs.insert(InstrumentEditorKeys::CLASS.name.to_string(), tab);
         let page = track_page(app, &track, TrackSide::Instrument, SideCursor::InSide);
         app.show_page(page);
     }

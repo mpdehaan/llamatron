@@ -17,10 +17,12 @@ pub mod acid;
 pub mod asheville;
 pub mod basic;
 pub mod drum;
+pub mod drum_voice;
 pub mod glitch_computer;
 pub mod glitch_drum;
 pub mod glitch_saw;
 pub mod grain;
+pub mod kit;
 pub mod names;
 pub mod pocket;
 pub mod power_cart;
@@ -234,20 +236,23 @@ pub static ONE_OSCILLATOR: Offers = Offers {
     destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
 };
 
-/// What a type of oscillators plays: voices of its oscillators, or a drum's hits in their place, with no voices.
+/// What a type of oscillators plays: voices of its oscillators, or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Plays {
     Voices,
     Hits,
+    Kit,
 }
 
-/// Where a type sounds best. Only a percussion instrument offers those for drums, and it offers no others.
+/// Where a type sounds best. Only an instrument of one drum offers those for drums, only a kit offers kits, and neither
+/// offers any other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Range {
     Any,
     Bass,
     Chords,
     Drum,
+    Kit,
 }
 
 /// One oscillator type: its name, its description, how it is built, what it plays and where it sounds best.
@@ -331,6 +336,13 @@ pub static REGISTRY: &[Entry] = &[
         build: |_spec, _rate| OscillatorPart::Silent,
         plays: Plays::Hits,
         range: Range::Drum,
+    },
+    Entry {
+        name: kit::KIT.name,
+        part: &kit::KIT,
+        build: |_spec, _rate| OscillatorPart::Silent,
+        plays: Plays::Kit,
+        range: Range::Kit,
     },
     Entry {
         name: glitch_computer::GLITCH_COMPUTER.name,

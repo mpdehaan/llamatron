@@ -25,7 +25,7 @@ use crate::drums::{self, DrumNote, Hit};
 use crate::dsp::{MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND};
 use crate::engine::{Engine, Event, MidiEvent};
 use crate::fluid::{Fluid, FluidProblem};
-use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
 use crate::protocol::values::as_number;
 use crate::protocol::{self, mapping, message};
@@ -70,16 +70,16 @@ pub struct Struck {
 /// The drums' hits, rendered on this thread as notes arrive and kept, by instrument, pitch and velocity step.
 #[derive(Default)]
 pub struct HitStore {
-    drums: HashMap<usize, Drum>,
+    drums: HashMap<usize, Drums>,
     hits: HashMap<(usize, i64, i64), Hit>,
 }
 
 impl HitStore {
     pub fn set_instrument(&mut self, number: usize, patch: &Patch) {
         self.hits.retain(|key, _| key.0 != number);
-        match patch.drum() {
-            Some(drum) => {
-                self.drums.insert(number, drum.clone());
+        match patch.drums() {
+            Some(drums) => {
+                self.drums.insert(number, drums.clone());
             }
             None => {
                 self.drums.remove(&number);
@@ -87,15 +87,15 @@ impl HitStore {
         }
     }
 
-    /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument that is
-    /// not a drum.
+    /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument of no
+    /// drums and a note that no voice of a kit answers.
     pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<Hit> {
         let Struck {
             instrument,
             pitch,
             velocity,
         } = *struck;
-        let drum = self.drums.get(&instrument)?;
+        let drum = self.drums.get(&instrument)?.drum(pitch)?;
         let step = velocity as i64 / VELOCITY_STEP;
         let key = (instrument, pitch.round() as i64, step);
         let hit = self.hits.entry(key).or_insert_with(|| {

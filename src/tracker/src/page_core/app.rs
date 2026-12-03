@@ -64,6 +64,8 @@ pub struct Session {
     pub last_midi_folder: Option<std::path::PathBuf>,
     pub confirmed_overwrites: Vec<std::path::PathBuf>,
     pub track_side: TrackSide,
+    /// The voice of a kit whose settings its page shows, counted from 0.
+    pub kit_voice: usize,
 }
 
 /// The side of a track's page that was open last.
@@ -88,6 +90,7 @@ impl Default for Session {
             open_munge_groups: OpenHeadings::default(),
             confirmed_overwrites: Vec::new(),
             track_side: TrackSide::default(),
+            kit_voice: 0,
         }
     }
 }

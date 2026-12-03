@@ -15,7 +15,7 @@ use super::{
 };
 use crate::dsp::MAX_VELOCITY;
 use crate::instrument::patch::voice::{Struck, Voice};
-use crate::instrument::patch::Patch;
+use crate::instrument::patch::{Patch, Sound};
 
 impl Engine {
     pub(super) fn begin(&mut self, mut event: Event) {
@@ -109,7 +109,10 @@ impl Engine {
         // time, its envelopes going on, as a monosynth plays legato; a note that starts as the last ends is struck afresh.
         // A one-voice instrument given a chord, its notes starting together, plays its lowest, as a monosynth's low-note
         // priority does: a higher note starting with a lower one is let go, a lower one takes the voice.
-        if patch.voices == 1 && patch.drum().is_none() {
+        if patch.drums().is_some() && event.hit.is_none() {
+            return;
+        }
+        if patch.voices == 1 && patch.drums().is_none() {
             let together = playing.iter().any(|voice| {
                 voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none()
             });
@@ -120,7 +123,7 @@ impl Engine {
                 return;
             }
         }
-        if patch.glides && patch.voices == 1 && patch.drum().is_none() {
+        if patch.glides && patch.voices == 1 && patch.drums().is_none() {
             let held = playing
                 .iter()
                 .position(|voice| voice.release_at.is_none() && voice.cut_at.is_none());
@@ -179,7 +182,7 @@ impl Engine {
             }
         }
         if voice.hit.is_some() {
-            self.cut_drums(patch, playing, event.sample);
+            self.cut_drums(patch, playing, &event);
             patch.lfos.note_on();
         } else {
             patch.begin(&mut voice);
@@ -273,27 +276,44 @@ impl Engine {
         true
     }
 
-    /// Cut the drum's own last hit, unless its hits overlap, and every hit of its choke group, each fading out.
-    pub(super) fn cut_drums(&mut self, patch: &Patch, playing: &mut [Voice], sample: i64) {
-        let Some(drum) = patch.drum() else { return };
-        if !drum.overlap {
-            for voice in playing.iter_mut() {
-                if voice.cut_at.is_none() && voice.hit.is_some() {
-                    voice.cut_at = Some(sample);
-                }
+    /// Cut the struck drum's own last hit, unless its hits overlap, and every hit of its choke group, each fading out.
+    pub(super) fn cut_drums(&mut self, patch: &Patch, playing: &mut [Voice], event: &Event) {
+        let Some(drums) = patch.drums() else { return };
+        let Some(drum) = drums.drum(event.pitch) else {
+            return;
+        };
+        for voice in playing.iter_mut() {
+            let is_cut = if drums.is_same_drum(event.pitch, voice.pitch) {
+                !drum.overlap
+            } else {
+                drum.choke.is_some() && drums.choke(voice.pitch) == drum.choke
+            };
+            if is_cut {
+                cut_hit(voice, event.sample);
             }
         }
         let Some(choke) = drum.choke else { return };
         // Every other drum of the choke group, the instrument itself taken out of its place while it starts a note.
         for other in self.instruments.iter_mut().flatten() {
-            if other.drum().and_then(|found| found.choke) != Some(choke) {
-                continue;
-            }
-            for voice in other.playing.iter_mut() {
-                if voice.cut_at.is_none() && voice.hit.is_some() {
-                    voice.cut_at = Some(sample);
-                }
-            }
+            choke_hits(other, choke, event.sample);
+        }
+    }
+}
+
+fn cut_hit(voice: &mut Voice, sample: i64) {
+    if voice.cut_at.is_none() && voice.hit.is_some() {
+        voice.cut_at = Some(sample);
+    }
+}
+
+/// Cut every hit of an instrument that plays a drum of a choke group.
+fn choke_hits(patch: &mut Patch, choke: i64, sample: i64) {
+    let Sound::Drums(drums) = &patch.sound else {
+        return;
+    };
+    for voice in patch.playing.iter_mut() {
+        if drums.choke(voice.pitch) == Some(choke) {
+            cut_hit(voice, sample);
         }
     }
 }

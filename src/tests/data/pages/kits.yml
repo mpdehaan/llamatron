@@ -1,6 +1,9 @@
 # llamatron: a set for the kit pattern editor's tests. The drums track plays the beat through a built-in kit: the snare
 # (38) on step 2 and, on step 1, a sound the kit has no voice for (81). The sampled track plays through FluidSynth.
 step_size: 1/4
+scales:
+  - { name: d_minor, root: D, type: minor }
+  - { name: c_major, root: C, type: major }
 patterns:
   - name: beat
     steps: 4

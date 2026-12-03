@@ -76,6 +76,7 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
         cursor_line,
         hidden,
         remark,
+        boxes,
     } = tab_contents(options, &tab_box.tabs[chosen], inner, field);
     if tab_box.tabs[chosen].not_ready {
         dim_lines(&mut lines);
@@ -84,7 +85,12 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
     while lines.len() < height {
         lines.push(Text::default());
     }
-    let (shown, first_row) = visible_rows(lines, cursor_line, window);
+    let rows = Rows {
+        lines,
+        cursor: cursor_line,
+        boxes,
+    };
+    let (shown, first_row) = rows.visible(window);
     let hidden_rows = HiddenRows {
         above: first_row,
         below: row_count.saturating_sub(first_row + shown.len()),
@@ -126,25 +132,92 @@ fn dim_lines(lines: &mut [Text]) {
     }
 }
 
-fn visible_rows(
+/// The rows of a tab, the one with the cursor, and the rows of the top and the bottom edges of its boxed columns.
+struct Rows {
     lines: Vec<Text>,
-    cursor_line: Option<usize>,
-    window: Option<BoxWindow>,
-) -> (Vec<Text>, usize) {
-    let Some(window) = window.filter(|window| window.max_rows < lines.len()) else {
-        return (lines, 0);
-    };
-    let start = window.first_row.min(lines.len() - window.max_rows);
-    let list = ScrollingList {
-        item_count: lines.len(),
-        visible_count: window.max_rows,
-        previous_first: start,
-        cursor: cursor_line.unwrap_or(start),
-    };
-    let shown = list.visible_items();
-    let first = shown.start;
-    let rows = lines.into_iter().skip(first).take(shown.len()).collect();
-    (rows, first)
+    cursor: Option<usize>,
+    boxes: Option<BoxEdges>,
+}
+
+#[derive(Clone, Copy)]
+struct BoxEdges {
+    top: usize,
+    bottom: usize,
+}
+
+impl BoxEdges {
+    /// The row that a boxed column's edge takes at the top of rows that start inside it, if they do.
+    fn top_for(self, first: usize) -> Option<usize> {
+        (self.top < first && first < self.bottom).then_some(self.top)
+    }
+
+    /// The row that a boxed column's edge takes at the bottom of rows that end inside it, if they do.
+    fn bottom_for(self, last: usize) -> Option<usize> {
+        (self.top < last && last < self.bottom).then_some(self.bottom)
+    }
+
+    /// Whether the only row of a boxed column that shows is an edge.
+    fn is_edge_alone(self, first: usize, last: usize) -> bool {
+        first == self.bottom || last == self.top
+    }
+}
+
+impl Rows {
+    /// The rows a window shows and the first of them. A boxed column that runs on past the window has its edges drawn at
+    /// the window's, so that its box is whole.
+    fn visible(self, window: Option<BoxWindow>) -> (Vec<Text>, usize) {
+        let Some(window) = window.filter(|window| window.max_rows < self.lines.len()) else {
+            return (self.lines, 0);
+        };
+        let first = self.first_visible(window);
+        let last = first + window.max_rows - 1;
+        let mut shown = self.lines[first..=last].to_vec();
+        let Some(boxes) = self.boxes else {
+            return (shown, first);
+        };
+        if let Some(top) = boxes.top_for(first) {
+            shown[0] = self.lines[top].clone();
+        }
+        if let Some(bottom) = boxes.bottom_for(last) {
+            shown[last - first] = self.lines[bottom].clone();
+        }
+        if boxes.is_edge_alone(first, last) {
+            let edge = if first == boxes.bottom {
+                0
+            } else {
+                last - first
+            };
+            shown[edge] = Text::default();
+        }
+        (shown, first)
+    }
+
+    fn first_visible(&self, window: BoxWindow) -> usize {
+        let last_first = self.lines.len() - window.max_rows;
+        let start = window.first_row.min(last_first);
+        let Some(cursor) = self.cursor else {
+            return start;
+        };
+        let list = ScrollingList {
+            item_count: self.lines.len(),
+            visible_count: window.max_rows,
+            previous_first: start,
+            cursor,
+        };
+        let first = list.visible_items().start;
+        let Some(boxes) = self.boxes else {
+            return first;
+        };
+        // An edge drawn over a row never takes the cursor's.
+        let last = first + window.max_rows - 1;
+        if cursor == first && boxes.top_for(first).is_some() {
+            first - 1
+        } else if cursor == last && boxes.bottom_for(last).is_some() {
+            first + 1
+        } else {
+            first
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -224,6 +297,7 @@ struct TabContents {
     cursor_line: Option<usize>,
     hidden: HiddenColumns,
     remark: Option<String>,
+    boxes: Option<BoxEdges>,
 }
 
 fn tab_contents(
@@ -250,6 +324,11 @@ fn tab_contents(
     if let Some(line) = band_cursor_line {
         cursor_line = Some(lines.len() + line);
     }
+    let has_boxes = tab.columns.iter().any(|column| column.boxed);
+    let boxes = has_boxes.then_some(BoxEdges {
+        top: lines.len(),
+        bottom: lines.len() + bands.len().saturating_sub(1),
+    });
     lines.extend(bands);
     let remark = cursor
         .and_then(|place| tab.every_field().get(place).copied())
@@ -265,6 +344,7 @@ fn tab_contents(
         cursor_line,
         hidden,
         remark,
+        boxes,
     }
 }
 

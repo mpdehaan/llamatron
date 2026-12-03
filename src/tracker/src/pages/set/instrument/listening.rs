@@ -4,7 +4,7 @@
 //! Plays an instrument from its page, and opens its preview pattern.
 
 use llamatron_model::objects::instrument_previews::{preview_key, PreviewKind};
-use llamatron_names::spec;
+use llamatron_model::objects::track_kind::TrackKind;
 
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -42,10 +42,10 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let kind = if self.role(app, instrument) == spec::PERCUSSION {
-                PreviewKind::Drum
-            } else {
-                sound.preview_kind(instrument)
+            let kind = match self.track_kind(app, instrument) {
+                TrackKind::Kit => PreviewKind::Kit,
+                TrackKind::Drum => PreviewKind::Drum,
+                TrackKind::Normal => sound.preview_kind(instrument),
             };
             app.document.change_set(|setlist| {
                 if let Some(instrument) = setlist.instrument_mut(&self.name) {
