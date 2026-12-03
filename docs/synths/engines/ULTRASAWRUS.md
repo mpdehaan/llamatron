@@ -14,5 +14,6 @@ chords.
 | Drive | Saturates the stack. |
 | Chorus | Off, Light or Deep, after the voices are added together. |
 
-Every saw is band-limited and starts each note at a phase of its own, so no two
-notes start alike, and every render is the same.
+The saws and Drive run at twice the sample rate. Every saw is band-limited and
+starts each note at a phase of its own, so no two notes start alike, and every
+render is the same.
