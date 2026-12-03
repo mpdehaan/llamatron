@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Sallen-Key filter, a resonant two-pole circuit of the early semi-modular monosynths: two one-pole sections and a
-//! one-pole high-pass in the feedback loop, which give a two-pole slope whose resonance peaks hard and screams as it is
-//! driven, its loop saturating harder as the resonance nears the top, so that it growls rather than sings, stopping just
+//! one-pole high-pass in the feedback loop, which give a two-pole slope whose resonance peaks hard, its loop saturating harder as the resonance nears the top, so that it growls rather than sings, stopping just
 //! short of self-oscillation.
 //!
 //! The zero-delay-feedback model is read from sst-filters' K35Filter.h, by the Surge Synth Team, GPL-3.0-or-later,
@@ -11,6 +10,7 @@
 //! design of the circuit. The implementation here is our own.
 
 use crate::dsp::cutoff::prewarped;
+use crate::dsp::saturation::SmoothTanh;
 
 /// The loop gain at full resonance, as sst-filters has it: just short of two, where the loop would ring on by itself, so
 /// that full resonance rings long after a note but never holds a tone with no input to stop it.
@@ -31,7 +31,7 @@ pub enum Form {
     High,
 }
 
-/// The circuit's coefficients at one cutoff and resonance, and its three one-pole sections' states.
+/// The circuit's coefficients at one cutoff and resonance, its three one-pole sections' states, and its Drive.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SallenKeyState {
     share: f64,
@@ -43,6 +43,9 @@ pub struct SallenKeyState {
     first: f64,
     feedback_high: f64,
     second: f64,
+    drive_curve: SmoothTanh,
+    push: f64,
+    push_full_scale: f64,
 }
 
 /// One trapezoidal one-pole low-pass section: its output, its state carried for the next sample.
@@ -86,32 +89,45 @@ impl SallenKeyState {
         self.alpha = 1.0 / (1.0 - loop_gain * share + loop_gain * share * share);
     }
 
-    /// One sample through the low-pass form, its loop saturated by `push`, at least 1.
+    /// A sample pushed through Drive's curve, a full-scale one staying full scale; untouched at a push of 1.
+    #[inline]
+    fn drive(&mut self, input: f64, push: f64) -> f64 {
+        if push == 1.0 {
+            return input;
+        }
+        if push != self.push {
+            self.push = push;
+            self.push_full_scale = push.tanh();
+        }
+        self.drive_curve.process(input * push) / self.push_full_scale
+    }
+
+    /// One sample through the low-pass form, its loop saturating harder as the resonance nears the top.
     // After sst-filters' K35Filter.h process_lp (Surge Synth Team, GPL-3.0-or-later).
     #[inline]
     pub fn low(&mut self, input: f64, push: f64) -> f64 {
         let share = self.share;
-        let first = low_pass(share, input, &mut self.first);
+        let driven = self.drive(input, push);
+        let first = low_pass(share, driven, &mut self.first);
         let fed_back = self.low_beta * self.second + self.high_beta * self.feedback_high;
         let solved = self.alpha * (first + fed_back);
-        let push = push * self.edge;
-        let saturated = (solved * push).tanh() / push;
+        let saturated = (solved * self.edge).tanh() / self.edge;
         let out = self.loop_gain * low_pass(share, saturated, &mut self.second);
         high_pass(share, out, &mut self.feedback_high);
         out / self.loop_gain
     }
 
-    /// One sample through the high-pass form, the loop's output saturated by `push`, at least 1.
+    /// One sample through the high-pass form, its output saturating harder as the resonance nears the top.
     // After sst-filters' K35Filter.h process_hp (Surge Synth Team, GPL-3.0-or-later).
     #[inline]
     pub fn high(&mut self, input: f64, push: f64) -> f64 {
         let share = self.share;
-        let first = high_pass(share, input, &mut self.feedback_high);
+        let driven = self.drive(input, push);
+        let first = high_pass(share, driven, &mut self.feedback_high);
         let fed_back = self.high_beta * self.second + self.low_beta * self.first;
         let solved = self.alpha * (first + fed_back);
         let clean = self.loop_gain * solved;
-        let push = push * self.edge;
-        let out = (clean * push).tanh() / push;
+        let out = (clean * self.edge).tanh() / self.edge;
         let passed = high_pass(share, out, &mut self.second);
         low_pass(share, passed, &mut self.first);
         out / self.loop_gain

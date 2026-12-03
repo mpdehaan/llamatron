@@ -74,8 +74,7 @@ filter FM is smooth rather than stepped.
 The aggressive two-pole filter of early semi-modular monosynths, low-pass or
 high-pass, modeled on its circuit. Two one-pole sections pass the sound, and
 a third, a high-pass, sits in the feedback loop, so the resonance peaks hard
-and thin. Drive pushes the saturation inside the loop, so a driven, resonant
-Sallen-Key growls and screams rather than only getting louder. As the
+and thin. Drive pushes the sound into the filter and saturates it. As the
 resonance nears the top the loop saturates harder, turning the peak from a
 whistle into a snarl; full resonance rings long after each note but stops
 just short of self-oscillating.
