@@ -1,37 +1,60 @@
 # Tracks
 
-A track is a column of Arrange, with its own instrument, transpose, CC numbers
-and more. This page covers the track editor, whose settings apply to every
-clip on the track.
+A track plays one part of a song, such as a bass or a kick drum, through its
+own instrument. Use the track page for settings that apply to every clip on
+the track.
 
 ![A track's settings](screenshots/track_editor.svg)
 
-## Track Settings
+## Track Page
 
-On Arrange, `ENTER` on a track's name opens the track editor. Tracks become
-tracks in Live in the order Arrange shows them.
+On Arrange, press `ENTER` on a track's name. The page has two sides:
 
-A box of tabs holds the track's settings, as on the clip page (see
-[Clips](CLIPS.md#clip-settings) for the keys): Settings, with the Name, Routing
-(Instrument, Kind, Mute, Groove) and Notes (Transpose, the octaves, Default
-velocity, Accent, Velocity); MIDI CCs; then the generators in the order they
-run: Chords, Arp, Guitarify, Timing and Phrasing, the track's built-in
-generators, and last More Generators, the Generators field, whose generators
-run after every built-in. A track's built-in generator plays on every clip of
-the track whose own of the same kind is off; its tab names the clips whose own
-stands in for it, such as `chords overridden in 1 clip: verse (lead)`.
+| Side | What it is for |
+| --- | --- |
+| Track | Routing, notes, MIDI CCs and generators, described on this page |
+| Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
+
+Press `I` to change sides. `ESC` moves up to the two sides, and `ESC` again
+goes back to Arrange. Arrange opens the side that was used last.
+
+The Track side is divided into tabs. See
+[Settings Pages](GETTING_STARTED.md#settings-pages) for the keys.
+
+| Tab | What it holds |
+| --- | --- |
+| Settings | Name, Routing and Notes |
+| MIDI CCs | The CC numbers the track sends |
+| Chords, Arp, Guitarify, Timing, Phrasing | Generators built into the track |
+| More Generators | Other generators and chains, which run last |
+
+A generator built into the track plays on every clip that does not use its own
+of the same kind. The tab lists the clips that do.
+
+## Settings
 
 | Setting | What it does |
 | --- | --- |
-| Name | `ENTER` renames the track, updating every scene and every clip that grabs from the track. The pattern group of the track's name is renamed too, unless a group already has the new name. |
-| Kind | `Drum` or `Melodic`, set when the track is made on Arrange, a track of the kind of the one `I` was pressed on, and never changed. A drum track is never transposed. |
-| Mute | Silences the track, shown with `▣`: it plays nothing in real time, is left out of the MIDI and WAV exports, and starts switched off in the Live set, so that it can be switched on there to hear it. Other tracks can still grab notes from it, so a muted track can feed grabs or a hocket. `Space` or `ENTER` toggles it. |
-| Groove | A groove for the track's clips in place of the scene's or the song's, or `off` to play them straight whatever the scene and song choose. `[` and `]` step through the choices, `ENTER` picks from a list, and `Bksp` goes back to the scene's or the song's. See [Grooves](GROOVES.md). |
-| Transpose | Moves every note on the track along the scale, from -24 to 24, without changing its patterns; in a seven-note scale, 7 is an octave. Drum patterns are never transposed, on any track. |
-| Lowest octave, Highest octave | The octaves the track's instrument plays, in the File/Global page's octave labels, the whole MIDI range at first. The piano roll marks the rows outside them when this track alone plays a pattern. `[` and `]` move an end, which can't cross the other, `ENTER` types one, and `Bksp` puts it back at the end of the range. |
-| Default velocity | The velocity a step with none typed plays at on the track, 1 to 127. Until set, the field shows the value of the track's instrument, such as `80 (from instrument)`, and a track with no instrument plays at 127. `Bksp` gives the field back to the instrument. |
-| Velocity | How loud every clip of the track plays, as a percentage, from 0% to 200%, 100% unless set. It stacks with the instrument's, the scene's and the clip's, each scaling the others. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
-| Accent | What a step with its Accent on adds to its velocity on the track, 0 to 127, `+15` unless set, on top of the Accent of the track's instrument, so the same pattern's Accent row is accented more or less on another track. |
-| Generators | On the More Generators tab: the generators every clip on the track runs, after the clip's own and the scene's, edited as a clip's are. A generator named both here and on a clip runs twice. See [Generators](GENERATORS.md). |
-| Instrument | The instrument the track plays through in real time, chosen from the instruments of its kind on the Instruments page; a track made on Arrange starts with an instrument of its own, named after it. `ENTER` chooses another; an instrument is changed, never taken away. A track of an older set saved without one shows `(none)` until one is chosen. See [Instruments](INSTRUMENTS.md). |
-| CC 1 to CC 4 | The CC number each of a pattern's CC rows sends on this track, from 0 to 127. `Bksp` sets none, so that the row sends nothing on this track. CC 1 is usually the mod wheel, and CC 74 the filter cutoff. |
+| Name | Renames the track everywhere, with `ENTER`. A pattern group of the same name is also renamed, unless the new name is taken. |
+| Kind | Shows whether the track is `Melodic` or `Drum`. The kind is chosen when the track is made, and cannot be changed. |
+| Mute | Silences the track in playback and in the MIDI and WAV exports. It is switched off in a Live set. Other tracks can still grab its notes. |
+| Groove | Plays the track's clips with a groove, in place of the scene's or the song's. `off` plays them straight. `Bksp` goes back to the scene's or the song's. See [Grooves](GROOVES.md). |
+| Transpose | Moves every note along the scale, from -24 to 24. In a seven-note scale, 7 is an octave. It has no effect on drum patterns. |
+| Lowest octave, Highest octave | The octaves the instrument can play. The piano roll marks notes outside them, when only this track plays the pattern. By default the range is all of MIDI. |
+| Default velocity | The velocity of a step that has none of its own, from 1 to 127. By default it comes from the instrument, shown as `80 (from instrument)`. |
+| Accent | How much a step's Accent adds to its velocity, from 0 to 127. The default is `+15`. The instrument's Accent is added to it. |
+| Velocity | How loud the track plays, from 0% to 200%. The default is 100%. It combines with the velocity of the instrument, the scene and the clip. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
+
+## MIDI CCs
+
+| Setting | What it does |
+| --- | --- |
+| CC 1 to CC 4 | The CC number sent by each of a pattern's four CC rows, from 0 to 127. CC 1 is usually the mod wheel, and CC 74 the filter cutoff. By default none is set, and the row sends nothing. `Bksp` clears a number. |
+
+## More Generators
+
+| Setting | What it does |
+| --- | --- |
+| Generators | Generators and chains that run on every clip of the track, after the clip's own and the scene's. One that is on both the track and the clip runs twice. See [Generators](GENERATORS.md). |
+
+Tracks appear in Live in the same order as on Arrange.

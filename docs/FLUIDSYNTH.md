@@ -1,20 +1,12 @@
 # FluidSynth
 
-FluidSynth is a free software synthesizer. llamatron uses it to play a set
-with no other synthesizer, no DAW and no MIDI setup: every demo plays through
-FluidSynth as it comes, and the WAV export renders through FluidSynth. This
-page covers installing FluidSynth, how the tracker uses it, and what to do
-when nothing sounds.
+FluidSynth is a free synthesizer that plays General MIDI sounds, one basic
+sound for each of 128 instruments. Use it to hear most demos, to compose with
+familiar sounds, or to share a song as audio with no other equipment.
 
-## When to Use FluidSynth
-
-FluidSynth plays General MIDI sounds, one basic sound for each of 128
-instruments, enough to compose with and to share a song as audio. For other
-sounds, play the tracks on llamatron's [built-in synths](SYNTHS.md), through
-other synthesizers or a DAW ([MIDI Setup](MIDI_SETUP.md)), or export a Live
-set and give each track an instrument there. A set can mix them, some tracks
-through FluidSynth, others on the built-in synths and others through MIDI
-ports.
+For other sounds, use the [built-in synths](SYNTHS.md) or play tracks through
+MIDI devices and DAWs ([MIDI Setup](MIDI_SETUP.md)). One set can use all of
+these on different tracks.
 
 ## Installation
 
@@ -24,42 +16,41 @@ On a Mac, from the project folder:
 sh user_scripts/install_fluidsynth.sh
 ```
 
-The script needs Homebrew, the Mac's package manager, and offers to install it
-if it isn't there, installing nothing without a yes. It then installs
-FluidSynth with Homebrew and downloads the free GeneralUser GS SoundFont, the
-sounds FluidSynth plays, into `~/soundfonts`. On an Apple Silicon Mac it uses
-only the Apple Silicon Homebrew in `/opt/homebrew`, never an Intel copy in
-`/usr/local`. Running it again does nothing that's already done.
+The script installs FluidSynth with Homebrew, the Mac's package manager, and
+offers to install Homebrew if it is missing. It also downloads the free
+GeneralUser GS SoundFont, the set of sounds FluidSynth plays, into
+`~/soundfonts`. It installs nothing without a yes, and running it again is
+harmless.
 
-## Tracker Integration
+## Playing a Track Through FluidSynth
 
-- **Instruments.** An instrument whose Engine is Sampled (FluidSynth) plays
-  through FluidSynth; [Instruments](INSTRUMENTS.md) describes the setting, its
-  automatic channels and its General MIDI sound. Every demo's instruments play
-  this way.
-- **Starting and stopping.** llamatron's [backend](BACKEND.md) plays
-  FluidSynth itself, loading FluidSynth's library and the SoundFont as it
-  starts, so that FluidSynth and the built-in synths share one sound stream
-  and land together to the sample. Only the WAV export runs FluidSynth's own
-  program.
-- **Where the tracker looks.** For FluidSynth in `/opt/homebrew`, then
-  `/usr/local`, then the folders on the PATH, and for the SoundFont in
-  `~/soundfonts`, where the install script puts them.
-- **Sound.** FluidSynth plays to the Mac's default audio output, at a level
-  set so that the loudest demo peaks just below full scale.
-- **When FluidSynth isn't installed.** Opening a set whose tracks play through
-  FluidSynth says so in a dialog, and playing says to run the install script.
-- **Turning FluidSynth off.** Starting llamatron with `NO_FLUIDSYNTH=1` turns
-  it off, installed or not: nothing plays or exports through it, and playing a
-  track through it says so.
+Set the Engine field on the Instrument side of the track page to Sampled
+(FluidSynth), and choose a GM sound. [Instruments](INSTRUMENTS.md) describes
+both settings.
+
+FluidSynth plays to the computer's default audio output.
+
+## Turning FluidSynth Off
+
+Start llamatron with `NO_FLUIDSYNTH=1` to play without FluidSynth, even when
+it is installed:
 
 ```
 NO_FLUIDSYNTH=1 ./llamatron.sh
 ```
 
+## Problems
+
+| What happens | What to do |
+| --- | --- |
+| A dialog says FluidSynth is not installed. | Run the install script above. |
+| A message says `NO_FLUIDSYNTH=1` turns FluidSynth off. | Start llamatron without it. |
+| FluidSynth is installed, but llamatron does not find it. | llamatron looks in `/opt/homebrew`, then `/usr/local`, then the folders on the PATH. It looks for the SoundFont in `~/soundfonts`. Run the install script to put both in place. |
+| The script installs a second Homebrew on an Apple Silicon Mac. | FluidSynth has to be an Apple Silicon build, so the script uses the Homebrew in `/opt/homebrew`. An Intel Homebrew in `/usr/local` is left alone. |
+
 ## WAV Files
 
-The WAV export renders a song's FluidSynth tracks to a WAV file faster than
-real time ([Exporting](EXPORTING.md)), and
-`sh user_scripts/demos_to_wavs.sh` turns every demo into WAV files the same
-way ([User Scripts](USER_SCRIPTS.md#listening-to-the-demos)).
+The WAV export includes the tracks that play through FluidSynth, and is faster
+than real time ([Exporting](EXPORTING.md)). To turn every demo into WAV files,
+run `sh user_scripts/demos_to_wavs.sh`
+([User Scripts](USER_SCRIPTS.md#listening-to-the-demos)).
