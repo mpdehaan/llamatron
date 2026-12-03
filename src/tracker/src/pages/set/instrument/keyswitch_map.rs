@@ -39,7 +39,7 @@ impl InstrumentEditor {
         let keyswitches = instrument_keyswitches(app, Some(&self.name));
         let title = named(
             messages::MSG_KEYSWITCH_MAP_TITLE,
-            &[(spec::INSTRUMENT, self.name.as_str().into())],
+            &[(spec::INSTRUMENT, self.label().into())],
         );
         let target = self.target();
         let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {

@@ -6,6 +6,8 @@
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::song::Track;
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
@@ -39,6 +41,14 @@ impl InstrumentEditor {
             return role.to_string();
         }
         let song = app.document.song();
+        if let Some(held) = HoldingTrack::of_key(&self.name) {
+            let role = if song.track(held.track).is_some_and(Track::is_drum) {
+                spec::PERCUSSION
+            } else {
+                InstrumentRole::NORMAL
+            };
+            return role.to_string();
+        }
         let tracks: Vec<bool> = song
             .tracks()
             .iter()

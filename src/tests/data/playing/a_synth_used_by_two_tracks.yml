@@ -3,5 +3,5 @@ songs:
     tracks:
       - { name: lead, instrument: { kind: built_in, sound: { engine: basic } } }
       - { name: echo track, instrument: { kind: other_track, track: lead } }
-      - { name: alone, instrument: { kind: built_in, sound: { engine: basic } } }
+      - { name: other track, instrument: { kind: built_in, sound: { engine: basic } } }
     scenes: [{ name: one }]
