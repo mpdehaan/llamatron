@@ -84,10 +84,6 @@ impl ArrangePage {
                     Ok(copy) => copy,
                     Err(problem) => return app.refuse(&problem),
                 };
-                // Otherwise a change of the copy's sound would change the original's too.
-                if let Err(problem) = app.document.give_track_own_instrument(&copy) {
-                    return app.refuse(&problem);
-                }
                 silence_past_fluidsynth(app, &copy);
                 if own {
                     let clips: Vec<(usize, String)> = app

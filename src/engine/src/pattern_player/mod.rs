@@ -292,8 +292,8 @@ impl<'a> PatternPlayer<'a> {
             scene_number,
             scale_name,
             transpose: track.transpose(),
-            default_velocity: song.default_velocity_of(track, setlist),
-            accent: song.accent_of(track, setlist),
+            default_velocity: song.default_velocity_of(track),
+            accent: song.accent_of(track),
             default_octave: setlist.default_octave(),
             default_drum_octave: setlist.default_drum_octave(),
         }

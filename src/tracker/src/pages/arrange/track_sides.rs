@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The two sides of a track's page: the track's own settings, and the instrument the track holds.
+//! The two sides of a track's page: the track's own settings, and its instrument.
 
 use llamatron_model::objects::instrument_keys::HoldingTrack;
 use llamatron_strings::labels;
@@ -19,10 +19,9 @@ pub enum SideCursor {
     InSide,
 }
 
-/// The row of two with a side open, or None for a track that holds no instrument.
+/// The row of two with a side open, or None for a track that is gone.
 pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<Sides> {
-    let held = app.document.song().track(track)?;
-    held.own_instrument()?;
+    app.document.song().track(track)?;
     let open = match open {
         TrackSide::Track => 0,
         TrackSide::Instrument => 1,
@@ -33,9 +32,9 @@ pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<Sides> {
     })
 }
 
-/// A track's page on a side, or on its own settings where the track holds no instrument.
+/// A track's page on a side.
 pub fn track_page(app: &App, track: &str, side: TrackSide, cursor: SideCursor) -> Box<dyn Page> {
-    if side == TrackSide::Instrument && track_sides(app, track, side).is_some() {
+    if side == TrackSide::Instrument {
         let held = HoldingTrack {
             song: app.document.current_song_name(),
             track,

@@ -6,8 +6,8 @@ the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export a finished song
 as an Ableton Live set, MIDI files or WAV audio.
 
 One file can have several songs, called a set. The songs share patterns,
-scales, generators, chains, grooves and instruments. Each song has its own
-tempo, scale, groove, tracks, draws and scenes.
+scales, generators, chains and grooves. Each song has its own tempo, scale,
+groove, tracks, instruments, draws and scenes.
 
 ## Intro
 
@@ -104,7 +104,7 @@ Press `F1` on any page of the tracker for its keys.
 | Patterns | `P` | [Patterns](PATTERNS.md) |
 | Scenes | `A`, then a scene's name | [Scenes](SCENES.md) |
 | Tracks | `A`, then a track's name | [Tracks](TRACKS.md) |
-| Instruments | `I` | [Instruments](INSTRUMENTS.md) |
+| Instruments | `A`, then a track's name, then `I` | [Instruments](INSTRUMENTS.md) |
 | The arrangement | `A` | [Arrange](ARRANGE.md) |
 | Clips | `A`, then a clip | [Clips](CLIPS.md) |
 | Scales | `Z` | [Scales](SCALES.md) |

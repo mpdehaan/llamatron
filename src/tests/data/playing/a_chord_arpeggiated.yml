@@ -1,6 +1,6 @@
 version: 1.0.591
 title: A chord arpeggiated
-description: one chord held for a bar, played plain in the first scene and through an Arp in the second and third
+description: "one chord held for a bar, played plain in the first scene and through an Arp in the second and third"
 
 scales:
   - { name: C Major, root: C, type: major }
@@ -13,16 +13,13 @@ patterns:
     gate: [1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     chord: [M, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-
 songs:
   - name: song
     tempo: 120
     scale: C Major
 
     tracks:
-      - { name: lead, instrument: piano }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 1 } }
 
     scenes:
       - name: plain

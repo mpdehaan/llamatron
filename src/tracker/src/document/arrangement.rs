@@ -5,10 +5,9 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
-use llamatron_model::objects::naming::{copy_name, unique_name};
-use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::naming::copy_name;
 use llamatron_names::file_format;
-use llamatron_names::file_format::{InstrumentKind, InstrumentRole, InstrumentSetting, Section};
+use llamatron_names::file_format::{InstrumentKind, InstrumentRole, InstrumentSetting};
 use llamatron_strings::names;
 
 use crate::document::new_instrument::new_instrument;
@@ -71,7 +70,7 @@ impl Document {
 
     /// Switch off the instrument of a track just copied, if FluidSynth has no channel for it. Returns whether it did.
     pub fn silence_past_fluidsynth(&mut self, track: &str) -> bool {
-        if !self.song().exceeds_fluidsynth(track, self.setlist()) {
+        if !self.song().exceeds_fluidsynth(track) {
             return false;
         }
         let song = self.current_song_name().to_string();
@@ -84,30 +83,6 @@ impl Document {
             }
         });
         true
-    }
-
-    pub fn give_track_own_instrument(&mut self, track: &str) -> Result<(), String> {
-        use llamatron_names::file_format::TrackSetting;
-        let Some(instrument) = self
-            .song()
-            .track(track)
-            .and_then(|held| held.instrument_name())
-        else {
-            return Ok(());
-        };
-        let Some(held) = self.setlist().instrument(&instrument).cloned() else {
-            return Ok(());
-        };
-        let copy = unique_name(track, &self.names_of(Section::INSTRUMENTS));
-        let song = self.current_song_name().to_string();
-        let track = track.to_string();
-        self.change_set(|setlist| {
-            setlist.add_item(Section::INSTRUMENTS, &copy, Item::Instrument(held));
-            if let Some(song) = setlist.song_mut(&song) {
-                song.set_track_written(&track, TrackSetting::INSTRUMENT, Some(Data::text(&copy)));
-            }
-        });
-        Ok(())
     }
 
     pub fn put_clip(&mut self, index: usize, track: &str, clip: &Data) -> Result<(), String> {

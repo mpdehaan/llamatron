@@ -5,19 +5,16 @@
 
 use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_names::file_format::Section;
 use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::spec;
 use llamatron_strings::{errors, labels, legends, messages, named};
 
-use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::MessageDialog;
+use crate::document::listened_instrument::instrument_key;
 use crate::fields::field::{ButtonFace, Field};
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::{ListenedPattern, PatternPreview, Previewing};
-use crate::playback::realtime::transport::has_a_device;
+use crate::playback::realtime::preview::{ListenedPattern, PatternPreview};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListenKey {
@@ -116,29 +113,18 @@ pub fn stop_listening_to_pattern(app: &mut App) {
 
 pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
     app.transport.is_clip_playing(index, track)
-        || app.preview.playing() == Some(&Previewing::Clip(index, track.to_string()))
+}
+
+/// Why a track's clips cannot be listened to, or None when they can.
+fn clip_refusal(app: &App, track: &str) -> Option<String> {
+    let document = &app.document;
+    let key = instrument_key(document.setlist(), document.current_song_name(), track)?;
+    PatternPreview::instrument_refusal(document, &key)
 }
 
 pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
-    let real_time = app
-        .document
-        .song()
-        .plays_in_real_time(app.document.setlist());
-    if !real_time && app.fluidsynth_installed {
-        match app.preview.play_clip_of_song(&app.document, index, track) {
-            Ok(()) => app.say(&named(
-                messages::MSG_LISTENING_GENERAL_MIDI,
-                &[(fill::NAME, name.into())],
-            )),
-            Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_PLAY_TITLE,
-                vec![problem],
-            ))),
-        }
-        return;
-    }
-    if let Some(refusal) = app.transport.refusal(app, Some(track)) {
-        app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
+    if let Some(refusal) = clip_refusal(app, track) {
+        app.refuse(&refusal);
         return;
     }
     let message = named(
@@ -149,49 +135,10 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         messages::MSG_CLIP_ON_TRACK,
         &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
     );
-    let has_device = has_a_device(&app.document, track);
-    if listens_through_drum_kit(app, track) {
-        match app.preview.play_clip_of_song(&app.document, index, track) {
-            Ok(()) => app.say(&named(
-                messages::MSG_LISTENING_GENERAL_MIDI,
-                &[(fill::NAME, name.into())],
-            )),
-            Err(problem) => app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_PLAY_TITLE,
-                vec![problem],
-            ))),
-        }
-        return;
-    }
-    let track = track.to_string();
-    if has_device {
-        play_through(app, &what, &message, |app| {
-            app.transport
-                .play_clips(&app.document, looping_launch(index, &track), &[])
-        });
-        return;
-    }
-    let mut choices: Vec<String> = app
-        .document
-        .setlist()
-        .items(Section::INSTRUMENTS)
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect();
-    choices.sort_by_key(|name| name.to_lowercase());
-    let dialog = ChoiceDialog::running(
-        messages::MSG_LISTEN_INSTRUMENT_TITLE,
-        Pick::names(&choices),
-        0,
-        move |app: &mut App, chosen: &String| {
-            let instead = vec![(track.clone(), chosen.clone())];
-            play_through(app, &what, &message, |app| {
-                app.transport
-                    .play_clips(&app.document, looping_launch(index, &track), &instead)
-            });
-        },
-    );
-    app.show_dialog(Box::new(dialog));
+    play_through(app, &what, &message, |app| {
+        app.transport
+            .play_clips(&app.document, looping_launch(index, track))
+    });
 }
 
 fn looping_launch(index: usize, track: &str) -> ClipLaunch {
@@ -204,13 +151,6 @@ fn looping_launch(index: usize, track: &str) -> ClipLaunch {
 
 pub fn is_previewing(app: &App) -> bool {
     app.preview.playing().is_some() || app.transport.is_previewing()
-}
-
-pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
-    let Some(held) = app.document.song().track(track) else {
-        return false;
-    };
-    held.is_drum() && held.instrument_name().is_none() && app.fluidsynth_installed
 }
 
 /// Does not stop a song that plays from Arrange.
@@ -231,7 +171,7 @@ pub fn stop_listening(app: &mut App) {
 
 pub fn sounding_step(app: &App, pattern: &str) -> Option<usize> {
     app.preview
-        .playing_step(&app.document, pattern)
+        .playing_step(pattern)
         .or_else(|| app.transport.playing_step(&app.document, pattern))
 }
 

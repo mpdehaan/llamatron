@@ -7,8 +7,6 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 ## Opening the Settings
 
 On Arrange, press `ENTER` on a track's name, then `I` for the Instrument side.
-Some sets, including the demos, keep their instruments on the
-[Instruments page](#instruments-page) instead.
 
 ![An instrument's settings, playing through
 FluidSynth](screenshots/instrument_editor.svg)
@@ -132,24 +130,3 @@ change it, and its velocity is always 100.
 
 Keyswitches are sent to MIDI ports, and to the MIDI and Ableton Live exports.
 They are not sent to FluidSynth, or included in General MIDI and WAV exports.
-
-## Instruments Page
-
-Press `I` on the main screen for the instruments that tracks share by name. A
-track that uses one has an Instrument field on the track page.
-
-![The Instruments page](screenshots/instruments.svg)
-
-| Key | What it does |
-| --- | --- |
-| `A` | Adds an instrument and opens it |
-| `ENTER` | Opens the instrument |
-| `C` | Copies the instrument |
-| `N` | Renames it |
-| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
-| `S` | Sorts the instruments by name |
-| `Bksp` | Deletes it, once no track uses it |
-
-On an instrument here, Percussion makes it available to drum tracks. It can be
-changed only while no track uses the instrument, and replaces the built-in
-synth's settings.

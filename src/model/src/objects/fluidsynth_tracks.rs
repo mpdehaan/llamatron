@@ -9,7 +9,6 @@ use llamatron_names::midi::MELODIC_CHANNELS;
 
 use crate::file::data::Data;
 use crate::objects::instrument::Instrument;
-use crate::objects::setlist::Setlist;
 use crate::objects::song::{Song, Track};
 
 /// The most melodic tracks of a song that FluidSynth plays.
@@ -23,71 +22,68 @@ fn is_heard_melody(track: &Track) -> bool {
 }
 
 impl Song {
-    fn uses_fluidsynth(&self, track: &Track, setlist: &Setlist) -> bool {
-        self.instrument_of(track, setlist)
+    fn uses_fluidsynth(&self, track: &Track) -> bool {
+        self.instrument_of(track)
             .is_some_and(Instrument::uses_fluidsynth)
     }
 
-    fn takes_fluidsynth_channel(&self, track: &Track, setlist: &Setlist) -> bool {
-        is_heard_melody(track) && self.uses_fluidsynth(track, setlist)
+    fn takes_fluidsynth_channel(&self, track: &Track) -> bool {
+        is_heard_melody(track) && self.uses_fluidsynth(track)
     }
 
-    fn fluidsynth_track_count(&self, setlist: &Setlist) -> usize {
+    fn fluidsynth_track_count(&self) -> usize {
         self.tracks()
             .iter()
-            .filter(|(_, track)| self.takes_fluidsynth_channel(track, setlist))
+            .filter(|(_, track)| self.takes_fluidsynth_channel(track))
             .count()
     }
 
-    fn has_channels_for(&self, more_tracks: usize, setlist: &Setlist) -> bool {
-        more_tracks == 0
-            || self.fluidsynth_track_count(setlist) + more_tracks <= MOST_FLUIDSYNTH_TRACKS
+    fn has_channels_for(&self, more_tracks: usize) -> bool {
+        more_tracks == 0 || self.fluidsynth_track_count() + more_tracks <= MOST_FLUIDSYNTH_TRACKS
     }
 
     /// Whether FluidSynth has a channel for one more melodic track.
-    pub fn has_fluidsynth_channel(&self, setlist: &Setlist) -> bool {
+    pub fn has_fluidsynth_channel(&self) -> bool {
         let one_track = 1;
-        self.has_channels_for(one_track, setlist)
+        self.has_channels_for(one_track)
     }
 
     /// Whether a track plays through FluidSynth in a song that has more such tracks than FluidSynth has channels.
-    pub fn exceeds_fluidsynth(&self, track: &str, setlist: &Setlist) -> bool {
+    pub fn exceeds_fluidsynth(&self, track: &str) -> bool {
         let held = self.track(track);
-        held.is_some_and(|held| self.takes_fluidsynth_channel(held, setlist))
-            && self.fluidsynth_track_count(setlist) > MOST_FLUIDSYNTH_TRACKS
+        held.is_some_and(|held| self.takes_fluidsynth_channel(held))
+            && self.fluidsynth_track_count() > MOST_FLUIDSYNTH_TRACKS
     }
 
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
-    pub fn can_play_fluidsynth(&self, owner: &str, setlist: &Setlist) -> bool {
+    pub fn can_play_fluidsynth(&self, owner: &str) -> bool {
         let gains_channel = |name: &str, track: &Track| {
             (name == owner || self.instrument_owner(name) == Some(owner))
                 && is_heard_melody(track)
-                && !self.uses_fluidsynth(track, setlist)
+                && !self.uses_fluidsynth(track)
         };
         let gaining = self
             .tracks()
             .iter()
             .filter(|(name, track)| gains_channel(name, track));
-        self.has_channels_for(gaining.count(), setlist)
+        self.has_channels_for(gaining.count())
     }
 
     /// Whether a track can play through another track's instrument.
-    pub fn can_use_instrument(&self, track: &str, other: &str, setlist: &Setlist) -> bool {
+    pub fn can_use_instrument(&self, track: &str, other: &str) -> bool {
         let (Some(track), Some(other)) = (self.track(track), self.track(other)) else {
             return false;
         };
         !is_heard_melody(track)
-            || !self.uses_fluidsynth(other, setlist)
-            || self.uses_fluidsynth(track, setlist)
-            || self.has_fluidsynth_channel(setlist)
+            || !self.uses_fluidsynth(other)
+            || self.uses_fluidsynth(track)
+            || self.has_fluidsynth_channel()
     }
 
     /// Whether a muted track can be unmuted.
-    pub fn can_unmute(&self, track: &str, setlist: &Setlist) -> bool {
+    pub fn can_unmute(&self, track: &str) -> bool {
         self.track(track).is_none_or(|track| {
-            track.is_drum()
-                || !self.uses_fluidsynth(track, setlist)
-                || self.has_fluidsynth_channel(setlist)
+            track.is_drum() || !self.uses_fluidsynth(track) || self.has_fluidsynth_channel()
         })
     }
 }

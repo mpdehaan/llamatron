@@ -168,7 +168,6 @@ pub enum Check {
     Glide,
     StepRow,
     CcNumbers,
-    InstrumentName,
     ResetDraws,
 }
 
@@ -856,7 +855,6 @@ pub static TRACK: &[Setting] = &[
     ),
     Setting::checked(file_format::TrackSetting::CC, Check::CcNumbers),
     Setting::checked_in_song(file_format::TrackSetting::GROOVE, Check::GrooveChoice),
-    Setting::checked_in_song(file_format::TrackSetting::INSTRUMENT, Check::InstrumentName),
     Setting::whole(
         file_format::TrackSetting::DEFAULT_VELOCITY,
         midi::MIN_VELOCITY,

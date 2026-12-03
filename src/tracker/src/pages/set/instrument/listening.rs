@@ -42,7 +42,7 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let kind = if self.role(app, instrument, &sound) == spec::PERCUSSION {
+            let kind = if self.role(app, instrument) == spec::PERCUSSION {
                 PreviewKind::Drum
             } else {
                 sound.preview_kind(instrument)

@@ -88,7 +88,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let track = self.realizer.track(self.track_name)?;
         let song = self.realizer.song();
-        let found = song.instrument_of(track, self.realizer.setlist());
+        let found = song.instrument_of(track);
         Ok(*self.instrument.get_or_init(|| found))
     }
 

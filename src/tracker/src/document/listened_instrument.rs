@@ -15,19 +15,16 @@ use crate::document::Document;
 /// The instrument that Listen plays a pattern through.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ListenedInstrument {
-    /// One of the set's, by its key.
+    /// A track's, by its key.
     Held(String),
-    /// The one that a new track of a role holds.
+    /// The one of a new track of a role.
     New(&'static str),
 }
 
 /// The key of the instrument a track of a song plays through.
 pub fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
-    let held = setlist.song(song)?;
-    match held.instrument_owner(track) {
-        Some(owner) => Some(HoldingTrack { song, track: owner }.key()),
-        None => held.track(track)?.instrument_name(),
-    }
+    let owner = setlist.song(song)?.instrument_owner(track)?;
+    Some(HoldingTrack { song, track: owner }.key())
 }
 
 impl Document {

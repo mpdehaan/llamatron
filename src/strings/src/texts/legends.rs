@@ -268,7 +268,6 @@ pub const MSG_PATTERN_DIRECTION_WHAT: &str = "use each pattern's direction";
 pub const MSG_LETTERS_WHAT: &str = "letters";
 pub const MSG_DEGREES_WHAT: &str = "scale degrees";
 pub const MSG_GROOVE_WHAT: &str = "groove ({name})";
-pub const MSG_INSTRUMENT_WHAT: &str = "instrument ({name})";
 pub const MSG_VIEW_WHAT: &str = "view";
 pub const MSG_CELL_LENGTH_WHAT: &str = "cell length";
 pub const MSG_ACCENT_WHAT: &str = "accent";

@@ -25,7 +25,6 @@ use llamatron_names::file_format::{
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
 };
-use llamatron_names::pairs::lookup;
 use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, marks, messages, named};
@@ -86,11 +85,9 @@ pub struct Transport {
 }
 
 /// What a play's score was made from, which an edit made while it plays is measured against: the set's revision, the
-/// instruments chosen in place of the tracks' own, the routes, each scene's name by its place and the tracks' names, and
-/// the revision last seen changing, with when.
+/// routes, each scene's name by its place and the tracks' names, and the revision last seen changing, with when.
 struct Following {
     revision: u64,
-    instead: Vec<(String, String)>,
     routes: Vec<(String, Route)>,
     scenes: Vec<Option<String>>,
     tracks: Vec<String>,
@@ -106,33 +103,23 @@ const EDIT_SCENE: usize = usize::MAX;
 
 impl Transport {
     /// Why nothing can play now, or None: the Real Time switch, the instruments, their devices, FluidSynth, the built-in
-    /// sound and the scenes that never end. With a track, which a listening page picks an instrument for, no track needs
-    /// one yet.
-    pub fn refusal(&self, app: &App, track: Option<&str>) -> Option<Refusal> {
+    /// sound and the scenes that never end.
+    pub fn refusal(&self, app: &App) -> Option<Refusal> {
         let document = &app.document;
-        let setlist = document.setlist();
         let cannot = |line: String| {
             Some(Refusal {
                 title: errors::ERR_CANT_PLAY_TITLE.to_string(),
                 lines: vec![line],
             })
         };
-        if !document.song().plays_in_real_time(setlist) {
+        if !document.song().plays_in_real_time() {
             return Some(Refusal {
                 title: errors::ERR_NO_INSTRUMENTS_TITLE.to_string(),
                 lines: vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()],
             });
         }
-        let song = document.song();
-        let tracks = song.track_names();
-        if track.is_none()
-            && !tracks
-                .iter()
-                .any(|name| song.track_instrument(name, setlist).is_some())
-        {
-            return cannot(errors::ERR_NO_TRACK_HAS_AN_INSTRUMENT.to_string());
-        }
-        if track.is_none() && !tracks.iter().any(|name| has_a_device(document, name)) {
+        let tracks = document.song().track_names();
+        if !tracks.iter().any(|name| has_a_device(document, name)) {
             return cannot(errors::ERR_NO_TRACK_HAS_A_DEVICE.to_string());
         }
         let missing = missing_devices(document);
@@ -153,8 +140,7 @@ impl Transport {
                     .collect(),
             });
         }
-        let routes = routes(document, &[]);
-        if routes
+        if routes(document)
             .iter()
             .any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
             && !fluidsynth_installed()
@@ -174,7 +160,7 @@ impl Transport {
     /// Play the current song from a scene, every clip of it; whether it waits for the next bar of what plays.
     pub fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, String> {
         self.previewing = false;
-        let now = self.ready(document, &[])?;
+        let now = self.ready_on(document, routes(document))?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
@@ -182,20 +168,15 @@ impl Transport {
         Ok(at > now + LAUNCH_LEAD_SECONDS)
     }
 
-    /// Play clips of a scene on their own, through their tracks' instruments or those instead names, once as their scene
-    /// would or again and again (forever), as a listening page's preview; whether they wait for the next bar.
-    pub fn play_clips(
-        &mut self,
-        document: &Document,
-        launch: ClipLaunch,
-        instead: &[(String, String)],
-    ) -> Result<bool, String> {
+    /// Play clips of a scene on their own, through their tracks' instruments, once as their scene would or again and again
+    /// (forever), as a listening page's preview; whether they wait for the next bar.
+    pub fn play_clips(&mut self, document: &Document, launch: ClipLaunch) -> Result<bool, String> {
         let forever = launch.forever;
         if forever && self.is_playing() && !self.previewing {
             self.stop_all();
         }
         self.previewing = forever;
-        let now = self.ready(document, instead)?;
+        let now = self.ready_on(document, routes(document))?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
@@ -294,12 +275,7 @@ impl Transport {
             }
             let revision = document.revision();
             if self.is_edit_stable(revision) {
-                let instead = self
-                    .following
-                    .as_ref()
-                    .map(|following| following.instead.clone())
-                    .unwrap_or_default();
-                said = self.follow(document, revision, routes(document, &instead));
+                said = self.follow(document, revision, routes(document));
             }
         }
         self.plan_ahead();
@@ -607,17 +583,6 @@ impl Transport {
         Some(question(player, sender.now()))
     }
 
-    /// A score of the current song as it is now, with the sender open on its routes' ports and the player holding it; the
-    /// sender's clock now.
-    fn ready(&mut self, document: &Document, instead: &[(String, String)]) -> Result<f64, String> {
-        let routes = routes(document, instead);
-        let now = self.ready_on(document, routes)?;
-        if let Some(following) = self.following.as_mut() {
-            following.instead = instead.to_vec();
-        }
-        Ok(now)
-    }
-
     /// A score of a document's current song through the routes given, with the sender open on their ports and the player
     /// holding it; the sender's clock now.
     fn ready_on(
@@ -665,7 +630,6 @@ impl Transport {
         self.song_name = document.current_song_name().to_string();
         self.following = Some(Following {
             revision: document.revision(),
-            instead: Vec::new(),
             routes,
             scenes: scene_names(song),
             tracks: track_names(song),
@@ -713,23 +677,9 @@ pub fn fluidsynth_port() -> String {
     format!("{FLUIDSYNTH_PORT_PREFIX} {}", std::process::id())
 }
 
-/// What the instrument a track of the current song plays through is found by: the track that holds it, or its name where
-/// it is one the set has.
-fn instrument_name(document: &Document, track: &str) -> Option<String> {
-    if let Some(owner) = document.song().instrument_owner(track) {
-        return Some(owner.to_string());
-    }
-    let name = document.song().track(track)?.instrument_name()?;
-    document
-        .setlist()
-        .instrument(&name)
-        .is_some()
-        .then_some(name)
-}
-
-/// The instrument held by a track of the current song, or else the set's of the name.
+/// The instrument of a track of the current song by the track's name, or any track's by its key.
 pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
-    let held = document.song().track(name).and_then(Track::own_instrument);
+    let held = document.song().track(name).map(Track::own_instrument);
     held.or_else(|| document.setlist().instrument(name))
 }
 
@@ -752,7 +702,7 @@ pub fn is_built_in(instrument: &Instrument) -> bool {
 pub fn has_a_device(document: &Document, track: &str) -> bool {
     document
         .song()
-        .track_instrument(track, document.setlist())
+        .track_instrument(track)
         .is_some_and(|instrument| device_of(instrument).is_some() || is_built_in(instrument))
 }
 
@@ -770,24 +720,22 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
     missing
 }
 
-/// Each track's route, for the tracks whose instrument has a device or is built in; instead maps a track to an instrument
-/// to play through for one preview. A track through FluidSynth takes the channel the General MIDI export gives it and its
+/// Each track's route, for the tracks whose instrument has a device or is built in. A track through FluidSynth takes the channel the General MIDI export gives it and its
 /// instrument's sound as the program; each track on a built-in instrument has a channel of the built-in ports and so a
 /// synth of its own, whose settings another track may share.
-pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String, Route)> {
+pub fn routes(document: &Document) -> Vec<(String, Route)> {
     let song = document.song();
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
     let mut built_in: Vec<(String, String)> = Vec::new();
     for track in song.track_names() {
-        let chosen = lookup(instead, track).cloned();
-        let Some(name) = chosen.or_else(|| instrument_name(document, track)) else {
+        let Some(owner) = song.instrument_owner(track) else {
             continue;
         };
-        let Some(held) = instrument(document, &name) else {
+        let Some(held) = song.track(owner).map(Track::own_instrument) else {
             continue;
         };
         if is_built_in(held) {
-            built_in.push((track.to_string(), name));
+            built_in.push((track.to_string(), owner.to_string()));
         } else if device_of(held).is_some() {
             midi.push((track.to_string(), held));
         }
@@ -1015,7 +963,7 @@ mod tests {
     fn tracks_that_share_settings_play_synths_of_their_own() {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let document = Document::new(set, None);
-        let routes = routes(&document, &[]);
+        let routes = routes(&document);
         let sounds = sounds(&document, &routes);
         let [(owners_place, owners_sound), (users_place, users_sound), (_, _)] = &sounds[..] else {
             panic!("expected three synths, got {}", sounds.len());

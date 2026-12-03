@@ -23,12 +23,7 @@ pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
 /// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
 pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
-const LISTED_SECTIONS: &[&str] = &[
-    Section::SCALES,
-    Section::PATTERNS,
-    Section::GROOVES,
-    Section::INSTRUMENTS,
-];
+const LISTED_SECTIONS: &[&str] = &[Section::SCALES, Section::PATTERNS, Section::GROOVES];
 
 /// A refusal of the layout, with the section it was found in.
 #[derive(Clone, Debug, PartialEq)]

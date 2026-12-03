@@ -81,16 +81,6 @@ pub mod OpenPage {
     };
 }
 
-pub mod InstrumentsPage {
-    use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::ListPage::{EDIT, SEARCH};
-    pub static CLASS: KeyClass = KeyClass {
-        name: "InstrumentsPage",
-        keys: crate::keys::bindings::ListPage::CLASS.keys,
-        help_only: &[&SEARCH],
-    };
-}
-
 pub mod GroovesPage {
     pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,

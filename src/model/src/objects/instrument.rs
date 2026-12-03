@@ -47,6 +47,19 @@ impl Instrument {
         Ok(Instrument { settings, preview })
     }
 
+    /// The instrument of a track whose file says nothing of one: its Engine is Off.
+    pub fn off() -> Instrument {
+        let mut settings = Holder::empty(INSTRUMENT);
+        settings.put(
+            InstrumentSetting::KIND,
+            Some(Data::text(InstrumentKind::OFF)),
+        );
+        Instrument {
+            settings,
+            preview: None,
+        }
+    }
+
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }

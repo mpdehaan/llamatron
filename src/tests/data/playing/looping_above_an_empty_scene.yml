@@ -11,18 +11,15 @@ patterns:
   degree:
   - 1
   - 1
-instruments:
-- name: keys
-  device: a port
 songs:
 - name: song
   tempo: 120
   scale: c_major
   tracks:
   - name: lead
-    instrument: keys
+    instrument: { device: a port }
   - name: bass
-    instrument: keys
+    instrument: { kind: other_track, track: lead }
   scenes:
   - name: before
     clips:

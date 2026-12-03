@@ -221,8 +221,6 @@ pub const ERR_BAD_KEYSWITCHES: &str = "keyswitches must be a list of {count} slo
 pub const ERR_BAD_KEYSWITCH_NAME: &str = "a keyswitch name must be text of at most {most} characters, got {value!r}";
 pub const ERR_BAD_KEYSWITCH_NOTE: &str = "a keyswitch note must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_KEYSWITCH_SLOT: &str = "a keyswitch slot must be an integer from {lowest} to {highest}, got {value!r}";
-pub const ERR_INSTRUMENTS_NOT_NAMED: &str = "instruments: expected instruments by name, each with its settings";
-pub const ERR_NO_SUCH_INSTRUMENT: &str = "no instrument called ({name})";
 pub const ERR_INSTRUMENT_USED_BY_TRACK: &str = "track ({name}) uses the instrument of this track";
 pub const ERR_NO_OTHER_INSTRUMENT: &str = "no other track has an instrument of its own to use";
 pub const ERR_FLUIDSYNTH_TRACKS_FULL: &str = "FluidSynth plays at most {most} unmuted melodic tracks";
@@ -296,9 +294,8 @@ pub const ERR_TOOL_BUILT_BEFORE_CHANGE: &str =
     "built before the latest change, to {file}: run sh build.sh";
 pub const ERR_ADD_ANOTHER_PATTERN: &str = "Add another pattern of the same kind to morph to, on the Patterns page.";
 pub const ERR_NO_INSTRUMENTS_TITLE: &str = "No instruments";
-pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Add an instrument first, on the Instruments page, and give a track it.";
+pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's Instrument side, from Arrange.";
 pub const ERR_CANT_PLAY_TITLE: &str = "Cannot play";
-pub const ERR_NO_TRACK_HAS_AN_INSTRUMENT: &str = "No track has an instrument. Choose one at the bottom of a track editor, from Arrange.";
 pub const ERR_NO_TRACK_HAS_A_DEVICE: &str = "No track plays through an instrument with a device. Choose a device for an instrument on the Instruments page.";
 pub const ERR_DEVICE_NOT_CONNECTED: &str = "The device of instrument ({instrument}), ({device}), is not connected. Choose another on the Instruments page.";
 pub const ERR_SILENT_INSTRUMENTS_TITLE: &str = "Silent instruments";
@@ -538,7 +535,6 @@ pub const ERR_INSTRUMENT_PLAYS_NOTHING: &str = "instrument ({name}) plays nothin
 pub const ERR_BAD_LATENCY: &str = "latency must be a whole number of milliseconds from {lowest} to {highest}, got {value!r}";
 pub const ERR_PREVIEW_KEEPS_ITS_NAME: &str = "a preview pattern goes by its instrument's name, and cannot be renamed or split";
 /// An instrument a track plays cannot change between percussion and normal.
-pub const ERR_PERCUSSION_IN_USE: &str = "instrument ({name}) is played by track ({track}) of song ({song})";
 pub const ERR_DEGREE_NUMBER_NEEDS_SCALE: &str = "degree {number} needs a scale";
 pub const ERR_MORPH_LENGTHS_DIFFER: &str = "a morph's patterns last {total} and {other}";
 pub const ERR_NO_SUCH_SCALE_TYPE: &str = "no scale type called {kind}";

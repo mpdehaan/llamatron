@@ -22,10 +22,7 @@ const SCENE_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SceneSetting::SCALE]),
     (Section::GROOVES, &[SceneSetting::GROOVE]),
 ];
-const TRACK_REFERENCES: &[(&str, &[&str])] = &[
-    (Section::GROOVES, &[TrackSetting::GROOVE]),
-    (Section::INSTRUMENTS, &[TrackSetting::INSTRUMENT]),
-];
+const TRACK_REFERENCES: &[(&str, &[&str])] = &[(Section::GROOVES, &[TrackSetting::GROOVE])];
 const CLIP_REFERENCES: &[(&str, &[&str])] = &[
     (
         Section::PATTERNS,

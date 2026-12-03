@@ -307,7 +307,7 @@ impl<'a> SongRealizer<'a> {
         let mut columns = Vec::new();
         for name in &tracks {
             let track = self.track(name)?;
-            let instrument = self.song.instrument_of(track, self.setlist);
+            let instrument = self.song.instrument_of(track);
             let gm_sound = instrument
                 .and_then(|instrument| {
                     instrument.stored_value(file_format::InstrumentSetting::GM_SOUND)
@@ -524,7 +524,7 @@ impl<'a> SongRealizer<'a> {
         let track = self.track(track)?;
         let milliseconds = self
             .song
-            .instrument_of(track, self.setlist)
+            .instrument_of(track)
             .map_or(0, |instrument| instrument.keyswitch_lead());
         if milliseconds == 0 {
             return Ok(None);

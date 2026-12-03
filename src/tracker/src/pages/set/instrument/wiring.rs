@@ -15,7 +15,6 @@ use crate::page_core::app::App;
 pub(super) enum Write {
     Setting(&'static str),
     Engine,
-    Percussion,
     GmSound,
     Sound(&'static str),
     Connection(&'static str),

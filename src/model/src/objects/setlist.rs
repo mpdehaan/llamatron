@@ -41,7 +41,6 @@ pub enum Item {
     Generator(GeneratorSettings),
     Chain(Chain),
     Groove(Groove),
-    Instrument(Instrument),
     Song(Box<Song>),
 }
 
@@ -53,7 +52,6 @@ impl Item {
             Item::Generator(settings) => settings.to_data(),
             Item::Chain(chain) => chain.to_data(),
             Item::Groove(groove) => groove.to_data(),
-            Item::Instrument(instrument) => instrument.to_data(),
             Item::Song(song) => song.to_data(),
         }
     }
@@ -92,12 +90,7 @@ pub struct Setlist {
 pub fn setlist_sections() -> Vec<&'static str> {
     let mut sections = vec![Section::SCALES, Section::PATTERNS];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
-    sections.extend([
-        Section::CHAINS,
-        Section::GROOVES,
-        Section::INSTRUMENTS,
-        Section::SONGS,
-    ]);
+    sections.extend([Section::CHAINS, Section::GROOVES, Section::SONGS]);
     sections
 }
 
@@ -258,7 +251,6 @@ impl Setlist {
             Section::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
             Section::CHAINS => Item::Chain(Chain::from_data(data)?),
             Section::GROOVES => Item::Groove(Groove::from_data(data)?),
-            Section::INSTRUMENTS => Item::Instrument(Instrument::from_data(data)?),
             Section::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
                 let table = kind_of_section(other)
@@ -331,15 +323,10 @@ impl Setlist {
         }
     }
 
-    /// An instrument, by its name or by the key of one a track holds, to change.
-    pub fn instrument_mut(&mut self, name: &str) -> Option<&mut Instrument> {
-        if let Some(held) = HoldingTrack::of_key(name) {
-            return self.song_mut(held.song)?.own_instrument_mut(held.track);
-        }
-        match self.item_mut(Section::INSTRUMENTS, name)? {
-            Item::Instrument(instrument) => Some(instrument),
-            _ => None,
-        }
+    /// A track's instrument, by its key, to change.
+    pub fn instrument_mut(&mut self, key: &str) -> Option<&mut Instrument> {
+        let held = HoldingTrack::of_key(key)?;
+        self.song_mut(held.song)?.own_instrument_mut(held.track)
     }
 
     /// A scale of the set's own, by its name, to change.
@@ -465,10 +452,6 @@ impl Context for Setlist {
     fn has_track(&self, _: &str) -> bool {
         false
     }
-    fn has_instrument(&self, name: &str) -> bool {
-        self.section(Section::INSTRUMENTS)
-            .is_some_and(|items| items.has(name))
-    }
     fn has_groove(&self, name: &str) -> bool {
         FACTORY_GROOVE_NAMES.contains(&name)
             || self
@@ -521,14 +504,9 @@ impl Setlist {
         }
     }
 
-    /// Every instrument that holds a sound, the set's by their names and then each song's by the tracks that hold them.
+    /// Every instrument that has a sound, by its track, song by song.
     pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
         let mut found = Vec::new();
-        for (name, item) in self.items(Section::INSTRUMENTS) {
-            if let Item::Instrument(instrument) = item {
-                found.push((name.as_str(), instrument));
-            }
-        }
         for song in self
             .song_names()
             .into_iter()
@@ -539,15 +517,11 @@ impl Setlist {
         found
     }
 
-    /// An instrument, by its name or by the key of one a track holds.
-    pub fn instrument(&self, name: &str) -> Option<&Instrument> {
-        if let Some(held) = HoldingTrack::of_key(name) {
-            return self.song(held.song)?.track(held.track)?.own_instrument();
-        }
-        match self.item(Section::INSTRUMENTS, name)? {
-            Item::Instrument(instrument) => Some(instrument),
-            _ => None,
-        }
+    /// A track's instrument, by its key.
+    pub fn instrument(&self, key: &str) -> Option<&Instrument> {
+        let held = HoldingTrack::of_key(key)?;
+        let track = self.song(held.song)?.track(held.track)?;
+        Some(track.own_instrument())
     }
 
     pub fn step_size(&self) -> Rational {

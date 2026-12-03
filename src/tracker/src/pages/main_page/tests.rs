@@ -20,7 +20,6 @@ fn the_main_screen_names_each_page_once() {
         labels::PageName::GENERATORS,
         labels::PageName::DRAWS,
         labels::PageName::GROOVES,
-        labels::PageName::INSTRUMENTS,
     ];
     for (width, height) in [(SMALL_WIDTH, SMALL_HEIGHT), (LARGE_WIDTH, LARGE_HEIGHT)] {
         tracker.resize(width, height);

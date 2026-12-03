@@ -11,9 +11,9 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press};
 
-fn instrument_names(tracker: &Tracker) -> Vec<String> {
-    let instruments = tracker.app.document.setlist().items(Section::INSTRUMENTS);
-    instruments.iter().map(|(name, _)| name.clone()).collect()
+fn scale_names(tracker: &Tracker) -> Vec<String> {
+    let scales = tracker.app.document.setlist().items(Section::SCALES);
+    scales.iter().map(|(name, _)| name.clone()).collect()
 }
 
 fn move_with(tracker: &mut Tracker, name: &str, arrows: &[&str]) {
@@ -27,20 +27,17 @@ fn move_with(tracker: &mut Tracker, name: &str, arrows: &[&str]) {
 
 #[test]
 fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
-    let sampled = "sampled";
-    let away = "away";
-    let here = "here";
-    let unused = "unused";
-    let mut tracker = Scenario::FOUR_INSTRUMENTS.open();
-    press(&mut tracker, &MainKeys::INSTRUMENTS);
-    move_with(&mut tracker, here, &[keys::UP]);
-    let after_the_move_before = vec![sampled, here, away, unused];
-    assert_eq!(instrument_names(&tracker), after_the_move_before);
-    move_with(&mut tracker, sampled, &[keys::UP, keys::DOWN]);
-    assert_eq!(
-        instrument_names(&tracker),
-        vec![here, sampled, away, unused]
-    );
+    let third = "third";
+    let first = "first";
+    let fourth = "fourth";
+    let second = "second";
+    let mut tracker = Scenario::FOUR_SCALES.open();
+    press(&mut tracker, &MainKeys::SCALES);
+    move_with(&mut tracker, fourth, &[keys::UP]);
+    let after_the_move_before = vec![third, fourth, first, second];
+    assert_eq!(scale_names(&tracker), after_the_move_before);
+    move_with(&mut tracker, third, &[keys::UP, keys::DOWN]);
+    assert_eq!(scale_names(&tracker), vec![fourth, third, first, second]);
     press(&mut tracker, &PageKeys::UNDO);
-    assert_eq!(instrument_names(&tracker), after_the_move_before);
+    assert_eq!(scale_names(&tracker), after_the_move_before);
 }

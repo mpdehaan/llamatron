@@ -36,15 +36,13 @@ use crate::playback::realtime::backend::output_port_names;
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::timeline::Route;
 use crate::playback::realtime::transport::{
-    device_of, fluidsynth_port, instrument, is_built_in, Transport,
+    device_of, fluidsynth_port, instrument, is_built_in, routes, Transport,
 };
 use crate::playback::wav::fluidsynth_installed;
 
-/// The scene the copy plays, General MIDI's channels the preview takes (the last melodic one, and the drums'), the
-/// piano's program, and a channel counted from 1.
+/// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
 const PREVIEW_CHANNEL: i64 = 15;
-const PIANO_PROGRAM: i64 = 0;
 /// The pan CC's value in the middle of the stereo field.
 const MIDDLE_PAN: i64 = 64;
 const ONE_PASS: i64 = 1;
@@ -54,12 +52,11 @@ const TRIAL_PASSES: i64 = 1;
 /// How loud the notes of a sound's trial are.
 const TRIAL_VELOCITY: i128 = 100;
 
-/// What the preview plays: a pattern of the set, a clip of the song through General MIDI, an instrument's preview
-/// pattern through the instrument, or a sound being tried, by what its picker tells it by.
+/// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, or a sound being
+/// tried, by what its picker tells it by.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Previewing {
     Pattern(ListenedPattern),
-    Clip(usize, String),
     Instrument(String),
     Sound(usize),
 }
@@ -157,32 +154,6 @@ impl PatternPreview {
         self.playing = Some(Previewing::Pattern(listened.clone()));
         self.scale = scale;
         self.pattern_set = Some(copy);
-        Ok(())
-    }
-
-    /// Play a clip of the song as its scene would, again and again, through General MIDI in FluidSynth: the piano, or the
-    /// drum kit for drums, as the clip page listens where no track of the song plays through an instrument that can sound.
-    pub fn play_clip_of_song(
-        &mut self,
-        document: &Document,
-        index: usize,
-        track: &str,
-    ) -> Result<(), String> {
-        self.stop();
-        let copy = song_copy(document);
-        let route = clip_route(document, index, track);
-        self.transport.play_routed(
-            &copy,
-            ClipLaunch {
-                scene: index,
-                tracks: vec![track.to_string()],
-                forever: true,
-            },
-            vec![(track.to_string(), route)],
-        )?;
-        self.transport.follows_revision(document.revision());
-        self.playing = Some(Previewing::Clip(index, track.to_string()));
-        self.scale = None;
         Ok(())
     }
 
@@ -316,11 +287,6 @@ impl PatternPreview {
                 },
                 // A sound's trial plays once, as it was asked for.
                 Some(Previewing::Sound(_)) => None,
-                Some(Previewing::Clip(index, track)) => {
-                    let copy = song_copy(document);
-                    let route = clip_route(document, index, &track);
-                    self.transport.follow(&copy, revision, vec![(track, route)])
-                }
                 None => None,
             };
         }
@@ -348,15 +314,13 @@ impl PatternPreview {
         said
     }
 
-    /// The step of a pattern that sounds in what the preview plays, for the pattern editor's read head: in a pattern's
-    /// Listen or a clip's, or None.
-    pub fn playing_step(&self, document: &Document, pattern: &str) -> Option<usize> {
+    /// The step of a pattern that sounds in the pattern's Listen, for the pattern editor's read head, or None.
+    pub fn playing_step(&self, pattern: &str) -> Option<usize> {
         match self.playing()? {
             Previewing::Pattern(listened) if listened.pattern == pattern => self
                 .pattern_set
                 .as_ref()
                 .and_then(|copy| self.transport.playing_step(copy, pattern)),
-            Previewing::Clip(..) => self.transport.playing_step(document, pattern),
             _ => None,
         }
     }
@@ -370,13 +334,6 @@ impl PatternPreview {
         self.transport.close();
         self.playing = None;
     }
-}
-
-/// A copy of the set, its current song the document's.
-fn song_copy(document: &Document) -> Document {
-    let mut copy = Document::new(document.setlist().clone(), None);
-    copy.select_song(document.current_song_name());
-    copy
 }
 
 /// A copy of the set whose current song holds one scene, the pattern's clip on a track made for it, for as many passes
@@ -529,23 +486,18 @@ struct PreviewClip<'a> {
     scale: Option<&'a str>,
 }
 
-/// What a preview's track holds to play through an instrument: the settings of the track that holds it, its name, or a
-/// new track's.
+/// The instrument settings of a preview's track: a use of the track that has the instrument, or a new track's.
 fn instrument_setting(instrument: &ListenedInstrument) -> Data {
-    let key = match instrument {
-        ListenedInstrument::Held(key) => key,
-        ListenedInstrument::New(role) => return new_instrument(role),
-    };
-    let Some(held) = HoldingTrack::of_key(key) else {
-        return Data::text(key);
-    };
-    Data::map_of(vec![
-        (
-            InstrumentSetting::KIND,
-            Data::text(InstrumentKind::OTHER_TRACK),
-        ),
-        (InstrumentSetting::TRACK, Data::text(held.track)),
-    ])
+    match instrument {
+        ListenedInstrument::New(role) => new_instrument(role),
+        ListenedInstrument::Held(key) => Data::map_of(vec![
+            (
+                InstrumentSetting::KIND,
+                Data::text(InstrumentKind::OTHER_TRACK),
+            ),
+            (InstrumentSetting::TRACK, Data::text(instrument_label(key))),
+        ]),
+    }
 }
 
 /// Make a song's data hold one scene of a preview's clip, an edit heard at the clip's restart.
@@ -655,10 +607,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
 fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
     let held = instrument(copy, name);
     if held.is_some_and(is_built_in) {
-        let routes = crate::playback::realtime::transport::routes(
-            copy,
-            &[(track.to_string(), name.to_string())],
-        );
+        let routes = routes(copy);
         if let Some((_, route)) = routes.into_iter().find(|(found, _)| found == track) {
             return route;
         }
@@ -751,33 +700,6 @@ fn pattern_route(copy: &Document, instrument: &ListenedInstrument, track: &str) 
             };
             instrument_route(copy, &held.key(), track)
         }
-    }
-}
-
-/// The route a clip of the song plays through while Real Time is off: General MIDI's drum kit for a drum track or a drum
-/// pattern, the piano otherwise.
-fn clip_route(document: &Document, index: usize, track: &str) -> Route {
-    let song = document.song();
-    let drum_track = song.track(track).is_some_and(|held| held.is_drum());
-    let drum_pattern = song
-        .scenes()
-        .get(index)
-        .and_then(|scene| scene.clip_slot(track))
-        .and_then(|clip| document.setlist().pattern(&clip.first_pattern_name()))
-        .is_some_and(|held| held.is_drum());
-    let (channel, program) = if drum_track || drum_pattern {
-        (i64::from(DRUM_CHANNEL), None)
-    } else {
-        (PREVIEW_CHANNEL, Some(PIANO_PROGRAM))
-    };
-    Route {
-        port: fluidsynth_port(),
-        channel,
-        program,
-        pan: middle_on_the_preview_channel(channel),
-        keyswitches: false,
-        sound: None,
-        early: 0.0,
     }
 }
 

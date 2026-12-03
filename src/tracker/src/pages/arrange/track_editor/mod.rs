@@ -179,7 +179,7 @@ impl SettingsPage for TrackEditor {
         };
         let settings = layout::TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
-            columns: vec![routing_column(track), notes_column()],
+            columns: vec![routing_column(), notes_column()],
         };
         let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
         for kind in built_in_kinds() {
@@ -226,15 +226,12 @@ static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
     },
 }];
 
-fn routing_column(track: &Track) -> ColumnLayout {
-    let mut fields = vec![
+fn routing_column() -> ColumnLayout {
+    let fields = vec![
         layout::FieldLayout::new(TrackSetting::DRUM),
         layout::FieldLayout::new(TrackSetting::MUTE),
         layout::FieldLayout::new(TrackSetting::GROOVE),
     ];
-    if track.own_instrument().is_none() {
-        fields.insert(0, layout::FieldLayout::new(TrackSetting::INSTRUMENT));
-    }
     ColumnLayout {
         heading: Some(labels::MSG_ROUTING_HEADING),
         fields,

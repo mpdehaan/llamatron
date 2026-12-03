@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the instrument page.
 
-use llamatron_backend::parts::effects::bax::names::BASS;
 use llamatron_backend::parts::effects::multitap::names::{NAME, TAP2_ON};
 use llamatron_backend::parts::effects::multitap::texts::{
     MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
@@ -25,7 +24,7 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::scenario::LEAD;
 use llamatron_names::{fill, page_names, test_names};
-use llamatron_strings::{errors, marks};
+use llamatron_strings::marks;
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
@@ -40,7 +39,7 @@ use crate::fields::gauges::hertz_text;
 use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
-use crate::pages::set::instruments_page::plays_through;
+use crate::page_core::app::{LARGE_HEIGHT, LARGE_WIDTH};
 use crate::playback::instrument_sound::PresetData;
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
@@ -57,9 +56,7 @@ fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edi
 }
 
 fn field_writing(app: &App, write: Write) -> Option<Field> {
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let editor = InstrumentEditor { name: fish_key() };
     let (_, wiring) = editor.built(app);
     wiring
         .connected
@@ -120,9 +117,7 @@ fn ladder_at(cutoff: i64) -> Instrument {
 fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
     let sound = Sound::of(&ladder_at(cutoff));
-    let mut wiring = Wiring::of(&InstrumentEditor {
-        name: spec::FISH.to_string(),
-    });
+    let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
     let cutoff_label = part_label(spec::FILTER, MSG_CUTOFF);
     let fields = InstrumentEditor::setting_fields(&sound, spec::FILTER, &mut wiring);
     let field = fields
@@ -135,17 +130,13 @@ fn a_filter_cutoff_shows_in_hertz() {
 
 #[test]
 fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
-    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
+    let editor = InstrumentEditor { name: fish_key() };
     let lane = 1;
     let source = Write::Item(spec::MATRIX, lane, spec::SOURCE);
     let number_cell = Write::Item(spec::MATRIX, lane, spec::SOURCE_CC);
     let source_read = |app: &App| {
-        let editor = InstrumentEditor {
-            name: spec::FISH.to_string(),
-        };
+        let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(app).expect(spec::FISH));
         text(&sound.matrix_setting(lane, spec::SOURCE))
     };
@@ -195,9 +186,7 @@ fn the_filter_sharing_shows_only_with_more_than_one_voice() {
             &[(spec::VOICES, Data::Whole(voices.into()))],
         )));
         let sound = Sound::of(&instrument);
-        let mut wiring = Wiring::of(&InstrumentEditor {
-            name: spec::FISH.to_string(),
-        });
+        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
         InstrumentEditor::voice_fields(&sound, &mut wiring)
             .iter()
             .any(|field| field.label == synths::MSG_FILTER_SHARING_LABEL)
@@ -216,9 +205,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
             spec::BASIC,
             &[(spec::EFFECTS, Data::List(vec![map(&effect)]))],
         )));
-        let mut wiring = Wiring::of(&InstrumentEditor {
-            name: spec::FISH.to_string(),
-        });
+        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
         InstrumentEditor::effects_tab(&Sound::of(&instrument), &mut wiring).columns[0]
             .fields
             .clone()
@@ -277,24 +264,22 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     assert_eq!(switches, [true, false, true, true]);
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Played {
-    ByATrack,
-    ByNoTrack,
+fn fish_key() -> String {
+    let held = HoldingTrack {
+        song: spec::SONG,
+        track: spec::FISH,
+    };
+    held.key()
 }
 
-fn engine_app(instrument: Data, played: Played) -> App {
+fn engine_app(instrument: Data) -> App {
     let (scale, root) = ("C Major", "C");
     let named_map = |name: &str, more: &[(&str, Data)]| {
         let mut pairs = vec![(FileLayout::NAME, Data::text(name))];
         pairs.extend(more.iter().cloned());
         map(&pairs)
     };
-    let track = if played == Played::ByATrack {
-        named_map(BASS, &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))])
-    } else {
-        named_map(BASS, &[])
-    };
+    let track = named_map(spec::FISH, &[(TrackSetting::INSTRUMENT, instrument)]);
     let set = map(&[
         (
             Section::SCALES,
@@ -306,7 +291,6 @@ fn engine_app(instrument: Data, played: Played) -> App {
                 ],
             )]),
         ),
-        (Section::INSTRUMENTS, Data::List(vec![instrument])),
         (
             Section::SONGS,
             Data::List(vec![named_map(
@@ -333,9 +317,7 @@ fn fish(more: &[(&str, Data)]) -> Data {
 }
 
 fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let editor = InstrumentEditor { name: fish_key() };
     let (nodes, _) = editor.built(app);
     let tabs = nodes
         .iter()
@@ -353,9 +335,7 @@ fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
 }
 
 fn tab_named(app: &App, label: &str) -> Tab {
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let editor = InstrumentEditor { name: fish_key() };
     let (nodes, _) = editor.built(app);
     nodes
         .iter()
@@ -367,7 +347,7 @@ fn tab_named(app: &App, label: &str) -> Tab {
 }
 
 fn voices_field_of(sound: Data) -> Option<Field> {
-    let app = engine_app(built_in_fish(sound), Played::ByNoTrack);
+    let app = engine_app(built_in_fish(sound));
     let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
     tab.top
         .into_iter()
@@ -427,13 +407,10 @@ fn labels_of(fields: &[Field]) -> Vec<&str> {
 #[test]
 fn the_engine_tab_shows_its_engines_own_fields() {
     let outside_device = "a synthesizer";
-    let fluid = engine_app(
-        fish(&[
-            (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-            (InstrumentSetting::GM_SOUND, Data::Whole(1)),
-        ]),
-        Played::ByNoTrack,
-    );
+    let fluid = engine_app(fish(&[
+        (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
+        (InstrumentSetting::GM_SOUND, Data::Whole(1)),
+    ]));
     let (tabs, fields) = engine_tabs(&fluid);
     assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
     assert_eq!(
@@ -458,16 +435,13 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         fields[channel_place].value(),
         synths::MSG_AUTO_CHANNEL_SHOWN
     );
-    let drums = engine_app(
-        fish(&[
-            (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-            (
-                InstrumentSetting::ROLE,
-                Data::text(InstrumentRole::PERCUSSION),
-            ),
-        ]),
-        Played::ByNoTrack,
-    );
+    let drums = engine_app(fish(&[
+        (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
+        (
+            InstrumentSetting::ROLE,
+            Data::text(InstrumentRole::PERCUSSION),
+        ),
+    ]));
     let (_, fields) = engine_tabs(&drums);
     assert_eq!(
         labels_of(&fields),
@@ -475,13 +449,10 @@ fn the_engine_tab_shows_its_engines_own_fields() {
     );
     assert_eq!(fields[1].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
     let outside_channel = 3;
-    let outside = engine_app(
-        fish(&[
-            (InstrumentSetting::DEVICE, Data::text(outside_device)),
-            (InstrumentSetting::CHANNEL, Data::Whole(outside_channel)),
-        ]),
-        Played::ByNoTrack,
-    );
+    let outside = engine_app(fish(&[
+        (InstrumentSetting::DEVICE, Data::text(outside_device)),
+        (InstrumentSetting::CHANNEL, Data::Whole(outside_channel)),
+    ]));
     let (_, fields) = engine_tabs(&outside);
     let expected = [
         synths::MSG_DEVICE_LABEL,
@@ -490,10 +461,7 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         synths::MSG_LATENCY_LABEL,
     ];
     assert_eq!(labels_of(&fields), expected);
-    let synth = engine_app(
-        built_in_fish(sound_of(spec::ASHEVILLE, &[])),
-        Played::ByNoTrack,
-    );
+    let synth = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[])));
     let (tabs, fields) = engine_tabs(&synth);
     assert_eq!(
         tabs.first().map(String::as_str),
@@ -504,10 +472,10 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         !labels_of(&fields).contains(&synths::MSG_VOICES_LABEL),
         "Voices stands with the oscillators, not on the Engine tab"
     );
-    let off = engine_app(
-        fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]),
-        Played::ByNoTrack,
-    );
+    let off = engine_app(fish(&[(
+        InstrumentSetting::KIND,
+        Data::text(InstrumentKind::OFF),
+    )]));
     let (tabs, fields) = engine_tabs(&off);
     assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
     assert!(fields.is_empty());
@@ -516,17 +484,15 @@ fn the_engine_tab_shows_its_engines_own_fields() {
 #[test]
 fn choosing_an_engine_sets_kind_and_device() {
     let outside_device = "a synthesizer";
-    let mut app = engine_app(
-        fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]),
-        Played::ByNoTrack,
-    );
-    let instrument_of = |app: &App| match app.document.setlist().instrument(spec::FISH) {
+    let mut app = engine_app(fish(&[(
+        InstrumentSetting::DEVICE,
+        Data::text(outside_device),
+    )]));
+    let instrument_of = |app: &App| match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let editor = InstrumentEditor { name: fish_key() };
     let engine = Write::Engine;
     edit_field(
         &editor,
@@ -573,16 +539,11 @@ fn choosing_an_engine_sets_kind_and_device() {
 #[test]
 fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     let multitap = map(&[(spec::EFFECT, Data::text(NAME))]);
-    let mut app = engine_app(
-        built_in_fish(sound_of(
-            spec::ASHEVILLE,
-            &[(spec::EFFECTS, Data::List(vec![multitap]))],
-        )),
-        Played::ByNoTrack,
-    );
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let mut app = engine_app(built_in_fish(sound_of(
+        spec::ASHEVILLE,
+        &[(spec::EFFECTS, Data::List(vec![multitap]))],
+    )));
+    let editor = InstrumentEditor { name: fish_key() };
     let mode = Write::Item(spec::EFFECTS, 1, spec::MODE);
     edit_field(
         &editor,
@@ -590,7 +551,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         mode,
         Edit::Choice(spec::ANALOG.to_string()),
     );
-    let instrument = match app.document.setlist().instrument(spec::FISH) {
+    let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
@@ -604,9 +565,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     for (name, preset) in analog.sets {
         assert_eq!(sound.effect_setting(1, name), preset.to_data(), "{name}");
     }
-    let mut wiring = Wiring::of(&InstrumentEditor {
-        name: spec::FISH.to_string(),
-    });
+    let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
     let fields = InstrumentEditor::effects_tab(&sound, &mut wiring).columns[0]
         .fields
         .clone();
@@ -630,61 +589,13 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
 }
 
 #[test]
-fn percussion_changes_only_while_unused_after_asking() {
-    use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    let on = true;
-    let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
-    let mut played = engine_app(synth.clone(), Played::ByATrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
-    let toggle = Write::Percussion;
-    edit_field(&editor, &mut played, toggle, Edit::Toggle(on));
-    let refused = named(
-        errors::ERR_PERCUSSION_IN_USE,
-        &[
-            (spec::NAME, spec::FISH.into()),
-            (spec::TRACK, BASS.into()),
-            (spec::SONG, spec::SONG.into()),
-        ],
-    );
-    assert_eq!(played.status.text(), refused);
-    let unused = engine_app(synth, Played::ByNoTrack);
-    let mut tracker = Tracker::new(unused.document);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
-    edit_field(&editor, &mut tracker.app, toggle, Edit::Toggle(on));
-    tracker.process_requests();
-    let question_for = named(
-        messages::MSG_CHANGE_PERCUSSION_TITLE,
-        &[(fill::NAME, spec::FISH.into())],
-    );
-    assert_eq!(Screen::of(&tracker).dialog_title(), Some(question_for));
-    press(&mut tracker, &ConfirmKeys::SELECT);
-    press(&mut tracker, &ConfirmKeys::ANSWER);
-    let Some(changed) = tracker.app.document.setlist().instrument(spec::FISH) else {
-        panic!("the instrument")
-    };
-    assert_eq!(
-        changed
-            .stored_value(InstrumentSetting::ROLE)
-            .and_then(Data::as_str),
-        Some(spec::PERCUSSION)
-    );
-    assert_eq!(Sound::of(changed).part_type(spec::OSCILLATORS), spec::DRUM);
-}
-
-#[test]
 fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
     let fields_of = |lfo: &[(&str, Data)]| {
         let instrument = instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
             &[(spec::LFOS, Data::List(vec![map(lfo)]))],
         )));
-        let mut wiring = Wiring::of(&InstrumentEditor {
-            name: spec::FISH.to_string(),
-        });
+        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
         let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), &mut wiring);
         tab.columns[0].fields.clone()
     };
@@ -763,13 +674,8 @@ fn no_field_shows_an_unfilled_placeholder() {
         engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.part.name)));
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
-        let app = engine_app(
-            built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])),
-            Played::ByATrack,
-        );
-        let editor = InstrumentEditor {
-            name: spec::FISH.to_string(),
-        };
+        let app = engine_app(built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])));
+        let editor = InstrumentEditor { name: fish_key() };
         let (nodes, _) = editor.built(&app);
         let tab_box = nodes
             .iter()
@@ -797,10 +703,8 @@ fn no_field_shows_an_unfilled_placeholder() {
 
 #[test]
 fn basics_tab_shows_its_one_oscillator_alone() {
-    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByATrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
+    let editor = InstrumentEditor { name: fish_key() };
     let (nodes, _) = editor.built(&app);
     let tab_box = nodes
         .iter()
@@ -961,14 +865,13 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     ]);
     let none = map(&[]);
     let lanes = Data::List(vec![none, lane]);
-    let app = engine_app(
-        built_in_fish(sound_of(spec::BASIC, &[(spec::MATRIX, lanes)])),
-        Played::ByNoTrack,
-    );
+    let app = engine_app(built_in_fish(sound_of(
+        spec::BASIC,
+        &[(spec::MATRIX, lanes)],
+    )));
     let mut tracker = Tracker::new(app.document);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
+    let editor = InstrumentEditor { name: fish_key() };
     let page = FieldPage::new(editor);
     let page_name = Named::name(&page).to_string();
     tracker
@@ -1039,10 +942,8 @@ fn is_connection_visible(app: &App, key: &'static str) -> bool {
 fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     use llamatron_backend::parts::synth::{amp, low_pass_gate};
     let on = true;
-    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
+    let editor = InstrumentEditor { name: fish_key() };
     // Each edit is a step, as a key leaves one.
     app.document.record_edit();
     let (to_amp, to_filter) = (spec::DISCONNECT_AMP, spec::DISCONNECT_FILTER);
@@ -1103,10 +1004,8 @@ fn connection_drawn(app: &App, key: &'static str) -> bool {
 #[test]
 fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     use llamatron_backend::parts::synth::{filters, low_pass_gate};
-    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
+    let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
     let filter_type = Write::PartType(spec::FILTER);
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
@@ -1136,33 +1035,10 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
 }
 
 #[test]
-fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
-    use llamatron_backend::parts::synth::oscillators::{asheville, basic};
-    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
-    let listed = |app: &App| {
-        let Some(instrument) = app.document.setlist().instrument(spec::FISH) else {
-            panic!("the instrument")
-        };
-        plays_through(instrument)
-    };
-    let shown = |name: &str| named(synths::MSG_BUILT_IN_SHOWN, &[(fill::ENGINE, name.into())]);
-    assert_eq!(listed(&app), shown(basic::BASIC.shown_name));
-    let oscillators_type = Write::PartType(spec::OSCILLATORS);
-    let asheville = asheville::ASHEVILLE.name.to_string();
-    edit_field(&editor, &mut app, oscillators_type, Edit::Choice(asheville));
-    assert_eq!(listed(&app), shown(asheville::ASHEVILLE.shown_name));
-}
-
-#[test]
 fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
-    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
+    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let mut tracker = Tracker::new(app.document);
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let editor = InstrumentEditor { name: fish_key() };
     tracker.app.show_page(Box::new(FieldPage::new(editor)));
     tracker.process_requests();
     let on_the_instrument = tracker.listen_depth();
@@ -1178,15 +1054,13 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     use llamatron_backend::parts::synth::envelopes::ar;
     let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
-    let mut app = engine_app(
-        built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])),
-        Played::ByNoTrack,
-    );
-    let editor = InstrumentEditor {
-        name: spec::FISH.to_string(),
-    };
+    let mut app = engine_app(built_in_fish(sound_of(
+        spec::BASIC,
+        &[(spec::ENV1, ar_envelope)],
+    )));
+    let editor = InstrumentEditor { name: fish_key() };
     let release = |app: &App| {
-        let Some(instrument) = app.document.setlist().instrument(spec::FISH) else {
+        let Some(instrument) = app.document.setlist().instrument(&fish_key()) else {
             panic!("the instrument")
         };
         Sound::of(instrument)
@@ -1221,13 +1095,12 @@ fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
-    assert!(!screen.shows(synths::MSG_PERCUSSION_LABEL));
     let switched_off = Edit::Toggle(false);
     editor.edit_write(&mut tracker.app, Write::Sound(spec::GLIDES), &switched_off);
-    let setlist = tracker.app.document.setlist();
+    let _setlist = tracker.app.document.setlist();
     let song = tracker.app.document.song();
     for (track, glides) in [(LEAD, false), ("echo track", false), ("other track", true)] {
-        let held = song.track_instrument(track, setlist).expect("a synth");
+        let held = song.track_instrument(track).expect("a synth");
         assert_eq!(glides_on(&Sound::of(held)), glides, "{track}");
     }
     press(&mut tracker, &Keys::PREVIEW_PATTERN);

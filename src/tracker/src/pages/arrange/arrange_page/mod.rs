@@ -233,9 +233,7 @@ impl ArrangePage {
     }
 
     fn real_time_on(app: &App) -> bool {
-        app.document
-            .song()
-            .plays_in_real_time(app.document.setlist())
+        app.document.song().plays_in_real_time()
     }
 
     fn change_song(app: &mut App, change: impl FnOnce(&mut Song)) {

@@ -5,14 +5,13 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::file_format::{SceneSetting, Section, SongSetting, TrackSetting};
+use llamatron_names::file_format::{SceneSetting, SongSetting, TrackSetting};
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
@@ -32,11 +31,6 @@ const MAX_TRACK_ACCENT: i64 = 127;
 const NO_TRANSPOSE: i64 = 0;
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
-    SettingSpec {
-        absent_text: Some(no_instrument),
-        choices: Some(instruments_for_track),
-        ..SettingSpec::new(TrackSetting::INSTRUMENT, labels::MSG_INSTRUMENT_LABEL)
-    },
     SettingSpec {
         build_with: Some(kind_field),
         ..SettingSpec::new(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
@@ -87,7 +81,7 @@ pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
 pub(crate) fn store_mute(app: &mut App, track: &TrackRef, value: Option<Data>) {
     let is_muted = value.as_ref().is_some_and(Data::is_true);
     let song = app.document.song();
-    if !is_muted && !song.can_unmute(&track.name, app.document.setlist()) {
+    if !is_muted && !song.can_unmute(&track.name) {
         app.refuse(&fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL));
         return;
     }
@@ -99,38 +93,9 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
     named(template, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
 }
 
-fn no_instrument(_app: &App, _track: &TrackRef) -> Option<String> {
-    Some(marks::MSG_NONE_SHOWN.to_string())
-}
-
 fn is_drum(track: Option<&Track>) -> bool {
     let value = track.and_then(|track| track.stored_value(TrackSetting::DRUM));
     matches!(value, Some(Data::Bool(true)))
-}
-
-fn instrument_role(track: Option<&Track>) -> &'static str {
-    if track.is_some_and(Track::is_drum) {
-        file_format::InstrumentRole::PERCUSSION
-    } else {
-        file_format::InstrumentRole::NORMAL
-    }
-}
-
-fn instruments_for_track(app: &App, track: &TrackRef) -> Vec<String> {
-    let role = instrument_role(track.track_in(app.document.song()));
-    let setlist = app.document.setlist();
-    let mut names = Vec::new();
-    for (name, item) in setlist.items(Section::INSTRUMENTS) {
-        let Item::Instrument(instrument) = item else {
-            continue;
-        };
-        let value = instrument.stored_value(file_format::InstrumentSetting::ROLE);
-        let held = value.and_then(Data::as_str);
-        if held.unwrap_or(file_format::InstrumentRole::NORMAL) == role {
-            names.push(name.clone());
-        }
-    }
-    names
 }
 
 fn kind_field(app: &App, track: &TrackRef) -> Field {
@@ -318,29 +283,21 @@ fn highest_octave_field(app: &App, track: &TrackRef) -> Field {
 
 fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
-    let setlist = app.document.setlist();
     let Some(held) = track.track_in(song) else {
         return Field::fixed(labels::MSG_DEFAULT_VELOCITY_LABEL, "");
     };
-    let velocity = song.default_velocity_of(held, setlist);
-    let has_instrument = song.instrument_of(held, setlist).is_some();
+    let velocity = song.default_velocity_of(held);
     let velocity_shown = if held.default_velocity().is_some() {
         None
-    } else if has_instrument {
+    } else {
         let instrument_velocity = velocity.to_string();
         let from_instrument = FromAbove {
             value: &instrument_velocity,
             above: Above::Instrument,
         };
         Some(from_instrument.shown())
-    } else {
-        Some(velocity.to_string())
     };
-    let clear_text = if has_instrument {
-        legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
-    } else {
-        MAX_VELOCITY.to_string()
-    };
+    let clear_text = legends::MSG_FROM_INSTRUMENT_WHAT.to_string();
     let made = NumberField {
         label: labels::MSG_DEFAULT_VELOCITY_LABEL,
         number: Some(velocity),
@@ -362,7 +319,7 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
     let Some(held) = track.track_in(song) else {
         return Field::fixed(labels::MSG_ACCENT_LABEL, "");
     };
-    let accent = song.accent_of(held, app.document.setlist());
+    let accent = song.accent_of(held);
     let made = NumberField {
         label: labels::MSG_ACCENT_LABEL,
         number: Some(accent),

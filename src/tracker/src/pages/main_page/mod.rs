@@ -23,7 +23,6 @@ use crate::pages::pattern::patterns_page::PatternsPage;
 use crate::pages::set::draws_page::DrawsPage;
 use crate::pages::set::file_page::FilePage;
 use crate::pages::set::grooves_page::GroovesPage;
-use crate::pages::set::instruments_page::InstrumentsPage;
 use crate::pages::set::open_page::OpenPage;
 use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
@@ -59,7 +58,7 @@ fn rows() -> Grid {
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE],
         [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS],
         [&Keys::SCALES, &Keys::GENERATORS, &Keys::DRAWS],
-        [&Keys::GROOVES, &Keys::INSTRUMENTS, &Keys::INSTRUMENTS],
+        [&Keys::GROOVES, &Keys::GROOVES, &Keys::GROOVES],
         [&Keys::OPEN_SET_HERE, &Keys::IMPORT_HERE, &Keys::FILE],
         [&PageKeys::SAVE, &Keys::EXPORT_HERE, &Keys::QUIT],
     ]
@@ -88,7 +87,6 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         (&Keys::GENERATORS, themes::GENERATORS),
         (&Keys::SCALES, themes::SCALES),
         (&Keys::GROOVES, themes::GROOVES),
-        (&Keys::INSTRUMENTS, themes::INSTRUMENTS),
         (&Keys::DRAWS, themes::DRAWS),
         (&Keys::FILE, themes::SET_FILE),
     ];
@@ -135,11 +133,6 @@ static KEYS: KeyTable<MainPage> = KeyTable {
             binding: &Keys::GROOVES,
             when: always,
             action: |_, app, _| open_grooves(app),
-        },
-        KeyEntry {
-            binding: &Keys::INSTRUMENTS,
-            when: always,
-            action: |_, app, _| open_instruments(app),
         },
         KeyEntry {
             binding: &Keys::DRAWS,
@@ -220,10 +213,6 @@ fn open_scales(app: &mut App) {
 
 fn open_grooves(app: &mut App) {
     app.show_page(Box::new(ListPage::new(GroovesPage)));
-}
-
-fn open_instruments(app: &mut App) {
-    app.show_page(Box::new(ListPage::new(InstrumentsPage)));
 }
 
 fn open_draws(app: &mut App) {
@@ -356,7 +345,6 @@ impl MainPage {
             (&Keys::SONGS, Section::SONGS),
             (&Keys::PATTERNS, Section::PATTERNS),
             (&Keys::SCALES, Section::SCALES),
-            (&Keys::INSTRUMENTS, Section::INSTRUMENTS),
             (&Keys::GROOVES, Section::GROOVES),
         ]
         .into_iter()

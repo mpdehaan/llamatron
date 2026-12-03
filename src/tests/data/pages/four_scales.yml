@@ -1,0 +1,11 @@
+# llamatron: a set for the list pages' tests, with four scales in no order of their names.
+scales:
+  - { name: third, root: C, type: major }
+  - { name: first, root: D, type: major }
+  - { name: fourth, root: E, type: major }
+  - { name: second, root: F, type: major }
+songs:
+  - name: song
+    scale: third
+    tracks: [{ name: lead }]
+    scenes: [{ name: one }]

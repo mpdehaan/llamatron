@@ -377,11 +377,7 @@ pub fn dump_file_layout(setlist: &Data) -> String {
     {
         sections.push(patterns(listed));
     }
-    for section in [
-        FileLayout::GENERATORS,
-        Section::GROOVES,
-        Section::INSTRUMENTS,
-    ] {
+    for section in [FileLayout::GENERATORS, Section::GROOVES] {
         if truthy(setlist.get(section)) {
             sections.push(items(section, setlist.get(section)));
         }

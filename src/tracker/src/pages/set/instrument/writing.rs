@@ -6,26 +6,23 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentRole, InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::{fill, page_names, spec};
-use llamatron_strings::{errors, messages, named};
+use llamatron_names::{page_names, spec};
+use llamatron_strings::{errors, named};
 
 use super::effects::starting_point;
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::values::{flag, part_list, text};
 use super::wiring::Write;
 use super::InstrumentEditor;
-use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
-use crate::document::uses::tracks_naming;
 use crate::fields::field::Edit;
 use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
-use crate::tables::sounds::{described, ENGINES_OF_ROLE};
-use crate::widgets::panels::dialog::TitleKind;
+use crate::tables::sounds::described;
 
 struct FieldWrite {
     write: Write,
@@ -135,7 +132,7 @@ fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data
             };
             Some(sound.with_item(list, number, name, sound_value(value)))
         }
-        Write::Setting(_) | Write::Engine | Write::Percussion | Write::GmSound => None,
+        Write::Setting(_) | Write::Engine | Write::GmSound => None,
     }
 }
 
@@ -207,10 +204,6 @@ impl InstrumentEditor {
                     .and_then(Data::as_str)
                     .map(str::to_string);
                 self.choose_engine(app, device, &engine);
-            }
-            Write::Percussion => {
-                let on = value.as_ref().is_some_and(|value| value.is_true());
-                self.change_percussion(app, sound, on);
             }
             _ => {
                 if let Some(changed) = change_sound(sound, write, value) {
@@ -288,50 +281,6 @@ impl InstrumentEditor {
             (InstrumentSetting::DEVICE, device),
         ];
         self.target().write_all(app, written);
-    }
-
-    /// Make the instrument percussion or not. It is refused while a track plays the instrument, because the track's
-    /// drums or notes depend on it. Otherwise a dialog asks first, opening on NO, because the new role's first engine
-    /// replaces the built-in synth's settings.
-    fn change_percussion(&self, app: &mut App, sound: &Sound, on: bool) {
-        let uses = tracks_naming(app.document.setlist(), Section::INSTRUMENTS, &self.name);
-        if let Some((song, track)) = uses.first() {
-            let words = [
-                (spec::NAME, self.name.as_str().into()),
-                (spec::TRACK, track.as_str().into()),
-                (spec::SONG, song.as_str().into()),
-            ];
-            app.refuse(&named(errors::ERR_PERCUSSION_IN_USE, &words));
-            return;
-        }
-        let role = if on {
-            spec::PERCUSSION
-        } else {
-            InstrumentRole::NORMAL
-        };
-        let first_engine = ENGINES_OF_ROLE
-            .iter()
-            .find(|(found, _)| *found == role)
-            .and_then(|(_, engines)| engines.first())
-            .copied()
-            .unwrap_or("");
-        let replaced = sound.with_engine(first_engine);
-        let target = self.target();
-        let title = named(
-            messages::MSG_CHANGE_PERCUSSION_TITLE,
-            &[(fill::NAME, self.name.as_str().into())],
-        );
-        let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
-        let dialog = ConfirmDialog::new(&title, lines, OpensOn::No, TitleKind::Delete).then(
-            Box::new(move |app: &mut App, _: &Answer| {
-                let written = vec![
-                    (InstrumentSetting::ROLE, Some(Data::text(role))),
-                    (InstrumentSetting::SOUND, Some(replaced.clone())),
-                ];
-                target.write_all(app, written);
-            }),
-        );
-        app.show_dialog(Box::new(dialog));
     }
 
     fn choose_device(&self, app: &mut App, edit: Edit) {

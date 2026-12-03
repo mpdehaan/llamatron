@@ -63,7 +63,6 @@ pub trait Context {
     fn has_pattern(&self, name: &str) -> bool;
     fn is_drum_pattern(&self, name: &str) -> bool;
     fn has_track(&self, name: &str) -> bool;
-    fn has_instrument(&self, name: &str) -> bool;
     fn has_groove(&self, name: &str) -> bool;
     fn has_generator_named(&self, name: &str) -> bool;
 }
@@ -503,9 +502,6 @@ fn checked(
         Check::GrooveChoice => groove_choice(value, context),
         Check::SongGrooveName => SONG_GROOVE.check(value, context),
         Check::PreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
-        // A track's own instrument, a mapping, is checked as the track reads it.
-        Check::InstrumentName if matches!(value, Data::Map(_)) => Ok(()),
-        Check::InstrumentName => TRACK_INSTRUMENT.check(value, context),
         Check::WizardChoices => refused_unless(
             matches!(value, Data::Null | Data::Map(_)),
             errors::ERR_SONG_BAD_WIZARD,
@@ -642,14 +638,6 @@ const PREVIEW_INSTRUMENT: Lookup = Lookup {
     blank: Blank::Allowed,
     has: |song, name| song.has_track(name),
     refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
-    fill: fill::NAME,
-};
-
-/// A track's instrument: an instrument the set has.
-const TRACK_INSTRUMENT: Lookup = Lookup {
-    blank: Blank::Refused,
-    has: |song, name| song.has_instrument(name),
-    refusal: errors::ERR_NO_SUCH_INSTRUMENT,
     fill: fill::NAME,
 };
 

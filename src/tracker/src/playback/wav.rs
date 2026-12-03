@@ -151,7 +151,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
 
 /// A track's instrument in the current song, or None for a track with none.
 fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrument> {
-    document.song().track_instrument(track, document.setlist())
+    document.song().track_instrument(track)
 }
 
 /// Whether a track's instrument plays through FluidSynth.
