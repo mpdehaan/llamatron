@@ -20,6 +20,7 @@ use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
+use crate::objects::instrument_keys::HoldingTrack;
 use crate::objects::named::{
     generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
 };
@@ -290,10 +291,7 @@ impl Setlist {
     /// The pattern of a name, or an instrument's preview pattern by its key, to change.
     pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
-            return match self.item_mut(Section::INSTRUMENTS, instrument)? {
-                Item::Instrument(instrument) => instrument.preview_mut(),
-                _ => None,
-            };
+            return self.instrument_mut(instrument)?.preview_mut();
         }
         match self.item_mut(Section::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
@@ -333,8 +331,11 @@ impl Setlist {
         }
     }
 
-    /// An instrument, by its name, to change.
+    /// An instrument, by its name or by the key of one a track holds, to change.
     pub fn instrument_mut(&mut self, name: &str) -> Option<&mut Instrument> {
+        if let Some(held) = HoldingTrack::of_key(name) {
+            return self.song_mut(held.song)?.own_instrument_mut(held.track);
+        }
         match self.item_mut(Section::INSTRUMENTS, name)? {
             Item::Instrument(instrument) => Some(instrument),
             _ => None,
@@ -538,7 +539,11 @@ impl Setlist {
         found
     }
 
+    /// An instrument, by its name or by the key of one a track holds.
     pub fn instrument(&self, name: &str) -> Option<&Instrument> {
+        if let Some(held) = HoldingTrack::of_key(name) {
+            return self.song(held.song)?.track(held.track)?.own_instrument();
+        }
         match self.item(Section::INSTRUMENTS, name)? {
             Item::Instrument(instrument) => Some(instrument),
             _ => None,

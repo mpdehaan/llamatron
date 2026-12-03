@@ -1095,6 +1095,13 @@ impl Song {
         found
     }
 
+    /// The instrument a track holds, by the track's name, to change.
+    pub fn own_instrument_mut(&mut self, track: &str) -> Option<&mut Instrument> {
+        let tracks = self.tracks.as_mut()?;
+        let (_, found) = tracks.iter_mut().find(|(name, _)| name == track)?;
+        found.instrument.as_mut()
+    }
+
     /// The track that holds the instrument a track plays through, itself or another, or None where it plays one of the
     /// set's or none.
     pub fn instrument_owner<'a>(&'a self, track: &'a str) -> Option<&'a str> {

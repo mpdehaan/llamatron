@@ -23,13 +23,14 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_names::scenario::LEAD;
 use llamatron_names::{fill, page_names, test_names};
 use llamatron_strings::{errors, marks};
 
 use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
 use super::matrix::{MatrixChoices, SourceCell};
-use super::values::{listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
+use super::values::{glides_on, listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
 use crate::document::Document;
@@ -44,6 +45,7 @@ use crate::playback::instrument_sound::PresetData;
 use crate::screen::drawing::BoxCharacters;
 use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
 use crate::testing::screen_reader::{go_to, press, Screen};
+use crate::testing::sets::read_set;
 
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
     let field = field_writing(app, write).expect("the field");
@@ -1202,4 +1204,33 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
         .step_edit(1);
     edit_field(&editor, &mut app, field, step);
     assert_eq!(release(&app), stepped, "] steps it by its stride");
+}
+
+#[test]
+fn an_instrument_a_track_holds_is_edited_inside_the_track() {
+    let set = read_set("playing/a_synth_used_by_two_tracks.yml");
+    let mut tracker = Tracker::new(Document::new(set, None));
+    let lead = HoldingTrack {
+        song: spec::SONG,
+        track: LEAD,
+    };
+    let editor = InstrumentEditor { name: lead.key() };
+    tracker
+        .app
+        .show_page(Box::new(FieldPage::new(editor.clone())));
+    tracker.process_requests();
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(LEAD));
+    assert!(!screen.shows(synths::MSG_PERCUSSION_LABEL));
+    let switched_off = Edit::Toggle(false);
+    editor.edit_write(&mut tracker.app, Write::Sound(spec::GLIDES), &switched_off);
+    let setlist = tracker.app.document.setlist();
+    let song = tracker.app.document.song();
+    for (track, glides) in [(LEAD, false), ("echo track", false), ("other track", true)] {
+        let held = song.track_instrument(track, setlist).expect("a synth");
+        assert_eq!(glides_on(&Sound::of(held)), glides, "{track}");
+    }
+    press(&mut tracker, &Keys::PREVIEW_PATTERN);
+    let held = tracker.app.document.setlist().instrument(&lead.key());
+    assert!(held.and_then(Instrument::preview).is_some());
 }
