@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays a pattern, an instrument or a clip on its own, to listen to it.
 
+use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_names::file_format::Section;
 use llamatron_names::fill;
@@ -105,7 +106,7 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
     }
     app.say(&named(
         messages::MSG_LISTENING_TO_INSTRUMENT,
-        &[(fill::NAME, instrument.into())],
+        &[(fill::NAME, instrument_label(instrument).into())],
     ));
 }
 

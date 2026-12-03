@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
@@ -455,7 +456,7 @@ pub fn shown_pattern_name(name: &str) -> String {
     match instrument_previews::preview_instrument(name) {
         Some(instrument) => named(
             llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
-            &[(fill::INSTRUMENT, instrument.into())],
+            &[(fill::INSTRUMENT, instrument_label(instrument).into())],
         ),
         None => name.to_string(),
     }

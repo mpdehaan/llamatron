@@ -14,6 +14,7 @@
 use llamatron_engine::order::walk_order;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_model::objects::instrument_previews::starting_preview;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
@@ -222,6 +223,7 @@ impl PatternPreview {
         if is_built_in(held) {
             return None;
         }
+        let name = instrument_label(name);
         let kind = held
             .stored_value(InstrumentSetting::KIND)
             .and_then(Data::as_str)
@@ -587,6 +589,20 @@ struct PreviewClip<'a> {
     scale: Option<&'a str>,
 }
 
+/// What a preview's track holds to play through an instrument: the settings of the track that holds it, or its name.
+fn instrument_setting(instrument: &str) -> Data {
+    let Some(held) = HoldingTrack::of_key(instrument) else {
+        return Data::text(instrument);
+    };
+    Data::map_of(vec![
+        (
+            InstrumentSetting::KIND,
+            Data::text(InstrumentKind::OTHER_TRACK),
+        ),
+        (InstrumentSetting::TRACK, Data::text(held.track)),
+    ])
+}
+
 /// Make a song's data hold one scene of a preview's clip, an edit heard at the clip's restart.
 fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     let PreviewClip {
@@ -601,7 +617,7 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     if let Some(instrument) = instrument {
         track_data.set(
             file_format::TrackSetting::INSTRUMENT,
-            Data::text(instrument),
+            instrument_setting(instrument),
         );
     }
     if drum {

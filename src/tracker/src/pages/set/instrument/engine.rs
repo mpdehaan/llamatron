@@ -36,21 +36,22 @@ impl InstrumentEditor {
         let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
         let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
-        let top = vec![
-            wiring.connected(
-                Write::Engine,
-                chosen(
-                    synths::MSG_ENGINE_LABEL,
-                    ENGINES,
-                    &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
-                    engine,
-                ),
+        let mut top = vec![wiring.connected(
+            Write::Engine,
+            chosen(
+                synths::MSG_ENGINE_LABEL,
+                ENGINES,
+                &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
+                engine,
             ),
-            wiring.connected(
+        )];
+        // A track's own kind says whether the instrument it holds plays drums.
+        if !self.is_held_by_a_track() {
+            top.push(wiring.connected(
                 Write::Percussion,
                 Field::toggle(synths::MSG_PERCUSSION_LABEL, percussion),
-            ),
-        ];
+            ));
+        }
         let sending = self.sending_fields(instrument, percussion, wiring);
         let visible_labels: &[&str] = match engine {
             InstrumentKind::MIDI => &[

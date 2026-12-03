@@ -27,6 +27,7 @@ mod wiring;
 mod writing;
 
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_names::file_format::Section;
 use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, messages, named, synths};
@@ -41,7 +42,7 @@ use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::App;
-use crate::page_core::page::{follow_name, item_crumb, named_exists, Identity, Named};
+use crate::page_core::page::{follow_name, item_crumb, Identity, Named};
 use crate::playback::instrument_sound::Sound;
 use crate::screen::themes::{self, Color};
 
@@ -126,10 +127,16 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        match app.document.setlist().instrument(&self.name) {
-            Some(instrument) => Some(instrument),
-            _ => None,
-        }
+        app.document.setlist().instrument(&self.name)
+    }
+
+    /// What the page calls the instrument: the track that holds it, or its name.
+    fn label(&self) -> &str {
+        instrument_label(&self.name)
+    }
+
+    fn is_held_by_a_track(&self) -> bool {
+        HoldingTrack::of_key(&self.name).is_some()
     }
 }
 
@@ -145,19 +152,32 @@ impl Named for InstrumentEditor {
 
 impl Identity for InstrumentEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::INSTRUMENTS;
-        follow_name(&mut self.name, section, renames);
+        let Some(HoldingTrack { song, track }) = HoldingTrack::of_key(&self.name) else {
+            follow_name(&mut self.name, Section::INSTRUMENTS, renames);
+            return;
+        };
+        let mut song = song.to_string();
+        let mut track = track.to_string();
+        follow_name(&mut song, Section::SONGS, renames);
+        follow_name(&mut track, Section::TRACKS, renames);
+        let followed = HoldingTrack {
+            song: &song,
+            track: &track,
+        };
+        self.name = followed.key();
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::INSTRUMENTS, &self.name)
+        self.instrument(app).is_some()
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::INSTRUMENTS.to_string(),
-            item_crumb(self.name.as_str()),
-        ]
+        let opened_from = if self.is_held_by_a_track() {
+            labels::Crumb::ARRANGE
+        } else {
+            labels::Crumb::INSTRUMENTS
+        };
+        vec![opened_from.to_string(), item_crumb(self.label())]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -166,7 +186,7 @@ impl Identity for InstrumentEditor {
             labels::MSG_EDITING_CAPTION,
             &[
                 (spec::WHAT, what.as_str().into()),
-                (spec::NAME, self.name.as_str().into()),
+                (spec::NAME, self.label().into()),
             ],
         ))
     }
@@ -178,12 +198,12 @@ impl Identity for InstrumentEditor {
 
 impl Form for InstrumentEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
-        ask_rename(
-            app,
-            Section::INSTRUMENTS,
-            &self.name,
-            messages::MSG_RENAME_INSTRUMENT_PROMPT,
-        );
+        let (section, prompt) = if self.is_held_by_a_track() {
+            (Section::TRACKS, messages::MSG_RENAME_TRACK_PROMPT)
+        } else {
+            (Section::INSTRUMENTS, messages::MSG_RENAME_INSTRUMENT_PROMPT)
+        };
+        ask_rename(app, section, self.label(), prompt);
         Some(())
     }
 

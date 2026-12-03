@@ -74,7 +74,7 @@ impl InstrumentEditor {
         let accent = Write::Setting(InstrumentSetting::ACCENT);
         let velocity = Write::Setting(InstrumentSetting::VELOCITY);
         let settings = vec![
-            Field::name(&self.name),
+            Field::name(self.label()),
             wiring.connected(default_velocity, default_velocity_field(instrument)),
             wiring.connected(accent, accent_field(instrument)),
             wiring.connected(velocity, velocity_field(instrument)),
