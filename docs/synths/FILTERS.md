@@ -127,10 +127,3 @@ which with some resonance makes a pitched bongo or log drum with no oscillator
 at all. Open is the cutoff fully lit, and Key track moves it with the note, so
 a pinged gate plays in tune. Response, Memory, Age and Stability are the
 cell's own, as in the [vactrol envelope](ENVELOPES.md#vactrol).
-
-## Planned
-
-The agreed filter types, each its own circuit with its original's controls:
-Ladder, Diode, OTA, State Variable (its Mode sweeping from low-pass through
-notch to high-pass), Scream, Comb, Formant, Resonator and SID. The low-pass
-gate becomes an envelope type, so the Filter slot stays free before it.
