@@ -1,7 +1,7 @@
 # Children's
 
-The demo songs in the children's style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the children's style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Key Changes](#mary_keychange): `03_mary_keychange.yml`
 

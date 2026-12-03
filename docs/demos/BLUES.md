@@ -1,7 +1,7 @@
 # Blues
 
-The demo songs in the blues style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the blues style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Twelve-Bar Blues](#blues_chords): `07_blues_chords.yml`
 - [Grooves](#groove): `09_groove.yml`
@@ -32,10 +32,9 @@ Described in [Tutorial Demos](TUTORIAL.md#groove).
 <a id="intersection_pact"></a>
 ## Delta Blues: `intersection_pact.yml`
 
-A hard-driving blues for one guitar and a voice. A twelve-bar blues on
-dominant chords for one guitar: a driving riff on the low strings, slide
-answers on the high strings, a foot on every beat; the sung line twice and an
-answer; stop time under the pleading verses; two guitar choruses.
+A driving twelve-bar blues for one guitar and a voice. The guitar plays a riff
+on the low strings and slide answers on the high strings, with a foot on every
+beat. Some verses are in stop time, and the guitar has two choruses.
 
 [`examples/by_genre/blues/intersection_pact.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/blues/intersection_pact.yml) · A major · 126 BPM · 2:55 · 9 scenes · 4 tracks
 

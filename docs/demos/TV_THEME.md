@@ -1,7 +1,7 @@
 # TV Theme
 
-The demo songs in the TV theme style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the TV theme style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Light-Jazz Sitcom Theme](#aunt_clara): `aunt_clara.yml`
 - [Game-Show Theme](#come_on_down): `come_on_down.yml`
@@ -20,10 +20,10 @@ Demos](../DEMOS.md) lists every demo.
 <a id="aunt_clara"></a>
 ## Light-Jazz Sitcom Theme: `aunt_clara.yml`
 
-A twinkling light-jazz sitcom theme of the sixties. A swinging ride, a walking
-bass and plucked strings; a vibraphone with a skipping tune on I vi ii V, a
-celesta sparkling after each phrase; a bridge through four dominant chords;
-choruses for a muted trumpet and a flute.
+A sixties light-jazz sitcom theme with a swinging ride, a walking bass and
+plucked strings. A vibraphone plays the tune on I vi ii V, with a celesta after
+each phrase. The bridge has four dominant chords, and a muted trumpet and a
+flute play choruses.
 
 [`examples/by_genre/tv_theme/aunt_clara.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/aunt_clara.yml) · Bb major · 138 BPM · 1:03 · 4 scenes · 7 tracks
 
@@ -34,10 +34,9 @@ choruses for a muted trumpet and a flute.
 <a id="come_on_down"></a>
 ## Game-Show Theme: `come_on_down.yml`
 
-A bright seventies game-show theme. A brass section and a synthesizer in
-unison on a leaping tune, a clavinet chopping sixteenths, funky bass octaves
-and a busy drum kit with a tambourine; a bridge, a flute chorus and a drum
-break.
+A bright seventies game-show theme. Brass and a synthesizer play a leaping tune
+over a clavinet, bass octaves, busy drums and a tambourine. It has a bridge, a
+flute chorus and a drum break.
 
 [`examples/by_genre/tv_theme/come_on_down.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/come_on_down.yml) · G major · 126 BPM · 1:09 · 4 scenes · 10 tracks
 
@@ -48,9 +47,9 @@ break.
 <a id="eats_cats"></a>
 ## Slap-Bass Sitcom Theme: `eats_cats.yml`
 
-A bouncing mid-eighties sitcom instrumental. A slap bass alone, then a drum
-machine and an electric piano; a syncopated synth brass tune over I, vi and
-the flat seventh; a second strain and a sax chorus.
+A bouncing mid-eighties sitcom instrumental. A slap bass opens, then a drum
+machine and an electric piano join. Synth brass plays a syncopated tune over I,
+vi and the flat seventh, followed by a second strain and a sax chorus.
 
 [`examples/by_genre/tv_theme/eats_cats.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/eats_cats.yml) · D major · 128 BPM · 1:08 · 4 scenes · 8 tracks
 
@@ -61,9 +60,9 @@ the flat seventh; a second strain and a sax chorus.
 <a id="forgot_your_name"></a>
 ## Sitcom Theme: `forgot_your_name.yml`
 
-A warm piano sitcom theme. A piano alone under a quiet verse on I and V, then
-the band, strings and a choir for a chorus that opens out on I bVII IV V; a
-bridge, and the piano alone to end.
+A warm piano sitcom theme. The piano plays a quiet verse on I and V, then the
+band, strings and a choir join for a chorus on I bVII IV V. After a bridge, the
+piano ends alone.
 
 [`examples/by_genre/tv_theme/forgot_your_name.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/forgot_your_name.yml) · Eb major · 92 BPM · 1:03 · 4 scenes · 11 tracks
 
@@ -74,10 +73,10 @@ bridge, and the piano alone to end.
 <a id="meeting_the_eye"></a>
 ## Hard-Rock Cartoon Theme: `meeting_the_eye.yml`
 
-A one-minute hard-rock cartoon theme of the mid eighties. The band plays the
-slogan's rhythm alone, then the voices shout it; a chorus on i VII i V and VI
-VII i that a robot voice answers; one low verse; a drum break with the robot
-alone; the chorus and the slogan again.
+A one-minute, mid-eighties hard-rock cartoon theme. The band plays a slogan's
+rhythm, then voices shout it. A robot voice answers the chorus, on i VII i V and
+VI VII i. After one low verse and a drum break with the robot, the chorus and
+the slogan return.
 
 [`examples/by_genre/tv_theme/meeting_the_eye.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/meeting_the_eye.yml) · D minor · 138 BPM · 1:06 · 7 scenes · 11 tracks
 
@@ -88,9 +87,9 @@ alone; the chorus and the slogan again.
 <a id="mysterious_spooky"></a>
 ## Creepy Harpsichord Theme: `mysterious_spooky.yml`
 
-A creepy, kooky harpsichord theme. A short, low harpsichord figure answered by
-two snaps, played on one chord and then a step higher; a bouncing tune over a
-tuba, with a dominant chord on II; a reed organ takes the tune in the middle.
+A creepy harpsichord theme. Two snaps answer a low figure, which repeats a step
+higher. A bouncing tune plays over a tuba, with a dominant chord on II. A reed
+organ plays it in the middle.
 
 [`examples/by_genre/tv_theme/mysterious_spooky.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/mysterious_spooky.yml) · G major · 132 BPM · 1:05 · 4 scenes · 7 tracks
 
@@ -101,9 +100,9 @@ tuba, with a dominant chord on II; a reed organ takes the tune in the middle.
 <a id="not_painless"></a>
 ## Wistful Guitar Theme: `not_painless.yml`
 
-A gentle, wistful guitar theme. A verse on iv VII III i, twice, a progression
-moving one bar of picking; a refrain on VI VII v i, iv VII i; the tune's lines
-each answered; about a minute, as a theme runs.
+A gentle, wistful guitar theme, about a minute long. A progression moves one bar
+of picking. The verse is on iv VII III i, twice, and the refrain is on VI VII v
+i, iv VII i. Each line of the tune is answered.
 
 [`examples/by_genre/tv_theme/not_painless.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/not_painless.yml) · G minor · 90 BPM · 1:04 · 4 scenes · 8 tracks
 
@@ -114,9 +113,9 @@ each answered; about a minute, as a theme runs.
 <a id="phoenix_foundation"></a>
 ## Action-Show Theme: `phoenix_foundation.yml`
 
-A mid-eighties action-show theme. Four bars of pulse and hits, the tune on I,
-IV and V, the tune again with a second brass answering, a climbing middle part
-and the tune's first half to close, in about a minute.
+A mid-eighties action-show theme, about a minute long. After four bars of pulse
+and hits, the tune plays on I, IV and V, then again with brass answers. A
+climbing middle leads to half of the tune.
 
 [`examples/by_genre/tv_theme/phoenix_foundation.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/phoenix_foundation.yml) · A major · 130 BPM · 0:59 · 5 scenes · 10 tracks
 
@@ -127,10 +126,9 @@ and the tune's first half to close, in about a minute.
 <a id="sax_reindeer"></a>
 ## Novelty Saxophone Romp: `sax_reindeer.yml`
 
-A breakneck novelty saxophone romp. A tenor sax running in sixteenths over a
-country two-beat, bass on one and three and the piano and guitar on the
-offbeats, a train beat on the snare; a second part that wails on long notes
-over IV, I and a dominant II; the last time a step higher.
+A very fast novelty saxophone romp. A tenor sax plays sixteenths over a country
+two-beat with a train beat on the snare. The second part has long notes over
+IV, I and a dominant II. The last time is a step higher.
 
 [`examples/by_genre/tv_theme/sax_reindeer.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/sax_reindeer.yml) · Bb major · 144 BPM · 1:00 · 4 scenes · 6 tracks
 
@@ -141,10 +139,9 @@ over IV, I and a dominant II; the last time a step higher.
 <a id="spy_hunting"></a>
 ## Spy Theme: `spy_hunting.yml`
 
-A late fifties spy-jazz theme. One bar of low eighths on a twangy guitar, a
-piano and a bass, on one chord, that never stops; brass chords that swell over
-it; a head in long blue notes and a wailing tenor sax solo; once, the riff
-moves to iv and back.
+A late-fifties spy-jazz theme. A twangy guitar, piano and bass repeat one bar of
+low eighths, which moves to iv only once. Brass swells over it, with a tune in
+long blue notes and a tenor sax solo.
 
 [`examples/by_genre/tv_theme/spy_hunting.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/spy_hunting.yml) · G minor · 120 BPM · 0:56 · 3 scenes · 8 tracks
 
@@ -155,10 +152,10 @@ moves to iv and back.
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
 
-A sea-shanty sitcom theme of the sixties. A shanty in minor on i and VII,
-strummed by a Guitarify on an acoustic guitar; a refrain in which a line from
-the singer is answered by the men; a turn of four bars on VI, III, iv and V;
-each verse a half step higher, from D minor to E minor, in about a minute.
+A sixties sea-shanty sitcom theme, about a minute long. The Guitarify generator
+strums an acoustic guitar on i and VII. Men answer the singer in the refrain,
+and a turnaround plays VI, III, iv and V. Each verse is a half step higher, from
+D minor to E minor.
 
 [`examples/by_genre/tv_theme/three_hour_tour.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/three_hour_tour.yml) · D minor · 132 BPM · 1:05 · 6 scenes · 9 tracks
 
@@ -169,10 +166,9 @@ each verse a half step higher, from D minor to E minor, in about a minute.
 <a id="tropical_51"></a>
 ## Big-Band Police Theme: `tropical_51.yml`
 
-A big-band police-show theme. Tom-toms and timpani open, then a trumpet
-fanfare in bold leaps over a driving bass, tambourine and brass on the
-offbeats, the chords falling i VII VI to a major V; trombones answer; and the
-whole thing rises a step, twice.
+A big-band police-show theme. Tom-toms and timpani open, then trumpets play a
+leaping fanfare over a driving bass, tambourine and brass, on i VII VI and a
+major V. Trombones answer, and the key rises a step twice.
 
 [`examples/by_genre/tv_theme/tropical_51.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/tropical_51.yml) · A minor · 150 BPM · 1:04 · 5 scenes · 12 tracks
 
@@ -183,10 +179,9 @@ whole thing rises a step, twice.
 <a id="uk_butler"></a>
 ## Ragtime Sitcom Theme: `uk_butler.yml`
 
-A saloon-piano ragtime sitcom theme. A honky-tonk piano opens alone with a rag
-figure over a low note and a chord by turns; a lazy tune over ragtime chords,
-the piano filling each gap; the piano takes a chorus in octaves; a scatted tag
-on a muted trumpet.
+A saloon-piano ragtime sitcom theme. A honky-tonk piano opens alone, then fills
+the gaps in a lazy tune over ragtime chords. The piano plays a chorus in
+octaves, and a muted trumpet ends it.
 
 [`examples/by_genre/tv_theme/uk_butler.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/uk_butler.yml) · D major · 120 BPM · 1:12 · 4 scenes · 8 tracks
 

@@ -1,7 +1,7 @@
 # Rock
 
-The demo songs in the rock style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the rock style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Synth-Rock](#aliens_counting): `aliens_counting.yml`
 - [Jazz-Rock](#annandale): `annandale.yml`
@@ -18,9 +18,9 @@ Demos](../DEMOS.md) lists every demo.
 <a id="aliens_counting"></a>
 ## Synth-Rock: `aliens_counting.yml`
 
-A mid-eighties synth-rock anthem. A fanfare on i VI iv VII and i VI iv V; a
-verse on i i VI VII; a chorus on the fanfare's chords, each line answered by
-the brass; a guitar solo, a breakdown and a last chorus twice.
+A mid-eighties synth-rock anthem. The fanfare and the chorus are on i VI iv VII
+and i VI iv V, with brass answers. The verse is on i i VI VII. It has a guitar
+solo, a breakdown and a double last chorus.
 
 [`examples/by_genre/rock/aliens_counting.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/aliens_counting.yml) · E minor · 118 BPM · 2:59 · 11 scenes · 10 tracks
 
@@ -31,10 +31,10 @@ the brass; a guitar solo, a breakdown and a last chorus twice.
 <a id="annandale"></a>
 ## Jazz-Rock: `annandale.yml`
 
-A seventies jazz-rock song. A straight groove under a pumping piano on chords
-with added ninths; the guitar answers each line of the verse; horns punch the
-chorus, which is sung high in harmony, and play a riff on I bVII IV between
-sections; a guitar solo over the verse.
+A seventies jazz-rock song with a straight groove and a piano on chords with
+added ninths. The guitar answers the verse. Horns accent the high, harmonized
+chorus, and play a riff on I bVII IV between sections. The guitar solo is over
+the verse.
 
 [`examples/by_genre/rock/annandale.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/annandale.yml) · A major · 118 BPM · 2:59 · 9 scenes · 11 tracks
 
@@ -45,10 +45,10 @@ sections; a guitar solo over the verse.
 <a id="gain_distance_pedestrian"></a>
 ## Funky Hard Rock: `gain_distance_pedestrian.yml`
 
-A funky hard rock song of the early seventies. A syncopated riff of single
-notes and rests on an overdriven guitar against a funky kit with ghost notes;
-a bluesy verse over the riff; a chorus in harmony on IV, I and V; a solo; a
-long ending of two slide guitars on flat VII, IV and I.
+An early-seventies funky hard rock song. An overdriven guitar plays a syncopated
+riff over drums with ghost notes. The verse is bluesy, and the chorus is in
+harmony on IV, I and V. After a solo, two slide guitars end it on flat VII, IV
+and I.
 
 [`examples/by_genre/rock/gain_distance_pedestrian.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/gain_distance_pedestrian.yml) · A major · 100 BPM · 3:02 · 10 scenes · 14 tracks
 
@@ -59,10 +59,9 @@ long ending of two slide guitars on flat VII, IV and I.
 <a id="green_men"></a>
 ## Pop-Punk Strumming: `green_men.yml`
 
-A fast pop-punk song: a stop-start riff of power chords, and wide open
-choruses. A riff of power chords, two to a bar, I IV bVII IV; a verse muted
-for two bars and answered for two; a chorus on IV I V I; a solo over the
-chorus chords.
+A fast pop-punk song with a stop-start riff of power chords on I IV bVII IV. The
+verse alternates two muted bars and two open ones. The chorus and the solo are
+on IV I V I.
 
 [`examples/by_genre/rock/green_men.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/green_men.yml) · E major · 180 BPM · 2:59 · 10 scenes · 7 tracks
 
@@ -73,10 +72,9 @@ chorus chords.
 <a id="know_your_slang"></a>
 ## Indie Rock: `know_your_slang.yml`
 
-An upbeat indie rock song in two moods: a bass-and-strum acoustic guitar with
-a tambourine, then a jangling electric guitar at a faster tempo. A bass note
-and a strum to each chord, a tambourine in eighths and a busy bass; the second
-half faster and jangling.
+An upbeat indie rock song in two halves. The first has an acoustic guitar
+playing a bass note and a strum, with a tambourine and a busy bass. The second
+is faster, with a jangling electric guitar.
 
 [`examples/by_genre/rock/know_your_slang.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/know_your_slang.yml) · G major · 132 BPM · 3:04 · 10 scenes · 8 tracks
 
@@ -98,11 +96,10 @@ Described in [Tutorial Demos](TUTORIAL.md#musician).
 <a id="not_werewolves"></a>
 ## Outlaw Piano Rock: `not_werewolves.yml`
 
-An upbeat honky-tonk piano rock song of outlaws, opening like saloon music.
-The piano is the star: a stride left hand, a bass note and a chord for each
-chord of the song, moved by a progression and voiced by Voice leading, under a
-ragtime right hand; the verse two chords a bar on vi I, V I, vi V, IV I; a
-ballad in the middle; ends on vi.
+An upbeat honky-tonk piano rock song about outlaws. The stride left hand is
+moved by a progression and voiced by Voice leading, under a ragtime right hand.
+The verse is on vi I, V I, vi V, IV I. The middle is a ballad, and the song ends
+on vi.
 
 [`examples/by_genre/rock/not_werewolves.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/not_werewolves.yml) · G major · 106 BPM · 2:52 · 13 scenes · 9 tracks
 
@@ -113,10 +110,9 @@ ballad in the middle; ends on vi.
 <a id="spot_over_there"></a>
 ## Power-Pop: `spot_over_there.yml`
 
-An early 2000s power-pop song: muted power chords in the verse, open chords in
-the chorus, and a key change for the solo. A muted verse on I IV V IV, two
-chords a bar; a pre-chorus on iii IV; a chorus on IV I V vi; the solo and last
-chorus a minor third higher.
+An early-2000s power-pop song. The verse has muted power chords on I IV V IV, the
+pre-chorus is on iii IV, and the chorus has open chords on IV I V vi. The solo
+and the last chorus are a minor third higher.
 
 [`examples/by_genre/rock/spot_over_there.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/spot_over_there.yml) · A major · 120 BPM · 2:56 · 10 scenes · 9 tracks
 
@@ -127,10 +123,10 @@ chorus a minor third higher.
 <a id="training_montage"></a>
 ## Arena-Rock: `training_montage.yml`
 
-An early eighties arena-rock song, for a training montage. A muted pulse with
-chord hits of its own rhythm; a verse on i VI VII i; a chorus on iv VII i i,
-iv VII VI VI with the band's answers; a guitar solo over the verse; a
-breakdown and a last chorus twice.
+An early-eighties arena-rock song for a training montage, with a muted pulse and
+chord hits. The verse is on i VI VII i. The chorus is on iv VII i i, iv VII VI
+VI, with answers from the band. It has a guitar solo, a breakdown and a double
+last chorus.
 
 [`examples/by_genre/rock/training_montage.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/training_montage.yml) · D minor · 108 BPM · 3:02 · 13 scenes · 11 tracks
 
@@ -141,13 +137,10 @@ breakdown and a last chorus twice.
 <a id="volcano"></a>
 ## Guitar Showpiece: `volcano.yml`
 
-A solo guitar showpiece: picked runs, bends, a dive, a fast study and tapped
-arpeggios, with the opening run coming back at the end. The band hits one
-chord and leaves; picked runs, bends, a dive, tremolo picking, a study on a
-circle of chords that a progression moves, tremolo picking that a Ratchet of 4
-chops into four and a Drift pushes upward, arpeggios tapped in sextuplets by
-an Arpeggiator on i VI VII V and again wider on i VI iv V, the opening run
-once more, a last dive and a last chord. It stays out of that solo's key.
+A solo guitar showpiece with picked runs, bends, dives, a fast study and tapped
+arpeggios. A progression moves the study's chords. The tremolo picking uses a
+Ratchet of 4, and the Drift generator raises it. An Arpeggiator plays the tapped
+arpeggios. The opening run returns at the end.
 
 [`examples/by_genre/rock/volcano.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/volcano.yml) · E minor · 100 BPM · 1:36 · 11 scenes · 5 tracks
 
@@ -158,10 +151,10 @@ once more, a last dive and a last chord. It stays out of that solo's key.
 <a id="why_say_it_again"></a>
 ## New Wave: `why_say_it_again.yml`
 
-A taut new wave song of the late seventies. A staccato bass alone, then a
-plain kit and two thin guitars; a clipped verse on a dominant I and a flat
-VII; a stuttering chorus on flat VI, flat VII and a minor i; a bridge of long
-notes; a coda of scratching guitar.
+A late-seventies new wave song. A staccato bass opens, then drums and two thin
+guitars join. The verse is on a dominant I and a flat VII. The stuttering
+chorus is on flat VI, flat VII and a minor i. The bridge has long notes, and a
+scratching guitar ends it.
 
 [`examples/by_genre/rock/why_say_it_again.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/why_say_it_again.yml) · D major · 122 BPM · 3:01 · 12 scenes · 9 tracks
 
