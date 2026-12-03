@@ -10,7 +10,7 @@ use llamatron_backend::parts::effects::multitap::texts::{
 };
 use llamatron_backend::parts::effects::multitap::MULTITAP;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
-use llamatron_backend::parts::effects::REGISTRY;
+use llamatron_backend::parts::effects::{self, REGISTRY};
 use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
 use llamatron_backend::parts::synth::speeds as lfo_speed;
@@ -26,9 +26,10 @@ use llamatron_names::file_format::{
 use llamatron_names::{fill, page_names, test_names};
 use llamatron_strings::{errors, marks};
 
+use super::lfos::modulator_types;
 use super::matrix::sources::{CONTROL_PREFIX, DEFAULT_CC, SOURCES_ONLY};
 use super::matrix::{MatrixChoices, SourceCell};
-use super::values::{listed_types, part_label, text, NOT_A_NAME};
+use super::values::{listed_types, part_label, sorted_by_name, text, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
 use crate::document::Document;
@@ -39,9 +40,9 @@ use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::Tab;
 use crate::main::tracker::Tracker;
 use crate::pages::set::instruments_page::plays_through;
-use crate::playback::instrument_sound::{PresetData, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::PresetData;
 use crate::screen::drawing::BoxCharacters;
-use crate::tables::sounds::ENGINES_OF_ROLE;
+use crate::tables::sounds::{setting_control, Control, ENGINES_OF_ROLE, VOICE_PARTS};
 use crate::testing::screen_reader::{go_to, press, Screen};
 
 fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> EditOutcome {
@@ -728,23 +729,26 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
 }
 
 #[test]
-fn filter_and_envelope_types_are_listed_by_name() {
-    for part in [spec::FILTER, ENVELOPE_PARTS[0]] {
-        let names: Vec<String> = listed_types(part)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect();
-        let named: Vec<&String> = names
+fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
+    let mut lists: Vec<Vec<(&str, String)>> =
+        VOICE_PARTS.iter().map(|part| listed_types(part)).collect();
+    lists.push(modulator_types());
+    lists.push(sorted_by_name(effects::offered()));
+    for types in lists {
+        let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
+        let keys = names
             .iter()
-            .filter(|name| !name.starts_with(NOT_A_NAME))
-            .collect();
-        let mut sorted = named.clone();
-        sorted.sort_by_key(|name| name.to_lowercase());
-        assert_eq!(named, sorted, "{part}");
-        if part == spec::FILTER {
-            assert!(names[0].starts_with(NOT_A_NAME), "(none) first");
-        }
+            .map(|name| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
+        assert!(keys.is_sorted(), "{names:?}");
     }
+}
+
+#[test]
+fn the_drum_machines_are_listed_by_name() {
+    let Some(Control::Choice { names, .. }) = setting_control(spec::DRUM, spec::MACHINE) else {
+        panic!("Machine is a choice");
+    };
+    assert!(names.is_sorted(), "{names:?}");
 }
 
 #[test]

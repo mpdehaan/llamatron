@@ -56,12 +56,12 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         (spec::EFFECTS, effects(sound)),
         (spec::MATRIX, matrix(sound)),
     ];
-    // A drum plays its hits at its own pitch, from the set's drum tuning note.
+    // A drum plays at its own pitch, from the set's drum tuning note.
     let kind = oscillators
         .get(spec::TYPE)
         .and_then(Data::as_str)
         .unwrap_or_default();
-    if synth::oscillators::plays(kind) == synth::oscillators::Plays::Hits {
+    if synth::oscillators::range(kind) == synth::oscillators::Range::Drum {
         spec.push((spec::TUNED_FROM, Data::whole(drums_from)));
     }
     Data::map_of(spec)

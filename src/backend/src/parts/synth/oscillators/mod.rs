@@ -17,11 +17,16 @@ pub mod acid;
 pub mod asheville;
 pub mod basic;
 pub mod drum;
+pub mod glitch_computer;
+pub mod glitch_drum;
+pub mod glitch_saw;
+pub mod grain;
 pub mod names;
 pub mod pocket;
 pub mod sid;
 pub mod tables;
 pub mod texts;
+pub mod ultrasawrus;
 
 use std::sync::Arc;
 
@@ -30,6 +35,7 @@ use rmpv::Value;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::dsp::one_pole::OnePoleHighpass;
+use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
@@ -124,6 +130,10 @@ pub struct OscillatorState {
     /// Asheville: each oscillator's fast jitter, in cents before Drift scales it, and the seeded noise it is drawn from.
     pub jitter: [f64; OWN_OSCILLATORS],
     pub jitter_noise: u64,
+    pub glitch_computer: glitch_computer::GlitchComputerState,
+    pub glitch_saw: glitch_saw::GlitchSawState,
+    pub glitch_drum: glitch_drum::GlitchDrumState,
+    pub ultrasawrus: ultrasawrus::UltrasawrusState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -168,6 +178,10 @@ pub enum OscillatorPart {
         tuning: f64,
         rate: f64,
     },
+    GlitchComputer(Box<glitch_computer::GlitchComputer>),
+    GlitchSaw(Box<glitch_saw::GlitchSaw>),
+    GlitchDrum(Box<glitch_drum::GlitchDrum>),
+    Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -224,13 +238,22 @@ pub enum Plays {
     Hits,
 }
 
-/// One oscillator type as the program knows it: its name, its description beside its sound, how it is built, and
-/// what it plays.
+/// Where a type sounds best. Only a percussion instrument offers those for drums, and it offers no others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Range {
+    Any,
+    Bass,
+    Chords,
+    Drum,
+}
+
+/// One oscillator type: its name, its description, how it is built, what it plays and where it sounds best.
 pub struct Entry {
     pub name: &'static str,
     pub part: &'static Part,
     pub build: Build,
     pub plays: Plays,
+    pub range: Range,
 }
 
 impl Registered for Entry {
@@ -252,6 +275,11 @@ pub fn plays(name: &str) -> Plays {
     registry::entry(REGISTRY, name).map_or(Plays::Voices, |entry| entry.plays)
 }
 
+/// Where a type sounds best, by its name.
+pub fn range(name: &str) -> Range {
+    registry::entry(REGISTRY, name).map_or(Range::Any, |entry| entry.range)
+}
+
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
 pub fn plays_of(spec: &Value) -> Plays {
     plays(word(spec, spec::TYPE, spec::BASIC))
@@ -264,36 +292,70 @@ pub static REGISTRY: &[Entry] = &[
         part: &basic::BASIC,
         build: |spec, _rate| basic::compiled(spec),
         plays: Plays::Voices,
+        range: Range::Any,
     },
     Entry {
         name: asheville::ASHEVILLE.name,
         part: &asheville::ASHEVILLE,
         build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
         plays: Plays::Voices,
+        range: Range::Any,
     },
     Entry {
         name: sid::SID.name,
         part: &sid::SID,
         build: sid::compiled,
         plays: Plays::Voices,
+        range: Range::Any,
     },
     Entry {
         name: pocket::POCKET.name,
         part: &pocket::POCKET,
         build: pocket::compiled,
         plays: Plays::Voices,
+        range: Range::Any,
     },
     Entry {
         name: acid::ACID.name,
         part: &acid::ACID,
         build: acid::compiled,
         plays: Plays::Voices,
+        range: Range::Bass,
     },
     Entry {
         name: drum::DRUM.name,
         part: &drum::DRUM,
         build: |_spec, _rate| OscillatorPart::Silent,
         plays: Plays::Hits,
+        range: Range::Drum,
+    },
+    Entry {
+        name: glitch_computer::GLITCH_COMPUTER.name,
+        part: &glitch_computer::GLITCH_COMPUTER,
+        build: glitch_computer::compiled,
+        plays: Plays::Voices,
+        range: Range::Any,
+    },
+    Entry {
+        name: glitch_saw::GLITCH_SAW.name,
+        part: &glitch_saw::GLITCH_SAW,
+        build: glitch_saw::compiled,
+        plays: Plays::Voices,
+        range: Range::Bass,
+    },
+    Entry {
+        name: glitch_drum::GLITCH_DRUM.name,
+        part: &glitch_drum::GLITCH_DRUM,
+        build: glitch_drum::compiled,
+        plays: Plays::Voices,
+        range: Range::Drum,
+    },
+    Entry {
+        name: ultrasawrus::ULTRASAWRUS.name,
+        part: &ultrasawrus::ULTRASAWRUS,
+        build: ultrasawrus::compiled,
+        plays: Plays::Voices,
+        range: Range::Chords,
     },
 ];
 
@@ -338,6 +400,37 @@ pub struct Moves {
     /// full either way, unrounded.
     pub osc_mix: [f64; OWN_OSCILLATORS],
     pub level: f64,
+    /// What moves each setting of the type's own, as a share of its whole range either way.
+    pub of_type: [f64; type_move::COUNT],
+}
+
+/// The index in `Moves::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
+/// types share the indexes.
+pub mod type_move {
+    pub const GRAIN: usize = 0;
+    pub const TONE: usize = 1;
+    pub const DRIVEN_BY: usize = 2;
+    pub const FOLD_OVER: usize = 1;
+    pub const BLUR: usize = 2;
+    pub const SHRED: usize = 3;
+    pub const LOW_PASS: usize = 4;
+    pub const ENVELOPE: usize = 5;
+    pub const ENV_MOD: usize = 6;
+    pub const HARMONICS: usize = 1;
+    pub const SPREAD: usize = 2;
+    pub const MORPH: usize = 3;
+    pub const FOLD: usize = 4;
+    pub const ATTACK: usize = 5;
+    pub const HOLD: usize = 6;
+    pub const DECAY: usize = 7;
+    pub const CURVE: usize = 8;
+    pub const BEND: usize = 9;
+    pub const BEND_TIME: usize = 10;
+    pub const OCTAVE_UP: usize = 3;
+    pub const OCTAVE_DOWN: usize = 4;
+    pub const SUB: usize = 5;
+    pub const DRIVE: usize = 6;
+    pub const COUNT: usize = 11;
 }
 
 /// How many oscillators of Asheville's the Mod Matrix moves one by one.
@@ -356,14 +449,23 @@ impl OscillatorPart {
     /// Seed what makes the instrument's oscillators a unit of their own by a number, such as the instrument's; only an
     /// oscillator whose parts drift takes one.
     pub fn seed_unit(&mut self, seed: u64) {
-        if let OscillatorPart::Asheville(asheville) = self {
-            asheville.seed(seed);
+        match self {
+            OscillatorPart::Asheville(asheville) => asheville.seed(seed),
+            OscillatorPart::GlitchComputer(computer) => computer.seed(seed),
+            OscillatorPart::GlitchSaw(saw) => saw.seed(seed),
+            _ => {}
         }
     }
 
     /// Ready a voice's state as its note begins.
     pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         *state = OscillatorState::default();
+        if let OscillatorPart::GlitchComputer(computer) = self {
+            computer.begin(state, pitch);
+        }
+        if let OscillatorPart::GlitchSaw(saw) = self {
+            saw.begin(state, pitch);
+        }
         if let OscillatorPart::Acid { rate, .. } = self {
             state.coupling = Some(OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate));
         }
@@ -382,6 +484,35 @@ impl OscillatorPart {
                 state.ticks = 0;
             }
         }
+        if sweep == Sweep::Restarts {
+            self.strike(state);
+        }
+    }
+
+    /// Fires a type's own envelope.
+    fn strike(&self, state: &mut OscillatorState) {
+        match self {
+            OscillatorPart::GlitchSaw(saw) => saw.strike(state),
+            OscillatorPart::GlitchDrum(drum) => drum.strike(state),
+            _ => {}
+        }
+    }
+
+    /// Whether a note rings past its end, by an envelope of the oscillator's own.
+    pub fn rings_out(&self) -> bool {
+        match self {
+            OscillatorPart::GlitchSaw(saw) => saw.rings_out(),
+            OscillatorPart::GlitchDrum(_) => true,
+            _ => false,
+        }
+    }
+
+    /// The pitch that a percussion instrument's middle note plays, if it is not its own.
+    pub fn percussion_pitch(&self) -> Option<f64> {
+        match self {
+            OscillatorPart::GlitchDrum(_) => Some(glitch_drum::PERCUSSION_PITCH),
+            _ => None,
+        }
     }
 
     /// Set a voice's free-running oscillators going as its note begins, at phases of the voice's own, and say when the note
@@ -399,6 +530,11 @@ impl OscillatorPart {
                     *phase = free_phase(random, place);
                 }
             }
+            OscillatorPart::GlitchComputer(computer) => {
+                computer.free_run(state, free_phase(random, 0));
+            }
+            OscillatorPart::GlitchSaw(saw) => saw.free_run(state, random),
+            OscillatorPart::Ultrasawrus(stack) => stack.free_run(state, random),
             _ => {}
         }
     }
@@ -421,34 +557,114 @@ impl OscillatorPart {
         state.band = tables::band_of(frequency);
     }
 
-    /// One sample of the note at a pitch, seconds into it, moved as given; true in the second place where the chip has
-    /// gone silent (the handheld's sweep past its register's top).
-    #[inline]
-    pub fn sample(
-        &self,
-        state: &mut OscillatorState,
-        pitch: f64,
-        seconds: f64,
-        moves: Moves,
-        rate: f64,
-    ) -> (f64, bool) {
+    /// Whether its left and right differ.
+    pub fn is_stereo(&self) -> bool {
         match self {
-            OscillatorPart::Basic { partials } => (
-                basic::basic_sample(partials, state, pitch, moves, rate),
-                false,
-            ),
+            OscillatorPart::Ultrasawrus(stack) => stack.is_stereo(),
+            _ => false,
+        }
+    }
+
+    /// How deep a chorus its instrument's notes go through together.
+    pub fn chorus(&self) -> Option<ChorusDepth> {
+        match self {
+            OscillatorPart::Ultrasawrus(stack) => stack.chorus(),
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> OscillatorSample {
+        let SampledNote {
+            pitch,
+            seconds,
+            moves,
+            rate,
+        } = note;
+        match self {
+            OscillatorPart::Basic { partials } => {
+                OscillatorSample::mono(basic::basic_sample(partials, state, pitch, moves, rate))
+            }
             OscillatorPart::Sid { .. } => {
-                (self.sid_sample(state, pitch, seconds, moves, rate), false)
+                OscillatorSample::mono(self.sid_sample(state, pitch, seconds, moves, rate))
             }
-            OscillatorPart::Pocket { .. } => self.pocket_sample(state, seconds, moves, rate),
-            OscillatorPart::Acid { tables, tuning, .. } => (
-                acid::acid_sample(tables, state, pitch + tuning + moves.pitch, rate),
-                false,
-            ),
+            OscillatorPart::Pocket { .. } => {
+                OscillatorSample::ending(self.pocket_sample(state, seconds, moves, rate))
+            }
+            OscillatorPart::Acid { tables, tuning, .. } => {
+                let sounded = pitch + tuning + moves.pitch;
+                OscillatorSample::mono(acid::acid_sample(tables, state, sounded, rate))
+            }
             OscillatorPart::Asheville(asheville) => {
-                (asheville.sample(state, pitch, seconds, moves, rate), false)
+                OscillatorSample::mono(asheville.sample(state, pitch, seconds, moves, rate))
             }
-            OscillatorPart::Silent => (0.0, false),
+            OscillatorPart::GlitchComputer(computer) => {
+                OscillatorSample::mono(computer.sample(state, pitch, moves))
+            }
+            OscillatorPart::GlitchSaw(saw) => {
+                OscillatorSample::ending(saw.sample(state, pitch, moves))
+            }
+            OscillatorPart::GlitchDrum(drum) => {
+                OscillatorSample::ending(drum.sample(state, pitch, moves))
+            }
+            OscillatorPart::Ultrasawrus(stack) => stack.sample(state, pitch, moves),
+            OscillatorPart::Silent => OscillatorSample::mono(0.0),
+        }
+    }
+}
+
+/// What a sample of an oscillator is worked out from: the note's pitch, how far into it, and what moves it.
+#[derive(Clone, Copy)]
+pub struct SampledNote {
+    pub pitch: f64,
+    pub seconds: f64,
+    pub moves: Moves,
+    pub rate: f64,
+}
+
+impl SampledNote {
+    /// A note at the tests' rate that nothing moves.
+    #[cfg(test)]
+    pub(crate) fn unmoved(pitch: f64) -> SampledNote {
+        SampledNote {
+            pitch,
+            seconds: 0.0,
+            moves: Moves::default(),
+            rate: crate::dsp::testing::RATE,
+        }
+    }
+}
+
+/// A sample of an oscillator, and whether it has gone silent for good.
+#[derive(Clone, Copy)]
+pub struct OscillatorSample {
+    pub left: f64,
+    pub right: f64,
+    pub is_over: bool,
+}
+
+impl OscillatorSample {
+    #[inline]
+    pub fn mono(value: f64) -> OscillatorSample {
+        OscillatorSample::stereo(value, value)
+    }
+
+    #[inline]
+    pub fn stereo(left: f64, right: f64) -> OscillatorSample {
+        OscillatorSample {
+            left,
+            right,
+            is_over: false,
+        }
+    }
+
+    #[inline]
+    fn ending(sampled: (f64, bool)) -> OscillatorSample {
+        let (value, is_over) = sampled;
+        OscillatorSample {
+            left: value,
+            right: value,
+            is_over,
         }
     }
 }
@@ -521,14 +737,13 @@ mod tests {
         part.choose_band(&mut state, pitch, 0.0);
         (0..SECOND)
             .map(|place| {
-                part.sample(
-                    &mut state,
+                let note = SampledNote {
                     pitch,
-                    place as f64 / RATE,
-                    Moves::default(),
-                    RATE,
-                )
-                .0
+                    seconds: place as f64 / RATE,
+                    moves: Moves::default(),
+                    rate: RATE,
+                };
+                part.sample(&mut state, note).left
             })
             .collect()
     }

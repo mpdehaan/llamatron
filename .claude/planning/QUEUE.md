@@ -8,8 +8,10 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
+- SYN-105 A wavefolder effect.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
+- OTH-105 The testing of gauges.
 - SYN-1 A synth component in one place (designed with the user first).
 - OTH-1 Each oscillator its own implementation; OTH-2 The settings pages' shared trait narrowed; OTH-3 The readers on
   their objects, and the Realizer by subject.
@@ -66,7 +68,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-68 The envelopes let go of the LPG.
 - SYN-69 Sine first on the Basic oscillators.
 - SYN-32 A speech synth.
-- SYN-70 Glitch: Shift Register, Glitch: Saw and Glitch: Drum.
+- SYN-70 Glitch Computer, Glitch Saw and Glitch Drum.
 - SYN-71 New filter characters.
 - UX-64 Drum engines first for a drum instrument.
 - SYN-23 Asheville's later-version features; SYN-24 Asheville-Poly.
@@ -82,3 +84,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
   character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
 - OTH-31 The development tools in Rust.
+- UX-68 The play head in a preview pattern.

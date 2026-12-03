@@ -8,7 +8,7 @@ use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
 use crate::fields::field::{Edit, Enter, Field, KeyContext};
-use crate::fields::question::{KeyOutcome, Question};
+use crate::fields::question::{DividedRange, KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::screen::text::Text;
@@ -21,6 +21,10 @@ use crate::widgets::Widget;
 /// numbers.
 pub type Strides = (&'static [(i64, i64)], i64);
 pub const STEPS_OF_ONE: Strides = (&[], 1);
+
+/// How many steps a held key takes at a time, over a range at least this long.
+const HELD_PACE: i64 = 2;
+const LONG_RANGE: i64 = 50;
 
 fn stride(strides: Strides, number: i64) -> i64 {
     let (bounds, longest) = strides;
@@ -55,6 +59,7 @@ pub struct Number {
     pub strides: Strides,
     pub prompt: Option<String>,
     pub typed_with: TypedWith,
+    pub divisor: Option<i64>,
 }
 
 impl Number {
@@ -72,13 +77,39 @@ impl Number {
         ))
     }
 
+    pub fn held_step(&self, offset: i64) -> Edit {
+        let is_long = match (self.lowest, self.highest) {
+            (Some(lowest), Some(highest)) => highest - lowest >= LONG_RANGE,
+            _ => false,
+        };
+        let pace = if is_long { HELD_PACE } else { 1 };
+        self.step(offset * pace)
+    }
+
     pub fn question(&self, title: &str) -> Question {
+        let title = title.to_string();
+        let value = self.number.unwrap_or(self.start);
+        if let Some(range) = self.divided_range() {
+            return Question::Divided {
+                title,
+                value,
+                range,
+            };
+        }
         Question::Number {
-            title: title.to_string(),
-            value: self.number.unwrap_or(self.start),
+            title,
+            value,
             lowest: self.lowest,
             highest: self.highest,
         }
+    }
+
+    fn divided_range(&self) -> Option<DividedRange> {
+        Some(DividedRange {
+            lowest: self.lowest?,
+            highest: self.highest?,
+            divisor: self.divisor?,
+        })
     }
 }
 
@@ -103,6 +134,10 @@ impl Control for Number {
 
     fn step_edit(&self, offset: i64) -> Edit {
         Number::step(self, offset)
+    }
+
+    fn held_step_edit(&self, offset: i64) -> Edit {
+        self.held_step(offset)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
@@ -147,10 +182,21 @@ mod tests {
             strides: GROWING,
             prompt: None,
             typed_with: TypedWith::Enter,
+            divisor: None,
         };
         let stride_at_held = 5;
         let up = 1;
         let down = -1;
+        assert_eq!(
+            number.held_step(up),
+            Edit::Number(current + stride_at_held * HELD_PACE)
+        );
+        let short = Number {
+            lowest: Some(current),
+            highest: Some(current + LONG_RANGE - 1),
+            ..number.clone()
+        };
+        assert_eq!(short.held_step(up), short.step(up));
         assert_eq!(number.step(up), Edit::Number(current + stride_at_held));
         assert_eq!(number.step(down), Edit::Number(current - stride_at_held));
         let empty = Number {
@@ -180,6 +226,7 @@ mod tests {
             strides: STEPS_OF_ONE,
             prompt: None,
             typed_with: TypedWith::Enter,
+            divisor: None,
         };
         assert_eq!(
             number.question(title),

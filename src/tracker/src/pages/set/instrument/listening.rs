@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays an instrument from its page, and opens its preview pattern.
 
-use llamatron_model::objects::instrument_previews::preview_key;
+use llamatron_model::objects::instrument_previews::{preview_key, PreviewKind};
 use llamatron_names::spec;
 
 use super::InstrumentEditor;
@@ -42,10 +42,14 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let drum = self.role(app, instrument, &sound) == spec::PERCUSSION;
+            let kind = if self.role(app, instrument, &sound) == spec::PERCUSSION {
+                PreviewKind::Drum
+            } else {
+                sound.preview_kind(instrument)
+            };
             app.document.change_set(|setlist| {
                 if let Some(instrument) = setlist.instrument_mut(&self.name) {
-                    instrument.make_preview(drum);
+                    instrument.make_preview(kind);
                 }
             });
         }

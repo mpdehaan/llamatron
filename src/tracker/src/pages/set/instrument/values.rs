@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
+use llamatron_backend::parts::synth::oscillators;
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
@@ -11,7 +12,7 @@ use llamatron_strings::{labels, marks, named, shown, synths};
 use crate::document::settings::named_in;
 use crate::fields::controls::number::Strides;
 use crate::fields::field::{ChoiceField, Field};
-use crate::playback::instrument_sound::{PartList, Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::{PartList, Sound};
 use crate::tables::sounds::offered_types;
 
 pub(super) fn flag_or_on(value: &Data) -> bool {
@@ -33,14 +34,35 @@ pub(super) fn flag(value: &Data) -> bool {
 pub(super) const NOT_A_NAME: char = '(';
 
 pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
-    let mut types: Vec<(&'static str, String)> = offered_types(part)
+    sorted_by_name(offered_types(part))
+}
+
+/// The types of a part that an instrument offers: drums for a percussion instrument, everything else for another, and
+/// the type that it has.
+pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, String)> {
+    let mut types = listed_types(part);
+    if part == spec::OSCILLATORS {
+        let current = sound.part_type(part);
+        let is_drum = |kind: &str| oscillators::range(kind) == oscillators::Range::Drum;
+        types.retain(|(kind, _)| *kind == current || is_drum(kind) == sound.is_percussion());
+    }
+    types
+}
+
+/// Types in the order of their names, after any that is not a name, such as (none).
+pub(super) fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static str, String)> {
+    let mut sorted: Vec<(&'static str, String)> = types
         .into_iter()
         .map(|(kind, name)| (kind, name.to_string()))
         .collect();
-    if part == spec::FILTER || ENVELOPE_PARTS.contains(&part) {
-        types.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
-    }
-    types
+    sorted.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
+    sorted
+}
+
+/// A field that chooses one of a list of types.
+pub(super) fn type_choice(label: &str, types: Vec<(&'static str, String)>, current: &str) -> Field {
+    let (kinds, names): (Vec<&str>, Vec<String>) = types.into_iter().unzip();
+    chosen(label, &kinds, &names, current)
 }
 
 pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &str) -> Field {

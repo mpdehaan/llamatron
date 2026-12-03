@@ -13,7 +13,7 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
-use crate::objects::instrument_previews::starting_preview;
+use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::pattern::Pattern;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::MAX_PAN;
@@ -65,11 +65,11 @@ impl Instrument {
         self.preview.as_mut()
     }
 
-    /// Give the instrument its starting preview pattern, a drum's for a percussion instrument, unless it has one.
-    pub fn make_preview(&mut self, drum: bool) {
+    /// Give the instrument its starting preview pattern, unless it has one.
+    pub fn make_preview(&mut self, kind: PreviewKind) {
         if self.preview.is_none() {
-            let data = starting_preview(drum);
-            // A test holds that both starting previews read.
+            let data = starting_preview(kind);
+            // A test holds that every starting preview reads.
             self.preview = Pattern::from_data(&data).ok();
         }
     }

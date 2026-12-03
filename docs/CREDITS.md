@@ -15,6 +15,7 @@ code names the work it follows and its license.
 | --- | --- | --- | --- |
 | [sst-filters](https://github.com/surge-synthesizer/sst-filters) | the Surge Synth Team, 2019 to 2025 | GPL-3.0-or-later | The Sallen-Key filter's model of the resonant two-pole circuit, adapted there from Odin 2 (`src/backend/src/parts/synth/filters/sallen_key/sound.rs`), and the Multimode's saturating band state, after its ResonanceWarp (`src/backend/src/parts/synth/filters/multimode/sound.rs`) |
 | [sst-effects](https://github.com/surge-synthesizer/sst-effects) | the Surge Synth Team | GPL-3.0-or-later | MultiTap's crossfade to a changed tap time: half the delay long, held between 10 and 500 ms, a change during a fade waiting for it to end (`src/backend/src/parts/effects/multitap/sound.rs`) |
+| [sst-basic-blocks](https://github.com/surge-synthesizer/sst-basic-blocks) | the Surge Synth Team | GPL-3.0-or-later | Ultrasawrus's places of its saws from left to right, neighbors in tune on opposite sides (`src/backend/src/parts/synth/oscillators/ultrasawrus/stack.rs`) |
 | [hiir](http://ldesoras.free.fr/prod.html#src_hiir) | Laurent de Soras | WTFPL | The halfband that oversamples the saturating filters: its polyphase all-pass design's coefficients, after its Upsampler2x and Downsampler2x (`src/backend/src/dsp/oversample.rs`) |
 | [chowdsp_utils](https://github.com/Chowdhury-DSP/chowdsp_utils) | Jatin Chowdhury | GPL-3.0 (its DSP modules) | MultiTap's Analog mode: the bucket-brigade device's input and output filters as sums of complex one-poles and their stepping at the clock's ticks, after Martin Holters and Julian Parker, "A Combined Model for a Bucket Brigade Device and its Input and Output Filters", DAFx-18 (`src/backend/src/parts/effects/multitap/bucket_brigade.rs`) |
 | [Odin 2](https://github.com/TheWaveWarden/odin2) | TheWaveWarden | GPL-3.0-or-later | The resonant two-pole filter sst-filters adapted, after Will Pirkle's virtual-analog design |
@@ -38,6 +39,7 @@ where llamatron takes an algorithm from one, it moves to the table above.
 | [Bogaudio Modules](https://github.com/bogaudio/BogaudioModules) | GPL-3.0-or-later | Oscillators, multimode filters and the low-pass gate |
 | [Audible Instruments](https://github.com/VCVRack/AudibleInstruments) | GPL-3.0-or-later | The Ripples OTA filter emulation |
 | [Surge XT](https://github.com/surge-synthesizer/surge) | GPL-3.0-or-later | Its oscillators, including the Modern oscillator's DPW |
+| [Vital](https://github.com/mtytel/vital) | GPL-3.0-or-later | Its unison: the levels, detuning and stereo of its stacked waves |
 | [sst-waveshapers](https://github.com/surge-synthesizer/sst-waveshapers) | GPL-3.0 | Wavefolders with antiderivative anti-aliasing |
 | [Ladder models](https://github.com/ddiakopoulos/MoogLadders) | each model its own: ISC, LGPL-3.0, Unlicense, BSD | Ladder filter models, among them the improved D'Angelo and Välimäki model |
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) | GPL-2.0-or-later | The SID chip's waveforms, envelopes and filter |

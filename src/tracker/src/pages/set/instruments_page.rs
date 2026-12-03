@@ -23,6 +23,8 @@ use crate::page_core::page::{Identity, Named};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
+use crate::preferences::track_instrument::new_track_instrument;
+use crate::preferences::TrackInstrumentDefault;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -177,13 +179,14 @@ fn add_instrument(app: &mut App, role: &str) {
         .collect();
     let word = names::MSG_NEW_INSTRUMENT_WORD;
     let name = new_name(word, &taken);
-    let data = Data::map_of(vec![
-        (
-            InstrumentSetting::KIND,
-            Data::text(file_format::InstrumentKind::OFF),
-        ),
-        (InstrumentSetting::ROLE, Data::text(role)),
-    ]);
+    let drum = role == spec::PERCUSSION;
+    let fluidsynth_installed = app.fluidsynth_installed;
+    let data = new_track_instrument(
+        TrackInstrumentDefault::BuiltIn,
+        drum,
+        fluidsynth_installed,
+        None,
+    );
     let Ok(instrument) = Instrument::from_data(&data) else {
         return;
     };

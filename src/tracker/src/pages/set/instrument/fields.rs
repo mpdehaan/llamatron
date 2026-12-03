@@ -13,8 +13,8 @@ use llamatron_strings::{labels, named, synths};
 
 use super::controls::ControlContext;
 use super::values::{
-    arpeggio_field, chosen, flag_or_on, glides_on, listed_types, names_in, part_label, part_list,
-    text, TIME_STRIDES,
+    arpeggio_field, chosen, flag_or_on, glides_on, names_in, part_label, part_list, sound_types,
+    text, type_choice, TIME_STRIDES,
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
@@ -39,13 +39,10 @@ pub(super) struct RateDisplay<'a> {
 impl InstrumentEditor {
     pub(super) fn type_field(sound: &Sound, part: &'static str, wiring: &mut Wiring) -> Field {
         let label = part_label(part, synths::MSG_PART_TYPE_LABEL);
-        let types = listed_types(part);
-        let kinds: Vec<&str> = types.iter().map(|(kind, _)| *kind).collect();
-        let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
+        let field = type_choice(&label, sound_types(sound, part), &sound.part_type(part));
         wiring.connected(
             Write::PartType(part),
-            chosen(&label, &kinds, &names, &sound.part_type(part))
-                .with_label_override(synths::MSG_PART_TYPE_LABEL),
+            field.with_label_override(synths::MSG_PART_TYPE_LABEL),
         )
     }
 
@@ -255,6 +252,7 @@ impl InstrumentEditor {
         );
         let most = lfo_speed::MOST_PERCENT as i64;
         let worded = TextGauge {
+            origin: 0.0,
             share: percent as f64 / most as f64,
             cells,
             value: &rate_text,

@@ -1,10 +1,14 @@
 # llamatron: a music program
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Refuse a shell command that breaks .claude/rules/COMMUNICATION.md's B4, before Claude Code runs it.
+"""Refuse a shell command that breaks .claude/rules/COMMUNICATION.md's B4 or B8, before Claude Code runs it.
 
 Claude Code runs this before every shell command Claude issues (`.claude/settings.json`, a PreToolUse hook), handing it
-the command as JSON on standard input. It refuses, naming the rule:
+the command as JSON on standard input. For B8 it refuses `cargo test` and `cargo clippy` while the built program is
+older than the code. Run with `--stop`, as the Stop hook does, it refuses to let Claude's turn end while the program is
+older than the code, and lets it end if Claude has already been refused once.
+
+For B4 it refuses:
 
 - a build, the check, a format, a fix or a commit chained with another command by `&&`, `||` or `;`, where only a
   leading `cd`, and an `echo` of the result or a read of what it wrote, may stand beside it;
@@ -25,6 +29,20 @@ import sys
 
 TOP = pathlib.Path(__file__).resolve().parent.parent.parent
 RULE = "B4 (.claude/rules/COMMUNICATION.md)"
+BUILD_RULE = "B8 (.claude/rules/COMMUNICATION.md)"
+OLDER = "the built program is older than the code: run sh build.sh first"
+# What checks the code, and so runs only once the program is built from it.
+VERIFIES = re.compile(r"\bcargo (test|clippy)\b")
+CODE_FOLDERS = (TOP / "src", TOP / "development" / "checks", TOP / "development" / "compare")
+CODE_FILES = (".rs", ".toml")
+BUILD_OUTPUT = "target"
+# The time that the last whole build started, which build.sh leaves.
+BUILT_AT = TOP / "src" / "target" / "release" / "built_at"
+STOP = "--stop"
+BLOCK = "block"
+STOP_DECISION = "decision"
+STOP_REASON = "reason"
+REFUSED_ALREADY = "stop_hook_active"
 # The commands a build, the check, a format, a fix and a commit are, which run in a call of their own.
 ALONE = (
     re.compile(r"\bsh build\.sh\b"),
@@ -134,18 +152,55 @@ def refusal(command, folder):
     return chained(line) or written(line, folder) or inline_writes(command)
 
 
+def code_files(folders):
+    """Every file of code in the folders, without what a build makes."""
+    for folder in folders:
+        for parent, names, files in os.walk(folder):
+            names[:] = [name for name in names if name != BUILD_OUTPUT]
+            for name in files:
+                if name.endswith(CODE_FILES):
+                    yield pathlib.Path(parent) / name
+
+
+def is_older(built_at, folders):
+    """Whether a file of code in the folders changed after the last whole build started, or there was no build."""
+    if not built_at.exists():
+        return True
+    built = built_at.stat().st_mtime
+    return any(path.stat().st_mtime > built for path in code_files(folders))
+
+
+def verifies_an_old_build(command):
+    """Whether the command checks code that the program has not been built from."""
+    return bool(VERIFIES.search(unquoted(first_line(command)))) and is_older(BUILT_AT, CODE_FOLDERS)
+
+
+def refuse_to_stop(asked):
+    """Refuse to let the turn end while the program is older than the code, once."""
+    if asked.get(REFUSED_ALREADY) or not is_older(BUILT_AT, CODE_FOLDERS):
+        return
+    print(json.dumps({STOP_DECISION: BLOCK, STOP_REASON: f"refused by {BUILD_RULE}: {OLDER}"}))
+
+
 def main():
     asked = json.load(sys.stdin)
+    if STOP in sys.argv:
+        refuse_to_stop(asked)
+        return
     command = asked.get(TOOL_INPUT, {}).get(COMMAND, "")
     folder = asked.get(FOLDER) or os.getcwd()
     why = refusal(command, folder)
+    rule = RULE
+    if why is None and verifies_an_old_build(command):
+        why = OLDER
+        rule = BUILD_RULE
     if why is None:
         return
     answer = {
         OUTPUT: {
             EVENT: EVENT_NAME,
             DECISION: DENY,
-            REASON: f"refused by {RULE}: {why}",
+            REASON: f"refused by {rule}: {why}",
         }
     }
     print(json.dumps(answer))

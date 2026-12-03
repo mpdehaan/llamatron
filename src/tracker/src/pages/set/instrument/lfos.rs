@@ -10,7 +10,7 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};
 
 use super::slots::Slot;
-use super::values::{chosen, text};
+use super::values::{sorted_by_name, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
@@ -21,23 +21,12 @@ use crate::playback::instrument_sound::Sound;
 impl InstrumentEditor {
     pub(super) fn slot_type_field(sound: &Sound, wiring: &mut Wiring, number: usize) -> Field {
         let label = named(synths::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
-        let types: Vec<&str> = modulators::REGISTRY.iter().map(|part| part.name).collect();
-        let names: Vec<String> = modulators::REGISTRY
-            .iter()
-            .map(|part| part.shown_name.to_string())
-            .collect();
+        let current = text(&sound.lfo_setting(number, spec::TYPE));
+        let field = type_choice(&label, modulator_types(), &current);
+        let shown_label = named_in(labels::MSG_LFO_SHOWN_LABELS, synths::MSG_LFO_TYPE_LABEL);
         wiring.connected(
             Write::Item(spec::LFOS, number, spec::TYPE),
-            chosen(
-                &label,
-                &types,
-                &names,
-                &text(&sound.lfo_setting(number, spec::TYPE)),
-            )
-            .with_label_override(&named_in(
-                labels::MSG_LFO_SHOWN_LABELS,
-                synths::MSG_LFO_TYPE_LABEL,
-            )),
+            field.with_label_override(&shown_label),
         )
     }
 
@@ -70,4 +59,11 @@ impl InstrumentEditor {
         }
         Tab::new(synths::MSG_LFOS_TAB, columns)
     }
+}
+
+pub(super) fn modulator_types() -> Vec<(&'static str, String)> {
+    let offered = modulators::REGISTRY
+        .iter()
+        .map(|part| (part.name, part.shown_name));
+    sorted_by_name(offered.collect())
 }

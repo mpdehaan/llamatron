@@ -176,6 +176,18 @@ impl Field {
         self.control.step_edit(offset)
     }
 
+    /// The edit of a step key that is held down, or None for another key.
+    pub fn held_edit(&self, item: &KeyItem) -> Option<Edit> {
+        let (up, down) = (1, -1);
+        if item.is(&ValueKeys::MORE) {
+            return Some(self.control.held_step_edit(up));
+        }
+        if item.is(&ValueKeys::LESS) {
+            return Some(self.control.held_step_edit(down));
+        }
+        None
+    }
+
     pub fn enter_outcome(&self) -> KeyOutcome {
         self.control.enter_outcome(self)
     }
