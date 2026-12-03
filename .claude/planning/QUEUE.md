@@ -10,7 +10,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2; SYN-115 Glitch Drum 3.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
-- SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
+- SYN-108 The open low-pass gates and vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-121 Tube Distortion; SYN-122 Tube Saturator;
   SYN-118 Better drive effects; SYN-119 Better amp models.
 - SYN-52 Bitcrush rebuilt as an 8-bit converter; SYN-53 Bitcrush's Jitter and mu-law converter.
@@ -78,10 +78,12 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - OTH-6 The documents' third concise pass, last of all.
 - SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-82 The Diode decimated
   cleanly; SYN-83 The Diode's nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback; SYN-86 The OTA and
-  Sallen-Key solved; SYN-88 The amps anti-aliased; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982 chip's
+  Sallen-Key solved; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982 chip's
   Ring and synced triangle; SYN-91 Coefficients every sample; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
   driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
   character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
 - OTH-31 The development tools in Rust.
 - UX-68 The play head in a preview pattern.
+- SYN-71 New filter characters.
+- SYN-123 A gradient-noise LFO shape.
