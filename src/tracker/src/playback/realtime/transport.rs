@@ -131,7 +131,7 @@ impl Transport {
         if track.is_none()
             && !tracks
                 .iter()
-                .any(|name| instrument_name(document, name).is_some())
+                .any(|name| song.track_instrument(name, setlist).is_some())
         {
             return cannot(errors::ERR_NO_TRACK_HAS_AN_INSTRUMENT.to_string());
         }
@@ -718,12 +718,7 @@ pub fn fluidsynth_port() -> String {
 
 /// The instrument a track of the current song plays through, by name, where the set has it.
 fn instrument_name(document: &Document, track: &str) -> Option<String> {
-    let name = document
-        .song()
-        .track(track)?
-        .stored_value(TrackSetting::INSTRUMENT)?
-        .as_str()?
-        .to_string();
+    let name = document.song().track(track)?.instrument_name()?;
     document
         .setlist()
         .instrument(&name)
@@ -756,9 +751,10 @@ pub fn is_built_in(instrument: &Instrument) -> bool {
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.
-fn has_a_device(document: &Document, track: &str) -> bool {
-    instrument_name(document, track)
-        .and_then(|name| instrument(document, &name))
+pub fn has_a_device(document: &Document, track: &str) -> bool {
+    document
+        .song()
+        .track_instrument(track, document.setlist())
         .is_some_and(|instrument| device_of(instrument).is_some() || is_built_in(instrument))
 }
 

@@ -151,16 +151,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
 
 /// A track's instrument in the current song, or None for a track with none.
 fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrument> {
-    let name = document
-        .song()
-        .track(track)?
-        .stored_value(TrackSetting::INSTRUMENT)?
-        .as_str()?
-        .to_string();
-    match document.setlist().instrument(&name) {
-        Some(instrument) => Some(instrument),
-        _ => None,
-    }
+    document.song().track_instrument(track, document.setlist())
 }
 
 /// Whether a track's instrument plays through FluidSynth.

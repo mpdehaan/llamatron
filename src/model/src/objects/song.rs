@@ -1023,4 +1023,13 @@ impl Song {
     pub fn instrument_of<'a>(&self, track: &Track, setlist: &'a Setlist) -> Option<&'a Instrument> {
         setlist.instrument(&track.instrument_name()?)
     }
+
+    /// The instrument that a track, by its name, plays through.
+    pub fn track_instrument<'a>(
+        &self,
+        track: &str,
+        setlist: &'a Setlist,
+    ) -> Option<&'a Instrument> {
+        self.instrument_of(self.track(track)?, setlist)
+    }
 }
