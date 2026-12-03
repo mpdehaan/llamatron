@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays a pattern, an instrument or a clip on its own, to listen to it.
 
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_names::file_format::{Section, TrackSetting};
+use llamatron_names::file_format::Section;
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::spec;
@@ -17,7 +16,7 @@ use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, Previewing};
-use crate::playback::realtime::transport::{device_of, is_built_in};
+use crate::playback::realtime::transport::has_a_device;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListenKey {
@@ -150,17 +149,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         messages::MSG_CLIP_ON_TRACK,
         &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
     );
-    let instrument = app
-        .document
-        .song()
-        .track(track)
-        .and_then(|held| held.stored_value(TrackSetting::INSTRUMENT))
-        .and_then(Data::as_str)
-        .map(str::to_string);
-    let has_device = instrument
-        .as_deref()
-        .and_then(|name| crate::playback::realtime::transport::instrument(&app.document, name))
-        .is_some_and(|held| device_of(held).is_some() || is_built_in(held));
+    let has_device = has_a_device(&app.document, track);
     if listens_through_drum_kit(app, track) {
         match app.preview.play_clip_of_song(&app.document, index, track) {
             Ok(()) => app.say(&named(
@@ -221,9 +210,7 @@ pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
     let Some(held) = app.document.song().track(track) else {
         return false;
     };
-    held.is_drum()
-        && held.stored_value(TrackSetting::INSTRUMENT).is_none()
-        && app.fluidsynth_installed
+    held.is_drum() && held.instrument_name().is_none() && app.fluidsynth_installed
 }
 
 /// Does not stop a song that plays from Arrange.
