@@ -431,6 +431,27 @@ A reverb is paid once for an instrument or a bus, not once a voice. At
 about a third of a nanosecond an operation, the largest row is near 1% of
 a core at 48 kHz: affordable on every bus that wants it.
 
+### 7.8 A reverb of few bits
+
+A small machine of 16-bit words, at 20 kHz, has a sound that floating point does not. What gives it:
+
+- **The band.** Input and output each pass a seven-pole elliptic low pass, flat to 8 kHz, with nulls at 10.24, 11.815 and
+  19.12 kHz. Its poles, in hertz: `-3954`, `-2948 ± 4799j`, `-1385 ± 7332j`, `-371 ± 8215j`. Matched to the z-plane
+  (`z = e^(s/fs)`, gain set to 1 at 0 Hz) each pole and null stays at its own frequency; at 48 kHz it is within 1.2 dB at
+  7 kHz.
+- **Emphasis.** A shelf with its zero at 2 kHz and its pole at 6.3 kHz lifts the highs before the converter, and its exact
+  inverse lowers them, and the converter's hiss, afterward.
+- **The converter.** Twelve bits with a gain of 1, 2, 4 or 8 chosen for each sample, so its error follows the sound's level.
+- **Coefficients of n/32.** A decay's gain `g = 10^(-3 L / (fs T))` for a round trip of `L` samples is far from most `n/32`.
+  Two gains, one in each half of the loop, give products of `n m / 1024`, and the nearest pair is chosen. The longest time is
+  at `31/32`, so a loop of 6,450 samples or more is needed for 70 s.
+- **Truncation toward zero** at each store makes a tail end in silence, and not in a limit cycle. It also takes a little from
+  quiet tails: a decay set to 2 s measures 1.7 to 2.0 s on noise.
+- **Modes.** A slow triangle moves the end of each half's first all-pass by up to 8 samples in steps of 1/32; with two
+  periods that do not divide each other (0.87 s and 1.15 s), no mode holds still.
+
+The cost of both sides, measured: 135 ns a sample, the filters and the resampling included.
+
 ## 8. Spring Reverb
 
 ### 8.1 What it is

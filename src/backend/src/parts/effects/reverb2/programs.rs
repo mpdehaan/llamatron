@@ -60,8 +60,8 @@ pub(super) static STEREO_ROOM: Program = Program {
         tap(2861, 0.26),
     ],
     early_crossing: 0.35,
-    early_level: 0.5,
-    late_level: 0.55,
+    early_level: 0.34,
+    late_level: 0.37,
 };
 
 pub(super) static ROOM: Program = Program {
@@ -91,8 +91,8 @@ pub(super) static ROOM: Program = Program {
         tap(1609, -0.24),
     ],
     early_crossing: 0.0,
-    early_level: 0.5,
-    late_level: 0.55,
+    early_level: 0.25,
+    late_level: 0.28,
 };
 
 const NO_EARLY: [Tap; EARLY_TAPS] = [
@@ -116,7 +116,7 @@ pub(super) static PLATE: Program = Program {
     early_right: NO_EARLY,
     early_crossing: 0.0,
     early_level: 0.0,
-    late_level: 0.6,
+    late_level: 0.17,
 };
 
 pub(super) static DENSE_PLATE: Program = Program {
@@ -129,5 +129,5 @@ pub(super) static DENSE_PLATE: Program = Program {
     early_right: NO_EARLY,
     early_crossing: 0.0,
     early_level: 0.0,
-    late_level: 0.6,
+    late_level: 0.27,
 };

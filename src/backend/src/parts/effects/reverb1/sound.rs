@@ -1,0 +1,256 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of Reverb1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
+//! behind steep filters and ranging converters.
+
+use rmpv::Value;
+
+use super::chorus::Chorus;
+use super::converter::{to_sample, to_word};
+use super::filters::{Elliptic, Emphasis, Shelf};
+use super::programs::{Program, HALVES, PROGRAMS};
+use super::settings::Settings;
+use super::tank::Tank;
+use super::{names, INNER_RATE};
+use crate::dsp::resample::{Resampler, Sides};
+use crate::protocol::values::word;
+
+/// The sample the converter's top stands for.
+const FULL_SCALE: f64 = 2.0;
+/// What makes up for the tank's own level.
+const MAKE_UP: f64 = 1.0;
+
+enum Machine {
+    Reverb(Box<Tank>),
+    Chorus(Box<Chorus>),
+}
+
+/// One side's filters, into the converters or out of them.
+struct SideFilters {
+    emphasis: Shelf,
+    elliptic: Elliptic,
+}
+
+pub struct Reverb1 {
+    resampler: Resampler,
+    machine: Machine,
+    input: [SideFilters; HALVES],
+    output: [SideFilters; HALVES],
+    tail_seconds: f64,
+    rate: f64,
+}
+
+impl SideFilters {
+    fn new(emphasis: Emphasis, rate: f64) -> SideFilters {
+        SideFilters {
+            emphasis: Shelf::new(emphasis, rate),
+            elliptic: Elliptic::new(rate),
+        }
+    }
+
+    fn reset(&mut self) {
+        self.emphasis.reset();
+        self.elliptic.reset();
+    }
+
+    #[inline]
+    fn process(&mut self, sample: f64) -> f64 {
+        self.elliptic.process(self.emphasis.process(sample))
+    }
+}
+
+/// The program a name stands for; the Chorus program is none of them.
+fn program_of(name: &str) -> Option<&'static Program> {
+    if name == names::CHORUS {
+        return None;
+    }
+    PROGRAMS
+        .iter()
+        .find(|program| program.name == name)
+        .or(PROGRAMS.first())
+}
+
+impl Reverb1 {
+    pub fn compiled(spec: &Value, rate: f64) -> Reverb1 {
+        let settings = Settings::compiled(spec);
+        let (machine, tail_seconds) =
+            match program_of(word(spec, names::PROGRAM, names::SMALL_HALL)) {
+                Some(program) => (
+                    Machine::Reverb(Box::new(Tank::new(program, &settings))),
+                    settings.longest_seconds(),
+                ),
+                None => (
+                    Machine::Chorus(Box::new(Chorus::new(&settings))),
+                    CHORUS_TAIL_SECONDS,
+                ),
+            };
+        Reverb1 {
+            resampler: Resampler::new(INNER_RATE, rate),
+            machine,
+            input: std::array::from_fn(|_| SideFilters::new(Emphasis::Added, rate)),
+            output: std::array::from_fn(|_| SideFilters::new(Emphasis::Undone, rate)),
+            tail_seconds,
+            rate,
+        }
+    }
+
+    pub fn tail_samples(&self) -> usize {
+        (self.tail_seconds * self.rate) as usize
+    }
+
+    pub fn reset(&mut self) {
+        self.resampler.reset();
+        for filters in self.input.iter_mut().chain(self.output.iter_mut()) {
+            filters.reset();
+        }
+        match &mut self.machine {
+            Machine::Reverb(tank) => tank.reset(),
+            Machine::Chorus(chorus) => chorus.reset(),
+        }
+    }
+
+    #[inline]
+    pub fn process(&mut self, input: Sides) -> Sides {
+        let [left, right] = &mut self.input;
+        let filtered = Sides {
+            left: left.process(input.left),
+            right: right.process(input.right),
+        };
+        let machine = &mut self.machine;
+        let heard = self
+            .resampler
+            .process(filtered, |sides| machine.process(sides));
+        let [left, right] = &mut self.output;
+        Sides {
+            left: left.process(heard.left) * MAKE_UP,
+            right: right.process(heard.right) * MAKE_UP,
+        }
+    }
+}
+
+const CHORUS_TAIL_SECONDS: f64 = 0.2;
+
+impl Machine {
+    #[inline]
+    fn process(&mut self, sides: Sides) -> Sides {
+        let words = [
+            to_word(sides.left / FULL_SCALE),
+            to_word(sides.right / FULL_SCALE),
+        ];
+        let [left, right] = match self {
+            Machine::Reverb(tank) => tank.process(words),
+            Machine::Chorus(chorus) => chorus.process(words),
+        };
+        Sides {
+            left: to_sample(left) * FULL_SCALE,
+            right: to_sample(right) * FULL_SCALE,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::signed_draw;
+    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+
+    const TONE_HERTZ: f64 = 1_000.0;
+    const TENTHS: f64 = 10.0;
+
+    fn reverb(program: &str, seconds: f64) -> Reverb1 {
+        let (crossover, treble, depth, diffusion) = (500.0, 8_000.0, 35.0, 40.0);
+        let spec = vec![
+            (Value::from(names::PROGRAM), Value::from(program)),
+            (names::BASS.into(), (seconds * TENTHS).into()),
+            (names::MID.into(), (seconds * TENTHS).into()),
+            (names::CROSSOVER.into(), crossover.into()),
+            (names::TREBLE_DECAY.into(), treble.into()),
+            (names::DEPTH.into(), depth.into()),
+            (names::DIFFUSION.into(), diffusion.into()),
+        ];
+        Reverb1::compiled(&Value::Map(spec), RATE)
+    }
+
+    /// What it plays of a short tone, on each side.
+    fn struck(program: &str, decay: f64, seconds: usize) -> (Vec<f32>, Vec<f32>) {
+        let mut reverb = reverb(program, decay);
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        for place in 0..seconds * SECOND {
+            let sample = if place < TENTH_SECOND {
+                sine(TONE_HERTZ, 1.0, place)
+            } else {
+                0.0
+            };
+            let out = reverb.process(Sides {
+                left: sample,
+                right: sample,
+            });
+            left.push(out.left as f32);
+            right.push(out.right as f32);
+        }
+        (left, right)
+    }
+
+    #[test]
+    fn every_program_falls_by_its_decay() {
+        let (decay, seconds) = (2.0, 3);
+        for program in &PROGRAMS {
+            let (left, _) = struck(program.name, decay, seconds);
+            let level = |from: usize| decibels(rms(&left[from..from + TENTH_SECOND]));
+            let fallen = level(SECOND / HALVES) - level(SECOND + SECOND / HALVES);
+            // 30 dB a second, and a little more for the treble's loss.
+            let (least, most) = (18.0, 45.0);
+            let name = program.name;
+            assert!((least..most).contains(&fallen), "{name}: {fallen:.1} dB");
+        }
+    }
+
+    #[test]
+    fn every_program_is_stereo_and_falls_silent() {
+        let (decay, seconds) = (0.5, 4);
+        for program in &PROGRAMS {
+            let (left, right) = struck(program.name, decay, seconds);
+            let apart: Vec<f32> = left.iter().zip(&right).map(|(a, b)| a - b).collect();
+            let share = 0.3;
+            assert!(rms(&apart) > rms(&left) * share, "{}", program.name);
+            let last = &left[left.len() - TENTH_SECOND..];
+            let silent = 0.000_1;
+            assert!(rms(last) < silent, "{}: {}", program.name, rms(last));
+        }
+    }
+
+    #[test]
+    fn every_program_is_about_as_loud_as_its_sound() {
+        let (decay, seed, quietest, loudest) = (2.0, 7, -4.0, 4.0);
+        for program in &PROGRAMS {
+            let mut reverb = reverb(program.name, decay);
+            let mut state = seed;
+            let (mut dry, mut wet, mut soft) = (Vec::new(), Vec::new(), 0.0);
+            let share = 0.3;
+            for _ in 0..SECOND {
+                soft += (signed_draw(&mut state, seed) - soft) * share;
+                let out = reverb.process(Sides {
+                    left: soft,
+                    right: soft,
+                });
+                dry.push(soft as f32);
+                wet.push(out.left as f32);
+            }
+            let level = decibels(rms(&wet[SECOND / HALVES..]) / rms(&dry));
+            let name = program.name;
+            assert!(
+                (quietest..loudest).contains(&level),
+                "{name}: {level:.1} dB"
+            );
+        }
+    }
+
+    #[test]
+    fn the_chorus_program_dies_at_once() {
+        let (left, _) = struck(names::CHORUS, 1.0, 1);
+        let silent = 0.000_1;
+        assert!(rms(&left[..TENTH_SECOND]) > silent);
+        assert!(rms(&left[SECOND / HALVES..]) < silent);
+    }
+}
