@@ -145,7 +145,7 @@ to change speed.
 ## Tape
 
 Tape is a reel-to-reel machine: its saturation, its bump in the bass and its
-top. Its movement is an effect of its own, [Wow & Flutter](#wow-flutter).
+top.
 
 | Setting | What it does |
 | --- | --- |
@@ -153,7 +153,18 @@ top. Its movement is an effect of its own, [Wow & Flutter](#wow-flutter).
 | Speed | 7.5 IPS is dark and thick, 15 IPS warm, and 30 IPS open and tight. The bump is at about 34, 56 or 98 Hz. |
 | Bump | How much of the machine's bump is heard, up to about 6 dB, with a dip on each side of it. |
 
-A faint noise rises and falls with the sound, and silence stays silent.
+A second column, SERVICE, holds what wears and wavers. Each is off at 0.
+
+| Setting | What it does |
+| --- | --- |
+| Wow, Flutter | The movement of [Wow & Flutter](#wow-flutter)'s studio reel. |
+| Asperity | A faint noise that rises and falls with the sound. |
+| Hiss | A steady noise while the instrument sounds. |
+| Wear | Dulls the top, and lets the level waver. |
+| Dropouts | Moments when the tape leaves the head: quieter and duller. |
+
+While Asperity or Hiss is above 0, each side has noise of its own, and the
+instrument is stereo. Silence stays silent.
 
 ## Wow & Flutter
 

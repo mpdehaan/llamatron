@@ -4,13 +4,19 @@
 //! Tape: a reel-to-reel's saturation, its head bump and its top, at three speeds.
 
 mod bump;
+mod hiss;
 mod magnetic;
 pub mod names;
+mod side;
 mod sound;
 pub mod texts;
+mod wear;
 
+use llamatron_strings::synths;
+
+pub use self::side::TapeSample;
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::parts::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, KNOB_TOP};
 
 pub static DRIVE: Setting = Setting {
     shown: Some(texts::MSG_DRIVE_SHOWN),
@@ -33,11 +39,70 @@ pub static BUMP: Setting = Setting {
     ..Setting::percent(names::BUMP, texts::MSG_BUMP_LABEL, 50)
 };
 
+const fn amount(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
+    Setting {
+        shown: Some(shown),
+        ..Setting::percent(key, label, 0)
+    }
+}
+
+const fn movement(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
+    Setting {
+        shown: Some(shown),
+        ..Setting::new(
+            key,
+            label,
+            Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
+            Preset::Whole(0),
+        )
+    }
+}
+
+pub static WOW: Setting = movement(names::WOW, texts::MSG_WOW_LABEL, texts::MSG_WOW_SHOWN);
+pub static FLUTTER: Setting = movement(
+    names::FLUTTER,
+    texts::MSG_FLUTTER_LABEL,
+    texts::MSG_FLUTTER_SHOWN,
+);
+pub static ASPERITY: Setting = Setting {
+    shown: Some(texts::MSG_ASPERITY_SHOWN),
+    ..Setting::percent(names::ASPERITY, texts::MSG_ASPERITY_LABEL, 25)
+};
+pub static HISS: Setting = amount(names::HISS, texts::MSG_HISS_LABEL, texts::MSG_HISS_SHOWN);
+pub static WEAR: Setting = amount(names::WEAR, texts::MSG_WEAR_LABEL, texts::MSG_WEAR_SHOWN);
+pub static DROPOUTS: Setting = amount(
+    names::DROPOUTS,
+    texts::MSG_DROPOUTS_LABEL,
+    texts::MSG_DROPOUTS_SHOWN,
+);
+
 pub static TAPE: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[&DRIVE, &SPEED, &BUMP],
-    layout: Layout::InOrder,
+    settings: &[
+        &DRIVE, &SPEED, &BUMP, &WOW, &FLUTTER, &ASPERITY, &HISS, &WEAR, &DROPOUTS,
+    ],
+    layout: Layout::Columns(&[
+        Column {
+            heading: None,
+            items: &[
+                LayoutItem::Setting(&DRIVE),
+                LayoutItem::Setting(&SPEED),
+                LayoutItem::Setting(&BUMP),
+            ],
+        },
+        Column {
+            heading: Some(texts::MSG_SERVICE_HEADING),
+            items: &[
+                LayoutItem::Setting(&WOW),
+                LayoutItem::Setting(&FLUTTER),
+                LayoutItem::Setting(&ASPERITY),
+                LayoutItem::Setting(&HISS),
+                LayoutItem::Setting(&WEAR),
+                LayoutItem::Setting(&DROPOUTS),
+            ],
+        },
+    ]),
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,

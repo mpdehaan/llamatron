@@ -13,6 +13,7 @@ pub mod oversample;
 pub mod resample;
 pub mod saturation;
 pub mod stereo_chorus;
+pub mod tape_transport;
 
 #[cfg(test)]
 pub mod spectrum;

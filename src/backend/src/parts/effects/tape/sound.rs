@@ -1,263 +1,133 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Tape (.claude/notes/synthesis/TAPE.md, 3.7 and 4): the machine's equalization before the tape and its
-//! inverse after, the tape's magnetism between them, then the play head's bump and losses.
+//! The sound of Tape: its machine for each side, and the tape's movement.
 
-use std::f64::consts::TAU;
-
-use llamatron_names::spec;
 use rmpv::Value;
 
-use super::bump::Bump;
-use super::magnetic::Magnetic;
+use super::hiss::TAIL_SECONDS;
 use super::names;
-use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
-use crate::dsp::one_pole::OnePoleHighpass;
-use crate::dsp::oversample::Halfband;
-use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
-use crate::protocol::values::{number, word};
+use super::side::{TapeSample, TapeSide};
+use crate::dsp::resample::Sides;
+use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
+use crate::protocol::values::number;
 
-const LEAST_DRIVE_DECIBELS: f64 = -4.0;
-const MOST_DRIVE_DECIBELS: f64 = 26.0;
-const DC_HERTZ: f64 = 5.0;
-/// What holds the rest of the sound below the bass before the tape, so that the bass thickens first.
-const BASS: ShelfCorners = ShelfCorners {
-    zero_hertz: 190.0,
-    pole_hertz: 110.0,
-};
-/// How fast the loudness is matched, and the power under which it waits.
-const MATCH_SECONDS: f64 = 0.8;
-const LEAST_POWER: f64 = 1e-7;
-const MOST_MATCH: f64 = 8.0;
-/// The noise that rides on the sound, and the band that it is in.
-const ASPERITY_HERTZ: f64 = 1_800.0;
-const ASPERITY_QUALITY: f64 = 0.5;
-const ASPERITY_SEED: u64 = 7_919;
-
-/// What a tape's speed decides.
-struct Machine {
-    /// The treble's lift before the tape, undone after it.
-    treble: ShelfCorners,
-    /// Where the play head's losses have taken half the power.
-    top_hertz: f64,
-    bump_hertz: f64,
-    asperity: f64,
-}
-
-// The bump scales with the speed, as a wavelength at the head does. The equalization's corners are near the standards'
-// time constants of 70, 35 and 17.5 microseconds.
-const SLOW: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 2_300.0,
-        pole_hertz: 11_000.0,
-    },
-    top_hertz: 13_000.0,
-    bump_hertz: 34.0,
-    asperity: 0.03,
-};
-const MIDDLE: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 3_600.0,
-        pole_hertz: 13_000.0,
-    },
-    top_hertz: 24_000.0,
-    bump_hertz: 56.0,
-    asperity: 0.02,
-};
-const FAST: Machine = Machine {
-    treble: ShelfCorners {
-        zero_hertz: 7_000.0,
-        pole_hertz: 18_000.0,
-    },
-    top_hertz: 60_000.0,
-    bump_hertz: 98.0,
-    asperity: 0.013,
-};
+const SETTING_TOP: f64 = 10.0;
+const RIGHT_SIDE: u64 = 1;
+/// How long the movement's delay is heard after the sound.
+const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 
 pub struct Tape {
-    drive: f64,
-    bass: FirstOrderShelf,
-    bass_undone: FirstOrderShelf,
-    treble: FirstOrderShelf,
-    treble_undone: FirstOrderShelf,
-    blocker: OnePoleHighpass,
-    magnetic: Magnetic,
-    outer: Halfband,
-    earlier: Halfband,
-    matched: Matched,
-    bump: Bump,
-    top_share: f64,
-    top: f64,
-    asperity: Asperity,
-    /// The plain sound that Mix needs, or none if only the tape is heard.
-    plain: Option<Plain>,
+    left: TapeSide,
+    right: TapeSide,
+    transports: Option<Transports>,
+    sides: TapeSides,
+    tail_seconds: f64,
+    rate: f64,
 }
 
-/// What came out, and what went in as late as it.
-#[derive(Clone, Copy)]
-pub struct TapeSample {
-    pub wet: f64,
-    pub dry: f64,
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TapeSides {
+    One,
+    Two,
 }
 
-/// The sound with only the oversampling's delay.
-#[derive(Default)]
-struct Plain {
-    outer: Halfband,
-    earlier: Halfband,
-}
-
-/// What keeps the sound as loud as it went in.
-struct Matched {
-    share: f64,
-    before: f64,
-    after: f64,
-    gain: f64,
-}
-
-struct Asperity {
-    amount: f64,
-    band: Biquad,
-    state: u64,
+/// What came out on both sides, and what went in as late as it.
+pub struct TapeStereo {
+    pub wet: Sides,
+    pub dry: Sides,
 }
 
 impl Tape {
     pub fn compiled(spec: &Value, rate: f64) -> Tape {
-        let machine = match word(spec, names::SPEED, names::IPS_15) {
-            names::IPS_7 => &SLOW,
-            names::IPS_30 => &FAST,
-            _ => &MIDDLE,
+        let of = |key: &str| number(spec, key, 0.0);
+        let movement = Movement {
+            wow: (of(names::WOW) / SETTING_TOP).clamp(0.0, 1.0),
+            flutter: (of(names::FLUTTER) / SETTING_TOP).clamp(0.0, 1.0),
+            ..Movement::default()
         };
-        let drive = number(spec, names::DRIVE, 0.0).clamp(0.0, 1.0);
-        let bump = number(spec, names::BUMP, 0.0).clamp(0.0, 1.0);
-        let decibels = LEAST_DRIVE_DECIBELS + (MOST_DRIVE_DECIBELS - LEAST_DRIVE_DECIBELS) * drive;
+        let moves = movement.wow > 0.0 || movement.flutter > 0.0;
+        let hisses = of(names::HISS) > 0.0;
+        let noisy = hisses || of(names::ASPERITY) > 0.0;
         Tape {
-            drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
-            bass: FirstOrderShelf::new(BASS, rate),
-            bass_undone: FirstOrderShelf::new(BASS.turned_round(), rate),
-            treble: FirstOrderShelf::new(machine.treble, rate),
-            treble_undone: FirstOrderShelf::new(machine.treble.turned_round(), rate),
-            blocker: OnePoleHighpass::new(DC_HERTZ, rate),
-            magnetic: Magnetic::default(),
-            outer: Halfband::default(),
-            earlier: Halfband::default(),
-            matched: Matched {
-                share: 1.0 - (-1.0 / (MATCH_SECONDS * rate)).exp(),
-                before: 0.0,
-                after: 0.0,
-                gain: 1.0,
+            left: TapeSide::compiled(spec, rate),
+            right: TapeSide::compiled(spec, rate),
+            transports: moves.then(|| Transports::new(&STUDIO_REEL, &movement, rate)),
+            sides: if noisy {
+                TapeSides::Two
+            } else {
+                TapeSides::One
             },
-            bump: Bump::new(machine.bump_hertz, bump, rate),
-            top_share: 1.0 - (-TAU * machine.top_hertz / rate).exp(),
-            top: 0.0,
-            asperity: Asperity {
-                amount: machine.asperity,
-                band: Biquad::band_pass(ASPERITY_HERTZ, ASPERITY_QUALITY, rate),
-                state: ASPERITY_SEED,
+            tail_seconds: if hisses {
+                TAIL_SECONDS
+            } else {
+                MOVEMENT_TAIL_SECONDS
             },
-            plain: (number(spec, spec::MIX, 1.0) < 1.0).then(Plain::default),
+            rate,
         }
+    }
+
+    pub fn is_stereo(&self) -> bool {
+        self.sides == TapeSides::Two
+    }
+
+    pub fn tail_samples(&self) -> usize {
+        (self.tail_seconds * self.rate) as usize
     }
 
     pub fn seed(&mut self, number: u64) {
-        self.asperity.state = ASPERITY_SEED + number;
+        self.left.seed(number, 0);
+        self.right.seed(number, RIGHT_SIDE);
+        if let Some(transports) = self.transports.as_mut() {
+            let sway = match self.sides {
+                TapeSides::One => Sway::Alike,
+                TapeSides::Two => Sway::Apart,
+            };
+            transports.seed(number, sway);
+        }
     }
 
     pub fn reset(&mut self) {
-        for shelf in [
-            &mut self.bass,
-            &mut self.bass_undone,
-            &mut self.treble,
-            &mut self.treble_undone,
-        ] {
-            shelf.reset();
+        self.left.reset();
+        self.right.reset();
+        if let Some(transports) = self.transports.as_mut() {
+            transports.reset();
         }
-        self.magnetic.reset();
-        self.outer = Halfband::default();
-        self.earlier = Halfband::default();
-        if let Some(plain) = self.plain.as_mut() {
-            *plain = Plain::default();
-        }
-        self.bump.reset();
-        self.top = 0.0;
     }
 
+    /// One side, as a mono sound plays.
     #[inline]
     pub fn process(&mut self, input: f64) -> TapeSample {
-        let lifted = self.treble.process(self.bass.process(input)) * self.drive;
-        let taped = self.saturated(lifted);
-        let restored = self.bass_undone.process(self.treble_undone.process(taped));
-        let played = self.blocker.process(restored) / self.drive;
-        let level = self.matched.process(input, played);
-        let rough = self.asperity.process(level);
-        let bumped = self.bump.process(rough);
-        self.top = flushed(self.top + (bumped - self.top) * self.top_share);
-        TapeSample {
-            wet: self.top,
-            dry: match self.plain.as_mut() {
-                Some(plain) => plain.process(input),
-                None => input,
-            },
+        let mut sample = self.left.process(input);
+        if let Some(transports) = self.transports.as_mut() {
+            sample.wet = transports.process(sample.wet);
         }
-    }
-
-    /// The magnetism, at four times the rate.
-    #[inline]
-    fn saturated(&mut self, input: f64) -> f64 {
-        let (first, second) = self.outer.up(input);
-        let first = self.saturated_pair(first);
-        let second = self.saturated_pair(second);
-        self.outer.down(first, second)
+        sample
     }
 
     #[inline]
-    fn saturated_pair(&mut self, input: f64) -> f64 {
-        let (first, second) = self.earlier.up(input);
-        let first = self.magnetic.process(first);
-        let second = self.magnetic.process(second);
-        self.earlier.down(first, second)
-    }
-}
-
-impl Plain {
-    #[inline]
-    fn process(&mut self, input: f64) -> f64 {
-        let (first, second) = self.outer.up(input);
-        let first = self.pair(first);
-        let second = self.pair(second);
-        self.outer.down(first, second)
-    }
-
-    #[inline]
-    fn pair(&mut self, input: f64) -> f64 {
-        let (first, second) = self.earlier.up(input);
-        self.earlier.down(first, second)
-    }
-}
-
-impl Matched {
-    #[inline]
-    fn process(&mut self, before: f64, after: f64) -> f64 {
-        self.before = flushed(self.before + (before * before - self.before) * self.share);
-        self.after = flushed(self.after + (after * after - self.after) * self.share);
-        if self.before > LEAST_POWER && self.after > LEAST_POWER {
-            self.gain = (self.before / self.after).sqrt().min(MOST_MATCH);
+    pub fn process_sides(&mut self, input: Sides) -> TapeStereo {
+        let left = self.left.process(input.left);
+        let right = self.right.process(input.right);
+        let mut wet = Sides {
+            left: left.wet,
+            right: right.wet,
+        };
+        if let Some(transports) = self.transports.as_mut() {
+            wet = transports.process_sides(wet);
         }
-        after * self.gain
-    }
-}
-
-impl Asperity {
-    #[inline]
-    fn process(&mut self, input: f64) -> f64 {
-        let noise = signed_draw(&mut self.state, ASPERITY_SEED);
-        input * (1.0 + self.amount * self.band.process(noise))
+        let dry = Sides {
+            left: left.dry,
+            right: right.dry,
+        };
+        TapeStereo { wet, dry }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::bump::Bump;
+    use super::super::side::{FAST, MIDDLE, SLOW};
     use super::*;
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
@@ -334,12 +204,47 @@ mod tests {
     }
 
     #[test]
+    fn each_side_has_noise_of_its_own_and_silence_has_none() {
+        let spec = Value::Map(vec![
+            (names::ASPERITY.into(), 1.0.into()),
+            (names::HISS.into(), 1.0.into()),
+        ]);
+        let mut tape = Tape::compiled(&spec, RATE);
+        tape.seed(0);
+        assert!(tape.is_stereo());
+        let (mut apart, hertz, half): (f64, f64, f64) = (0.0, 300.0, 0.5);
+        for place in 0..SECOND {
+            let sample = sine(hertz, half, place);
+            let out = tape.process_sides(Sides {
+                left: sample,
+                right: sample,
+            });
+            apart = apart.max((out.wet.left - out.wet.right).abs());
+        }
+        let least = 0.001;
+        assert!(apart > least, "{apart}");
+        let silent = 1e-6;
+        let mut quiet = Tape::compiled(&spec, RATE);
+        quiet.seed(0);
+        let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
+        assert!(rms(&silence) < silent);
+    }
+
+    #[test]
     fn a_slower_tape_is_darker() {
-        let (hertz, quiet) = (12_000.0, 0.01);
-        let levels: Vec<f64> = SPEEDS
-            .iter()
-            .map(|speed| change(&mut tape(0.0, 0.0, speed), hertz, quiet))
-            .collect();
+        let (hertz, twelfth, quiet) = (1_000.0, 12, 0.01);
+        let top_of = |speed: &str| {
+            let mut tape = tape(0.0, 0.0, speed);
+            let out: Vec<f32> = (0..HEARD_SECONDS * SECOND)
+                .map(|place| {
+                    let low = sine(hertz, quiet, place);
+                    let high = sine(hertz * f64::from(twelfth), quiet, place);
+                    tape.process(low + high).wet as f32
+                })
+                .collect();
+            harmonic_decibels(&out, SECOND, hertz as usize, twelfth as usize)
+        };
+        let levels = SPEEDS.map(top_of);
         assert!(levels.is_sorted(), "{levels:?}");
     }
 
