@@ -45,6 +45,13 @@ DEFAULT_MAX_SECONDS = 15 * 60
 INSTRUMENT_NAME = 'RECORDER {channel}'
 LOWEST_CHANNEL = 1
 HIGHEST_CHANNEL = 16
+# The settings of a set's file that a take reads and writes.
+NAME = 'name'
+TRACKS = 'tracks'
+INSTRUMENT = 'instrument'
+USED_TRACK = 'track'
+DEVICE = 'device'
+CHANNEL = 'channel'
 CHANNEL_SEPARATOR = ','
 KEEP_OWN = '-'
 # The tracker's launch: the title it opens and closes on, the lead-in and the lead-out, in seconds, as llamatron's own.
@@ -221,22 +228,28 @@ def track_names(song):
     return [track.get('name', '') for track in song.get('tracks') or []]
 
 
+def own_instruments(tracks):
+    """Return the instrument each track plays through, by the track's name: its own, or that of the track it uses."""
+    held = {track.get(NAME): track.get(INSTRUMENT) or {} for track in tracks}
+    return {name: held.get(instrument.get(USED_TRACK), instrument) for name, instrument in held.items()}
+
+
 def assigned(*, data, channels, port):
-    """Give the set one RECORDER instrument per channel used, on the port, and each track the instrument of its channel;
-    print what each track plays through, and refuse a song where nothing plays."""
-    song = first_song(data)
-    instruments = data.setdefault('instruments', [])
-    own = {instrument.get('name') for instrument in instruments if instrument.get('device')}
-    for channel in sorted({channel for channel in channels if channel is not None}):
-        instruments.append({'name': INSTRUMENT_NAME.format(channel=channel), 'device': port, 'channel': channel})
+    """Give each track an instrument on the port and its channel, or leave it the one it plays through; print what each
+    track plays through, and refuse a song where nothing plays."""
+    tracks = first_song(data).get(TRACKS) or []
+    own = own_instruments(tracks)
     plays = 0
-    for track, channel in zip(song.get('tracks') or [], channels):
+    for track, channel in zip(tracks, channels):
+        kept = own[track.get(NAME)]
         if channel is not None:
-            track['instrument'] = INSTRUMENT_NAME.format(channel=channel)
-            print(TRACK_LINE.format(track=track.get('name'), instrument=track['instrument'], channel=channel))
+            track[INSTRUMENT] = {DEVICE: port, CHANNEL: channel}
+            instrument = INSTRUMENT_NAME.format(channel=channel)
+            print(TRACK_LINE.format(track=track.get(NAME), instrument=instrument, channel=channel))
             plays += 1
-        elif track.get('instrument') in own:
-            print(TRACK_KEPT.format(track=track.get('name'), instrument=track.get('instrument')))
+        elif kept.get(DEVICE):
+            track[INSTRUMENT] = kept
+            print(TRACK_KEPT.format(track=track.get(NAME), instrument=kept[DEVICE]))
             plays += 1
         else:
             print(TRACK_SILENT.format(track=track.get('name')))
