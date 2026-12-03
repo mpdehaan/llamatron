@@ -8,11 +8,10 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- OTH-107 Instruments inside tracks.
 - OTH-108 The MechaDrum kit, its pattern editor first; SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
-- SYN-129 More waveforms for Ultrasawrus.
+- SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
