@@ -456,6 +456,7 @@ pub(super) fn unit_display(unit: Unit) -> UnitDisplay {
         Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
         Unit::TenthCents => synths::MSG_TENTH_CENTS_SHOWN,
         Unit::TenthSeconds => synths::MSG_TENTH_SECONDS_SHOWN,
+        Unit::TenthDecibels => synths::MSG_TENTH_DB_SHOWN,
         Unit::Hertz => synths::MSG_HERTZ_SHOWN,
         Unit::Percent => synths::MSG_SOUND_PERCENT_SHOWN,
     };
@@ -463,10 +464,12 @@ pub(super) fn unit_display(unit: Unit) -> UnitDisplay {
         Unit::Milliseconds | Unit::TenthMilliseconds | Unit::TenthSeconds | Unit::Hertz => {
             Growth::Logarithmic
         }
-        Unit::TenthCents | Unit::Percent => Growth::Even,
+        Unit::TenthCents | Unit::TenthDecibels | Unit::Percent => Growth::Even,
     };
     let divisor = match unit {
-        Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds => TENTHS,
+        Unit::TenthMilliseconds | Unit::TenthCents | Unit::TenthSeconds | Unit::TenthDecibels => {
+            TENTHS
+        }
         Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
     };
     UnitDisplay {
