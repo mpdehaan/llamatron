@@ -1,0 +1,7 @@
+songs:
+  - name: song
+    tracks:
+      - { name: lead, instrument: { device: "*FluidSynth" } }
+      - { name: echo track, instrument: { kind: other_track, track: lead } }
+      - { name: answer track, instrument: { kind: other_track, track: echo track } }
+    scenes: [{ name: one }]

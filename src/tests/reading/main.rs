@@ -4,3 +4,4 @@
 //! Set files as they are read: what is refused, and what opens corrected.
 
 mod refusals;
+mod track_instruments;

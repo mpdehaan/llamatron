@@ -214,9 +214,11 @@ impl Draw {
     }
 }
 
+/// A track's settings, and the instrument it holds, or none.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
     settings: Holder,
+    instrument: Option<Instrument>,
 }
 
 impl Track {
@@ -232,13 +234,25 @@ impl Track {
                 &[(spec::DATA, (&data).into())],
             )));
         }
-        let data = built_ins_passed_over(
-            &passed_over(&data, &|name| in_table(TRACK, name)),
-            TrackSetting::BUILT_IN,
-        );
+        let instrument = match data.get(TrackSetting::INSTRUMENT) {
+            Some(held @ Data::Map(_)) => Some(Instrument::from_data(held)?),
+            _ => None,
+        };
+        let is_kept = |name: &str| {
+            in_table(TRACK, name) && (instrument.is_none() || name != TrackSetting::INSTRUMENT)
+        };
+        let data = built_ins_passed_over(&passed_over(&data, &is_kept), TrackSetting::BUILT_IN);
         let settings = Holder::read(TRACK, &data, Some(names), &[])?;
         checked_octave_order(&settings)?;
-        Ok(Track { settings })
+        Ok(Track {
+            settings,
+            instrument,
+        })
+    }
+
+    /// The instrument the track holds, which may play through another track's.
+    pub fn own_instrument(&self) -> Option<&Instrument> {
+        self.instrument.as_ref()
     }
 
     pub fn is_drum(&self) -> bool {
@@ -249,13 +263,22 @@ impl Track {
         self.settings.get(name)
     }
 
-    /// Write one of its settings as a file holds it, or take it out with None.
+    /// Write one of its settings as a file holds it, or take it out with None; the name of one of the set's instruments
+    /// takes the place of an instrument the track holds.
     pub fn set_written(&mut self, name: &str, value: Option<Data>) {
+        if name == TrackSetting::INSTRUMENT {
+            self.instrument = None;
+        }
         self.settings.put(name, value);
     }
 
+    /// The settings the file writes, and the instrument the track holds, last.
     pub fn to_data(&self) -> Data {
-        self.settings.to_data()
+        let mut pairs = self.settings.written();
+        if let Some(instrument) = &self.instrument {
+            pairs.push((Data::text(TrackSetting::INSTRUMENT), instrument.to_data()));
+        }
+        Data::Map(pairs)
     }
 }
 
@@ -824,7 +847,31 @@ fn tracks_from_data(
     for (name, track) in pairs {
         read.push((name.as_written(), Track::from_data(track, names)?));
     }
+    for (_, track) in &read {
+        checked_other_track(track, &read)?;
+    }
     Ok(read)
+}
+
+/// Refuse an instrument used from a track that the song does not have, or that holds none to use.
+fn checked_other_track(track: &Track, tracks: &[(String, Track)]) -> Result<(), InvalidValue> {
+    let Some(instrument) = track.own_instrument() else {
+        return Ok(());
+    };
+    if instrument.kind() != InstrumentKind::OTHER_TRACK {
+        return Ok(());
+    }
+    let other = instrument.other_track().unwrap_or_default();
+    let has_one = lookup(tracks, other)
+        .and_then(Track::own_instrument)
+        .is_some_and(|held| held.kind() != InstrumentKind::OTHER_TRACK);
+    if has_one {
+        return Ok(());
+    }
+    Err(InvalidValue::new(named(
+        errors::ERR_NO_INSTRUMENT_ON_TRACK,
+        &[(fill::NAME, other.into())],
+    )))
 }
 
 impl Song {
@@ -1020,13 +1067,24 @@ impl Song {
         track.accent() + of_instrument
     }
 
-    pub fn instrument_of<'a>(&self, track: &Track, setlist: &'a Setlist) -> Option<&'a Instrument> {
-        setlist.instrument(&track.instrument_name()?)
+    /// The instrument a track plays through: its own, another track's, or one of the set's by its name.
+    pub fn instrument_of<'a>(
+        &'a self,
+        track: &'a Track,
+        setlist: &'a Setlist,
+    ) -> Option<&'a Instrument> {
+        let Some(own) = track.own_instrument() else {
+            return setlist.instrument(&track.instrument_name()?);
+        };
+        match own.other_track() {
+            Some(other) => self.track(other)?.own_instrument(),
+            None => Some(own),
+        }
     }
 
     /// The instrument that a track, by its name, plays through.
     pub fn track_instrument<'a>(
-        &self,
+        &'a self,
         track: &str,
         setlist: &'a Setlist,
     ) -> Option<&'a Instrument> {
