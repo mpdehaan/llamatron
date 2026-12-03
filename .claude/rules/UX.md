@@ -6,7 +6,6 @@ and drawing is in `.claude/rules/UX_DRAWING.md`, which Claude MUST read before a
 
 | Id | Rule | |
 | --- | --- | --- |
-| U1 | Nothing hidden | Nothing in the program MAY act or be connected where a person cannot see it and undo it. One thing MUST move or change another only through a setting shown on its page, and the page MUST show the way out too. A new fixed connection, hidden adjustment or automatic behavior MUST have the user's yes. |
 | U2 | Alike | A new thing MUST look and behave like the existing thing it is most like. |
 
 ## Keys
