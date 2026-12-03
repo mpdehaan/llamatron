@@ -34,8 +34,9 @@ oscillator plays below MIDI's lowest note or above about 20 kHz.
 Restart says when a modulator's cycle starts again. On play, the default,
 starts it from zero whenever playback starts from silence, then lets it run
 until playback stops, even through scenes that do not use it; launching a clip
-or a scene while the song plays never restarts it. Each note starts it again
-with every note. Each scene starts it again whenever a scene starts. Never
+or a scene while the song plays never restarts it. Each note gives every note
+a cycle of its own, from its start, so a new note leaves held notes alone.
+Each scene starts it again whenever a scene starts. Never
 keeps its place when playback stops and goes on from there when it starts
 again. While nothing plays, every modulator stands still and costs nothing.
 
