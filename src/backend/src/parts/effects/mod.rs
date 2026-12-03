@@ -15,6 +15,7 @@ pub mod multitap;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
+pub mod tape_saturator;
 pub mod texts;
 pub mod wow_flutter;
 
@@ -28,6 +29,7 @@ use self::multitap::MultiTap;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
+use self::tape_saturator::TapeSaturator;
 use self::wow_flutter::WowFlutter;
 use crate::dsp::resample::Sides;
 use crate::parts::{Control, Part, Preset, Setting};
@@ -43,6 +45,7 @@ pub enum Kind {
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
     Rotary(Box<Rotary>),
+    TapeSaturator(Box<TapeSaturator>),
     WowFlutter(Box<WowFlutter>),
 }
 
@@ -130,6 +133,10 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         part: &rotary::ROTARY,
         build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
+    },
+    Entry {
+        part: &tape_saturator::TAPE_SATURATOR,
+        build: |spec, rate| Kind::TapeSaturator(Box::new(TapeSaturator::compiled(spec, rate))),
     },
     Entry {
         part: &wow_flutter::WOW_FLUTTER,
@@ -260,6 +267,13 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
+            Kind::TapeSaturator(tape) => {
+                for sample in buffer.iter_mut() {
+                    let dry = *sample as f64;
+                    let wet = tape.process(dry);
+                    *sample = (dry + (wet - dry) * mix) as f32;
+                }
+            }
             Kind::WowFlutter(tape) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
@@ -283,7 +297,11 @@ impl Effect {
         match &self.kind {
             Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => true,
             Kind::WowFlutter(tape) => tape.is_stereo(),
-            Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => false,
+            Kind::Bitcrush(_)
+            | Kind::Drive(_)
+            | Kind::Bax(_)
+            | Kind::MultiTap(_)
+            | Kind::TapeSaturator(_) => false,
         }
     }
 
@@ -300,7 +318,11 @@ impl Effect {
                 Kind::Reverb2(reverb) => reverb.process(dry),
                 Kind::Rotary(rotary) => rotary.process(dry),
                 Kind::WowFlutter(tape) => tape.process_sides(dry),
-                Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => dry,
+                Kind::Bitcrush(_)
+                | Kind::Drive(_)
+                | Kind::Bax(_)
+                | Kind::MultiTap(_)
+                | Kind::TapeSaturator(_) => dry,
             };
             *left = (dry.left + (wet.left - dry.left) * mix) as f32;
             *right = (dry.right + (wet.right - dry.right) * mix) as f32;
@@ -339,6 +361,7 @@ impl Effect {
             Kind::Reverb1(reverb) => reverb.reset(),
             Kind::Reverb2(reverb) => reverb.reset(),
             Kind::Rotary(rotary) => rotary.reset(),
+            Kind::TapeSaturator(tape) => tape.reset(),
             Kind::WowFlutter(tape) => tape.reset(),
         }
     }
