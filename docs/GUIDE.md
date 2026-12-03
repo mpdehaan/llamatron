@@ -172,7 +172,7 @@ and each of its parts.
 | [LFOs](synths/LFOS.md) | The Modulators tab: four modulators, each an LFO or a Snail. |
 | [Filters](synths/FILTERS.md) | Every filter type and the low-pass gate. |
 | [Amp](synths/AMP.md) | The Amp each note ends in: Clean, Transistor, OTA and the low-pass gate. |
-| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, Bax and MultiTap, and the effects planned. |
+| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, Bax, MultiTap, Reverb 1 and 2, Rotary, Tape, and Wow & Flutter. |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what. |
 
 ### Standard Engines
@@ -197,7 +197,7 @@ and each of its parts.
 | --- | --- |
 | [Choir](synths/engines/CHOIR.md) | Planned. |
 | [MozaicClassic](synths/engines/MOZAICCLASSIC.md) | Planned. |
-| [MozaicHypersaw](synths/engines/MOZAICHYPERSAW.md) | Planned. |
+| [Ultrasawrus](synths/engines/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
 | [Syrup](synths/engines/SYRUP.md) | Planned. |
 
 #### Chip
@@ -229,6 +229,8 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
+| [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | A tone made by stepping a register of bits. |
+| [Glitch Saw](synths/engines/GLITCH_SAW.md) | Six saws, or other waves, for aggressive basses. |
 | [Bit Saw](synths/engines/BIT_SAW.md) | Planned. |
 | [PhoneHome](synths/engines/PHONEHOME.md) | Planned. |
 | [Dialup](synths/engines/DIALUP.md) | Planned. |
@@ -265,17 +267,11 @@ and each of its parts.
 | [Oh9](synths/engines/OH9.md) | Planned. |
 | [SynTom](synths/engines/SYNTOM.md) | Planned. |
 
-#### FM Drums
-
-| Page | What it covers |
-| --- | --- |
-| [FM](synths/engines/FM_DRUMS.md) | The FM Kick, Snare, Tom, Metal and Bell, planned. |
-
 #### Noise
 
 | Page | What it covers |
 | --- | --- |
-| [Glitch1](synths/engines/GLITCH1.md) | Planned. |
+| [Glitch1](synths/engines/GLITCH1.md) | Six tones struck together, for kicks above all. |
 | [Chirpy](synths/engines/CHIRPY.md) | Planned. |
 | [Pocket Drum](synths/engines/POCKET_DRUM.md) | Planned. |
 
