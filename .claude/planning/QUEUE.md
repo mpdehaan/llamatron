@@ -8,9 +8,10 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-58 An organ engine and a rotary speaker effect (SYN-58.4); SYN-110 Tape Saturator; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay; SYN-31 Drone; SYN-37 The talking-toy voice.
+- SYN-58 An organ engine and a rotary speaker effect (SYN-58.4); SYN-110 Tape Saturator; SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2.
+- SYN-112 FM drums; SYN-113 Spectral as a synth; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
-- SYN-105 A wavefolder effect.
+- SYN-105 A wavefolder and a waveshaper.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - OTH-105 The testing of gauges.
@@ -68,7 +69,6 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - UX-63 A DRUM column on the Instruments page.
 - SYN-68 The envelopes let go of the LPG.
 - SYN-69 Sine first on the Basic oscillators.
-- SYN-70 Glitch Computer, Glitch Saw and Glitch Drum.
 - UX-64 Drum engines first for a drum instrument.
 - SYN-23 Asheville's later-version features; SYN-24 Asheville-Poly.
 - SYN-72 The Mod Matrix names each destination by its block.
