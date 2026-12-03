@@ -238,6 +238,7 @@ pub const MSG_NEXT_PART_WHAT: &str = "next part";
 pub const MSG_PLACE_NOTE_WHAT: &str = "note";
 pub const MSG_SPLIT_WHAT: &str = "split";
 pub const MSG_KEYSWITCH_WHAT: &str = "keyswitch";
+pub const MSG_PREVIEW_WHAT: &str = "preview";
 pub const MSG_KEYSWITCH_MAP_WHAT: &str = "keyswitch map";
 pub const MSG_KEYSWITCH_NOTE_WHAT: &str = "note";
 pub const MSG_KEYSWITCH_OCTAVE_WHAT: &str = "octave";

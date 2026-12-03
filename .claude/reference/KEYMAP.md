@@ -199,19 +199,19 @@ the place. The keys that work everywhere are listed once:
 
 ## InstrumentEditor
 
-- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `K` keyswitch map · `L` listen
-- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Engine: Engine**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `K` keyswitch map · `L` listen
-- **Settings: Default velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 127 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Engine: GM sound**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `K` keyswitch map · `L` listen
-- **Engine: Percussion**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `K` keyswitch map · `L` listen
-- **Settings: Accent**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +0 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Engine: Pan**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 50% (center) · `PgUp/PgDn` next tab · `Tab` to tabs · `K` keyswitch map · `L` listen
-- **Settings: Velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Engine: Channel**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs · `K` keyswitch map · `L` listen
-- **Preview pattern**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Keyswitch Map**: `ESC` back · `↑↓` move · `←→` move · `ENTER` keyswitch map · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
-- **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `F2` rename · `K` keyswitch map · `L` listen
+- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Engine: Engine**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen
+- **Settings: Default velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 127 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Engine: GM sound**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen
+- **Engine: Percussion**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen
+- **Settings: Accent**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +0 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Engine: Pan**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 50% (center) · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen
+- **Settings: Velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Engine: Channel**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen
+- **Preview pattern**: `ESC` back · `↑↓` move · `←→` move · `ENTER` preview · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Keyswitch Map**: `ESC` back · `↑↓` move · `←→` move · `ENTER` keyswitch map · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
+- **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `F2` rename · `P` preview · `K` keyswitch map · `L` listen
 
 
 ## InstrumentsPage

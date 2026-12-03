@@ -39,7 +39,7 @@ use crate::page_core::app::App;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
-    Identity, Keyed, Named, Page,
+    Identity, Keyed, ListenOwner, Named, Page,
 };
 use crate::pages::pattern::rows_view::Rows;
 use crate::screen::themes::{self, Color};
@@ -314,6 +314,15 @@ impl Identity for PatternEditor {
 }
 
 impl Page for PatternEditor {
+    /// A preview pattern is heard as part of its instrument's page, which opened this one.
+    fn listen_owner(&self) -> ListenOwner {
+        if instrument_previews::is_preview(&self.name) {
+            ListenOwner::PageUnder
+        } else {
+            ListenOwner::ThisPage
+        }
+    }
+
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if row == page_names::TOP {
             self.rows.row = 0;
