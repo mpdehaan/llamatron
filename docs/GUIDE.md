@@ -217,7 +217,7 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [MechaKit](synths/engines/MECHAKIT.md) | A drum machine of fifteen drums. |
+| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of fifteen drums. |
 
 #### Noise
 
