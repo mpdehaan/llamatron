@@ -96,6 +96,24 @@ Mix sets how loud the echoes come in under the sound, which itself stays
 whole, 35% as a new MultiTap starts. The delay holds up to four seconds, a bar
 at 60 beats a minute.
 
+## Reverb1
+
+Reverb1 makes halls, rooms and plates of small delays whose lengths wander,
+at a low sample rate and in few bits, so its tail is dark and a little grainy.
+It makes the instrument stereo.
+
+| Setting | What it does |
+| --- | --- |
+| Program | Small hall, Vocal plate, Large hall, Chamber, Percussion plate, Small hall 2, Room, Constant plate, or Chorus, which plays the sound through moving delays with no tail. |
+| Bass, Mid | How long the sound below and above Crossover takes to die away. |
+| Crossover | Where Bass ends and Mid begins. |
+| Treble decay | The highs above it die away sooner. |
+| Depth | From near to far. In Chorus, how far the delays move. |
+| Pre-delay | How long the reverb waits. |
+| Diffusion | From separate echoes to a smooth start. |
+| Mode enhance | Moves the tail's delays, so that no tone rings on. |
+| Decay optim. | Spreads the tail less as the sound grows quiet. |
+
 ## Reverb2
 
 Reverb2 puts the sound in a room or on a plate, dense and smooth from its

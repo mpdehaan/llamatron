@@ -456,6 +456,7 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::signed_draw;
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
     /// A tone in the band whose decay is the one set.
@@ -518,6 +519,31 @@ mod tests {
             assert!(
                 (least..most).contains(&fallen),
                 "{program}: {fallen:.1} dB a second"
+            );
+        }
+    }
+
+    #[test]
+    fn every_program_is_about_as_loud_as_its_sound() {
+        let (decay, seed, quietest, loudest) = (2.0, 7, -4.0, 4.0);
+        for program in PROGRAMS {
+            let mut reverb = reverb(program, decay);
+            let mut state = seed;
+            let (mut dry, mut wet, mut soft) = (Vec::new(), Vec::new(), 0.0);
+            let share = 0.3;
+            for _ in 0..SECOND {
+                soft += (signed_draw(&mut state, seed) - soft) * share;
+                let out = reverb.process(Sides {
+                    left: soft,
+                    right: soft,
+                });
+                dry.push(soft as f32);
+                wet.push(out.left as f32);
+            }
+            let level = decibels(rms(&wet[SECOND / SIDES..]) / rms(&dry));
+            assert!(
+                (quietest..loudest).contains(&level),
+                "{program}: {level:.1} dB"
             );
         }
     }
