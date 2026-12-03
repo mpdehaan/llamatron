@@ -33,9 +33,9 @@ settings of the others, so it can be changed back.
 | Synth | One of the [built-in synths](SYNTHS.md), which adds seven more tabs |
 | Use from other track | Another track's instrument settings |
 
-By default, a new melodic track uses Synth with the Basic oscillators, and a
-new drum track uses Synth with MechaDrum, the drum machine, set to a kick
-drum.
+By default, a new Normal track uses Synth with the Basic oscillators. A new
+drum track uses Synth with MechaDrum, the drum machine, set to a kick drum on a
+Drum (Single Voice) track and to a kit on a Kit track.
 
 ### Use From Other Track
 
@@ -68,7 +68,7 @@ remembers the port and uses it when it is connected again.
 | Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
-A song can have at most 15 unmuted melodic tracks on FluidSynth. Past that,
+A song can have at most 15 unmuted Normal tracks on FluidSynth. Past that,
 Sampled (FluidSynth) is dim and cannot be chosen, and a muted track that uses
 it cannot be unmuted. There is no limit on drum tracks.
 
@@ -89,9 +89,9 @@ any music. It does not appear in any list of patterns, and any note can be
 used.
 
 By default it is a run up and down C major from middle C. For a synth made for
-chords it is the chords C, F, G and C, and for a drum it is a hit on each
-quarter note. Edits are heard while Listen plays. Listen is refused when the
-Engine is Off.
+chords it is the chords C, F, G and C. For a drum it is a hit on each quarter
+note, and for a kit it is a beat. Edits are heard while Listen plays. Listen is
+refused when the Engine is Off.
 
 ## Keyswitches
 
