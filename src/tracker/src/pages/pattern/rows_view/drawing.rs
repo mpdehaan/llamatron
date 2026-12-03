@@ -23,7 +23,9 @@ use crate::music::scales::scale_notes;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
-use crate::widgets::grids::pattern_grid::{LabelKind, RowLines, Rule, RuleKind, StepSpan};
+use crate::widgets::grids::pattern_grid::{
+    GridWidths, LabelKind, RowLines, Rule, RuleKind, StepSpan,
+};
 use crate::widgets::grids::step_grid::{GridPart, StepGrid};
 
 #[derive(Clone, Copy)]
@@ -424,7 +426,7 @@ impl<'a> Rows<'a> {
             last: view.span.last,
             beats: view.span.beats.to_vec(),
             sounding: view.sounding,
-            label_width: view.label_width,
+            widths: GridWidths::with_label(view.label_width),
         }
     }
 

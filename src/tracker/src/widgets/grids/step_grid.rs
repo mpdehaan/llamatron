@@ -6,7 +6,7 @@
 use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
-    row_lines, rule_line, step_numbers_line, RowLines, Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH,
+    row_lines, rule_line, step_numbers_line, GridWidths, RowLines, Rule, StepSpan,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -24,34 +24,32 @@ pub struct StepGrid {
     pub last: usize,
     pub beats: Vec<usize>,
     pub sounding: Option<usize>,
-    pub label_width: usize,
+    pub widths: GridWidths,
 }
 
 impl StepGrid {
     fn part_lines(&self, part: &GridPart) -> Vec<Text> {
         match part {
-            GridPart::Rule(rule) => vec![rule_line(rule, self.label_width)],
+            GridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
             GridPart::StepNumbers => {
                 let span = StepSpan {
                     first: self.first,
                     last: self.last,
                     beats: &self.beats,
                 };
-                vec![step_numbers_line(span, self.sounding, self.label_width)]
+                vec![step_numbers_line(span, self.sounding, self.widths)]
             }
-            GridPart::Row(row) => row_lines(row, self.label_width),
+            GridPart::Row(row) => row_lines(row, self.widths),
         }
     }
 
     fn cursor_cell(&self, row: &RowLines, top: usize) -> Option<Area> {
         let (step, line) = row.selected?;
-        let steps_before = step.checked_sub(self.first)?;
-        let before_steps = EDGE_WIDTH + self.label_width;
         Some(Area {
-            left: before_steps + steps_before * (CELL_WIDTH + EDGE_WIDTH) + EDGE_WIDTH,
+            left: self.widths.cell_column(self.first, step)?,
             top: top + line,
             size: Size {
-                width: CELL_WIDTH,
+                width: self.widths.cell,
                 height: 1,
             },
         })
@@ -127,7 +125,7 @@ mod tests {
             last,
             beats: Vec::new(),
             sounding: None,
-            label_width,
+            widths: GridWidths::with_label(label_width),
         }
     }
 
