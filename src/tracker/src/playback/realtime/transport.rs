@@ -773,8 +773,8 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
 
 /// Each track's route, for the tracks whose instrument has a device or is built in; instead maps a track to an instrument
 /// to play through for one preview. A track through FluidSynth takes the channel the General MIDI export gives it and its
-/// instrument's sound as the program; each built-in instrument is a channel of the built-in ports, in the order the tracks
-/// first name them.
+/// instrument's sound as the program; each track on a built-in instrument has a channel of the built-in ports and so a
+/// synth of its own, whose settings another track may share.
 pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String, Route)> {
     let song = document.song();
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
@@ -829,15 +829,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
             routes.push((track.clone(), route));
         }
     }
-    let mut numbers: Vec<String> = Vec::new();
-    for (track, name) in built_in {
-        let number = numbers
-            .iter()
-            .position(|held| *held == name)
-            .unwrap_or_else(|| {
-                numbers.push(name.clone());
-                numbers.len() - 1
-            });
+    for (number, (track, name)) in built_in.into_iter().enumerate() {
         routes.push((track, built_in_route(&name, number)));
     }
     routes
@@ -883,8 +875,8 @@ fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> 
     }
 }
 
-/// The route a built-in instrument plays through, the number-th the play uses: a channel of a built-in port, carrying the
-/// instrument's name so that the backend compiles its sound.
+/// The route a track on a built-in instrument plays through, the number-th synth the play uses: a channel of a built-in
+/// port, carrying the instrument's name so that the backend compiles its sound.
 pub fn built_in_route(name: &str, number: usize) -> Route {
     Route {
         port: format!("{BUILT_IN_PORT_PREFIX} {}", number / INSTRUMENTS_PER_PORT),
@@ -1018,20 +1010,19 @@ mod tests {
     use super::*;
     use crate::testing::sets::read_set;
 
-    /// A track that uses another track's synth plays on that synth's channel, so that a sound of one voice cuts itself
-    /// across both; a track with a synth of its own plays on another channel.
+    /// A track that uses another track's settings plays a synth of its own with them, so that neither track's notes cut
+    /// the other's, as in the WAV export.
     #[test]
-    fn tracks_on_one_synth_share_its_channel() {
+    fn tracks_that_share_settings_play_synths_of_their_own() {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let document = Document::new(set, None);
         let routes = routes(&document, &[]);
-        let channels: Vec<i64> = routes.iter().map(|(_, route)| route.channel).collect();
-        let [owner, user, alone] = channels[..] else {
-            panic!("expected three routes, got {channels:?}");
+        let sounds = sounds(&document, &routes);
+        let [(owners_place, owners_sound), (users_place, users_sound), (_, _)] = &sounds[..] else {
+            panic!("expected three synths, got {}", sounds.len());
         };
-        assert_eq!(owner, user);
-        assert_ne!(owner, alone);
-        assert_eq!(sounds(&document, &routes).len(), [owner, alone].len());
+        assert_ne!(owners_place, users_place);
+        assert_eq!(owners_sound, users_sound);
     }
 
     /// The sounding step follows the clip's time through its direction's order, and a direction chosen as it goes has none.
