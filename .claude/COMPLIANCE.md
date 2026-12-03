@@ -13,4 +13,4 @@ Licenses, credits and names. Where one of these rules meets another rule, this o
 | N3 | Notices | Where a waived trademark is named, its notice MUST stand in `docs/CREDITS.md`. |
 | N4 | Program text | A text that the program shows or raises, its help included, MUST NOT name a maker or a product beyond the waivers. The program MUST name and describe an instrument, an engine or an effect by what it does. |
 | N5 | Synthesis notes | `.claude/notes/synthesis/` MUST record algorithm research from papers and open-source code only. Each open project named there MUST be named with its license. The notes MUST NOT hold a commercial reference of any kind. |
-| N6 | Synth designs | A synth design MUST NOT name a product or a maker. A design MUST describe every engine, effect and modulator by what it does and how it sounds. Claude MUST NOT hold a design to a past instrument, and MUST NOT make a design copy a past instrument's design or sound. A design SHOULD aim at new ideas. |
+| N6 | Synth designs | A design MUST NOT name a product or a maker, nor is any synthesis technology required to be limited by historical sound or technology. |
