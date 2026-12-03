@@ -137,7 +137,6 @@ instruments:
   - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
   - { name: honky-tonk piano, device: "*FluidSynth", gm_sound: 4 }
   - { name: clarinet, device: "*FluidSynth", gm_sound: 72 }
-  - { name: muted trumpet, device: "*FluidSynth", gm_sound: 60 }
   - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
   - { name: drum kit, device: "*FluidSynth" }
 

@@ -119,8 +119,6 @@ instruments:
   - { name: vibraphone, device: "*FluidSynth", gm_sound: 12 }
   - { name: celesta, device: "*FluidSynth", gm_sound: 9 }
   - { name: pizzicato strings, device: "*FluidSynth", gm_sound: 46 }
-  - { name: muted trumpet, device: "*FluidSynth", gm_sound: 60 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
   - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
   - { name: drum kit, device: "*FluidSynth" }
 
