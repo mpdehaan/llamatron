@@ -13,6 +13,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
 - SYN-129 More waveforms for Ultrasawrus.
+- SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-121 Tube Distortion; SYN-122 Tube Saturator;
@@ -43,7 +44,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - DEM-1 Engines and effects under each synth demo.
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
-- SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
 - SYN-33 A riser synth; SYN-102 MechaDrum's crash.
