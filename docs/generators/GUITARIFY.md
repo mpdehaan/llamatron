@@ -1,118 +1,106 @@
 # Guitarify
 
-Guitarify plays a clip's chords and notes as a guitar does, one note a string,
-struck in a rhythm of strums, mutes, bass notes and picked strings, on any
-instrument, so a pattern that is only a row of chords becomes a strummed or
-picked part.
+Guitarify plays chords and notes as a guitar would, with a guitarist's
+fingerings and a rhythm of strums, mutes, bass notes and picked strings. Any
+instrument can play the result.
 
-Guitarify has two modes, its Mode the first setting on its page:
+## Applying the Generator
 
-- **Guitar**, the default, plays a part as a guitar's two hands would. It has
-  two halves, and each can be switched off: Shape, the Left Hand, decides the
-  notes of each chord; Strokes, the Right Hand, decides when each string
-  sounds.
-- **Strum** leaves the chords as written and strums each one at the very end
-  of the clip, after its chains and its shapes: its notes start one after
-  another, each lasting to the chord's end.
-  It has a Direction and shares Spread, Fade, Loose timing and Upstroke
-  strings with Guitar mode, so switching modes keeps them.
+Turn on the Guitarify tab of a clip or a track, or add a Guitarify to a chain.
+Put a [Chords](CHORDS.md) progression before it to play a whole song from one
+written chord.
+
+Open `examples/learning/21_guitarify.yml` to hear twenty styles, listed in
+[Settings by Genre](#settings-by-genre).
+
+## Modes
+
+| Mode | What it does |
+| --- | --- |
+| Guitar | Chooses fingerings with [Shape](#shape) and plays a rhythm with [Strokes](#strokes). Either can be turned off. This is the default. |
+| Strum | Strums each chord as it is written |
 
 ## Strum
 
 | Setting | What it does |
 | --- | --- |
-| Direction | The order the strings sound in: "by the beat", the default, down on each beat and up between, as a hand moves; "down", low to high; "up", high to low; "down up", alternating chord by chord. |
+| Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
+| Spread, Fade, Loose timing, Upstroke strings | The same as for [Strokes](#strokes) |
 
-Spread, Fade, Loose timing and Upstroke strings are as Strokes describes
-below. The last Guitarify in Strum mode a clip's chains name strums the
-clip; a single note is left alone.
+The last Guitarify in Strum mode on a clip strums it, after everything else.
+Single notes are not strummed.
 
 ## Shape
 
-Shape holds each chord as a hand can hold it: at most one note on each string,
-every note within four frets of the hand's position, and the chord's lowest
-written note in the bass wherever a string can reach it. C, E and G written
-close together become C, E, G, C and E across five strings, the open C chord.
-A hand with too few strings for a chord leaves the fifth out first and the
-root out last.
+Shape chooses notes that a hand can play, one on each string. C, E and G
+become the open C chord, C E G C E.
 
 | Setting | What it does |
 | --- | --- |
-| Shape chords | Switches the section on or off. Off leaves every chord as written. |
-| Tuning | The open strings: standard, drop D, open G, open D or DADGAD. |
-| Position | Where the hand is: "open", which uses the open strings and the first three frets, or a fret from 1 to 12, which uses that fret and the three above. |
-| Capo | The fret a capo clamps, which raises every string. |
-| Strings | How many strings are played, from 3 to 6, counted from the highest, so 4 leaves out the two lowest. |
-| Single notes | What becomes of a step that holds one note: "leave" keeps the note; "power chord" plays the root, the fifth above and the octave on the low strings; "scale chord" plays the chord the note's place in the scale builds; "octave" adds the same note an octave up; "third above" adds the scale's third above the note; "double stop" adds the note a fourth below. |
-| Color | How every chord is voiced: "as written"; "add 9", which adds the ninth; "sus 2" and "sus 4", which move the third down or up to the neighboring note; "no third", which leaves the third out. |
+| Shape chords | Turns Shape on or off |
+| Tuning | Standard, drop D, open G, open D or DADGAD |
+| Position | Where the hand is. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
+| Capo | The fret of a capo |
+| Strings | How many strings are played, from 3 to 6, counted from the highest |
+| Single notes | What to do with a step of one note. "leave", "power chord", "scale chord", "octave", "third above" or "double stop", which adds the note a fourth below. |
+| Color | How chords are voiced. "as written", "add 9", "sus 2", "sus 4" or "no third". |
+
+With too few strings for a chord, the fifth is left out first.
 
 ## Strokes
 
-Strokes plays a bar of strokes, one stroke a cell, on whatever chord or note
-sounds at that moment. The bar follows the song's bars and goes round for as
-long as the clip plays. A single note is played by every stroke.
+Strokes plays a bar of strokes over and over on whatever chord or note is
+sounding.
 
 | Setting | What it does |
 | --- | --- |
-| Play strokes | Switches the section on or off. Off leaves each chord struck once, where the pattern wrote the chord. |
-| Bar | The bar of strokes, shown by the name of the ready-made bar the cells match, or as "custom". ENTER opens the bar's editor. |
-| Let ring | A struck string sounds until a later stroke strikes the same string or the chord ends, as picked chords do. Off stops every string at the next stroke. |
-| Spread | The time between one string of a strum and the next, in milliseconds whatever the tempo. |
-| Fade | How much quieter the last string of a strum is than the first, up to 50%. |
-| Loose timing | How much each gap between strings varies, up to 50%, drawn at random. |
-| Upstroke strings | How many of the top strings an upstroke catches, or "all". |
-| Approach | How a new chord is reached: "off" plays the chord where the pattern wrote the chord; "from below" and "from above" first play the chord one fret lower or higher for a sixteenth. The first chord of a clip is never approached. |
-| Restart | When the bar starts over, as [Generators](../GENERATORS.md#restart) describes. |
-
-Spread, Fade, Loose timing and Upstroke strings are shared with Strum mode.
+| Play strokes | Turns Strokes on or off |
+| Bar | The rhythm. `ENTER` opens the [bar editor](#bar-editor). |
+| Let ring | Lets strings ring until they are played again or the chord ends. When it is off, every string stops at the next stroke. |
+| Spread | The time between strings in a strum, in milliseconds |
+| Fade | How much quieter the last string is, up to 50% |
+| Loose timing | How much the timing varies, up to 50% |
+| Upstroke strings | How many strings an upstroke plays, or "all" |
+| Approach | Slides into each new chord. "off", "from below" or "from above". |
+| Restart | When the bar starts over. See [Restart](../GENERATORS.md#restart). |
 
 ## Bar Editor
 
-The bar's editor shows one cell a column, with the stroke above and the accent
-below. Left and Right move along the cells, `[` and `]` change the stroke
-under the cursor, Space or ENTER accents the cell, `I` inserts a cell, `D`
-removes one, `S` steps the cell length and `R` picks a ready-made bar. A bar
-holds up to 32 cells.
+Each column is a cell, with its stroke and accent. A bar can have 32.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right | Move between cells |
+| `[`, `]` | Change the stroke |
+| `Space` or `ENTER` | Accents the cell. Cells without an accent then play softer. |
+| `I`, `D` | Inserts or removes a cell |
+| `S` | Changes the length of a cell |
+| `R` | Chooses a ready-made bar |
 
 | Stroke | Drawn | What plays |
 | --- | :---: | --- |
-| nothing | `—` | Nothing new: what was struck before sounds on. |
-| down | `↓` | Every string, low to high. |
-| up | `↑` | The top strings, high to low. |
-| mute | `x` | Every string, short and quiet, as a palm-muted or scratched strum. |
-| stab | `!` | Every string, low to high, at full loudness and stopped halfway through the cell, whatever Let ring says. |
-| bass | `B` | The lowest string. |
-| muted bass | `b` | The lowest string, stopped halfway through the cell and a little soft unless accented, as a palm-muted low note. |
-| alt bass | `A` | The fifth of the chord where a string plays one, and otherwise the second lowest string. |
-| squeal | `^` | One note two octaves above the chord's lowest, short and at full loudness, as a pinched harmonic. |
-| string 1 to string 4 | `1` to `4` | One string, counted from the highest. A string the chord lacks plays the nearest string the chord has. |
-
-Where a bar has any accented cell, the strokes without an accent play a little
-softer.
+| nothing | `—` | Nothing new. Ringing strings continue. |
+| down | `↓` | Every string, low to high |
+| up | `↑` | The top strings, high to low |
+| mute | `x` | Every string, short and quiet |
+| stab | `!` | Every string, loud and cut short |
+| bass | `B` | The lowest string |
+| muted bass | `b` | The lowest string, short and softer |
+| alt bass | `A` | The chord's fifth, or the second lowest string |
+| squeal | `^` | A short, loud note two octaves above the lowest |
+| string 1 to string 4 | `1` to `4` | One string, counted from the highest |
 
 The ready-made bars are folk strum, boom-chick, travis pick, crosspick, four
 to the bar, backbeat, boogie, shuffle, scratch, all down, arena, chug, gallop,
 thrash, tremolo, chime, roll up, roll down, held, skank, disco, pedal riff,
-five beat, strum and click, slow pick, four stomps and power groove. Picking
-one replaces the strokes, the accents and the cell length together, and the
-bar can be edited from there. A rolled chord is the roll up or the roll down
-bar with Let ring on.
-
-## Applying the Generator
-
-Switch on the Guitarify tab of a clip or a track, or add a Guitarify to a
-chain, as `guitarify: name`, and give clips that chain. A Progression before
-the Guitarify in the same chain moves one written chord through a song's
-chords, and the Guitarify then plays each.
+five beat, strum and click, slow pick, four stomps and power groove. Choosing
+one replaces the bar. For a rolled chord, use roll up or roll down with Let
+ring on.
 
 ## Settings by Genre
 
-The Guitarify demo, `examples/learning/21_guitarify.yml`, plays twenty short
-examples, each a scene of its own on one guitar, from one pattern of chords a
-scene. The table lists the fields of each example's Guitarify changed from
-their defaults, as the editor shows them; an empty cell means every field of
-that section was left alone. The tracks are named after their guitars, and the
-tempo is the scene's.
+These are the examples in `examples/learning/21_guitarify.yml`, one to a
+scene. Settings not listed are at their defaults.
 
 | Genre | Example Name | Guitar | BPM | Shape | Strokes |
 | --- | --- | --- | --- | --- | --- |
@@ -137,8 +125,5 @@ tempo is the scene's.
 | blues | shuffle | clean | 120 | Strings: 4 | Bar: shuffle, 12 cells of 1/12<br>Spread: 4 ms |
 | finale | last chord | steel | 92 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
 
-A Bar shown as custom was written by hand in the bar editor: quiet loud plays
-two bars picked string by string and then two strummed, and last chord three
-bars strummed and then one rolled from the bass string up. `ENTER` on the
-Bar of each in the demo shows the strokes. A switch the editor shows as `▣` is
-written as on.
+A bar listed as custom was written in the bar editor. Press `ENTER` on Bar in
+the demo to see its strokes.

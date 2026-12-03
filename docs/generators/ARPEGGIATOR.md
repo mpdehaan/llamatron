@@ -1,10 +1,15 @@
 # Arpeggiator
 
-An arpeggiator plays each chord one note at a time, and keeps going for as
-long as the chord lasts. Rests pass through unchanged. Single notes do too,
-unless the arpeggiator has offsets or an octave range, which let one note make
-a melody. It is put to work as every generator is
-([Generators](../GENERATORS.md)).
+An arpeggiator plays a chord one note at a time, for as long as the chord
+lasts.
+
+## Applying the Generator
+
+Turn on the Arp tab of a clip or a track, or add an arpeggiator to a chain.
+See [Generators](../GENERATORS.md#using-a-generator).
+
+Open `examples/learning/11_sailor_arpeggiator.yml` to hear one chord in every
+order and octave setting.
 
 ## Settings
 
@@ -12,43 +17,34 @@ a melody. It is put to work as every generator is
 
 | Setting | What it does |
 | --- | --- |
-| Name | `ENTER` renames the arpeggiator, and every chain using it follows. |
-| Step | How long each note of the chord plays: `(from pattern)`, the step size of the pattern each clip plays, which a new arpeggiator starts with, or a time from the list every time setting shares. `Bksp` goes back to `(pattern)`. |
-| Order | `up` or `down` by pitch, `up_down`, `down_up`, or `random`. |
-| Octave range | Plays the chord again in up to 4 octaves, from 1, which is the chord alone. |
-| Octave jump | `after chord` plays the whole chord before moving up an octave, so C E G becomes C E G C E G; `after each note` plays each note in every octave first, so it becomes C C E E G G. |
-| Offsets | The arpeggiator's own steps. `ENTER` edits them, and `Bksp` removes them. |
-| Restart | When it starts over, as [Generators](../GENERATORS.md#restart) describes. |
+| Name | Renames the arpeggiator, with `ENTER` |
+| Step | How long each note is. By default it is `(from pattern)`, the pattern's step size. |
+| Order | `up`, `down`, `up_down`, `down_up` or `random` |
+| Octave range | Repeats the chord over 1 to 4 octaves. The default is 1. |
+| Octave jump | With `after chord`, C E G becomes C E G C E G. With `after each note`, it becomes C C E E G G. |
+| Offsets | Moves notes along the scale in a rhythm of its own. See [Offsets](#offsets). `Bksp` removes them. |
+| Restart | When it starts over. See [Restart](../GENERATORS.md#restart). |
+
+Rests stay rests. A single note changes only if there are offsets or an octave
+range above 1.
 
 ## Offsets
 
-Offsets are a row of 1 to 16 steps, and the first edit starts them with 8
-steps of 0. Each step plays the next note of the chord, moved that many notes
-along the scale, or by half steps when there is no scale. A blank step is
-silent, and the next step plays the note it would have played. The steps start
-again with each chord, so a row whose length doesn't fit the chord makes a new
-rhythm against it.
+Offsets are 1 to 16 steps. Each one plays the next note of the chord, moved
+along the scale by its number. A blank step is silent. Offsets start again
+with each chord.
+
+Press `ENTER` on Offsets to edit them. They start as 8 steps of 0.
 
 ![The offsets editor](../screenshots/offsets_editor.svg)
 
-The offsets editor draws each step's offset as a bar from a zero line, up for
-a positive offset and down for a negative one, with the number under each bar.
-An offset the gauge is too short to reach fills its column and is marked, such
-as `+7▲` or `-9▼`. The cursor's column is marked at both ends, `<<4>>` around
-the step number and `<+7▲>` around the offset, and a row wider than the screen
-scrolls sideways, with `steps 1-9 ›` saying which steps are shown.
-
 | Key | What it does |
 | --- | --- |
-| Left, Right | Move along the steps. |
-| Digits | Type an offset. |
-| `[`, `]` or Up, Down | Change the offset. |
-| `Space` | Makes a step silent, or plays it again. |
-| `I`, `D` | Insert a step, or remove one. |
+| Left, Right | Move along the steps |
+| Digits | Type an offset |
+| `[`, `]` or Up, Down | Lower or raise the offset |
+| `Space` | Makes the step silent, or plays it again |
+| `I`, `D` | Inserts or removes a step |
 
-## Applying the Generator
-
-Switch on the Arp tab of a clip or a track, or add the arpeggiator to a chain,
-as `arp: name`, and give clips that chain.
-`examples/learning/11_sailor_arpeggiator.yml` plays one chord through a clip's
-Arp tab, in every order and octave setting.
+With no scale, offsets move by half steps. A bar too tall for the screen is
+marked `▲` or `▼`.

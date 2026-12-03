@@ -1,142 +1,107 @@
 # Generators
 
-A pattern says what a part is; a generator says how it is played. This page
-covers what every kind shares; each kind has a page of its own (Generator
-List, below), and [Chain](generators/CHAIN.md) covers the chains that run
-them.
+A generator changes how a clip's pattern plays. It can arpeggiate a chord,
+move a figure through a progression, strum, swell or share notes between
+tracks. The pattern itself does not change, and other clips that play it are
+not affected.
 
-## What a Generator Does
+## Using a Generator
 
-A generator changes the notes a clip makes: it arpeggiates a chord, moves a
-figure through a progression, strums, thins out, swells, slides or hands notes
-to another track. It works on the finished clip, never on the pattern, so
-other clips that play the same pattern are untouched unless they run the
-generator too, and it follows whatever scale, chords and tempo the clip is in.
-Generators are heard in real time and in every export.
+There are three ways to use one:
 
-## Chains
+| Where | When to use it |
+| --- | --- |
+| The Chords, Arp, Guitarify, Timing and Phrasing tabs of a clip or a track | For one clip or one track |
+| The Generators field of a clip, a scene or a track | To use the same generator in several places. Changing it changes all of them. |
+| A [Chain](generators/CHAIN.md) | To use several generators together in several places |
 
-A clip, a scene and a track each list the generators they run, one after
-another. A chain is a generator too, one that runs a list of other generators
-in its place, so that several clips can share the same list;
-[Chain](generators/CHAIN.md) says how.
-
-## Generators as Paint
-
-Editing a generator changes every clip that runs it, across every song of the
-set: one strum on every guitar part is changed in one place. Some generators
-have a quick version as a setting of a clip, a scene or a track, such as a
-scene's density, for one place alone.
-
-## Chance
-
-Every generator that chooses anything at random, a random arpeggio order or a
-drift's random degree, draws afresh each time the song plays or exports, so
-each is a new take. While a song plays in real time, one take is kept for the
-whole play, so an edit changes only what was edited.
+A clip runs its own generators first, then its scene's, then its track's.
 
 ## Generator List
 
-Every generator, by name, as the picker of a new generator's type lists them.
-
 | Generator | What it does | Demo |
 | --- | --- | --- |
-| [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time, with offsets | `examples/learning/11_sailor_arpeggiator.yml` |
-| [Chords](generators/CHORDS.md) | Moves a figure through a progression of chords, or to the chords another track plays, and voices each chord nearest the one before | `examples/learning/06_chord_progression_generator.yml`, `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
-| [Drift](generators/DRIFT.md) | Changes the song slowly from version A to version B | `examples/by_genre/electronic/mainstreet_hoedown.yml` |
-| [Guitarify](generators/GUITARIFY.md) | Holds chords as a hand does and plays a bar of strokes on them | `examples/learning/21_guitarify.yml` |
-| [Hocket](generators/HOCKET.md) | Deals one track's notes out among other tracks | `examples/learning/17_hocket_shanty.yml` |
-| [Musician](generators/MUSICIAN.md) | Plays a clip as a player of the band would: by the kind of section, round the tune, with the instrument's habits | `examples/learning/24_musician.yml` |
-| [Phrasing](generators/PHRASING.md) | Plays a tune in lines, as a singer would: a breath after each, a rise and fall, notes choppy or flowing | `examples/learning/23_phrasing.yml` |
-| [Shapes](generators/SHAPES.md) | Ramps how many notes play, how loud and how long over a section | `examples/by_genre/electronic/edm_density.yml` |
-| [Timing](generators/TIMING.md) | Plays notes on chosen steps early, late, short or sliding into the next | `examples/learning/12_acid_glide.yml` |
+| [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
+| [Chain](generators/CHAIN.md) | Runs several generators in order | `examples/learning/15_complex_gifts_chain.yml` |
+| [Chords](generators/CHORDS.md) | Moves a figure through a chord progression, follows another track's chords, and voices chords | `examples/learning/06_chord_progression_generator.yml`, `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
+| [Drift](generators/DRIFT.md) | Changes a part slowly over the whole song | `examples/by_genre/electronic/mainstreet_hoedown.yml` |
+| [Guitarify](generators/GUITARIFY.md) | Plays chords with a guitar's fingerings and strums | `examples/learning/21_guitarify.yml` |
+| [Hocket](generators/HOCKET.md) | Shares one track's notes among several tracks | `examples/learning/17_hocket_shanty.yml` |
+| [Musician](generators/MUSICIAN.md) | Plays a part as a band member would | `examples/learning/24_musician.yml` |
+| [Phrasing](generators/PHRASING.md) | Plays a tune in lines, with breaths | `examples/learning/23_phrasing.yml` |
+| [Shapes](generators/SHAPES.md) | Changes how many notes play, how loud and how long | `examples/by_genre/electronic/edm_density.yml` |
+| [Timing](generators/TIMING.md) | Plays chosen steps early, late, short or sliding | `examples/learning/12_acid_glide.yml` |
 
-[About Demos](DEMOS.md) describes every demo, and its table shows which
-features each one uses.
+[About Demos](DEMOS.md) shows which features every demo uses.
 
 ## Generators Page
 
-![The Generators page](screenshots/generators.svg)
+Press `G` on the main screen. The list shows each generator's kind and how
+many places use it.
 
-Press `G` on the main screen for the Generators page, which lists every
-generator of the set in one list sorted by name, with its kind and how many
-chains, clips, scenes and tracks use it. No two generators share a name,
-whatever their kinds. The kinds are the Chain, Arpeggiator, Chords, Drift,
-Guitarify, Hocket, Musician, Phrasing, Shapes and Timing. To use one, add it
-to the Generators field of a clip, a scene or a track, on its own or in a
-chain.
+![The Generators page](screenshots/generators.svg)
 
 | Key | What it does |
 | --- | --- |
-| `A` | Add one: choose its kind, and it is named after the kind and opened |
-| `ENTER` | Edit its settings |
-| `N` or `F2` | Rename it, which updates every chain and list that runs it |
-| `C` | Copy it, under the next free name |
-| `/` | Search the list while typing: `Tab` completes, `ENTER` keeps the place, `ESC` shows the whole list again |
-| `Bksp` | Delete it after asking; it is taken out of every chain and list that runs it, and the question names up to five |
+| `A` | Adds a generator. Choose its kind. |
+| `ENTER` | Opens it |
+| `N` or `F2` | Renames it |
+| `C` | Copies it |
+| `/` | Searches |
+| `Bksp` | Deletes it, after asking, and removes it everywhere it is used |
 
 ## Enabled
 
-Every generator's page starts with Enabled, after its Name, on unless switched
-off with Space or ENTER. A generator switched off is passed over wherever a
-chain or a clip's, a scene's or a track's list names it. The set file writes
-`enabled: false` only for a generator switched off.
+Every generator has an Enabled setting, which is on by default. Turn it off
+with `Space` or `ENTER` to hear the part without it.
 
 ## Time Settings
 
-Every setting of a generator that is a time, an arpeggiator's Step, a drift's
-or a progression's Every and a shape's Over, chooses from one list, in this
-order: its own first choice, such as `(from pattern)` or `(whole)`, then 1/64,
-1/32, 1/16, 1/16 triplet, dotted 1/16, 1/8, 1/8 triplet, dotted 1/8, 1/4, 1/4
-triplet, 1/2, and then 1, 2, 4, 8 and 16 bars, a bar being as long as the
-song's time signature says. A time a set file holds that isn't on the list,
-such as an older file's `2`, stays as it is and is offered at the end of the
-list.
+Settings that are times, such as an arpeggiator's Step, choose from 1/64 up to
+16 bars, including triplet and dotted times. The first choice is the default,
+such as `(from pattern)` or `(whole)`.
 
 ## Restart
 
-Every generator ends its settings with Restart, which says when it starts
-over:
-- "every clip", the default: with every clip, as if made anew for it;
-- "on new scene": the first time each scene plays, carrying on through the
-  scene's repeats;
-- "whole song": never, running along the song from its top, the scenes laid
-  end to end, so that a scene launched by hand plays as it would at its place
-  in the song.
+Restart sets when a generator starts over.
 
-A generator that carries on keeps what it was doing: a progression runs on
-across scenes, a shape's ramp can last the whole song, a voice leading voices
-a scene's first chord near the last chord before, and an arpeggiator goes on
-with its random choices. A generator painted on several tracks gives each
-track a copy of its own, so that tracks line up when their patterns do.
+| Choice | When it starts over |
+| --- | --- |
+| "every clip" | With every clip. This is the default. |
+| "on new scene" | When a scene first plays, and not on its repeats |
+| "whole song" | Never. It continues from the top of the song. |
+
+With "whole song", a progression continues across scenes and a ramp can last
+the whole song. Each track has its own copy of the generator's progress.
 
 ## Rows of Steps
 
-A [Timing](generators/TIMING.md) generator's Rush, Drag, Shorten and Glide are
-each a row of 1 to 16 steps, each on (`▣`) or off, running from each clip's
-start at its own Step, the clip's pattern's step size unless set; a note
-starting on a step that is on is changed. The settings page shows each row as
-`[configure]`. A row shorter than the pattern, 5 or 7 steps over 16, lands
-somewhere new each time round. `ENTER` on Steps opens the row: Left and
-Right move along it, `Space` or `ENTER` turns the step under the cursor on or
-off, the line above the row saying what a step that is on does, and `I` and
-`D` insert and remove steps.
+[Timing](generators/TIMING.md) uses rows of 1 to 16 steps, and changes notes
+that start on a step that is on (`▣`). A row repeats from the start of the
+clip. A row of 5 or 7 steps falls in a new place each time.
+
+Press `ENTER` on Steps to open a row.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right | Move along the row |
+| `Space` or `ENTER` | Turns the step on or off |
+| `I`, `D` | Inserts or removes a step |
 
 ## Shapes
 
-Density, Swell and Articulate shape a clip's notes over time, each a
-percentage that ramps from a start to an end. A [Shapes](generators/SHAPES.md)
-generator holds all three, and a chain names it as `shapes: name`; Density and
-Articulate are also set in a section of the Scene page and of the clip page,
-`+ Density` and `+ Articulate`. A generator in a clip's chains wins over the
-clip's own setting, which wins over its scene's. How loud a scene or a clip
-plays is set by its Velocity and its velocity ramps, which a Shapes
-generator's Swell scales again: see [Velocity and Velocity
-Ramps](SCENES.md#velocity-and-velocity-ramps). Every setting left blank plays
-as 100%, changing nothing.
+Density, Swell and Articulate each change from one percentage to another over
+time. Set Density and Articulate on a scene or a clip, or set all three with a
+[Shapes](generators/SHAPES.md) generator. A generator's is used first, then
+the clip's, then the scene's.
 
 | Setting | What it does |
 | --- | --- |
-| Start, End | The percentage at the start and at the end, ramping from one to the other. `Bksp` leaves it blank, which plays as 100%. |
-| Over | How long one ramp lasts: "(whole)", the default, the whole scene for a scene's and the whole clip for a clip's or a generator's, or a time from the list every time setting shares, such as "1/4" or "2 bars". |
-| Then | What happens after a ramp when the clip goes on: "hold" stays at the end, "repeat" starts the ramp again, and "bounce" ramps back. |
+| Start, End | The percentages at the start and at the end. Blank is 100%, which changes nothing. `Bksp` clears one. |
+| Over | How long the change takes. By default it is "(whole)", which is the whole scene or clip. |
+| Then | What happens after that. "hold" stays, "repeat" starts again and "bounce" goes back. |
+
+## Chance
+
+Random choices are made again each time the song plays or exports. During one
+play they stay the same, so an edit changes only what was edited.

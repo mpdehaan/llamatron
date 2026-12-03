@@ -1,56 +1,36 @@
 # Phrasing
 
-Phrasing delivers a tune in lines, as a singer or a horn player does: each
-line starts gently, grows toward its most important note and falls away, and a
-breath follows. No note is left out and no pitch changes. Switch on the
-Phrasing tab of the clip that plays the tune, or add Phrasing to a chain on
-that clip.
+Phrasing plays a tune in lines, as a singer or horn player does. Each line
+starts gently, grows to its most important note and falls away, and then there
+is a breath. Pitches do not change, and no notes are left out.
 
-## Line
+## Applying the Generator
 
-Line says how long one line of the tune is: "1 bar", "2 bars" or "4 bars",
-counted from the clip's start. Everything else on the page happens once for
-each line.
+Turn on the Phrasing tab of the clip that plays the tune, or add Phrasing to a
+chain.
 
-## Breath
-
-Breath makes a silence after each line by ending the line's last note early.
-With "none" the lines run together. With "quick" the last note gives up an
-eighth note, and with "deep" a quarter note. The last note is only shortened,
-by half of the note at most, and where the tune already rests at the end of a
-line nothing is cut.
-
-## Rise and Fall
-
-A line grows toward its main note, which Phrasing takes to be the longest note
-that starts on a strong beat in the line's second half, and the notes after
-the main note fall away, the last note softest. A note that starts a bar is a
-touch louder. The main note stays as loud as written and the notes around the
-main note are played softer: by a small amount with "a little", by a clear
-amount with "a lot", and not at all with "none".
-
-## Notes
-
-Notes says how the notes inside a line are joined. With "choppy" each note is
-cut short and a space follows. With
-"flowing" each note is held until the next note starts, which closes the gaps
-in a tune written with short notes; a note followed by the same pitch stops a
-moment early, so the second note is heard to start. With "as written"
-each note lasts as long as the pattern says. A tune whose notes already touch
-sounds the same with "flowing" as with "as written".
+Open `examples/learning/23_phrasing.yml` to hear each setting.
 
 ## Settings
 
-| Setting | Choices | A new Phrasing starts with |
+| Setting | Choices | Default |
 | --- | --- | --- |
-| Name | `ENTER` renames it, and every chain using it follows. | |
+| Name | Renames it, with `ENTER` | |
 | Line | "1 bar", "2 bars", "4 bars" | "2 bars" |
 | Breath | "none", "quick", "deep" | "quick" |
 | Rise and fall | "none", "a little", "a lot" | "a little" |
 | Notes | "choppy", "as written", "flowing" | "as written" |
 
-## Applying the Generator
+**Line** is how long one line of the tune is, counted from the clip's start.
 
-`examples/learning/23_phrasing.yml` plays one tune as written and then with
-one setting changed in each scene, and ends with a verse and a chorus sung
-with the settings together.
+**Breath** shortens the last note of each line to leave a silence. "quick"
+takes an eighth note and "deep" takes a quarter note, but never more than half
+of the note.
+
+**Rise and fall** makes each line grow toward its main note, which is the
+longest note on a strong beat in the line's second half. The notes after it
+get softer.
+
+**Notes** sets how notes are joined. "choppy" leaves a space after each note.
+"flowing" holds each note until the next one starts. A tune whose notes
+already touch sounds the same with "flowing" as with "as written".

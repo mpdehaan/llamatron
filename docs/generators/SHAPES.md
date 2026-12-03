@@ -1,49 +1,38 @@
 # Shapes
 
-A Shapes generator shapes a section over time in three ways at once, each a
-percentage that ramps from a start to an end;
-[Generators](../GENERATORS.md#shapes) says where each is set, which wins, and
-the settings they share.
-
-- **Density** keeps a share of a clip's notes, the strongest places in the bar
-  first: the bar's start, then its middle, the other beats, the eighths and
-  last the sixteenths. At 100% every note plays, at 50% the sixteenths between
-  the eighths drop out, at 25% only the beats are left, and at 0% nothing. A
-  chord is kept or dropped whole, and drums are thinned too. It runs from 0%
-  to 100%.
-- **Swell** scales each note's velocity, held from 1 to 127, for crescendos
-  and fades, from 0% to 200%. Its Swell accent makes the beats louder still,
-  up to 50%.
-- **Articulate** scales how long each note sounds, compared with what the
-  pattern writes, from 10% to 200%. Shorter leaves a gap before the next note;
-  longer holds a note over a rest after it, but never past where the next note
-  starts or past the clip's end.
-
-A shape whose Start and End are both blank does nothing, so a Shapes generator
-that sets only its Density leaves a clip's own Articulate in force.
-
-## Settings
+Shapes changes how many notes play, how loud they are and how long they sound,
+over a section. Use it for builds, crescendos and breakdowns.
 
 ![A Shapes generator's settings](../screenshots/shapes_editor.svg)
 
-Each shape is a section, `+ Density`, `+ Swell` and `+ Articulate`, closed
-until opened and saying `(set)` when anything inside holds a value, with the
-Start, End, Over and Then every shape shares; a Start or an End shows as a
-percentage, such as `50%`, once set, and as `(none)` while blank. The Scene
-page's and the clip page's Shapes tabs show them the same way. Swell accent
-follows the Swell, and Restart, when the ramps start over, ends the page.
-
 ## Applying the Generator
 
-Add a Shapes generator to a chain, as `shapes: name`, to give many clips the
-same shapes, changed in one place. A Swell scales the notes on top of the
-Velocity and the velocity ramps of the scene and the clip, the plain way to
-make one scene louder or fade it ([Velocity and Velocity
-Ramps](../SCENES.md#velocity-and-velocity-ramps)).
+Set Density and Articulate for one scene or clip on its Shapes tab. To use the
+same shapes in several places, add a Shapes generator to a chain.
 
-`examples/by_genre/electronic/edm_density.yml` builds and breaks down an EDM
-track by Density alone. In `examples/learning/14_bolero_swell.yml`, the
-scenes' velocity ramps make one long crescendo and a Shapes generator's Swell
-accent makes the timpani's downbeats land harder.
-`examples/learning/13_acid_articulate.yml` takes an acid house line from blips
-to slurs with Articulate.
+| Demo | What it shows |
+| --- | --- |
+| `examples/by_genre/electronic/edm_density.yml` | Builds and breakdowns with Density |
+| `examples/learning/14_bolero_swell.yml` | Harder downbeats with Swell accent |
+| `examples/learning/13_acid_articulate.yml` | Short to long notes with Articulate |
+
+## Settings
+
+Each shape has Start, End, Over and Then, described in
+[Generators](../GENERATORS.md#shapes). `Space` or `ENTER` opens a shape's
+section, which is closed by default.
+
+| Shape | What it changes | Range |
+| --- | --- | --- |
+| Density | How many notes play. The weakest notes of the bar are removed first. At 50% the sixteenths are gone, and at 25% only beats are left. | 0% to 100% |
+| Swell | How loud notes are | 0% to 200% |
+| Articulate | How long notes sound. A longer note stops where the next one starts. | 10% to 200% |
+
+| Setting | What it does |
+| --- | --- |
+| Swell accent | Makes beats louder, up to 50% |
+| Restart | When the shapes start over. See [Restart](../GENERATORS.md#restart). |
+
+A shape with no Start or End changes nothing. Swell multiplies with the
+Velocity of the scene and the clip. To fade one scene, use its
+[velocity ramps](../SCENES.md#velocity-and-velocity-ramps).

@@ -1,153 +1,116 @@
 # Chords
 
-A Chords generator moves a part's notes to chords and voices them. A short
-figure is written over chord I, and the Mode decides where the chords come
-from:
-
-- **Voicing**, the default, leaves the notes where they are and only voices
-  the chords, as Voice leading below describes.
-- **Progression** moves the clip's notes to each chord of a progression in
-  turn, so one bar becomes a whole section.
-- **Follow Progression** moves the clip's notes to the chords another track
-  plays, so a song's chords are written once.
-- **AutoChord** turns each single note into a chord. From scale,
-  the default, builds the triad the clip's scale builds on the note, major,
-  minor, diminished or augmented as the scale says, and leaves a note outside
-  the scale a single note; Major, Minor, Augmented, Diminished and Power build
-  that chord on the note whatever the scale. A chord already written is left
-  as it is. As the Chords tab of every track and clip, it runs before every
-  other generator.
-
-Every mode then voices the chords if Voice leading is on: on by default in
-Voicing mode, off in the others until switched on. A drum pattern is left
-alone.
+A Chords generator moves a part to different chords, so one bar can become a
+whole section. It can also build chords from single notes and voice them
+smoothly.
 
 ![A Chords generator's settings](../screenshots/chords_generator.svg)
 
+## Modes
+
+| Mode | What it does |
+| --- | --- |
+| Voicing | Voices chords smoothly and does not move them. This is the default. |
+| Progression | Moves the part through a list of chords |
+| Follow Progression | Moves the part to the chords another track plays |
+| AutoChord | Turns single notes into chords |
+
+Drum patterns are not changed.
+
+## Applying the Generator
+
+Turn on the Chords tab of a clip or a track, or add a Chords generator to a
+chain. [Concepts](../CONCEPTS.md#chord-progressions) walks through making a
+progression.
+
+| Demo | What it shows |
+| --- | --- |
+| `examples/learning/06_chord_progression_generator.yml` | Three one-bar patterns through five progressions |
+| `examples/learning/07_blues_chords.yml` | A twelve-bar blues |
+| `examples/learning/05_voice_leading.yml` | The same chords in root position, inverted by hand and voice-led |
+| `examples/learning/22_follow_chords.yml` | A band following one muted chord track |
+
 ## Settings
 
-| Setting | What it does |
-| --- | --- |
-| Name | `ENTER` renames it, and every chain using it follows. |
-| Mode | Voicing, Progression, Follow Progression or AutoChord. The columns below it change with the mode. |
-| Every | Progression mode: how long each chord lasts, `1 bar` by default. |
-| Chords | Progression mode: the chords as Roman numerals in the song's scale. `ENTER` opens the chord editor. |
-| Chords from | Follow Progression mode: the track whose chords are followed, a track of the current song. Renaming the track renames this too, and a track the song doesn't have moves nothing. |
-| Chord | AutoChord mode: From scale, the default, Major, Minor, Augmented, Diminished or Power. |
-| Note on top | AutoChord mode: off by default. On, the chord ends on the note, its other notes an octave below, so that a melody keeps its line. |
-| Voice leading | Every mode: on, each chord after the first takes the inversion and octave whose notes move least from the chord before. On by default in Voicing mode alone. |
-| Lowest octave, Highest octave | The chords stay within these octaves, shown in the set's octave labels. A chord no voicing fits plays as written. |
-| Keep the root in the bass | Off by default. On, each chord's lowest written note stays where it is and only the notes above it are voiced, always above it. `Space` or `ENTER` toggles it. |
-| Restart | When it starts over, as [Generators](../GENERATORS.md#restart) describes; with "whole song" a progression runs on across scenes, and with "on new scene" or "whole song" a scene's first chord is voiced near the last chord before. |
+| Setting | Mode | What it does |
+| --- | --- | --- |
+| Name | All | Renames it, with `ENTER` |
+| Mode | All | How chords are chosen |
+| Every | Progression | How long each chord lasts. The default is `1 bar`. |
+| Chords | Progression | The chords. `ENTER` opens the [chord editor](#chord-editor). |
+| Chords from | Follow Progression | The track to follow |
+| Chord | AutoChord | The chord to build. The default, From scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
+| Note on top | AutoChord | Puts the written note at the top of the chord, so that a melody stays the same. It is off by default. |
+| Voice leading | All | Voices each chord close to the one before. See [Voice Leading](#voice-leading). It is on by default in Voicing mode only. |
+| Lowest octave, Highest octave | All | The range chords are voiced in. A chord that does not fit plays as written. |
+| Keep the root in the bass | All | Voices only the notes above the lowest one. It is off by default. |
+| Restart | All | When it starts over. See [Restart](../GENERATORS.md#restart). |
 
 ## Progression
 
+Write a figure over chord I, and set Mode to Progression. The progression
+repeats for as long as the clip plays.
+
 ### Chord Movement
 
-The chords are degrees of the scale. A plain degree moves every note that many
-steps up the scale, less one, so the scale decides whether the chord is major
-or minor: in C major, a C major chord moved to 6 plays A minor, and in C minor
-the same progression is minor. A degree with a sharp or a flat moves the notes
-by exact half steps instead, keeping the figure's own sound, which is how
-borrowed chords such as the rock ♭VII (B♭ major in C major) come out right. A
-note the pattern writes outside the scale keeps its distance from the scale
-note below it, so a figure written as a `dom7` chord stays a dominant seventh
-on every chord. The rhythm, velocity and everything else stay as written, and
-a drum pattern is left alone. Each chord lasts Every, a bar by default,
-counted from the clip's start, the progression looping for as long as the clip
-plays.
+Chords are degrees of the scale. In C major, a C major figure moved to 6 plays
+A minor. In C minor, the same progression is minor.
+
+A degree with a sharp or flat moves the figure by half steps, so it keeps its
+own sound. This is how to make a borrowed chord such as ♭VII, which is B♭
+major in C major.
+
+Notes outside the scale keep their distance from the scale. A figure written
+as `dom7` is a dominant seventh on every chord.
 
 ### Chord Editor
 
 ![The chords of a progression, as numerals and names in the song's
 scale](../screenshots/chords_editor.svg)
 
-The chord editor draws each chord as a column: a bar rising to its degree,
-then its Roman numeral (upper case for major, lower case for minor, ° for
-diminished) and its name in the song's scale, such as `Am`, then a `#/b` row,
-the Quality, Tens. and Scale rows, and an `Inv.` row. The status line names
-the chord under the cursor and its notes. A new progression has one chord, I,
-which changes nothing until edited.
+Each column is a chord, with its Roman numeral and its name in the song's
+scale. Upper case is major, lower case is minor and ° is diminished.
 
 | Key | What it does |
 | --- | --- |
-| Arrows | Left and Right move along the chords, Up and Down between the rows, stopping at the edges. |
-| `[`, `]` | On the Chord row, step the degree from 1 to 7; on the `#/b` and `Inv.` rows, step through the choices, as `Space` and `ENTER` do; on the Quality, Tens. and Scale rows, step through the choices and stop at the first and the last. |
-| `ENTER` | On the Quality, Tens. and Scale rows, opens the [Chord Selector](../PATTERNS.md#chord-selector), the one the pattern editor opens, on that row's list; `Space` steps to the next choice and `Bksp` clears. |
-| Digits | Type a degree, or an inversion. |
-| `I`, `D` | Insert a chord I before the cursor's, or remove the cursor's, keeping 1 to 32 chords. |
-| `H` | Opens a picker of 24 named progressions, from Pop to Andalusian, and fills the chords with the one chosen, matched to the song's scale. |
+| Arrows | Move between chords and rows |
+| `[`, `]` | Change the degree, or step through the choices of a row |
+| Digits | Type a degree or an inversion |
+| `ENTER` on Quality, Tens. or Scale | Opens the [Chord Selector](../PATTERNS.md#chord-selector) |
+| `Bksp` on those rows | Clears the choice |
+| `I`, `D` | Inserts or removes a chord. There can be 1 to 32. |
+| `H` | Chooses from 24 named progressions, such as Pop or Andalusian |
 
-An inversion of 1 moves each chord's lowest note up an octave, and 2 its
-lowest two.
+`Inv.` set to 1 moves each chord's lowest note up an octave, and 2 moves two.
 
 ### Chords Outside the Scale
 
-Three rows let a chord leave the song's scale. Each chord is worked out in one
-order: the Scale row picks the scale, the Chord and `#/b` rows pick the root
-in that scale, the Quality row names the chord if set, and the Tens. row adds
-notes on top.
-
 | Row | What it does |
 | --- | --- |
-| Scale | A scale type on the song's root that this chord borrows, blank for the song's own. In C major, chord 6 with the Scale "Minor" is A flat major, and the notes of the pattern between the chord's notes come from C minor too while the chord plays. Because the root is always the song's, a change of root carries every borrowed chord with it. |
-| Quality | A named chord in place of the one the scale builds, blank for the scale's own. In C major, chord 3 is E minor, and with the Quality `M` it is E major: the pattern's notes that are the chord's third, fifth and seventh are moved to match. |
-| Tens. | Tensions: `b9`, `9`, `#9`, `11`, `#11`, `b13` and `13`. Each sets the pattern's note that lies between the chord's notes, and is added on top of a chord the pattern plays. |
+| Scale | Borrows the chord from another scale on the song's root. In C major, chord 6 with "Minor" is A flat major. |
+| Quality | Changes the kind of chord. In C major, chord 3 is E minor, and with `M` it is E major. |
+| Tens. | Adds tensions: `b9`, `9`, `#9`, `11`, `#11`, `b13` and `13` |
 
 ## Follow Progression
 
-### Chords Track
+Use this to write a song's chords once and have every part follow them.
 
-Put the song's chords on a track of their own, called Chords here, with its
-Mute on in the track editor. In each scene, the Chords track's clip says what
-the chords are, in either of two ways. The chords can be written by hand, a
-step a chord, with the step's Degree as the chord's root and its Chord row as
-the chord. Or the pattern can hold one chord and a Chords generator in
-Progression mode, on that clip's Chords tab or in its chain, can make the
-progression from it. FollowChords reads the chords as they come out of the
-Chords track, after that track's own generators, so the two ways are followed
-alike.
+1. Put the chords on a track of their own, and turn on its Mute in the track
+   editor. Write a chord on each step, or use a Chords generator in
+   Progression mode.
+2. Write each other part as a figure over chord I.
+3. Turn on the Chords tab of those clips in Follow Progression mode, and
+   choose the chord track with Chords from.
 
-### Following
+Each note moves to the chord that started most recently. If that chord is
+outside the scale, such as E major in A minor, the figure's third, fifth and
+seventh change to match it.
 
-Write a figure over chord I and switch on its clip's Chords tab in Follow
-Progression mode, or add a Chords
-generator in that mode to a chain on the clip. As each note starts, it finds
-the chord most lately started on the track followed, in the same scene, and
-moves the note up the clip's scale by as many notes as that chord's root is
-above the scale's root. The scale decides whether a chord is major or minor,
-as in Progression mode: a figure written on A in A minor plays F, A and C over
-a chord on F. Where the track followed plays a chord from outside the scale,
-such as E major in A minor, a note of the figure that is a third, a fifth or a
-seventh above the figure's root takes the chord's own note, so the figure
-plays G sharp. Rests, rhythm, velocity and gates stay as written.
-
-A chord goes on through the rests after it, until the next chord starts.
-Before the first chord of a scene, with no track chosen, or in a scene where
-the track followed has no clip, nothing moves. A drum pattern is left alone.
-Tracks cannot follow each other in a circle.
+Nothing moves before the first chord, or in a scene where the chord track has
+no clip. Tracks cannot follow each other.
 
 ## Voice Leading
 
-Chords in root position jump: C, then G, then Am moves every note a long way.
-With voice leading, the first chord of a clip plays as written, and each chord
-after takes the inversion and the octave whose notes move least from the chord
-before, so G is played with its B at the bottom after C. Single notes, such as
-a bass line's, are left alone.
-
-## Applying the Generator
-
-Switch on the Chords tab of a clip or a track, or add the Chords generator to
-a chain, as `chords: name`, and give clips that chain;
-[Concepts](../CONCEPTS.md#chord-progressions) walks through it.
-
-- `examples/learning/06_chord_progression_generator.yml` plays three one-bar
-  patterns through five progressions, and
-  `examples/learning/07_blues_chords.yml` is a twelve-bar blues.
-- `examples/learning/05_voice_leading.yml` plays three progressions in root
-  position, inverted by hand with the chord editor's Inv. row, and voice-led;
-  the last scene of `examples/learning/06_chord_progression_generator.yml`
-  voice-leads its pad.
-- `examples/learning/22_follow_chords.yml` plays a band stuck on one chord and
-  then following one muted track, SILENT Chords, one player at a time, with
-  the chords written by hand and then made by a progression.
+Chords in root position jump. With Voice leading, the first chord plays as
+written, and each one after uses the inversion and octave that moves its notes
+least. After C, G plays with its B at the bottom. Single notes do not change.
