@@ -35,6 +35,8 @@ pub struct Voice {
     pub id: u64,
     pub instrument: usize,
     pub pitch: f64,
+    /// The pitch as it glides to the note's.
+    pub(super) gliding_pitch: f64,
     pub start: i64,
     pub age: usize,
     pub release_at: Option<i64>,
@@ -73,6 +75,11 @@ impl Voice {
         std::array::from_fn(|place| self.envelopes[place].start_level)
     }
 
+    /// The pitch as it glides to the note's, which key tracking follows.
+    pub fn gliding_pitch(&self) -> f64 {
+        self.gliding_pitch
+    }
+
     /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
     /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
     /// restruck one-voice instrument neither clicks nor restarts its waves.
@@ -98,7 +105,7 @@ impl Voice {
     pub(super) fn gate_note(&self, sample: i64, octaves: f64) -> GateNote {
         GateNote {
             place: (sample - self.start) as f64,
-            pitch: self.pitch,
+            pitch: self.gliding_pitch,
             level: self.level,
             octaves,
         }
@@ -117,6 +124,7 @@ impl Voice {
             id,
             instrument,
             pitch,
+            gliding_pitch: pitch,
             start,
             age: 0,
             release_at: None,

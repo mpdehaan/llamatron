@@ -25,12 +25,8 @@ const CHUNK: usize = 128;
 /// Forty chunks, long enough for a note to sound and be released.
 const FORTY_CHUNKS: usize = 40;
 
-fn basic() -> Box<Patch> {
-    basic_with_voices(FOUR_VOICES)
-}
-
-fn basic_with_voices(voices: i64) -> Box<Patch> {
-    let oscillators = Value::Map(vec![
+fn one_saw() -> Value {
+    Value::Map(vec![
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             spec::OSCILLATORS.into(),
@@ -39,7 +35,15 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
                 spec::SAW.into(),
             )])]),
         ),
-    ]);
+    ])
+}
+
+fn basic() -> Box<Patch> {
+    basic_with_voices(FOUR_VOICES)
+}
+
+fn basic_with_voices(voices: i64) -> Box<Patch> {
+    let oscillators = one_saw();
     let envelope = Value::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
@@ -76,16 +80,7 @@ fn swept(env_amount: f64, disconnected: bool) -> Vec<f32> {
 
 /// The same, with Mod Matrix routes.
 fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f32> {
-    let oscillators = Value::Map(vec![
-        (spec::TYPE.into(), spec::BASIC.into()),
-        (
-            spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Map(vec![(
-                spec::WAVEFORM.into(),
-                spec::SAW.into(),
-            )])]),
-        ),
-    ]);
+    let oscillators = one_saw();
     let envelope = Value::Map(vec![
         (spec::TYPE.into(), spec::ADSR.into()),
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
@@ -146,16 +141,7 @@ fn disconnect_filter_leaves_the_cutoff_where_the_filter_sets_it() {
 #[test]
 fn a_delays_echoes_ring_out_after_the_last_note() {
     let mut spec = Value::Map(Vec::new());
-    let oscillators = Value::Map(vec![
-        (spec::TYPE.into(), spec::BASIC.into()),
-        (
-            spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Map(vec![(
-                spec::WAVEFORM.into(),
-                spec::SAW.into(),
-            )])]),
-        ),
-    ]);
+    let oscillators = one_saw();
     let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) =
         (0.01, 0.5, 0.5, 0.1, 0.6, 0.01);
     let envelope = Value::Map(vec![
@@ -425,6 +411,79 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
             .all(|voice| voice.envelope_starts()[0] > 0.0),
         "each new note rose from where its voice was"
     );
+}
+
+/// A two-voice saw whose level an LFO that each note restarts moves, with a silent second note or without one.
+fn tremolo(second_note: Option<f64>) -> Vec<f32> {
+    let hertz_share = 0.5;
+    let lfo = Value::Map(vec![
+        (spec::SHAPE.into(), spec::SINE.into()),
+        (spec::RATE_PERCENT.into(), hertz_share.into()),
+        (spec::RESTART.into(), spec::EACH_NOTE.into()),
+    ]);
+    let amount = 1.0;
+    let route = Value::Map(vec![
+        (spec::SOURCE.into(), format!("{}1", spec::LFO).into()),
+        (spec::DESTINATION.into(), spec::AMP.into()),
+        (spec::AMOUNT.into(), amount.into()),
+    ]);
+    let voices = 2;
+    let spec = Value::Map(vec![
+        (spec::OSCILLATORS.into(), one_saw()),
+        (spec::LFOS.into(), Value::Array(vec![lfo])),
+        (spec::MATRIX.into(), Value::Array(vec![route])),
+        (spec::VOICES.into(), voices.into()),
+    ]);
+    let mut engine = Engine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    engine.schedule(note(0, NOTE_ON, LOW_C));
+    if let Some(pitch) = second_note {
+        let later = 1_000;
+        engine.schedule(Event {
+            velocity: 0.0,
+            ..note(later, NOTE_ON, pitch)
+        });
+    }
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut heard = Vec::new();
+    for chunk in 0..FORTY_CHUNKS {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        heard.extend_from_slice(&left);
+    }
+    heard
+}
+
+#[test]
+fn a_new_note_leaves_the_lfo_of_a_held_note_alone() {
+    let alone = tremolo(None);
+    assert!(alone.iter().any(|sample| *sample != 0.0));
+    assert_eq!(alone, tremolo(Some(MIDDLE_C)));
+}
+
+#[test]
+fn key_tracking_follows_a_glide() {
+    let mut engine = Engine::new(RATE, None);
+    engine.set_instrument(0, basic_with_voices(1));
+    let (low, high, slides_at) = (48.0, 72.0, 2_400);
+    engine.schedule(note(0, NOTE_ON, low));
+    engine.schedule(note(slides_at, NOTE_ON, high));
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut followed = Vec::new();
+    for chunk in 0..FORTY_CHUNKS {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        followed.extend(
+            engine
+                .voices_in_order()
+                .iter()
+                .map(|voice| voice.gliding_pitch()),
+        );
+    }
+    assert!(followed.is_sorted(), "{followed:?}");
+    let between = followed
+        .iter()
+        .filter(|pitch| **pitch > low && **pitch < high);
+    let fewest = 5;
+    assert!(between.count() > fewest, "{followed:?}");
 }
 
 /// A drum whose hits overlap, struck by flat hits of some levels together and stopped a while after.

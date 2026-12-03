@@ -41,8 +41,6 @@ use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
 
-/// The most of a cycle a Key LFO moves a sample: just under half, the highest frequency a sample rate can hold.
-const MOST_KEY_STEP: f64 = 0.45;
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
 pub const LONGEST_RING_SECONDS: f64 = 30.0;
@@ -251,9 +249,10 @@ impl Patch {
         }
     }
 
-    /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period),
-    /// since the restrike carried on from the old note's state.
+    /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period), and
+    /// start again the LFOs that each note restarts, since the restrike carried on from the old note's state.
     pub fn retune(&self, voice: &mut Voice) {
+        self.lfos.restart_in(&mut voice.lfo_cycles);
         if let Sound::Modular(modular) = &self.sound {
             modular.oscillator.retune(
                 &mut voice.oscillator,
@@ -405,13 +404,10 @@ impl Patch {
         let rings_out = modular.rings_out();
         let lfos = &self.lfos.now;
         let bank = &self.lfos;
-        // A Key LFO's step a sample, its ratio times the note's frequency over the rate, the same through the chunk.
-        // Held under half the sample rate, MOST_KEY_STEP of a cycle a sample, so that no ratio runs a modulator past hearing.
+        // An LFO that follows the key, or that each note restarts, runs at a phase of the voice's own.
         let frequency = oscillators::frequency_of(voice.pitch);
-        let key_steps: [Option<f64>; LFO_COUNT] = std::array::from_fn(|place| {
-            bank.ratio(place)
-                .map(|ratio| (ratio * frequency / rate).min(MOST_KEY_STEP))
-        });
+        let voice_steps: [Option<f64>; LFO_COUNT] =
+            std::array::from_fn(|place| bank.voice_step(place, frequency));
         // An LFO+ fading in rises by the voice's own age, so that each note's vibrato eases in from its start.
         let fades = bank.fades();
         let fading = fades.iter().any(|fade| *fade > 0.0);
@@ -477,8 +473,11 @@ impl Patch {
                 .take(LFO_COUNT)
                 .enumerate()
             {
-                *lfo = match key_steps[number] {
-                    Some(step) => bank.key_lfo_value(number, &mut voice.lfo_cycles[number], step),
+                *lfo = match voice_steps[number] {
+                    Some(step) => {
+                        let step = bank.moved_step(number, offset + place).unwrap_or(step);
+                        bank.voice_value(number, &mut voice.lfo_cycles[number], step)
+                    }
                     None => values[offset + place],
                 };
             }
@@ -504,9 +503,12 @@ impl Patch {
             // The Mod Matrix's Detune and Fine and the oscillators' own tuning move the pitch, in cents.
             let mut bend =
                 moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
+            voice.gliding_pitch = voice.pitch;
             if gliding {
-                bend += (voice.glide_from - voice.pitch)
+                let slid = (voice.glide_from - voice.pitch)
                     * (-((sample - voice.glide_at) as f64).max(0.0) / (glide * rate)).exp();
+                bend += slid;
+                voice.gliding_pitch += slid;
             }
             // Each of Asheville's oscillators alone, its Detune and Fine in cents with its pitch.
             let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| {
@@ -914,7 +916,7 @@ fn cutoff_octaves(modular: &Modular, voice: &Voice, env2: f64) -> f64 {
         octaves += env2 * (filter.amount + voice.accent_depth) * ENVELOPE_OCTAVES;
     }
     if filter.key_track != 0.0 {
-        octaves += filter.key_track * (voice.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
+        octaves += filter.key_track * (voice.gliding_pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
     }
     octaves
 }
