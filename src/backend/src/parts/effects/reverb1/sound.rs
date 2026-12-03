@@ -8,11 +8,12 @@ use rmpv::Value;
 
 use super::chorus::Chorus;
 use super::converter::{to_sample, to_word};
-use super::filters::{Elliptic, Emphasis, Shelf};
+use super::filters::{Elliptic, EMPHASIS};
 use super::programs::{Program, HALVES, PROGRAMS};
 use super::settings::Settings;
 use super::tank::Tank;
 use super::{names, INNER_RATE};
+use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, Sides};
 use crate::protocol::values::word;
 
@@ -28,7 +29,7 @@ enum Machine {
 
 /// One side's filters, into the converters or out of them.
 struct SideFilters {
-    emphasis: Shelf,
+    emphasis: FirstOrderShelf,
     elliptic: Elliptic,
 }
 
@@ -42,9 +43,9 @@ pub struct Reverb1 {
 }
 
 impl SideFilters {
-    fn new(emphasis: Emphasis, rate: f64) -> SideFilters {
+    fn new(emphasis: ShelfCorners, rate: f64) -> SideFilters {
         SideFilters {
-            emphasis: Shelf::new(emphasis, rate),
+            emphasis: FirstOrderShelf::new(emphasis, rate),
             elliptic: Elliptic::new(rate),
         }
     }
@@ -88,8 +89,8 @@ impl Reverb1 {
         Reverb1 {
             resampler: Resampler::new(INNER_RATE, rate),
             machine,
-            input: std::array::from_fn(|_| SideFilters::new(Emphasis::Added, rate)),
-            output: std::array::from_fn(|_| SideFilters::new(Emphasis::Undone, rate)),
+            input: std::array::from_fn(|_| SideFilters::new(EMPHASIS, rate)),
+            output: std::array::from_fn(|_| SideFilters::new(EMPHASIS.turned_round(), rate)),
             tail_seconds,
             rate,
         }

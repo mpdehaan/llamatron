@@ -142,6 +142,20 @@ to change speed.
 | Width | How far apart the microphones are. |
 | Balance | More drum below 0, more horn above. |
 
+## Tape Saturator
+
+Tape Saturator gives tape's soft saturation and tone, without its movement or
+hiss, which [Wow & Flutter](#wow-flutter) leaves apart.
+
+| Setting | What it does |
+| --- | --- |
+| Drive | How hard the tape is pushed. The loudness stays about the same. |
+| Soft top | How early the highs saturate and dull. Quiet highs stay clear. |
+| Bump | A lift of the bass, which saturates so that it never builds up. |
+| Bump freq | Where the lift is. |
+| Glue | A gentle compressor, from none to 2 to 1. |
+| Bias | Brighter and grittier below 0, duller and smoother above. |
+
 ## Wow & Flutter
 
 Wow & Flutter bends the pitch as an unsteady tape machine does.

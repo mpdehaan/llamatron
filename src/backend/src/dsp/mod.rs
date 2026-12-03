@@ -7,6 +7,7 @@
 pub mod blep;
 pub mod cutoff;
 pub mod delay_line;
+pub mod first_order_shelf;
 pub mod one_pole;
 pub mod oversample;
 pub mod resample;

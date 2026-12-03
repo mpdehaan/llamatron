@@ -5,6 +5,7 @@
 
 use std::f64::consts::TAU;
 
+use crate::dsp::first_order_shelf::ShelfCorners;
 use crate::dsp::{flushed, Biquad};
 
 const PAIRS: usize = 3;
@@ -16,8 +17,11 @@ const POLES: [(f64, f64); PAIRS] = [
     (371.49, 8_215.47),
 ];
 const NULLS: [f64; PAIRS] = [19_120.0, 11_815.0, 10_240.0];
-const EMPHASIS_ZERO_HERTZ: f64 = 2_000.0;
-const EMPHASIS_POLE_HERTZ: f64 = 6_300.0;
+/// The emphasis of the highs, which turned round undoes it.
+pub(super) const EMPHASIS: ShelfCorners = ShelfCorners {
+    zero_hertz: 2_000.0,
+    pole_hertz: 6_300.0,
+};
 
 /// A seven-pole elliptic low pass, each pole and null at its own frequency whatever the rate.
 pub(super) struct Elliptic {
@@ -71,51 +75,6 @@ fn pair((real, imaginary): (f64, f64), null: f64, rate: f64) -> Biquad {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum Emphasis {
-    Added,
-    Undone,
-}
-
-/// The emphasis of the highs, or what undoes it.
-pub(super) struct Shelf {
-    zero: f64,
-    pole: f64,
-    gain: f64,
-    last_input: f64,
-    last: f64,
-}
-
-impl Shelf {
-    pub(super) fn new(emphasis: Emphasis, rate: f64) -> Shelf {
-        let place = |hertz: f64| (-TAU * hertz / rate).exp();
-        let (zero, pole) = match emphasis {
-            Emphasis::Added => (place(EMPHASIS_ZERO_HERTZ), place(EMPHASIS_POLE_HERTZ)),
-            Emphasis::Undone => (place(EMPHASIS_POLE_HERTZ), place(EMPHASIS_ZERO_HERTZ)),
-        };
-        Shelf {
-            zero,
-            pole,
-            gain: (1.0 - pole) / (1.0 - zero),
-            last_input: 0.0,
-            last: 0.0,
-        }
-    }
-
-    pub(super) fn reset(&mut self) {
-        self.last_input = 0.0;
-        self.last = 0.0;
-    }
-
-    #[inline]
-    pub(super) fn process(&mut self, input: f64) -> f64 {
-        self.last =
-            flushed(self.gain * (input - self.zero * self.last_input) + self.pole * self.last);
-        self.last_input = input;
-        self.last
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::f64::consts::FRAC_1_SQRT_2;
@@ -141,14 +100,5 @@ mod tests {
         assert!(through(low).abs() < flat, "{}", through(low));
         assert!(through(high).abs() < flat, "{}", through(high));
         assert!(through(above) < stopped, "{}", through(above));
-    }
-
-    #[test]
-    fn the_emphasis_is_undone_exactly() {
-        let mut added = Shelf::new(Emphasis::Added, RATE);
-        let mut undone = Shelf::new(Emphasis::Undone, RATE);
-        let (hertz, exact) = (5_000.0, 0.001);
-        let both = level(|sample| undone.process(added.process(sample)), hertz);
-        assert!(both.abs() < exact, "{both}");
     }
 }
