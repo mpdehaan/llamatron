@@ -23,7 +23,8 @@ const EMPTY_MAP: &str = "{}";
 /// The comma between the items of a list or a map written on one line.
 const FLOW_JOIN: &str = ", ";
 const NULL: &str = "~";
-const DRUM_LINE: &str = "drum: true";
+/// The settings that mark a pattern's kind, each written only where it is on.
+const KIND_SETTINGS: [&str; 2] = [PatternSetting::DRUM, PatternSetting::KIT];
 /// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
 const ITEM_DEPTH: usize = 2;
 const CLIP_DEPTH: usize = 3;
@@ -220,8 +221,10 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
         .unwrap_or(Data::Null);
     // The steps are written as plain text, not as YAML.
     let mut lines = vec![setting(PatternSetting::STEPS, &as_written(&steps))];
-    if truthy(pattern.get(PatternSetting::DRUM)) {
-        lines.push(DRUM_LINE.into());
+    for kind in KIND_SETTINGS {
+        if truthy(pattern.get(kind)) {
+            lines.push(setting(kind, yaml_words::TRUE));
+        }
     }
     for key in PATTERN_SETTINGS {
         if truthy(pattern.get(key)) {
@@ -231,6 +234,13 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
     for row in PATTERN_ROWS {
         if let Some(value) = pattern.get(row).filter(|value| !value.is_null()) {
             lines.push(setting(row, &text(value)));
+        }
+    }
+    let voices = pattern.get(PatternSetting::VOICES).and_then(Data::as_list);
+    if let Some(voices) = voices {
+        lines.push(heading(PatternSetting::VOICES));
+        for voice in voices {
+            lines.push(format!("{INDENT}{LIST_ITEM}{}", text(voice)));
         }
     }
     lines

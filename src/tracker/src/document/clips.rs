@@ -103,7 +103,7 @@ impl Document {
             name: new.name,
             steps: new.steps,
             group: Some(track),
-            drum: first.is_drum(),
+            kind: first.kind(),
             scale_length: scale_length.and_then(Data::as_i64),
         };
         self.add_blank_pattern(&blank)?;

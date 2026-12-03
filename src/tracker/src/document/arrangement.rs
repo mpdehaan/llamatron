@@ -7,7 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_names::file_format;
-use llamatron_names::file_format::{InstrumentKind, InstrumentRole, InstrumentSetting};
+use llamatron_names::file_format::{InstrumentKind, InstrumentSetting};
 use llamatron_strings::names;
 
 use crate::document::new_instrument::new_instrument;
@@ -60,11 +60,7 @@ impl Document {
 
     pub fn add_track(&mut self, track: &edits::NewTrack<'_>) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let instrument = new_instrument(if track.drum {
-            InstrumentRole::PERCUSSION
-        } else {
-            InstrumentRole::NORMAL
-        });
+        let instrument = new_instrument(track.kind);
         self.edit_data(|data| edits::added_track(data, &song, track, Some(&instrument)))
     }
 

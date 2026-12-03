@@ -8,6 +8,7 @@ use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::file_format::{PatternSetting, Section};
 use llamatron_names::fill;
@@ -19,7 +20,7 @@ pub struct BlankPattern<'a> {
     pub name: &'a str,
     pub steps: i64,
     pub group: Option<&'a str>,
-    pub drum: bool,
+    pub kind: TrackKind,
     pub scale_length: Option<i64>,
 }
 
@@ -29,10 +30,10 @@ impl Document {
             name,
             steps,
             group,
-            drum,
+            kind,
             scale_length,
         } = *blank;
-        let pattern = edits::blank_pattern(steps, group, drum, scale_length);
+        let pattern = edits::blank_pattern(steps, group, kind, scale_length);
         self.edit_data(|data| {
             let mut data = data.clone();
             let mut patterns = data

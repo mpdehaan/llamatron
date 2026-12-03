@@ -365,7 +365,7 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
             } else {
                 other.step_count() as usize
             };
-            if other.is_drum() != target.drum {
+            if other.kind() != target.kind {
                 app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
                 return;
             }

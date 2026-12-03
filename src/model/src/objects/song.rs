@@ -16,6 +16,7 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
+use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
@@ -115,8 +116,8 @@ impl Context for Names<'_> {
     fn has_pattern(&self, name: &str) -> bool {
         self.set.has_pattern(name)
     }
-    fn is_drum_pattern(&self, name: &str) -> bool {
-        self.set.is_drum_pattern(name)
+    fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
+        self.set.pattern_kind(name)
     }
     fn has_track(&self, name: &str) -> bool {
         self.tracks.iter().any(|track| track == name)
@@ -249,8 +250,14 @@ impl Track {
         &self.instrument
     }
 
+    pub fn kind(&self) -> TrackKind {
+        let drum = self.settings.is_true(TrackSetting::DRUM);
+        TrackKind::of(drum, self.settings.is_true(TrackSetting::KIT))
+    }
+
+    /// Whether it plays drums: one drum, or a kit.
     pub fn is_drum(&self) -> bool {
-        self.settings.is_true(TrackSetting::DRUM)
+        self.kind().is_drum()
     }
 
     pub fn stored_value(&self, name: &str) -> Option<&Data> {

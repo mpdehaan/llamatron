@@ -7,6 +7,7 @@ pub struct TrackSetting;
 
 impl TrackSetting {
     pub const DRUM: &'static str = "drum";
+    pub const KIT: &'static str = "kit";
     pub const MUTE: &'static str = "mute";
     pub const SOLO: &'static str = "solo";
     pub const TRANSPOSE: &'static str = "transpose";

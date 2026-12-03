@@ -5,10 +5,11 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
 use llamatron_names::file_format::{
-    ClipSlotSetting, FileLayout, InstrumentRole, PatternSetting, Row, ScaleSetting, Section,
-    SetlistSetting, SongSetting, TrackSetting,
+    ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
+    SongSetting, TrackSetting,
 };
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{named, names};
@@ -58,18 +59,12 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
             Data::List(vec![
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(main)),
-                    (
-                        TrackSetting::INSTRUMENT,
-                        new_instrument(InstrumentRole::NORMAL),
-                    ),
+                    (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Normal)),
                 ]),
                 Data::map_of(vec![
                     (FileLayout::NAME, Data::text(drum)),
                     (TrackSetting::DRUM, Data::Bool(true)),
-                    (
-                        TrackSetting::INSTRUMENT,
-                        new_instrument(InstrumentRole::PERCUSSION),
-                    ),
+                    (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Drum)),
                 ]),
             ]),
         ),

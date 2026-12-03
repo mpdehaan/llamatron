@@ -5,6 +5,7 @@
 
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_model::file::data::Data;
+use llamatron_names::file_format::{PatternSetting, Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
 use llamatron_names::{
     command_names, edit_names, file_format, fill, keys, problem_keys, style_names,
@@ -278,10 +279,11 @@ pub(super) fn song_edits(
 /// A song's data with a track added at the end, and with one added first.
 fn track_additions(data: &Data, song: &str) -> Vec<Data> {
     use llamatron_model::objects::edits::{added_track, NewTrack};
+    use llamatron_model::objects::track_kind::TrackKind;
     let at_the_end = NewTrack {
         name: edit_names::ADDED,
         place: None,
-        drum: false,
+        kind: TrackKind::Normal,
     };
     let at_the_start = NewTrack {
         place: Some(0),
@@ -669,7 +671,7 @@ fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
     } else {
         Data::Whole(EDITED_DEGREE)
     };
-    pattern.set_value(file_format::Row::DEGREE, 0, Some(degree))
+    pattern.set_value(Row::DEGREE, 0, Some(degree))
 }
 
 /// The last step's velocity changed.
@@ -694,9 +696,18 @@ fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
     Ok(())
 }
 
-/// The pattern made a drum pattern where it was a tuned one, and a tuned one where it was a drum pattern.
+/// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
 fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
-    pattern.set_drum(!from.original.is_drum());
+    let pitches = PITCH_ROWS.iter().filter(|row| **row != Row::OCTAVE);
+    let mut rows: Vec<&str> = pitches.copied().collect();
+    rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
+    pattern.clear_rows(&rows);
+    let becomes_drum = !from.original.is_drum();
+    let drum = becomes_drum.then_some(Data::Bool(true));
+    pattern.set_written(PatternSetting::DRUM, drum);
+    if becomes_drum {
+        pattern.set_written(PatternSetting::SCALE_LENGTH, None);
+    }
     Ok(())
 }
 

@@ -5,7 +5,8 @@
 //! for whoever plays it, its pan, its keyswitches and what it plays through.
 
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentSetting, KeyswitchSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentSetting, KeyswitchSetting, KitVoiceSetting, FLUIDSYNTH_DEVICE,
+    MECHADRUM_SOUNDS,
 };
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
@@ -149,6 +150,24 @@ impl Instrument {
             InstrumentSetting::KEYSWITCH_LEAD,
             defaults::DEFAULT_KEYSWITCH_LEAD,
         )
+    }
+
+    /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
+    pub fn kit_notes(&self) -> Vec<(i64, i64)> {
+        let sound = self.stored_value(InstrumentSetting::SOUND);
+        let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS));
+        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
+        if self.kind() != InstrumentKind::BUILT_IN {
+            return Vec::new();
+        }
+        let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
+        let mut notes = Vec::new();
+        for (sound, voice) in MECHADRUM_SOUNDS.iter().zip(listed) {
+            if let Some(note) = voice.get(KitVoiceSetting::NOTE).and_then(Data::as_i64) {
+                notes.push((*sound, note));
+            }
+        }
+        notes
     }
 
     /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.

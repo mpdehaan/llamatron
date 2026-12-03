@@ -197,13 +197,13 @@ impl PatternEditor {
         let pattern = setlist
             .pattern(&self.name)
             .expect("the editor's pattern is in the set");
-        let drum = pattern.is_drum();
-        let default_octave = if drum {
+        let kind = pattern.kind();
+        let default_octave = if kind.is_drum() {
             setlist.default_drum_octave()
         } else {
             setlist.default_octave()
         };
-        let scale_size = (!drum)
+        let scale_size = (!kind.is_drum())
             .then(|| {
                 scales_of_pattern(setlist, app.document.song(), &self.name)
                     .first()
@@ -215,7 +215,7 @@ impl PatternEditor {
             name: self.name.clone(),
             step,
             steps: pattern.step_count() as usize,
-            drum,
+            kind,
             default_octave,
             scale_size,
             step_size: setlist.pattern_step_size(pattern),

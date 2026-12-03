@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
@@ -327,13 +328,21 @@ pub fn tab_label_of(kind: &str) -> String {
     .to_string()
 }
 
-pub fn built_in_kinds() -> Vec<&'static str> {
+/// The generators built into a track of a kind and its clips, in the order of their tabs.
+pub fn built_in_kinds(track: TrackKind) -> Vec<&'static str> {
     let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
         .iter()
+        .filter(|entry| suits(entry.name, track))
         .filter_map(|entry| entry.built_in_place.map(|place| (place, entry.name)))
         .collect();
     kinds.sort();
     kinds.into_iter().map(|(_, name)| name).collect()
+}
+
+/// Whether a kind of generator is offered on a kind of track: a kit has no pitches for chords or an arp to work on.
+pub fn suits(generator: &str, track: TrackKind) -> bool {
+    let needs_pitch = [generator_names::CHORDS, generator_names::ARP].contains(&generator);
+    track != TrackKind::Kit || !needs_pitch
 }
 
 pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {

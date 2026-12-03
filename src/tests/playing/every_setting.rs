@@ -25,11 +25,13 @@ const DEGREES: [i128; 4] = [1, 2, 3, 4];
 const A_QUARTER: &str = "1/4";
 
 /// The settings whose value the small set refuses for what the set itself holds, not for a setting the render cannot play:
-/// a loop on the scene's only clip leaves the scene no end, a drum pattern's steps are drum notes, never degrees, and a
-/// morph's style is refused without the pattern it morphs into, which the morph's own tests write together.
-const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 3] = [
+/// a loop on the scene's only clip leaves the scene no end, a drum pattern's steps are drum notes and a kit pattern's are
+/// hits, never degrees, and a morph's style is refused without the pattern it morphs into, which the morph's own tests
+/// write together.
+const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 4] = [
     ("Clip", file_format::ClipSlotSetting::LOOP),
     ("Pattern", file_format::PatternSetting::DRUM),
+    ("Pattern", file_format::PatternSetting::KIT),
     ("Clip", file_format::ClipSlotSetting::MORPH_STYLE),
 ];
 

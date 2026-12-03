@@ -14,7 +14,7 @@ use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_until_available, go_to_cell, press, Screen};
+use crate::testing::screen_reader::{go_down_until_available, go_to, go_to_cell, press, Screen};
 
 const PLUS: &str = "+";
 
@@ -113,6 +113,9 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     assert!(!ArrangePage::is_drum_track(&tracker.app, &inserted));
     at(&mut tracker, PLUS, PLUS);
     press(&mut tracker, &Keys::INSERT_TRACK);
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(labels::MSG_DRUM_KIND) && screen.shows(labels::MSG_KIT_KIND));
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let drums = boxed(&tracker);
     assert!(ArrangePage::is_drum_track(&tracker.app, &drums));
     assert!(!Screen::of(&tracker).shows(PLUS));
@@ -159,12 +162,34 @@ fn a_new_track_holds_an_instrument_of_its_own() {
     assert!(ArrangePage::real_time_on(&tracker.app));
     at(&mut tracker, PLUS, PLUS);
     press(&mut tracker, &Keys::INSERT_TRACK);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
     let drum = boxed(&tracker);
     let instrument = instrument_of(&tracker, &drum);
     assert_eq!(
         instrument.get(InstrumentSetting::ROLE),
         Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
     );
+}
+
+#[test]
+fn a_clip_cut_from_one_kind_of_track_is_not_pasted_on_another() {
+    let (verse, kick) = (
+        file_format::SectionKind::VERSE,
+        file_format::DrumMachine::KICK,
+    );
+    let mut tracker = drums_first();
+    at(&mut tracker, kick, kick);
+    press(&mut tracker, &Keys::INSERT_TRACK);
+    go_to(&mut tracker, &[labels::MSG_KIT_KIND]);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    let kit = boxed(&tracker);
+    at(&mut tracker, verse, kick);
+    press(&mut tracker, &Keys::CUT_CLIP);
+    for other_kind in [file_format::Row::BASS, &kit] {
+        at(&mut tracker, file_format::SectionKind::CHORUS, other_kind);
+        press(&mut tracker, &Keys::PASTE);
+        assert_eq!(status(&tracker), messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
+    }
 }
 
 #[test]

@@ -4,6 +4,7 @@
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::file_format::Section;
@@ -94,7 +95,7 @@ impl PatternsPage {
         let group = self.chosen_group(app);
         let made_here = self.new_groups.clone();
         let then = Box::new(
-            move |app: &mut App, drum: bool, scale_length: Option<i64>| {
+            move |app: &mut App, kind: TrackKind, scale_length: Option<i64>| {
                 let taken = app.document.names_of(Section::PATTERNS);
                 let value = app
                     .document
@@ -111,7 +112,7 @@ impl PatternsPage {
                         name: text,
                         steps,
                         group: group.as_deref(),
-                        drum,
+                        kind,
                         scale_length,
                     };
                     if let Err(problem) = app.document.add_blank_pattern(&blank) {

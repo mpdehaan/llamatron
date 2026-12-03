@@ -13,6 +13,7 @@ use llamatron_names::{generator_names, spec};
 
 use crate::file::data::Data;
 use crate::objects::naming::{copy_name, name_order};
+use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
@@ -546,12 +547,21 @@ pub fn removed_scene(set: &Data, song: &str, index: usize) -> Data {
     set
 }
 
-/// A track to add to a song: its name, its place among the tracks in the file's order (the end where None), and whether
-/// it is a drum track.
+/// A track to add to a song: its name, its place among the tracks in the file's order (the end where None), and its kind.
 pub struct NewTrack<'n> {
     pub name: &'n str,
     pub place: Option<usize>,
-    pub drum: bool,
+    pub kind: TrackKind,
+}
+
+/// The settings that mark a track or a pattern as its kind.
+fn kind_settings(kind: TrackKind) -> Vec<(Data, Data)> {
+    let on = |name: &str| vec![(Data::text(name), Data::Bool(true))];
+    match kind {
+        TrackKind::Normal => Vec::new(),
+        TrackKind::Drum => on(TrackSetting::DRUM),
+        TrackKind::Kit => on(TrackSetting::KIT),
+    }
 }
 
 /// A set's data with a new track of no clips added to a song, holding an instrument where one is given.
@@ -572,11 +582,7 @@ pub fn added_track(
         return set;
     };
     let at = track.place.unwrap_or(tracks.len()).min(tracks.len());
-    let mut settings = if track.drum {
-        vec![(Data::text(TrackSetting::DRUM), Data::Bool(true))]
-    } else {
-        Vec::new()
-    };
+    let mut settings = kind_settings(track.kind);
     if let Some(instrument) = instrument {
         settings.push((Data::text(TrackSetting::INSTRUMENT), instrument.clone()));
     }
@@ -657,21 +663,19 @@ pub fn clip_patterns(clip: &Data) -> Vec<String> {
         })
 }
 
-/// A blank pattern's data: its steps, its group, and a drum pattern marked as one, or a pattern written for a scale of a
-/// number of notes.
+/// A blank pattern's data: its steps, its group, and its kind, or a pattern written for a scale of a number of notes.
 pub fn blank_pattern(
     steps: i64,
     group: Option<&str>,
-    drum: bool,
+    kind: TrackKind,
     scale_length: Option<i64>,
 ) -> Data {
     let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::whole(steps))];
     if let Some(group) = group {
         pairs.push((Data::text(PatternSetting::GROUP), Data::text(group)));
     }
-    if drum {
-        pairs.push((Data::text(TrackSetting::DRUM), Data::Bool(true)));
-    } else if let Some(length) = scale_length {
+    pairs.extend(kind_settings(kind));
+    if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
         pairs.push((
             Data::text(PatternSetting::SCALE_LENGTH),
             Data::whole(length),

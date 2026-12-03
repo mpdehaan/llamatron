@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_names::file_format::Section;
 use llamatron_strings::{errors, labels, messages};
@@ -17,7 +18,7 @@ use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::page::{Identity, Named};
-use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
+use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_item, ListKeyEntry, Listing, Row, SharedKey};
 use crate::screen::drawing::Align;
@@ -57,7 +58,7 @@ impl GeneratorListPage {
 pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
     {
         let setlist = app.document.setlist();
-        let offered = generators_to_add(setlist);
+        let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(
@@ -95,9 +96,12 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
 
 const FIRST_CHOICE: usize = 0;
 
-fn generators_to_add(setlist: &Setlist) -> Vec<String> {
+fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
     for entry in GENERATOR_REGISTRY.iter() {
+        if !suits(entry.name, track) {
+            continue;
+        }
         for (name, _) in setlist.items(entry.section) {
             found.push((label_of(entry.name), name.clone()));
         }

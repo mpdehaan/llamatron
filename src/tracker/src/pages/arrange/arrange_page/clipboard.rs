@@ -101,6 +101,12 @@ impl ArrangePage {
                     app.refuse(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL);
                     return;
                 }
+                let moved = Self::clip(app, cut.row, &cut.track);
+                if moved.is_some_and(|clip| !Self::suits_track(app, clip, &to_track)) {
+                    self.cut = Some(cut);
+                    app.refuse(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
+                    return;
+                }
                 self.move_clip(app, (cut.row, &cut.track), (to_row, &to_track));
             }
         }

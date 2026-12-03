@@ -13,6 +13,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{PatternSetting, Section};
 use llamatron_names::{file_format, page_names};
 use llamatron_strings::{labels, legends, marks, messages};
@@ -43,7 +44,7 @@ const COLUMNS: [TableColumn<'static>; 5] = [
     },
     TableColumn {
         heading: labels::Column::TYPE,
-        width: Some(5),
+        width: Some(labels::MSG_NORMAL_KIND_COLUMN.len()),
         align: Align::Left,
         picks: false,
     },
@@ -169,10 +170,10 @@ impl PatternsPage {
             let Some(pattern) = setlist.pattern(&name) else {
                 continue;
             };
-            let kind = if pattern.is_drum() {
-                labels::MSG_DRUM_KIND
-            } else {
-                labels::MSG_NOTES_KIND
+            let kind = match pattern.kind() {
+                TrackKind::Normal => labels::MSG_NORMAL_KIND_COLUMN,
+                TrackKind::Drum => labels::MSG_DRUM_KIND_COLUMN,
+                TrackKind::Kit => labels::MSG_KIT_KIND_COLUMN,
             };
             let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
             let uses = uses_of(setlist, Section::PATTERNS, &name).len();

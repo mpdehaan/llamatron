@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::{
     Described, Setting, CLIP_SLOT, INSTRUMENT, NAMED_SCALE, SCENE, SETLIST, SONG, TRACK,
 };
@@ -352,6 +353,16 @@ impl GeneratorHolder {
                 follow_name(&mut clip.track, Section::TRACKS, renames);
             }
         }
+    }
+
+    /// The kind of the track it is on, or Normal for a scene, which is on every track.
+    pub fn track_kind(&self, song: &Song) -> TrackKind {
+        let track = match self {
+            GeneratorHolder::Track(track) => track.track_in(song),
+            GeneratorHolder::Clip(clip) => song.track(&clip.track),
+            GeneratorHolder::Scene(_) => None,
+        };
+        track.map_or(TrackKind::Normal, Track::kind)
     }
 
     pub fn chains_setting(&self) -> &'static str {

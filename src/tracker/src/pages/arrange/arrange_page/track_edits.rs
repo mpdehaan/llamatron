@@ -5,14 +5,15 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::NewTrack;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{ClipSlotSetting, Section};
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named, names};
 
 use super::grid_cursor::{GridColumn, GridCursor, GridRow};
 use super::ArrangePage;
-use crate::dialogs::MessageDialog;
-use crate::fields::setting_specs::track::fluidsynth_full;
+use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::fields::setting_specs::track::{fluidsynth_full, kind_name};
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 
@@ -33,7 +34,7 @@ impl ArrangePage {
         llamatron_model::objects::naming::new_track_name(word, &Self::tracks(app))
     }
 
-    pub(super) fn insert_track(&mut self, app: &mut App) {
+    pub(super) fn insert_track(&self, app: &mut App) {
         let (drum, place) = match (self.plus_under_cursor(app), self.cursor_track(app)) {
             (Some(drum), _) => (drum, None),
             (None, Some(track)) => {
@@ -48,19 +49,43 @@ impl ArrangePage {
             }
             (None, None) => return,
         };
-        let name = Self::new_track_name(app, drum);
+        if drum {
+            Self::ask_drum_kind(app, place);
+        } else {
+            Self::insert_track_of_kind(app, TrackKind::Normal, place);
+        }
+    }
+
+    fn ask_drum_kind(app: &mut App, place: Option<usize>) {
+        let kinds = [TrackKind::Drum, TrackKind::Kit];
+        let picks = kinds.map(|kind| Pick::of(kind_name(kind), kind)).to_vec();
+        let first = 0;
+        let dialog = ChoiceDialog::running(
+            messages::MSG_NEW_DRUM_TRACK_TITLE,
+            picks,
+            first,
+            move |app: &mut App, kind: &TrackKind| Self::insert_track_of_kind(app, *kind, place),
+        );
+        app.show_dialog(Box::new(dialog));
+    }
+
+    fn insert_track_of_kind(app: &mut App, kind: TrackKind, place: Option<usize>) {
+        let name = Self::new_track_name(app, kind.is_drum());
         let track = NewTrack {
             name: &name,
             place,
-            drum,
+            kind,
         };
         if let Err(problem) = app.document.add_track(&track) {
             app.refuse(&problem);
             return;
         }
-        self.cursor.row = GridRow::Header;
         if let Some(place) = Self::place_of(app, &name) {
-            self.cursor.column = GridColumn::Place(place);
+            let header = GridCursor {
+                row: GridRow::Header,
+                column: GridColumn::Place(place),
+            };
+            app.cursor_to(&header.to_text());
         }
     }
 

@@ -6,6 +6,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits::new_clip;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::song::{ClipSlot, Track};
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_names::file_format::{ClipSlotSetting, Section};
@@ -86,13 +88,13 @@ pub(super) fn ask_fracture(app: &mut App) {
 fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     let name = app.document.new_name(Section::PATTERNS, track);
     let song = app.document.song();
-    let drum = song.track(track).is_some_and(|held| held.is_drum());
+    let kind = song.track(track).map_or(TrackKind::Normal, Track::kind);
     let steps = new_pattern_steps(app);
     let blank = BlankPattern {
         name: &name,
         steps,
         group: Some(track),
-        drum,
+        kind,
         scale_length: None,
     };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
@@ -103,7 +105,7 @@ fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String
     }) {
         return;
     }
-    if !drum {
+    if !kind.is_drum() {
         let setlist = app.document.setlist();
         let length = pattern_scale(setlist, app.document.song(), &name)
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
@@ -155,14 +157,14 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let drum = Self::is_drum_track(app, &track);
+        let kind = Self::kind_of_track(app, &track);
         let patterns = sorted_names(
             &app.document
                 .setlist()
                 .items(Section::PATTERNS)
                 .iter()
                 .filter(
-                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.is_drum() == drum),
+                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.kind() == kind),
                 )
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
@@ -193,18 +195,20 @@ impl ArrangePage {
         app.show_dialog(Box::new(dialog));
     }
 
+    /// Whether a clip's patterns are of a track's kind.
+    pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
+        let pattern = app.document.setlist().pattern(&clip.first_pattern_name());
+        let kind = Self::kind_of_track(app, track);
+        pattern.is_none_or(|pattern| pattern.kind() == kind)
+    }
+
     pub(super) fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
         let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let copied_drum = app.document.setlist().pattern(&copied.first_pattern_name());
-        let fits = match copied_drum {
-            Some(pattern) => pattern.is_drum() == Self::is_drum_track(app, &track),
-            None => true,
-        };
-        if !fits {
+        if !Self::suits_track(app, copied, &track) {
             app.refuse(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
             return;
         }

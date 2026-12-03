@@ -182,7 +182,7 @@ impl SettingsPage for TrackEditor {
             columns: vec![routing_column(), notes_column()],
         };
         let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
-        for kind in built_in_kinds() {
+        for kind in built_in_kinds(track.kind()) {
             tabs.extend(self.built_in_tab(app, kind).map(layout::TabLayout::Custom));
         }
         let holder = GeneratorHolder::Track(self.target());

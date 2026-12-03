@@ -1,0 +1,23 @@
+# llamatron: a set for the kit tests. The groove hits the kick (36) with the closed hat (42) on its first step, and the
+# snare (38), accented, on its third; the hat's hit on the fourth step has a chance of 0 percent, so it never plays.
+step_size: 1/4
+patterns:
+  - name: groove
+    steps: 4
+    kit: true
+    voices:
+      - { sound: 36, velocity: [100, ~, ~, ~] }
+      - { sound: 42, velocity: [60, ~, ~, 70], probability: [~, ~, ~, 0] }
+      - { sound: 38, velocity: [~, ~, 80, ~], accent: [false, false, true, false] }
+songs:
+  - name: song
+    tempo: 120
+    tracks:
+      - name: kit
+        kit: true
+        accent: 10
+        instrument: { device: a port }
+    scenes:
+      - name: one
+        clips:
+          - { track: kit, pattern: groove }

@@ -17,6 +17,7 @@ use llamatron_names::{
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
+use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits;
 use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
 use crate::values::tables::note::ROOT_NAMES;
@@ -61,7 +62,7 @@ pub enum NearestValue {
 pub trait Context {
     fn has_scale(&self, name: &str) -> bool;
     fn has_pattern(&self, name: &str) -> bool;
-    fn is_drum_pattern(&self, name: &str) -> bool;
+    fn pattern_kind(&self, name: &str) -> Option<TrackKind>;
     fn has_track(&self, name: &str) -> bool;
     fn has_groove(&self, name: &str) -> bool;
     fn has_generator_named(&self, name: &str) -> bool;
@@ -660,7 +661,7 @@ fn tempo_percent(value: &Data) -> Result<(), InvalidValue> {
     })
 }
 
-/// A clip's patterns: names, at least one, each a pattern the song has, all drum patterns or none.
+/// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
 fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
     let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
@@ -672,11 +673,11 @@ fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), Inva
             &[(file_format::FileLayout::NAME, (*missing).into())],
         );
     }
-    let drums = names
+    let first_kind = names.first().and_then(|name| song.pattern_kind(name));
+    if names
         .iter()
-        .filter(|name| song.is_drum_pattern(name))
-        .count();
-    if drums != 0 && drums != names.len() {
+        .any(|name| song.pattern_kind(name) != first_kind)
+    {
         return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
     }
     Ok(())

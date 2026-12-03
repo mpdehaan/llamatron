@@ -16,7 +16,9 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_model::objects::instrument_previews::starting_preview;
 use llamatron_model::objects::naming::unique_name;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{
@@ -349,8 +351,8 @@ fn pattern_copy(
     let held = setlist
         .pattern(pattern)
         .ok_or_else(|| pattern.to_string())?;
-    let drum = held.is_drum();
-    let scales = if drum {
+    let kind = held.kind();
+    let scales = if kind.is_drum() {
         Vec::new()
     } else {
         scales_of_pattern(setlist, document.song(), pattern)
@@ -374,7 +376,7 @@ fn pattern_copy(
             let clip = PreviewClip {
                 track: &track,
                 instrument: Some(&setting),
-                drum,
+                kind,
                 pattern,
                 passes,
                 scale: scale.as_deref(),
@@ -412,10 +414,9 @@ fn one_clip_copy(
 ) -> Result<OneClip, String> {
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
-    let drum = matches!(
-        pattern.get(file_format::TrackSetting::DRUM),
-        Some(Data::Bool(true))
-    );
+    let kind = Pattern::from_data(pattern)
+        .map_err(|problem| problem.message)?
+        .kind();
     let patterns: Vec<&str> = setlist
         .items(Section::PATTERNS)
         .iter()
@@ -432,7 +433,7 @@ fn one_clip_copy(
     }
     data.set(Section::PATTERNS, held);
     let mut scale = None;
-    if !drum {
+    if !kind.is_drum() {
         let scales: Vec<&str> = setlist
             .items(Section::SCALES)
             .iter()
@@ -460,7 +461,7 @@ fn one_clip_copy(
             let clip = PreviewClip {
                 track: &track,
                 instrument,
-                drum,
+                kind,
                 pattern: &pattern_name,
                 passes,
                 scale: scale.as_deref(),
@@ -475,12 +476,12 @@ fn one_clip_copy(
     Ok(OneClip { copy, track, scale })
 }
 
-/// The one clip a preview's song plays: its new track, the instrument the track holds if it holds one, whether the track
-/// is a drum track, the pattern, its passes and its scale.
+/// The one clip a preview's song plays: its new track, the track's instrument if it has one, the track's kind, the
+/// pattern, its passes and its scale.
 struct PreviewClip<'a> {
     track: &'a str,
     instrument: Option<&'a Data>,
-    drum: bool,
+    kind: TrackKind,
     pattern: &'a str,
     passes: i64,
     scale: Option<&'a str>,
@@ -489,7 +490,7 @@ struct PreviewClip<'a> {
 /// The instrument settings of a preview's track: a use of the track that has the instrument, or a new track's.
 fn instrument_setting(instrument: &ListenedInstrument) -> Data {
     match instrument {
-        ListenedInstrument::New(role) => new_instrument(role),
+        ListenedInstrument::New(kind) => new_instrument(*kind),
         ListenedInstrument::Held(key) => Data::map_of(vec![
             (
                 InstrumentSetting::KIND,
@@ -505,7 +506,7 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     let PreviewClip {
         track,
         instrument,
-        drum,
+        kind,
         pattern,
         passes,
         scale,
@@ -514,8 +515,10 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     if let Some(instrument) = instrument {
         track_data.set(file_format::TrackSetting::INSTRUMENT, instrument.clone());
     }
-    if drum {
-        track_data.set(file_format::TrackSetting::DRUM, Data::Bool(true));
+    match kind {
+        TrackKind::Normal => {}
+        TrackKind::Drum => track_data.set(file_format::TrackSetting::DRUM, Data::Bool(true)),
+        TrackKind::Kit => track_data.set(file_format::TrackSetting::KIT, Data::Bool(true)),
     }
     let mut song_tracks = match song.get(Section::TRACKS) {
         Some(Data::Map(pairs)) => pairs.clone(),
@@ -711,7 +714,6 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_names::file_format::InstrumentRole;
     use llamatron_names::scenario::LEAD;
 
     use super::*;
@@ -737,7 +739,7 @@ mod tests {
         );
         let with_patterns = Document::new(read_set("pages/listening.yml"), None);
         let pattern = "unused tune";
-        let new_tracks = ListenedInstrument::New(InstrumentRole::NORMAL);
+        let new_tracks = ListenedInstrument::New(TrackKind::Normal);
         let OneClip { copy, track, .. } =
             pattern_copy(&with_patterns, pattern, &new_tracks).expect("the pattern is in the set");
         assert!(
