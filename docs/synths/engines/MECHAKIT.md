@@ -1,6 +1,6 @@
-# MechaDrum
+# MechaKit
 
-MechaDrum is a drum machine of fifteen drums, chosen by its Machine: Kick,
+MechaKit is a drum machine of fifteen drums, chosen by its Machine: Kick,
 Hard Kick, Held Kick, Synth Kick, Snare, Gated Snare, Clap, Even Clap, Rim,
 Clipped Rim, Hats, Cowbell, Acoustic Tom, Triangle Tom and Karplus Drum. Each
 is shaped by the same five knobs, Pitch, Decay, Color, Shape and
@@ -9,9 +9,9 @@ steps from middle C, and a harder hit is brighter. A drum cuts its own last
 hit unless Overlap is on, and drums of one Choke group cut each other, as a
 closed hat cuts an open one. Only a percussion instrument offers it.
 
-![The Oscillators tab of MechaDrum](../../screenshots/synth_mechadrum.svg)
+![The Oscillators tab of MechaKit](../../screenshots/synth_mechadrum.svg)
 
-## How MechaDrum Is Built
+## How MechaKit Is Built
 
 When a note arrives, the whole hit is rendered at once, on the thread that
 reads the notes, never in the audio callback, and kept, so the next hit of the

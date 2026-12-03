@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
+//! MechaKit: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
