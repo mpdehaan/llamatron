@@ -1,12 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Which way a key moves, and moving a place through a list: an arrow pressed is a direction, made once from the key,
-//! and a step back or forward moves a place through a list, stopping at both ends and safe on an empty list.
+//! Turns keys into directions, and moves an index through a list without passing its ends.
 
 use llamatron_names::keys;
 
-/// Back or forward, one place through a list or one step of a value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Back,
@@ -14,7 +12,6 @@ pub enum Step {
 }
 
 impl Step {
-    /// The step as a signed count of places: one back or one forward.
     pub fn offset(self) -> i64 {
         match self {
             Step::Back => -1,
@@ -23,7 +20,6 @@ impl Step {
     }
 }
 
-/// Which way an arrow key points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
     Up,
@@ -33,7 +29,6 @@ pub enum Direction {
 }
 
 impl Direction {
-    /// The direction an arrow key points, or None for any other key.
     pub fn of_key(key: &str) -> Option<Direction> {
         match key {
             keys::UP => Some(Direction::Up),
@@ -44,12 +39,10 @@ impl Direction {
         }
     }
 
-    /// Whether the direction moves between rows rather than along one.
     pub fn is_vertical(self) -> bool {
         matches!(self, Direction::Up | Direction::Down)
     }
 
-    /// The step the direction takes along its own axis: up and left go back, down and right forward.
     pub fn step(self) -> Step {
         match self {
             Direction::Up | Direction::Left => Step::Back,
@@ -58,23 +51,20 @@ impl Direction {
     }
 }
 
-/// The direction of a key a binding of arrows passed: its own, and Right for any other key.
+/// Returns Right for a key that is not an arrow.
 pub fn arrow_direction(key: &str) -> Direction {
     Direction::of_key(key).unwrap_or(Direction::Right)
 }
 
-/// The step an arrow key takes along its own axis, and forward for any other key.
+/// Returns Forward for a key that is not an arrow.
 pub fn arrow_step(key: &str) -> Step {
     Direction::of_key(key).map_or(Step::Forward, Direction::step)
 }
 
-/// A place moved one step through a list of `count` places, stopping at both ends; the first place in an empty list.
 pub fn stepped_place(place: usize, count: usize, step: Step) -> usize {
     offset_place(place, count, step.offset())
 }
 
-/// A place moved a signed count of places through a list of `count` places, stopping at both ends; the first place in
-/// an empty list.
 pub fn offset_place(place: usize, count: usize, offset: i64) -> usize {
     let last = count.saturating_sub(1);
     let moved = place.saturating_add_signed(offset as isize);

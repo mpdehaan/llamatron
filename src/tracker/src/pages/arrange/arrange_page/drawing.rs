@@ -19,7 +19,7 @@ use crate::pages::arrange::details::DetailLine;
 use crate::screen::drawing::{fit_aligned, Align, Style};
 use crate::screen::text::Text;
 use crate::screen::themes::text_style;
-use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, Piece, RuleUnder};
+use crate::widgets::grids::arrange_grid::{AboveRule, ArrangeGrid, CellFrame, Piece, TextKind};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -30,7 +30,7 @@ pub(super) struct DetailsDrawn<'a> {
     pub(super) details: &'a [DetailLine],
     pub(super) column: usize,
     pub(super) cursor_here: bool,
-    pub(super) room: Option<usize>,
+    pub(super) max_width: Option<usize>,
 }
 
 /// The `+` and `add` an empty cell under the cursor shows, ENTER adding a clip there.
@@ -38,12 +38,12 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
     lines[1].push(Piece::Text {
         column,
         text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
-        kind: Kind::Plain,
+        kind: TextKind::Plain,
     });
     lines[BAR_LINE].push(Piece::Text {
         column,
         text: fit_aligned(legends::What::ADD, width, Align::Center),
-        kind: Kind::Plain,
+        kind: TextKind::Plain,
     });
 }
 
@@ -61,31 +61,31 @@ impl ArrangePage {
             columns.push(self.cell_column(app, layout, place));
         }
         Piece::Dividers {
-            double_at: SCENE_WIDTH,
+            scene_divider: SCENE_WIDTH,
             columns,
-            drums_at: self.drums_column(grid),
+            drums_divider: self.drums_column(grid),
             faint: false,
         }
     }
 
     /// The rule under the headings, in the frame's green, or under a scene.
-    pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, under: RuleUnder) -> Piece {
+    pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, above: AboveRule) -> Piece {
         let GridDrawing {
             app,
             layout,
             window: (first, last),
             ..
         } = grid;
-        let mut crosses = Vec::new();
+        let mut track_dividers = Vec::new();
         for place in first + 1..last {
-            crosses.push(self.cell_column(app, layout, place));
+            track_dividers.push(self.cell_column(app, layout, place));
         }
         Piece::Rule {
             end: self.cell_column(app, layout, last),
-            double_at: SCENE_WIDTH,
-            crosses,
-            drums_at: self.drums_column(grid),
-            under,
+            scene_divider: SCENE_WIDTH,
+            track_dividers,
+            drums_divider: self.drums_column(grid),
+            above,
         }
     }
 
@@ -110,7 +110,7 @@ impl ArrangePage {
             details,
             column,
             cursor_here,
-            room,
+            max_width,
         } = drawn;
         let picked = if cursor_here {
             self.picked_line(app)
@@ -126,7 +126,7 @@ impl ArrangePage {
                 text: detail.text.clone(),
                 style,
                 picked: picked == Some(place),
-                room,
+                max_width,
             });
         }
     }
@@ -146,7 +146,7 @@ impl ArrangePage {
         for line in lines[..count - 1].iter_mut() {
             line.push(dividers.clone());
         }
-        lines[count - 1].push(self.grid_rule(grid, RuleUnder::Scene));
+        lines[count - 1].push(self.grid_rule(grid, AboveRule::Scene));
         self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
             // A + column holds nothing under the header.
@@ -230,7 +230,7 @@ impl ArrangePage {
 
     /// The lines between the header and the status line.
     pub(super) fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let lengths = Lengths::of(app.document.setlist(), app.document.song());
+        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
         let held = self.layout(app);
         let layout = held.as_ref();
         let window = self.visible_tracks(app, layout, width);

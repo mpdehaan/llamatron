@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The document's new named things: a generator, a song, an imported song, a scale and a groove.
+//! Adds generators, songs, scales and grooves to the set.
 
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
@@ -14,15 +14,11 @@ use llamatron_strings::{named, names};
 use crate::document::named::with_item;
 use crate::document::Document;
 
-/// The cells of a new groove: one bar of sixteenths.
 const NEW_GROOVE_CELLS: usize = 16;
-/// What a new scale is: C major.
 const NEW_SCALE_ROOT: &str = "C";
 const FIRST_NUMBER: i64 = 1;
 
 impl Document {
-    /// Add a generator of a section with the settings a new one starts with: a chain
-    /// with no steps, an arpeggiator playing up, and any other kind with nothing set.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == Section::CHAINS {
             Data::List(Vec::new())
@@ -45,9 +41,6 @@ impl Document {
         })
     }
 
-    /// Add a song with its first track and scene at the end of the set, in the set's first scale, and make it current.
-    /// Add a song of a main track, main1, and a drum track, drum1, each with an instrument of its own named after it or
-    /// counted up where taken, and one scene, and make it current, as one step to undo.
     pub fn add_song(
         &mut self,
         name: &str,
@@ -66,7 +59,7 @@ impl Document {
                 Data::text(&scale),
             ));
         }
-        let first_of = |word: &str| {
+        let numbered_name = |word: &str| {
             named(
                 names::MSG_JOINED_NUMBERED_NAME,
                 &[
@@ -76,8 +69,8 @@ impl Document {
             )
         };
         let (main, drum) = (
-            first_of(names::MSG_NEW_MAIN_TRACK_WORD),
-            first_of(names::MSG_NEW_DRUM_TRACK_WORD),
+            numbered_name(names::MSG_NEW_MAIN_TRACK_WORD),
+            numbered_name(names::MSG_NEW_DRUM_TRACK_WORD),
         );
         let mut taken = self.names_of(Section::INSTRUMENTS);
         let main_instrument_name = unique_name(&main, &taken);
@@ -111,25 +104,24 @@ impl Document {
         ));
         let song = Data::Map(song);
         self.edit_data(|data| {
-            let with_main = with_item(
+            let data_with_main = with_item(
                 data,
                 Section::INSTRUMENTS,
                 &main_instrument_name,
                 main_instrument,
             );
-            let with_drum = with_item(
-                &with_main,
+            let data_with_both = with_item(
+                &data_with_main,
                 Section::INSTRUMENTS,
                 &drum_instrument_name,
                 drum_instrument,
             );
-            with_item(&with_drum, Section::SONGS, name, song)
+            with_item(&data_with_both, Section::SONGS, name, song)
         })?;
         self.select_song(name);
         Ok(())
     }
 
-    /// Add a song the MIDI import made, with its instruments, scales and patterns, as one change, and make it current.
     pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
         let setlist = add_imported(self.setlist(), imported)?;
         self.change_set(|held| *held = setlist);
@@ -137,7 +129,6 @@ impl Document {
         Ok(())
     }
 
-    /// Add a C major scale under a name.
     pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
         let scale = Data::Map(vec![
             (
@@ -152,7 +143,6 @@ impl Document {
         self.edit_data(|data| with_item(data, Section::SCALES, name, scale))
     }
 
-    /// Add a straight groove of one bar of sixteenths under a name.
     pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
         let groove = Data::Map(vec![(
             Data::text(file_format::GrooveSetting::CELLS),

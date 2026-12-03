@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's own settings as the pages read them, each with its default where the file leaves it out.
+//! Reads the set's settings, with their defaults.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
@@ -15,8 +15,6 @@ use llamatron_strings::fill::shortest_float;
 
 use crate::tables::choices::visualizers::VISUALIZER_MODE_NAMES;
 
-/// Groups of settings, such as a track's built-in generators by their kinds, with one setting of one group written, or
-/// taken out with None; None where no group is left.
 pub fn with_inner_setting(
     groups: Option<&Data>,
     group: &str,
@@ -78,13 +76,11 @@ pub fn octave_labels(setlist: &Setlist) -> String {
     )
 }
 
-/// An octave as the set's octave labels show it: two lower with Live's.
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = octave_labels(setlist);
     octave - lookup(OCTAVE_LABEL_OFFSETS, &labels).copied().unwrap_or(0)
 }
 
-/// The modes the visualizer key leaves out, in the modes' order.
 pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
     let hidden: Vec<String> = setlist
         .stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
@@ -100,7 +96,6 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
         .collect()
 }
 
-/// A visualizer mode's name on screen.
 pub fn mode_name(name: &str) -> String {
     lookup(VISUALIZER_MODE_NAMES, &name)
         .copied()
@@ -108,12 +103,10 @@ pub fn mode_name(name: &str) -> String {
         .to_string()
 }
 
-/// A name of a fixed list's words, by its value.
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
     lookup(names, &value).copied().unwrap_or(value).to_string()
 }
 
-/// An exact number as text: a whole number as one, and otherwise as a decimal, as a tempo is shown.
 pub fn number_text(value: &Data) -> String {
     match llamatron_model::schema::validation::number(value) {
         Ok(rational) if rational.denominator() == 1 => rational.numerator().to_string(),
@@ -122,22 +115,18 @@ pub fn number_text(value: &Data) -> String {
     }
 }
 
-/// Names in the order a picker shows them: by name ignoring case, a number at a name's end read as a number.
 pub fn sorted_names(names: &[String]) -> Vec<String> {
     let mut sorted = names.to_vec();
     sorted.sort_by_key(|name| name_order(name));
     sorted
 }
 
-/// A song's own setting, or None where the file leaves it out.
 pub fn song_text(song: &Song, name: &str) -> Option<String> {
     song.stored_value(name)
         .and_then(Data::as_str)
         .map(str::to_string)
 }
 
-/// The first note of the drums' octave, the set's Default drum octave's lowest note, which a built-in drum kit is tuned
-/// from.
 pub fn drums_from(setlist: &Setlist) -> i64 {
     let octave = whole_of(
         setlist,

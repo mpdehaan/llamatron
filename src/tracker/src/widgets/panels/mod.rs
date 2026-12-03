@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The panels: what holds and arranges other widgets, a bar of tabs, a list, a table, a frame, the header, the legend, the status line, a dialog's frame, an inset window, a tree, the pickers, the help's columns of keys and the title card.
+//! Widgets that hold or arrange other things, such as lists, tables and dialogs.
 
 pub mod dialog;
 pub mod frame;

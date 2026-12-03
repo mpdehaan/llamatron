@@ -6,12 +6,9 @@
 
 use llamatron_names::{characters, generator_names, style_names};
 
-/// The gap between a style's words.
 const STYLE_WORD_GAP: &str = " ";
-/// A hex color's two digits a channel, and where red, green and blue start in it.
 const HEX_DIGITS: usize = 2;
 pub const HEX_PLACES: [usize; 3] = [0, 2, 4];
-/// The attributes a style may set, in the order Rich writes them.
 const ATTRIBUTES: [&str; 13] = [
     style_names::BOLD,
     style_names::DIM,
@@ -28,8 +25,6 @@ const ATTRIBUTES: [&str; 13] = [
     style_names::OVERLINE,
 ];
 
-/// One channel of a hex color such as `1e78e6`, from where it starts; None where its two digits are missing or not
-/// hex.
 pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
     let digits = hex.get(start..start + HEX_DIGITS)?;
     u8::from_str_radix(digits, characters::HEX_RADIX).ok()
@@ -37,14 +32,13 @@ pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Style {
-    /// Each attribute on, off, or left to the style under this one.
+    /// An attribute that is None is left to the style under this one.
     attributes: [Option<bool>; ATTRIBUTES.len()],
     pub color: Option<String>,
     pub bgcolor: Option<String>,
 }
 
 impl Style {
-    /// A style from Rich's words, such as `bold red`, `on default` or `bold reverse #be5aff`.
     pub fn parse(text: &str) -> Style {
         let mut style = Style::default();
         let mut words = text.split_whitespace().peekable();
@@ -82,7 +76,6 @@ impl Style {
             .is_some_and(|place| self.attributes[place] == Some(true))
     }
 
-    /// This style with another over it, the other's settings winning, as Rich adds two styles.
     pub fn and(&self, over: &Style) -> Style {
         let mut combined = self.clone();
         for (place, setting) in over.attributes.iter().enumerate() {
@@ -99,7 +92,6 @@ impl Style {
         combined
     }
 
-    /// The style as Rich writes it, an empty string for no style at all.
     pub fn written(&self) -> String {
         let mut words: Vec<String> = Vec::new();
         for (place, setting) in self.attributes.iter().enumerate() {
@@ -118,7 +110,6 @@ impl Style {
         words.join(STYLE_WORD_GAP)
     }
 
-    /// A color written by its parts, as the style texts name one, such as rgb(255,136,0).
     pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
         let mut written = String::from(style_names::RGB_START);
         written.push_str(&red.to_string());
@@ -130,12 +121,10 @@ impl Style {
         written
     }
 
-    /// A style's words joined into its text, such as bold, a color, on and a background.
     pub fn words_of(parts: &[&str]) -> String {
         parts.join(STYLE_WORD_GAP)
     }
 
-    /// A color written as Rich writes one made from its parts.
     pub fn rgb((red, green, blue): (u8, u8, u8)) -> String {
         format!("#{red:02x}{green:02x}{blue:02x}")
     }

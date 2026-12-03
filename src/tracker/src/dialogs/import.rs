@@ -32,7 +32,7 @@ use crate::screen::drawing::{wrapped, Style};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -266,7 +266,7 @@ impl ImportDialog {
                 label: label.to_string(),
                 label_width,
                 value,
-                here: row == self.row,
+                has_cursor: row == self.row,
                 chooses: false,
                 settable: Settable::Yes,
             };
@@ -354,7 +354,7 @@ impl Dialog for ImportDialog {
         let keys = self.keys(app);
         DialogFrame::titled(
             importing::MSG_IMPORT_TITLE,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.lines(app, inner),
             &keys,
         )

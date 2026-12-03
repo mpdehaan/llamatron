@@ -14,7 +14,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
 use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::widgets::geometry::Size;
-use crate::widgets::grids::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
+use crate::widgets::grids::row_grid::{GridLine, HeadingStyle, RowGrid, LABEL_WIDTH};
 use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
 use crate::widgets::Widget;
@@ -101,7 +101,7 @@ pub trait OneRow: Identity + 'static {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingLook) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine>;
 }
@@ -205,7 +205,7 @@ impl<R: OneRow> OneRowEditor<R> {
         } else {
             Digit::Begins
         };
-        self.typed.keep(app, text, digit);
+        self.typed.record_digit(app, text, digit);
         let signed = if here.is_some_and(|value| value < 0) {
             -number
         } else {
@@ -358,9 +358,9 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         let shown = self.steps_room(width);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_text = self.steps_shown_text(count, first, last);
-        let heading = |text: String, look: HeadingLook| GridLine::Heading {
+        let heading = |text: String, style: HeadingStyle| GridLine::Heading {
             text,
-            look,
+            style,
             steps_text: steps_text.clone(),
         };
         let window = RowWindow {

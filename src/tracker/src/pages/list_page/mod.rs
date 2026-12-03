@@ -28,7 +28,7 @@ use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::table::TableColumn;
-use crate::widgets::Pressed;
+use crate::widgets::PressOutcome;
 
 /// The lines over the list, its headings and the blank line under them.
 pub(crate) const HEADING_LINES: usize = 2;
@@ -266,7 +266,7 @@ impl<L: Listing> ListPage<L> {
     }
 
     fn place(&self, _app: &App) -> usize {
-        self.list.place()
+        self.list.row()
     }
 
     /// The selected row's key, or None on the + row.
@@ -298,7 +298,7 @@ impl<L: Listing> ListPage<L> {
         };
         let rows = self.listed_rows(app);
         if let Some(place) = rows.iter().position(|found| found.key == row) {
-            self.list.set_place(place);
+            self.list.set_row(place);
         }
     }
 
@@ -362,13 +362,13 @@ impl<L: Listing> ListPage<L> {
 
     /// Whether the cursor is on the first row shown, not searching.
     fn on_first_row(&self, app: &App) -> bool {
-        !self.list.is_searching() && self.matches(app).first() == Some(&self.list.place())
+        !self.list.is_searching() && self.matches(app).first() == Some(&self.list.row())
     }
 
     /// Put the cursor on the row of a name.
     fn put_cursor_on(&mut self, app: &App, name: &str) {
         if let Some(place) = self.listed_rows(app).iter().position(|row| row.key == name) {
-            self.list.set_place(place);
+            self.list.set_row(place);
         }
     }
 }
@@ -390,7 +390,7 @@ impl<L: Listing> Keyed for ListPage<L> {
             self.put_cursor_on(app, &row);
         }
         let count = self.rows_with_plus(app).len();
-        self.list.kept_within(count);
+        self.list.clamp_to_count(count);
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -433,7 +433,7 @@ impl<L: Listing> Keyed for ListPage<L> {
             count,
         };
         match self.list.press(item, key, rows) {
-            Pressed::Passed => self.press_listing_key(app, item),
+            PressOutcome::NotHandled => self.press_listing_key(app, item),
             _ => self.show_search(app),
         }
     }

@@ -18,9 +18,9 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, Bounded};
+use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
 use crate::tables::sounds::SID_ATTACK_MS;
-use crate::widgets::controls::horizontal_gauge::{Breadth, Growth, HorizontalGauge, WordedGauge};
+use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge, TextGauge};
 
 /// The cells a gauge takes in a block one column wide, as an effect's.
 pub(super) const BLOCK_CELLS: usize = 8;
@@ -85,7 +85,7 @@ impl InstrumentEditor {
                     synths::MSG_SOUND_PERCENT_SHOWN,
                     &[(fill::NUMBER, percent.into())],
                 );
-                let rate = Bounded {
+                let rate = BoundedNumber {
                     number: percent,
                     lowest: 0,
                     highest: most,
@@ -128,7 +128,7 @@ impl InstrumentEditor {
             Some(zero) if number == 0 => zero.to_string(),
             _ => named(unit, &[(fill::NUMBER, number.into())]),
         };
-        let bounded = Bounded {
+        let bounded = BoundedNumber {
             number,
             lowest,
             highest,
@@ -226,11 +226,11 @@ impl InstrumentEditor {
             };
             return gauge(label, &time);
         }
-        let none = WordedGauge {
+        let none = TextGauge {
             share: 0.0,
             cells,
             value: off,
-            breadth: Breadth::Field,
+            layout: GaugeLayout::Field,
         };
         let shown = none.shown();
         Field::number(NumberField {
@@ -256,11 +256,11 @@ impl InstrumentEditor {
         };
         let share = (decibels + most) as f64 / (most + most) as f64;
         let level = shown(decibels);
-        let shelf = WordedGauge {
+        let shelf = TextGauge {
             share,
             cells: BLOCK_CELLS,
             value: &level,
-            breadth: Breadth::Field,
+            layout: GaugeLayout::Field,
         };
         let value = shelf.shown();
         Field::number(NumberField {
@@ -342,11 +342,11 @@ impl InstrumentEditor {
                     synths::MSG_SOUND_PERCENT_SHOWN,
                     &[(fill::NUMBER, number.into())],
                 );
-                let narrow = WordedGauge {
+                let narrow = TextGauge {
                     share: number as f64 / MAX_PERCENT as f64,
                     cells,
                     value: &percent,
-                    breadth: Breadth::InARow,
+                    layout: GaugeLayout::InARow,
                 };
                 let shown = narrow.shown();
                 wiring.wired(

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every key binding, a module for each page, dialog and component, each binding made from the names crate's keys
-//! and the legend's names and words.
+//! The types of key bindings, and the bindings that several pages and dialogs share.
 
 #![expect(
     non_snake_case,
@@ -45,7 +44,6 @@ pub use set::{
     OpenPage, ScalePage, ScalesPage, SongPage, SongsPage,
 };
 
-/// The keys a binding answers to: one, several, or a key or keys each way for one that steps.
 #[derive(Debug, PartialEq)]
 pub enum Keys {
     One(&'static str),
@@ -56,7 +54,6 @@ pub enum Keys {
     },
 }
 
-/// A binding: its keys, the name the legend shows for them, and what they are said to do.
 #[derive(Debug, PartialEq)]
 pub struct Binding {
     pub keys: Keys,
@@ -64,8 +61,6 @@ pub struct Binding {
     pub what: &'static str,
 }
 
-/// A class of bindings: its name, every binding in the order F1 and the legend list them, and those of them that F1
-/// lists and the legend does not.
 #[derive(Debug)]
 pub struct KeyClass {
     pub name: &'static str,
@@ -74,14 +69,12 @@ pub struct KeyClass {
 }
 
 impl KeyClass {
-    /// Where a binding stands among the class's, or None for another class's.
     pub fn position(&self, binding: &Binding) -> Option<usize> {
         self.keys
             .iter()
             .position(|listed| std::ptr::eq(*listed, binding))
     }
 
-    /// Whether the legend shows a binding: one of the class's that is not for F1 alone.
     pub fn is_in_legend(&self, binding: &Binding) -> bool {
         let is_help_only = self
             .help_only
@@ -92,7 +85,6 @@ impl KeyClass {
 }
 
 impl Binding {
-    /// A binding of one key.
     pub const fn one(key: &'static str, name: &'static str, what: &'static str) -> Binding {
         Binding {
             keys: Keys::One(key),
@@ -101,7 +93,6 @@ impl Binding {
         }
     }
 
-    /// A binding of several keys that do one thing.
     pub const fn many(
         keys: &'static [&'static str],
         name: &'static str,
@@ -115,7 +106,6 @@ impl Binding {
     }
 }
 
-/// What every page has: the keys that work everywhere, which the F1 dialog lists first, and Esc, which goes back.
 pub mod Page {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static ABOUT: Binding = Binding::one(keys::F3, KeyName::F3, What::ABOUT);
@@ -135,8 +125,6 @@ pub mod Page {
     };
 }
 
-/// The list cursor widget: Up and Down over the rows a search keeps; `/` starts a search, typing keeps the rows holding
-/// what is typed, Bksp erases, Tab completes, ENTER keeps the cursor and ESC puts it back.
 pub mod ListCursor {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
@@ -151,8 +139,6 @@ pub mod ListCursor {
     };
 }
 
-/// The tab bar widget: Left and Right, or [ and ], on the row of tabs go to the tab beside, and PgUp and PgDn go to the
-/// tab before or after from anywhere under it; every row of tabs answers them alike.
 pub mod TabBar {
     use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ALONG_TABS: Binding = Binding {
@@ -178,8 +164,6 @@ pub mod TabBar {
     };
 }
 
-/// A value field, the value widgets' keys: [ and ] step the value, ENTER types or chooses it, Space or ENTER turns a
-/// toggle over, and Bksp gives it back; every value field answers them alike.
 pub mod ValueField {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
@@ -206,8 +190,6 @@ pub mod ValueField {
     };
 }
 
-/// The tree view: Space or Enter opens a closed heading and closes an open one, and PgUp and PgDn go to the heading
-/// before or after; every heading that opens and closes answers them alike.
 pub mod TreeView {
     use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static CLOSE: Binding = Binding::many(
@@ -235,7 +217,6 @@ pub mod TreeView {
     };
 }
 
-/// What every dialog has: Esc cancels.
 pub mod Dialog {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CANCEL: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CANCEL);
@@ -246,9 +227,6 @@ pub mod Dialog {
     };
 }
 
-/// A Yes or No question: Left and Right move between the buttons, Enter presses the selected one, and Esc answers No. A
-/// The button row widget: Left and Right move between the buttons and ENTER presses the selected one; every row of
-/// buttons answers them alike.
 pub mod ButtonRow {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static ANSWER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
@@ -261,9 +239,6 @@ pub mod ButtonRow {
     };
 }
 
-/// A picker, which searches as you type: Tab completes and Bksp erases once something is typed.
-/// The picker widget: Up and Down move among the choices the search keeps, ENTER chooses, typing searches, Bksp erases
-/// and Tab completes what is typed; every picker answers them alike.
 pub mod Picker {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
@@ -279,9 +254,6 @@ pub mod Picker {
     };
 }
 
-/// A list where several choices can be picked: Up and Down move, Space turns one on or off, Enter finishes and Esc cancels.
-/// The pick-many widget: Up and Down move, Space turns the choice under the cursor over, and ENTER finishes; every list of
-/// several choices answers them alike.
 pub mod PickMany {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
@@ -294,9 +266,6 @@ pub mod PickMany {
     };
 }
 
-/// A picker laid out as a grid, which all four arrows move over and which doesn't search: Tab and Shift+Tab turn its pages.
-/// The grid picker widget: the arrows move about the grid and off a page's edge to the next, ENTER chooses, and Tab and
-/// Shift+Tab turn the pages; every grid picker answers them alike.
 pub mod GridPicker {
     pub use super::Picker::CHOOSE;
     use super::{keys, Binding, KeyClass, KeyName, Keys, What};
@@ -320,8 +289,6 @@ pub mod GridPicker {
     };
 }
 
-/// The keys that do the same job on many pages and belong to no one widget, each written here once with the word
-/// its legend shows, and used by every page that offers it.
 pub mod Shared {
     use super::{keys, legends, Binding, KeyName, Keys, What};
     pub static OPEN: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);

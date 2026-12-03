@@ -25,7 +25,7 @@ use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::Control;
 use crate::widgets::controls::horizontal_gauge::{
-    Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
+    GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
 /// A Rate as it is shown: the label it is shown under, its value, the Speed it runs at, and how many cells its gauge
@@ -272,11 +272,11 @@ impl InstrumentEditor {
             ],
         );
         let most = lfo_speed::MOST_PERCENT as i64;
-        let worded = WordedGauge {
+        let worded = TextGauge {
             share: percent as f64 / most as f64,
             cells,
             value: &rate_text,
-            breadth: Breadth::Field,
+            layout: GaugeLayout::Field,
         };
         let shown = worded.shown();
         Field::number(NumberField {

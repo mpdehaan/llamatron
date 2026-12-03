@@ -17,7 +17,7 @@ use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
-use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece};
+use crate::widgets::grids::arrange_grid::{LengthBar, Piece, TextKind};
 
 /// A clip's cell as drawn: its scene's index, its column's place, its track, and the clip.
 #[derive(Clone, Copy)]
@@ -111,9 +111,9 @@ impl ArrangePage {
         };
         // A silent track's clips are dim: muted, or another track soloed.
         let ink = if Self::is_silenced(app, track) {
-            Kind::Faint
+            TextKind::Faint
         } else {
-            Kind::Plain
+            TextKind::Plain
         };
         lines[1].push(Piece::Text {
             column,
@@ -165,7 +165,7 @@ impl ArrangePage {
                 details: &details,
                 column: column + indent,
                 cursor_here: here,
-                room: None,
+                max_width: None,
             };
             self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }

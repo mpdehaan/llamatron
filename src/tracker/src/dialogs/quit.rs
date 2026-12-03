@@ -14,7 +14,7 @@ use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
 use crate::widgets::controls::button::{Button, ButtonRow};
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// What the quit dialog answers: quit without saving, or save and then quit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,7 +137,7 @@ impl Dialog for QuitDialog {
         };
         DialogFrame::titled(
             messages::MSG_QUIT_WITHOUT_SAVING_TITLE,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &lines,
             &keys,
         )

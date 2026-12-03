@@ -18,9 +18,9 @@ use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
 use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
-    carry, is_moving, listed_names, listed_place, not_moving, on_a_listed_name, pick_up, put_down,
+    carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
-use crate::fields::setting_specs::clip::patterns_of_the_clips_kind;
+use crate::fields::setting_specs::clip::patterns_of_same_kind;
 use crate::fields::settings_target::{ClipRef, GeneratorHolder};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
@@ -126,7 +126,7 @@ impl SettingsPage for ClipPage {
         let Some(clip) = self.target().clip_in(app.document.song()) else {
             return Vec::new();
         };
-        let lengths = Lengths::of(app.document.setlist(), app.document.song());
+        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
         let length = clock(lengths.clip_seconds(self.index, &self.track));
         let scene_length = clock(lengths.scene_seconds(self.index));
         let length_note = named(
@@ -183,14 +183,14 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
     },
     FormKeyEntry {
         binding: &Keys::MOVE_PATTERN,
-        when: on_a_listed_name,
+        when: on_listed_name,
         action: pick_up,
     },
     FormKeyEntry {
         binding: &Keys::OPEN_PATTERN,
         when: not_moving,
         action: |page, app, pressed| {
-            open_pattern_under(app, &page.target(), listed_place(pressed.row));
+            open_pattern_under(app, &page.target(), list_index(pressed.row));
         },
     },
     FormKeyEntry {
@@ -209,20 +209,20 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
 /// and what follows it.
 fn order_column(clip: &ClipSlot) -> ColumnLayout {
     let mut fields = vec![
-        FieldLayout::of(ClipSlotSetting::PATTERN_ORDER),
-        FieldLayout::of(ClipSlotSetting::DIRECTION),
-        FieldLayout::of(ClipSlotSetting::REPEAT),
-        FieldLayout::of(ClipSlotSetting::LOOP),
+        FieldLayout::new(ClipSlotSetting::PATTERN_ORDER),
+        FieldLayout::new(ClipSlotSetting::DIRECTION),
+        FieldLayout::new(ClipSlotSetting::REPEAT),
+        FieldLayout::new(ClipSlotSetting::LOOP),
     ];
     let repeats = clip.repeat() > 1;
     if repeats {
-        fields.push(FieldLayout::of(ClipSlotSetting::MORPH_TO));
+        fields.push(FieldLayout::new(ClipSlotSetting::MORPH_TO));
     }
     let morph_to = clip.stored_value(ClipSlotSetting::MORPH_TO);
     if repeats && morph_to.is_some_and(|pattern| pattern.as_str().is_some()) {
-        fields.push(FieldLayout::of(ClipSlotSetting::MORPH_STYLE));
+        fields.push(FieldLayout::new(ClipSlotSetting::MORPH_STYLE));
     }
-    fields.push(FieldLayout::of(ClipSlotSetting::FOLLOW_ACTION));
+    fields.push(FieldLayout::new(ClipSlotSetting::FOLLOW_ACTION));
     ColumnLayout {
         heading: Some(labels::MSG_ORDER_HEADING),
         fields,
@@ -234,8 +234,8 @@ fn playing_column() -> ColumnLayout {
     ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
         fields: vec![
-            FieldLayout::of(ClipSlotSetting::SCALE),
-            FieldLayout::of(ClipSlotSetting::GRAB_TRACK),
+            FieldLayout::new(ClipSlotSetting::SCALE),
+            FieldLayout::new(ClipSlotSetting::GRAB_TRACK),
         ],
     }
 }
@@ -369,7 +369,7 @@ impl Identity for ClipPage {
     }
 
     fn duration(&self, app: &App) -> Duration {
-        let lengths = Lengths::of(app.document.setlist(), app.document.song());
+        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
         Duration::Seconds(lengths.clip_seconds(self.index, &self.track))
     }
 }
@@ -432,7 +432,7 @@ fn ask_to_add(app: &mut App, clip: &ClipRef) {
 
 /// Ask which of the set's patterns of the clip's kind to add.
 fn ask_existing(app: &mut App, clip: &ClipRef) {
-    let names = sorted_names(&patterns_of_the_clips_kind(app, clip));
+    let names = sorted_names(&patterns_of_same_kind(app, clip));
     let first = 0;
     let clip = clip.clone();
     let dialog = ChoiceDialog::running(

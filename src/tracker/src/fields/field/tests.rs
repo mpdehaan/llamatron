@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of a field's kinds: a button of two faces.
+//! Tests of a button that has two names.
 
 use llamatron_strings::{labels, legends};
 
 use super::*;
 use crate::screen::text::cell_width;
 
-/// A button's two faces, the shorter first.
 const SHORT: ButtonFace = ButtonFace {
     name: labels::MSG_STOP_LISTENING_LABEL,
     enter_what: legends::MSG_STOP_LISTENING_WHAT,

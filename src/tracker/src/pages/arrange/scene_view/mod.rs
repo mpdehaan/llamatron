@@ -422,7 +422,7 @@ impl SceneView {
     /// Scroll the roll to keep the cursor in sight in the window a screen of a size gives the view, and keep the
     /// sidebar within its lines.
     pub fn lay_out(&mut self, app: &App, screen: Size) {
-        if let Some(view) = InsetWindow::view_of(screen) {
+        if let Some(view) = InsetWindow::inner_size(screen) {
             let room = self.roll_room(view);
             self.scroll(app, room.columns, room.rows);
             let hidden = self.sidebar_lines(app).len();

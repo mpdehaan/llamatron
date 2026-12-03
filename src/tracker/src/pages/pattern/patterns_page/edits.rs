@@ -23,7 +23,7 @@ use crate::keybindings::PatternsPage as Keys;
 use crate::page_core::app::App;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// Choose the tab a pattern is in: its group's, or Ungrouped.
 fn choose_tab_of(app: &mut App, name: &str) {
@@ -259,7 +259,7 @@ impl PatternsPage {
         );
         let lines = vec![messages::MSG_UNGROUP_QUESTION.to_string()];
         let made_here = self.new_groups.clone();
-        let dialog = ConfirmDialog::new(&title, lines, OpensOn::Yes, Asks::ToConfirm).then(
+        let dialog = ConfirmDialog::new(&title, lines, OpensOn::Yes, TitleKind::Confirm).then(
             Box::new(move |app: &mut App, _: &Answer| {
                 made_here.borrow_mut().retain(|made| *made != group);
                 app.document.ungroup_patterns(&group);

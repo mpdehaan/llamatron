@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What every page uses: the application's state, a page and a dialog, the key offers, and what the everywhere keys do.
+//! What all pages are built on: the shared state, the traits of pages and dialogs, and the keys
+//! that work everywhere.
 
 pub mod app;
 pub mod everywhere;

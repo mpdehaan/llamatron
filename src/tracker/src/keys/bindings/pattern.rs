@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of the Patterns page and the pattern editor: its piano roll, its rows view and each kind of row.
+//! The key bindings of the Patterns page and the pattern editor.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// The Patterns page, which lists the patterns in a tab for each group, always sorted, so it neither moves nor sorts;
-/// `G` sets a pattern's group and the tab bar's keys go between the groups.
 pub mod PatternsPage {
     pub use crate::keys::bindings::ListPage::{ADD, COPY, DELETE, EDIT};
     pub use crate::keys::bindings::Page::BACK;
@@ -62,7 +60,6 @@ pub mod PatternsPage {
     };
 }
 
-/// A page that edits steps under a cursor, with no keys of its own.
 pub mod StepEditor {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Page::BACK;
@@ -73,7 +70,6 @@ pub mod StepEditor {
     };
 }
 
-/// The pattern editor's own keys, whichever view shows: Tab switches the view, S sizes the pattern and R opens Reconfigure.
 pub mod PatternEditor {
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::LISTEN;
@@ -104,7 +100,6 @@ pub mod PatternEditor {
     };
 }
 
-/// The rows view of the pattern editor: the cursor's keys, and the keys that insert and remove a step, which its legend shows.
 pub mod PatternRows {
     pub use crate::keys::bindings::GridPicker::MOVE;
     use crate::keys::bindings::KeyClass;
@@ -117,7 +112,6 @@ pub mod PatternRows {
     };
 }
 
-/// The piano roll: one pencil, where every key does one thing, and Space or Enter on a note takes the note out as Bksp does. Its legend keeps to drawing, so X and G are listed by F1 alone. It neither inserts nor removes a step, as Live's piano roll never did.
 pub mod PianoRoll {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static ACCIDENTAL: Binding =
@@ -166,7 +160,6 @@ pub mod PianoRoll {
     };
 }
 
-/// What the rows share: [ and ] step the value under the cursor, with -, + and = working too, as two legend entries, less and more.
 pub mod PatternRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{LESS, MORE};
@@ -177,7 +170,6 @@ pub mod PatternRow {
     };
 }
 
-/// The Degree row: digits type a degree, or on a drum pattern, where the row is called Note, letters type a note.
 pub mod DegreeRow {
     pub use crate::keys::bindings::ValueField::CLEAR;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
@@ -219,7 +211,6 @@ pub mod DegreeRow {
     };
 }
 
-/// The Octave row: digits type an octave, and Bksp goes back to the default.
 pub mod OctaveRow {
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     pub use crate::keys::bindings::Shared::DEFAULT;
@@ -247,7 +238,6 @@ pub mod OctaveRow {
     };
 }
 
-/// The Gate row: Enter types a length, and Bksp goes back to one step.
 pub mod GateRow {
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
@@ -264,7 +254,6 @@ pub mod GateRow {
     };
 }
 
-/// A row of numbers, like Velocity: digits type into the cell, and Enter asks for the number.
 pub mod NumberRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
@@ -276,7 +265,6 @@ pub mod NumberRow {
     };
 }
 
-/// A row of numbers that a rest can hold too.
 pub mod ControlRow {
     use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
@@ -286,7 +274,6 @@ pub mod ControlRow {
     };
 }
 
-/// A CC row.
 pub mod CcRow {
     use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
@@ -296,7 +283,6 @@ pub mod CcRow {
     };
 }
 
-/// A row with a cycle of choices, like Dot: Space or Enter goes to the next, and [ and ] step back and forward as on every row, the one adjust system.
 pub mod CycleRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
@@ -309,7 +295,6 @@ pub mod CycleRow {
     };
 }
 
-/// The #/b row.
 pub mod AccidentalRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
@@ -321,7 +306,6 @@ pub mod AccidentalRow {
     };
 }
 
-/// The Dot row.
 pub mod DotRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
@@ -333,7 +317,6 @@ pub mod DotRow {
     };
 }
 
-/// The Inversion row.
 pub mod InversionRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
@@ -345,7 +328,6 @@ pub mod InversionRow {
     };
 }
 
-/// The Chord row: Enter opens the chord picker, so Space alone goes to the next chord, and [ and ] step through them.
 pub mod ChordRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::PatternRow::{LESS, MORE};
@@ -359,7 +341,6 @@ pub mod ChordRow {
     };
 }
 
-/// The Tension row: Enter opens the Chord dialog, Space goes to the next single tension, and [ and ] step through them.
 pub mod TensionRow {
     use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
@@ -369,7 +350,6 @@ pub mod TensionRow {
     };
 }
 
-/// The Scale row: Enter opens the Chord dialog, Space goes to the next scale type, and [ and ] step through them.
 pub mod ChordScaleRow {
     use crate::keys::bindings::KeyClass;
     pub static CLASS: KeyClass = KeyClass {
@@ -379,7 +359,6 @@ pub mod ChordScaleRow {
     };
 }
 
-/// A row that's on or off on each step: Space or Enter toggles.
 pub mod ToggleRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
@@ -390,7 +369,6 @@ pub mod ToggleRow {
     };
 }
 
-/// The Accent row.
 pub mod AccentRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -401,7 +379,6 @@ pub mod AccentRow {
     };
 }
 
-/// A row of the Keyswitch section, one slot of the instrument's Keyswitch Map.
 pub mod KeyswitchSlotRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -412,7 +389,6 @@ pub mod KeyswitchSlotRow {
     };
 }
 
-/// The Glide row.
 pub mod GlideRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -423,7 +399,6 @@ pub mod GlideRow {
     };
 }
 
-/// The Grab row.
 pub mod GrabRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -434,7 +409,6 @@ pub mod GrabRow {
     };
 }
 
-/// The Slide row.
 pub mod SlideRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -445,7 +419,6 @@ pub mod SlideRow {
     };
 }
 
-/// The Tie row.
 pub mod TieRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -456,7 +429,6 @@ pub mod TieRow {
     };
 }
 
-/// A draw's Reset row, in the Use Draws section.
 pub mod DrawResetRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ToggleRow::{CLEAR, TOGGLE};
@@ -467,7 +439,6 @@ pub mod DrawResetRow {
     };
 }
 
-/// A register's +Note or +Vel row: Space or Enter cycles add, subtract and off, and [ and ] step back and forward.
 pub mod RegisterRow {
     pub use crate::keys::bindings::CycleRow::{CLEAR, NEXT};
     use crate::keys::bindings::KeyClass;
@@ -479,7 +450,6 @@ pub mod RegisterRow {
     };
 }
 
-/// A row of a step's statement about the registers: Enter opens the picker of the part, Space goes to the next choice or number, and [ and ] step.
 pub mod StatementRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::Picker::CHOOSE;
@@ -492,7 +462,6 @@ pub mod StatementRow {
     };
 }
 
-/// A section's heading: Space or Enter opens a closed section and closes an open one.
 pub mod SectionRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::TreeView::{CLOSE, OPEN};

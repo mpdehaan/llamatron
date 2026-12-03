@@ -14,7 +14,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{fit, marked_row, Style, SPACE};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::center_item;
 
@@ -45,7 +45,7 @@ impl Dialog for SoundDialog {
         };
         // The flyout's box is as tall as the dialog's, whatever it holds.
         let lines = |inner: usize| self.lines(inner);
-        let dialog = DialogFrame::titled(&self.title, Asks::ToConfirm, &lines, &shown);
+        let dialog = DialogFrame::titled(&self.title, TitleKind::Confirm, &lines, &shown);
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 

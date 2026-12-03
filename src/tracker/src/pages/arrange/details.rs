@@ -31,7 +31,7 @@ use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
-use crate::widgets::grids::arrange_grid::Kind;
+use crate::widgets::grids::arrange_grid::TextKind;
 
 /// How wide a line of details may be.
 pub const DETAIL_WIDTH: usize = 24;
@@ -50,7 +50,7 @@ pub struct Target {
 #[derive(Clone, Debug)]
 pub struct DetailLine {
     pub text: String,
-    pub kind: Kind,
+    pub kind: TextKind,
     pub target: Option<Target>,
 }
 
@@ -95,7 +95,7 @@ pub struct DetailsLayout {
     pub cell_widths: HashMap<CellPlace, usize>,
 }
 
-fn detail(text: String, kind: Kind, target: Option<Target>) -> DetailLine {
+fn detail(text: String, kind: TextKind, target: Option<Target>) -> DetailLine {
     let text = if cell_width(&text) > DETAIL_WIDTH {
         fit(&text, DETAIL_WIDTH).trim_end().to_string()
     } else {
@@ -105,7 +105,7 @@ fn detail(text: String, kind: Kind, target: Option<Target>) -> DetailLine {
 }
 
 fn plain(text: String) -> DetailLine {
-    detail(text, Kind::Plain, None)
+    detail(text, TextKind::Plain, None)
 }
 
 fn text(value: Option<&Data>) -> Option<String> {
@@ -126,7 +126,7 @@ fn chain_lines(chains: Option<&Data>) -> Vec<DetailLine> {
             );
             detail(
                 shown,
-                Kind::Plain,
+                TextKind::Plain,
                 Some(Target {
                     kind: Section::CHAINS,
                     name,
@@ -137,7 +137,7 @@ fn chain_lines(chains: Option<&Data>) -> Vec<DetailLine> {
         .collect();
     lines.push(detail(
         marks::MSG_DETAILS_ADD_CHAIN.to_string(),
-        Kind::Faint,
+        TextKind::Faint,
         Some(Target {
             kind: ADD_CHAIN,
             name: String::new(),
@@ -215,7 +215,7 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
             );
             vec![detail(
                 shown,
-                Kind::Plain,
+                TextKind::Plain,
                 Some(Target {
                     kind: Section::GROOVES,
                     name,
@@ -235,7 +235,7 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
             );
             vec![detail(
                 shown,
-                Kind::Plain,
+                TextKind::Plain,
                 Some(Target {
                     kind: Section::SCALES,
                     name,
@@ -366,7 +366,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
         );
         lines.push(detail(
             shown,
-            Kind::Plain,
+            TextKind::Plain,
             Some(Target {
                 kind: Section::INSTRUMENTS,
                 name: instrument,
@@ -403,7 +403,7 @@ pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     }) {
         let mut stocked = vec![detail(
             marks::MSG_DETAILS_STOCK.to_string(),
-            Kind::Stock,
+            TextKind::Stock,
             None,
         )];
         stocked.extend(lines);

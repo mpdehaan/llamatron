@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A vertical gauge: a value as a column of blocks, a line full where the value reaches its level, above zero upward
-//! and below zero downward, each line a whole level or two halves of one.
+//! Draws a value as a vertical bar that goes up from zero, or down if it is negative.
 
 use llamatron_strings::marks;
 
@@ -12,24 +11,20 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// How much of the value a line of the gauge stands for: one level, or two, its lower half drawn as a half block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resolution {
     Whole,
     Halves,
 }
 
-/// The levels a line of halves stands for: its lower one and its upper one.
-const LEVELS_A_LINE: i64 = 2;
+const LEVELS_PER_LINE: i64 = 2;
 
-/// One line of a gauge: full where the value reaches the line's level (at or above a level over zero, at or below one
-/// under it), half full where it reaches only a line of halves' lower level, else empty.
 pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
     let (upper, lower) = match resolution {
         Resolution::Whole => (line, line),
         Resolution::Halves => (
-            LEVELS_A_LINE * line + LEVELS_A_LINE,
-            LEVELS_A_LINE * line + 1,
+            LEVELS_PER_LINE * line + LEVELS_PER_LINE,
+            LEVELS_PER_LINE * line + 1,
         ),
     };
     let reaches = |level: i64| (level > 0 && value >= level) || (level < 0 && value <= level);
@@ -42,7 +37,6 @@ pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str
     }
 }
 
-/// A column of a value's levels, top to bottom.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerticalGauge {
     pub value: i64,
@@ -51,8 +45,7 @@ pub struct VerticalGauge {
 }
 
 impl VerticalGauge {
-    /// A gauge of whole levels from a number of rows at the top down to 1.
-    pub fn rising(value: i64, rows: usize) -> VerticalGauge {
+    pub fn from_rows(value: i64, rows: usize) -> VerticalGauge {
         VerticalGauge {
             value,
             lines: (1..=rows as i64).rev().collect(),
@@ -60,7 +53,6 @@ impl VerticalGauge {
         }
     }
 
-    /// Each line's cell, top to bottom.
     pub fn cells(&self) -> Vec<String> {
         self.lines
             .iter()
@@ -99,7 +91,7 @@ mod tests {
     fn a_rising_gauge_fills_from_the_bottom_up_to_its_value() {
         let rows = 7;
         let degree = 3;
-        let cells = VerticalGauge::rising(degree, rows).cells();
+        let cells = VerticalGauge::from_rows(degree, rows).cells();
         let full: Vec<bool> = cells
             .iter()
             .map(|cell| cell == marks::MSG_GAUGE_BAR)

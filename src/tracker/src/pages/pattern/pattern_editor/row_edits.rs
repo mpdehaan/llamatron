@@ -122,7 +122,7 @@ impl PatternEditor {
             } else {
                 Digit::Begins
             };
-            self.rows.typed.keep(app, typed, digit);
+            self.rows.typed.record_digit(app, typed, digit);
         }
         if let Some(asking) = edit.asking {
             self.ask_row(app, step, asking);

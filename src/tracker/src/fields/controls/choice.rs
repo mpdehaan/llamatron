@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A choice field: one of a fixed list of choices, which `[` and `]` step through in the list's order, stopping at both
-//! ends, and ENTER opens the picker of, on the choice it holds.
+//! A field with a fixed list of choices.
 
 use llamatron_model::file::data::Data;
 
@@ -15,9 +14,8 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// One of a list of choices: the choices, the one held, the one that leaves the setting out where the list holds one,
-/// the names the picker shows for them where those are not the choices themselves, and the one the picker opens on
-/// where that is not the one held.
+/// `leaves_out` is the choice that removes the setting. `names` is the text shown in the picker.
+/// The picker opens on `picked`, or else on `current`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub choices: Vec<String>,
@@ -28,13 +26,11 @@ pub struct Choice {
 }
 
 impl Choice {
-    /// What [ or ] makes of it: the next choice in the list's order.
-    pub fn adjusted(&self, offset: i64) -> Edit {
+    pub fn step(&self, offset: i64) -> Edit {
         Edit::Choice(stepped(&self.choices, &self.current, offset))
     }
 
-    /// What ENTER makes of it: the picker of a title, opening on the choice picked or held.
-    pub fn entered(&self, title: &str) -> Question {
+    pub fn question(&self, title: &str) -> Question {
         let opens_on = self.picked.as_deref().unwrap_or(&self.current);
         let options = self.names.clone().unwrap_or_else(|| self.choices.clone());
         Question::choice_starting_at(title, options, self.choices.clone(), opens_on)
@@ -61,7 +57,7 @@ impl Control for Choice {
     }
 
     fn step_edit(&self, offset: i64) -> Edit {
-        Choice::adjusted(self, offset)
+        Choice::step(self, offset)
     }
 
     fn enter(&self) -> Option<Enter> {
@@ -69,7 +65,7 @@ impl Control for Choice {
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
-        KeyOutcome::OpenDialog(Choice::entered(self, &row.label))
+        KeyOutcome::OpenDialog(Choice::question(self, &row.label))
     }
 
     fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
@@ -128,10 +124,10 @@ mod tests {
         let choice = choice_of(&[first, middle, last], middle);
         let up = 1;
         let down = -1;
-        assert_eq!(choice.adjusted(up), Edit::Choice(last.to_string()));
-        assert_eq!(choice.adjusted(down), Edit::Choice(first.to_string()));
+        assert_eq!(choice.step(up), Edit::Choice(last.to_string()));
+        assert_eq!(choice.step(down), Edit::Choice(first.to_string()));
         let at_last = choice_of(&[first, middle, last], last);
-        assert_eq!(at_last.adjusted(up), Edit::Choice(last.to_string()));
+        assert_eq!(at_last.step(up), Edit::Choice(last.to_string()));
     }
 
     #[test]
@@ -149,7 +145,7 @@ mod tests {
         };
         let Question::Choice {
             picks, opens_on, ..
-        } = choice.entered(title)
+        } = choice.question(title)
         else {
             panic!("ENTER opens a picker");
         };

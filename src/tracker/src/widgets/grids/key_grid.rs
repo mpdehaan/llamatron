@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The key grid widget: the main screen's block of buttons, rows of boxed buttons on three columns, each with its key,
-//! the page it opens and the count of what that page holds, the chosen one double-lined; then a blank line and a bar of
-//! keys in rows on the grid's own columns. It lays out the columns, draws every box and reports each button's area in the
-//! map; the main screen says what each button shows.
+//! Draws the main screen's grid of buttons and the bar of keys under it.
 
 use llamatron_names::characters;
 
@@ -18,20 +15,15 @@ use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// The grid's columns, its last, and how wide the whole grid is, its columns a cell apart.
 pub const COLUMNS: usize = 3;
 const LAST_COLUMN: usize = COLUMNS - 1;
 const GRID_WIDTH: usize = 80;
 const CELL_GAP: usize = 1;
-/// The gap inside a box before its key, and between a key and its name.
 const EDGE_GAP: &str = " ";
 const NAME_GAP: &str = " ";
-/// A box's two edges, and the lines a button's box takes: its top, its middle and its bottom.
 const BORDERS: usize = 2;
 const CELL_LINES: usize = 3;
 
-/// A button of the grid: its key's label, what it opens, the count of what that holds, its box's style while it is not
-/// chosen, whether it is chosen, and how many of the grid's columns it spans.
 pub struct KeyButton {
     pub key: String,
     pub name: String,
@@ -41,22 +33,18 @@ pub struct KeyButton {
     pub span: usize,
 }
 
-/// A key of the bar under the grid: its key's label, what it does, and whether it is chosen.
 pub struct BarKey {
     pub key: String,
     pub name: String,
     pub chosen: bool,
 }
 
-/// The key grid: its rows of buttons, top to bottom, and the bar's rows of keys, a key for each column, with whether
-/// the cursor is in the bar.
 pub struct KeyGrid {
     pub rows: Vec<Vec<KeyButton>>,
     pub bar: Vec<Vec<BarKey>>,
     pub in_bar: bool,
 }
 
-/// Where a box stands: its left column, its width, and whether it is double-lined as the chosen one.
 #[derive(Clone, Copy)]
 struct CellBox {
     left: usize,
@@ -64,32 +52,29 @@ struct CellBox {
     chosen: bool,
 }
 
-/// The columns' widths, the first taking what the even split leaves over.
 fn column_widths() -> [usize; COLUMNS] {
-    let room = GRID_WIDTH - CELL_GAP * (COLUMNS - 1);
-    let other = room / COLUMNS;
-    [room - other * (COLUMNS - 1), other, other]
+    let available_width = GRID_WIDTH - CELL_GAP * (COLUMNS - 1);
+    let other = available_width / COLUMNS;
+    [available_width - other * (COLUMNS - 1), other, other]
 }
 
-/// Each column's left edge, the columns a cell apart.
 fn column_lefts(widths: &[usize; COLUMNS]) -> [usize; COLUMNS] {
     let mut lefts = [0; COLUMNS];
     let mut left = 0;
-    for (place, width) in widths.iter().enumerate() {
-        lefts[place] = left;
+    for (index, width) in widths.iter().enumerate() {
+        lefts[index] = left;
         left += width + CELL_GAP;
     }
     lefts
 }
 
-/// A box: light, or double-lined where it is chosen.
 fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
     let CellBox {
         left,
         width,
         chosen,
     } = cell;
-    let frame = Frame::of(if chosen {
+    let frame = Frame::new(if chosen {
         Weight::Double
     } else {
         Weight::Light
@@ -106,7 +91,6 @@ fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
     }
 }
 
-/// A button: its box, its key and name, and its count at the right where there is room.
 fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let (edge, name_style) = if button.chosen {
         (
@@ -138,8 +122,6 @@ fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
 }
 
 impl KeyGrid {
-    /// One row of buttons drawn from a line down, each button as wide as the columns it spans, its area reported by
-    /// its place among all the grid's buttons.
     fn button_row(&self, row: &[KeyButton], top: usize, map: &mut Map) -> Vec<Text> {
         let widths = column_widths();
         let lefts = column_lefts(&widths);
@@ -168,7 +150,6 @@ impl KeyGrid {
         canvases.iter().map(Canvas::text).collect()
     }
 
-    /// The bar's lines: its box, and each column's keys, their names lined up after the column's widest key.
     fn bar_lines(&self) -> Vec<Text> {
         let widths = column_widths();
         let lefts = column_lefts(&widths);
@@ -193,14 +174,13 @@ impl KeyGrid {
         canvases.iter().map(Canvas::text).collect()
     }
 
-    /// One column of the bar's keys, each on its own line inside the box.
     fn draw_bar_column(&self, canvases: &mut [Canvas], column: usize, left: usize) {
         let labels: Vec<String> = self
             .bar
             .iter()
             .map(|row| padded(&row[column].key))
             .collect();
-        let key_room = labels
+        let key_width = labels
             .iter()
             .map(|label| cell_width(label))
             .max()
@@ -216,7 +196,7 @@ impl KeyGrid {
                 text.push(characters::SPACE);
                 style = Style::REVERSE;
             }
-            canvas.write(start + key_room, &text, style);
+            canvas.write(start + key_width, &text, style);
         }
     }
 }
@@ -232,7 +212,6 @@ impl Widget for KeyGrid {
         }
     }
 
-    /// The rows of buttons, a blank line, then the bar.
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for row in &self.rows {
@@ -249,7 +228,6 @@ impl Widget for KeyGrid {
 mod tests {
     use super::*;
 
-    /// A button of made-up names spanning some columns.
     fn button(name: &str, span: usize, chosen: bool) -> KeyButton {
         KeyButton {
             key: name.to_string(),
@@ -261,7 +239,6 @@ mod tests {
         }
     }
 
-    /// A key of the bar of a made-up name.
     fn bar_key(name: &str) -> BarKey {
         BarKey {
             key: name.to_string(),
@@ -270,8 +247,6 @@ mod tests {
         }
     }
 
-    /// A grid of a wide chosen button over a row of three, and a bar of one row: it draws as many lines as it
-    /// measures, the wide button as wide as the grid, and reports every button.
     #[test]
     fn the_grid_lays_out_its_buttons_and_reports_them() {
         let (chosen, not_chosen) = (true, false);
@@ -299,7 +274,7 @@ mod tests {
         assert_eq!(map.spots().len(), buttons);
         let wide = map.area_of(0).expect("the wide button is reported");
         assert_eq!(wide.size.width, size.width);
-        let double_corner = Frame::of(Weight::Double).edge(Edge::Top, 0);
+        let double_corner = Frame::new(Weight::Double).edge(Edge::Top, 0);
         let corner = double_corner.chars().next();
         assert_eq!(lines[0].char_at(0), corner);
     }

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The theme colors: each kind of page has a color of its own, drawn as a stripe
-//! under the header in place of its rule.
+//! The color of each kind of page, and the colors worked out from it.
 
 use llamatron_names::units::HALVES;
 
@@ -22,11 +21,8 @@ pub const MAIN_SCREEN: Color = (255, 255, 255);
 pub const FROM_ARRANGE: Color = (0, 200, 230);
 pub const WIZARD: Color = (0, 255, 255);
 
-/// The luminance every theme's edge is moved to, so that each looks as strong as the others.
 const EDGE_LUMINANCE: f64 = 0.22;
 const BALANCE_STEPS: usize = 24;
-/// A channel's top, and sRGB's curve from a channel to light: straight below its knee, at its slope, and above it a
-/// power of the channel lifted by its offset and scaled.
 const CHANNEL_TOP: f64 = 255.0;
 const SRGB_KNEE: f64 = 0.04045;
 const SRGB_LINEAR_SLOPE: f64 = 12.92;
@@ -36,10 +32,8 @@ const SRGB_GAMMA: f64 = 2.4;
 const WHITE: Color = (255, 255, 255);
 const BLACK: Color = (0, 0, 0);
 const CHANNEL_WEIGHTS: [f64; 3] = [0.2126, 0.7152, 0.0722];
-/// A stripe's caption is black on a theme brighter than this, and white on a darker one.
 const CAPTION_LIGHT_ABOVE: f64 = 0.35;
 
-/// A color's relative luminance, from 0 for black to 1 for white, as the eye weighs red, green and blue.
 pub fn luminance(color: Color) -> f64 {
     let mut total = 0.0;
     for (place, channel) in [color.0, color.1, color.2].into_iter().enumerate() {
@@ -63,15 +57,12 @@ fn mixed(low: Color, high: Color, share: f64) -> Color {
     )
 }
 
-/// A color of the same hue moved toward black or white until its luminance is the edges'.
 pub fn balanced(color: Color) -> Color {
     balanced_to(color, EDGE_LUMINANCE)
 }
 
-/// How bright text in a theme's color is, so that every kind reads as strongly as the others.
 const TEXT_LUMINANCE: f64 = 0.3;
 
-/// A style naming a theme's color toned for text, the hue kept.
 pub fn text_style(color: Color) -> String {
     let (red, green, blue) = balanced_to(color, TEXT_LUMINANCE);
     Style::rgb_parts(red.into(), green.into(), blue.into())

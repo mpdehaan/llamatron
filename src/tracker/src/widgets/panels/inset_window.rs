@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An inset window: a read-only window laid over a page, a white outline around a band of color with the closing key's
-//! name in its bottom corner, and within it, one cell in, its title in reverse video and its lines.
+//! Draws a window over a page, with a colored border, a title, and the key that closes it.
 
 use llamatron_names::style_names;
 
@@ -14,16 +13,13 @@ use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 
-/// How far in from every edge of the screen the band is, the band's thickness, the space inside it, the title's line,
-/// and the outline's color.
 const INSET: usize = 4;
 const BORDER: usize = 1;
 const PADDING: usize = 1;
 const TITLE_LINES: usize = 1;
 const OUTLINE: &str = "#ffffff";
 
-/// A line cut to a width without an ellipsis, padded with spaces to it where pad says.
-pub(crate) fn cut(line: &Text, width: usize, pad: bool) -> Text {
+pub(crate) fn cut_line(line: &Text, width: usize, pad: bool) -> Text {
     let mut result = line.slice_cells(width);
     if pad && result.cell_len() < width {
         result.append(
@@ -34,31 +30,28 @@ pub(crate) fn cut(line: &Text, width: usize, pad: bool) -> Text {
     result
 }
 
-/// A screen line with a piece laid over it from a column, the line's text either side kept.
-pub(crate) fn laid_over(line: &Text, start: usize, piece: &Text) -> Text {
-    let mut under = line.clone();
+pub(crate) fn overlay(line: &Text, start: usize, piece: &Text) -> Text {
+    let mut padded = line.clone();
     let end = start + piece.cell_len();
-    if under.cell_len() < end {
-        under.append(
-            &SPACE.to_string().repeat(end - under.cell_len()),
+    if padded.cell_len() < end {
+        padded.append(
+            &SPACE.to_string().repeat(end - padded.cell_len()),
             Styles::PLAIN,
         );
     }
-    let mut result = under.slice(0, start);
+    let mut result = padded.slice(0, start);
     result.append_text(piece);
-    result.append_text(&under.slice(end, under.cell_len()));
+    result.append_text(&padded.slice(end, padded.cell_len()));
     result
 }
 
-/// A line of the band: its top or bottom edge, or a line between them holding one of the window's lines, if any is left.
 #[derive(Clone, Copy)]
 enum BandRow<'a> {
     Edge,
-    Holding(Option<&'a Text>),
+    Contents(Option<&'a Text>),
 }
 
-/// A window over the whole screen: the screen's size, its title, the closing key's name in its bottom corner, and its
-/// band's color.
+/// `size` is the size of the whole screen.
 #[derive(Clone, Copy, Debug)]
 pub struct InsetWindow<'a> {
     pub size: Size,
@@ -68,23 +61,19 @@ pub struct InsetWindow<'a> {
 }
 
 impl InsetWindow<'_> {
-    /// The room the window's lines have inside it, or none where the screen is too small for it.
-    pub fn view_size(&self) -> Option<Size> {
-        Self::view_of(self.size)
+    pub fn own_inner_size(&self) -> Option<Size> {
+        Self::inner_size(self.size)
     }
 
-    /// The room inside a window over a screen of a size, its border, padding and title taken away, or None where none
-    /// is left.
-    pub fn view_of(screen: Size) -> Option<Size> {
+    pub fn inner_size(screen: Size) -> Option<Size> {
         let edge = INSET + BORDER + PADDING;
         let width = screen.width.saturating_sub(BOX_SIDES * edge);
         let height = screen.height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
         (width > 0 && height > 0).then_some(Size { width, height })
     }
 
-    /// The screen with the window laid over it, holding these lines, as many as fit.
     pub fn drawn_over(&self, screen: Vec<Text>, held: Vec<Text>) -> Vec<Text> {
-        let Some(view) = self.view_size() else {
+        let Some(inner) = self.own_inner_size() else {
             return screen;
         };
         let Size { width, height } = self.size;
@@ -96,23 +85,23 @@ impl InsetWindow<'_> {
         let band_height = height - BOX_SIDES * INSET;
         let top = INSET;
         let bottom = top + band_height - 1;
-        let frame = Frame::of(Weight::Light);
+        let frame = Frame::new(Weight::Light);
         let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
         let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);
-        lines[top - 1] = laid_over(&lines[top - 1], INSET - 1, &top_edge);
-        lines[bottom + 1] = laid_over(&lines[bottom + 1], INSET - 1, &bottom_edge);
-        let contents = self.contents(view, held);
+        lines[top - 1] = overlay(&lines[top - 1], INSET - 1, &top_edge);
+        lines[bottom + 1] = overlay(&lines[bottom + 1], INSET - 1, &bottom_edge);
+        let contents = self.contents(inner, held);
         for (row, line) in lines.iter_mut().enumerate().take(bottom + 1).skip(top) {
             let band_row = if row == top || row == bottom {
                 BandRow::Edge
             } else {
-                BandRow::Holding(contents.get(row - top - BORDER))
+                BandRow::Contents(contents.get(row - top - BORDER))
             };
-            let piece = self.band_line(band_width, view.width, band_row);
-            *line = laid_over(line, INSET - 1, &piece);
+            let piece = self.band_line(band_width, inner.width, band_row);
+            *line = overlay(line, INSET - 1, &piece);
         }
         let closing_start = INSET + band_width - LABEL_GAP - cell_width(self.closing);
-        lines[bottom] = laid_over(
+        lines[bottom] = overlay(
             &lines[bottom],
             closing_start,
             &Text::styled(self.closing, Styles::REVERSE),
@@ -120,26 +109,23 @@ impl InsetWindow<'_> {
         lines
     }
 
-    /// What the band holds: the space inside it, the title in reverse video, then the lines, as many as fit.
-    fn contents(&self, view: Size, held: Vec<Text>) -> Vec<Text> {
+    fn contents(&self, inner: Size, held: Vec<Text>) -> Vec<Text> {
         let mut contents = vec![Text::default(); PADDING];
         contents.push(Text::styled(
-            fit(self.title, view.width).trim_end(),
+            fit(self.title, inner.width).trim_end(),
             Styles::REVERSE,
         ));
-        contents.extend(held.into_iter().take(view.height));
+        contents.extend(held.into_iter().take(inner.height));
         contents
     }
 
-    /// One line of the band between the outline's bars: the band's color across where it is its top or bottom, else
-    /// its color either side of a line it holds, if any.
     fn band_line(&self, band_width: usize, view_width: usize, band_row: BandRow<'_>) -> Text {
-        let padded_out = true;
+        let pad = true;
         let band = Style::parse(&Style::words_of(&[style_names::ON, &Style::rgb(self.band)]));
-        let frame = Frame::of(Weight::Light);
+        let frame = Frame::new(Weight::Light);
         let mut piece = Text::default();
         piece.append(frame.bar(), OUTLINE);
-        let BandRow::Holding(held) = band_row else {
+        let BandRow::Contents(held) = band_row else {
             piece.append_style(&SPACE.to_string().repeat(band_width), band);
             piece.append(frame.bar(), OUTLINE);
             return piece;
@@ -148,9 +134,9 @@ impl InsetWindow<'_> {
         piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
         let mut body = Text::plain(&SPACE.to_string().repeat(PADDING));
         if let Some(line) = held {
-            body.append_text(&cut(line, view_width, padded_out));
+            body.append_text(&cut_line(line, view_width, pad));
         }
-        piece.append_text(&cut(&body, inner_width, padded_out));
+        piece.append_text(&cut_line(&body, inner_width, pad));
         piece.append_style(&SPACE.to_string().repeat(BORDER), band);
         piece.append(frame.bar(), OUTLINE);
         piece
@@ -190,6 +176,6 @@ mod tests {
             },
             ..window
         };
-        assert!(tiny.view_size().is_none());
+        assert!(tiny.own_inner_size().is_none());
     }
 }

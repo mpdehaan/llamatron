@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The legend: the keys that do something where the cursor is, each its label in reverse video and what it does, as
-//! many to a line as fit; a page's legend stands under a dim rule, a dialog's under its lines.
+//! Draws the legend, the list of keys at the bottom of a page or dialog.
 
 use llamatron_names::fill;
 use llamatron_strings::{legends, named};
@@ -15,13 +14,11 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// A legend of keys.
 pub struct Legend<'a> {
     pub keys: &'a [KeyItem],
 }
 
 impl Legend<'_> {
-    /// The legend's lines with so much room across: a key moves to the next line where it would pass the room.
     pub fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut line = Text::plain(SPACE);

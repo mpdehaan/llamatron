@@ -19,7 +19,7 @@ use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAI
 use crate::screen::style::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::text_style;
-use crate::widgets::panels::inset_window::cut;
+use crate::widgets::panels::inset_window::cut_line;
 
 /// A track's name with its number, counted from 1, as the legend shows it.
 pub(super) fn track_label(name: &str, place: usize) -> String {
@@ -95,7 +95,7 @@ impl SceneView {
         let pad = true;
         shown
             .iter()
-            .map(|line| cut(line, SIDEBAR_COLUMNS, pad))
+            .map(|line| cut_line(line, SIDEBAR_COLUMNS, pad))
             .collect()
     }
 

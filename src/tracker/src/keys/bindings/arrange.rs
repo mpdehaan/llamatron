@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of Arrange and of the scene, clip and track pages it opens.
+//! The key bindings of Arrange and of the pages for scenes, clips and tracks.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// The scene page, with the settings keys alone.
 pub mod ScenePage {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
@@ -19,7 +18,6 @@ pub mod ScenePage {
     };
 }
 
-/// The clip page: the settings keys, and J, which jumps to the clip's pattern in the pattern editor from any field, since the page has one pattern.
 pub mod ClipPage {
     pub use crate::keys::bindings::FieldPage::ACROSS;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
@@ -68,7 +66,6 @@ pub mod ClipPage {
     };
 }
 
-/// The track editor: the settings keys.
 pub mod TrackEditor {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
@@ -79,7 +76,6 @@ pub mod TrackEditor {
     };
 }
 
-/// Arrange: the keys change with what the cursor is on, a track's name, a scene's name, a clip or a +, so each meaning has a binding of its own.
 pub mod ArrangePage {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ADD_CHAIN: Binding =

@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of the set's pages: songs, scales, instruments, grooves, draws, notes, the file and opening one, and the song, scale, instrument and groove editors.
+//! The key bindings of the pages for the set, its songs, scales, instruments, grooves and draws.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// The Songs page: Space makes the selected song the current one, and Enter opens its settings.
 pub mod SongsPage {
     pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
     pub use crate::keys::bindings::Page::BACK;
@@ -48,7 +47,6 @@ pub mod SongsPage {
     };
 }
 
-/// The Scales page, with the list keys alone.
 pub mod ScalesPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{EDIT, SEARCH};
@@ -59,7 +57,6 @@ pub mod ScalesPage {
     };
 }
 
-/// The page that opens a set file: Enter opens the file or the directory under the cursor.
 pub mod OpenPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{
@@ -84,7 +81,6 @@ pub mod OpenPage {
     };
 }
 
-/// The Instruments page, with the list keys alone.
 pub mod InstrumentsPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{EDIT, SEARCH};
@@ -95,7 +91,6 @@ pub mod InstrumentsPage {
     };
 }
 
-/// The Grooves page: a factory groove can only be viewed and copied.
 pub mod GroovesPage {
     pub use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
@@ -131,7 +126,6 @@ pub mod GroovesPage {
     };
 }
 
-/// The File page: its New and Save As buttons have no key.
 pub mod FilePage {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
@@ -143,7 +137,6 @@ pub mod FilePage {
     };
 }
 
-/// The Song page, with the settings keys alone.
 pub mod SongPage {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
@@ -155,7 +148,6 @@ pub mod SongPage {
     };
 }
 
-/// The Scale page, with the settings keys alone.
 pub mod ScalePage {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
@@ -166,7 +158,6 @@ pub mod ScalePage {
     };
 }
 
-/// The Draws page: each draw a section of settings over its strip, where Left and Right move between slots and [ and ] change one.
 pub mod DrawsPage {
     pub use crate::keys::bindings::FieldPage::{
         ALONG_CELLS, CLEAR, ENTER, LESS, MORE, SECTION, SELECT, TOGGLE,
@@ -195,7 +186,6 @@ pub mod DrawsPage {
     };
 }
 
-/// The instrument editor: the settings keys, K, which opens the Keyswitch Map from any field, as its button does, and L, which
 pub mod InstrumentEditor {
     pub use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB,
@@ -235,7 +225,6 @@ pub mod InstrumentEditor {
     };
 }
 
-/// The Description page: reading, it scrolls and E edits; editing, Tab moves between the text and the Save and Cancel buttons.
 pub mod NotesPage {
     pub use crate::keys::bindings::ListPage::SEARCH_CANCEL as CANCEL;
     pub use crate::keys::bindings::Page::BACK;
@@ -279,7 +268,6 @@ pub mod NotesPage {
     };
 }
 
-/// The groove editor, one row of a groove's cells, with S for the cell length and N to rename.
 pub mod GrooveEditor {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::RENAME;

@@ -29,7 +29,7 @@ use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 /// How long a groove's cell can be, in the order S steps through them.
@@ -224,7 +224,7 @@ impl OneRow for GrooveEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingLook) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -239,7 +239,7 @@ impl OneRow for GrooveEditor {
             ],
         );
         let mut lines = vec![
-            heading(title, HeadingLook::Bold),
+            heading(title, HeadingStyle::Bold),
             GridLine::Drawn(Text::styled(
                 &named(
                     messages::MSG_GROOVE_NOTE,

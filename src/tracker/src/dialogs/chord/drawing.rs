@@ -195,7 +195,7 @@ impl ChordDialog {
     }
 
     /// The width at which every list's keys fit on one line, so that the dialog is one size on every list.
-    pub(super) fn wanted_width(&self) -> usize {
+    pub(super) fn preferred_width(&self) -> usize {
         self.parts
             .iter()
             .map(|part| {

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's keyswitches as the pattern editor names them: the ten slots of an instrument's Keyswitch Map, each a name and a MIDI note or neither, and the
-//! instrument a pattern's steps are named by, where one is known for certain.
+//! Looks up the names and notes of an instrument's keyswitches for the pattern editor and the
+//! Instrument page.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -15,9 +15,8 @@ use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
 use crate::page_core::app::App;
 
-/// How wide a slot's note is written, such as C0 (24).
 pub const KEYSWITCH_NOTE_WIDTH: usize = 12;
-/// The names of the rows the Keyswitch section has, one a slot, each reading and writing the one Keyswitch row.
+/// Every one of these rows edits the same Keyswitch row of the pattern.
 pub const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 0",
     "keyswitch slot 1",
@@ -31,20 +30,17 @@ pub const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 9",
 ];
 
-/// One keyswitch slot as an instrument answers it: its name and its MIDI note, each None where the slot has none.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Keyswitch {
     pub name: Option<String>,
     pub note: Option<i64>,
 }
 
-/// The slot a row of the Keyswitch section stands for, or None for any other row.
 pub fn slot_of_row(row: &str) -> Option<usize> {
     SLOT_ROWS.iter().position(|each| *each == row)
 }
 
-/// An instrument's ten slots, or ten empty ones where there is no instrument to ask.
-pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
+pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     let Some(name) = instrument else { return empty };
     let Some(held) = app.document.setlist().instrument(name) else {
@@ -72,7 +68,6 @@ pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     keyswitches
 }
 
-/// What a slot is called: its name where the instrument gives it one, and its number otherwise.
 pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
     match keyswitches
         .get(slot)
@@ -86,7 +81,6 @@ pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
     }
 }
 
-/// A keyswitch's MIDI note as the tracker writes it: its name in the set's octave labels and its number, such as C0 (24).
 pub fn note_text(app: &App, note: i64) -> String {
     let octave = shown_octave(
         app.document.setlist(),
@@ -105,9 +99,9 @@ pub fn note_text(app: &App, note: i64) -> String {
     )
 }
 
-/// The instrument whose keyswitches a pattern's steps are named by, and what the keyswitch dialog says over its slots:
-/// the instrument's name, or why none is named. The instrument is known when a clip opened the editor, whose track plays
-/// it, or when every track that plays the pattern has the one instrument; otherwise the slots go by their numbers alone.
+/// Returns the instrument's name, if it is certain, and the text to show above the slots. It is
+/// certain if the editor was opened from a clip, or if every track that plays the pattern has the
+/// same instrument.
 pub fn keyswitch_instrument(
     app: &App,
     pattern: &str,
@@ -144,7 +138,6 @@ pub fn keyswitch_instrument(
     (None, messages::MSG_KEYSWITCH_NO_INSTRUMENT.to_string())
 }
 
-/// The slots a pattern's steps switch to, in step order, each as often as it is used.
 fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
     let mut used = Vec::new();
     let Some(held) = app.document.setlist().pattern(pattern) else {
@@ -163,17 +156,15 @@ fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
     used
 }
 
-/// The slots the Keyswitch section has a row for, and the hint over them: where one instrument is known, the slots its
-/// Keyswitch Map gives a name or a note and any other slot a step uses; otherwise only the slots the steps use.
 pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<usize>, String) {
-    let (instrument, said) = keyswitch_instrument(app, pattern, opened_track);
+    let (instrument, hint) = keyswitch_instrument(app, pattern, opened_track);
     let mut used = used_slots(app, pattern);
     let Some(instrument) = instrument else {
         used.sort_unstable();
         used.dedup();
-        return (used, said);
+        return (used, hint);
     };
-    let mapped = keyswitches_of(app, Some(&instrument))
+    let mapped = instrument_keyswitches(app, Some(&instrument))
         .iter()
         .enumerate()
         .filter(|(_, keyswitch)| **keyswitch != Keyswitch::default())
@@ -186,7 +177,7 @@ pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<u
         used,
         named(
             messages::MSG_KEYSWITCH_SECTION_HINT,
-            &[(fill::INSTRUMENT, said.as_str().into())],
+            &[(fill::INSTRUMENT, hint.as_str().into())],
         ),
     )
 }
