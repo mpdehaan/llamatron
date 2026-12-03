@@ -113,6 +113,7 @@ pub const GATE_MODE: &str = "gate_mode";
 pub const GAUGE: &str = "gauge";
 pub const GLIDE: &str = "glide";
 pub const GLIDES: &str = "glides";
+pub const GLIDE_SHAPE: &str = "glide_shape";
 pub const GLITCH_COMPUTER: &str = "glitch_computer";
 pub const GLITCH_DRUM: &str = "glitch_drum";
 pub const GLITCH_SAW: &str = "glitch_saw";

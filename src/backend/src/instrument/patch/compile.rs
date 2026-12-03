@@ -10,6 +10,7 @@ use crate::dsp::stereo_chorus::StereoChorus;
 use crate::dsp::{Random, MIDDLE_C, TENTHS_A_CENT};
 use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
@@ -172,7 +173,7 @@ impl Patch {
             volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
             glides: is_not_off(spec, spec::GLIDES),
-            glide: number(spec, spec::GLIDE, 0.0),
+            glide: Glide::compiled(spec, rate),
             effects,
             speed_routes,
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)

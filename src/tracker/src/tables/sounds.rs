@@ -362,6 +362,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
 pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
     (spec::ENGINE, Preset::Text(spec::BASIC)),
     (spec::VOLUME, Preset::Whole(90)),
+    (
+        spec::GLIDE_SHAPE,
+        Preset::Text(file_format::GlideShape::FIXED_LOG),
+    ),
     (spec::LFOS, Preset::List(&[])),
 ]);
 /// The engines an instrument of each role may play, the first the role's own.

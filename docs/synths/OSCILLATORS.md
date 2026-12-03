@@ -51,9 +51,15 @@ brings it back to that Type's own. A drum, such as MechaKit, shows no Voices,
 since each hit sounds on its own. The Engine tab of a Synth instrument
 holds the rest of what is the whole instrument's: Glide, on unless switched
 off, whether the instrument slides into a glided step; Glide time, how long a
-note takes to slide; and, on an instrument of more than one voice, Filter, Per
-note, each note its own filter as on a polysynth, or Shared, one filter moved
-by the newest note, as on a paraphonic synth.
+note takes to slide; Glide shape; and, on an instrument of more than one
+voice, Filter, Per note, each note its own filter as on a polysynth, or
+Shared, one filter moved by the newest note, as on a paraphonic synth.
+
+| Glide shape | How the pitch moves |
+| --- | --- |
+| fixed log | Fast at first, then settling, as a circuit's capacitor does. |
+| fixed linear | In a straight line, over the Glide time whatever the distance. |
+| linear | In a straight line, the Glide time for each octave, so that a wide leap takes longer. |
 
 An instrument of one voice slides only where two notes overlap: a note that
 starts while the last is still held slides to its pitch over the Glide time,
