@@ -4,6 +4,8 @@
 //! Mutes and solos Arrange's tracks. Only one track is soloed at a time.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::Track;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::TrackSetting;
 
 use super::ArrangePage;
@@ -12,11 +14,13 @@ use crate::fields::settings_target::TrackRef;
 use crate::page_core::app::App;
 
 impl ArrangePage {
+    pub(super) fn kind_of_track(app: &App, track: &str) -> TrackKind {
+        let held = app.document.song().track(track);
+        held.map_or(TrackKind::Normal, Track::kind)
+    }
+
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {
-        app.document
-            .song()
-            .track(track)
-            .is_some_and(|held| held.is_drum())
+        Self::kind_of_track(app, track).is_drum()
     }
 
     pub(super) fn track_flag(app: &App, track: &str, setting: &str) -> bool {

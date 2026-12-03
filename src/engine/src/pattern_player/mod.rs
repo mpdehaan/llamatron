@@ -9,6 +9,7 @@
 //! ended with.
 
 pub(crate) mod chords;
+mod kit;
 mod pass;
 pub(crate) mod step_values;
 pub(crate) mod ties;
@@ -43,6 +44,7 @@ use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
 use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
+use crate::pattern_player::kit::{HitPlay, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
@@ -153,6 +155,7 @@ pub struct PatternPlayer<'a> {
     accent: i64,
     default_octave: i64,
     default_drum_octave: i64,
+    kit_notes: KitNotes,
     // The clip's scale, rooted at its octave, which a grabbed note moves along and builds its chord in.
     clip_scale: Option<Scale>,
     // What the clip's grab steps take notes from, or None for a clip that grabs nothing.
@@ -296,6 +299,7 @@ impl<'a> PatternPlayer<'a> {
             accent: song.accent_of(track),
             default_octave: setlist.default_octave(),
             default_drum_octave: setlist.default_drum_octave(),
+            kit_notes: KitNotes::of(song, track),
         }
     }
 
@@ -509,6 +513,9 @@ impl<'a> PatternPlayer<'a> {
         // A step with no note of its own can still grab one; with nothing to grab yet, it's silence, like an empty step.
         if values.degree.is_none() && grabbed.is_none() {
             so_far.tied_to = None;
+            if !values.hits.is_empty() && !muted {
+                self.play_hits(plan, so_far, &now);
+            }
             return Ok(StepEnd::GoesOn);
         }
         so_far.tied_to = Some(so_far.sounding.len());
@@ -532,6 +539,21 @@ impl<'a> PatternPlayer<'a> {
         let step_sound = self.step(&step_call, so_far.rolls)?;
         so_far.sounding.push((now.time, step_sound));
         Ok(StepEnd::GoesOn)
+    }
+
+    /// A kit's hits on a step, which last the step.
+    fn play_hits(&self, plan: &PassPlan<'_>, so_far: &mut PassSoFar<'_>, now: &StepNow<'_>) {
+        let effects = self.effects_at(now.moment);
+        let play = HitPlay {
+            length: plan.step_length.min(plan.pass_length - now.time),
+            accent: self.accent,
+            velocity_added: effects.velocity,
+            counting: plan.counting,
+        };
+        let hits = &now.values.hits;
+        if let Some(sound) = self.kit_notes.sound(hits, &play, so_far.rolls) {
+            so_far.sounding.push((now.time, vec![sound]));
+        }
     }
 
     /// What the drifts the clip hears do to a step at a moment of the clip, or nothing for a clip that hears none.

@@ -4,7 +4,9 @@
 //! Specs for the settings of a clip.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
@@ -180,11 +182,11 @@ fn other_tracks(app: &App, clip: &ClipRef) -> Vec<String> {
 pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     let setlist = app.document.setlist();
     let first = setlist.pattern(&first_pattern(app, clip));
-    let is_drum = first.is_some_and(|pattern| pattern.is_drum());
+    let kind = first.map_or(TrackKind::Normal, Pattern::kind);
     let mut names = Vec::new();
     for (name, _) in setlist.items(Section::PATTERNS) {
         let pattern = setlist.pattern(name);
-        if pattern.is_some_and(|pattern| pattern.is_drum() == is_drum) {
+        if pattern.is_some_and(|pattern| pattern.kind() == kind) {
             names.push(name.clone());
         }
     }

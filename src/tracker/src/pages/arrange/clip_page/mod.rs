@@ -99,7 +99,7 @@ impl SettingsPage for ClipPage {
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &clip.to_data(), &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(song, &holder)),
         ];
-        for kind in built_in_kinds() {
+        for kind in built_in_kinds(holder.track_kind(song)) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
         let crumbs = self.crumbs(app);

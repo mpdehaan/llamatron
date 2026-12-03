@@ -97,19 +97,9 @@ pub mod NewPatternDialog {
     pub static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::Shared::PRESS;
-    pub use crate::keys::bindings::ValueField::TOGGLE;
     pub static CLASS: KeyClass = KeyClass {
         name: "NewPatternDialog",
-        keys: &[
-            &CANCEL,
-            &SELECT,
-            &CHOOSE_BUTTON,
-            &LESS,
-            &MORE,
-            &TOGGLE,
-            &OK,
-            &PRESS,
-        ],
+        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &OK, &PRESS],
         help_only: &[],
     };
 }

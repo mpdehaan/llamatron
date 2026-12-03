@@ -6,8 +6,10 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{InstrumentRole, Section, SongSetting};
+use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_names::file_format::{Section, SongSetting};
 
 use crate::document::uses::tracks_naming_in;
 use crate::document::Document;
@@ -17,8 +19,8 @@ use crate::document::Document;
 pub enum ListenedInstrument {
     /// A track's, by its key.
     Held(String),
-    /// The one of a new track of a role.
-    New(&'static str),
+    /// The one of a new track of a kind.
+    New(TrackKind),
 }
 
 /// The key of the instrument a track of a song plays through.
@@ -46,9 +48,8 @@ impl Document {
         let song = self.song();
         let chosen = song.stored_value(SongSetting::PREVIEW_INSTRUMENT);
         let name = chosen.and_then(Data::as_str)?;
-        let is_drum_pattern = self.setlist().pattern(pattern)?.is_drum();
-        let track = song.track(name)?;
-        (track.is_drum() == is_drum_pattern).then_some(name)
+        let kind = self.setlist().pattern(pattern)?.kind();
+        (song.track(name)?.kind() == kind).then_some(name)
     }
 
     /// The instrument that Listen plays a pattern through, from an editor opened from a clip of a track or from elsewhere.
@@ -67,11 +68,7 @@ impl Document {
             return ListenedInstrument::Held(key);
         }
         let held = self.setlist().pattern(pattern);
-        ListenedInstrument::New(if held.is_some_and(|held| held.is_drum()) {
-            InstrumentRole::PERCUSSION
-        } else {
-            InstrumentRole::NORMAL
-        })
+        ListenedInstrument::New(held.map_or(TrackKind::Normal, Pattern::kind))
     }
 }
 
@@ -123,7 +120,7 @@ mod tests {
         assert_eq!(heard(UNUSED).as_deref(), Some(DEFAULT));
         assert_eq!(
             document.listened_instrument(UNUSED_BEAT, None),
-            ListenedInstrument::New(InstrumentRole::PERCUSSION)
+            ListenedInstrument::New(TrackKind::Drum)
         );
     }
 
@@ -137,7 +134,7 @@ mod tests {
         });
         assert_eq!(
             document.listened_instrument(UNUSED, None),
-            ListenedInstrument::New(InstrumentRole::NORMAL)
+            ListenedInstrument::New(TrackKind::Normal)
         );
     }
 }

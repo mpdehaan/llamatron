@@ -5,7 +5,9 @@
 //! the statements' rows.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::file_format::{
@@ -203,6 +205,8 @@ pub(crate) struct StepValues {
     pub(super) velocity_adds: [i64; DRAW_COUNT],
     pub(super) resets: [bool; DRAW_COUNT],
     pub(super) statements: [Option<Statement>; STATEMENT_KINDS],
+    /// The step's hits in a kit pattern, each with its sound.
+    pub(super) hits: Vec<(i64, KitHit)>,
 }
 
 /// The kinds of a draw's rows in a pattern: what a step adds of the draw to its note and its velocity, and whether it
@@ -363,6 +367,11 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
     }
     for (kind, (_, rows)) in STATEMENT_ROWS.iter().enumerate() {
         take_statements(pattern, kind, rows, &mut steps);
+    }
+    if pattern.kind() == TrackKind::Kit {
+        for (place, step) in steps.iter_mut().enumerate() {
+            step.hits = pattern.hits().on_step(place);
+        }
     }
     Ok(steps)
 }

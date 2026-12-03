@@ -25,9 +25,6 @@ pub struct RowDescription {
     pub kind: RowKind,
     /// Whether a rest still holds the row's value, which erasing a step's note leaves.
     pub held_by_rest: bool,
-    /// Whether the row means something else in a drum pattern than in another, so that making a pattern a drum pattern
-    /// or not clears it.
-    pub differs_on_drums: bool,
     pub lowest: Option<i64>,
     pub highest: Option<i64>,
     pub default: Option<Plain>,
@@ -48,7 +45,6 @@ impl RowDescription {
             name,
             kind: RowKind::Plain,
             held_by_rest: false,
-            differs_on_drums: false,
             lowest: None,
             highest: None,
             default: None,
@@ -65,7 +61,6 @@ impl RowDescription {
 pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(limits::MIN_DEGREE),
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::DEGREE)
     },
     RowDescription {
@@ -84,7 +79,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Accidental::SHARP),
             Plain::Text(file_format::Accidental::FLAT),
         ],
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::ACCIDENTAL)
     },
     RowDescription {
@@ -137,13 +131,11 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ChordSymbol::MAJOR_SIXTH),
         ],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::CHORD)
     },
     RowDescription {
         choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(3)],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::INVERSION)
     },
     RowDescription {
@@ -154,7 +146,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Doubling::TOP_DOWN),
         ],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::DOUBLE)
     },
     RowDescription {
@@ -166,7 +157,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Omission::NO_ROOT_FIFTH),
         ],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::OMIT)
     },
     RowDescription {
@@ -191,14 +181,12 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::BassNote::SHARP_SEVENTH),
         ],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::BASS)
     },
     RowDescription {
         blank: Plain::Flag(false),
         in_drum_patterns: false,
         kind: RowKind::Toggle,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::BASS_OCTAVE)
     },
     RowDescription {
@@ -221,7 +209,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Tension::FLAT_THIRTEENTH),
             Plain::Text(file_format::Tension::THIRTEENTH),
         ]),
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::TENSION)
     },
     RowDescription {
@@ -278,7 +265,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ScaleKind::YO),
         ],
         in_drum_patterns: false,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::CHORD_SCALE)
     },
     RowDescription {
@@ -394,7 +380,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::AD_NOTE)
     },
     RowDescription {
@@ -403,7 +388,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::BD_NOTE)
     },
     RowDescription {
@@ -412,7 +396,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::CD_NOTE)
     },
     RowDescription {
@@ -421,7 +404,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::DD_NOTE)
     },
     RowDescription {
@@ -430,7 +412,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::ED_NOTE)
     },
     RowDescription {
@@ -439,7 +420,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::FD_NOTE)
     },
     RowDescription {
@@ -448,7 +428,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::GD_NOTE)
     },
     RowDescription {
@@ -457,7 +436,6 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         in_drum_patterns: false,
         reads_draws: true,
         held_by_rest: true,
-        differs_on_drums: true,
         ..RowDescription::plain(file_format::Row::HD_NOTE)
     },
     RowDescription {

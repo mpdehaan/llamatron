@@ -6,6 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::song::{Song, Track};
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
@@ -93,18 +94,19 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
     named(template, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
 }
 
-fn is_drum(track: Option<&Track>) -> bool {
-    let value = track.and_then(|track| track.stored_value(TrackSetting::DRUM));
-    matches!(value, Some(Data::Bool(true)))
+fn kind_field(app: &App, track: &TrackRef) -> Field {
+    let held = track.track_in(app.document.song());
+    let kind = held.map_or(TrackKind::Normal, Track::kind);
+    Field::fixed(labels::MSG_KIND_LABEL, kind_name(kind))
 }
 
-fn kind_field(app: &App, track: &TrackRef) -> Field {
-    let kind = if is_drum(track.track_in(app.document.song())) {
-        labels::MSG_DRUM_TRACK_KIND
-    } else {
-        labels::MSG_MELODIC_TRACK_KIND
-    };
-    Field::fixed(labels::MSG_KIND_LABEL, kind)
+/// What a person sees a kind of track or pattern called.
+pub(crate) fn kind_name(kind: TrackKind) -> &'static str {
+    match kind {
+        TrackKind::Normal => labels::MSG_NORMAL_KIND,
+        TrackKind::Drum => labels::MSG_DRUM_KIND,
+        TrackKind::Kit => labels::MSG_KIT_KIND,
+    }
 }
 
 fn scenes_choose_grooves(song: &Song) -> bool {
@@ -171,7 +173,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
 
 fn transpose_field(app: &App, track: &TrackRef) -> Field {
     let held = track.track_in(app.document.song());
-    if is_drum(held) {
+    if held.is_some_and(Track::is_drum) {
         return Field::fixed(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
     }
     let value = held.and_then(|held| held.stored_value(TrackSetting::TRANSPOSE));

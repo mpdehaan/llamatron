@@ -25,18 +25,12 @@ enum Reconfiguration {
     LoadOver,
     StepSize,
     TimeSignature,
-    Drum,
     Direction,
     Rename,
     ScaleLength,
 }
 
 pub fn reconfigure(app: &mut App, target: &PatternTarget) {
-    let drum_switch = if target.drum {
-        legends::MSG_DRUM_OFF_WHAT
-    } else {
-        legends::MSG_DRUM_ON_WHAT
-    };
     let mut actions = vec![
         (Reconfiguration::LoadOver, legends::MSG_LOAD_OVER_WHAT),
         (Reconfiguration::StepSize, legends::MSG_STEP_SIZE_WHAT),
@@ -44,11 +38,10 @@ pub fn reconfigure(app: &mut App, target: &PatternTarget) {
             Reconfiguration::TimeSignature,
             legends::MSG_TIME_SIGNATURE_WHAT,
         ),
-        (Reconfiguration::Drum, drum_switch),
         (Reconfiguration::Direction, legends::MSG_DIRECTION_WHAT),
         (Reconfiguration::Rename, legends::What::RENAME),
     ];
-    if !target.drum {
+    if !target.kind.is_drum() {
         actions.push((Reconfiguration::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
     let picks = actions
@@ -71,7 +64,6 @@ fn apply_reconfiguration(app: &mut App, target: &PatternTarget, action: Reconfig
         Reconfiguration::LoadOver => load_over(app, target),
         Reconfiguration::StepSize => ask_step_size(app, &target.name),
         Reconfiguration::TimeSignature => ask_time_signature(app, &target.name),
-        Reconfiguration::Drum => toggle_drum(app, target),
         Reconfiguration::Direction => pick_direction(app, &target.name),
         Reconfiguration::Rename => rename(app, &target.name),
         Reconfiguration::ScaleLength => pick_scale_length(app, &target.name),
@@ -98,7 +90,13 @@ fn has_notes(app: &App, name: &str) -> bool {
 }
 
 fn load_over(app: &mut App, target: &PatternTarget) {
-    let others = other_pattern_names(app, &target.name);
+    let mut others = other_pattern_names(app, &target.name);
+    let setlist = app.document.setlist();
+    let is_of_kind = |name: &str| {
+        let other = setlist.pattern(name);
+        other.is_some_and(|other| other.kind() == target.kind)
+    };
+    others.retain(|name| is_of_kind(name));
     if others.is_empty() {
         app.refuse(errors::ERR_NO_OTHER_PATTERNS);
         return;
@@ -236,29 +234,6 @@ fn ask_time_signature(app: &mut App, name: &str) {
             });
         },
     );
-}
-
-fn toggle_drum(app: &mut App, target: &PatternTarget) {
-    let drum = !target.drum;
-    let what = if drum {
-        legends::MSG_LETTERS_WHAT
-    } else {
-        legends::MSG_DEGREES_WHAT
-    };
-    let question = if has_notes(app, &target.name) {
-        messages::MSG_CHANGE_TYPE_QUESTION
-    } else {
-        messages::MSG_CHANGE_TYPE_EMPTY_QUESTION
-    };
-    let lines = vec![named(question, &[(fill::WHAT, what.into())])];
-    let name = target.name.clone();
-    confirm(app, messages::MSG_CHANGE_TYPE_TITLE, lines, move |app| {
-        change_pattern(app, &name, |pattern| {
-            pattern.set_drum(drum);
-            Ok(())
-        });
-        app.cursor_to(page_names::TOP);
-    });
 }
 
 fn direction_choices() -> Vec<String> {
