@@ -503,6 +503,8 @@ fn checked(
         Check::GrooveChoice => groove_choice(value, context),
         Check::SongGrooveName => SONG_GROOVE.check(value, context),
         Check::PreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
+        // A track's own instrument, a mapping, is checked as the track reads it.
+        Check::InstrumentName if matches!(value, Data::Map(_)) => Ok(()),
         Check::InstrumentName => TRACK_INSTRUMENT.check(value, context),
         Check::WizardChoices => refused_unless(
             matches!(value, Data::Null | Data::Map(_)),

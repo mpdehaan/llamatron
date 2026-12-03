@@ -144,6 +144,15 @@ impl Instrument {
             .text_or(InstrumentSetting::KIND, InstrumentKind::MIDI)
     }
 
+    /// The track whose instrument it plays through, where it holds no sound of its own.
+    pub fn other_track(&self) -> Option<&str> {
+        if self.kind() != InstrumentKind::OTHER_TRACK {
+            return None;
+        }
+        self.stored_value(InstrumentSetting::TRACK)
+            .and_then(Data::as_str)
+    }
+
     /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
     /// in, keeps its device for when it is MIDI again, and plays nothing through it.
     pub fn played_device(&self) -> Option<&str> {

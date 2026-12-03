@@ -20,6 +20,7 @@ impl InstrumentSetting {
     pub const SOUND: &'static str = "sound";
     pub const PREVIEW: &'static str = "preview";
     pub const ROLE: &'static str = "role";
+    pub const TRACK: &'static str = "track";
 }
 
 pub struct InstrumentRole;
@@ -35,9 +36,15 @@ impl InstrumentKind {
     pub const OFF: &'static str = "off";
     pub const MIDI: &'static str = "midi";
     pub const BUILT_IN: &'static str = "built_in";
+    pub const OTHER_TRACK: &'static str = "other_track";
 }
 
-pub static INSTRUMENT_KINDS: &[&str] = &["off", "midi", "built_in"];
+pub static INSTRUMENT_KINDS: &[&str] = &[
+    InstrumentKind::OFF,
+    InstrumentKind::MIDI,
+    InstrumentKind::BUILT_IN,
+    InstrumentKind::OTHER_TRACK,
+];
 
 pub static INSTRUMENT_ROLES: &[&str] = &["normal", "percussion"];
 

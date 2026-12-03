@@ -223,6 +223,7 @@ pub const ERR_BAD_KEYSWITCH_NOTE: &str = "a keyswitch note must be an integer fr
 pub const ERR_BAD_KEYSWITCH_SLOT: &str = "a keyswitch slot must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_INSTRUMENTS_NOT_NAMED: &str = "instruments: expected instruments by name, each with its settings";
 pub const ERR_NO_SUCH_INSTRUMENT: &str = "no instrument called ({name})";
+pub const ERR_NO_INSTRUMENT_ON_TRACK: &str = "instrument: no track called ({name}) with an instrument of its own";
 pub const ERR_REAL_TIME_NOT_TRUE_OR_FALSE: &str = "real_time must be true or false, got {value!r}";
 pub const ERR_NOT_A_GROOVE: &str = "expected a Groove, got {value!r}";
 pub const ERR_TRACK_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {value!r}";

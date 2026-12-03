@@ -13,7 +13,9 @@
 //! or the default in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command
 //! line to show before anything opens. Nothing here changes a file.
 
-use llamatron_names::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
+use llamatron_names::file_format::{
+    FileLayout, PatternSetting, Section, TrackSetting, PATTERN_ROWS,
+};
 use llamatron_names::{fill, problem_keys, yaml_words};
 use llamatron_strings::{errors, messages, named, names};
 
@@ -177,12 +179,9 @@ fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data
 fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
     correct_settings(song, SONG, place, corrections);
     each_named(song, Section::TRACKS, |name, track| {
-        correct_settings(
-            track,
-            TRACK,
-            &within(place, &placed(Section::TRACKS, name)),
-            corrections,
-        );
+        let track_place = within(place, &placed(Section::TRACKS, name));
+        correct_settings(track, TRACK, &track_place, corrections);
+        correct_own_instrument(track, &track_place, corrections);
     });
     each_named(song, Section::DRAWS, |name, draw| {
         correct_settings(
@@ -214,6 +213,18 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<CorrectedVal
                 corrections,
             );
         });
+    }
+}
+
+/// The settings of the instrument a track holds, where it holds one, corrected.
+fn correct_own_instrument(track: &mut Data, place: &str, corrections: &mut Vec<CorrectedValue>) {
+    let Data::Map(pairs) = track else { return };
+    let held = pairs
+        .iter_mut()
+        .find(|(key, _)| key.as_str() == Some(TrackSetting::INSTRUMENT));
+    if let Some((_, instrument @ Data::Map(_))) = held {
+        let instrument_place = within(place, TrackSetting::INSTRUMENT);
+        correct_settings(instrument, INSTRUMENT, &instrument_place, corrections);
     }
 }
 

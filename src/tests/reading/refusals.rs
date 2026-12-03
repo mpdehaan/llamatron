@@ -28,6 +28,13 @@ const OUT_OF_RANGE_SLOT: i64 = 12;
 fn refusals() -> Vec<(&'static str, String)> {
     vec![
         (
+            "instrument_used_from_a_user.yml",
+            named(
+                errors::ERR_NO_INSTRUMENT_ON_TRACK,
+                &[(fill::NAME, "echo track".into())],
+            ),
+        ),
+        (
             "morph_with_one_repeat.yml",
             named(
                 errors::ERR_MORPH_TOO_FEW_REPEATS,
