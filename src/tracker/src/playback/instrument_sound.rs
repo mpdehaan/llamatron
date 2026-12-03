@@ -4,7 +4,7 @@
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
 use llamatron_backend::parts::synth::oscillators;
-use llamatron_backend::parts::{effects, Setting};
+use llamatron_backend::parts::{effects, Condition, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -14,11 +14,29 @@ use llamatron_names::spec;
 
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
-    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, VOICE_PARTS,
+    described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, STARTING_ENVELOPES,
+    VOICE_PARTS,
 };
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
+
+/// Whether a condition holds of settings that are read by their keys.
+pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
+    let is_on = |key: &str| value(key) != Data::Bool(false);
+    match condition {
+        Condition::On(key) => is_on(key),
+        Condition::Off(key) => !is_on(key),
+        Condition::Is(key, wanted) => value(key).as_str() == Some(wanted),
+        Condition::IsNot(key, wanted) => value(key).as_str() != Some(wanted),
+        Condition::All(conditions) => conditions
+            .iter()
+            .all(|condition| condition_holds(condition, value)),
+        Condition::Any(conditions) => conditions
+            .iter()
+            .any(|condition| condition_holds(condition, value)),
+    }
+}
 
 /// A part's default as the set's data: what a setting holds before anything is written to it.
 pub trait PresetData {
@@ -300,12 +318,16 @@ impl Sound {
         let Some(described) = described(&self.part_type(part)) else {
             return false;
         };
-        let is_on = |setting: &str| self.part_value(part, setting) != Data::Bool(false);
+        let holds = |condition: Condition| self.part_condition_holds(&condition, part);
         described
             .unhooks
             .iter()
             .filter(|unhook| unhook.connection == connection)
-            .any(|unhook| unhook.while_on.is_none_or(is_on))
+            .any(|unhook| unhook.condition.is_none_or(holds))
+    }
+
+    pub fn part_condition_holds(&self, condition: &Condition, part: &str) -> bool {
+        condition_holds(condition, &|key| self.part_value(part, key))
     }
 
     pub fn with_value(&self, name: &str, value: Data) -> Data {
@@ -358,6 +380,15 @@ impl Sound {
         if part == spec::OSCILLATORS {
             if let Data::Map(pairs) = &mut sound {
                 pairs.retain(|(key, _)| key.as_str() != Some(spec::VOICES));
+            }
+        }
+        for starting in STARTING_ENVELOPES {
+            if part == spec::OSCILLATORS && starting.oscillators == kind {
+                let changed = Sound {
+                    written: Some(sound),
+                    is_percussion: self.is_percussion,
+                };
+                sound = changed.with_part_type(starting.slot, starting.envelope);
             }
         }
         sound
