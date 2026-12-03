@@ -232,6 +232,7 @@ impl Effect {
             Kind::Reverb1(reverb) => reverb.tail_samples(),
             Kind::Reverb2(reverb) => reverb.tail_samples(),
             Kind::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
+            Kind::Tape(tape) => tape.tail_samples().max(SHORT_TAIL_SAMPLES),
             _ => SHORT_TAIL_SAMPLES,
         }
     }
@@ -296,11 +297,8 @@ impl Effect {
         match &self.kind {
             Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => true,
             Kind::WowFlutter(tape) => tape.is_stereo(),
-            Kind::Bitcrush(_)
-            | Kind::Drive(_)
-            | Kind::Bax(_)
-            | Kind::MultiTap(_)
-            | Kind::Tape(_) => false,
+            Kind::Tape(tape) => tape.is_stereo(),
+            Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => false,
         }
     }
 
@@ -308,7 +306,7 @@ impl Effect {
     pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
         let mix = self.mix;
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
-            let dry = Sides {
+            let mut dry = Sides {
                 left: *left as f64,
                 right: *right as f64,
             };
@@ -317,11 +315,12 @@ impl Effect {
                 Kind::Reverb2(reverb) => reverb.process(dry),
                 Kind::Rotary(rotary) => rotary.process(dry),
                 Kind::WowFlutter(tape) => tape.process_sides(dry),
-                Kind::Bitcrush(_)
-                | Kind::Drive(_)
-                | Kind::Bax(_)
-                | Kind::MultiTap(_)
-                | Kind::Tape(_) => dry,
+                Kind::Tape(tape) => {
+                    let played = tape.process_sides(dry);
+                    dry = played.dry;
+                    played.wet
+                }
+                Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => dry,
             };
             *left = (dry.left + (wet.left - dry.left) * mix) as f32;
             *right = (dry.right + (wet.right - dry.right) * mix) as f32;

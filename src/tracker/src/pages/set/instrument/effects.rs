@@ -4,7 +4,7 @@
 //! The Effects tab.
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
-use llamatron_backend::parts::{effects, Layout};
+use llamatron_backend::parts::{effects, Column, Layout};
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
 use llamatron_strings::{named, synths};
@@ -34,25 +34,43 @@ impl InstrumentEditor {
                 number,
                 value: Sound::effect_setting,
             };
+            let mut further = Vec::new();
             if let Some(part) = effects::effect(&chosen_effect) {
                 let own = match part.layout {
                     Layout::Items(items) => Self::layout_fields(items, sound, slot, wiring),
                     Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
-                    Layout::Columns(columns) => columns
-                        .iter()
-                        .flat_map(|column| Self::layout_fields(column.items, sound, slot, wiring))
-                        .collect(),
-                    Layout::List(_) => Vec::new(),
+                    Layout::Columns([first, rest @ ..]) => {
+                        further = rest
+                            .iter()
+                            .map(|column| Self::further_column(column, sound, slot, wiring))
+                            .collect();
+                        Self::layout_fields(first.items, sound, slot, wiring)
+                    }
+                    Layout::Columns([]) | Layout::List(_) => Vec::new(),
                 };
                 fields.extend(own);
                 fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));
             }
-            let mut column = TabColumn::new(None, fields);
-            column.boxed = true;
-            columns.push(column);
+            columns.push(boxed(TabColumn::new(None, fields)));
+            columns.extend(further);
         }
         Tab::new(synths::MSG_FX_TAB, columns)
     }
+
+    fn further_column(
+        column: &Column,
+        sound: &Sound,
+        slot: Slot,
+        wiring: &mut Wiring,
+    ) -> TabColumn {
+        let fields = Self::layout_fields(column.items, sound, slot, wiring);
+        boxed(TabColumn::new(column.heading, fields))
+    }
+}
+
+fn boxed(mut column: TabColumn) -> TabColumn {
+    column.boxed = true;
+    column
 }
 
 /// The settings that an effect changes when one of its settings takes a value, or None if it changes no others.
