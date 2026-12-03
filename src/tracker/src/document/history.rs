@@ -28,7 +28,7 @@ pub struct History {
     redo: Vec<Snapshot>,
 }
 
-const SETLIST_SECTIONS: [&str; 15] = [
+const SETLIST_SECTIONS: [&str; 14] = [
     file_format::Section::SCALES,
     file_format::Section::PATTERNS,
     generator_names::ARPS,
@@ -42,7 +42,6 @@ const SETLIST_SECTIONS: [&str; 15] = [
     generator_names::TIMINGS,
     file_format::Section::CHAINS,
     file_format::Section::GROOVES,
-    file_format::Section::INSTRUMENTS,
     file_format::Section::SONGS,
 ];
 const SONG_SECTIONS: [&str; 2] = [file_format::Section::DRAWS, file_format::Section::TRACKS];

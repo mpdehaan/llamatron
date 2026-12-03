@@ -260,7 +260,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
 fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
     let mut tracker = on_the_bass_track();
     let label = labels::MSG_LOWEST_OCTAVE_LABEL;
-    go_to(&mut tracker, &[labels::MSG_KIND_LABEL]);
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     go_right_to(&mut tracker, label);
     let value = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     let before = value(&tracker).expect("the cursor is on Lowest octave");
@@ -280,7 +280,7 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
         let written = track_written(&tracker.app, file_format::Row::BASS, side.setting());
         written.and_then(|value| value.as_i64())
     };
-    go_to(&mut tracker, &[labels::MSG_KIND_LABEL]);
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     go_down_to(&mut tracker, labels::MSG_HIGHEST_OCTAVE_LABEL);
     press(&mut tracker, &FieldKeys::MORE);

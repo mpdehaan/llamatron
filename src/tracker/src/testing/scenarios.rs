@@ -32,8 +32,8 @@ impl Scenario {
     pub(crate) const TWO_TRACKS: Scenario = Scenario {
         file: "pages/two_track_set.yml",
     };
-    pub(crate) const FOUR_INSTRUMENTS: Scenario = Scenario {
-        file: "pages/silent_instruments.yml",
+    pub(crate) const FOUR_SCALES: Scenario = Scenario {
+        file: "pages/four_scales.yml",
     };
     pub(crate) const TWO_SCENES: Scenario = Scenario {
         file: "pages/two_scene_set.yml",

@@ -29,7 +29,6 @@ pub const MSG_NEW_DRUM_TRACK_WORD: &str = "drum";
 pub const MSG_JOINED_NUMBERED_NAME: &str = "{base}{number}";
 pub const MSG_NEW_GROOVE_WORD: &str = "groove";
 pub const MSG_NEW_RIFF_WORD: &str = "riff";
-pub const MSG_NEW_INSTRUMENT_WORD: &str = "instrument";
 pub const MSG_NEW_SCALE_WORD: &str = "scale";
 pub const MSG_NEW_SONG_WORD: &str = "song";
 pub const MSG_THE_FILE: &str = "the file";

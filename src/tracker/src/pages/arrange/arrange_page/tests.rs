@@ -133,7 +133,7 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
 
 fn instrument_of(tracker: &Tracker, track: &str) -> Data {
     let song = tracker.app.document.song();
-    let held = song.track(track).and_then(Track::own_instrument);
+    let held = song.track(track).map(Track::own_instrument);
     held.expect("an instrument of its own").to_data()
 }
 
@@ -178,9 +178,6 @@ fn a_copied_track_plays_a_copy_of_its_instrument() {
     let copy = document
         .copy_named(file_format::Section::TRACKS, &original)
         .expect("the copy");
-    document
-        .give_track_own_instrument(&copy)
-        .expect("its own instrument");
     let held = instrument_of(&tracker, &original);
     assert_eq!(instrument_of(&tracker, &copy), held);
 }

@@ -16,6 +16,7 @@ use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
 use super::gm_sounds::gm_sound_text;
+use super::plays::ENGINES;
 use super::values::{chosen, named_choice, names_in};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
@@ -34,27 +35,15 @@ impl InstrumentEditor {
     ) -> Tab {
         let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
-        let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
-        let engine_names = names_in(labels::MSG_ENGINE_KIND_NAMES, self.engines());
+        let percussion = self.role(app, instrument) == spec::PERCUSSION;
+        let engine_names = names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES);
         let engines = ChoiceField {
             unavailable: self.unavailable_engines(app),
-            ..named_choice(
-                synths::MSG_ENGINE_LABEL,
-                self.engines(),
-                &engine_names,
-                engine,
-            )
+            ..named_choice(synths::MSG_ENGINE_LABEL, ENGINES, &engine_names, engine)
         };
         let mut top = vec![wiring.connected(Write::Engine, Field::choice(engines))];
         if let Some(other) = instrument.other_track() {
             top.push(self.other_track_field(app, other, wiring));
-        }
-        // A track's own kind says whether the instrument it holds plays drums.
-        if !self.is_held_by_a_track() {
-            top.push(wiring.connected(
-                Write::Percussion,
-                Field::toggle(synths::MSG_PERCUSSION_LABEL, percussion),
-            ));
         }
         let sending = self.sending_fields(instrument, percussion, wiring);
         let visible_labels: &[&str] = match engine {

@@ -65,7 +65,7 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: SILENT melody, mute: true, instrument: { kind: "off" } }
+      - { name: SILENT melody, mute: true }
       - { name: voice 1, instrument: { device: "*FluidSynth", gm_sound: 74 } }
       - { name: voice 2, instrument: { device: "*FluidSynth", gm_sound: 72 } }
       - { name: voice 3, instrument: { device: "*FluidSynth", gm_sound: 69 } }

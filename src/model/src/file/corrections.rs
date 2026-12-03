@@ -113,7 +113,6 @@ pub fn corrected(data: &Data) -> (Data, Vec<CorrectedValue>) {
         Section::PATTERNS,
         Section::CHAINS,
         Section::GROOVES,
-        Section::INSTRUMENTS,
     ];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     for section in sections {
@@ -139,7 +138,6 @@ fn table_of(section: &str) -> &'static [Setting] {
         Section::PATTERNS => PATTERN,
         Section::CHAINS => CHAIN,
         Section::GROOVES => GROOVE,
-        Section::INSTRUMENTS => INSTRUMENT,
         other => GENERATOR_REGISTRY
             .iter()
             .find(|entry| entry.section == other)

@@ -83,7 +83,12 @@ OLDER = 'an older layout'
 # opening: counted apart, as a set changed since the freeze is.
 OLDER_LAYOUTS = {
     'test_data/migrations/arp_before_lists.yml',
+    'test_data/migrations/arp_now.yml',
     'test_data/migrations/out_of_range_before_lists.yml',
+    'test_data/sample_sets/generator_without_plugin.yml',
+    'test_data/song_wizard_inputs/aunt_clara.yml',
+    'test_data/song_wizard_inputs/rick_rolling.yml',
+    'test_data/song_wizard_inputs/three_hour_tour.yml',
     'test_data/wizard_songs/rock_everything.yml',
 }
 

@@ -8,7 +8,6 @@ use std::collections::HashMap;
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
@@ -62,7 +61,7 @@ impl DetailLine {
         match kind {
             Section::SCALES => Some(themes::SCALES),
             Section::GROOVES => Some(themes::GROOVES),
-            Section::INSTRUMENTS => Some(themes::INSTRUMENTS),
+            TrackSetting::INSTRUMENT => Some(themes::INSTRUMENTS),
             Section::PATTERNS => Some(themes::PATTERNS),
             _ => None,
         }
@@ -351,19 +350,17 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     let mut lines = chain_lines(track.stored_value(TrackSetting::CHAINS));
-    let other_track = track.own_instrument().and_then(Instrument::other_track);
-    let played = other_track.map(str::to_string);
-    if let Some(instrument) = played.or_else(|| track.instrument_name()) {
+    if let Some(other_track) = track.own_instrument().other_track() {
         let shown = named(
             marks::MSG_DETAILS_INSTRUMENT,
-            &[(fill::NAME, instrument.as_str().into())],
+            &[(fill::NAME, other_track.into())],
         );
         lines.push(detail(
             shown,
             TextKind::Plain,
             Some(Target {
-                kind: Section::INSTRUMENTS,
-                name: instrument,
+                kind: TrackSetting::INSTRUMENT,
+                name: other_track.to_string(),
                 place: None,
             }),
         ));

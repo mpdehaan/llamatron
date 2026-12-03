@@ -128,7 +128,7 @@ fn scenario_player(file: &str) -> Player {
     let score = Score::new(
         document.setlist(),
         document.song(),
-        &routes(&document, &[]),
+        &routes(&document),
         Some(SEED),
     );
     let no_lead = 0.0;
