@@ -124,17 +124,22 @@ pub const MSG_ACID_ACID_WAVE_NAMES: [&str; 2] = ["Saw", "Square"];
 pub const MSG_TUNING: &str = "Tuning";
 pub const MSG_ACID_NAME: &str = "Oh3";
 pub const MSG_MACHINE: &str = "Machine";
-pub const MSG_DRUM_MACHINE_NAMES: [&str; 10] = [
+pub const MSG_DRUM_MACHINE_NAMES: [&str; 15] = [
     "Acoustic Tom",
     "Clap",
+    "Clipped Rim",
     "Cowbell",
+    "Even Clap",
+    "Gated Snare",
     "Hard Kick",
     "Hats",
+    "Held Kick",
     "Karplus Drum",
     "Kick",
     "Rim",
     "Snare",
     "Synth Kick",
+    "Triangle Tom",
 ];
 pub const MSG_CHOKE: &str = "Choke";
 pub const MSG_OVERLAP: &str = "Overlap";

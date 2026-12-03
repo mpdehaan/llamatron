@@ -2358,6 +2358,17 @@ another thread and kept, a 4x render and decimation costs nothing in the callbac
 - **The synth tom.** The late-1970s drum synthesizers: a sine or triangle oscillator with a long exponential pitch
   sweep (down for the "pew", up rarely), noise mixed in through a filter, a sample-and-hold option that steps the pitch.
 
+- **The 1983 machine's kick.** A triangle rounded by a diode pair, its pitch `49.5 + 235 e^(-t/tau)` Hz with `tau` 6.8 to 29 ms, its
+  level flat for about 62 ms and then falling as `max(0, e^(-(t-0.062)/T) - 0.23) / 0.77`, `T` 14 to 107 ms, so that the fall speeds up
+  and stops. The click is a pulse through a low-pass at 3.7 kHz, Q 3.1, with noise low-passed at 513 Hz.
+- **Its snare.** Two such oscillators a fifth apart, bent up by 216 Hz with a time of 5 ms at any tuning, falling in 24 and 21 ms, the
+  upper 8.7 dB down; noise low-passed at 8.5 kHz, Q 1.94, high-passed at 1.52 kHz, flat for 24 ms, then the same fall.
+- **Its clap.** Bursts at 0, 9.8, 21.5 and 31.4 ms, each falling in 3 ms, through a high-pass at 1.94 kHz, and a tail through a
+  low-pass at 440 Hz that peaks 25 to 30 ms in and falls in 90 ms.
+- **Its rim and toms.** Three resonators at 220, 490 and 1,020 Hz, falling in 9, 4.7 and 2.5 ms, into a 0.6 V diode clip and a high-pass
+  at 229 Hz, Q 1.58. Three triangles at 0.67, 1 and 1.8, nearly square for 18 to 32 ms, the lowest swelling in over about 28 ms.
+  These are from a write-up of service notes and measurements (model909, DMDaudio, MIT), not checked against a schematic.
+
 ### 9.5 Cost
 
 A resonator-based drum costs 10 to 30 operations a sample while it sounds; at a handful of simultaneous hits this is
