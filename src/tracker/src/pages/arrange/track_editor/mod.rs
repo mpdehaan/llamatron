@@ -14,13 +14,15 @@ use llamatron_strings::{labels, marks, messages, named, names};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::{Edit, Field, NumberField};
+use crate::fields::field_page::{FormKeyEntry, Sides};
 use crate::fields::settings_target::{GeneratorHolder, SettingsTarget, TrackRef};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
-use crate::page_core::app::App;
+use crate::page_core::app::{App, TrackSide};
 use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
+use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
@@ -177,7 +179,7 @@ impl SettingsPage for TrackEditor {
         };
         let settings = layout::TabLayout::Columns {
             label: labels::MSG_SETTINGS_TAB,
-            columns: vec![routing_column(), notes_column()],
+            columns: vec![routing_column(track), notes_column()],
         };
         let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
         for kind in built_in_kinds() {
@@ -202,15 +204,37 @@ impl SettingsPage for TrackEditor {
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Style::DIM)]
     }
+
+    fn own_keys(&self) -> &'static [FormKeyEntry<Self>] {
+        OWN_KEYS
+    }
+
+    fn sides(&self, app: &App) -> Option<Sides> {
+        track_sides(app, &self.name, TrackSide::Track)
+    }
+
+    fn open_other_side(&self, app: &mut App) {
+        open_side(app, &self.name, TrackSide::Instrument, SideCursor::OnSides);
+    }
 }
 
-fn routing_column() -> ColumnLayout {
-    let fields = vec![
-        layout::FieldLayout::new(TrackSetting::INSTRUMENT),
+static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
+    binding: &Keys::INSTRUMENT_SIDE,
+    when: |page, app, _| SettingsPage::sides(page, app).is_some(),
+    action: |page, app, _| {
+        open_side(app, &page.name, TrackSide::Instrument, SideCursor::InSide);
+    },
+}];
+
+fn routing_column(track: &Track) -> ColumnLayout {
+    let mut fields = vec![
         layout::FieldLayout::new(TrackSetting::DRUM),
         layout::FieldLayout::new(TrackSetting::MUTE),
         layout::FieldLayout::new(TrackSetting::GROOVE),
     ];
+    if track.own_instrument().is_none() {
+        fields.insert(0, layout::FieldLayout::new(TrackSetting::INSTRUMENT));
+    }
     ColumnLayout {
         heading: Some(labels::MSG_ROUTING_HEADING),
         fields,

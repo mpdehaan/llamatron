@@ -11,12 +11,15 @@ use crate::fields::tab_box::{
     box_rows, draw_tab_box, field_positions, BoxView, BoxWindow, TabLayout,
 };
 use crate::page_core::app::App;
-use crate::screen::drawing::INDENT;
+use crate::screen::drawing::{cursor_text, INDENT};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
+
+/// The line of the row of sides that holds their names, between the edges of its boxes.
+const SIDE_NAME_LINE: usize = 1;
 
 #[derive(Default)]
 struct FormLines {
@@ -134,6 +137,7 @@ impl<F: Form> FieldPage<F> {
                 continue;
             };
             match place {
+                FieldPlace::Sides => Self::push_sides(form, drawing),
                 FieldPlace::Tabs => self.push_tab_box(form, drawing),
                 FieldPlace::InTab(_) | FieldPlace::Button(_) => {}
                 FieldPlace::Above(_) | FieldPlace::Below(_) => {
@@ -145,6 +149,21 @@ impl<F: Form> FieldPage<F> {
                     self.push_field(form, drawing, place);
                 }
             }
+        }
+    }
+
+    /// The row of sides takes the place of the blank line at the top of the page.
+    fn push_sides(form: &mut FormLines, drawing: &SettingsDrawing<'_>) {
+        let Some(sides) = drawing.visible.sides else {
+            return;
+        };
+        form.lines.clear();
+        let row = ButtonRow::named(&sides.names, Some(sides.open));
+        let has_cursor = drawing.cursor == FieldPlace::Sides;
+        for (index, line) in row.boxed_lines().into_iter().enumerate() {
+            let mut marked = cursor_text(has_cursor && index == SIDE_NAME_LINE);
+            marked.append_text(&line);
+            form.lines.push(marked);
         }
     }
 
@@ -171,10 +190,12 @@ impl<F: Form> FieldPage<F> {
         let Some(tab_box) = drawing.visible.tab_box() else {
             return;
         };
-        if form
-            .lines
-            .last()
-            .is_some_and(|line| !line.text().is_empty())
+        let follows_a_setting = !drawing.visible.above.is_empty();
+        if follows_a_setting
+            && form
+                .lines
+                .last()
+                .is_some_and(|line| !line.text().is_empty())
         {
             form.lines.push(Text::default());
         }

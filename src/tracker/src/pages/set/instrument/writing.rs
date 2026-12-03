@@ -244,7 +244,35 @@ impl InstrumentEditor {
         self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
     }
 
+    /// Use the instrument of the first other track that has one of its own, unless a track uses this one.
+    fn choose_other_track(&self, app: &mut App) {
+        if let Some(user) = self.using_track(app) {
+            app.refuse(&named(
+                errors::ERR_INSTRUMENT_USED_BY_TRACK,
+                &[(spec::NAME, user.as_str().into())],
+            ));
+            return;
+        }
+        let tracks = self.tracks_to_use(app);
+        let Some(first) = tracks.first() else {
+            app.refuse(errors::ERR_NO_OTHER_INSTRUMENT);
+            return;
+        };
+        let written = vec![
+            (
+                InstrumentSetting::KIND,
+                Some(Data::text(InstrumentKind::OTHER_TRACK)),
+            ),
+            (InstrumentSetting::TRACK, Some(Data::text(first))),
+        ];
+        self.target().write_all(app, written);
+    }
+
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
+        if engine == InstrumentKind::OTHER_TRACK {
+            self.choose_other_track(app);
+            return;
+        }
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
             page_names::BUILT_IN_SYNTH => Some(Data::text(TrackSetting::BUILT_IN)),

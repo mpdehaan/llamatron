@@ -15,7 +15,7 @@ use std::rc::Rc;
 use llamatron_names::{fill, name_templates};
 use llamatron_strings::named;
 
-pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress};
+pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress, Sides};
 pub use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use crate::fields::field::{Edit, Field};
@@ -193,6 +193,14 @@ impl<F: Form> FieldPage<F> {
         });
         let is_open = |field: &Field| Self::is_open(app, field);
         VisibleFields::of(nodes, chosen.unwrap_or_default(), &is_open)
+            .with_sides(self.form.sides(app))
+    }
+
+    /// The page with the cursor on its row of sides, as moving along that row opens the other.
+    pub fn on_its_sides(form: F) -> FieldPage<F> {
+        let mut page = FieldPage::new(form);
+        page.state.put_cursor(FieldPlace::Sides);
+        page
     }
 
     fn cursor_place(&self, visible: &VisibleFields) -> FieldPlace {
