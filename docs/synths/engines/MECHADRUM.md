@@ -1,7 +1,11 @@
 # MechaDrum
 
 MechaDrum is a drum machine of eight drums, several of them in more than one
-version. Drum (Single Voice) tracks can choose it as MechaDrum (Voice).
+version. On a Drum (Single Voice) track it is MechaDrum (Voice), one drum that
+the pattern's notes tune. On a Kit track it is MechaDrum (Kit), twelve drums at
+once.
+
+## MechaDrum Voice
 
 ![The Oscillators tab of MechaDrum](../../screenshots/synth_mechadrum.svg)
 
@@ -15,6 +19,31 @@ version. Drum (Single Voice) tracks can choose it as MechaDrum (Voice).
 
 The note tunes the drum, with middle C as its own pitch. Harder hits are
 brighter.
+
+## MechaDrum Kit
+
+The Oscillators tab lists the kit's twelve voices. Move along the list to see a
+voice's settings beside it. `ENTER` renames the voice, and `Bksp` gives it back
+its own name. The names are the rows of a [Kit pattern](../../PATTERNS.md#kit-grid).
+
+By default, the voices are Kick, Snare, Clap, Closed hat, Open hat, Rim, Low
+tom, Mid tom, High tom, Cowbell, Karplus and Kick 2. Any voice can be changed to
+any machine.
+
+Each voice has the Machine, the Model and the five gauges above, and these:
+
+| Setting | What it does |
+| --- | --- |
+| Level | How loud the voice is, from 0% to 100%. By default the kick is at 100% and the others are balanced against it. |
+| Pan | Where the voice is between the speakers, from -50 at the left to +50 at the right. By default the low tom is at -20, the high tom is at +20 and the others are in the center. |
+| Choke | Voices in the same group stop each other. By default the two hats are in group 1. Drums of other tracks in the group are stopped also. |
+| Overlap | Lets a hit ring over the next one of the same voice |
+| Note | The MIDI note that plays the voice. By default it is General MIDI's note for the drum. Exports use it. |
+
+The effects play on the whole kit, and Volume on the Amp tab sets how loud the
+whole kit is. The envelopes and the filter do nothing on a kit.
+
+## Machines
 
 | Machine | Model | What it is | Color | Shape | Sweep |
 | --- | --- | --- | --- | --- | --- |

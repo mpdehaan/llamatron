@@ -92,7 +92,7 @@ Press `ENTER` on a song.
 | Genre, Subgenre, Variant | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |
 | Visualizer | The visualizer that Arrange shows first for this song. |
-| Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, or a MechaDrum kick for a drum pattern. A melodic pattern needs a melodic track here, and a drum pattern needs a drum track. |
+| Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |
 | Export | Exports this song, as `Ctrl+X` does. |
 
 ## File/Globals

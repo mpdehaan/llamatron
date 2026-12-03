@@ -15,7 +15,8 @@ smoothly.
 | Follow Progression | Moves the part to the chords another track plays |
 | AutoChord | Turns single notes into chords |
 
-Drum patterns are not changed.
+Drum (Single Voice) patterns are not changed. Kit tracks and their clips have
+no Chords tab.
 
 ## Applying the Generator
 

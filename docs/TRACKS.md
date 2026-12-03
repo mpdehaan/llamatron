@@ -36,7 +36,7 @@ of the same kind. The tab lists the clips that do.
 | Setting | What it does |
 | --- | --- |
 | Name | Renames the track everywhere, with `ENTER`. A pattern group of the same name is also renamed, unless the new name is taken. |
-| Kind | Shows whether the track is `Melodic` or `Drum`. The kind is chosen when the track is made, and cannot be changed. |
+| Kind | Shows whether the track is `Normal`, `Drum (Single Voice)` or `Kit`. The kind is chosen when the track is made, and cannot be changed. |
 | Mute | Silences the track in playback and in the MIDI and WAV exports. It is switched off in a Live set. Other tracks can still grab its notes. |
 | Groove | Plays the track's clips with a groove, in place of the scene's or the song's. `off` plays them straight. `Bksp` goes back to the scene's or the song's. See [Grooves](GROOVES.md). |
 | Transpose | Moves every note along the scale, from -24 to 24. In a seven-note scale, 7 is an octave. It has no effect on drum patterns. |

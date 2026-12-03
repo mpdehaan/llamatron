@@ -16,7 +16,7 @@ tab.
 
 | Key on a pattern | What it does |
 | --- | --- |
-| `A` | Adds a pattern to the group and opens it. By default it is one bar long. Change its size with `S` in the editor. |
+| `A` | Adds a pattern to the group and opens it, after asking its [kind](#pattern-kinds). By default it is one bar long. Change its size with `S` in the editor. |
 | `ENTER` | Opens the pattern |
 | `L` | Listens to the pattern |
 | `N` | Renames it |
@@ -35,9 +35,22 @@ To make a group, use `[ New Pattern Group ]` on the `+ New` tab. A pattern
 made on Arrange, on the clip page or by an import goes in a group named after
 its track.
 
+## Pattern Kinds
+
+A pattern is one of three kinds, and plays only on tracks of its kind. The
+kind cannot be changed.
+
+| Kind | What it plays | Where it opens |
+| --- | --- | --- |
+| Normal | Notes and chords of a scale | The [piano roll](#piano-roll) |
+| Drum (Single Voice) | One drum, whose notes tune it | The [rows](#rows-view) |
+| Kit | All the drums of a kit | The [kit grid](#kit-grid) |
+
+A pattern made from a clip is of its track's kind.
+
 ## Piano Roll
 
-Melodic patterns open on the piano roll. Each column is a step, and each row
+Normal patterns open on the piano roll. Each column is a step, and each row
 is a note of the scale. `E3   3` is the E in octave 3, the scale's third
 degree.
 
@@ -88,8 +101,8 @@ note names.
 
 ## Rows View
 
-Press `Tab` to see the pattern as rows of values. Drum patterns always use
-this view.
+Press `Tab` to see the pattern as rows of values. Drum (Single Voice) patterns
+always use this view.
 
 ![The pattern editor's rows, on a bass
 pattern](screenshots/pattern_editor_rows.svg)
@@ -107,6 +120,41 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 | On or off | `Space` or `ENTER`, `Bksp` for off |
 | Choice | `Space` for the next, `[`, `]`, `Bksp` for none |
 
+## Kit Grid
+
+A Kit pattern is a grid of drum hits. Each row is a drum, and each column is a
+step. Several drums can hit on one step.
+
+The rows are the voices of the track's
+[MechaDrum kit](synths/engines/MECHADRUM.md#mechadrum-kit). When the track
+plays FluidSynth or a MIDI device, they are the drums of General MIDI.
+
+A light, medium or full block is a soft, medium or hard hit. The hit under the
+cursor shows its velocity.
+
+| Key | What it does |
+| --- | --- |
+| Arrows | Move along the steps, and up and down the drums |
+| `Space` or `ENTER` | Adds a hit, as hard as the last one, or removes it |
+| `[`, `]` | Make the hit softer or harder |
+| `Bksp` | Removes the hit |
+| `Tab` | Moves between the drums and the lanes |
+| `O` | Plays the drum under the cursor |
+| `I` | Opens the kit's instrument settings at that drum |
+
+`S`, `R` and `L` also work here. See [Editor Keys](#editor-keys).
+
+### Kit Lanes
+
+The lanes under the grid show the hits of one drum, the one marked with `❯` or
+`•`. A `/` marks a step with no hit.
+
+| Lane | What it does | Keys |
+| --- | --- | --- |
+| Velocity | How hard the hit is, from 1 to 127 | `[`, `]`, `ENTER` to type |
+| Accent | Adds the track's and the instrument's Accent to the velocity | `Space` or `ENTER` |
+| Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
+
 ## Editor Keys
 
 | Key | What it does |
@@ -117,10 +165,10 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 | `PgUp`, `PgDn` | Go to the previous or next section |
 | `Tab` | Switches to the piano roll |
 | `I` | Inserts a step before the cursor |
-| `D` | Removes the cursor's step. On a drum pattern's Note row, `D` types the note D, so move to another row first. |
+| `D` | Removes the cursor's step. On the Note row of a Drum (Single Voice) pattern, `D` types the note D, so move to another row first. |
 | `S` | Sets the number of steps, from 1 to 4096 |
 | `R` | [Reconfigures](#reconfigure) the pattern |
-| `M` | [Munges](#munge) the pattern |
+| `M` | [Munges](#munge) a Normal pattern |
 | `L` | [Listens](#listen) to the pattern |
 | `Space` on Degree | Adds or removes a note |
 | `Bksp` on Degree | Clears the step |
@@ -134,7 +182,7 @@ heard on the next repeat. The sounding step is light yellow.
 | --- | --- |
 | Opened from a clip | That clip's track |
 | Played by a track in the song | The first such track on Arrange, from the left |
-| Not played by any track | The [Default Preview Instrument](OBJECT_MODEL.md#song-page), which is the Basic oscillators or a MechaDrum kick by default |
+| Not played by any track | The [Default Preview Instrument](OBJECT_MODEL.md#song-page), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
 instrument cannot sound, the status line says why.
@@ -145,16 +193,15 @@ Press `R` to change the whole pattern.
 
 | Choice | What it does |
 | --- | --- |
-| `load over` | Replaces the pattern with a copy of another |
+| `load over` | Replaces the pattern with a copy of another of its kind |
 | `step size` | How long a step is, such as 1/8. Blank uses the set's. |
 | `time signature` | The pattern's own time signature. It changes which steps are marked as beats, and the grid in Live. Blank uses the song's. |
-| `drum on` or `drum off` | Changes between drum and melodic. This clears the notes, after asking. |
 | `direction` | The order the steps play in. See [Play Directions](#play-directions). |
 | `rename` | Renames the pattern |
 
 ### Munge
 
-Press `M` for a list of ways to transform the pattern. Press `Space` or
+Press `M` for a list of ways to transform a Normal pattern. Press `Space` or
 `ENTER` to open a heading, or type to search. `Ctrl+Z` undoes a munge.
 
 `(cursor)` means the cursor's step matters, `(N)` asks for a number, and
@@ -218,7 +265,7 @@ quits.
 | Row | What it does |
 | --- | --- |
 | Degree | The note, as a degree of the scale. 1 is the root. |
-| Note (drum patterns) | The note, as a letter from A to G |
+| Note (Drum patterns) | The note, as a letter from A to G |
 | Octave | The note's octave |
 | #/b | Raises or lowers the note a half step |
 | Velocity | How hard the note plays, from 1 to 127. By default it is the track's Default velocity. |

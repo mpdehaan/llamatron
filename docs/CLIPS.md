@@ -64,7 +64,7 @@ clears the list. See [Generators](GENERATORS.md) and
 
 A clip can play several patterns one after another, such as a riff three times
 and then an answer. A pattern can be listed more than once. Repeat counts the
-whole list. Drum and melodic patterns cannot be mixed in one clip.
+whole list. Patterns of different kinds cannot be mixed in one clip.
 
 Arrange shows the first pattern and how many others there are, such as
 `riff-a +3`.

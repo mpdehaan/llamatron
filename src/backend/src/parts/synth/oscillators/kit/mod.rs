@@ -16,7 +16,7 @@ use crate::parts::{
 };
 
 /// A voice's level where it has none of its own, in percent.
-pub const DEFAULT_LEVEL: i64 = 80;
+pub const DEFAULT_LEVEL: i64 = 100;
 /// How far a voice's Pan reaches either way.
 pub const MOST_PAN: i64 = 50;
 const VOICE_COUNT: usize = 12;
@@ -94,43 +94,78 @@ const HIGH_TOM: &[Preset] = &[
     Preset::Whole(40),
 ];
 
-/// What each voice starts as, in order.
+/// What each voice starts as, in order. Every hit has one peak, so the levels are what balances the kit to the ear
+/// (.claude/notes/synthesis/QUALITY_RESEARCH.md, 9.8).
 static STARTING_VOICES: [Preset; VOICE_COUNT] = [
-    Preset::Map(&[machine(spec::KICK), note(GmDrum::KICK)]),
-    Preset::Map(&[machine(spec::SNARE), note(GmDrum::SNARE)]),
-    Preset::Map(&[machine(spec::CLAP), note(GmDrum::CLAP)]),
+    Preset::Map(&[
+        machine(spec::KICK),
+        note(GmDrum::KICK),
+        (spec::LEVEL, Preset::Whole(100)),
+    ]),
+    Preset::Map(&[
+        machine(spec::SNARE),
+        note(GmDrum::SNARE),
+        (spec::LEVEL, Preset::Whole(68)),
+    ]),
+    Preset::Map(&[
+        machine(spec::CLAP),
+        note(GmDrum::CLAP),
+        (spec::LEVEL, Preset::Whole(68)),
+    ]),
     Preset::Map(&[
         machine(spec::HATS),
         note(GmDrum::CLOSED_HAT),
         knobs(CLOSED_HAT),
         CHOKED,
+        (spec::LEVEL, Preset::Whole(60)),
     ]),
     Preset::Map(&[
         machine(spec::HATS),
         note(GmDrum::OPEN_HAT),
         knobs(OPEN_HAT),
         CHOKED,
+        (spec::LEVEL, Preset::Whole(48)),
     ]),
-    Preset::Map(&[machine(spec::RIM), note(GmDrum::RIM)]),
+    Preset::Map(&[
+        machine(spec::RIM),
+        note(GmDrum::RIM),
+        (spec::LEVEL, Preset::Whole(60)),
+    ]),
     Preset::Map(&[
         machine(spec::TOM),
         note(GmDrum::LOW_TOM),
         knobs(LOW_TOM),
         pan(LEFT_TOM_PAN),
+        (spec::LEVEL, Preset::Whole(88)),
     ]),
-    Preset::Map(&[machine(spec::TOM), note(GmDrum::MID_TOM), knobs(MID_TOM)]),
+    Preset::Map(&[
+        machine(spec::TOM),
+        note(GmDrum::MID_TOM),
+        knobs(MID_TOM),
+        (spec::LEVEL, Preset::Whole(88)),
+    ]),
     Preset::Map(&[
         machine(spec::TOM),
         note(GmDrum::HIGH_TOM),
         knobs(HIGH_TOM),
         pan(RIGHT_TOM_PAN),
+        (spec::LEVEL, Preset::Whole(88)),
     ]),
-    Preset::Map(&[machine(spec::COWBELL), note(GmDrum::COWBELL)]),
-    Preset::Map(&[machine(spec::KARPLUS), note(GmDrum::HIGH_CONGA)]),
+    Preset::Map(&[
+        machine(spec::COWBELL),
+        note(GmDrum::COWBELL),
+        (spec::LEVEL, Preset::Whole(44)),
+    ]),
+    Preset::Map(&[
+        machine(spec::KARPLUS),
+        note(GmDrum::HIGH_CONGA),
+        (spec::LEVEL, Preset::Whole(68)),
+    ]),
     Preset::Map(&[
         machine(spec::KICK),
         (spec::KICK_MODEL, Preset::Text(spec::HARD)),
         note(GmDrum::KICK_2),
+        (spec::LEVEL, Preset::Whole(92)),
     ]),
 ];
 
