@@ -8,8 +8,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2.
-- SYN-112 FM drums; SYN-113 Spectral as a synth; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
+- SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2; SYN-115 Glitch Drum 3.
+- SYN-112 FM drums; SYN-117 Kick; SYN-113 Spectral as a synth; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
 - SYN-105 A wavefolder and a waveshaper.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
