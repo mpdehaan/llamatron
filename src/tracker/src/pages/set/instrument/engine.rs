@@ -16,7 +16,6 @@ use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
 use super::gm_sounds::gm_sound_text;
-use super::plays::ENGINES;
 use super::values::{chosen, names_in};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
@@ -40,11 +39,14 @@ impl InstrumentEditor {
             Write::Engine,
             chosen(
                 synths::MSG_ENGINE_LABEL,
-                ENGINES,
-                &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
+                self.engines(),
+                &names_in(labels::MSG_ENGINE_KIND_NAMES, self.engines()),
                 engine,
             ),
         )];
+        if let Some(other) = instrument.other_track() {
+            top.push(self.other_track_field(app, other, wiring));
+        }
         // A track's own kind says whether the instrument it holds plays drums.
         if !self.is_held_by_a_track() {
             top.push(wiring.connected(
@@ -85,6 +87,16 @@ impl InstrumentEditor {
         let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab
+    }
+
+    /// The Track field, which chooses the track whose instrument is used.
+    fn other_track_field(&self, app: &App, other: &str, wiring: &mut Wiring) -> Field {
+        let tracks = self.tracks_to_use(app);
+        let choices: Vec<&str> = tracks.iter().map(String::as_str).collect();
+        wiring.connected(
+            Write::Setting(InstrumentSetting::TRACK),
+            chosen(labels::MSG_TRACK_SIDE, &choices, &tracks, other),
+        )
     }
 
     pub(super) fn channel_field(

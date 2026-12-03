@@ -3,13 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields that are visible on a settings page, grouped by where they are.
 
+use llamatron_strings::labels;
+
 use crate::fields::field::Field;
+use crate::fields::field_page::form::Sides;
 use crate::fields::field_page::nodes::Node;
 use crate::fields::tab_box::{BoxCursor, TabBox};
 use crate::keys::stepping::{stepped_place, Step};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum FieldPlace {
+    Sides,
     Above(usize),
     Tabs,
     InTab(usize),
@@ -26,7 +30,7 @@ impl Default for FieldPlace {
 impl FieldPlace {
     fn index(self) -> usize {
         match self {
-            FieldPlace::Tabs => 0,
+            FieldPlace::Sides | FieldPlace::Tabs => 0,
             FieldPlace::Above(index)
             | FieldPlace::InTab(index)
             | FieldPlace::Below(index)
@@ -78,6 +82,8 @@ pub(super) enum ButtonArrangement {
 #[derive(Default)]
 pub(super) struct VisibleFields {
     nodes: Vec<Node>,
+    pub(super) sides: Option<Sides>,
+    side_row: Option<Field>,
     pub(super) above: Vec<Field>,
     tab_row: Option<Field>,
     pub(super) in_tab: Vec<Field>,
@@ -113,6 +119,15 @@ impl VisibleFields {
         visible.nodes = nodes;
         visible.separate_buttons();
         visible
+    }
+
+    pub(super) fn with_sides(self, sides: Option<Sides>) -> VisibleFields {
+        let side_row = sides.map(|_| Field::tab_row(labels::MSG_SIDES_LABEL));
+        VisibleFields {
+            sides,
+            side_row,
+            ..self
+        }
     }
 
     fn push_tab_box(&mut self, tab_box: &TabBox) {
@@ -157,6 +172,7 @@ impl VisibleFields {
 
     pub(super) fn field(&self, place: FieldPlace) -> Option<&Field> {
         match place {
+            FieldPlace::Sides => self.side_row.as_ref(),
             FieldPlace::Above(index) => self.above.get(index),
             FieldPlace::Tabs => self.tab_row.as_ref(),
             FieldPlace::InTab(index) => self.in_tab.get(index),
@@ -166,7 +182,9 @@ impl VisibleFields {
     }
 
     pub(super) fn places(&self) -> Vec<FieldPlace> {
-        let mut places: Vec<FieldPlace> = (0..self.above.len()).map(FieldPlace::Above).collect();
+        let mut places = Vec::new();
+        places.extend(self.side_row.as_ref().map(|_| FieldPlace::Sides));
+        places.extend((0..self.above.len()).map(FieldPlace::Above));
         places.extend(self.tab_row.as_ref().map(|_| FieldPlace::Tabs));
         places.extend((0..self.in_tab.len()).map(FieldPlace::InTab));
         places.extend((0..self.below.len()).map(FieldPlace::Below));
@@ -181,7 +199,11 @@ impl VisibleFields {
     }
 
     pub(super) fn clamped(&self, place: FieldPlace) -> FieldPlace {
-        let places = self.places();
+        let mut places = self.places();
+        if place != FieldPlace::Sides {
+            // A page opens on what it holds, under its row of sides.
+            places.retain(|each| *each != FieldPlace::Sides);
+        }
         let at_or_above = places.iter().rfind(|each| **each <= place);
         at_or_above.or(places.first()).copied().unwrap_or_default()
     }

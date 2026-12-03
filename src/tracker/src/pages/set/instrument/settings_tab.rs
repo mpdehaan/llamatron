@@ -73,12 +73,15 @@ impl InstrumentEditor {
         let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
         let accent = Write::Setting(InstrumentSetting::ACCENT);
         let velocity = Write::Setting(InstrumentSetting::VELOCITY);
-        let settings = vec![
-            Field::name(self.label()),
+        let mut settings = vec![
             wiring.connected(default_velocity, default_velocity_field(instrument)),
             wiring.connected(accent, accent_field(instrument)),
             wiring.connected(velocity, velocity_field(instrument)),
         ];
+        // An instrument a track holds has no name of its own.
+        if !self.is_held_by_a_track() {
+            settings.insert(0, Field::name(self.label()));
+        }
         Tab::new(
             synths::MSG_SETTINGS_TAB,
             vec![TabColumn::new(None, settings)],

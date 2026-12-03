@@ -47,6 +47,21 @@ pub trait Form: Identity + 'static {
     fn slot_keys(&self) -> Option<(&'static Binding, &'static Binding)> {
         None
     }
+
+    fn sides(&self, _app: &App) -> Option<Sides> {
+        None
+    }
+
+    fn open_other_side(&self, _app: &mut App) {}
+}
+
+const SIDE_COUNT: usize = 2;
+
+/// The two top-level tabs of a page whose sides are pages of their own, and which is open.
+#[derive(Clone, Copy)]
+pub struct Sides {
+    pub names: [&'static str; SIDE_COUNT],
+    pub open: usize,
 }
 
 pub struct FormKeyEntry<F: 'static> {

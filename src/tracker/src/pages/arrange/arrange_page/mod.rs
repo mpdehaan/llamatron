@@ -37,7 +37,7 @@ use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Key
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, DetailsLayout};
 use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
-use crate::pages::arrange::track_editor::TrackEditor;
+use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -174,8 +174,9 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let editor = TrackEditor { name };
-        app.show_page(Box::new(FieldPage::new(editor)));
+        let side = app.session.track_side;
+        let page = track_page(app, &name, side, SideCursor::InSide);
+        app.show_page(page);
     }
 
     fn scene_index(&self) -> usize {

@@ -67,11 +67,34 @@ pub mod ClipPage {
 }
 
 pub mod TrackEditor {
-    pub use crate::keys::bindings::FieldPage::RENAME;
-    use crate::keys::bindings::KeyClass;
+    pub use crate::keys::bindings::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, BACK, CLEAR, ENTER, INTO_TAB, LESS, MORE,
+        RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
+    pub static INSTRUMENT_SIDE: Binding =
+        Binding::one(keys::I, KeyName::I, legends::MSG_INSTRUMENT_SIDE_WHAT);
     pub static CLASS: KeyClass = KeyClass {
         name: "TrackEditor",
-        keys: crate::keys::bindings::FieldPage::CLASS.keys,
+        keys: &[
+            &BACK,
+            &SELECT,
+            &ALONG_BUTTONS,
+            &ALONG_CELLS,
+            &ALONG_TABS,
+            &ACROSS,
+            &LESS,
+            &MORE,
+            &TOGGLE,
+            &ENTER,
+            &CLEAR,
+            &SECTION,
+            &TAB_PAGES,
+            &TO_TABS,
+            &INTO_TAB,
+            &RENAME,
+            &INSTRUMENT_SIDE,
+        ],
         help_only: &[&RENAME],
     };
 }
