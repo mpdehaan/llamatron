@@ -12,6 +12,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-112 FM drums; SYN-117 Kick; SYN-113 Spectral as a synth; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
 - SYN-105 A wavefolder and a waveshaper; SYN-118 Better drive effects; SYN-119 Better amp models.
+- SYN-52 Bitcrush rebuilt as an 8-bit converter; SYN-53 Bitcrush's Jitter and mu-law converter.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - OTH-105 The testing of gauges.
@@ -62,7 +63,6 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - OTHER_IDEAS' section The Documents and the Tools.
 - UX-14 Listening to a drum-track pattern.
 - UX-16 Drawing only what changed; UX-17 Smoother gauges; UX-18 Cheaper visualizers.
-- SYN-52 Bitcrush rebuilt as an 8-bit converter; SYN-53 Bitcrush's Jitter and mu-law converter.
 - UX-60 J for Jump, everywhere.
 - UX-61 FluidSynth chosen as a person expects.
 - UX-62 Drum pages saying so.
