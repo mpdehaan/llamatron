@@ -76,6 +76,13 @@ impl EffectChain {
         }
     }
 
+    /// Go on from the motion of the effects an edit replaces, each from the one in its place.
+    pub fn carry(&mut self, from: &EffectChain) {
+        for (effect, old) in self.left.iter_mut().zip(&from.left) {
+            effect.carry(old);
+        }
+    }
+
     pub fn seed(&mut self, number: u64) {
         for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
             effect.seed(number);

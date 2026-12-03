@@ -37,6 +37,18 @@ struct RotorSpec {
     reflections: [f64; REFLECTIONS],
 }
 
+impl RotorSpec {
+    fn turns_a_second(&self, speed: Speed) -> f64 {
+        match speed {
+            Speed::Stop => 0.0,
+            Speed::Slow => self.slow_rpm / SECONDS_A_MINUTE,
+            Speed::Fast => self.fast_rpm / SECONDS_A_MINUTE,
+        }
+    }
+}
+
+/// How near its speed, in turns a second, a rotor has reached it.
+const SETTLED_TURNS: f64 = 0.02;
 const REFLECTIONS: usize = 4;
 const REFLECTION_RATE: f64 = 48_000.0;
 const HORN: RotorSpec = RotorSpec {
@@ -183,11 +195,16 @@ impl Rotary {
         let cc = number(spec, names::SPEED_CC, 0.0) as usize;
         let balance = share(names::BALANCE) * BALANCE_DECIBELS / 2.0;
         let volume = share(names::VOLUME).clamp(0.0, 1.0);
+        let speed = match cc {
+            0 => Speed::named(word(spec, names::SPEED, names::SLOW)),
+            _ => Speed::Slow,
+        };
+        let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
+        let mut drum = Rotor::new(&DRUM, &DRUM_AIM, microphones, rate);
+        horn.turns_a_second = HORN.turns_a_second(speed);
+        drum.turns_a_second = DRUM.turns_a_second(speed);
         Rotary {
-            speed: match cc {
-                0 => Speed::named(word(spec, names::SPEED, names::SLOW)),
-                _ => Speed::Slow,
-            },
+            speed,
             cc: (cc != 0).then_some(cc),
             speed_at_zero: Speed::named(word(spec, names::CC_AT_ZERO, names::SLOW)),
             amplifier: Amplifier {
@@ -197,8 +214,8 @@ impl Rotary {
             low: Biquad::low_pass(CROSSOVER_HERTZ, CROSSOVER_QUALITY, rate),
             high: Biquad::high_pass(CROSSOVER_HERTZ, CROSSOVER_QUALITY, rate),
             aimed: Biquad::high_pass(AIMED_HERTZ, CROSSOVER_QUALITY, rate),
-            horn: Rotor::new(&HORN, &HORN_AIM, microphones, rate),
-            drum: Rotor::new(&DRUM, &DRUM_AIM, microphones, rate),
+            horn,
+            drum,
             horn_level: DECIBEL_BASE.powf(balance / DECIBELS_A_DECADE),
             drum_level: DECIBEL_BASE.powf(-balance / DECIBELS_A_DECADE),
         }
@@ -215,6 +232,21 @@ impl Rotary {
         } else {
             self.speed_at_zero
         };
+    }
+
+    /// Go on turning from where another's rotors are, as an edit swaps an instrument's sound.
+    pub fn carry(&mut self, from: &Rotary) {
+        if self.cc.is_some() && self.cc == from.cc {
+            self.speed = from.speed;
+        }
+        self.horn.carry(&from.horn);
+        self.drum.carry(&from.drum);
+    }
+
+    /// How many samples the rotors take to reach their speed, so that they go on changing speed in silence.
+    pub fn tail_samples(&self) -> usize {
+        let settling = |rotor: &Rotor| rotor.settling_seconds(self.speed) * rotor.rate;
+        settling(&self.horn).max(settling(&self.drum)) as usize
     }
 
     pub fn reset(&mut self) {
@@ -311,20 +343,36 @@ impl Rotor {
         }
     }
 
-    /// Turn the rotor, which takes its time to change speed.
-    fn turn(&mut self, speed: Speed) {
-        let target = match speed {
-            Speed::Stop => 0.0,
-            Speed::Slow => self.spec.slow_rpm / SECONDS_A_MINUTE,
-            Speed::Fast => self.spec.fast_rpm / SECONDS_A_MINUTE,
-        };
-        let seconds = if target > self.turns_a_second {
+    /// The time constant of a change toward a speed.
+    fn seconds_to_change(&self, target: f64) -> f64 {
+        if target > self.turns_a_second {
             self.spec.speed_up_seconds
         } else {
             self.spec.slow_down_seconds
-        };
+        }
+    }
+
+    fn settling_seconds(&self, speed: Speed) -> f64 {
+        let target = self.spec.turns_a_second(speed);
+        let apart = (target - self.turns_a_second).abs().max(SETTLED_TURNS);
+        self.seconds_to_change(target) * (apart / SETTLED_TURNS).ln()
+    }
+
+    fn carry(&mut self, from: &Rotor) {
+        self.angle = from.angle;
+        self.turns_a_second = from.turns_a_second;
+        self.settle();
+    }
+
+    /// Turn the rotor, which takes its time to change speed.
+    fn turn(&mut self, speed: Speed) {
+        let target = self.spec.turns_a_second(speed);
+        let seconds = self.seconds_to_change(target);
         let passed = CONTROL_SAMPLES as f64 / self.rate;
         self.turns_a_second += (target - self.turns_a_second) * (1.0 - (-passed / seconds).exp());
+        if (target - self.turns_a_second).abs() < SETTLED_TURNS {
+            self.turns_a_second = target;
+        }
         self.angle += self.spec.turn * TAU * self.turns_a_second * passed;
         self.angle %= TAU;
     }
@@ -443,7 +491,7 @@ fn one_pole_share(hertz: f64, rate: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{rms, sine, RATE, SECOND};
+    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
     const TONE_HERTZ: f64 = 2_000.0;
 
@@ -477,8 +525,38 @@ mod tests {
     }
 
     #[test]
+    fn a_stopped_cabinet_is_still_from_the_start() {
+        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let (left, _) = played(&mut rotary, 1);
+        let (early, late) = (
+            &left[TENTH_SECOND..TENTH_SECOND + TENTH_SECOND],
+            &left[SECOND - TENTH_SECOND..],
+        );
+        let moved = decibels(rms(early) / rms(late));
+        let still = 0.05;
+        assert!(moved.abs() < still, "{moved}");
+    }
+
+    #[test]
+    fn rotors_stopped_while_turning_coast_to_rest_within_the_tail() {
+        let turning = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut stopped = rotary(&[(names::SPEED, names::STOP.into())]);
+        stopped.carry(&turning);
+        assert!(stopped.drum.turns_a_second > 1.0);
+        let tail = stopped.tail_samples();
+        for _ in 0..tail + SECOND {
+            let _ = stopped.process(Sides::default());
+        }
+        assert_eq!(stopped.horn.turns_a_second, 0.0);
+        assert_eq!(stopped.drum.turns_a_second, 0.0);
+        assert_eq!(stopped.tail_samples(), 0);
+    }
+
+    #[test]
     fn the_horn_takes_less_time_to_speed_up_than_the_drum() {
+        let slow = rotary(&[]);
         let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        rotary.carry(&slow);
         let _ = played(&mut rotary, 1);
         let reached = |rotor: &Rotor| rotor.turns_a_second * SECONDS_A_MINUTE / rotor.spec.fast_rpm;
         let (nearly_there, not_yet) = (0.95, 0.5);

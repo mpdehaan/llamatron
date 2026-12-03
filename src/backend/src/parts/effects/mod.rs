@@ -205,6 +205,7 @@ impl Effect {
         match &self.kind {
             Kind::MultiTap(delay) => delay.tail_samples(),
             Kind::Reverb2(reverb) => reverb.tail_samples(),
+            Kind::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
             _ => SHORT_TAIL_SAMPLES,
         }
     }
@@ -290,6 +291,13 @@ impl Effect {
     pub fn set_control(&mut self, number: usize, value: f64) {
         if let Kind::Rotary(rotary) = &mut self.kind {
             rotary.set_control(number, value);
+        }
+    }
+
+    /// Go on from another effect's motion, if both are of a kind that moves.
+    pub fn carry(&mut self, from: &Effect) {
+        if let (Kind::Rotary(rotary), Kind::Rotary(old)) = (&mut self.kind, &from.kind) {
+            rotary.carry(old);
         }
     }
 
