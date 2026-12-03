@@ -536,15 +536,39 @@ fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> 
     (loudest, rises)
 }
 
-/// Every oscillator type playing voices, by its defaults.
+/// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
 fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
     use crate::parts::synth::oscillators;
     oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays == oscillators::Plays::Voices)
-        .map(|entry| (entry.name, spec_of_defaults(entry.part)))
+        .map(|entry| (entry.name, steady_spec(entry.part)))
         .collect()
 }
+
+fn steady_spec(part: &crate::parts::Part) -> Value {
+    let mut spec = spec_of_defaults(part);
+    if let Value::Map(pairs) = &mut spec {
+        for (key, value) in pairs.iter_mut() {
+            *value = match key.as_str() {
+                Some(spec::TONE) => spec::TONE_A.into(),
+                Some(spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB) => 0.0.into(),
+                Some(spec::FOLD_OVER) => UNFOLDED.into(),
+                Some(spec::ENVELOPE) => 1.0.into(),
+                Some(spec::SAWS) => spec::SEVEN.into(),
+                Some(spec::MODE) => spec::NORMAL.into(),
+                Some(spec::HOLD | spec::DECAY) => STEADY_SECONDS.into(),
+                _ => continue,
+            };
+        }
+    }
+    spec
+}
+
+/// Longer than these tests play.
+const STEADY_SECONDS: f64 = 10.0;
+/// A Fold-over of 1.00x.
+const UNFOLDED: i64 = 100;
 
 /// How many chunks each part of these tests plays, the notes they play an octave apart, and how near two counts of
 /// cycles agree.
@@ -552,7 +576,8 @@ const PLAYED_CHUNKS: usize = 64;
 /// Where the third part of these tests starts, after two parts of PLAYED_CHUNKS.
 const THIRD_PART: usize = 2 * PLAYED_CHUNKS;
 const LOW_NOTE: f64 = 48.0;
-const RISES_APART: usize = 2;
+/// One cycle more or less, where a stack of saws rises through zero four times a cycle.
+const RISES_APART: usize = 4;
 
 /// A note sounding as its instrument's sound is swapped for one of another oscillator type plays on in the new one,
 /// and the next note restrikes it at the new type's own loudness and pitch, as a listened pattern does when its

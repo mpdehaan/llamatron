@@ -25,7 +25,11 @@ pub fn sine(hertz: f64, level: f64, place: usize) -> f64 {
     level * (TAU * hertz * place as f64 / RATE).sin()
 }
 
-/// The decibels of an amplitude.
+pub fn rms(samples: &[f32]) -> f64 {
+    let squares = samples.iter().map(|sample| *sample as f64 * *sample as f64);
+    (squares.sum::<f64>() / samples.len() as f64).sqrt()
+}
+
 pub fn decibels(amplitude: f64) -> f64 {
     super::DECIBELS_A_DECADE * amplitude.log10()
 }

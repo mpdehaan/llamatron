@@ -17,7 +17,7 @@ use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::parts::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::parts::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::parts::synth::modulators::LFO_COUNT;
-use crate::parts::synth::oscillators::OWN_OSCILLATORS;
+use crate::parts::synth::oscillators::{type_move, OWN_OSCILLATORS};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Named};
 
@@ -77,6 +77,8 @@ pub enum Destination {
     Level,
     OscDetune(usize),
     OscFine(usize),
+    /// A setting of the oscillator type's own, by its index in `type_move`.
+    OfType(usize),
     Cutoff,
     Resonance,
     Amp,
@@ -473,6 +475,7 @@ const FINE_REACH_CENTS: f64 = 10.0;
 
 /// How far a level moves at a full Amount: across the whole of its range, none to full.
 const FULL_LEVEL: f64 = 1.0;
+const FULL_RANGE: f64 = 1.0;
 
 /// Every Mod Matrix destination a spec may name, besides an LFO's rate: what each is, and how far it moves at its
 /// source's full value.
@@ -562,6 +565,98 @@ pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
         value: (Destination::OscMix(2), FULL_LEVEL),
     },
     Named {
+        name: spec::TONE,
+        value: (Destination::OfType(type_move::TONE), FULL_RANGE),
+    },
+    Named {
+        name: spec::DRIVEN_BY,
+        value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE),
+    },
+    Named {
+        name: spec::FOLD_OVER,
+        value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE),
+    },
+    Named {
+        name: spec::BLUR,
+        value: (Destination::OfType(type_move::BLUR), FULL_RANGE),
+    },
+    Named {
+        name: spec::SHRED,
+        value: (Destination::OfType(type_move::SHRED), FULL_RANGE),
+    },
+    Named {
+        name: spec::LOW_PASS,
+        value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE),
+    },
+    Named {
+        name: spec::ENVELOPE,
+        value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE),
+    },
+    Named {
+        name: spec::ENV_MOD,
+        value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE),
+    },
+    Named {
+        name: spec::OCTAVE_UP,
+        value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE),
+    },
+    Named {
+        name: spec::OCTAVE_DOWN,
+        value: (Destination::OfType(type_move::OCTAVE_DOWN), FULL_RANGE),
+    },
+    Named {
+        name: spec::SUB,
+        value: (Destination::OfType(type_move::SUB), FULL_RANGE),
+    },
+    Named {
+        name: spec::DRIVE,
+        value: (Destination::OfType(type_move::DRIVE), FULL_RANGE),
+    },
+    Named {
+        name: spec::HARMONICS,
+        value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE),
+    },
+    Named {
+        name: spec::SPREAD,
+        value: (Destination::OfType(type_move::SPREAD), FULL_RANGE),
+    },
+    Named {
+        name: spec::MORPH,
+        value: (Destination::OfType(type_move::MORPH), FULL_RANGE),
+    },
+    Named {
+        name: spec::FOLD,
+        value: (Destination::OfType(type_move::FOLD), FULL_RANGE),
+    },
+    Named {
+        name: spec::ATTACK,
+        value: (Destination::OfType(type_move::ATTACK), FULL_RANGE),
+    },
+    Named {
+        name: spec::HOLD,
+        value: (Destination::OfType(type_move::HOLD), FULL_RANGE),
+    },
+    Named {
+        name: spec::DECAY,
+        value: (Destination::OfType(type_move::DECAY), FULL_RANGE),
+    },
+    Named {
+        name: spec::CURVE,
+        value: (Destination::OfType(type_move::CURVE), FULL_RANGE),
+    },
+    Named {
+        name: spec::BEND,
+        value: (Destination::OfType(type_move::BEND), FULL_RANGE),
+    },
+    Named {
+        name: spec::BEND_TIME,
+        value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE),
+    },
+    Named {
+        name: spec::GRAIN,
+        value: (Destination::OfType(type_move::GRAIN), FULL_RANGE),
+    },
+    Named {
         name: spec::CUTOFF,
         value: (Destination::Cutoff, 6.0),
     },
@@ -648,6 +743,7 @@ pub struct Moved {
     /// What each of Asheville's oscillators' Mix is moved by, and Basic's oscillator's Level, each a share of full.
     pub osc_mix: [f64; OWN_OSCILLATORS],
     pub level: f64,
+    pub of_type: [f64; type_move::COUNT],
     /// What each Snail's weightings are moved by, Slow's and Slower's.
     pub weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
     pub cutoff: f64,
@@ -772,6 +868,7 @@ impl ModMatrix {
                 Destination::OscDetune(place) | Destination::OscFine(place) => {
                     moved.osc_cents[place] += value;
                 }
+                Destination::OfType(index) => moved.of_type[index] += value,
                 Destination::Cutoff => moved.cutoff += value,
                 Destination::Resonance => moved.resonance += value,
                 Destination::Amp => moved.amp += value,

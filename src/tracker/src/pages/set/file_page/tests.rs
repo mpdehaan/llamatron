@@ -67,10 +67,7 @@ fn track_inst_default_offers_fluidsynth_only_where_installed() {
     go_to(&mut tracker, &[&external]);
     press(&mut tracker, &PickerKeys::CHOOSE);
     assert_eq!(
-        tracker
-            .app
-            .preferences
-            .track_instrument_default(fluidsynth_installed),
+        tracker.app.preferences.track_instrument_default(),
         TrackInstrumentDefault::ExternalMidi
     );
 }

@@ -30,6 +30,8 @@ use crate::widgets::panels::title_card::{start_lines, title_lines};
 
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);
 const TITLE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
+/// The longest time between the presses that a held key sends.
+const HELD_INTERVAL: std::time::Duration = std::time::Duration::from_millis(120);
 const LIGHTS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(100);
 
 pub(crate) fn show_start_screen() -> Result<bool, String> {
@@ -68,6 +70,25 @@ pub(crate) fn show_start_screen() -> Result<bool, String> {
     }
 }
 
+/// The last key pressed. A terminal sends a held key as the same key, again and again.
+#[derive(Default)]
+struct LastKey {
+    name: String,
+    pressed_at: Option<std::time::Instant>,
+}
+
+impl LastKey {
+    fn is_repeated_by(&mut self, name: &str) -> bool {
+        let is_recent = self
+            .pressed_at
+            .is_some_and(|pressed_at| pressed_at.elapsed() < HELD_INTERVAL);
+        let is_same = self.name == name;
+        self.name = name.to_string();
+        self.pressed_at = Some(std::time::Instant::now());
+        is_recent && is_same
+    }
+}
+
 pub(crate) fn run_keys(
     tracker: &mut Tracker,
     progress: &mut LaunchProgress,
@@ -76,6 +97,7 @@ pub(crate) fn run_keys(
     let mut out = io::stdout();
     let mut changed = true;
     let mut last_drawn = std::time::Instant::now();
+    let mut last_key = LastKey::default();
     loop {
         let playing = tracker.app.transport.is_playing() || tracker.app.preview.is_playing();
         let on_arrange = tracker.top().name() == ARRANGE_PAGE;
@@ -143,6 +165,7 @@ pub(crate) fn run_keys(
             return Ok(());
         }
         if showing_title.is_none() {
+            tracker.app.is_key_held = last_key.is_repeated_by(&name);
             tracker.press(&name);
         }
         if tracker.app.quitting {

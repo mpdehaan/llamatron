@@ -125,21 +125,23 @@ pub const MSG_TUNING: &str = "Tuning";
 pub const MSG_ACID_NAME: &str = "Oh3";
 pub const MSG_MACHINE: &str = "Machine";
 pub const MSG_DRUM_MACHINE_NAMES: [&str; 10] = [
-    "Kick",
-    "Hard Kick",
-    "Synth Kick",
-    "Snare",
-    "Clap",
-    "Rim",
-    "Hats",
-    "Cowbell",
     "Acoustic Tom",
+    "Clap",
+    "Cowbell",
+    "Hard Kick",
+    "Hats",
     "Karplus Drum",
+    "Kick",
+    "Rim",
+    "Snare",
+    "Synth Kick",
 ];
 pub const MSG_CHOKE: &str = "Choke";
 pub const MSG_OVERLAP: &str = "Overlap";
 pub const MSG_KNOBS: &str = "Knobs";
 pub const MSG_DRUM_NAME: &str = "MechaDrum";
+pub const MSG_GRAIN: &str = "Grain";
+pub const MSG_GRAIN_NAMES: [&str; 7] = ["Off", "256", "128", "64", "32", "16", "8"];
 /// Basic's oscillators: each one's heading and labels, filled with its number, their short labels, and the names of
 /// its waves.
 pub const MSG_OSCILLATOR_HEADING: &str = "OSC {number}";

@@ -6,10 +6,12 @@
 use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::dsp::stereo_chorus::StereoChorus;
 use crate::dsp::{Random, MIDDLE_C, TENTHS_A_CENT};
 use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::modular::Modular;
+use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::parts::effects;
@@ -21,8 +23,9 @@ use crate::parts::synth::low_pass_gate::GatePart;
 use crate::parts::synth::matrix::{self, Destination, ModMatrix, Source};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
+use crate::parts::synth::oscillators::OscillatorPart;
 use crate::parts::synth::{amp, oscillators};
-use crate::protocol::values::{field, list, number, truth, word};
+use crate::protocol::values::{as_number, field, is_not_off, is_on, list, number, word};
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
@@ -32,13 +35,25 @@ const AUDIO_RATE_HERTZ: f64 = 20.0;
 
 const RANDOM_SEED: u64 = 101;
 
+const CENTS_A_SEMITONE: f64 = 100.0;
+
+/// How far a percussion instrument's notes are moved, so that its middle note plays the oscillator's own pitch.
+fn percussion_cents(spec: &Value, oscillator: &OscillatorPart) -> f64 {
+    let tuned_from = field(spec, spec::TUNED_FROM).and_then(as_number);
+    match (tuned_from, oscillator.percussion_pitch()) {
+        (Some(tuned_from), Some(pitch)) => (pitch - tuned_from) * CENTS_A_SEMITONE,
+        _ => 0.0,
+    }
+}
+
 pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let empty = Value::Nil;
     let oscillator = oscillators::compiled(oscillators, rate);
     // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
     // the engines of several tune each oscillator their own way and have neither.
     let tuning_cents = number(oscillators, spec::DETUNE, 0.0)
-        + number(oscillators, spec::FINE, 0.0) / TENTHS_A_CENT;
+        + number(oscillators, spec::FINE, 0.0) / TENTHS_A_CENT
+        + percussion_cents(spec, &oscillator);
     let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, spec::RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
@@ -78,9 +93,8 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     }
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
-    let (connected, per_note) = (false, true);
-    let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, connected);
-    let env1_to_amp = !truth(spec, spec::DISCONNECT_AMP, connected);
+    let env2_to_filter = !is_on(spec, spec::DISCONNECT_FILTER);
+    let env1_to_amp = !is_on(spec, spec::DISCONNECT_AMP);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
     let envelopes = [
@@ -97,7 +111,7 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         oscillator,
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
-        own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, per_note),
+        own_filter: gates[FILTER_GATE].is_some() || is_not_off(spec, spec::FILTER_PER_NOTE),
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
         env2_to_filter,
         env1_to_amp,
@@ -122,26 +136,36 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     }
 }
 
+fn right_channel(sound: &Sound, spec: &Value, rate: f64) -> Option<Box<RightChannel>> {
+    let Sound::Modular(modular) = sound else {
+        return None;
+    };
+    if !modular.oscillator.is_stereo() {
+        return None;
+    }
+    let effects = effects::compiled(list(spec, spec::EFFECTS), rate);
+    let depth = modular.oscillator.chorus();
+    let chorus = depth.map(|depth| StereoChorus::new(depth, rate));
+    Some(Box::new(RightChannel::new(effects, chorus)))
+}
+
 impl Patch {
     /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs).
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
-        // A drum's hits cut each other off, and notes glide, where the spec says nothing.
-        let overlaps_by_default = false;
-        let glides_by_default = true;
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let sound = if oscillators::plays_of(oscillators) == oscillators::Plays::Hits {
             // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
             let choke = field(oscillators, spec::CHOKE)
-                .and_then(crate::protocol::values::as_number)
+                .and_then(as_number)
                 .map(|group| group as i64)
                 .filter(|group| *group != 0);
             Sound::Drum(Drum {
                 machine: word(oscillators, spec::MACHINE, spec::KICK).to_string(),
                 knobs: crate::protocol::values::numbers(oscillators, spec::KNOBS),
                 choke,
-                overlap: truth(oscillators, spec::OVERLAP, overlaps_by_default),
+                overlap: is_on(oscillators, spec::OVERLAP),
                 tuned_from: number(spec, spec::TUNED_FROM, MIDDLE_C),
             })
         } else {
@@ -153,10 +177,11 @@ impl Patch {
             Sound::Drum(_) => Vec::new(),
         };
         Patch {
+            right: right_channel(&sound, spec, rate),
             sound,
             volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
-            glides: truth(spec, spec::GLIDES, glides_by_default),
+            glides: is_not_off(spec, spec::GLIDES),
             glide: number(spec, spec::GLIDE, 0.0),
             effects: effects::compiled(list(spec, spec::EFFECTS), rate),
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)

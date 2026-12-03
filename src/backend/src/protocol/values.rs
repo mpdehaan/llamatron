@@ -35,6 +35,18 @@ pub fn word<'a>(value: &'a Value, name: &str, default: &'a str) -> &'a str {
         .unwrap_or(default)
 }
 
+/// A truth of a mapping by name, which is off where the mapping says nothing.
+pub fn is_on(value: &Value, name: &str) -> bool {
+    field(value, name)
+        .and_then(Value::as_bool)
+        .unwrap_or_default()
+}
+
+/// A truth of a mapping by name, which is on where the mapping says nothing.
+pub fn is_not_off(value: &Value, name: &str) -> bool {
+    field(value, name).and_then(Value::as_bool) != Some(false)
+}
+
 /// A truth of a mapping by name, or the default.
 pub fn truth(value: &Value, name: &str, default: bool) -> bool {
     field(value, name)

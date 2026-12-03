@@ -82,15 +82,10 @@ impl Preferences {
         }
     }
 
-    /// What a new track's own instrument plays through: the one chosen, or FluidSynth where installed and the built-in
-    /// synths where not.
-    pub fn track_instrument_default(&self, fluidsynth_installed: bool) -> TrackInstrumentDefault {
+    /// What a new track's own instrument plays through: the one chosen, or the built-in synths.
+    pub fn track_instrument_default(&self) -> TrackInstrumentDefault {
         self.track_instrument_default
-            .unwrap_or(if fluidsynth_installed {
-                TrackInstrumentDefault::FluidSynth
-            } else {
-                TrackInstrumentDefault::BuiltIn
-            })
+            .unwrap_or(TrackInstrumentDefault::BuiltIn)
     }
 
     /// Choose what a new track's own instrument plays through, and keep it in the config file, if there is one.
@@ -136,20 +131,14 @@ mod tests {
     /// Where the test's config file is written, beside the other tests' working files.
     const WORKING_FOLDER: &str = "/tmp/claude/llamatron/preferences_tests";
 
-    /// Track Inst. Default is FluidSynth where FluidSynth is installed and the built-in synths where not, until chosen;
-    /// a choice is written to the config file and read back from it.
     #[test]
-    fn track_inst_default_follows_fluidsynth_until_chosen_and_is_kept() {
+    fn track_inst_default_is_the_built_in_synths_until_chosen_and_is_kept() {
         let folder = PathBuf::from(WORKING_FOLDER);
         let path = folder.join(CONFIG_FILE);
         let _ = std::fs::remove_file(&path);
         let mut preferences = Preferences::read(&path);
         assert_eq!(
-            preferences.track_instrument_default(true),
-            TrackInstrumentDefault::FluidSynth
-        );
-        assert_eq!(
-            preferences.track_instrument_default(false),
+            preferences.track_instrument_default(),
             TrackInstrumentDefault::BuiltIn
         );
         preferences
@@ -157,7 +146,7 @@ mod tests {
             .expect("the config file writes");
         let read_back = Preferences::read(&path);
         assert_eq!(
-            read_back.track_instrument_default(true),
+            read_back.track_instrument_default(),
             TrackInstrumentDefault::ExternalMidi
         );
         let _ = std::fs::remove_dir_all(&folder);

@@ -9,6 +9,7 @@ pub mod cutoff;
 pub mod one_pole;
 pub mod oversample;
 pub mod saturation;
+pub mod stereo_chorus;
 
 #[cfg(test)]
 pub mod spectrum;

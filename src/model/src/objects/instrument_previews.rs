@@ -14,7 +14,7 @@
 use std::sync::OnceLock;
 
 use llamatron_names::file_format;
-use llamatron_names::file_format::{PatternSetting, Row, ScaleSetting};
+use llamatron_names::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
@@ -33,6 +33,38 @@ const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5,
 const STEPS_IN_AN_OCTAVE: i128 = HALF_STEPS_PER_OCTAVE as i128;
 const QUARTER_STEPS: usize = 4;
 const PREVIEW_ROOT: &str = "C";
+const CHORD_STEP_SIZE: &str = "1/4";
+
+/// A chord's root, as a degree of the chromatic scale counted from 1, and its symbol.
+struct PreviewChord {
+    degree: i128,
+    octave: i128,
+    symbol: &'static str,
+}
+
+/// I, V, vi and IV of C major: C, G, A minor and F.
+const PREVIEW_CHORDS: [PreviewChord; 4] = [
+    PreviewChord {
+        degree: 1,
+        octave: PREVIEW_OCTAVE,
+        symbol: ChordSymbol::MAJOR,
+    },
+    PreviewChord {
+        degree: 8,
+        octave: PREVIEW_OCTAVE - 1,
+        symbol: ChordSymbol::MAJOR,
+    },
+    PreviewChord {
+        degree: 10,
+        octave: PREVIEW_OCTAVE - 1,
+        symbol: ChordSymbol::MINOR,
+    },
+    PreviewChord {
+        degree: 6,
+        octave: PREVIEW_OCTAVE - 1,
+        symbol: ChordSymbol::MAJOR,
+    },
+];
 
 /// The key the pattern editor reaches an instrument's preview pattern by, in place of a pattern's name.
 pub fn preview_key(instrument: &str) -> String {
@@ -66,35 +98,79 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
     scale.as_ref()
 }
 
+/// What a new preview pattern is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreviewKind {
+    Drum,
+    Melody,
+    Bass,
+    Chords,
+}
+
 /// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, or a sixteenth-note run up
-/// and down C major on the chromatic scale.
-pub fn starting_preview(drum: bool) -> Data {
+/// and down C major on the chromatic scale, an octave lower for a bass, or a quarter note of each chord.
+pub fn starting_preview(kind: PreviewKind) -> Data {
+    match kind {
+        PreviewKind::Drum => drum_preview(),
+        PreviewKind::Melody => run_preview(PREVIEW_OCTAVE),
+        PreviewKind::Bass => run_preview(PREVIEW_OCTAVE - 1),
+        PreviewKind::Chords => chords_preview(),
+    }
+}
+
+fn sixteenths() -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternSetting::STEPS, Data::Whole(PREVIEW_STEPS as i128));
     data.set(PatternSetting::STEP_SIZE, Data::text(PREVIEW_STEP_SIZE));
-    if drum {
-        // No octave written, so each C plays in the set's default drum octave, the very C the built-in drums play at their
-        // own pitch on.
-        let degrees = (0..PREVIEW_STEPS)
-            .map(|step| {
-                if step % QUARTER_STEPS == 0 {
-                    Data::text(PREVIEW_ROOT)
-                } else {
-                    Data::Null
-                }
-            })
-            .collect();
-        data.set(PatternSetting::DRUM, Data::Bool(true));
-        data.set(Row::DEGREE, Data::List(degrees));
-        return data;
-    }
+    data
+}
+
+fn drum_preview() -> Data {
+    let mut data = sixteenths();
+    // No octave written, so each C plays in the set's default drum octave, the very C the built-in drums play at their
+    // own pitch on.
+    let degrees = (0..PREVIEW_STEPS)
+        .map(|step| {
+            if step % QUARTER_STEPS == 0 {
+                Data::text(PREVIEW_ROOT)
+            } else {
+                Data::Null
+            }
+        })
+        .collect();
+    data.set(PatternSetting::DRUM, Data::Bool(true));
+    data.set(Row::DEGREE, Data::List(degrees));
+    data
+}
+
+fn chords_preview() -> Data {
+    let mut data = Data::Map(Vec::new());
+    let steps = PREVIEW_CHORDS.len() as i128;
+    data.set(PatternSetting::STEPS, Data::Whole(steps));
+    data.set(PatternSetting::STEP_SIZE, Data::text(CHORD_STEP_SIZE));
+    data.set(
+        PatternSetting::SCALE_LENGTH,
+        Data::Whole(STEPS_IN_AN_OCTAVE),
+    );
+    data.set(Row::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
+    data.set(Row::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
+    data.set(Row::CHORD, chord_row(|chord| Data::text(chord.symbol)));
+    data
+}
+
+fn chord_row(cell: fn(&PreviewChord) -> Data) -> Data {
+    Data::List(PREVIEW_CHORDS.iter().map(cell).collect())
+}
+
+fn run_preview(octave: i128) -> Data {
+    let mut data = sixteenths();
     let degrees = MAJOR_STEPS
         .iter()
         .map(|step| Data::Whole((step - 1) % STEPS_IN_AN_OCTAVE + 1))
         .collect();
     let octaves = MAJOR_STEPS
         .iter()
-        .map(|step| Data::Whole(PREVIEW_OCTAVE + (step - 1) / STEPS_IN_AN_OCTAVE))
+        .map(|step| Data::Whole(octave + (step - 1) / STEPS_IN_AN_OCTAVE))
         .collect();
     data.set(
         PatternSetting::SCALE_LENGTH,
@@ -111,10 +187,15 @@ mod tests {
     use crate::objects::pattern::Pattern;
 
     #[test]
-    fn the_preview_scale_and_both_starting_previews_read() {
+    fn the_preview_scale_and_every_starting_preview_read() {
         assert!(preview_scale().is_some());
-        for drum in [false, true] {
-            assert!(Pattern::from_data(&starting_preview(drum)).is_ok());
+        for kind in [
+            PreviewKind::Drum,
+            PreviewKind::Melody,
+            PreviewKind::Bass,
+            PreviewKind::Chords,
+        ] {
+            assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
         }
     }
 }
