@@ -11,6 +11,8 @@ impl PatternSetting {
     pub const TIME_SIGNATURE: &'static str = "time_signature";
     pub const ENTRY_SIZE: &'static str = "entry_size";
     pub const DRUM: &'static str = "drum";
+    pub const KIT: &'static str = "kit";
+    pub const VOICES: &'static str = "voices";
     pub const DIRECTION: &'static str = "direction";
     pub const GROUP: &'static str = "group";
     pub const SCALE_LENGTH: &'static str = "scale_length";

@@ -9,6 +9,7 @@ mod clip;
 mod draws;
 mod generators;
 mod instrument;
+mod kit;
 mod named;
 mod pattern;
 mod scene;
@@ -43,6 +44,7 @@ pub use instrument::{
     InstrumentKind, InstrumentRole, InstrumentSetting, KeyswitchSetting, FLUIDSYNTH_DEVICE,
     INSTRUMENT_KINDS, INSTRUMENT_ROLES, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };
+pub use kit::{GmDrum, KitVoiceSetting, HIGHEST_GM_DRUM, LOWEST_GM_DRUM, MECHADRUM_SOUNDS};
 pub use named::{ChainSetting, GrooveSetting, ScaleKind, ScaleSetting, CHAIN_KIND};
 pub use pattern::{
     Accidental, Direction, GateModifier, PatternSetting, Row, ACCIDENTALS, CC_ROWS, CHORD_ROWS,

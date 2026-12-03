@@ -514,6 +514,10 @@ pub static PATTERN: &[Setting] = &[
         file_format::PatternSetting::DRUM,
         errors::ERR_DRUM_NOT_TRUE_OR_FALSE,
     ),
+    Setting::flag(
+        file_format::PatternSetting::KIT,
+        errors::ERR_KIT_NOT_TRUE_OR_FALSE,
+    ),
     Setting::choice(
         file_format::PatternSetting::DIRECTION,
         &[
@@ -825,6 +829,10 @@ pub static SONG: &[Setting] = &[
 pub static TRACK: &[Setting] = &[
     Setting::flag(
         file_format::TrackSetting::DRUM,
+        errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
+    ),
+    Setting::flag(
+        file_format::TrackSetting::KIT,
         errors::ERR_TRACK_NOT_TRUE_OR_FALSE,
     ),
     Setting::flag(

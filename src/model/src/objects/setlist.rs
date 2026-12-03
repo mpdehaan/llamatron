@@ -26,6 +26,7 @@ use crate::objects::named::{
 };
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
+use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::limits::MAX_STEP_SIZE;
@@ -446,8 +447,11 @@ impl Context for Setlist {
         self.section(Section::PATTERNS)
             .is_some_and(|items| items.has(name))
     }
-    fn is_drum_pattern(&self, name: &str) -> bool {
-        matches!(self.item(Section::PATTERNS, name), Some(Item::Pattern(pattern)) if pattern.is_drum())
+    fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
+        match self.item(Section::PATTERNS, name)? {
+            Item::Pattern(pattern) => Some(pattern.kind()),
+            _ => None,
+        }
     }
     fn has_track(&self, _: &str) -> bool {
         false

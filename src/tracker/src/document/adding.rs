@@ -5,8 +5,9 @@
 
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
-use llamatron_names::file_format::{ChipDirection, InstrumentRole, Quality, Section};
+use llamatron_names::file_format::{ChipDirection, Quality, Section};
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{named, names};
 
@@ -69,14 +70,11 @@ impl Document {
         );
         let main_track = Data::map_of(vec![(
             TrackSetting::INSTRUMENT,
-            new_instrument(InstrumentRole::NORMAL),
+            new_instrument(TrackKind::Normal),
         )]);
         let drum_track = Data::map_of(vec![
             (TrackSetting::DRUM, Data::Bool(true)),
-            (
-                TrackSetting::INSTRUMENT,
-                new_instrument(InstrumentRole::PERCUSSION),
-            ),
+            (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Drum)),
         ]);
         let scene = named(
             names::MSG_NEW_SCENE_NAME,

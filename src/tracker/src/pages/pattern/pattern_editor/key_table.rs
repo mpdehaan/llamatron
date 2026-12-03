@@ -69,7 +69,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::MUNGE,
-            when: always,
+            when: PatternEditor::is_melodic,
             action: |page, app, _| page.ask_munge(app),
         },
         KeyEntry {

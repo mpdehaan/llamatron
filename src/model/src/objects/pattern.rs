@@ -19,9 +19,11 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
+use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::check_step;
+use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
-use crate::schema::tables::pattern_rows::{described, RowKind, ROW_DESCRIPTIONS};
+use crate::schema::tables::pattern_rows::{described, RowKind};
 use crate::schema::tables::settings::{Plain, PATTERN};
 use crate::schema::validation::{plain_data, time_signature, written_length, InvalidValue};
 use crate::values::time_signature::TimeSignature;
@@ -31,6 +33,13 @@ pub struct Pattern {
     steps: i128,
     settings: Holder,
     rows: Vec<Option<Vec<Data>>>,
+    /// The hits of a kit pattern, none in a pattern of any other kind.
+    hits: KitHits,
+}
+
+fn kind_in(settings: &Holder) -> TrackKind {
+    let is_on = |name: &str| settings.get(name).is_some_and(Data::is_truthy);
+    TrackKind::of(is_on(PatternSetting::DRUM), is_on(PatternSetting::KIT))
 }
 
 fn kind_of(row: &str) -> RowKind {
@@ -138,7 +147,10 @@ impl Pattern {
             ));
         }
         let data = passed_over(data, &|name| {
-            name == PatternSetting::STEPS || in_table(PATTERN, name) || PATTERN_ROWS.contains(&name)
+            name == PatternSetting::STEPS
+                || name == PatternSetting::VOICES
+                || in_table(PATTERN, name)
+                || PATTERN_ROWS.contains(&name)
         });
         let steps = data
             .get(PatternSetting::STEPS)
@@ -158,9 +170,13 @@ impl Pattern {
             )));
         };
         let settings = Holder::read(PATTERN, &data, None, &[])?;
-        let drum = settings
-            .get(PatternSetting::DRUM)
-            .is_some_and(Data::is_truthy);
+        let kind = kind_in(&settings);
+        let drum = kind.is_drum();
+        let hits = if kind == TrackKind::Kit {
+            KitHits::from_data(data.get(PatternSetting::VOICES), steps as usize)?
+        } else {
+            KitHits::default()
+        };
         let mut rows = Vec::with_capacity(PATTERN_ROWS.len());
         for row in PATTERN_ROWS {
             let values = match data.get(row) {
@@ -188,6 +204,7 @@ impl Pattern {
             steps,
             settings,
             rows,
+            hits,
         };
         pattern.checked_ties()?;
         Ok(pattern)
@@ -214,18 +231,47 @@ impl Pattern {
         self.steps
     }
 
+    /// The kind of track the pattern is for.
+    pub fn kind(&self) -> TrackKind {
+        kind_in(&self.settings)
+    }
+
+    /// Whether it plays drums: one drum, or a kit.
     pub fn is_drum(&self) -> bool {
-        self.settings
-            .get(PatternSetting::DRUM)
-            .is_some_and(Data::is_truthy)
+        self.kind().is_drum()
+    }
+
+    pub fn hits(&self) -> &KitHits {
+        &self.hits
+    }
+
+    /// Put a hit of a kit's sound on a step, or take it out with None.
+    pub fn set_hit(
+        &mut self,
+        sound: i64,
+        step: usize,
+        hit: Option<KitHit>,
+    ) -> Result<(), InvalidValue> {
+        self.check_step(step as i128)?;
+        let step_count = self.steps as usize;
+        let place = HitPlace {
+            sound,
+            step,
+            step_count,
+        };
+        self.hits.set(place, hit);
+        Ok(())
     }
 
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }
 
-    /// Whether a step plays something: a degree, or a grab.
+    /// Whether a step plays something: a degree, a grab, or a kit's hit.
     pub fn has_sound(&self, step: usize) -> bool {
+        if self.kind() == TrackKind::Kit {
+            return !self.hits.on_step(step).is_empty();
+        }
         let at = |row: &str| {
             self.row(row)
                 .and_then(|values| values.get(step))
@@ -275,6 +321,9 @@ impl Pattern {
             {
                 pairs.push((Data::text(row), Data::List(written_row(row, values))));
             }
+        }
+        if let Some(voices) = self.hits.to_data() {
+            pairs.push((Data::text(PatternSetting::VOICES), voices));
         }
         Data::Map(pairs)
     }
@@ -337,6 +386,7 @@ impl Pattern {
     /// that note.
     pub fn clear_sound(&mut self, step: usize) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
+        self.hits.clear_step(step);
         for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
             if let Some(values) = values.as_mut().filter(|_| !is_held_by_rest(row)) {
                 values[step] = blank(row);
@@ -368,6 +418,7 @@ impl Pattern {
                 values.resize(steps as usize, blank(row));
             }
         }
+        self.hits.set_steps(steps as usize);
         self.steps = steps;
         Ok(())
     }
@@ -388,6 +439,7 @@ impl Pattern {
                 values.insert(step, blank(row));
             }
         }
+        self.hits.insert_step(step);
         self.steps += 1;
         Ok(())
     }
@@ -410,6 +462,7 @@ impl Pattern {
         for values in self.rows.iter_mut().flatten() {
             values.remove(step);
         }
+        self.hits.remove_step(step);
         self.steps -= 1;
         Ok(())
     }
@@ -417,24 +470,6 @@ impl Pattern {
     /// Write one of its settings, or take it out of the file with None.
     pub fn set_written(&mut self, name: &str, value: Option<Data>) {
         self.settings.put(name, value);
-    }
-
-    /// Make it a drum pattern or not, which clears the notes, since they mean something else in each; a drum's notes are of
-    /// no scale.
-    pub fn set_drum(&mut self, drum: bool) {
-        for description in ROW_DESCRIPTIONS {
-            if !description.differs_on_drums {
-                continue;
-            }
-            if let Some(place) = Self::place_of(description.name) {
-                self.rows[place] = None;
-            }
-        }
-        self.settings
-            .put(PatternSetting::DRUM, drum.then_some(Data::Bool(true)));
-        if drum {
-            self.settings.put(PatternSetting::SCALE_LENGTH, None);
-        }
     }
 
     /// Put the steps in a new order, given as the old place of each new step, every value of a step moving together.
@@ -468,6 +503,7 @@ impl Pattern {
                 .map(|step| own_step_value(&values[*step]))
                 .collect();
         }
+        self.hits.take_steps(order);
         self.steps = order.len() as i128;
         for row in restart_rows() {
             if let Some(Some(values)) = Self::place_of(row).map(|place| &mut self.rows[place]) {
@@ -487,10 +523,15 @@ impl Pattern {
         }
     }
 
+    /// Whether another pattern's steps can be put among its own: both are of one kind, and neither is a kit's.
+    fn mixes_with(&self, other: &Pattern) -> bool {
+        self.kind() == other.kind() && self.kind() != TrackKind::Kit
+    }
+
     /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
     /// round; the other is not changed.
     pub fn interleave(&mut self, other: &Pattern) -> Result<(), InvalidValue> {
-        if self.steps * INTERLEAVED > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
+        if self.steps * INTERLEAVED > MAX_STEPS as i128 || !self.mixes_with(other) {
             return Err(InvalidValue::new(
                 errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string(),
             ));
@@ -530,7 +571,7 @@ impl Pattern {
                 ],
             )));
         }
-        if self.steps + other.steps > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
+        if self.steps + other.steps > MAX_STEPS as i128 || !self.mixes_with(other) {
             return Err(InvalidValue::new(
                 errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string(),
             ));
