@@ -100,7 +100,7 @@ impl HitStore {
         let key = (instrument, pitch.round() as i64, step);
         let hit = self.hits.entry(key).or_insert_with(|| {
             drums::render_hit(&DrumNote {
-                machine: &drum.machine,
+                machine: drum.recipe,
                 knobs: &drum.knobs,
                 pitch: drum.recipe_pitch(pitch),
                 velocity: (step * VELOCITY_STEP + VELOCITY_STEP / 2) as f64,

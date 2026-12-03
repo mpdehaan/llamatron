@@ -8,33 +8,65 @@ use llamatron_names::spec;
 use llamatron_strings::synths;
 
 use super::texts;
-use crate::parts::{Control, Layout, LayoutItem, Part, Preset, Setting};
+use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Setting};
 
 pub static MACHINE: Setting = Setting::new(
     spec::MACHINE,
     texts::MSG_MACHINE,
     Control::choice(
         &[
-            spec::ACOUSTIC_TOM,
             spec::CLAP,
-            spec::CLIPPED_RIM,
             spec::COWBELL,
-            spec::EVEN_CLAP,
-            spec::GATED_SNARE,
-            spec::HARD_KICK,
             spec::HATS,
-            spec::HELD_KICK,
-            spec::KARPLUS_DRUM,
+            spec::KARPLUS,
             spec::KICK,
             spec::RIM,
             spec::SNARE,
-            spec::SYNTH_KICK,
-            spec::TRIANGLE_TOM,
+            spec::TOM,
         ],
         &texts::MSG_DRUM_MACHINE_NAMES,
     ),
     Preset::Text(spec::KICK),
 );
+pub static KICK_MODEL: Setting = model(
+    spec::KICK_MODEL,
+    &[spec::SINE, spec::HARD, spec::HELD, spec::MORPH],
+    &texts::MSG_KICK_MODEL_NAMES,
+);
+pub static SNARE_MODEL: Setting = model(
+    spec::SNARE_MODEL,
+    &[spec::CLASSIC, spec::GATED],
+    &texts::MSG_SNARE_MODEL_NAMES,
+);
+pub static CLAP_MODEL: Setting = model(
+    spec::CLAP_MODEL,
+    &[spec::LOOSE, spec::EVEN],
+    &texts::MSG_CLAP_MODEL_NAMES,
+);
+pub static RIM_MODEL: Setting = model(
+    spec::RIM_MODEL,
+    &[spec::PLAIN, spec::CLIPPED],
+    &texts::MSG_RIM_MODEL_NAMES,
+);
+pub static TOM_MODEL: Setting = model(
+    spec::TOM_MODEL,
+    &[spec::SKIN, spec::TRIANGLE],
+    &texts::MSG_TOM_MODEL_NAMES,
+);
+
+/// The Model of a machine, starting on its first.
+const fn model(
+    key: &'static str,
+    models: &'static [&'static str],
+    names: &'static [&'static str],
+) -> Setting {
+    Setting::new(
+        key,
+        texts::MSG_MODEL,
+        Control::choice(models, names),
+        Preset::Text(models[0]),
+    )
+}
 pub static CHOKE: Setting = Setting::new(
     spec::CHOKE,
     texts::MSG_CHOKE,
@@ -68,9 +100,24 @@ pub static KNOBS: Setting = Setting::new(
 pub static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: texts::MSG_DRUM_NAME,
-    settings: &[&MACHINE, &CHOKE, &OVERLAP, &KNOBS],
+    settings: &[
+        &MACHINE,
+        &KICK_MODEL,
+        &SNARE_MODEL,
+        &CLAP_MODEL,
+        &RIM_MODEL,
+        &TOM_MODEL,
+        &CHOKE,
+        &OVERLAP,
+        &KNOBS,
+    ],
     layout: Layout::Items(&[
         LayoutItem::Setting(&MACHINE),
+        LayoutItem::When(Condition::Is(spec::MACHINE, spec::KICK), &KICK_MODEL),
+        LayoutItem::When(Condition::Is(spec::MACHINE, spec::SNARE), &SNARE_MODEL),
+        LayoutItem::When(Condition::Is(spec::MACHINE, spec::CLAP), &CLAP_MODEL),
+        LayoutItem::When(Condition::Is(spec::MACHINE, spec::RIM), &RIM_MODEL),
+        LayoutItem::When(Condition::Is(spec::MACHINE, spec::TOM), &TOM_MODEL),
         LayoutItem::Setting(&CHOKE),
         LayoutItem::Setting(&OVERLAP),
         LayoutItem::Setting(&KNOBS),

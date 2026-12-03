@@ -29,7 +29,7 @@ license.
 | [VCV Fundamental](https://github.com/VCVRack/Fundamental) | VCV and Andrew Belt | GPL-3.0-or-later | The OTA's saturating stages, each stage's gain scaled by its own saturation, after its VCF (`src/backend/src/parts/synth/filters/ota/sound.rs`) |
 | [reSID](https://github.com/libsidplayfp/resid) | Dag Lem, 2010 | GPL-2.0-or-later | The SID engine's waveform converter: the uneven, unterminated resistor ladder its saw, triangle and noise go through (`src/backend/src/parts/synth/oscillators/tables.rs`) |
 | [Open303](https://sourceforge.net/p/open303/code) | Robin Schmidt, www.rs-met.com, 2009 | MIT | Oh3's saw and square, the coupling filters around the Diode filter, the Diode filter itself and its measured Env amount mapping (`src/backend/src/parts/synth/oscillators/acid/sound.rs`, `src/backend/src/dsp/one_pole.rs` and `src/backend/src/parts/synth/filters/diode/sound.rs`) |
-| [model909](https://github.com/DMDaudio/model909) | DMDaudio | MIT | The times and levels of the 1983 machine's circuits that MechaDrum's Held Kick, Gated Snare, Even Clap, Clipped Rim and Triangle Tom follow, from its write-up (`src/backend/src/drums/`) |
+| [model909](https://github.com/DMDaudio/model909) | DMDaudio | MIT | The times and levels of the 1983 machine's circuits that MechaDrum's Held kick, Gated snare, Even clap, Clipped rim and Triangle tom follow, from its write-up (`src/backend/src/drums/`) |
 
 ## Research Consulted
 

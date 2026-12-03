@@ -5,7 +5,7 @@
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 
-use llamatron_backend::drums::{render_hit, DrumNote};
+use llamatron_backend::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
@@ -838,7 +838,7 @@ fn every_drum_knob_changes_the_hit() {
     let (lowest, highest) = (0.0, 127.0);
     let note = 60.0;
     let mut unwired = Vec::new();
-    for machine in file_format::DRUM_MACHINES {
+    for machine in REGISTRY.iter().map(|entry| entry.name) {
         for (place, knob) in knob_names.iter().enumerate() {
             let hit_at = |value: f64| {
                 let mut knobs = [middle; DRUM_KNOBS];

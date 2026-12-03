@@ -162,17 +162,17 @@ songs:
 
     tracks:
       - { name: kick, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 50, oscillators: { type: drum, machine: kick, knobs: [56, 70, 40, 88, 60] } }, role: percussion } }
-      - { name: hard kick, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hard_kick, knobs: [44, 52, 84, 80, 72] } }, role: percussion } }
-      - { name: electro, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 66, oscillators: { type: drum, machine: hard_kick, knobs: [40, 60, 90, 70, 80] } }, role: percussion } }
-      - { name: boom, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 56, oscillators: { type: drum, machine: synth_kick, knobs: [30, 100, 30, 40, 92] } }, role: percussion } }
+      - { name: hard kick, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: kick, kick_model: hard, knobs: [44, 52, 84, 80, 72] } }, role: percussion } }
+      - { name: electro, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 66, oscillators: { type: drum, machine: kick, kick_model: hard, knobs: [40, 60, 90, 70, 80] } }, role: percussion } }
+      - { name: boom, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 56, oscillators: { type: drum, machine: kick, kick_model: morph, knobs: [30, 100, 30, 40, 92] } }, role: percussion } }
       - { name: snare, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: snare, knobs: [64, 50, 72, 64, 40] } }, role: percussion } }
       - { name: clap, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: clap, knobs: [64, 60, 64, 64, 64] } }, role: percussion } }
       - { name: rim, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 30, oscillators: { type: drum, machine: rim, knobs: [72, 30, 64, 64, 64] } }, role: percussion } }
       - { name: closed hats, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 30, oscillators: { type: drum, machine: hats, knobs: [84, 14, 72, 64, 64], choke: 1 } }, role: percussion } }
       - { name: open hats, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 24, oscillators: { type: drum, machine: hats, knobs: [80, 84, 72, 64, 64], choke: 1 } }, role: percussion } }
       - { name: cowbell, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 22, oscillators: { type: drum, machine: cowbell, knobs: [64, 40, 64, 64, 64] } }, role: percussion } }
-      - { name: toms, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 44, oscillators: { type: drum, machine: acoustic_tom, knobs: [50, 60, 40, 64, 40] } }, role: percussion } }
-      - { name: conga, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: karplus_drum, knobs: [64, 50, 52, 40, 30] } }, role: percussion } }
+      - { name: toms, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 44, oscillators: { type: drum, machine: tom, knobs: [50, 60, 40, 64, 40] } }, role: percussion } }
+      - { name: conga, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 34, oscillators: { type: drum, machine: karplus, knobs: [64, 50, 52, 40, 30] } }, role: percussion } }
 
     scenes:
       - name: intro

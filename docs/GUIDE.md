@@ -207,7 +207,7 @@ llamatron's built-in synths.
 
 | Page | What it covers |
 | --- | --- |
-| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of fifteen drums. |
+| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of eight drums, several of them in more than one version. |
 
 #### Noise
 
