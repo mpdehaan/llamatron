@@ -78,7 +78,7 @@ impl InstrumentEditor {
                     .cloned(),
             );
         }
-        if engine == page_names::LLAMASYNTH {
+        if engine == page_names::BUILT_IN_SYNTH {
             fields = Self::voice_fields(sound, wiring);
         }
         let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);

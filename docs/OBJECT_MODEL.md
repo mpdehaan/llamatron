@@ -43,7 +43,7 @@ own. **Global** holds the settings kept for every set, in the config file,
 
 | Setting | What it does |
 | --- | --- |
-| Track Inst. Default | What a new track's instrument plays through: Sampled (FluidSynth), offered where FluidSynth is installed; LlamaSynth, one of the built-in synths; or External MIDI, a device connected to the computer. LlamaSynth until chosen. `ENTER` chooses. |
+| Track Inst. Default | What a new track's instrument plays through: Sampled (FluidSynth), offered where FluidSynth is installed; Synth, one of the built-in synths; or External MIDI, a device connected to the computer. Synth until chosen. `ENTER` chooses. |
 
 Below the settings, `↓` from the last setting reaches the buttons: `←` and `→`
 choose, **Save** saves the set as `Ctrl+S` does, and **Open** opens another as

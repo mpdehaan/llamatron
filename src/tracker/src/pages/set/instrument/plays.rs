@@ -19,7 +19,7 @@ pub(super) const ENGINES: &[&str] = &[
     spec::OFF,
     InstrumentKind::MIDI,
     page_names::FLUIDSYNTH,
-    page_names::LLAMASYNTH,
+    page_names::BUILT_IN_SYNTH,
 ];
 
 impl InstrumentEditor {
@@ -68,7 +68,7 @@ impl InstrumentEditor {
             .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
-            TrackSetting::BUILT_IN => page_names::LLAMASYNTH,
+            TrackSetting::BUILT_IN => page_names::BUILT_IN_SYNTH,
             _ if device == Some(FLUIDSYNTH_DEVICE) => page_names::FLUIDSYNTH,
             _ => InstrumentKind::MIDI,
         }

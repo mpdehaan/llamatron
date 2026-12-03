@@ -540,11 +540,11 @@ fn choosing_an_engine_sets_kind_and_device() {
         &editor,
         &mut app,
         engine,
-        Edit::Choice(page_names::LLAMASYNTH.to_string()),
+        Edit::Choice(page_names::BUILT_IN_SYNTH.to_string()),
     );
     assert_eq!(
         InstrumentEditor::engine_of(&instrument_of(&app)),
-        page_names::LLAMASYNTH
+        page_names::BUILT_IN_SYNTH
     );
     edit_field(
         &editor,

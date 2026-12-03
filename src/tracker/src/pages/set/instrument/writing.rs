@@ -247,7 +247,7 @@ impl InstrumentEditor {
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
-            page_names::LLAMASYNTH => Some(Data::text(TrackSetting::BUILT_IN)),
+            page_names::BUILT_IN_SYNTH => Some(Data::text(TrackSetting::BUILT_IN)),
             _ => None,
         };
         let device = match engine {
