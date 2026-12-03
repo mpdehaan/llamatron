@@ -156,11 +156,6 @@ patterns:
     velocity: [124, ~, 112, 112, 112, ~, 108, ~, 120, 112, 112, 112, 112, 112, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 124, ~, 112, 112, 112, ~, 108, ~, 120, 112, 112, 112, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 124, ~, 112, 112, 112, ~, 108, ~, 120, 112, 112, 112, 108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, true, false, true, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
 
-instruments:
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: harmonica, device: "*FluidSynth", gm_sound: 23 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: intersection_pact
     tempo: 126
@@ -169,10 +164,10 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: foot, drum: true, instrument: drum kit }
-      - { name: guitar, instrument: steel guitar }
-      - { name: slide, instrument: steel guitar }
-      - { name: voice, instrument: harmonica }
+      - { name: foot, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: slide, instrument: { kind: other_track, track: guitar } }
+      - { name: voice, instrument: { device: "*FluidSynth", gm_sound: 23 } }
 
     scenes:
       - name: turnaround

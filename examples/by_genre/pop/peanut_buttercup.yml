@@ -202,15 +202,6 @@ patterns:
     velocity: [114, 100, 105, ~, 106, 100, 105, ~, 114, 100, 105, ~, 106, ~, 105, ~, 114, 100, 105, ~, 106, 100, 105, ~, 114, ~, 105, 100, 106, ~, 105, ~, 114, 100, 105, ~, 106, 100, 105, ~, 114, ~, 105, 100, 106, ~, ~, ~, 114, 100, 105, ~, 106, ~, 105, ~, 114, 100, 105, 100, 106, ~, ~, ~]
     tie: [false, false, false, true, false, false, false, true, false, false, false, true, false, true, false, true, false, false, false, true, false, false, false, true, false, true, false, false, false, true, false, true, false, false, false, true, false, false, false, true, false, true, false, false, false, true, true, true, false, false, false, true, false, true, false, true, false, false, false, false, false, true, true, true]
 
-instruments:
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: bright piano, device: "*FluidSynth", gm_sound: 2 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: peanut_buttercup
     tempo: 134
@@ -219,17 +210,17 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: bass, instrument: bass }
-      - { name: piano, instrument: piano }
-      - { name: horns, instrument: brass section }
-      - { name: lead, instrument: voice lead }
-      - { name: solo, instrument: bright piano }
-      - { name: echo, instrument: choir }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: solo, instrument: { device: "*FluidSynth", gm_sound: 2 } }
+      - { name: echo, instrument: { device: "*FluidSynth", gm_sound: 53 } }
 
     scenes:
       - name: horns

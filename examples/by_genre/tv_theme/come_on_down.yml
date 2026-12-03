@@ -132,13 +132,6 @@ patterns:
     velocity: [113, ~, 102, ~, 104, ~, 102, ~, 113, ~, ~, ~, 104, ~, ~, ~, 113, ~, 102, ~, 104, ~, ~, ~, 113, ~, ~, ~, 104, ~, ~, ~, 113, ~, 102, ~, 104, ~, 102, ~, 113, ~, ~, ~, 104, ~, ~, ~, 113, ~, 102, ~, 104, ~, 102, ~, 113, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, true, false, true, false, true, false, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true, true, true, false, false]
 
-instruments:
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: clavinet, device: "*FluidSynth", gm_sound: 8 }
-  - { name: electric bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: come_on_down
     tempo: 126
@@ -146,16 +139,16 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: brass, instrument: brass section }
-      - { name: synth, instrument: square lead }
-      - { name: clav, instrument: clavinet }
-      - { name: stabs, instrument: brass section }
-      - { name: bass, instrument: electric bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: synth, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: clav, instrument: { device: "*FluidSynth", gm_sound: 8 } }
+      - { name: stabs, instrument: { kind: other_track, track: brass } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
 
     scenes:
       - name: A

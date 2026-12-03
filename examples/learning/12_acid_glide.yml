@@ -69,10 +69,6 @@ patterns:
     accidental: [~, "#", ~, "#"]
     octave: [~, 3, ~, 3]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: acid_glide
     tempo: 128
@@ -80,10 +76,10 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: acid, instrument: synth bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: acid, instrument: { device: "*FluidSynth", gm_sound: 39 } }
 
     scenes:
       - name: no glide

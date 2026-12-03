@@ -106,11 +106,6 @@ patterns:
     velocity: [116, ~, 104, ~, 107, ~, 104, ~, 116, ~, 104, ~, 107, ~, ~, ~, 116, ~, 104, ~, 107, ~, 104, ~, 116, ~, 104, ~, 107, ~, ~, ~, 116, 100, 104, 100, 107, 100, 104, 100, 116, ~, 104, ~, 107, ~, ~, ~, 116, 100, 104, 100, 107, 100, 104, 100, 116, ~, ~, ~, 107, ~, ~, ~]
     tie: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, true, true, false, false, false, false, false, false, false, false, false, true, false, true, false, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, false, true, true, true]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: fang_removal
     tempo: 150
@@ -118,12 +113,12 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: lead, instrument: square lead }
-      - { name: harmony, instrument: square lead }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: harmony, instrument: { kind: other_track, track: lead } }
 
     scenes:
       - name: intro

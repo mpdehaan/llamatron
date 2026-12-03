@@ -140,15 +140,6 @@ patterns:
     velocity: [112, ~, ~, ~, 103, ~, ~, ~, 112, ~, ~, ~, 103, ~, ~, ~, 112, ~, ~, ~, 103, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~, 103, ~, ~, ~, 112, ~, ~, ~, 103, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
 
-instruments:
-  - { name: timpani, device: "*FluidSynth", gm_sound: 48 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: contrabass, device: "*FluidSynth", gm_sound: 44 }
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: french horn, device: "*FluidSynth", gm_sound: 61 }
-  - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: space_tv
     tempo: 106
@@ -156,14 +147,14 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: cymbal, drum: true, instrument: drum kit }
-      - { name: timpani, instrument: timpani }
-      - { name: strings, instrument: strings }
-      - { name: basses, instrument: contrabass }
-      - { name: brass, instrument: brass section }
-      - { name: horns, instrument: french horn }
-      - { name: trumpet, instrument: trumpet }
+      - { name: snare, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: cymbal, drum: true, instrument: { kind: other_track, track: snare } }
+      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: basses, instrument: { device: "*FluidSynth", gm_sound: 44 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 61 } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
 
     scenes:
       - name: opening

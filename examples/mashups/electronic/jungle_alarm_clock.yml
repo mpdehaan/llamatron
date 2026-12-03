@@ -558,14 +558,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~]
     velocity: [106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: flute, device: "*FluidSynth", gm_sound: 73 }
-  - { name: bright piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: sub bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: orchestra hit, device: "*FluidSynth", gm_sound: 56 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: jungle_alarm_clock
     tempo: 168
@@ -574,17 +566,17 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: flute, instrument: flute }
-      - { name: piano, instrument: bright piano }
-      - { name: stabs, instrument: orchestra hit }
-      - { name: bass, instrument: sub bass }
-      - { name: pad, instrument: warm pad }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 73 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: stabs, instrument: { device: "*FluidSynth", gm_sound: 56 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
 
     scenes:
       - name: dawn

@@ -66,9 +66,6 @@ generators:
   - { name: triad_up arp, kind: chain, generators: [{ name: triad_up }] }
   - { name: triad_wide arp, kind: chain, generators: [{ name: triad_wide }] }
 
-instruments:
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-
 songs:
   - name: complex_gifts_chain
     tempo: 120
@@ -76,7 +73,7 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: gifts, instrument: flute }
+      - { name: gifts, instrument: { device: "*FluidSynth", gm_sound: 74 } }
 
     scenes:
       - name: Tune

@@ -542,13 +542,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: clarinet, device: "*FluidSynth", gm_sound: 72 }
-  - { name: muted trumpet, device: "*FluidSynth", gm_sound: 60 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: zap_swing_kapow
     tempo: 126
@@ -558,16 +551,16 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: clarinet, instrument: clarinet }
-      - { name: trumpet, instrument: muted trumpet }
-      - { name: piano, instrument: piano }
-      - { name: bass, instrument: synth bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clarinet, instrument: { device: "*FluidSynth", gm_sound: 72 } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 60 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
 
     scenes:
       - name: an old record

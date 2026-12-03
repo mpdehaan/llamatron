@@ -115,15 +115,6 @@ patterns:
     velocity: [102, ~, ~, ~, 94, 88, 93, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false]
 
-instruments:
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
-  - { name: organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: calliope, device: "*FluidSynth", gm_sound: 83 }
-  - { name: clarinet, device: "*FluidSynth", gm_sound: 72 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: very_large_mammals
     tempo: 112
@@ -132,15 +123,15 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: bass, instrument: acoustic bass }
-      - { name: tuba, instrument: tuba }
-      - { name: organ, instrument: organ }
-      - { name: horns, instrument: brass section }
-      - { name: lead, instrument: calliope }
-      - { name: clarinet, instrument: clarinet }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: tuba, instrument: { device: "*FluidSynth", gm_sound: 59 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 83 } }
+      - { name: clarinet, instrument: { device: "*FluidSynth", gm_sound: 72 } }
 
     scenes:
       - name: boogie

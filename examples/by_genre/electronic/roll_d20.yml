@@ -277,17 +277,6 @@ generators:
   - { name: fade swell, kind: chain, generators: [{ name: theme }, { name: fade }] }
   - { name: grow swell, kind: chain, generators: [{ name: crypt }, { name: grow }] }
 
-instruments:
-  - { name: church organ, device: "*FluidSynth", gm_sound: 20 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: harpsichord, device: "*FluidSynth", gm_sound: 7 }
-  - { name: recorder, device: "*FluidSynth", gm_sound: 75 }
-  - { name: harp, device: "*FluidSynth", gm_sound: 47 }
-  - { name: french horn, device: "*FluidSynth", gm_sound: 61 }
-  - { name: tubular bells, device: "*FluidSynth", gm_sound: 15 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: roll_d20
     tempo: 72
@@ -295,19 +284,19 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: timpani, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: toms, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: organ, instrument: church organ }
-      - { name: choir, instrument: choir }
-      - { name: strings, instrument: strings }
-      - { name: harpsichord, instrument: harpsichord }
-      - { name: recorder, instrument: recorder }
-      - { name: harp, instrument: harp }
-      - { name: horn, instrument: french horn }
-      - { name: bells, instrument: tubular bells }
+      - { name: timpani, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: timpani } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: timpani } }
+      - { name: toms, drum: true, instrument: { kind: other_track, track: timpani } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: timpani } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 20 } }
+      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
+      - { name: recorder, instrument: { device: "*FluidSynth", gm_sound: 75 } }
+      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
+      - { name: horn, instrument: { device: "*FluidSynth", gm_sound: 61 } }
+      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 15 } }
 
     scenes:
       - name: prologue

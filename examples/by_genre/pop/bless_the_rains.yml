@@ -246,17 +246,6 @@ generators:
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
   - { name: riff keys, kind: chain, generators: [{ name: riff }, { name: near }] }
 
-instruments:
-  - { name: marimba, device: "*FluidSynth", gm_sound: 13 }
-  - { name: fretless bass, device: "*FluidSynth", gm_sound: 36 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: synth brass, device: "*FluidSynth", gm_sound: 63 }
-  - { name: voice, device: "*FluidSynth", gm_sound: 86 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: bless_the_rains
     tempo: 93
@@ -264,23 +253,23 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: rim, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: conga, drum: true, instrument: drum kit }
-      - { name: shaker, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: marimba, instrument: marimba }
-      - { name: bass, instrument: fretless bass }
-      - { name: keys, instrument: electric piano }
-      - { name: brass, instrument: synth brass }
-      - { name: lead, instrument: voice }
-      - { name: harmony, instrument: choir }
-      - { name: harmony low, instrument: choir }
-      - { name: strings, instrument: strings }
-      - { name: flute, instrument: flute }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: conga, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 13 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 36 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: harmony low, instrument: { kind: other_track, track: harmony } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
 
     scenes:
       - name: riff

@@ -1364,13 +1364,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: fuzz guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: clavinet, device: "*FluidSynth", gm_sound: 8 }
-  - { name: church organ, device: "*FluidSynth", gm_sound: 20 }
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: toccata_and_funk
     tempo: 100
@@ -1379,24 +1372,24 @@ songs:
     subgenre: Funk
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: rim, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: toms, drum: true, instrument: drum kit }
-      - { name: tom low, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: lead, instrument: fuzz guitar }
-      - { name: lead 2, instrument: fuzz guitar }
-      - { name: clav, instrument: clavinet }
-      - { name: clav 2, instrument: clavinet }
-      - { name: organ, instrument: church organ }
-      - { name: organ 2, instrument: church organ }
-      - { name: organ 3, instrument: church organ }
-      - { name: organ low, instrument: church organ }
-      - { name: bass, instrument: finger bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: lead 2, instrument: { kind: other_track, track: lead } }
+      - { name: clav, instrument: { device: "*FluidSynth", gm_sound: 8 } }
+      - { name: clav 2, instrument: { kind: other_track, track: clav } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 20 } }
+      - { name: organ 2, instrument: { kind: other_track, track: organ } }
+      - { name: organ 3, instrument: { kind: other_track, track: organ } }
+      - { name: organ low, instrument: { kind: other_track, track: organ } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
 
     scenes:
       - name: toccata

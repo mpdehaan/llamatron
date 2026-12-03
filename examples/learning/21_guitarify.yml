@@ -192,15 +192,6 @@ patterns:
     octave: [3, 3, 3, 3]
     chord: [3, 3, 3, 3]
 
-instruments:
-  - { name: nylon guitar, device: "*FluidSynth", gm_sound: 25 }
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: jazz guitar, device: "*FluidSynth", gm_sound: 27 }
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: muted guitar, device: "*FluidSynth", gm_sound: 29 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-
 songs:
   - name: guitarify
     tempo: 104
@@ -208,13 +199,13 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: nylon, instrument: nylon guitar }
-      - { name: steel, instrument: steel guitar }
-      - { name: jazz, instrument: jazz guitar }
-      - { name: clean, instrument: clean guitar }
-      - { name: muted, instrument: muted guitar }
-      - { name: overdriven, instrument: overdriven guitar }
-      - { name: distortion, instrument: distortion guitar }
+      - { name: nylon, instrument: { device: "*FluidSynth", gm_sound: 25 } }
+      - { name: steel, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: jazz, instrument: { device: "*FluidSynth", gm_sound: 27 } }
+      - { name: clean, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: muted, instrument: { device: "*FluidSynth", gm_sound: 29 } }
+      - { name: overdriven, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: distortion, instrument: { device: "*FluidSynth", gm_sound: 31 } }
 
     scenes:
       - name: "strum: as written"

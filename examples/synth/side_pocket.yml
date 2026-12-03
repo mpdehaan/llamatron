@@ -199,14 +199,6 @@ patterns:
     cc2: [20, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     cc3: [~, ~, ~, 0, 40, ~, 80, ~, 100, 0, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 0, 40, ~, 80, 0, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 0, 40, ~, 80, ~, 100, ~, 100, 0, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 0, 40, ~, 80, ~, 100, ~, 100, 0]
 
-instruments:
-  - { name: pulse lead, kind: built_in, sound: { engine: pocket, volume: 17, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: quarter, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 13, level_pace: 3, level_direction: down }, { type: none }, { type: none }], filter: { type: multimode, mode: low, cutoff: 500, resonance: 20, env_amount: 0, key_track: 50 }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: cc74, via: none, destination: cutoff, amount: 75 }, { source: cc71, via: none, destination: resonance, amount: 70 }, { source: lfo1, via: cc1, destination: pitch, amount: 2 }] }, role: normal }
-  - { name: wave bass, kind: built_in, sound: { engine: pocket, volume: 34, voices: 1, oscillators: { type: pocket, chip_voice: wave, wave_shape: saw, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 15, level_pace: 0, level_direction: down }, { type: none }, { type: none }], filter: { type: ladder, cutoff: 200, resonance: 30, env_amount: 0, key_track: 30, drive: 10, slope: 24 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 85 }, { source: cc71, via: none, destination: resonance, amount: 65 }] }, role: normal }
-  - { name: stab, kind: built_in, sound: { engine: pocket, volume: 12, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: half, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 12, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: multimode, mode: low, cutoff: 700, resonance: 35, env_amount: 0, key_track: 50 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 70 }] }, role: normal }
-  - { name: chip kick, kind: built_in, sound: { engine: pocket, volume: 20, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: half, sweep_pace: 1, sweep_direction: down, sweep_step: 2 }, envelopes: [{ type: chip_steps, start_level: 15, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal }
-  - { name: long noise, kind: built_in, sound: { engine: pocket, volume: 24, voices: 1, oscillators: { type: pocket, chip_voice: noise, noise: long, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 14, level_pace: 2, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal }
-  - { name: short noise, kind: built_in, sound: { engine: pocket, volume: 14, voices: 1, oscillators: { type: pocket, chip_voice: noise, noise: short, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 12, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal }
-
 songs:
   - name: side_pocket
     tempo: 104
@@ -215,13 +207,13 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: lead, cc: [74, 71, 1, ~], instrument: pulse lead }
-      - { name: stab, cc: [74, ~, ~, ~], instrument: stab }
-      - { name: stab 2, cc: [74, ~, ~, ~], instrument: stab }
-      - { name: bass, cc: [74, 71, ~, ~], instrument: wave bass }
-      - { name: kick, instrument: chip kick }
-      - { name: snare, instrument: long noise }
-      - { name: hats, instrument: short noise }
+      - { name: lead, cc: [74, 71, 1, ~], instrument: { kind: built_in, sound: { engine: pocket, volume: 17, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: quarter, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 13, level_pace: 3, level_direction: down }, { type: none }, { type: none }], filter: { type: multimode, mode: low, cutoff: 500, resonance: 20, env_amount: 0, key_track: 50 }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: cc74, via: none, destination: cutoff, amount: 75 }, { source: cc71, via: none, destination: resonance, amount: 70 }, { source: lfo1, via: cc1, destination: pitch, amount: 2 }] }, role: normal } }
+      - { name: stab, cc: [74, ~, ~, ~], instrument: { kind: built_in, sound: { engine: pocket, volume: 12, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: half, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 12, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: multimode, mode: low, cutoff: 700, resonance: 35, env_amount: 0, key_track: 50 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 70 }] }, role: normal } }
+      - { name: stab 2, cc: [74, ~, ~, ~], instrument: { kind: other_track, track: stab } }
+      - { name: bass, cc: [74, 71, ~, ~], instrument: { kind: built_in, sound: { engine: pocket, volume: 34, voices: 1, oscillators: { type: pocket, chip_voice: wave, wave_shape: saw, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 15, level_pace: 0, level_direction: down }, { type: none }, { type: none }], filter: { type: ladder, cutoff: 200, resonance: 30, env_amount: 0, key_track: 30, drive: 10, slope: 24 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 85 }, { source: cc71, via: none, destination: resonance, amount: 65 }] }, role: normal } }
+      - { name: kick, instrument: { kind: built_in, sound: { engine: pocket, volume: 20, voices: 1, oscillators: { type: pocket, chip_voice: pulse, duty: half, sweep_pace: 1, sweep_direction: down, sweep_step: 2 }, envelopes: [{ type: chip_steps, start_level: 15, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal } }
+      - { name: snare, instrument: { kind: built_in, sound: { engine: pocket, volume: 24, voices: 1, oscillators: { type: pocket, chip_voice: noise, noise: long, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 14, level_pace: 2, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal } }
+      - { name: hats, instrument: { kind: built_in, sound: { engine: pocket, volume: 14, voices: 1, oscillators: { type: pocket, chip_voice: noise, noise: short, sweep_pace: 0 }, envelopes: [{ type: chip_steps, start_level: 12, level_pace: 1, level_direction: down }, { type: none }, { type: none }], filter: { type: none } }, role: normal } }
 
     scenes:
       - name: intro

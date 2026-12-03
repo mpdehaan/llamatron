@@ -776,13 +776,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: rock organ, device: "*FluidSynth", gm_sound: 19 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: magic_colored_smoke
     tempo: 132
@@ -791,19 +784,19 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: tom high, drum: true, instrument: drum kit }
-      - { name: tom low, drum: true, instrument: drum kit }
-      - { name: lead, instrument: distortion guitar }
-      - { name: organ lead, instrument: rock organ }
-      - { name: rhythm, instrument: overdriven guitar }
-      - { name: bass, instrument: bass }
-      - { name: organ, instrument: rock organ }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom high, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: organ lead, instrument: { device: "*FluidSynth", gm_sound: 19 } }
+      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: organ, instrument: { kind: other_track, track: organ lead } }
 
     scenes:
       - name: riff

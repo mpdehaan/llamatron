@@ -305,24 +305,6 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true]
 
-instruments:
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: second square, device: "*FluidSynth", gm_sound: 81 }
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: slap bass, device: "*FluidSynth", gm_sound: 37 }
-  - { name: marimba, device: "*FluidSynth", gm_sound: 13 }
-  - { name: clavinet, device: "*FluidSynth", gm_sound: 8 }
-  - { name: music box, device: "*FluidSynth", gm_sound: 11 }
-  - { name: harp, device: "*FluidSynth", gm_sound: 47 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: church organ, device: "*FluidSynth", gm_sound: 20 }
-  - { name: harpsichord, device: "*FluidSynth", gm_sound: 7 }
-  - { name: low brass, device: "*FluidSynth", gm_sound: 58 }
-  - { name: brass, device: "*FluidSynth", gm_sound: 62 }
-  - { name: bells, device: "*FluidSynth", gm_sound: 15 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: in_another_castle
     tempo: 100
@@ -330,27 +312,27 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: click, drum: true, instrument: drum kit }
-      - { name: timpani, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: lead, instrument: square lead }
-      - { name: harmony, instrument: second square }
-      - { name: bass, instrument: synth bass }
-      - { name: riff, instrument: slap bass }
-      - { name: riff high, instrument: marimba }
-      - { name: creep, instrument: clavinet }
-      - { name: box, instrument: music box }
-      - { name: harp, instrument: harp }
-      - { name: strings, instrument: strings }
-      - { name: waltz bass, instrument: acoustic bass }
-      - { name: organ, instrument: church organ }
-      - { name: harpsichord, instrument: harpsichord }
-      - { name: menace, instrument: low brass }
-      - { name: brass, instrument: brass }
-      - { name: bells, instrument: bells }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: click, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: timpani, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 37 } }
+      - { name: riff high, instrument: { device: "*FluidSynth", gm_sound: 13 } }
+      - { name: creep, instrument: { device: "*FluidSynth", gm_sound: 8 } }
+      - { name: box, instrument: { device: "*FluidSynth", gm_sound: 11 } }
+      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: waltz bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 20 } }
+      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
+      - { name: menace, instrument: { device: "*FluidSynth", gm_sound: 58 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 15 } }
 
     scenes:
       - name: start

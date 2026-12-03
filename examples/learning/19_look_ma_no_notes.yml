@@ -125,13 +125,6 @@ patterns:
     octave: [3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [80, 50, 70, 50, 80, 50, 70, 50]
 
-instruments:
-  - { name: drawbar organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: look_ma_no_notes
     tempo: 76
@@ -143,13 +136,13 @@ songs:
       AD: { slots: [0, 2, 4, 5, 4, 2, 4, 2, 0, 2, 0] }
 
     tracks:
-      - { name: organ, instrument: drawbar organ }
-      - { name: bass, transpose: -7, instrument: finger bass }
-      - { name: piano, instrument: piano }
-      - { name: lead, transpose: 7, instrument: choir }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: bass, transpose: -7, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: lead, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
 
     scenes:
       - name: intro

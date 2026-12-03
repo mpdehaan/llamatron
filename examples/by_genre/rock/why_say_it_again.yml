@@ -147,14 +147,6 @@ patterns:
     octave: [6, 6, ~, 5, 6, ~, 6, 6, 6, 6, ~, 5, 5, ~, ~, ~, 6, 6, ~, 5, 6, ~, 6, 6, 6, 6, ~, 5, 5, ~, ~, ~]
     velocity: [115, 109, ~, 101, 106, ~, 104, 101, 115, 109, ~, 101, 106, ~, ~, ~, 115, 109, ~, 101, 106, ~, 104, 101, 115, 109, ~, 101, 106, ~, ~, ~]
 
-instruments:
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: muted guitar, device: "*FluidSynth", gm_sound: 29 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: why_say_it_again
     tempo: 122
@@ -162,15 +154,15 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: bass, instrument: finger bass }
-      - { name: guitar, instrument: clean guitar }
-      - { name: second guitar, instrument: muted guitar }
-      - { name: noise, instrument: overdriven guitar }
-      - { name: lead, instrument: voice lead }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: second guitar, instrument: { device: "*FluidSynth", gm_sound: 29 } }
+      - { name: noise, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
 
     scenes:
       - name: bass

@@ -597,13 +597,6 @@ patterns:
     octave: [~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~]
     velocity: [~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~]
 
-instruments:
-  - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: trombone, device: "*FluidSynth", gm_sound: 58 }
-  - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
-  - { name: tenor sax, device: "*FluidSynth", gm_sound: 67 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: the_bucket
     tempo: 152
@@ -613,16 +606,16 @@ songs:
     subgenre: Jazz
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: cowbell, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: trumpet, instrument: trumpet }
-      - { name: trombone, instrument: trombone }
-      - { name: saxes, instrument: tenor sax }
-      - { name: sousaphone, instrument: tuba }
-      - { name: trombones, instrument: trombone }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: cowbell, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
+      - { name: trombone, instrument: { device: "*FluidSynth", gm_sound: 58 } }
+      - { name: saxes, instrument: { device: "*FluidSynth", gm_sound: 67 } }
+      - { name: sousaphone, instrument: { device: "*FluidSynth", gm_sound: 59 } }
+      - { name: trombones, instrument: { kind: other_track, track: trombone } }
 
     scenes:
       - name: drums to the graveyard

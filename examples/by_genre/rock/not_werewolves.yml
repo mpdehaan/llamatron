@@ -208,12 +208,6 @@ generators:
   - { name: ballad keys, kind: chain, generators: [{ name: ballad }, { name: near }] }
   - { name: last keys, kind: chain, generators: [{ name: last }, { name: near }] }
 
-instruments:
-  - { name: honky-tonk piano, device: "*FluidSynth", gm_sound: 4 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: not_werewolves
     tempo: 106
@@ -221,15 +215,15 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: left hand, instrument: honky-tonk piano }
-      - { name: left chords, instrument: honky-tonk piano }
-      - { name: right hand, instrument: honky-tonk piano }
-      - { name: bass, instrument: bass }
-      - { name: strings, instrument: strings }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: left hand, instrument: { device: "*FluidSynth", gm_sound: 4 } }
+      - { name: left chords, instrument: { kind: other_track, track: left hand } }
+      - { name: right hand, instrument: { kind: other_track, track: left hand } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
 
     scenes:
       - name: saloon

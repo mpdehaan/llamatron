@@ -99,15 +99,6 @@ patterns:
     accidental: [~, "#"]
     octave: [~, 3]
 
-instruments:
-  - { name: fiddle, device: "*FluidSynth", gm_sound: 111 }
-  - { name: accordion, device: "*FluidSynth", gm_sound: 22 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: arrangement_shanty
     tempo: 100
@@ -115,14 +106,14 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: lead, instrument: fiddle }
-      - { name: harmony, transpose: 2, instrument: accordion }
-      - { name: counter, transpose: -5, instrument: flute }
-      - { name: pad, instrument: strings }
-      - { name: pluck, transpose: 7, instrument: steel guitar }
-      - { name: bass, transpose: -7, instrument: acoustic bass }
-      - { name: stomp, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 111 } }
+      - { name: harmony, transpose: 2, instrument: { device: "*FluidSynth", gm_sound: 22 } }
+      - { name: counter, transpose: -5, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: pluck, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: bass, transpose: -7, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: stomp, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: stomp } }
 
     scenes:
       - name: "Verse: lead alone"

@@ -376,14 +376,6 @@ patterns:
     velocity: [64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 64, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
 
-instruments:
-  - { name: bright piano, device: "*FluidSynth", gm_sound: 2 }
-  - { name: organ, device: "*FluidSynth", gm_sound: 18 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: house_entertainer
     tempo: 124
@@ -392,17 +384,17 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: shaker, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: piano, instrument: bright piano }
-      - { name: organ, instrument: organ }
-      - { name: chords, instrument: piano }
-      - { name: bass, instrument: synth bass }
-      - { name: strings, instrument: strings }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 2 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 18 } }
+      - { name: chords, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
 
     scenes:
       - name: kick

@@ -77,13 +77,6 @@ patterns:
     octave: [3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [90, 60, 80, 60, 90, 60, 80, 60]
 
-instruments:
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: harmonica, device: "*FluidSynth", gm_sound: 23 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: blues_chords
     tempo: 96
@@ -92,13 +85,13 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: bass, instrument: finger bass }
-      - { name: comp, instrument: electric piano }
-      - { name: riff, instrument: clean guitar }
-      - { name: riff high, transpose: 7, instrument: harmonica }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: comp, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: riff high, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 23 } }
 
     scenes:
       - name: twelve bar

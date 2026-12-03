@@ -293,16 +293,6 @@ generators:
   - { name: fade swell, kind: chain, generators: [{ name: a }, { name: fade }] }
   - { name: rise swell, kind: chain, generators: [{ name: a }, { name: rise }] }
 
-instruments:
-  - { name: saw lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: sub bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: vibraphone, device: "*FluidSynth", gm_sound: 12 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: percussion_fish
     tempo: 174
@@ -310,24 +300,24 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: ghost, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: conga, drum: true, instrument: drum kit }
-      - { name: conga low, drum: true, instrument: drum kit }
-      - { name: timbale, drum: true, instrument: drum kit }
-      - { name: woodblock, drum: true, instrument: drum kit }
-      - { name: shaker, drum: true, instrument: drum kit }
-      - { name: cowbell, drum: true, instrument: drum kit }
-      - { name: reese, instrument: saw lead }
-      - { name: sub, instrument: sub bass }
-      - { name: pad, instrument: warm pad }
-      - { name: keys, instrument: electric piano }
-      - { name: vibes, instrument: vibraphone }
-      - { name: flute, instrument: flute }
-      - { name: piano, instrument: piano }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ghost, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: conga, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: conga low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: timbale, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: woodblock, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: cowbell, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: reese, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: sub, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: vibes, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
 
     scenes:
       - name: pad and piano

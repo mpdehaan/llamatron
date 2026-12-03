@@ -509,14 +509,6 @@ patterns:
     octave: [~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, 5, ~, ~, 5, ~]
     velocity: [~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, 106, ~, ~, ~, ~, 106, ~, ~, 106, ~]
 
-instruments:
-  - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: tenor sax, device: "*FluidSynth", gm_sound: 67 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: muted guitar, device: "*FluidSynth", gm_sound: 29 }
-  - { name: organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: lagos_fugue
     tempo: 116
@@ -525,20 +517,20 @@ songs:
     subgenre: World
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: shaker, drum: true, instrument: drum kit }
-      - { name: claves, drum: true, instrument: drum kit }
-      - { name: conga high, drum: true, instrument: drum kit }
-      - { name: conga low, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: trumpet, instrument: trumpet }
-      - { name: sax, instrument: tenor sax }
-      - { name: guitar, instrument: muted guitar }
-      - { name: bass, instrument: bass }
-      - { name: organ, instrument: organ }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: claves, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: conga high, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: conga low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
+      - { name: sax, instrument: { device: "*FluidSynth", gm_sound: 67 } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 29 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
 
     scenes:
       - name: percussion

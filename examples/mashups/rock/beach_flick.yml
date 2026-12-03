@@ -603,14 +603,6 @@ patterns:
     octave: [~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~, ~, ~]
     velocity: [~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~]
 
-instruments:
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: tenor sax, device: "*FluidSynth", gm_sound: 67 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: muted guitar, device: "*FluidSynth", gm_sound: 29 }
-  - { name: organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: beach_flick
     tempo: 160
@@ -619,18 +611,18 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: tom low, drum: true, instrument: drum kit }
-      - { name: tom high, drum: true, instrument: drum kit }
-      - { name: lead, instrument: clean guitar }
-      - { name: sax, instrument: tenor sax }
-      - { name: rhythm, instrument: muted guitar }
-      - { name: bass, instrument: bass }
-      - { name: organ, instrument: organ }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom high, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: sax, instrument: { device: "*FluidSynth", gm_sound: 67 } }
+      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 29 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
 
     scenes:
       - name: tom-toms

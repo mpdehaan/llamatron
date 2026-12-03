@@ -460,13 +460,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: alto sax, device: "*FluidSynth", gm_sound: 66 }
-  - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: bop_invention
     tempo: 200
@@ -476,15 +469,15 @@ songs:
     subgenre: Jazz
 
     tracks:
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: alto, instrument: alto sax }
-      - { name: trumpet, instrument: trumpet }
-      - { name: piano, instrument: piano }
-      - { name: bass, instrument: acoustic bass }
+      - { name: ride, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: kick, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: alto, instrument: { device: "*FluidSynth", gm_sound: 66 } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
 
     scenes:
       - name: drums

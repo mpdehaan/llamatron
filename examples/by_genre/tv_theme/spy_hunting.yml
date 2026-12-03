@@ -107,14 +107,6 @@ generators:
   - { name: move, kind: chords, mode: progression, chords: [4, 4, 1, 1] }
   - { name: move chords, kind: chain, generators: [{ name: move }] }
 
-instruments:
-  - { name: electric guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: spy_hunting
     tempo: 120
@@ -122,14 +114,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: riff, instrument: electric guitar }
-      - { name: piano, instrument: piano }
-      - { name: bass, instrument: acoustic bass }
-      - { name: brass, instrument: brass section }
-      - { name: lead, instrument: trumpet }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 57 } }
 
     scenes:
       - name: riff
