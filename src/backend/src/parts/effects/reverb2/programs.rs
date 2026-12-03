@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Reverb2's programs are made of: the lengths of their delays, in samples at its own rate, and their levels.
+//! What Reverb 2's programs are made of: the lengths of their delays, in samples at its own rate, and their levels.
 
 pub(super) const LINES: usize = 8;
 pub(super) const DIFFUSERS: usize = 4;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Reverb1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
+//! The sound of Reverb 1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
 //! behind steep filters and ranging converters.
 
 use rmpv::Value;

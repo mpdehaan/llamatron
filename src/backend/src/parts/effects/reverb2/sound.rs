@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Reverb2 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.7): early reflections, and a network of delays
+//! The sound of Reverb 2 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.7): early reflections, and a network of delays
 //! that mix into each other, at a rate of its own.
 
 use std::f64::consts::TAU;

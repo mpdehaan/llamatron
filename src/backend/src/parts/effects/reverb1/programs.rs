@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Reverb1's programs are made of: the lengths of their delays, in samples at its own rate, and their coefficients.
+//! What Reverb 1's programs are made of: the lengths of their delays, in samples at its own rate, and their coefficients.
 
 use super::names;
 

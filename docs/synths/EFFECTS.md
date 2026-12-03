@@ -96,9 +96,9 @@ Mix sets how loud the echoes come in under the sound, which itself stays
 whole, 35% as a new MultiTap starts. The delay holds up to four seconds, a bar
 at 60 beats a minute.
 
-## Reverb1
+## Reverb 1
 
-Reverb1 makes halls, rooms and plates of small delays whose lengths wander,
+Reverb 1 makes halls, rooms and plates of small delays whose lengths wander,
 at a low sample rate and in few bits, so its tail is dark and a little grainy.
 It makes the instrument stereo.
 
@@ -114,9 +114,9 @@ It makes the instrument stereo.
 | Mode enhance | Moves the tail's delays, so that no tone rings on. |
 | Decay optim. | Spreads the tail less as the sound grows quiet. |
 
-## Reverb2
+## Reverb 2
 
-Reverb2 puts the sound in a room or on a plate, dense and smooth from its
+Reverb 2 puts the sound in a room or on a plate, dense and smooth from its
 first moment. It makes the instrument stereo. Decay is how long a sound takes
 to die away, and Pre-delay how long the reverb waits.
 

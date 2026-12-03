@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reverb1: halls and plates of small wandering tanks, at 20 kHz.
+//! Reverb 1: halls and plates of small wandering tanks, at 20 kHz.
 
 mod arithmetic;
 mod chorus;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reverb2: rooms and plates, dense and smooth from their first moment.
+//! Reverb 2: rooms and plates, dense and smooth from their first moment.
 
 pub mod names;
 mod programs;
