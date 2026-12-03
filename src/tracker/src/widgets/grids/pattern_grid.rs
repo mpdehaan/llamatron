@@ -10,6 +10,7 @@ use crate::screen::drawing::{fit, fit_aligned, Align, Style, FULL_BLOCK, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::panels::frame::Frame;
+use crate::widgets::theme::{style_of, Role};
 
 const LIGHT_SHADE: char = '░';
 const DARK_SHADE: char = '▓';
@@ -18,6 +19,34 @@ const MEDIUM_SHADE: char = '▒';
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
+
+/// How wide a grid draws its column of labels and each step's cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GridWidths {
+    pub label: usize,
+    pub cell: usize,
+}
+
+impl GridWidths {
+    pub fn with_label(label: usize) -> GridWidths {
+        GridWidths {
+            label,
+            cell: CELL_WIDTH,
+        }
+    }
+
+    /// Where a step's cell starts, in a grid whose first step on screen is `first`.
+    pub fn cell_column(self, first: usize, step: usize) -> Option<usize> {
+        let steps_before = step.checked_sub(first)?;
+        Some(EDGE_WIDTH + self.label + steps_before * (self.cell + EDGE_WIDTH) + EDGE_WIDTH)
+    }
+
+    /// How many steps fit across a width, at least one.
+    pub fn steps_across(self, width: usize) -> usize {
+        let edges_and_label = EDGE_WIDTH + self.label + EDGE_WIDTH;
+        (width.saturating_sub(edges_and_label) / (self.cell + EDGE_WIDTH)).max(1)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RuleKind {
@@ -36,16 +65,36 @@ pub enum LabelKind {
     Bold,
     Reversed,
     Dim,
+    /// The row of the cursor, marked with it.
+    Cursor,
+    /// The row chosen while the cursor is in another part of the grid.
+    Chosen,
 }
 
 impl LabelKind {
     fn style(self) -> &'static str {
         match self {
             LabelKind::Plain => Style::PLAIN,
+            LabelKind::Cursor | LabelKind::Chosen => style_of(Role::Cursor),
             LabelKind::Bold => Style::BOLD,
             LabelKind::Reversed => Style::REVERSE,
             LabelKind::Dim => Style::DIM,
         }
+    }
+
+    fn mark(self) -> &'static str {
+        match self {
+            LabelKind::Cursor => marks::MSG_ROW_CURSOR_MARK,
+            LabelKind::Chosen => marks::MSG_CHOSEN_ROW_MARK,
+            LabelKind::Plain | LabelKind::Bold | LabelKind::Reversed | LabelKind::Dim => SPACE,
+        }
+    }
+
+    fn append_label(self, line: &mut Text, label: &str, width: usize) {
+        line.append(
+            &fit(&format!("{}{label}", self.mark()), width),
+            self.style(),
+        );
     }
 }
 
@@ -125,7 +174,7 @@ fn horizontal_arms(left: Weight, right: Weight) -> Arms {
     }
 }
 
-pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
+pub fn rule_line(rule: &Rule, widths: GridWidths) -> Text {
     let shape = rule.kind.shape();
     let weight = shape.weight;
     let run = junction(Arms::horizontal(weight));
@@ -144,7 +193,7 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
             .arms(Weight::Light)
             .with(horizontal_arms(Weight::None, weight)),
     );
-    line.append(&format!("{left}{}", run.repeat(label_width)), Style::DIM);
+    line.append(&format!("{left}{}", run.repeat(widths.label)), Style::DIM);
     for step in rule.first..rule.last {
         if rule
             .boxed
@@ -159,10 +208,10 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
             line.append(joint(Weight::Light, weight), Style::DIM);
         }
         if rule.boxed == Some(step) {
-            let double_run = Frame::new(Weight::Double).run(CELL_WIDTH);
+            let double_run = Frame::new(Weight::Double).run(widths.cell);
             line.append(&double_run, Style::SELECTED_EDGE);
         } else {
-            line.append(&run.repeat(CELL_WIDTH), Style::DIM);
+            line.append(&run.repeat(widths.cell), Style::DIM);
         }
     }
     let ends_boxed = rule.boxed.is_some_and(|boxed| boxed + 1 == rule.last);
@@ -199,11 +248,11 @@ pub struct StepSpan<'a> {
     pub beats: &'a [usize],
 }
 
-pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, label_width: usize) -> Text {
+pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, widths: GridWidths) -> Text {
     let StepSpan { first, last, beats } = span;
     let mut line = Text::default();
     line.append(Frame::new(Weight::Light).bar(), Style::DIM);
-    line.append(&fit(labels::MSG_STEP_HEADING, label_width), Style::BOLD);
+    line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Style::BOLD);
     for step in first..last {
         append_edge(&mut line, step, beats);
         let style = if Some(step) == sounding {
@@ -214,7 +263,7 @@ pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, label_widt
             Style::PLAIN
         };
         line.append(
-            &fit_aligned(&(step + 1).to_string(), CELL_WIDTH, Align::Center),
+            &fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center),
             style,
         );
     }
@@ -234,18 +283,15 @@ pub struct RowLines {
     pub blocked: Vec<usize>,
 }
 
-pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
+pub fn row_lines(row: &RowLines, widths: GridWidths) -> Vec<Text> {
     let mut lines = Vec::new();
     for (line_index, label) in row.labels.iter().enumerate() {
         let mut line = Text::default();
         line.append(Frame::new(Weight::Light).bar(), Style::DIM);
-        line.append(
-            &fit(&format!("{SPACE}{label}"), label_width),
-            row.label_kinds[line_index].style(),
-        );
+        row.label_kinds[line_index].append_label(&mut line, label, widths.label);
         if row.heading {
             line.append(
-                &SPACE.repeat((row.last - row.first) * (CELL_WIDTH + 1)),
+                &SPACE.repeat((row.last - row.first) * (widths.cell + 1)),
                 Style::PLAIN,
             );
             line.append(Frame::new(Weight::Light).bar(), Style::DIM);
@@ -256,7 +302,7 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
             append_edge(&mut line, step, &row.beats);
             let text = fit_aligned(
                 &row.cells[step - row.first][line_index],
-                CELL_WIDTH,
+                widths.cell,
                 Align::Center,
             );
             let style = if row.selected == Some((step, line_index)) {
@@ -323,10 +369,8 @@ pub struct RollRow {
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(Frame::new(Weight::Light).bar(), Style::DIM);
-    line.append(
-        &fit(&format!("{SPACE}{}", row.label), label_width),
-        row.label_kind.style(),
-    );
+    row.label_kind
+        .append_label(&mut line, &row.label, label_width);
     for (step, edge, cell) in &row.steps {
         match edge {
             Edge::Divider if row.beats.contains(step) => {

@@ -7,6 +7,7 @@ pub mod chord_text;
 pub mod chord_tones;
 pub mod heard_chords;
 pub mod keyswitches;
+pub mod kit_rows;
 pub mod lengths;
 pub mod patterns;
 pub mod scales;

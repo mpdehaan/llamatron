@@ -9,7 +9,10 @@ use llamatron_strings::errors;
 
 use super::roll_edits::RollEditTarget;
 use super::{PatternEditor, View};
-use crate::keybindings::{PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys};
+use crate::keybindings::{
+    KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
+};
+use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
@@ -33,6 +36,9 @@ pub(super) static ROLL: KeyTableGroup<PatternEditor> = KeyTableGroup(&[
     &WHOLE_PATTERN,
     &ROLL_EDITS,
 ]);
+
+pub(super) static KIT: KeyTableGroup<PatternEditor> =
+    KeyTableGroup(&[&BACK, &KIT_MOVING, &KIT_EDITS, &WHOLE_PATTERN]);
 
 static BACK: KeyTable<PatternEditor> = KeyTable {
     class: &Keys::CLASS,
@@ -64,7 +70,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     table: &[
         KeyEntry {
             binding: &Keys::RESIZE,
-            when: always,
+            when: |page, app| page.view(app) != View::Kit,
             action: |page, app, _| page.ask_size(app),
         },
         KeyEntry {
@@ -204,11 +210,104 @@ static ROLL_EDITS: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
+static KIT_MOVING: KeyTable<PatternEditor> = KeyTable {
+    class: &KitKeys::CLASS,
+    table: &[
+        KeyEntry {
+            binding: &KitKeys::MOVE,
+            when: always,
+            action: |page, app, press| page.move_in_kit(app, press.key),
+        },
+        KeyEntry {
+            binding: &KitKeys::ENDS,
+            when: always,
+            action: |page, app, press| page.jump_to_end(app, press.item.step_of(press.key)),
+        },
+        KeyEntry {
+            binding: &KitKeys::TO_LANES,
+            when: PatternEditor::on_voices,
+            action: |page, _, _| page.switch_part(),
+        },
+        KeyEntry {
+            binding: &KitKeys::TO_VOICES,
+            when: PatternEditor::on_lanes,
+            action: |page, _, _| page.switch_part(),
+        },
+    ],
+};
+
+static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
+    class: &KitKeys::CLASS,
+    table: &[
+        KeyEntry {
+            binding: &KitKeys::HIT,
+            when: PatternEditor::on_voices,
+            action: |page, app, _| page.toggle_hit(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::SOFTER,
+            when: PatternEditor::on_hit,
+            action: |page, app, _| page.step_hit_velocity(app, Step::Back),
+        },
+        KeyEntry {
+            binding: &KitKeys::HARDER,
+            when: PatternEditor::on_hit,
+            action: |page, app, _| page.step_hit_velocity(app, Step::Forward),
+        },
+        KeyEntry {
+            binding: &KitKeys::ERASE,
+            when: PatternEditor::on_hit,
+            action: |page, app, _| page.erase_hit(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::LESS,
+            when: PatternEditor::on_lane_number,
+            action: |page, app, _| page.step_lane(app, Step::Back),
+        },
+        KeyEntry {
+            binding: &KitKeys::MORE,
+            when: PatternEditor::on_lane_number,
+            action: |page, app, _| page.step_lane(app, Step::Forward),
+        },
+        KeyEntry {
+            binding: &KitKeys::TYPE,
+            when: PatternEditor::on_lane_number,
+            action: |page, app, _| page.ask_lane_number(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::TOGGLE,
+            when: PatternEditor::on_lane_toggle,
+            action: |page, app, _| page.toggle_hit_accent(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::CLEAR,
+            when: PatternEditor::on_chance,
+            action: |page, app, _| page.clear_hit_chance(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::HEAR_VOICE,
+            when: always,
+            action: |page, app, _| page.hear_voice(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::RESIZE,
+            when: always,
+            action: |page, app, _| page.ask_size(app),
+        },
+        KeyEntry {
+            binding: &KitKeys::INSTRUMENT,
+            when: PatternEditor::has_kit_track,
+            action: |page, app, _| page.open_kit_instrument(app),
+        },
+    ],
+};
+
 impl View {
     pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
         match self {
             View::Rows => &ROWS,
             View::Roll => &ROLL,
+            View::Kit => &KIT,
         }
     }
 }

@@ -4,6 +4,7 @@
 //! Draws the pattern editor's rows view and piano roll.
 
 use llamatron_math::Rational;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_names::page_names;
 use llamatron_names::units::{HALVES, PAIR};
 use llamatron_strings::{labels, marks};
@@ -67,13 +68,13 @@ impl PatternEditor {
         rows_width.max(roll.widest_row_label() + LABEL_GAP)
     }
 
-    fn beats(&self, app: &App, roll: &Roll<'_>) -> Vec<usize> {
-        let signature = roll
-            .pattern
+    pub(super) fn beats(&self, app: &App, pattern: &Pattern) -> Vec<usize> {
+        let signature = pattern
             .time_signature()
             .unwrap_or_else(|| app.document.song().time_signature());
-        (0..roll.pattern.step_count() as usize)
-            .filter(|step| signature.starts_a_beat(roll.step_size * Rational::whole(*step as i128)))
+        let step_size = app.document.setlist().pattern_step_size(pattern);
+        (0..pattern.step_count() as usize)
+            .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
             .collect()
     }
 
@@ -226,7 +227,7 @@ impl PatternEditor {
             room: height.saturating_sub(LINES_AROUND_ROWS).max(1),
         };
         let pitches = self.roll.visible_pitches(&roll, &span);
-        let beats = self.beats(app, &roll);
+        let beats = self.beats(app, roll.pattern);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step);
         let header = Header {
             roll: &roll,
@@ -310,7 +311,7 @@ impl PatternEditor {
             extra,
         };
         let mut lines = self.header_lines(app, header);
-        let beats = self.beats(app, &roll);
+        let beats = self.beats(app, roll.pattern);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
         let sounding = sounding_step(app, &self.name);
         let view = GridView {

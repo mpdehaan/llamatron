@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::same_name;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_names::file_format::PatternSetting;
@@ -56,8 +57,92 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
         .collect()
 }
 
+/// What a header says after a setting that the pattern does not have itself.
+fn whose(pattern: &Pattern, setting: &str) -> &'static str {
+    let is_own = pattern
+        .stored_value(setting)
+        .is_some_and(|value| !value.is_null());
+    if is_own {
+        ""
+    } else {
+        marks::MSG_FROM_SONG_SHOWN
+    }
+}
+
+fn steps_cell(pattern: &Pattern) -> String {
+    let steps = pattern.step_count().to_string();
+    let words = [(fill::STEPS, steps.as_str().into())];
+    named(marks::MSG_STEPS_HEADER, &words)
+}
+
+fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
+    let size = fraction(step_size);
+    let words = [
+        (fill::SIZE, size.as_str().into()),
+        (
+            fill::WHOSE,
+            whose(pattern, PatternSetting::STEP_SIZE).into(),
+        ),
+    ];
+    named(marks::MSG_STEP_SIZE_SHOWN, &words)
+}
+
+fn direction_cell(pattern: &Pattern) -> String {
+    let name = pattern
+        .direction()
+        .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+    let direction = as_words(&name);
+    let words = [(fill::DIRECTION, direction.as_str().into())];
+    named(marks::MSG_DIRECTION_HEADER, &words)
+}
+
+fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
+    let signature = pattern
+        .time_signature()
+        .unwrap_or_else(|| app.document.song().time_signature())
+        .to_text();
+    let words = [
+        (fill::SIGNATURE, signature.as_str().into()),
+        (
+            fill::WHOSE,
+            whose(pattern, PatternSetting::TIME_SIGNATURE).into(),
+        ),
+    ];
+    named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
+}
+
+/// A header's line with what is on screen at its right end, if anything is hidden.
+fn with_places(line: &str, places: &str, width: usize) -> String {
+    if places.is_empty() {
+        return line.to_string();
+    }
+    let room = width.saturating_sub(cell_width(places) + 1);
+    format!("{} {places}", fit(line, room))
+}
+
 impl PatternEditor {
-    fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
+    /// The line of settings above a kit's grid, ending in the steps and the voices on screen if some are hidden.
+    pub(super) fn kit_header(
+        &self,
+        app: &App,
+        pattern: &Pattern,
+        (places, width): (&[String], usize),
+    ) -> Text {
+        let step_size = app.document.setlist().pattern_step_size(pattern);
+        let cells = vec![
+            steps_cell(pattern),
+            step_size_cell(pattern, step_size),
+            time_signature_cell(app, pattern),
+            direction_cell(pattern),
+        ];
+        let line = header_cells(&[cells]).remove(0);
+        let mut hidden = places.to_vec();
+        hidden.retain(|place| !place.is_empty());
+        let places = hidden.join(marks::MSG_HEADER_CELL_GAP);
+        Text::plain(&with_places(&line, &places, width))
+    }
+
+    pub(super) fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
         if last - first >= count {
             return String::new();
         }
@@ -132,62 +217,17 @@ impl PatternEditor {
         } else {
             marks::MSG_DRUM_OFF
         };
-        let whose = |setting: &str| {
-            if pattern
-                .stored_value(setting)
-                .is_some_and(|value| !value.is_null())
-            {
-                ""
-            } else {
-                marks::MSG_FROM_SONG_SHOWN
-            }
-        };
-        let step_size = named(
-            marks::MSG_STEP_SIZE_SHOWN,
-            &[
-                (fill::SIZE, fraction(roll.step_size).as_str().into()),
-                (fill::WHOSE, whose(PatternSetting::STEP_SIZE).into()),
-            ],
-        );
-        let direction_name = pattern
-            .direction()
-            .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
-        let direction = as_words(&direction_name);
         let first_cells = vec![
-            named(
-                marks::MSG_STEPS_HEADER,
-                &[(
-                    fill::STEPS,
-                    pattern.step_count().to_string().as_str().into(),
-                )],
-            ),
-            step_size,
+            steps_cell(pattern),
+            step_size_cell(pattern, roll.step_size),
             named(marks::MSG_DRUM_HEADER, &[(fill::DRUM, drum.into())]),
-            named(
-                marks::MSG_DIRECTION_HEADER,
-                &[(fill::DIRECTION, direction.as_str().into())],
-            ),
+            direction_cell(pattern),
         ];
-        let signature = pattern
-            .time_signature()
-            .unwrap_or_else(|| app.document.song().time_signature());
-        let mut second_cells = vec![named(
-            marks::MSG_TIME_SIGNATURE_SHOWN,
-            &[
-                (fill::SIGNATURE, signature.to_text().as_str().into()),
-                (fill::WHOSE, whose(PatternSetting::TIME_SIGNATURE).into()),
-            ],
-        )];
+        let mut second_cells = vec![time_signature_cell(app, pattern)];
         second_cells.extend(extra);
         let lines = header_cells(&[first_cells, second_cells]);
-        let shown = self.steps_shown_text(pattern.step_count() as usize, first, last);
-        let mut second = lines[1].clone();
-        if !shown.is_empty() {
-            second = format!(
-                "{} {shown}",
-                fit(&second, width.saturating_sub(cell_width(&shown) + 1))
-            );
-        }
+        let places = self.steps_shown_text(pattern.step_count() as usize, first, last);
+        let second = with_places(&lines[1], &places, width);
         vec![Text::plain(&lines[0]), Text::plain(&second)]
     }
 

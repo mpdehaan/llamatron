@@ -72,6 +72,9 @@ impl Scenario {
     pub(crate) const GENERATORS_WITH_CELLS: Scenario = Scenario {
         file: "pages/generators_with_cells.yml",
     };
+    pub(crate) const KITS: Scenario = Scenario {
+        file: "pages/kits.yml",
+    };
     pub(crate) const GROUPED_PATTERNS: Scenario = Scenario {
         file: "pages/grouped_patterns.yml",
     };
