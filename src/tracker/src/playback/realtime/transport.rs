@@ -16,12 +16,11 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_names::file_format::{
-    InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::midi::{
     BUILT_IN_PORT_PREFIX, DRUM_CHANNEL, FLUIDSYNTH_PORT_PREFIX, MELODIC_CHANNELS, MIN_CHANNEL,
@@ -118,9 +117,7 @@ impl Transport {
                 lines: vec![line],
             })
         };
-        if setlist.items(Section::INSTRUMENTS).is_empty()
-            || !document.song().plays_in_real_time(setlist)
-        {
+        if !document.song().plays_in_real_time(setlist) {
             return Some(Refusal {
                 title: errors::ERR_NO_INSTRUMENTS_TITLE.to_string(),
                 lines: vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()],
@@ -716,8 +713,12 @@ pub fn fluidsynth_port() -> String {
     format!("{FLUIDSYNTH_PORT_PREFIX} {}", std::process::id())
 }
 
-/// The instrument a track of the current song plays through, by name, where the set has it.
+/// What the instrument a track of the current song plays through is found by: the track that holds it, or its name where
+/// it is one the set has.
 fn instrument_name(document: &Document, track: &str) -> Option<String> {
+    if let Some(owner) = document.song().instrument_owner(track) {
+        return Some(owner.to_string());
+    }
     let name = document.song().track(track)?.instrument_name()?;
     document
         .setlist()
@@ -726,12 +727,10 @@ fn instrument_name(document: &Document, track: &str) -> Option<String> {
         .then_some(name)
 }
 
-/// An instrument of the set by name.
+/// The instrument held by a track of the current song, or else the set's of the name.
 pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
-    match document.setlist().instrument(name) {
-        Some(instrument) => Some(instrument),
-        _ => None,
-    }
+    let held = document.song().track(name).and_then(Track::own_instrument);
+    held.or_else(|| document.setlist().instrument(name))
 }
 
 /// An instrument's device, where it has one.
@@ -762,13 +761,10 @@ pub fn has_a_device(document: &Document, track: &str) -> bool {
 fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
-    for (name, item) in document.setlist().items(Section::INSTRUMENTS) {
-        let Item::Instrument(instrument) = item else {
-            continue;
-        };
+    for (name, instrument) in document.setlist().sounding_instruments() {
         if let Some(device) = device_of(instrument) {
             if device != FLUIDSYNTH_DEVICE && !connected.contains(&device) {
-                missing.push((name.clone(), device));
+                missing.push((name.to_string(), device));
             }
         }
     }
@@ -925,10 +921,7 @@ fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64)
 fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
     let connected = output_port_names();
     let mut pairs: Vec<(String, i64)> = Vec::new();
-    for (_, item) in document.setlist().items(Section::INSTRUMENTS) {
-        let Item::Instrument(instrument) = item else {
-            continue;
-        };
+    for (_, instrument) in document.setlist().sounding_instruments() {
         let Some(device) = device_of(instrument) else {
             continue;
         };
@@ -1023,6 +1016,23 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::sets::read_set;
+
+    /// A track that uses another track's synth plays on that synth's channel, so that a sound of one voice cuts itself
+    /// across both; a track with a synth of its own plays on another channel.
+    #[test]
+    fn tracks_on_one_synth_share_its_channel() {
+        let set = read_set("playing/a_synth_used_by_two_tracks.yml");
+        let document = Document::new(set, None);
+        let routes = routes(&document, &[]);
+        let channels: Vec<i64> = routes.iter().map(|(_, route)| route.channel).collect();
+        let [owner, user, alone] = channels[..] else {
+            panic!("expected three routes, got {channels:?}");
+        };
+        assert_eq!(owner, user);
+        assert_ne!(owner, alone);
+        assert_eq!(sounds(&document, &routes).len(), [owner, alone].len());
+    }
 
     /// The sounding step follows the clip's time through its direction's order, and a direction chosen as it goes has none.
     #[test]
