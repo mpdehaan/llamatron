@@ -136,7 +136,6 @@ instruments:
   - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
   - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
   - { name: clavinet, device: "*FluidSynth", gm_sound: 8 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
   - { name: electric bass, device: "*FluidSynth", gm_sound: 34 }
   - { name: drum kit, device: "*FluidSynth" }
 

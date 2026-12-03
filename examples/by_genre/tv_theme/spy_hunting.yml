@@ -113,7 +113,6 @@ instruments:
   - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
   - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
   - { name: trumpet, device: "*FluidSynth", gm_sound: 57 }
-  - { name: tenor sax, device: "*FluidSynth", gm_sound: 67 }
   - { name: drum kit, device: "*FluidSynth" }
 
 songs:

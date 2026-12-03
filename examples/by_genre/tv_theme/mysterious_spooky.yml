@@ -133,7 +133,6 @@ instruments:
   - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
   - { name: harpsichord, device: "*FluidSynth", gm_sound: 7 }
   - { name: reed organ, device: "*FluidSynth", gm_sound: 21 }
-  - { name: bass clarinet, device: "*FluidSynth", gm_sound: 72 }
   - { name: drum kit, device: "*FluidSynth" }
 
 songs:
