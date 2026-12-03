@@ -363,20 +363,6 @@ pub struct DrumMachine;
 
 impl DrumMachine {
     pub const KICK: &'static str = "kick";
-    pub const HARD_KICK: &'static str = "hard_kick";
-    pub const SYNTH_KICK: &'static str = "synth_kick";
-    pub const SNARE: &'static str = "snare";
-    pub const CLAP: &'static str = "clap";
-    pub const RIM: &'static str = "rim";
-    pub const HATS: &'static str = "hats";
-    pub const COWBELL: &'static str = "cowbell";
-    pub const ACOUSTIC_TOM: &'static str = "acoustic_tom";
-    pub const KARPLUS_DRUM: &'static str = "karplus_drum";
-    pub const HELD_KICK: &'static str = "held_kick";
-    pub const GATED_SNARE: &'static str = "gated_snare";
-    pub const EVEN_CLAP: &'static str = "even_clap";
-    pub const CLIPPED_RIM: &'static str = "clipped_rim";
-    pub const TRIANGLE_TOM: &'static str = "triangle_tom";
 }
 
 pub static SOUND_ENGINES: &[&str] = &["basic", "drum", "asheville", "sid", "pocket", "oh3"];
@@ -637,21 +623,3 @@ pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];
 pub static SALLEN_KEY_MODES: &[&str] = &["low", "high"];
 
 pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];
-
-pub static DRUM_MACHINES: &[&str] = &[
-    "kick",
-    "hard_kick",
-    "synth_kick",
-    "snare",
-    "clap",
-    "rim",
-    "hats",
-    "cowbell",
-    "acoustic_tom",
-    "karplus_drum",
-    DrumMachine::HELD_KICK,
-    DrumMachine::GATED_SNARE,
-    DrumMachine::EVEN_CLAP,
-    DrumMachine::CLIPPED_RIM,
-    DrumMachine::TRIANGLE_TOM,
-];

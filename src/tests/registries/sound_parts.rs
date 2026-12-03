@@ -8,19 +8,18 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_backend::drums::machines::MACHINES;
 use llamatron_backend::parts::effects;
 use llamatron_backend::parts::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
 };
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{
-    DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
-};
+use llamatron_names::file_format::{LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
 use llamatron_names::{scenario, spec};
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
-use llamatron_tracker::tables::sounds::{offered_types, VOICE_PARTS};
+use llamatron_tracker::tables::sounds::{offered_types, setting_control, Control, VOICE_PARTS};
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {
@@ -191,13 +190,25 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
     assert_eq!(destinations, registered_destinations);
 }
 
-/// Every drum machine the file names is registered, and every registered machine is one the file names.
+/// The choices of one of MechaDrum's settings.
+fn offered_by_mechadrum(key: &str) -> Vec<&'static str> {
+    match setting_control(spec::DRUM, key) {
+        Some(Control::Choice { choices, .. }) => choices.to_vec(),
+        _ => Vec::new(),
+    }
+}
+
+/// MechaDrum offers every machine there is, and each machine's models in the order they are in.
 #[test]
-fn every_drum_machine_offered_is_registered_and_every_registered_one_is_offered() {
-    let offered: BTreeSet<&str> = DRUM_MACHINES.iter().copied().collect();
-    let registered: BTreeSet<&str> = llamatron_backend::drums::REGISTRY
-        .iter()
-        .map(|entry| entry.name)
-        .collect();
-    assert_eq!(offered, registered);
+fn mechadrum_offers_every_machine_and_every_model() {
+    let machines: BTreeSet<&str> = MACHINES.iter().map(|machine| machine.name).collect();
+    let offered: BTreeSet<&str> = offered_by_mechadrum(spec::MACHINE).into_iter().collect();
+    assert_eq!(offered, machines);
+    for machine in MACHINES {
+        let models: Vec<&str> = machine.models.iter().map(|model| model.name).collect();
+        match machine.model_key {
+            Some(key) => assert_eq!(offered_by_mechadrum(key), models, "{}", machine.name),
+            None => assert_eq!(models.len(), 1, "{}", machine.name),
+        }
+    }
 }

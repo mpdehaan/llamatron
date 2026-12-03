@@ -26,7 +26,7 @@ use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::OscillatorPart;
 use crate::parts::synth::{amp, oscillators};
-use crate::protocol::values::{as_number, field, is_not_off, is_on, list, number, word};
+use crate::protocol::values::{as_number, field, is_not_off, is_on, list, number};
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
@@ -142,18 +142,8 @@ impl Patch {
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let sound = if oscillators::plays_of(oscillators) == oscillators::Plays::Hits {
-            // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
-            let choke = field(oscillators, spec::CHOKE)
-                .and_then(as_number)
-                .map(|group| group as i64)
-                .filter(|group| *group != 0);
-            Sound::Drum(Drum {
-                machine: word(oscillators, spec::MACHINE, spec::KICK).to_string(),
-                knobs: crate::protocol::values::numbers(oscillators, spec::KNOBS),
-                choke,
-                overlap: is_on(oscillators, spec::OVERLAP),
-                tuned_from: number(spec, spec::TUNED_FROM, MIDDLE_C),
-            })
+            let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
+            Sound::Drum(Drum::compiled(oscillators, tuned_from))
         } else {
             Sound::Modular(Box::new(modular(spec, oscillators, rate)))
         };
