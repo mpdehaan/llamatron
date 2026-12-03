@@ -1,100 +1,70 @@
 # Synths
 
-llamatron's built-in synths play a set with no DAW, no hardware and no
-SoundFont. A built-in instrument is a semi-modular synth drawing on
-monosynths, grooveboxes and eurorack modules: its parts come wired as a player
-expects; its engines, chip voices, an acid bass and a drum machine among them,
-each start as a finished sound; and every part can be replaced by another, so
-an acid bass's oscillator can play through a vactrol and a low-pass gate, and
-a chip voice through a ladder filter.
+llamatron has built-in synths that need no DAW, hardware or SoundFont. Each
+one is made of parts that can be swapped, so an acid bass can play through a
+ladder filter, or a chip sound through a low-pass gate.
 
 ## Choosing a Synth
 
-On the Instruments page, open an instrument and set the Engine field on its
-Engine tab to Synth. The tabs after it then hold the synth's parts, and
-the Oscillators tab's Type chooses which engine's oscillator it plays.
+On Arrange, press `ENTER` on a track's name, then `I` for its instrument. Set
+Engine to Synth on the Engine tab. On the Oscillators tab, choose a synth with
+Type.
 
 ![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)
 
-An engine is a starting point, a preset of every part: choosing one fills the
-Oscillators, Envelopes, Filter, Modulators, FX and Mod Matrix tabs as that
-synth has them. Each part has a Type, and any part can then be swapped for
-another type, even one another engine starts with. A part's settings are only
-the ones its type has, so an ADSR shows its Attack, Decay, Sustain and
-Release, and a vactrol its Cell, Memory, Age and Stability.
+Choosing a synth sets all of its parts to a finished sound. Change any of them
+afterward.
 
-## Engines
+## Synths
 
-The engines come in two lists. A standard engine plays notes, for a lead, a
-bass, a pad or a chord. A drum engine plays hits, for a percussion instrument,
-each note tuning the drum.
+These play notes, for leads, basses, pads and chords.
 
-### Standard
+| Kind | Synths |
+| --- | --- |
+| Basic | [Basic](synths/engines/BASIC.md), one plain oscillator |
+| Analog Mono | [Oh3](synths/engines/OH3.md), an acid bass, and [Asheville](synths/engines/ASHEVILLE.md), three oscillators and a ladder filter |
+| Analog Poly | [Ultrasawrus](synths/engines/ULTRASAWRUS.md), stacked saws |
+| Chip | [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md) and [PowerCart](synths/engines/POWERCART.md) |
+| Noise and Glitch | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) and [Glitch Saw](synths/engines/GLITCH_SAW.md) |
 
-- Basic: [Basic](synths/engines/BASIC.md).
-- Analog Mono: [Oh3](synths/engines/OH3.md),
-  [Asheville](synths/engines/ASHEVILLE.md).
-- Analog Poly: [Ultrasawrus](synths/engines/ULTRASAWRUS.md).
-- Chip: [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md),
-  [PowerCart](synths/engines/POWERCART.md).
-- Noise and Glitch: [Glitch Computer](synths/engines/GLITCH_COMPUTER.md),
-  [Glitch Saw](synths/engines/GLITCH_SAW.md).
+These play drums, and only drum tracks can use them. The note tunes the drum.
 
-### Drum
+| Kind | Synths |
+| --- | --- |
+| Classic | [MechaDrum](synths/engines/MECHADRUM.md), a drum machine |
+| Noise | [Glitch1](synths/engines/GLITCH1.md), six tones struck together |
 
-- Classic: [MechaDrum](synths/engines/MECHADRUM.md).
-- Noise: [Glitch1](synths/engines/GLITCH1.md).
+## Tabs
+
+| Tab | What it controls |
+| --- | --- |
+| [Oscillators](synths/OSCILLATORS.md) | The raw tone |
+| [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
+| [Modulators](synths/LFOS.md) | LFOs and slow random movement |
+| [Filter](synths/FILTERS.md) | Darker or brighter |
+| [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
+| [FX](synths/EFFECTS.md) | Four effects in order |
+| [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
+
+`[` and `]` change a gauge, and `ENTER` types its value.
 
 ## How a Voice Is Wired
 
-Each note is a voice, run one sample at a time. Its oscillator makes the tone,
-its pitch moved by the glide and by the Mod Matrix. The filter takes part of
-the tone away, its cutoff moved by Env 2 through the filter's Env amount, by
-key tracking and by the Mod Matrix. The amp sets the loudness, from Env 1 and
-the note's velocity, moved by the Mod Matrix. These routes are wired in, as a
-semi-modular synth's normalled connections are, so every slot of the Mod
-Matrix stays free. The instrument's voices are then added together and pass
-through its effects in order.
+Each note goes through the oscillator, the filter and the amp. The notes are
+then added together and go through the effects.
 
-A shared filter is the exception to "each note its own": the voices are added
-first, and the one filter, moved by the newest note, takes their sum. A
-low-pass gate is always each note's own, since it is that note's amp as well
-as its filter.
-
-Each part has a page of its own:
-
-| Tab | Page |
-| --- | --- |
-| Oscillators, the raw tone and the Voice settings | [Oscillators](synths/OSCILLATORS.md) |
-| Env 1, Env 2 and Env 3 | [Envelopes](synths/ENVELOPES.md) |
-| Four modulators, each an LFO or a Snail | [LFOs](synths/LFOS.md) |
-| The filter or the low-pass gate | [Filters](synths/FILTERS.md) |
-| The Amp each note ends in | [Amp](synths/AMP.md) |
-| Four effects in order, the FX tab | [Effects](synths/EFFECTS.md) |
-| Six routes of what moves what | [Mod Matrix](synths/MOD_MATRIX.md) |
-
-A setting shown as a bar is a gauge: `[` and `]` step it, by more as a time or
-a frequency grows, and `ENTER` types it.
+By default, Env 1 opens the amp, Env 2 moves the filter, and velocity changes
+loudness. Change these on the Envelopes tab, and add more connections in the
+Mod Matrix.
 
 ## How the Sound Is Made
 
-The synths run in llamatron's backend on threads of their own, so drawing a
-page never makes a note late ([Backend](BACKEND.md)). The sound reaches the
-sound card through cpal, a Rust library for audio output: CoreAudio on macOS,
-ALSA on Linux and WASAPI on Windows. llamatron is built and played mostly on
-macOS, so a problem with sound on Linux or Windows is most likely in the sound
-card's driver or cpal's support for it. While a song plays, how busy the
-synths are and any dropouts show beside the clock ([Playback
-Lights](PLAYING_LIVE.md#playback-lights)).
+The sound plays through the computer's default audio output. llamatron is used
+mostly on macOS, so sound problems on Linux or Windows are most likely in the
+sound card's driver.
 
-The audio callback, which the sound card calls for each chunk, only plays:
-everything an instrument needs is made when the instrument is compiled, on
-another thread, and the callback allocates nothing and waits on no lock. Notes
-and changes reach it through lock-free queues. MIDI and FluidSynth are held
-back by the moment the sound takes to reach the speakers, so every instrument
-lands together.
+How busy the synths are shows beside the clock while a song plays
+([Playback Lights](PLAYING_LIVE.md#playback-lights)).
 
-Whatever a patch does, the built-in sound protects ears and speakers: a part
-that runs away is silenced and starts again clean, the lowest rumble and the
-highest hash are taken out, and a limiter keeps the loudest peaks just under
-full scale; `Ctrl+T` silences everything.
+Very loud sounds are limited to protect ears and speakers. `Ctrl+T` silences
+everything.
