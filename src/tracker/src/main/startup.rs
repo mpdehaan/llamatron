@@ -17,18 +17,10 @@ use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
 use crate::pages::set::open_page::offer_corrected;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
-use crate::preferences::track_instrument::for_new_track;
-use crate::preferences::Preferences;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 
 pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
-    let preferences = Preferences::config_path()
-        .map(|config| Preferences::read(&config))
-        .unwrap_or_default();
-    let fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
-    let instrument = |drum: bool| for_new_track(&preferences, fluidsynth_installed, drum);
-    let (melodic, drum) = (false, true);
     let opened = match path {
         Some(path) => Some(
             Document::open_corrected(path)
@@ -40,23 +32,14 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     // then a new set is open.
     let (document, offered, note) = match opened {
         Some(opened) if opened.corrections.is_empty() => (opened.document, None, opened.note),
-        Some(opened) => (
-            Document::new_set(instrument(melodic), instrument(drum))?,
-            Some(opened),
-            None,
-        ),
-        None => (
-            Document::new_set(instrument(melodic), instrument(drum))?,
-            None,
-            None,
-        ),
+        Some(opened) => (Document::new_set()?, Some(opened), None),
+        None => (Document::new_set()?, None, None),
     };
     if launch.for_recording && !launch.interactive {
         refuse_endless_song(&document)?;
     }
     let mut tracker = Tracker::new(document);
-    tracker.app.fluidsynth_installed = fluidsynth_installed;
-    tracker.app.preferences = preferences;
+    tracker.app.fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
     if let Some(note) = note {
         tracker.app.say(&note);
     }

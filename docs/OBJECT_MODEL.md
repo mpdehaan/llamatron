@@ -12,13 +12,11 @@ song's settings.
 the set, the defaults every song starts from, and the buttons New, Open, Save
 and Save As.
 
-Two tabs hold the settings. **File** holds the set's own settings, which
-travel with its file, in two columns: General, what the set is and how it
-shows, and Defaults, what a new clip, note or step takes unless it sets its
-own. **Global** holds the settings kept for every set, in the config file,
-`~/.llamatron/settings.yml`, never in a set.
+The settings travel with the set's file, in two columns: General, what the set
+is and how it shows, and Defaults, what a new clip, note or step takes unless
+it sets its own.
 
-**File: General**
+**General**
 
 | Setting | What it does |
 | --- | --- |
@@ -30,7 +28,7 @@ own. **Global** holds the settings kept for every set, in the config file,
 | Visualizer | The visualizer mode Arrange's visualizer key shows first, unless a song names its own. `ENTER` chooses. |
 | Hide Visualizers | The modes the visualizer key leaves out, listed by name. `ENTER` opens a list where `Space` picks or unpicks each mode, `ENTER` keeps the choice and `ESC` changes nothing. |
 
-**File: Defaults**
+**Defaults**
 
 | Setting | What it does |
 | --- | --- |
@@ -39,18 +37,11 @@ own. **Global** holds the settings kept for every set, in the config file,
 | Octave | The octave a new note gets, in the set's octave labels. |
 | Step size | How long each step of a pattern is, unless the pattern sets its own, from 1/64 to a whole note. `ENTER` chooses from the list. A pattern's own step size is set in the pattern editor through `R` (Reconfigure). |
 
-**Global**
-
-| Setting | What it does |
-| --- | --- |
-| Track Inst. Default | What a new track's instrument plays through: Sampled (FluidSynth), offered where FluidSynth is installed; Synth, one of the built-in synths; or External MIDI, a device connected to the computer. Synth until chosen. `ENTER` chooses. |
-
 Below the settings, `↓` from the last setting reaches the buttons: `←` and `→`
 choose, **Save** saves the set as `Ctrl+S` does, and **Open** opens another as
 `Ctrl+O` does. [Opening and Saving](GETTING_STARTED.md#opening-and-saving)
 describes **New** and **Save As**. Below the buttons, the page shows the path
-of the set's file, where the current song exports, and where the config file
-is.
+of the set's file and where the current song exports.
 
 ### Description and Notes
 
@@ -128,7 +119,7 @@ generators, chains and grooves.
 | Variant | A variant of the song's Subgenre, for a subgenre that has variants, chosen from a list. |
 | Live response | When an edit made while the song plays is heard: "next bar", the default, "clip restart", at each playing clip's next pass, or "ASAP", at once. |
 | Visualizer | The visualizer mode Arrange's visualizer key shows first for this song, in place of the File/Global page's. `ENTER` chooses. |
-| Preview instrument | The instrument that Listen plays a pattern through. `(General MIDI piano)`, which a new song starts with, plays a pattern on General MIDI's piano through FluidSynth. `[` and `]` step through the set's instruments, `ENTER` picks one, and `Bksp` clears. |
+| Default Preview Instrument | The track whose instrument plays a pattern in Listen when no track in the song plays that pattern. By default it is `(Basic)`, which plays the Basic oscillators for a melodic pattern. A drum pattern plays a MechaDrum kick unless the track chosen here is a drum track. `[` and `]` step through the song's tracks, `ENTER` picks one, and `Bksp` goes back to `(Basic)`. |
 | Export | `ENTER` here exports this song, the same as `Ctrl+X` anywhere, asking which kind of output first. |
 
 ## File/Globals

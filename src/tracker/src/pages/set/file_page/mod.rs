@@ -1,50 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The File/Global page, which edits the set's settings and those of the config file.
+//! The File/Global page, which edits the set's settings.
 
 use llamatron_names::file_format::SetlistSetting;
 use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::document::settings::named_in;
 use crate::document::Document;
-use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::field::Field;
 use crate::fields::settings_target::TheSet;
-use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::page_core::app::App;
-use crate::page_core::everywhere::shown_path;
+use crate::page_core::everywhere::{save, save_as, shown_path};
 use crate::page_core::page::{Identity, Named};
-use crate::preferences::{Preferences, TrackInstrumentDefault};
 use crate::screen::drawing::Style;
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 
 pub struct FilePage;
-
-fn change_track_instrument_default(app: &mut App, change: &Edit) {
-    let Edit::Choice(chosen) = change else {
-        return;
-    };
-    let Some(chosen) = TrackInstrumentDefault::of_word(chosen) else {
-        return;
-    };
-    if let Err(problem) = app.preferences.set_track_instrument_default(chosen) {
-        app.refuse(&problem);
-    }
-}
-
-fn save_with_config(app: &mut App) {
-    crate::page_core::everywhere::save(app, None);
-    save_config(app);
-}
-
-fn save_as_with_config(app: &mut App) {
-    crate::page_core::everywhere::save_as(app, None);
-    save_config(app);
-}
 
 fn exports_note(document: &Document) -> String {
     let Some(path) = document.path() else {
@@ -109,54 +84,15 @@ fn buttons() -> Vec<ButtonLayout<TheSet>> {
         ),
         press: |app, _| app.open_set(),
     };
-    let save = ButtonLayout {
+    let save_set = ButtonLayout {
         face: Field::button(labels::PageName::SAVE, Keys::SAVE.name, Keys::SAVE.what),
-        press: |app, _| save_with_config(app),
+        press: |app, _| save(app, None),
     };
-    let save_as = ButtonLayout {
+    let save_set_as = ButtonLayout {
         face: Field::button(labels::MSG_SAVE_AS_BUTTON, "", legends::MSG_SAVE_AS_WHAT),
-        press: |app, _| save_as_with_config(app),
+        press: |app, _| save_as(app, None),
     };
-    vec![new_set, open, save, save_as]
-}
-
-impl FilePage {
-    fn global_fields(&self, app: &App) -> Vec<Field> {
-        use crate::preferences::TrackInstrumentDefault;
-        let offered: Vec<TrackInstrumentDefault> = TrackInstrumentDefault::ALL
-            .into_iter()
-            .filter(|choice| {
-                *choice != TrackInstrumentDefault::FluidSynth || app.fluidsynth_installed
-            })
-            .collect();
-        let words: Vec<String> = offered
-            .iter()
-            .map(|choice| choice.word().to_string())
-            .collect();
-        let current = app.preferences.track_instrument_default().word();
-        let names = words
-            .iter()
-            .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))
-            .collect();
-        let field = Field::choice(ChoiceField {
-            label: labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
-            choices: words,
-            names: Some(names),
-            current,
-            shown: Some(named_in(
-                labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES,
-                current,
-            )),
-            ..ChoiceField::default()
-        });
-        vec![field.on_change(change_track_instrument_default)]
-    }
-}
-
-fn save_config(app: &mut App) {
-    if let Err(problem) = app.preferences.save() {
-        app.refuse(&problem);
-    }
+    vec![new_set, open, save_set, save_set_as]
 }
 
 impl Named for FilePage {
@@ -186,17 +122,13 @@ impl SettingsPage for FilePage {
         TheSet
     }
 
-    fn layout(&self, app: &App) -> PageLayout<TheSet> {
+    fn layout(&self, _app: &App) -> PageLayout<TheSet> {
         let file = layout::TabLayout::Columns {
             label: labels::MSG_FILE_TAB,
             columns: vec![general_column(), defaults_column()],
         };
-        let global = Tab::new(
-            labels::MSG_GLOBAL_TAB,
-            vec![TabColumn::new(None, self.global_fields(app))],
-        );
         PageLayout {
-            tabs: vec![file, layout::TabLayout::Custom(global)],
+            tabs: vec![file],
             buttons: buttons(),
             ..PageLayout::default()
         }
@@ -210,8 +142,6 @@ impl SettingsPage for FilePage {
                 shown_path(&path.to_string_lossy())
             });
         let exports = exports_note(document);
-        let config = Preferences::config_path()
-            .map_or(String::new(), |path| shown_path(&path.to_string_lossy()));
         vec![
             Text::styled(
                 &named(
@@ -224,13 +154,6 @@ impl SettingsPage for FilePage {
                 &named(
                     messages::MSG_EXPORTS_NOTE,
                     &[(fill::WHERE, exports.as_str().into())],
-                ),
-                Style::DIM,
-            ),
-            Text::styled(
-                &named(
-                    messages::MSG_CONFIG_NOTE,
-                    &[(fill::PATH, config.as_str().into())],
                 ),
                 Style::DIM,
             ),

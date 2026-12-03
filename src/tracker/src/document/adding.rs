@@ -6,11 +6,12 @@
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
-use llamatron_names::file_format::{ChipDirection, Quality, Section};
+use llamatron_names::file_format::{ChipDirection, InstrumentRole, Quality, Section};
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{named, names};
 
 use crate::document::named::with_item;
+use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 
 const NEW_GROOVE_CELLS: usize = 16;
@@ -40,12 +41,7 @@ impl Document {
         })
     }
 
-    pub fn add_song(
-        &mut self,
-        name: &str,
-        main_instrument: Data,
-        drum_instrument: Data,
-    ) -> Result<(), String> {
+    pub fn add_song(&mut self, name: &str) -> Result<(), String> {
         use llamatron_names::file_format::TrackSetting;
         let scale = self.names_of(Section::SCALES).first().cloned();
         let mut song = vec![(
@@ -71,10 +67,16 @@ impl Document {
             numbered_name(names::MSG_NEW_MAIN_TRACK_WORD),
             numbered_name(names::MSG_NEW_DRUM_TRACK_WORD),
         );
-        let main_track = Data::map_of(vec![(TrackSetting::INSTRUMENT, main_instrument)]);
+        let main_track = Data::map_of(vec![(
+            TrackSetting::INSTRUMENT,
+            new_instrument(InstrumentRole::NORMAL),
+        )]);
         let drum_track = Data::map_of(vec![
             (TrackSetting::DRUM, Data::Bool(true)),
-            (TrackSetting::INSTRUMENT, drum_instrument),
+            (
+                TrackSetting::INSTRUMENT,
+                new_instrument(InstrumentRole::PERCUSSION),
+            ),
         ]);
         let scene = named(
             names::MSG_NEW_SCENE_NAME,

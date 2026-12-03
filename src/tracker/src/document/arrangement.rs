@@ -8,9 +8,10 @@ use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, unique_name};
 use llamatron_model::objects::setlist::Item;
 use llamatron_names::file_format;
-use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, Section};
+use llamatron_names::file_format::{InstrumentKind, InstrumentRole, InstrumentSetting, Section};
 use llamatron_strings::names;
 
+use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 
 impl Document {
@@ -58,16 +59,17 @@ impl Document {
         self.edit_data(|data| edits::removed_scene(data, &song, index))
     }
 
-    pub fn add_track_with_instrument(
-        &mut self,
-        track: &edits::NewTrack<'_>,
-        instrument: &Data,
-    ) -> Result<(), String> {
+    pub fn add_track(&mut self, track: &edits::NewTrack<'_>) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        self.edit_data(|data| edits::added_track(data, &song, track, Some(instrument)))
+        let instrument = new_instrument(if track.drum {
+            InstrumentRole::PERCUSSION
+        } else {
+            InstrumentRole::NORMAL
+        });
+        self.edit_data(|data| edits::added_track(data, &song, track, Some(&instrument)))
     }
 
-    /// Switch off the instrument of a track just added, if FluidSynth has no channel for it. Returns whether it did.
+    /// Switch off the instrument of a track just copied, if FluidSynth has no channel for it. Returns whether it did.
     pub fn silence_past_fluidsynth(&mut self, track: &str) -> bool {
         if !self.song().exceeds_fluidsynth(track, self.setlist()) {
             return false;

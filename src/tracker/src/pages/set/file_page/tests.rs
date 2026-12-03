@@ -6,70 +6,21 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::VISUALIZER_NAMES;
-use llamatron_names::{keys, test_names};
+use llamatron_names::test_names;
 
 use super::*;
 use crate::document::settings::{hidden_visualizers, mode_name};
 use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
-    ChoiceDialog as PickerKeys, ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys,
-    PickManyDialog as PickKeys,
+    ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys, PickManyDialog as PickKeys,
 };
 use crate::main::tracker::Tracker;
-use crate::preferences::track_instrument::new_track_instrument;
-use crate::preferences::TrackInstrumentDefault;
-use crate::testing::screen_reader::{go_right_to, go_to, press, press_until_visible, Screen};
+use crate::testing::screen_reader::{go_right_to, go_to, press, Screen};
 use crate::testing::sets::set_path;
 
 fn new_set() -> App {
-    let (melodic, drum) = (false, true);
-    let fluidsynth_missing = false;
-    let unconfigured = new_track_instrument(
-        TrackInstrumentDefault::FluidSynth,
-        melodic,
-        fluidsynth_missing,
-        None,
-    );
-    let drums = new_track_instrument(
-        TrackInstrumentDefault::FluidSynth,
-        drum,
-        fluidsynth_missing,
-        None,
-    );
-    App::new(Document::new_set(unconfigured, drums).expect("a new set"))
-}
-
-#[test]
-fn track_inst_default_offers_fluidsynth_only_where_installed() {
-    let shown = |choice: TrackInstrumentDefault| {
-        named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, choice.word())
-    };
-    let mut tracker = Tracker::new(new_set().document);
-    tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
-    tracker.process_requests();
-    let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
-    press(&mut tracker, &FieldKeys::INTO_TAB);
-    press_until_visible(&mut tracker, keys::PAGEDOWN, label);
-    let built_in = shown(TrackInstrumentDefault::BuiltIn);
-    go_to(&mut tracker, &[label, &built_in]);
-    press(&mut tracker, &FieldKeys::ENTER);
-    let fluidsynth = shown(TrackInstrumentDefault::FluidSynth);
-    let external = shown(TrackInstrumentDefault::ExternalMidi);
-    let picker = Screen::of(&tracker);
-    assert!(picker.shows(&external) && !picker.shows(&fluidsynth));
-    press(&mut tracker, &PickerKeys::CANCEL);
-    let fluidsynth_installed = true;
-    tracker.app.fluidsynth_installed = fluidsynth_installed;
-    go_to(&mut tracker, &[label]);
-    press(&mut tracker, &FieldKeys::ENTER);
-    assert!(Screen::of(&tracker).shows(&fluidsynth));
-    go_to(&mut tracker, &[&external]);
-    press(&mut tracker, &PickerKeys::CHOOSE);
-    assert_eq!(
-        tracker.app.preferences.track_instrument_default(),
-        TrackInstrumentDefault::ExternalMidi
-    );
+    App::new(Document::new_set().expect("a new set"))
 }
 
 #[test]

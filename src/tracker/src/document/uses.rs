@@ -17,7 +17,6 @@ use llamatron_strings::{messages, named, names};
 const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),
-    (Section::INSTRUMENTS, &[SongSetting::PREVIEW_INSTRUMENT]),
 ];
 const SCENE_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SceneSetting::SCALE]),
@@ -193,7 +192,7 @@ pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(Strin
     found
 }
 
-fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
+pub(crate) fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
     let mut tracks = Vec::new();
     for (track, clip) in scene.clip_slots() {
         if clip_mentions(clip, section, name) {

@@ -17,11 +17,10 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
 /// the generators' own, below.
-const SONG_REFERENCES: [(&str, &str); 4] = [
+const SONG_REFERENCES: [(&str, &str); 3] = [
     (Section::TRACKS, SongSetting::PREVIEW_INSTRUMENT),
     (Section::SCALES, SongSetting::SCALE),
     (Section::GROOVES, SongSetting::GROOVE),
-    (Section::INSTRUMENTS, SongSetting::PREVIEW_INSTRUMENT),
 ];
 const TRACK_REFERENCES: [(&str, &str); 2] = [
     (Section::GROOVES, TrackSetting::GROOVE),

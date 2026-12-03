@@ -16,7 +16,7 @@ use crate::fields::field::{ButtonFace, Field};
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::{PatternPreview, Previewing};
+use crate::playback::realtime::preview::{ListenedPattern, PatternPreview, Previewing};
 use crate::playback::realtime::transport::has_a_device;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,30 +40,29 @@ pub fn listen_button(key: ListenKey) -> Field {
     }
 }
 
-/// None if nothing can play the pattern.
-pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
+pub fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
     if let Some(instrument) = preview_instrument(pattern) {
-        return Some(instrument_listen_key(app, instrument));
+        return instrument_listen_key(app, instrument);
     }
     if app.preview.playing_pattern() == Some(pattern) {
-        return Some(ListenKey::Stop);
+        ListenKey::Stop
+    } else {
+        ListenKey::Listen
     }
-    let sounds =
-        PatternPreview::instrument_of(&app.document, pattern).is_some() || app.fluidsynth_installed;
-    sounds.then_some(ListenKey::Listen)
 }
 
-pub fn listen_to_pattern(app: &mut App, pattern: &str) {
+pub fn listen_to_pattern(app: &mut App, listened: &ListenedPattern) {
+    let pattern = listened.pattern.as_str();
     if let Some(instrument) = preview_instrument(pattern) {
         let instrument = instrument.to_string();
         listen_to_instrument(app, &instrument);
         return;
     }
-    if let Some(refusal) = PatternPreview::refusal(&app.document, pattern) {
+    if let Some(refusal) = PatternPreview::refusal(&app.document, listened) {
         app.refuse(&refusal);
         return;
     }
-    let started = app.preview.play_pattern(&app.document, pattern);
+    let started = app.preview.play_pattern(&app.document, listened);
     if let Err(problem) = started {
         app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_CANT_PLAY_TITLE,

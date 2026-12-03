@@ -15,9 +15,8 @@ use crate::dialogs::MessageDialog;
 use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::page_core::app::App;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
-use crate::preferences::track_instrument::for_new_track;
 
-/// Switch off the instrument of a track just added, and say so, if FluidSynth has no channel for it.
+/// Switch off the instrument of a track just copied, and say so, if FluidSynth has no channel for it.
 fn silence_past_fluidsynth(app: &mut App, track: &str) {
     if app.document.silence_past_fluidsynth(track) {
         app.refuse(&fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL));
@@ -50,18 +49,15 @@ impl ArrangePage {
             (None, None) => return,
         };
         let name = Self::new_track_name(app, drum);
-        let instrument = for_new_track(&app.preferences, app.fluidsynth_installed, drum);
         let track = NewTrack {
             name: &name,
             place,
             drum,
         };
-        let added = app.document.add_track_with_instrument(&track, &instrument);
-        if let Err(problem) = added {
+        if let Err(problem) = app.document.add_track(&track) {
             app.refuse(&problem);
             return;
         }
-        silence_past_fluidsynth(app, &name);
         self.cursor.row = GridRow::Header;
         if let Some(place) = Self::place_of(app, &name) {
             self.cursor.column = GridColumn::Place(place);
