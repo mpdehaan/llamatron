@@ -7,14 +7,14 @@ grows, each with its pages and keys. It follows on from the first song of
 ## Enabling Audio
 
 llamatron plays a set in real time through its instruments, each with an
-Engine: LlamaSynth, one of the built-in synths; Sampled (FluidSynth), the
+Engine: Synth, one of the built-in synths; Sampled (FluidSynth), the
 software synthesizer the tracker starts itself; or MIDI, a port connected to a
 synthesizer or DAW. Each track plays through an instrument of its own, made
 with the track. While a song plays, every edit on any page is heard, at the
 moment the song's Live response setting says.
 
 1. On the main screen, press `I` for Instruments and `ENTER` on a track's
-   instrument. On its Engine tab, choose the Engine: LlamaSynth, Sampled
+   instrument. On its Engine tab, choose the Engine: Synth, Sampled
    (FluidSynth) with a GM sound, or MIDI with a Device and Channel. See
    [Instruments](INSTRUMENTS.md) and [Synths](SYNTHS.md).
 2. To play a track through another instrument, press `ENTER` on the track's

@@ -5,6 +5,7 @@
 
 pub const ADVANCED: &str = "advanced";
 pub const BASICS: &str = "basics";
+pub const BUILT_IN_SYNTH: &str = "built_in_synth";
 pub const CHORD_SECTION: &str = "chord_section";
 pub const CORNER: &str = "corner";
 pub const DRAW_APPLY: &str = "draw_apply";
@@ -14,7 +15,6 @@ pub const EXAMPLES: &str = "examples";
 pub const EXTERNAL_MIDI: &str = "external_midi";
 pub const FLUIDSYNTH: &str = "fluidsynth";
 pub const KEYSWITCH_SECTION: &str = "keyswitch_section";
-pub const LLAMASYNTH: &str = "llamasynth";
 pub const MIDI_CC: &str = "midi_cc";
 pub const MUTE_WHEN: &str = "mute_when";
 pub const NEW_ROW_PLACE: &str = "plus";
