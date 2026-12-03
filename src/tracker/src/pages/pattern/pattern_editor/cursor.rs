@@ -118,6 +118,10 @@ impl PatternEditor {
 
     pub(super) fn clamp_cursor_and_scroll(&mut self, app: &App, width: usize, room: usize) {
         self.step = self.cursor_step(app);
+        if self.view(app) == View::Kit {
+            self.scroll_kit_to_cursor(app, width, room);
+            return;
+        }
         let roll = Roll::of(app, &self.name);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.step_count() as usize;
@@ -127,6 +131,7 @@ impl PatternEditor {
         match self.view(app) {
             View::Rows => self.scroll_rows_to_cursor(app, room),
             View::Roll => self.scroll_roll_to_cursor(&roll, room),
+            View::Kit => {}
         }
     }
 

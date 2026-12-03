@@ -8,6 +8,7 @@ mod describing;
 mod drawing;
 mod header;
 mod key_table;
+mod kit;
 mod roll;
 mod roll_edits;
 mod row_edits;
@@ -17,6 +18,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Row, Section};
 #[cfg(test)]
 use llamatron_names::spec;
@@ -24,6 +26,7 @@ use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, messages, named};
 
 use self::cursor::{RollCursor, RowsCursor};
+use self::kit::KitCursor;
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
@@ -57,6 +60,7 @@ const REFERENCE_OCTAVE: i64 = 5;
 enum View {
     Rows,
     Roll,
+    Kit,
 }
 
 pub struct PatternEditor {
@@ -65,6 +69,7 @@ pub struct PatternEditor {
     first_step: usize,
     rows: RowsCursor,
     roll: RollCursor,
+    kit: KitCursor,
     opener_crumbs: Option<Vec<String>>,
     opened_track: Option<String>,
 }
@@ -80,6 +85,7 @@ impl PatternEditor {
                 ..RowsCursor::default()
             },
             roll: RollCursor::default(),
+            kit: KitCursor::default(),
             opener_crumbs: None,
             opened_track: None,
         }
@@ -112,15 +118,11 @@ impl PatternEditor {
     }
 
     fn view(&self, app: &App) -> View {
-        let drum = app
-            .document
-            .setlist()
-            .pattern(&self.name)
-            .is_some_and(Pattern::is_drum);
-        if !drum && app.session.on_roll {
-            View::Roll
-        } else {
-            View::Rows
+        let pattern = app.document.setlist().pattern(&self.name);
+        match pattern.map(Pattern::kind) {
+            Some(TrackKind::Kit) => View::Kit,
+            Some(TrackKind::Normal) if app.session.on_roll => View::Roll,
+            _ => View::Rows,
         }
     }
 
@@ -290,7 +292,15 @@ impl Identity for PatternEditor {
         crumbs
     }
 
-    fn caption(&self, _app: &App) -> Option<String> {
+    fn caption(&self, app: &App) -> Option<String> {
+        if self.view(app) == View::Kit {
+            let name = patterns::shown_pattern_name(&self.name);
+            let words = [
+                (fill::NAME, name.as_str().into()),
+                (fill::COUNT, self.voice_count(app).into()),
+            ];
+            return Some(named(labels::MSG_KIT_PATTERN_CAPTION, &words));
+        }
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::PATTERNS).to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
@@ -341,6 +351,38 @@ impl Page for PatternEditor {
     }
 
     fn resting_status(&self, app: &App) -> String {
+        match self.view(app) {
+            View::Rows | View::Roll => self.chord_at_cursor(app),
+            View::Kit => self.describe_hit(app),
+        }
+    }
+
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        match self.view(app) {
+            View::Rows => self.rows_body(app, width, height),
+            View::Roll => self.roll_body(app, width, height),
+            View::Kit => {
+                let size = Size { width, height };
+                let pattern = app.document.setlist().pattern(&self.name);
+                pattern.map_or(Drawn::unmapped(Vec::new()), |pattern| {
+                    self.kit_body(app, pattern, size)
+                })
+            }
+        }
+    }
+
+    fn identity(&self) -> &dyn Identity {
+        self
+    }
+
+    fn identity_mut(&mut self) -> &mut dyn Identity {
+        self
+    }
+}
+
+impl PatternEditor {
+    /// What the status line says of the chord under the cursor, or nothing.
+    fn chord_at_cursor(&self, app: &App) -> String {
         let step = self.cursor_step(app);
         let setlist = app.document.setlist();
         let Some(pattern) = setlist.pattern(&self.name) else {
@@ -391,21 +433,6 @@ impl Page for PatternEditor {
             messages::MSG_RESTING_STEP,
             &[(fill::STEP, (step + 1).into())],
         ))
-    }
-
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        match self.view(app) {
-            View::Rows => self.rows_body(app, width, height),
-            View::Roll => self.roll_body(app, width, height),
-        }
-    }
-
-    fn identity(&self) -> &dyn Identity {
-        self
-    }
-
-    fn identity_mut(&mut self) -> &mut dyn Identity {
-        self
     }
 }
 

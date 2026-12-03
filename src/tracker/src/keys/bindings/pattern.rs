@@ -160,6 +160,60 @@ pub mod PianoRoll {
     };
 }
 
+pub mod KitGrid {
+    pub use crate::keys::bindings::GridPicker::MOVE;
+    pub use crate::keys::bindings::Picker::ERASE;
+    pub use crate::keys::bindings::Shared::{ENDS, TYPE};
+    pub use crate::keys::bindings::ValueField::{CLEAR, LESS, MORE, TOGGLE};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
+    pub static HARDER: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        legends::MSG_HARDER_WHAT,
+    );
+    pub static HEAR_VOICE: Binding =
+        Binding::one(keys::O, KeyName::O, legends::MSG_HEAR_VOICE_WHAT);
+    pub static HIT: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_HIT_WHAT,
+    );
+    pub static INSTRUMENT: Binding =
+        Binding::one(keys::I, KeyName::I, legends::MSG_OPEN_INSTRUMENT_WHAT);
+    pub use crate::keys::bindings::PatternEditor::RESIZE;
+    pub static SOFTER: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        legends::MSG_SOFTER_WHAT,
+    );
+    pub static TO_LANES: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_LANES_WHAT);
+    pub static TO_VOICES: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_VOICES_WHAT);
+    pub static CLASS: KeyClass = KeyClass {
+        name: "KitGrid",
+        keys: &[
+            &MOVE,
+            &ENDS,
+            &TO_LANES,
+            &TO_VOICES,
+            &SOFTER,
+            &HARDER,
+            &LESS,
+            &MORE,
+            &HIT,
+            &TYPE,
+            &TOGGLE,
+            &ERASE,
+            &CLEAR,
+            &HEAR_VOICE,
+            &INSTRUMENT,
+            &RESIZE,
+        ],
+        help_only: &[&ENDS, &RESIZE],
+    };
+}
+
 pub mod PatternRow {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ValueField::{LESS, MORE};

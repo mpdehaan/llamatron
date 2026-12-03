@@ -1,0 +1,136 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Tests the pattern editor's view of a kit pattern.
+
+use llamatron_names::file_format::{GmDrum, SectionKind};
+use llamatron_names::keys;
+use llamatron_names::scenario::SAMPLED;
+use llamatron_names::spec::DRUMS;
+use llamatron_names::test_names::BEAT;
+use llamatron_strings::{labels, legends, marks};
+
+use super::*;
+use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
+use crate::main::tracker::Tracker;
+use crate::testing::scenarios::Scenario;
+use crate::testing::screen_reader::{go_to, press, Screen};
+
+const SNARE: &str = "Snare";
+const KICK: &str = "Kick";
+/// The velocity of the beat's snare, on its second step.
+const SNARE_VELOCITY: i64 = 112;
+const SNARE_STEP: usize = 1;
+
+fn beat() -> Tracker {
+    Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS)
+}
+
+fn hit(tracker: &Tracker, sound: i64, step: usize) -> Option<KitHit> {
+    let pattern = tracker.app.document.setlist().pattern(BEAT)?;
+    pattern.hits().at(sound, step)
+}
+
+/// The beat, with the cursor on its snare's hit.
+fn on_the_snare() -> Tracker {
+    let mut tracker = beat();
+    go_to(&mut tracker, &[SNARE]);
+    tracker.press(keys::RIGHT);
+    tracker
+}
+
+fn shows_on_snare_row(tracker: &Tracker, text: &str) -> bool {
+    let screen = Screen::of(tracker);
+    screen.row_with(SNARE).is_some_and(|row| row.contains(text))
+}
+
+#[test]
+fn a_kit_pattern_has_a_row_for_each_voice_and_each_other_sound_it_hits() {
+    let mut tracker = beat();
+    for name in labels::MSG_KIT_VOICE_NAMES {
+        go_to(&mut tracker, &[name]);
+    }
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, SAMPLED);
+    go_to(&mut tracker, &["Cowbell"]);
+}
+
+#[test]
+fn a_hit_is_put_in_with_the_velocity_of_the_last_and_taken_out() {
+    let mut tracker = on_the_snare();
+    press(&mut tracker, &Keys::SOFTER);
+    let softer = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
+    assert!(softer.velocity < SNARE_VELOCITY);
+    go_to(&mut tracker, &[KICK]);
+    press(&mut tracker, &Keys::HIT);
+    let kick = hit(&tracker, GmDrum::KICK, SNARE_STEP).expect("the kick's hit");
+    assert_eq!(kick.velocity, softer.velocity);
+    press(&mut tracker, &Keys::HIT);
+    assert_eq!(hit(&tracker, GmDrum::KICK, SNARE_STEP), None);
+    press(&mut tracker, &PageKeys::UNDO);
+    assert_eq!(hit(&tracker, GmDrum::KICK, SNARE_STEP), Some(kick));
+}
+
+#[test]
+fn a_hit_is_a_block_by_its_velocity_and_its_number_under_the_cursor() {
+    let mut tracker = on_the_snare();
+    assert!(shows_on_snare_row(&tracker, &SNARE_VELOCITY.to_string()));
+    tracker.press(keys::LEFT);
+    assert!(shows_on_snare_row(&tracker, marks::MSG_HARD_HIT));
+    tracker.press(keys::RIGHT);
+    press(&mut tracker, &Keys::ERASE);
+    assert!(!shows_on_snare_row(&tracker, &SNARE_VELOCITY.to_string()));
+    assert!(!Screen::of(&tracker).has_key(&Keys::SOFTER));
+}
+
+#[test]
+fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
+    let mut tracker = on_the_snare();
+    press(&mut tracker, &Keys::TO_LANES);
+    press(&mut tracker, &Keys::MORE);
+    go_to(&mut tracker, &[labels::MSG_CHANCE_LANE]);
+    assert!(!Screen::of(&tracker).has_key(&Keys::CLEAR));
+    press(&mut tracker, &Keys::LESS);
+    let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
+    assert_eq!(changed.velocity, SNARE_VELOCITY + 1);
+    assert!(changed.chance.is_some());
+    press(&mut tracker, &Keys::CLEAR);
+    let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
+    assert_eq!(changed.chance, None);
+    go_to(&mut tracker, &[&Lane::Accent.label()]);
+    press(&mut tracker, &Keys::TOGGLE);
+    let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
+    assert!(changed.accent);
+    tracker.press(keys::LEFT);
+    let screen = Screen::of(&tracker);
+    assert!(!screen.has_key(&Keys::TOGGLE), "{:#?}", screen.lines());
+    press(&mut tracker, &Keys::TO_VOICES);
+    assert!(Screen::of(&tracker).cursor_on(SNARE));
+}
+
+#[test]
+fn eight_voices_show_on_the_smallest_screen() {
+    let tracker = beat();
+    let screen = Screen::of(&tracker);
+    let shown_voices = 8;
+    for name in &labels::MSG_KIT_VOICE_NAMES[..shown_voices] {
+        assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
+    }
+}
+
+#[test]
+fn the_status_line_describes_the_hit_under_the_cursor() {
+    let tracker = on_the_snare();
+    let status = Screen::of(&tracker).status();
+    assert!(status.contains(SNARE), "{status}");
+    assert!(status.contains(&SNARE_VELOCITY.to_string()), "{status}");
+}
+
+#[test]
+fn a_kits_instrument_opens_from_its_pattern() {
+    let mut tracker = beat();
+    let screen = Screen::of(&tracker);
+    assert!(screen.has_key_labeled(&Keys::INSTRUMENT, legends::MSG_OPEN_INSTRUMENT_WHAT));
+    press(&mut tracker, &Keys::INSTRUMENT);
+    let header = Screen::of(&tracker).header();
+    assert!(header.contains(DRUMS), "{header}");
+}

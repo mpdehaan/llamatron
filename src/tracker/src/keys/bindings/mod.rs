@@ -35,9 +35,9 @@ pub use generators::{
 pub use main::{MainPage, StartScreen};
 pub use pattern::{
     AccentRow, AccidentalRow, CcRow, ChordRow, ChordScaleRow, ControlRow, CycleRow, DegreeRow,
-    DotRow, DrawResetRow, GateRow, GlideRow, GrabRow, InversionRow, KeyswitchSlotRow, NumberRow,
-    OctaveRow, PatternEditor, PatternRow, PatternRows, PatternsPage, PianoRoll, RegisterRow,
-    SectionRow, SlideRow, StatementRow, StepEditor, TensionRow, TieRow, ToggleRow,
+    DotRow, DrawResetRow, GateRow, GlideRow, GrabRow, InversionRow, KeyswitchSlotRow, KitGrid,
+    NumberRow, OctaveRow, PatternEditor, PatternRow, PatternRows, PatternsPage, PianoRoll,
+    RegisterRow, SectionRow, SlideRow, StatementRow, StepEditor, TensionRow, TieRow, ToggleRow,
 };
 pub use set::{
     DrawsPage, FilePage, GrooveEditor, GroovesPage, InstrumentEditor, NotesPage, OpenPage,

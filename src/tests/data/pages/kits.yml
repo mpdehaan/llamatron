@@ -1,0 +1,28 @@
+# llamatron: a set for the kit pattern editor's tests. The drums track plays the beat through a built-in kit: the snare
+# (38) on step 2 and, on step 1, a sound the kit has no voice for (81). The sampled track plays through FluidSynth.
+step_size: 1/4
+patterns:
+  - name: beat
+    steps: 4
+    kit: true
+    voices:
+      - { sound: 38, velocity: [~, 112, ~, ~] }
+      - { sound: 81, velocity: [90, ~, ~, ~] }
+  - name: sampled beat
+    steps: 4
+    kit: true
+songs:
+  - name: song
+    tempo: 120
+    tracks:
+      - name: drums
+        kit: true
+        instrument: { role: percussion, kind: built_in, sound: { engine: kit } }
+      - name: sampled
+        kit: true
+        instrument: { device: "*FluidSynth" }
+    scenes:
+      - name: verse
+        clips:
+          - { track: drums, pattern: beat }
+          - { track: sampled, pattern: sampled beat }

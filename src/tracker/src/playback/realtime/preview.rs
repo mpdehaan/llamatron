@@ -22,7 +22,8 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{
-    InstrumentKind, InstrumentSetting, LiveResponsiveness, Section, SongSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentSetting, KitVoiceSetting, LiveResponsiveness, PatternSetting,
+    Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
@@ -45,6 +46,8 @@ use crate::playback::wav::fluidsynth_installed;
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
 const PREVIEW_CHANNEL: i64 = 15;
+/// How long a voice that is heard alone has to ring.
+const HIT_STEP_SIZE: &str = "1/1";
 /// The pan CC's value in the middle of the stereo field.
 const MIDDLE_PAN: i64 = 64;
 const ONE_PASS: i64 = 1;
@@ -156,6 +159,36 @@ impl PatternPreview {
         self.playing = Some(Previewing::Pattern(listened.clone()));
         self.scale = scale;
         self.pattern_set = Some(copy);
+        Ok(())
+    }
+
+    /// Play one hit of a kit pattern's sound, by its number and at a velocity, through the instrument the pattern is
+    /// listened to on.
+    pub fn play_voice(
+        &mut self,
+        document: &Document,
+        listened: &ListenedPattern,
+        (sound, velocity): (i64, i64),
+    ) -> Result<(), String> {
+        self.stop();
+        let instrument = listened.instrument(document);
+        let setting = instrument_setting(&instrument);
+        let pattern = one_hit_pattern(sound, velocity);
+        let OneClip { copy, track, .. } =
+            one_clip_copy(document, &pattern, TRIAL_PASSES, Some(&setting))?;
+        let route = pattern_route(&copy, &instrument, &track);
+        self.transport.play_routed(
+            &copy,
+            ClipLaunch {
+                scene: PREVIEW_SCENE,
+                tracks: vec![track.clone()],
+                forever: false,
+            },
+            vec![(track, route)],
+        )?;
+        self.transport.follows_revision(document.revision());
+        self.playing = Some(Previewing::Sound(sound as usize));
+        self.scale = None;
         Ok(())
     }
 
@@ -548,6 +581,23 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     );
 }
 
+/// The data of a kit pattern that hits one sound on its only step.
+fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
+    let voice = Data::map_of(vec![
+        (KitVoiceSetting::SOUND, Data::whole(sound)),
+        (
+            file_format::Row::VELOCITY,
+            Data::List(vec![Data::whole(velocity)]),
+        ),
+    ]);
+    Data::map_of(vec![
+        (PatternSetting::STEPS, Data::Whole(1)),
+        (PatternSetting::STEP_SIZE, Data::text(HIT_STEP_SIZE)),
+        (PatternSetting::KIT, Data::Bool(true)),
+        (PatternSetting::VOICES, Data::List(vec![voice])),
+    ])
+}
+
 /// The data of a pattern that plays some MIDI notes one after another, a step each, written as a drum pattern's notes
 /// are, by name and octave, so that no scale moves them.
 fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
@@ -556,10 +606,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
         .map(|number| SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
         .collect();
     let mut data = Data::Map(Vec::new());
-    data.set(
-        file_format::PatternSetting::STEPS,
-        Data::Whole(numbers.len() as i128),
-    );
+    data.set(PatternSetting::STEPS, Data::Whole(numbers.len() as i128));
     data.set(
         file_format::SetlistSetting::STEP_SIZE,
         Data::text(step_size),

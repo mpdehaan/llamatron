@@ -6,8 +6,8 @@
 use crate::screen::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
-    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, RollRow,
-    Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH, MARK_COLUMN,
+    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, GridWidths,
+    RollRow, Rule, StepSpan, CELL_WIDTH, MARK_COLUMN,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -34,8 +34,7 @@ impl RollGrid {
         if !(self.first..self.last).contains(&step) {
             return None;
         }
-        let before_steps = EDGE_WIDTH + self.label_width;
-        Some(before_steps + (step - self.first) * (CELL_WIDTH + EDGE_WIDTH) + EDGE_WIDTH)
+        GridWidths::with_label(self.label_width).cell_column(self.first, step)
     }
 
     fn mark_column(&self, step: usize) -> Option<usize> {
@@ -53,14 +52,18 @@ impl RollGrid {
 
     fn part_line(&self, part: &RollPart) -> Text {
         match part {
-            RollPart::Rule(rule) => rule_line(rule, self.label_width),
+            RollPart::Rule(rule) => rule_line(rule, GridWidths::with_label(self.label_width)),
             RollPart::StepNumbers => {
                 let span = StepSpan {
                     first: self.first,
                     last: self.last,
                     beats: &self.beats,
                 };
-                step_numbers_line(span, self.sounding, self.label_width)
+                step_numbers_line(
+                    span,
+                    self.sounding,
+                    GridWidths::with_label(self.label_width),
+                )
             }
             RollPart::Pitch(row) => self.pitch_line(row),
         }

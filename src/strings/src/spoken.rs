@@ -18,8 +18,8 @@ pub fn as_title(text: &str) -> String {
     words.join(MSG_NAME_WORDS_GAP)
 }
 
-/// A word with a capital first letter and the rest small.
-fn capitalized(word: &str) -> String {
+/// A text with a capital first letter and the rest small: `Harmonic minor`.
+pub fn capitalized(word: &str) -> String {
     let mut characters = word.chars();
     let Some(first) = characters.next() else {
         return String::new();
