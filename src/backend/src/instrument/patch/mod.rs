@@ -117,6 +117,11 @@ impl Patch {
         modular.oscillator.seed_unit(seed);
     }
 
+    /// Go on from the motion of the effects of the sound an edit replaces.
+    pub fn carry_effects(&mut self, from: &Patch) {
+        self.effects.carry(&from.effects);
+    }
+
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.
     pub fn set_control(&mut self, number: usize, value: f64) {
         if let Some(held) = self.controls.get_mut(number) {

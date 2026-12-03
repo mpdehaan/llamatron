@@ -17,6 +17,7 @@ impl Engine {
         };
         patch.seed_unit(number);
         if let Some(old) = slot.as_mut() {
+            patch.carry_effects(old);
             // The sounding notes play on with the new instrument, as many as it has room for.
             let room = patch.playing.capacity() - patch.playing.len();
             let kept = old.playing.len().min(room);
