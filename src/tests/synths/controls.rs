@@ -292,6 +292,7 @@ fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
+        Control::OptionalCc { offered } => vec![Data::Whole(0), Data::whole(offered)],
         Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::whole(most)],
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),

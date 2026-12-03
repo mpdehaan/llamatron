@@ -30,7 +30,7 @@ use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
-use crate::parts::effects::Effect;
+use crate::parts::effects::chain::EffectChain;
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -61,7 +61,7 @@ pub struct Patch {
     /// note is struck afresh.
     pub glides: bool,
     glide: f64,
-    pub effects: Vec<Effect>,
+    pub effects: EffectChain,
     pub lfos: LfoBank,
     pub buffer: Vec<f32>,
     pub(crate) right: Option<Box<RightChannel>>,
@@ -107,6 +107,7 @@ impl Patch {
     pub fn seed_unit(&mut self, number: usize) {
         let seed = number as u64 + 1;
         self.lfos.seed(seed);
+        self.effects.seed(seed);
         let Sound::Modular(modular) = &mut self.sound else {
             return;
         };
@@ -121,13 +122,12 @@ impl Patch {
         if let Some(held) = self.controls.get_mut(number) {
             *held = (value / MAX_CC_VALUE).clamp(0.0, 1.0);
         }
+        self.effects.set_control(number, value);
     }
 
     /// Back to rest after a runaway: filters and effects cleared, so that its next note plays clean.
     pub fn reset(&mut self) {
-        for effect in self.effects.iter_mut() {
-            effect.reset();
-        }
+        self.effects.reset();
         if let Sound::Modular(modular) = &mut self.sound {
             modular.shared.reset();
             modular.last_octaves = 0.0;
@@ -364,7 +364,10 @@ impl Patch {
         let fades = bank.fades();
         let fading = fades.iter().any(|fade| *fade > 0.0);
         let buffer = &mut self.buffer;
-        let right_channel = &mut self.right;
+        let mut right_channel = self
+            .right
+            .as_deref_mut()
+            .filter(|channel| channel.carries_notes());
         let is_newest = voice.id == modular.newest;
         let wants_env2 =
             modular.reads_env2 && (modular.own_filter || is_newest || modular.matrix_reads_env2);
@@ -592,32 +595,35 @@ impl Patch {
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
     pub fn set_tempo(&mut self, tempo: f64) {
         self.lfos.set_tempo(tempo);
-        for effect in self.effects.iter_mut() {
-            effect.set_tempo(tempo);
-        }
-        if let Some(channel) = self.right.as_deref_mut() {
-            channel.set_tempo(tempo);
-        }
+        self.effects.set_tempo(tempo);
     }
 
     /// Finish the chunk's buffer: the shared filter, then the effects in order.
     pub fn finish(&mut self, frames: usize) {
         if let Sound::Modular(modular) = &mut self.sound {
-            if let Some(channel) = self.right.as_deref_mut() {
+            let stereo_notes = self
+                .right
+                .as_deref_mut()
+                .filter(|channel| channel.carries_notes());
+            if let Some(channel) = stereo_notes {
                 channel.finish(modular, &mut self.buffer[..frames]);
             }
             let mut shared = modular.shared;
             modular.filter_shared(&mut shared, &mut self.buffer[..frames]);
             modular.shared = shared;
         }
-        for effect in self.effects.iter_mut() {
-            effect.apply(&mut self.buffer[..frames]);
+        let left = &mut self.buffer[..frames];
+        match self.right.as_deref_mut() {
+            Some(channel) => {
+                let right = &mut channel.buffer[..frames];
+                self.effects.apply_stereo(left, right, channel.input);
+            }
+            None => self.effects.apply_mono(left),
         }
         // A chunk a voice played starts the effects' tail afresh; a chunk of their tail alone counts it down.
         if self.used {
-            let effects_tail = self.effects.iter().map(Effect::tail_samples).max();
             let chorus_tail = self.right.as_ref().map_or(0, |right| right.tail_samples());
-            self.tail_left = effects_tail.unwrap_or(0) + chorus_tail;
+            self.tail_left = self.effects.tail_samples() + chorus_tail;
         } else {
             self.tail_left = self.tail_left.saturating_sub(frames);
         }
