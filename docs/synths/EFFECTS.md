@@ -155,4 +155,6 @@ Wow & Flutter bends the pitch as an unsteady tape machine does.
 | Flutter | The fast waver, up to 1%. |
 | Uneven | How much each turn differs from the last. |
 | Drift | A slow wander over several seconds. |
-| Stereo | Gives each side a movement of its own, which makes the instrument stereo. |
+| Scrape | A fast, rough tremble of the tape against the head. |
+| Catches | Moments when the tape sticks and slips free. |
+| Stereo | Moves the two sides a little apart, which makes the instrument stereo. |

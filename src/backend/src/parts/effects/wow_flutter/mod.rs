@@ -65,15 +65,35 @@ pub static DRIFT: Setting = Setting {
         Preset::Whole(3),
     )
 };
+pub static SCRAPE: Setting = Setting {
+    shown: Some(texts::MSG_SCRAPE_SHOWN),
+    ..Setting::new(
+        names::SCRAPE,
+        texts::MSG_SCRAPE_LABEL,
+        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
+        Preset::Whole(3),
+    )
+};
+pub static CATCHES: Setting = Setting {
+    shown: Some(texts::MSG_CATCHES_SHOWN),
+    ..Setting::new(
+        names::CATCHES,
+        texts::MSG_CATCHES_LABEL,
+        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
+        Preset::Whole(3),
+    )
+};
 pub static STEREO: Setting = Setting {
     shown: Some(texts::MSG_STEREO_SHOWN),
-    ..Setting::off(names::STEREO, texts::MSG_STEREO_LABEL)
+    ..Setting::on(names::STEREO, texts::MSG_STEREO_LABEL)
 };
 
 pub static WOW_FLUTTER: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
-    settings: &[&MACHINE, &WOW, &FLUTTER, &UNEVEN, &DRIFT, &STEREO],
+    settings: &[
+        &MACHINE, &WOW, &FLUTTER, &UNEVEN, &DRIFT, &SCRAPE, &CATCHES, &STEREO,
+    ],
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
