@@ -8,6 +8,9 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
+- SYN-101 A reverb effect.
+- SYN-106 A chorus effect; SYN-107 Bucket Brigade Delay; SYN-31 Drone; SYN-37 The talking-toy voice.
+- SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
 - SYN-105 A wavefolder effect.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
@@ -37,7 +40,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
-- SYN-101 A reverb effect; SYN-33 A riser synth; SYN-102 MechaDrum's crash.
+- SYN-33 A riser synth; SYN-102 MechaDrum's crash.
 - SYN-20 Every engine and effect redesigned; SYN-38 The other engines and effects, each with its demo from DEMO_IDEAS
    (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
@@ -55,7 +58,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 
 ## Bottom
 
-- SYN-36 A Choir engine; SYN-37 The talking-toy voice; SYN-34 A brass synth; SYN-35 Brass and wind; SYN-31 Drone.
+- SYN-36 A Choir engine; SYN-34 A brass synth; SYN-35 Brass and wind.
 - DEM-18 The concept examples on the built-in generators; DEM-19 The homages rewritten.
 - OTHER_IDEAS' section The Documents and the Tools.
 - UX-14 Listening to a drum-track pattern.
@@ -69,7 +72,6 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-69 Sine first on the Basic oscillators.
 - SYN-32 A speech synth.
 - SYN-70 Glitch Computer, Glitch Saw and Glitch Drum.
-- SYN-71 New filter characters.
 - UX-64 Drum engines first for a drum instrument.
 - SYN-23 Asheville's later-version features; SYN-24 Asheville-Poly.
 - SYN-72 The Mod Matrix names each destination by its block.

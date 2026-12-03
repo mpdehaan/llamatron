@@ -6,8 +6,10 @@
 
 pub mod blep;
 pub mod cutoff;
+pub mod delay_line;
 pub mod one_pole;
 pub mod oversample;
+pub mod resample;
 pub mod saturation;
 pub mod stereo_chorus;
 

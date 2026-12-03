@@ -101,7 +101,7 @@ impl InstrumentEditor {
                 .iter()
                 .filter_map(|item| match item {
                     LayoutItem::Setting(setting) => Some(*setting),
-                    LayoutItem::When(..) | LayoutItem::Row(_) => None,
+                    LayoutItem::When(..) | LayoutItem::LockedWhile(..) | LayoutItem::Row(_) => None,
                 })
                 .map(|setting| {
                     let value = sound.list_item(&part_list, number, setting);
@@ -153,7 +153,9 @@ impl InstrumentEditor {
         items
             .iter()
             .filter_map(|item| match item {
-                LayoutItem::Setting(setting) => Some(*setting),
+                LayoutItem::Setting(setting) | LayoutItem::LockedWhile(_, setting) => {
+                    Some(*setting)
+                }
                 LayoutItem::When(condition, setting) => sound
                     .part_condition_holds(condition, part)
                     .then_some(*setting),

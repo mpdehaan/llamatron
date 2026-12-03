@@ -88,6 +88,7 @@ pub const MSG_FADE_IN_OFF: &str = "off";
 pub const MSG_TENTHS_HERTZ_SHOWN: &str = "{number:.1f} Hz";
 pub const MSG_KILOHERTZ_SHOWN: &str = "{number:.1f} kHz";
 pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
+pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
 pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
 pub const MSG_SECONDS_SHOWN: &str = "{number} s";
