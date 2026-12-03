@@ -1,15 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A field column: fields one under another, their labels as wide as the widest of them and a gap, so that their
-//! values start in line, the cursor's line known for the page to keep in sight.
+//! Draws fields one under another, with their values lined up.
 
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
 use crate::screen::text::{cell_width, Text};
 
-/// Fields one under another: the fields, the gap after the widest label, the field the cursor is on, if any, and the
-/// room across.
 #[derive(Clone, Copy)]
 pub struct FieldColumn<'a> {
     pub fields: &'a [Field],
@@ -18,15 +15,13 @@ pub struct FieldColumn<'a> {
     pub width: usize,
 }
 
-/// A column as drawn: its lines, the line holding the cursor, and the line each field starts on.
 pub struct DrawnFields {
     pub lines: Vec<Text>,
-    pub selected: Option<usize>,
+    pub cursor_line: Option<usize>,
     pub starts: Vec<usize>,
 }
 
 impl FieldColumn<'_> {
-    /// How wide the column's labels are: the widest as drawn, then the gap.
     pub fn label_width(&self) -> usize {
         let widest = self
             .fields
@@ -37,26 +32,25 @@ impl FieldColumn<'_> {
         widest + cell_width(self.gap)
     }
 
-    /// The column drawn, each field in its place.
-    pub fn drawn(&self, looks: &DrawOptions<'_>) -> DrawnFields {
+    pub fn drawn(&self, options: &DrawOptions<'_>) -> DrawnFields {
         let label_width = self.label_width();
         let mut drawn = DrawnFields {
             lines: Vec::new(),
-            selected: None,
+            cursor_line: None,
             starts: Vec::new(),
         };
-        for (place, field) in self.fields.iter().enumerate() {
-            let here = self.cursor == Some(place);
-            if here {
-                drawn.selected = Some(drawn.lines.len() + field.cursor_line());
+        for (index, field) in self.fields.iter().enumerate() {
+            let has_cursor = self.cursor == Some(index);
+            if has_cursor {
+                drawn.cursor_line = Some(drawn.lines.len() + field.cursor_line());
             }
             drawn.starts.push(drawn.lines.len());
-            let at = RowDrawing {
-                is_selected: here,
+            let drawing = RowDrawing {
+                is_selected: has_cursor,
                 label_width,
                 width: self.width,
             };
-            drawn.lines.extend(field_lines(field, looks, at));
+            drawn.lines.extend(field_lines(field, options, drawing));
         }
         drawn
     }
@@ -77,7 +71,7 @@ mod tests {
         let long = Field::fixed(long_label, long_value);
         let fields = [short, long];
         let open = |_: &Field| false;
-        let looks = DrawOptions {
+        let options = DrawOptions {
             cell: 0,
             open: &open,
         };
@@ -88,14 +82,14 @@ mod tests {
             cursor: Some(1),
             width,
         };
-        let drawn = column.drawn(&looks);
+        let drawn = column.drawn(&options);
         let label_width = column.label_width();
         assert_eq!(label_width, cell_width(long_label) + cell_width(SPACE));
         assert_eq!(drawn.starts, [0, 1]);
-        assert_eq!(drawn.selected, Some(1));
+        assert_eq!(drawn.cursor_line, Some(1));
         let value_column = |line: &Text, value: &str| {
             let text = line.text();
-            text.find(value).map(|at| cell_width(&text[..at]))
+            text.find(value).map(|start| cell_width(&text[..start]))
         };
         assert_eq!(
             value_column(&drawn.lines[0], short_value),

@@ -15,7 +15,7 @@ use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 
 /// The kind of export each category writes, in the order the dialog offers them, None for MIDI, which opens a flyout
 /// of its kinds. The PDF export is left out until llamatron makes PDFs.
@@ -144,7 +144,7 @@ impl Dialog for ExportDialog {
         let keys = in_order(self.class(), self.keys(app));
         let title = self.list.title.clone();
         let lines = |inner: usize| self.list.lines(inner);
-        let dialog = DialogFrame::titled(&title, Asks::ToConfirm, &lines, &keys);
+        let dialog = DialogFrame::titled(&title, TitleKind::Confirm, &lines, &keys);
         dialog.with_flyout(width, &|inner| self.flyout_lines(inner))
     }
 

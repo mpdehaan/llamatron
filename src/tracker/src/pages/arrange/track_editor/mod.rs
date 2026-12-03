@@ -212,10 +212,10 @@ impl SettingsPage for TrackEditor {
 /// The Routing column: the track's instrument, its kind, which never changes, Mute and its groove.
 fn routing_column() -> ColumnLayout {
     let fields = vec![
-        layout::FieldLayout::of(TrackSetting::INSTRUMENT),
-        layout::FieldLayout::of(TrackSetting::DRUM),
-        layout::FieldLayout::of(TrackSetting::MUTE),
-        layout::FieldLayout::of(TrackSetting::GROOVE),
+        layout::FieldLayout::new(TrackSetting::INSTRUMENT),
+        layout::FieldLayout::new(TrackSetting::DRUM),
+        layout::FieldLayout::new(TrackSetting::MUTE),
+        layout::FieldLayout::new(TrackSetting::GROOVE),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_ROUTING_HEADING),
@@ -226,12 +226,12 @@ fn routing_column() -> ColumnLayout {
 /// The Notes column: Transpose, the track's octave range, Default velocity, Accent and Velocity.
 fn notes_column() -> ColumnLayout {
     let fields = vec![
-        layout::FieldLayout::of(TrackSetting::TRANSPOSE),
-        layout::FieldLayout::of(TrackSetting::LOWEST_OCTAVE),
-        layout::FieldLayout::of(TrackSetting::HIGHEST_OCTAVE),
-        layout::FieldLayout::of(TrackSetting::DEFAULT_VELOCITY),
-        layout::FieldLayout::of(TrackSetting::ACCENT),
-        layout::FieldLayout::of(TrackSetting::VELOCITY),
+        layout::FieldLayout::new(TrackSetting::TRANSPOSE),
+        layout::FieldLayout::new(TrackSetting::LOWEST_OCTAVE),
+        layout::FieldLayout::new(TrackSetting::HIGHEST_OCTAVE),
+        layout::FieldLayout::new(TrackSetting::DEFAULT_VELOCITY),
+        layout::FieldLayout::new(TrackSetting::ACCENT),
+        layout::FieldLayout::new(TrackSetting::VELOCITY),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_NOTES_HEADING),

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The document's edits to anything that has a name: renaming, copying, deleting, moving and sorting take the section
-//! the thing is in, the current song's tracks among them, each worked on the set's data through the model's edits.
+//! Renames, copies, deletes, moves and sorts anything that has a name. The section says what kind
+//! of thing it is, and the current song's tracks count as one.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
@@ -16,17 +16,13 @@ use llamatron_strings::errors;
 
 use crate::document::Document;
 
-/// The cell length a factory groove's copy leaves out, its sixteenths.
 const SIXTEENTHS: (i128, i128) = (1, 16);
 
-/// Whether a groove is one of the factory grooves, which every set has and none holds.
 pub fn is_factory_groove(name: &str) -> bool {
     FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
 }
 
 impl Document {
-    /// The names in a section, in order: the current song's for its tracks, the set's otherwise, the factory grooves before
-    /// the set's own.
     pub fn names_of(&self, section: &str) -> Vec<String> {
         if section == Section::TRACKS {
             return self
@@ -53,8 +49,7 @@ impl Document {
         names
     }
 
-    /// The names a new or copied item of a section may not take: every generator's and chain's for a generator or a chain,
-    /// since they share one list in a set file, and the section's own otherwise.
+    /// Generators and chains share their names.
     pub fn names_taken(&self, section: &str) -> Vec<String> {
         if !is_generator_section(section) {
             return self.names_of(section);
@@ -70,12 +65,10 @@ impl Document {
         names
     }
 
-    /// The name a new item of a section is given: the word, a dash and one more than the highest number in use.
     pub fn new_name(&self, section: &str, word: &str) -> String {
         new_name(word, &self.names_taken(section))
     }
 
-    /// Change the set by its data, the change read back into the set, refused with why where the set would not read.
     pub(super) fn edit_data(&mut self, change: impl FnOnce(&Data) -> Data) -> Result<(), String> {
         let changed = change(&self.setlist().to_data());
         let setlist = Setlist::from_data(&changed).map_err(|error| error.message)?;
@@ -83,15 +76,13 @@ impl Document {
         Ok(())
     }
 
-    /// Rename an item of a section, which changes every reference to it by name. A renamed song stays current, and a renamed
-    /// track renames the pattern group of its name, where there is one and no group has the new name.
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
             self.edit_data(|data| edits::renamed_track(data, &song, old, new))?;
             let groups = pattern_groups(&self.setlist().to_data());
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
-                self.edit_data(|data| renamed_group(data, old, new))?;
+                self.edit_data(|data| rename_group(data, old, new))?;
             }
             return Ok(());
         }
@@ -102,8 +93,6 @@ impl Document {
         Ok(())
     }
 
-    /// Add a copy of an item of a section and return the copy's name: at the end of its section, except a track's, which
-    /// stands right after the track with a copy of each of its clips; a factory groove's copy is one of the set's own.
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
         let new = copy_name(name, &self.names_taken(section));
         let song = self.current_song_name().to_string();
@@ -131,9 +120,7 @@ impl Document {
         Ok(new)
     }
 
-    /// Delete an item of a section; whoever asks has checked that nothing uses it. A deleted track takes its clips with it,
-    /// the last song cannot be deleted, deleting the current song makes the one before it current, and deleting the last
-    /// instrument turns real-time playback off.
+    /// The caller has checked that nothing uses the item. Refuses to delete the last song.
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == Section::TRACKS {
@@ -145,13 +132,13 @@ impl Document {
         }
         self.edit_data(|data| edits::removed_from_set(data, section, name))?;
         if section == Section::SONGS && song == name {
-            let place = before
+            let index = before
                 .iter()
                 .position(|each| each == name)
                 .unwrap_or(0)
                 .saturating_sub(1);
             let names = self.names_of(Section::SONGS);
-            if let Some(chosen) = names.get(place.min(names.len().saturating_sub(1))) {
+            if let Some(chosen) = names.get(index.min(names.len().saturating_sub(1))) {
                 let chosen = chosen.clone();
                 self.select_song(&chosen);
             }
@@ -159,28 +146,25 @@ impl Document {
         Ok(())
     }
 
-    /// Move an item up or down its section, and return whether it moved, which it cannot past either end.
-    pub fn move_named(&mut self, section: &str, place: usize, offset: i64) -> bool {
+    pub fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
         let song = self.current_song_name().to_string();
         let data = self.setlist().to_data();
-        let items = section_of(&data, section, &song);
-        let Some(moved) = edits::moved_in_section(&items, place, offset) else {
+        let items = section_items(&data, section, &song);
+        let Some(moved) = edits::moved_in_section(&items, index, offset) else {
             return false;
         };
-        self.edit_data(|data| with_section(data, section, &song, moved))
+        self.edit_data(|data| replace_section(data, section, &song, moved))
             .is_ok()
     }
 
-    /// Put a section's items in order of name, for good.
     pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         let data = self.setlist().to_data();
-        let sorted = edits::sorted_section(&section_of(&data, section, &song));
-        self.edit_data(|data| with_section(data, section, &song, sorted))
+        let sorted = edits::sorted_section(&section_items(&data, section, &song));
+        self.edit_data(|data| replace_section(data, section, &song, sorted))
     }
 }
 
-/// Whether a section's items are generators or chains.
 fn is_generator_section(section: &str) -> bool {
     section == Section::CHAINS
         || GENERATOR_REGISTRY
@@ -188,7 +172,6 @@ fn is_generator_section(section: &str) -> bool {
             .any(|entry| entry.section == section)
 }
 
-/// A set's data with an item added at the end of a section, the section made where it has none.
 pub(super) fn with_item(data: &Data, section: &str, name: &str, item: Data) -> Data {
     let mut data = data.clone();
     if let Data::Map(pairs) = &mut data {
@@ -207,8 +190,7 @@ pub(super) fn with_item(data: &Data, section: &str, name: &str, item: Data) -> D
     data
 }
 
-/// A section's items: the set's, or the current song's tracks.
-fn section_of(data: &Data, section: &str, song: &str) -> Data {
+fn section_items(data: &Data, section: &str, song: &str) -> Data {
     let held = if section == Section::TRACKS {
         data.get(Section::SONGS)
             .and_then(|songs| songs.get(song))
@@ -219,8 +201,7 @@ fn section_of(data: &Data, section: &str, song: &str) -> Data {
     held.cloned().unwrap_or(Data::Map(Vec::new()))
 }
 
-/// A set's data with a section's items replaced: the set's, or the current song's tracks.
-fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
+fn replace_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
     let mut data = data.clone();
     let replace = |pairs: &mut Vec<(Data, Data)>, name: &str, items: Data| {
         if let Some(pair) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
@@ -247,7 +228,6 @@ fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
     data
 }
 
-/// The groups the set's patterns are in.
 fn pattern_groups(data: &Data) -> Vec<String> {
     data.get(Section::PATTERNS)
         .and_then(Data::as_map)
@@ -264,8 +244,7 @@ fn pattern_groups(data: &Data) -> Vec<String> {
         })
 }
 
-/// A set's data with every pattern of a group given the group's new name.
-fn renamed_group(data: &Data, old: &str, new: &str) -> Data {
+fn rename_group(data: &Data, old: &str, new: &str) -> Data {
     let mut data = data.clone();
     let Data::Map(pairs) = &mut data else {
         return data;

@@ -12,7 +12,7 @@ use llamatron_strings::{labels, messages, named};
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::document::uses::{
-    clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming,
+    clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };
 use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::settings_target::ScaleRef;
@@ -70,7 +70,7 @@ impl ScalePage {
         }
         named(
             messages::MSG_SCALE_USES_NOTE,
-            &[(fill::USES, in_a_sentence(&parts).as_str().into())],
+            &[(fill::USES, join_in_sentence(&parts).as_str().into())],
         )
     }
 }
@@ -130,8 +130,8 @@ impl SettingsPage for ScalePage {
         PageLayout {
             name: Some(name),
             fields: vec![
-                layout::FieldLayout::of(ScaleSetting::ROOT),
-                layout::FieldLayout::of(ScaleSetting::TYPE),
+                layout::FieldLayout::new(ScaleSetting::ROOT),
+                layout::FieldLayout::new(ScaleSetting::TYPE),
             ],
             ..PageLayout::default()
         }

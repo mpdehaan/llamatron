@@ -1,73 +1,65 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A plain row: a label and a value that its page works out, which no key changes, or which ENTER opens something for
-//! and `[` and `]` may step.
+//! A row whose value is worked out by its page.
 
 use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
 use crate::fields::field::Enter;
 
-/// What ENTER opens on a plain row: nothing, a page or a prompt, or a picker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Opens {
+enum EnterTarget {
     Nothing,
     PageOrPrompt,
     Picker,
 }
 
-/// Whether `[` and `]` step a plain row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stepping {
+enum StepKeys {
     Off,
     On,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PlainControl {
-    opens: Opens,
-    stepping: Stepping,
+    enter_target: EnterTarget,
+    step_keys: StepKeys,
 }
 
 impl PlainControl {
-    /// A row that no key changes.
     pub(crate) fn fixed() -> PlainControl {
         PlainControl {
-            opens: Opens::Nothing,
-            stepping: Stepping::Off,
+            enter_target: EnterTarget::Nothing,
+            step_keys: StepKeys::Off,
         }
     }
 
-    /// A row that ENTER opens a page or a prompt for.
     pub(crate) fn opener() -> PlainControl {
         PlainControl {
-            opens: Opens::PageOrPrompt,
-            stepping: Stepping::Off,
+            enter_target: EnterTarget::PageOrPrompt,
+            step_keys: StepKeys::Off,
         }
     }
 
-    /// A row that ENTER opens a picker for.
     pub(crate) fn picker() -> PlainControl {
         PlainControl {
-            opens: Opens::Picker,
-            stepping: Stepping::Off,
+            enter_target: EnterTarget::Picker,
+            step_keys: StepKeys::Off,
         }
     }
 
-    /// A row that `[` and `]` step and ENTER opens a picker for.
     pub(crate) fn stepped_picker() -> PlainControl {
         PlainControl {
-            opens: Opens::Picker,
-            stepping: Stepping::On,
+            enter_target: EnterTarget::Picker,
+            step_keys: StepKeys::On,
         }
     }
 
-    /// A row that `[` and `]` step and ENTER opens a prompt for.
     pub(crate) fn stepped_prompt() -> PlainControl {
         PlainControl {
-            opens: Opens::PageOrPrompt,
-            stepping: Stepping::On,
+            enter_target: EnterTarget::PageOrPrompt,
+            step_keys: StepKeys::On,
         }
     }
 }
@@ -78,14 +70,14 @@ impl Control for PlainControl {
     }
 
     fn is_steppable(&self) -> bool {
-        self.stepping == Stepping::On
+        self.step_keys == StepKeys::On
     }
 
     fn enter(&self) -> Option<Enter> {
-        match self.opens {
-            Opens::Nothing => None,
-            Opens::PageOrPrompt => Enter::with_legend(legends::What::EDIT),
-            Opens::Picker => Some(Enter::OpensPicker),
+        match self.enter_target {
+            EnterTarget::Nothing => None,
+            EnterTarget::PageOrPrompt => Enter::with_legend(legends::What::EDIT),
+            EnterTarget::Picker => Some(Enter::OpensPicker),
         }
     }
 }

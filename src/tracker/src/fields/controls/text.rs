@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A text field: a line of text typed with ENTER, shown as `(none)` while blank, which Bksp blanks.
+//! A field with a line of text.
 
 use llamatron_strings::{legends, marks};
 
@@ -14,7 +14,6 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// A typed line: the text held, and what Bksp leaves it as.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypedText {
     pub current: String,
@@ -22,7 +21,6 @@ pub struct TypedText {
 }
 
 impl TypedText {
-    /// The text shown: the text held, or `(none)` while it is blank.
     pub fn shown(&self) -> &str {
         if self.current.is_empty() {
             marks::MSG_NONE_SHOWN
@@ -31,16 +29,14 @@ impl TypedText {
         }
     }
 
-    /// What ENTER makes of it: a prompt of a title for the text typed, holding the text now.
-    pub fn entered(&self, title: &str) -> Question {
+    pub fn question(&self, title: &str) -> Question {
         Question::Text {
             title: title.to_string(),
             value: self.current.clone(),
         }
     }
 
-    /// What Bksp makes of it: its blank.
-    pub fn cleared(&self) -> Edit {
+    pub fn clear(&self) -> Edit {
         Edit::Text(self.blank.clone())
     }
 }
@@ -65,11 +61,11 @@ impl Control for TypedText {
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
-        KeyOutcome::OpenDialog(TypedText::entered(self, &row.label))
+        KeyOutcome::OpenDialog(TypedText::question(self, &row.label))
     }
 
     fn clear_edit(&self) -> Edit {
-        TypedText::cleared(self)
+        TypedText::clear(self)
     }
 }
 
@@ -84,7 +80,7 @@ mod tests {
             blank: String::new(),
         };
         assert_eq!(typed.shown(), typed.current);
-        assert_eq!(typed.cleared(), Edit::Text(String::new()));
+        assert_eq!(typed.clear(), Edit::Text(String::new()));
         let blank = TypedText {
             current: String::new(),
             ..typed.clone()
@@ -92,7 +88,7 @@ mod tests {
         assert_eq!(blank.shown(), marks::MSG_NONE_SHOWN);
         let title = "Title";
         assert_eq!(
-            typed.entered(title),
+            typed.question(title),
             Question::Text {
                 title: title.to_string(),
                 value: typed.current,

@@ -1,10 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chord heard on each beat of some music, from every note sounding in the beat, as Scene View shows it. Each note is counted by how long it sounds in the beat:
-//! every note of a chord symbol must sound, up to two others may sound besides as passing notes, and the chord that sounds
-//! longest wins, named and numbered in the scale, with the bass after a slash when it isn't the root. The drums are left
-//! out.
+//! Recognizes the chord on each beat from the notes that sound during it. Scene View shows the
+//! result.
 
 use llamatron_engine::tables::FIXED_CHORDS;
 use llamatron_engine::units::{
@@ -23,20 +21,17 @@ use llamatron_strings::{marks, named};
 use crate::music::chord_text::ChordScale;
 use crate::music::scales::scale_notes;
 
-/// How many pitch classes may sound in a beat besides its chord, as a melody's passing notes, and the share of the beat a
-/// note of the chord sounds through beyond, so that a passing note can't be one.
-const MOST_OUTSIDE: usize = 2;
-const HELD_SHARE: (i128, i128) = (1, 4);
-/// The letters of the notes from C, and the Roman numerals.
+/// Extra notes are allowed so that a melody's passing notes do not hide the chord.
+const MAX_EXTRA_NOTES: usize = 2;
+/// A chord's notes must sound for more than this share of the beat, so that a passing note cannot
+/// be one.
+const MIN_CHORD_TONE_SHARE: (i128, i128) = (1, 4);
 const LETTERS: [char; 7] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
-/// The fewest pitch classes a chord is heard in; a scale's third and fifth, two and four steps above a degree; and the
-/// half step below a chord its leading tone stands.
-const FEWEST_HEARD: usize = 2;
+const MIN_PITCH_CLASSES: usize = 2;
 const THIRD_STEPS: usize = 2;
 const FIFTH_STEPS: usize = 4;
 const HALF_STEP_BELOW: i64 = -1;
-/// How many letters above a chord's root each of its notes is spelled, by its half steps above it, where they alone decide.
 const LETTERS_BY_STEP: [(i64, usize); 10] = [
     (0, 0),
     (1, 1),
@@ -55,7 +50,6 @@ const FIFTH_LETTERS: usize = 4;
 const SIXTH_LETTERS: usize = 5;
 const SEVENTH_LETTERS: usize = 6;
 
-/// The chord heard on a beat: when the beat starts, the chord's name and its Roman numeral in the scale.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BeatChord {
     pub start: Rational,
@@ -63,7 +57,7 @@ pub struct BeatChord {
     pub numeral: String,
 }
 
-/// A note sounding: its start and end in whole notes, its MIDI pitch, and whether it is a drum's.
+/// Times are in whole notes.
 pub struct SoundingNote {
     pub start: Rational,
     pub end: Rational,
@@ -71,9 +65,7 @@ pub struct SoundingNote {
     pub drum: bool,
 }
 
-/// How a chord symbol is shown: a major triad as its root alone, a dominant chord by its number alone and a power chord as
-/// 5, as lead sheets write them, and any other as llamatron writes it.
-fn plain_symbol(symbol: &str) -> &str {
+fn short_symbol(symbol: &str) -> &str {
     match symbol {
         ChordSymbol::MAJOR => "",
         ChordSymbol::DOMINANT7 => "7",
@@ -85,15 +77,12 @@ fn plain_symbol(symbol: &str) -> &str {
     }
 }
 
-/// A pitch class of a note's name.
-fn class_of(name: &str) -> i64 {
+fn pitch_class_of_name(name: &str) -> i64 {
     semitones_above_c(name)
         .unwrap_or(0)
         .rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
-/// Each fixed chord symbol with its notes as half steps above the root within one octave, the root among them, but for the
-/// intervals, which are two notes played together rather than a chord a beat could be heard as.
 fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
     FIXED_CHORDS
         .iter()
@@ -113,7 +102,7 @@ fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
         .collect()
 }
 
-fn shape_of(symbol: &str) -> Vec<i64> {
+fn symbol_shape(symbol: &str) -> Vec<i64> {
     chord_shapes()
         .into_iter()
         .find(|(found, _)| *found == symbol)
@@ -121,22 +110,17 @@ fn shape_of(symbol: &str) -> Vec<i64> {
         .unwrap_or_default()
 }
 
-/// A chord a beat might be heard as: how it ranks, its root, its symbol and its notes' pitch classes.
 type Candidate = ((Rational, usize, usize, bool), i64, &'static str, Vec<i64>);
 
-/// The chord heard in a beat, as its root's pitch class, its symbol and its bass's pitch class where it isn't the root:
-/// weights are the share of the beat each pitch class sounds through; the chord whose notes sound longest wins, then the one
-/// with the fewest notes besides it, then the smallest, then the one whose root is the bass, then the one with the lowest
-/// root, the roots tried lowest first.
-fn chord_of(
+fn find_chord(
     weights: &[(i64, Rational)],
     bass: Option<i64>,
 ) -> Option<(i64, &'static str, Option<i64>)> {
-    if weights.len() < FEWEST_HEARD {
+    if weights.len() < MIN_PITCH_CLASSES {
         return None;
     }
     let weight = |class: i64| lookup(weights, &class).copied().unwrap_or(Rational::ZERO);
-    let share = Rational::new(HELD_SHARE.0, HELD_SHARE.1);
+    let share = Rational::new(MIN_CHORD_TONE_SHARE.0, MIN_CHORD_TONE_SHARE.1);
     let mut held: Vec<i64> = weights
         .iter()
         .filter(|(_, weight)| *weight > share)
@@ -151,25 +135,26 @@ fn chord_of(
                 .iter()
                 .map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE))
                 .collect();
-            let outside = weights
+            let extra_notes = weights
                 .iter()
                 .filter(|(class, _)| !members.contains(class))
                 .count();
-            if !members.iter().all(|member| held.contains(member)) || outside > MOST_OUTSIDE {
+            if !members.iter().all(|member| held.contains(member)) || extra_notes > MAX_EXTRA_NOTES
+            {
                 continue;
             }
-            let sounded = members
+            let time_sounding = members
                 .iter()
                 .fold(Rational::ZERO, |total, member| total + weight(*member));
             let rank = (
-                Rational::ZERO - sounded,
-                outside,
+                Rational::ZERO - time_sounding,
+                extra_notes,
                 shape.len(),
                 Some(*root) != bass,
             );
             let better = match &best {
                 None => true,
-                Some((held_rank, ..)) => rank < *held_rank,
+                Some((best_rank, ..)) => rank < *best_rank,
             };
             if better {
                 best = Some((rank, *root, symbol, members));
@@ -181,9 +166,7 @@ fn chord_of(
     Some((root, symbol, bass))
 }
 
-/// A chord's quality from its notes above the root: minor or diminished on a minor third, augmented on a raised fifth,
-/// major otherwise.
-fn quality_of_shape(shape: &[i64]) -> &'static str {
+fn shape_quality(shape: &[i64]) -> &'static str {
     if shape.contains(&MINOR_THIRD) {
         return if shape.contains(&DIMINISHED_FIFTH) && !shape.contains(&(AUGMENTED_FIFTH - 1)) {
             Quality::DIMINISHED
@@ -198,18 +181,15 @@ fn quality_of_shape(shape: &[i64]) -> &'static str {
     }
 }
 
-/// A pitch class's name on a letter, with one sharp or flat at most, or None where it needs more.
-fn on_letter(pitch_class: i64, letter: char) -> Option<String> {
+fn spell_on_letter(pitch_class: i64, letter: char) -> Option<String> {
     SHARP_NAMES
         .iter()
         .chain(FLAT_NAMES.iter())
-        .find(|name| name.starts_with(letter) && class_of(name) == pitch_class)
+        .find(|name| name.starts_with(letter) && pitch_class_of_name(name) == pitch_class)
         .map(|name| name.to_string())
 }
 
-/// A seven-note scale's notes spelled as a key signature spells them, each degree on the next letter, or None for another
-/// scale or one that would need a double sharp or flat.
-fn letter_spelled(scale: &ChordScale) -> Option<Vec<String>> {
+fn spell_scale_by_letter(scale: &ChordScale) -> Option<Vec<String>> {
     if scale.shape.len() != LETTERS.len() {
         return None;
     }
@@ -220,21 +200,20 @@ fn letter_spelled(scale: &ChordScale) -> Option<Vec<String>> {
         .shape
         .iter()
         .enumerate()
-        .map(|(place, step)| {
-            on_letter(
+        .map(|(degree, step)| {
+            spell_on_letter(
                 (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE),
-                LETTERS[(start + place) % LETTERS.len()],
+                LETTERS[(start + degree) % LETTERS.len()],
             )
         })
         .collect()
 }
 
-/// A scale's notes as spelled, a degree on each letter where it can be, or no notes for no scale.
 fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
     let Some(scale) = scale else {
         return Vec::new();
     };
-    letter_spelled(scale).unwrap_or_else(|| {
+    spell_scale_by_letter(scale).unwrap_or_else(|| {
         scale_notes(&scale.root, &scale.kind)
             .split(characters::SPACE)
             .map(str::to_string)
@@ -242,14 +221,15 @@ fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
     })
 }
 
-/// A pitch class's name as the scale spells it: its own note's name where the scale has it, and otherwise with flats where
-/// the scale spells any note with one, or sharps.
-fn spelled(pitch_class: i64, scale: Option<&ChordScale>) -> String {
+fn spell_pitch_class(pitch_class: i64, scale: Option<&ChordScale>) -> String {
     if scale.is_none() {
         return SHARP_NAMES[pitch_class as usize].to_string();
     }
     let names = scale_names(scale);
-    if let Some(name) = names.iter().find(|name| class_of(name) == pitch_class) {
+    if let Some(name) = names
+        .iter()
+        .find(|name| pitch_class_of_name(name) == pitch_class)
+    {
         return name.clone();
     }
     let flats = names
@@ -258,15 +238,12 @@ fn spelled(pitch_class: i64, scale: Option<&ChordScale>) -> String {
     (if flats { FLAT_NAMES } else { SHARP_NAMES })[pitch_class as usize].to_string()
 }
 
-/// An applied chord, leading to a chord of the key other than its first: its numeral, the degree it leads to, and how
-/// many letters above that chord's root its own root is spelled.
-struct Applied {
+struct AppliedChord {
     numeral: String,
     degree: usize,
     letters: usize,
 }
 
-/// The triad a seven-note scale builds on one of its degrees, as half steps above the degree's note.
 fn degree_triad(shape: &[i64], degree: usize) -> Vec<i64> {
     let length = shape.len();
     let third =
@@ -279,10 +256,7 @@ fn degree_triad(shape: &[i64], degree: usize) -> Vec<i64> {
     triad
 }
 
-/// How a chord leads to another chord of a seven-note scale, or None: a major or dominant seventh chord rooted a fifth
-/// above it, or a diminished chord a half step below it, with a note outside the scale, leading to a degree whose chord is
-/// major or minor, other than the first.
-fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<Applied> {
+fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<AppliedChord> {
     let scale = scale?;
     let (numeral, below, letters) = match symbol {
         ChordSymbol::MAJOR => (marks::MSG_DOMINANT_NUMERAL, PERFECT_FIFTH, FIFTH_LETTERS),
@@ -307,7 +281,7 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
         return None;
     }
     let tonic = semitones_above_c(&scale.root)?;
-    let in_scale = shape_of(symbol).iter().all(|step| {
+    let in_scale = symbol_shape(symbol).iter().all(|step| {
         scale
             .shape
             .contains(&(root + step - tonic).rem_euclid(HALF_STEPS_PER_OCTAVE))
@@ -317,7 +291,7 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
         return None;
     }
     let degree = scale.shape.iter().position(|step| *step == target)?;
-    let quality = quality_of_shape(&degree_triad(&scale.shape, degree));
+    let quality = shape_quality(&degree_triad(&scale.shape, degree));
     if quality != Quality::MAJOR && quality != Quality::MINOR {
         return None;
     }
@@ -325,7 +299,7 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
     if quality == Quality::MINOR {
         target_numeral = target_numeral.to_lowercase();
     }
-    Some(Applied {
+    Some(AppliedChord {
         numeral: named(
             marks::MSG_SECONDARY_DOMINANT,
             &[
@@ -338,11 +312,9 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
     })
 }
 
-/// A chord's root as the key spells it: its note of the scale; an applied chord's on the letter its function gives it; any
-/// other with a flat, as a chord borrowed from the minor is.
-fn root_name(root: i64, applied: Option<&Applied>, scale: Option<&ChordScale>) -> String {
+fn root_name(root: i64, applied: Option<&AppliedChord>, scale: Option<&ChordScale>) -> String {
     let names = scale_names(scale);
-    if let Some(name) = names.iter().find(|name| class_of(name) == root) {
+    if let Some(name) = names.iter().find(|name| pitch_class_of_name(name) == root) {
         return name.clone();
     }
     if let Some(applied) = applied {
@@ -351,7 +323,8 @@ fn root_name(root: i64, applied: Option<&Applied>, scale: Option<&ChordScale>) -
             .and_then(|name| name.chars().next())
             .and_then(|first| LETTERS.iter().position(|letter| *letter == first))
         {
-            if let Some(found) = on_letter(root, LETTERS[(start + applied.letters) % LETTERS.len()])
+            if let Some(found) =
+                spell_on_letter(root, LETTERS[(start + applied.letters) % LETTERS.len()])
             {
                 return found;
             }
@@ -363,7 +336,6 @@ fn root_name(root: i64, applied: Option<&Applied>, scale: Option<&ChordScale>) -
     FLAT_NAMES[root as usize].to_string()
 }
 
-/// How many letters above a chord's root one of its notes is spelled, by its half steps above the root.
 fn letters_above(step: i64, shape: &[i64]) -> usize {
     if step == TRITONE {
         return if shape.contains(&PERFECT_FIFTH) {
@@ -390,8 +362,6 @@ fn letters_above(step: i64, shape: &[i64]) -> usize {
     lookup(&LETTERS_BY_STEP, &step).copied().unwrap_or(0)
 }
 
-/// How a chord's notes are spelled, by pitch class: its root as the key spells it, and each other note on the letter its
-/// interval gives it.
 fn chord_tone_names(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Vec<(i64, String)> {
     let root_spelling = root_name(root, applied_chord(root, symbol, scale).as_ref(), scale);
     let start = root_spelling
@@ -399,7 +369,7 @@ fn chord_tone_names(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Vec<
         .next()
         .and_then(|first| LETTERS.iter().position(|letter| *letter == first))
         .unwrap_or(0);
-    let shape = shape_of(symbol);
+    let shape = symbol_shape(symbol);
     shape
         .iter()
         .map(|step| {
@@ -407,14 +377,13 @@ fn chord_tone_names(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Vec<
             let pitch_class = (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE);
             (
                 pitch_class,
-                on_letter(pitch_class, letter).unwrap_or_else(|| spelled(pitch_class, scale)),
+                spell_on_letter(pitch_class, letter)
+                    .unwrap_or_else(|| spell_pitch_class(pitch_class, scale)),
             )
         })
         .collect()
 }
 
-/// A chord's Roman numeral by its root's degree in the scale, a flat in front for a root between two of its notes, or
-/// nothing for a root a flat can't place.
 fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     let shape = &scale.shape;
     let mut above =
@@ -430,9 +399,9 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
             return String::new();
         }
     }
-    let place = shape.iter().position(|step| *step == above).unwrap_or(0);
-    let quality = quality_of_shape(&shape_of(symbol));
-    let mut numeral = ROMAN_NUMERALS[place % ROMAN_NUMERALS.len()].to_string();
+    let degree = shape.iter().position(|step| *step == above).unwrap_or(0);
+    let quality = shape_quality(&symbol_shape(symbol));
+    let mut numeral = ROMAN_NUMERALS[degree % ROMAN_NUMERALS.len()].to_string();
     if quality == Quality::MINOR || quality == Quality::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
@@ -442,8 +411,6 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     format!("{accidental}{numeral}{mark}")
 }
 
-/// A chord's name, its root spelled in the scale, its symbol, and its bass after a slash where it isn't the root, and its
-/// Roman numeral in the scale: an applied chord's by the chord it leads to, as V7/V, any other's by its root.
 pub fn chord_texts(
     root: i64,
     symbol: &str,
@@ -454,14 +421,14 @@ pub fn chord_texts(
     let mut name = format!(
         "{}{}",
         root_name(root, applied.as_ref(), scale),
-        plain_symbol(symbol)
+        short_symbol(symbol)
     );
     if let Some(bass) = bass {
         let tones = chord_tone_names(root, symbol, scale);
         let bass_name = tones
             .iter()
             .find(|(class, _)| *class == bass)
-            .map_or_else(|| spelled(bass, scale), |(_, name)| name.clone());
+            .map_or_else(|| spell_pitch_class(bass, scale), |(_, name)| name.clone());
         name = named(
             marks::MSG_SCENE_VIEW_SLASH_CHORD,
             &[
@@ -482,30 +449,27 @@ pub fn chord_texts(
     }
 }
 
-/// How long a set of spans of time cover together, each moment counted once however many spans hold it.
-fn covered(spans: &mut [(Rational, Rational)]) -> Rational {
+fn covered_time(spans: &mut [(Rational, Rational)]) -> Rational {
     spans.sort();
     let mut total = Rational::ZERO;
-    let mut reach: Option<Rational> = None;
-    for (begin, finish) in spans.iter() {
-        match reach {
-            Some(held) if *begin <= held => {
-                if *finish > held {
-                    total = total + (*finish - held);
-                    reach = Some(*finish);
+    let mut covered_until: Option<Rational> = None;
+    for (start, end) in spans.iter() {
+        match covered_until {
+            Some(until) if *start <= until => {
+                if *end > until {
+                    total = total + (*end - until);
+                    covered_until = Some(*end);
                 }
             }
             _ => {
-                total = total + (*finish - *begin);
-                reach = Some(*finish);
+                total = total + (*end - *start);
+                covered_until = Some(*end);
             }
         }
     }
     total
 }
 
-/// The chord on each beat of some music where one is heard, from every note sounding in the beat but the drums', each
-/// counted by how long it sounds there.
 pub fn beat_chords(
     notes: &[SoundingNote],
     length: Rational,
@@ -529,9 +493,9 @@ pub fn beat_chords(
         }
         let weights: Vec<(i64, Rational)> = spans
             .iter_mut()
-            .map(|(class, pieces)| (*class, covered(pieces) / beat))
+            .map(|(class, spans)| (*class, covered_time(spans) / beat))
             .collect();
-        if let Some((root, symbol, bass)) = chord_of(
+        if let Some((root, symbol, bass)) = find_chord(
             &weights,
             lowest.map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)),
         ) {

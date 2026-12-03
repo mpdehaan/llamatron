@@ -1,24 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields a settings page shows now, in the page's parts: the settings above its tab box, the box, the settings
-//! below it and the buttons. A place names a field by its part and its index there.
+//! The fields that are visible on a settings page, grouped by where they are.
 
 use crate::fields::field::Field;
 use crate::fields::field_page::nodes::Node;
 use crate::fields::tab_box::{BoxCursor, TabBox};
 use crate::keys::stepping::{stepped_place, Step};
 
-/// A field's place on a settings page. The places are ordered from the top of the page to the bottom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum FieldPlace {
-    /// A setting above the tab box, or any setting if the page has no box.
     Above(usize),
-    /// The tab box's row of tabs.
     Tabs,
-    /// A field of the chosen tab.
     InTab(usize),
-    /// A setting below the tab box.
     Below(usize),
     Button(usize),
 }
@@ -30,7 +24,6 @@ impl Default for FieldPlace {
 }
 
 impl FieldPlace {
-    /// The place's index within its part.
     fn index(self) -> usize {
         match self {
             FieldPlace::Tabs => 0,
@@ -45,7 +38,6 @@ impl FieldPlace {
         std::mem::discriminant(&self) == std::mem::discriminant(&other)
     }
 
-    /// The cursor's position in the tab box, or None if the place is outside it.
     pub(super) fn box_cursor(self) -> Option<BoxCursor> {
         match self {
             FieldPlace::Tabs => Some(BoxCursor::Tabs),
@@ -62,7 +54,6 @@ impl FieldPlace {
         matches!(self, FieldPlace::Button(_))
     }
 
-    /// Whether the place is under the tab box.
     pub(super) fn is_under_box(self) -> bool {
         matches!(self, FieldPlace::Below(_) | FieldPlace::Button(_))
     }
@@ -77,7 +68,6 @@ impl From<BoxCursor> for FieldPlace {
     }
 }
 
-/// How a page's buttons stand: side by side in one row, or one to a line.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum ButtonArrangement {
     #[default]
@@ -85,22 +75,18 @@ pub(super) enum ButtonArrangement {
     Stacked,
 }
 
-/// The fields a settings page shows now, by part, and the nodes they were built from.
 #[derive(Default)]
 pub(super) struct VisibleFields {
     nodes: Vec<Node>,
     pub(super) above: Vec<Field>,
-    /// The field that stands for the tab box's row of tabs, if the page has a box.
     tab_row: Option<Field>,
     pub(super) in_tab: Vec<Field>,
     pub(super) below: Vec<Field>,
     pub(super) buttons: Vec<Field>,
-    /// The index of the chosen tab.
     pub(super) chosen: usize,
 }
 
 impl VisibleFields {
-    /// The fields of a page's nodes, with a tab chosen. A closed section hides its settings.
     pub(super) fn of(
         nodes: Vec<Node>,
         chosen: usize,
@@ -125,7 +111,7 @@ impl VisibleFields {
             }
         }
         visible.nodes = nodes;
-        visible.take_buttons();
+        visible.separate_buttons();
         visible
     }
 
@@ -144,8 +130,7 @@ impl VisibleFields {
         part.push(field.clone());
     }
 
-    /// Move the run of buttons at the end of the settings into the buttons' part.
-    fn take_buttons(&mut self) {
+    fn separate_buttons(&mut self) {
         let settings = if self.tab_row.is_some() {
             &mut self.below
         } else {
@@ -163,7 +148,6 @@ impl VisibleFields {
         })
     }
 
-    /// Every field of the form outside the tab box, closed sections' included.
     pub(super) fn every_field(&self) -> impl Iterator<Item = &Field> {
         self.nodes.iter().filter_map(|node| match node {
             Node::Field(field) => Some(field.as_ref()),
@@ -171,7 +155,6 @@ impl VisibleFields {
         })
     }
 
-    /// The field at a place, if there is one.
     pub(super) fn field(&self, place: FieldPlace) -> Option<&Field> {
         match place {
             FieldPlace::Above(index) => self.above.get(index),
@@ -182,7 +165,6 @@ impl VisibleFields {
         }
     }
 
-    /// The place of every visible field, from the top of the page to the bottom.
     pub(super) fn places(&self) -> Vec<FieldPlace> {
         let mut places: Vec<FieldPlace> = (0..self.above.len()).map(FieldPlace::Above).collect();
         places.extend(self.tab_row.as_ref().map(|_| FieldPlace::Tabs));
@@ -192,39 +174,35 @@ impl VisibleFields {
         places
     }
 
-    /// The places whose fields pass a test, from the top of the page to the bottom.
-    pub(super) fn places_where(&self, is_wanted: impl Fn(&Field) -> bool) -> Vec<FieldPlace> {
+    pub(super) fn places_where(&self, matches: impl Fn(&Field) -> bool) -> Vec<FieldPlace> {
         let mut places = self.places();
-        places.retain(|place| self.field(*place).is_some_and(&is_wanted));
+        places.retain(|place| self.field(*place).is_some_and(&matches));
         places
     }
 
-    /// A place if it has a field, or else the nearest place above it, or else the page's first.
     pub(super) fn clamped(&self, place: FieldPlace) -> FieldPlace {
         let places = self.places();
         let at_or_above = places.iter().rfind(|each| **each <= place);
         at_or_above.or(places.first()).copied().unwrap_or_default()
     }
 
-    /// The nearest place in a place's own part whose field passes a test.
     pub(super) fn nearest_in_part(
         &self,
         place: FieldPlace,
-        is_wanted: impl Fn(&Field) -> bool,
+        matches: impl Fn(&Field) -> bool,
     ) -> Option<FieldPlace> {
-        let mut places = self.places_where(is_wanted);
+        let mut places = self.places_where(matches);
         places.retain(|each| each.is_in_part_of(place));
         places
             .into_iter()
             .min_by_key(|each| each.index().abs_diff(place.index()))
     }
 
-    /// The first place under the tab box, if anything is there.
     pub(super) fn first_under_box(&self) -> Option<FieldPlace> {
         self.places().into_iter().find(|place| place.is_under_box())
     }
 
-    /// The place one step up or down the page. Up and Down treat buttons that stand in a row as one stop.
+    /// Buttons that are side by side count as one stop.
     pub(super) fn step(
         &self,
         place: FieldPlace,
@@ -233,7 +211,7 @@ impl VisibleFields {
     ) -> FieldPlace {
         let mut places = self.places();
         if buttons == ButtonArrangement::Row {
-            // The button that stands for the row is the cursor's, or else the first.
+            // The cursor's button stands for the whole row.
             let stop = if place.is_button() {
                 place
             } else {
@@ -241,8 +219,8 @@ impl VisibleFields {
             };
             places.retain(|each| !each.is_button() || *each == stop);
         }
-        let here = places.iter().position(|each| *each == place).unwrap_or(0);
-        let next = stepped_place(here, places.len(), step);
+        let index = places.iter().position(|each| *each == place).unwrap_or(0);
+        let next = stepped_place(index, places.len(), step);
         places.get(next).copied().unwrap_or(place)
     }
 }
@@ -266,7 +244,6 @@ mod tests {
         Node::Field(Box::new(field))
     }
 
-    /// A page of one setting, a tab box whose tab has two, one setting under the box, and two buttons.
     fn page_with_box() -> VisibleFields {
         let column = TabColumn::new(None, vec![setting(), setting()]);
         let tab_box = TabBox {

@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings page under the keys: the keys it offers where the cursor is, and what pressing each does.
+//! Decides which keys a settings page has, and what they do.
 
 use super::form::{Form, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
-use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_SPOT};
+use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
 use crate::dialogs::Answer;
-use crate::fields::field::{Edit, Field, KeysAt};
+use crate::fields::field::{Edit, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
@@ -18,15 +18,13 @@ use crate::page_core::page::{body_room, Keyed};
 use crate::widgets::geometry::Size;
 
 impl<F: Form> FieldPage<F> {
-    /// A key on a field: ENTER on a Name renames, a heading's key opens or closes its section, a field's own edit is asked
-    /// or applied, and any other key is the page's.
     pub(super) fn press_on_field(
         &mut self,
         app: &mut App,
         visible: &VisibleFields,
-        pressed: FieldKeyPress<'_>,
+        press: FieldKeyPress<'_>,
     ) {
-        let FieldKeyPress { field, item, key } = pressed;
+        let FieldKeyPress { field, item, key } = press;
         let at = self.cursor(visible);
         match field.key_outcome(item, self.form.slot_keys()) {
             Some(KeyOutcome::Rename) => self.rename_from_field(app, Some(at)),
@@ -37,22 +35,19 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    /// Press one of the page's own keys on the row under the cursor, ask what the key asks, and put the cursor where the
-    /// page wants it.
-    pub(super) fn press_page_key(&mut self, app: &mut App, pressed: FormKeyPress<'_>) {
+    pub(super) fn press_page_key(&mut self, app: &mut App, press: FormKeyPress<'_>) {
         let entries = self.form.key_entries();
-        let entry = entries.iter().find(|entry| pressed.item.is(entry.binding));
-        if let Some(entry) = entry.filter(|entry| (entry.when)(&self.form, app, pressed.row)) {
-            (entry.action)(&mut self.form, app, &pressed);
+        let entry = entries.iter().find(|entry| press.item.is(entry.binding));
+        if let Some(entry) = entry.filter(|entry| (entry.when)(&self.form, app, press.row)) {
+            (entry.action)(&mut self.form, app, &press);
         }
-        if let Some(step) = self.form.cursor_follows() {
+        if let Some(step) = self.form.take_cursor_step() {
             let visible = self.visible();
-            let followed = visible.step(self.state.cursor, step, ButtonArrangement::Stacked);
-            self.state.put_cursor(followed);
+            let next = visible.step(self.state.cursor, step, ButtonArrangement::Stacked);
+            self.state.put_cursor(next);
         }
     }
 
-    /// One of the page's own keys as pressed, on the row under the cursor.
     pub(super) fn own_key<'a>(
         &self,
         visible: &'a VisibleFields,
@@ -67,7 +62,6 @@ impl<F: Form> FieldPage<F> {
         KeyItem::of(self.form.class(), binding)
     }
 
-    /// The page's own keys offered on the row under the cursor.
     pub(super) fn own_keys(&self, app: &App, row: Option<&Field>) -> Vec<KeyItem> {
         let mut keys = Vec::new();
         for entry in self.form.key_entries() {
@@ -85,7 +79,8 @@ impl<F: Form> FieldPage<F> {
         row: Option<&Field>,
     ) -> Vec<KeyItem> {
         let here = match self.cursor_place(visible).box_cursor() {
-            // A tab with no field leaves the cursor on the row of tabs, from where the tabs still turn.
+            // If the tab has no fields, the cursor stays on the row of tabs, and PgUp and PgDn
+            // still change tabs.
             Some(BoxCursor::Tabs) => {
                 return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
             }
@@ -100,13 +95,11 @@ impl<F: Form> FieldPage<F> {
         keys
     }
 
-    /// Rename what the page shows from its Name field, or hand ENTER to the field's own handlers where the page renames
-    /// another way.
-    pub(super) fn rename_from_field(&mut self, app: &mut App, name_at: Option<Cursor>) {
+    pub(super) fn rename_from_field(&mut self, app: &mut App, name_cursor: Option<Cursor>) {
         if self.form.rename(app).is_some() {
             return;
         }
-        if let Some(at) = name_at {
+        if let Some(at) = name_cursor {
             self.apply_edit(app, at, Edit::Enter);
         }
     }
@@ -126,7 +119,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         let Some(edit) = pending.edit_from_answer(app, answer) else {
             return;
         };
-        // An answer may ask again, as a picker's choice of a number to type does.
+        // An answer can lead to another question, such as a choice that asks for a number.
         self.apply_edit(app, at, edit);
     }
 
@@ -134,13 +127,12 @@ impl<F: Form> Keyed for FieldPage<F> {
         let visible = self.visible();
         let place = self.cursor_place(&visible);
         let row = visible.field(place);
-        // In Move mode only the keys that carry and drop the row work.
-        if self.form.carrying() {
+        if self.form.is_carrying() {
             return self.own_keys(app, row);
         }
         let mut result = vec![self.bind(&Keys::SELECT)];
         let field = self.field_under_cursor(&visible);
-        let at = KeysAt {
+        let at = KeyContext {
             class: self.form.class(),
             cell: self.state.cell,
             slot_keys: self.form.slot_keys(),
@@ -161,7 +153,6 @@ impl<F: Form> Keyed for FieldPage<F> {
         if visible.tab_box().is_some() {
             result.extend(self.box_keys(app, &visible, row));
         }
-        // In the tab box, PgUp and PgDn turn the tabs instead.
         if visible.every_field().any(Field::is_heading) && place.box_cursor().is_none() {
             result.push(self.bind(&Keys::SECTION));
         }
@@ -174,15 +165,14 @@ impl<F: Form> Keyed for FieldPage<F> {
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let visible = self.visible();
         let step = item.step_of(key);
-        if self.form.carrying() {
+        if self.form.is_carrying() {
             self.press_page_key(app, self.own_key(&visible, item, key));
         } else if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, &visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_BUTTONS) && self.cursor_place(&visible).is_button() {
-            // Left and Right are the one shared moving pair, along the buttons where the cursor is on them and along a
-            // row's cells elsewhere.
+            // Left and Right are used both for buttons and for cells.
             self.move_along_buttons(&visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_CELLS) {
             self.move_along_cells(&visible, arrow_step(key));
@@ -192,7 +182,7 @@ impl<F: Form> Keyed for FieldPage<F> {
             self.state.put_cursor(FieldPlace::Tabs);
         } else if item.is(&Keys::INTO_TAB) {
             if !visible.in_tab.is_empty() {
-                self.state.put_cursor(FieldPlace::InTab(FIRST_SPOT));
+                self.state.put_cursor(FieldPlace::InTab(FIRST_FIELD));
             }
         } else if item.is(&Keys::TAB_PAGES) {
             self.page_through_tabs(app, &visible, step);
@@ -201,18 +191,17 @@ impl<F: Form> Keyed for FieldPage<F> {
         } else if item.is(&Keys::SECTION) {
             self.jump_section(&visible, step);
         } else if item.is(&Keys::RENAME) {
-            // Rename is offered while the Name is visible. On a page of tabs that is on the Name's tab.
             let names = visible.places_where(Field::is_name);
             if let Some(place) = names.first().copied() {
                 self.rename_from_field(app, Some(Cursor { place, cell: None }));
             }
         } else if let Some(field) = self.field_under_cursor(&visible).cloned() {
-            let pressed = FieldKeyPress {
+            let press = FieldKeyPress {
                 field: &field,
                 item,
                 key,
             };
-            self.press_on_field(app, &visible, pressed);
+            self.press_on_field(app, &visible, press);
         } else {
             self.press_page_key(app, self.own_key(&visible, item, key));
         }

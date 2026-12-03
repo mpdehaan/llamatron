@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab's columns inside its box: the bands they stand in, each column's lines with the fields beside them, and which
-//! columns show where a row of them is wider than the box.
+//! Draws the columns of a tab.
 
 use llamatron_strings::marks;
 
@@ -16,47 +15,44 @@ use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::panels::tab_bar::INSET;
 
-/// How many columns of a row too wide for its box are hidden at its left and at its right.
 #[derive(Clone, Copy, Default)]
-pub(super) struct Hidden {
+pub(super) struct HiddenColumns {
     pub(super) left: usize,
     pub(super) right: usize,
 }
 
-impl Hidden {
-    /// Whether any column is hidden.
-    pub(super) fn any(self) -> bool {
+impl HiddenColumns {
+    pub(super) fn is_any(self) -> bool {
         self.left > 0 || self.right > 0
     }
 }
 
 pub(super) fn bands(
-    looks: &DrawOptions<'_>,
+    options: &DrawOptions<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<usize>,
-) -> (Vec<Text>, Option<usize>, Hidden) {
-    let drawn = drawn_columns(looks, tab, inner, cursor);
+) -> (Vec<Text>, Option<usize>, HiddenColumns) {
+    let drawn = draw_columns(options, tab, inner, cursor);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
     let mut lines: Vec<Text> = Vec::new();
-    let mut selected = None;
-    let mut hidden = Hidden::default();
-    for (band_place, band) in bands_of(&widths, &footer_columns(tab))
+    let mut cursor_line = None;
+    let mut hidden = HiddenColumns::default();
+    for (band_index, band) in column_bands(&widths, &footer_columns(tab))
         .into_iter()
         .enumerate()
     {
         if !lines.is_empty() {
             lines.push(Text::default());
         }
-        // The row of columns shows as many as fit, always the cursor's, counting how many are hidden each side.
-        let band = if band_place == 0 {
-            let cursor_place = band.iter().position(|place| drawn[*place].1.is_some());
-            let (start, end) = shown_window(
-                &band.iter().map(|place| widths[*place]).collect::<Vec<_>>(),
+        let band = if band_index == 0 {
+            let cursor_index = band.iter().position(|index| drawn[*index].1.is_some());
+            let (start, end) = visible_range(
+                &band.iter().map(|index| widths[*index]).collect::<Vec<_>>(),
                 inner,
-                cursor_place,
+                cursor_index,
             );
-            hidden = Hidden {
+            hidden = HiddenColumns {
                 left: start,
                 right: band.len() - 1 - end,
             };
@@ -65,19 +61,18 @@ pub(super) fn bands(
             band
         };
         let parts: Vec<&(Vec<Text>, Option<usize>)> =
-            band.iter().map(|place| &drawn[*place]).collect();
+            band.iter().map(|index| &drawn[*index]).collect();
         let start = lines.len();
         lines.extend(band_lines(&parts));
-        for (_, column_selected) in &parts {
-            if let Some(line) = column_selected {
-                selected = Some(start + line);
+        for (_, column_cursor_line) in &parts {
+            if let Some(line) = column_cursor_line {
+                cursor_line = Some(start + line);
             }
         }
     }
-    (lines, selected, hidden)
+    (lines, cursor_line, hidden)
 }
 
-/// A band's columns side by side, a gap between them, each padded to its widest line.
 fn band_lines(parts: &[&(Vec<Text>, Option<usize>)]) -> Vec<Text> {
     let widths: Vec<usize> = parts
         .iter()
@@ -91,22 +86,22 @@ fn band_lines(parts: &[&(Vec<Text>, Option<usize>)]) -> Vec<Text> {
     let mut lines = Vec::new();
     for row in 0..height {
         let mut line = Text::default();
-        for (place, (column, _)) in parts.iter().enumerate() {
-            if place > 0 {
+        for (index, (column, _)) in parts.iter().enumerate() {
+            if index > 0 {
                 line.append(COLUMN_GAP, Style::PLAIN);
             }
             let part = column.get(row).cloned().unwrap_or_default();
-            let used = part.cell_len();
+            let used_width = part.cell_len();
             line.append_text(&part);
-            line.append(&SPACE.repeat(widths[place] - used), Style::PLAIN);
+            line.append(&SPACE.repeat(widths[index] - used_width), Style::PLAIN);
         }
         lines.push(line);
     }
     lines
 }
 
-pub(super) fn drawn_columns(
-    looks: &DrawOptions<'_>,
+pub(super) fn draw_columns(
+    options: &DrawOptions<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<usize>,
@@ -115,45 +110,42 @@ pub(super) fn drawn_columns(
     let mut first = 0;
     for column in &tab.columns {
         let count = column.field_count();
-        let within = cursor
-            .filter(|place| first <= *place && *place < first + count)
-            .map(|place| place - first);
-        drawn.push(column_lines(looks, column, inner, within));
+        let column_cursor = cursor
+            .filter(|index| first <= *index && *index < first + count)
+            .map(|index| index - first);
+        drawn.push(column_lines(options, column, inner, column_cursor));
         first += count;
     }
     let boxed: Vec<usize> = (0..tab.columns.len())
-        .filter(|place| tab.columns[*place].boxed)
+        .filter(|index| tab.columns[*index].boxed)
         .collect();
     if boxed.is_empty() {
         return drawn;
     }
     let width = boxed
         .iter()
-        .map(|place| column_width(&drawn[*place].0))
+        .map(|index| column_width(&drawn[*index].0))
         .max()
         .unwrap_or(0);
     let height = boxed
         .iter()
-        .map(|place| drawn[*place].0.len())
+        .map(|index| drawn[*index].0.len())
         .max()
         .unwrap_or(0);
-    for place in boxed {
-        let (lines, selected) = drawn[place].clone();
-        drawn[place] = in_a_box(&lines, selected, width, height);
+    for index in boxed {
+        let (lines, cursor_line) = drawn[index].clone();
+        drawn[index] = box_column(&lines, cursor_line, width, height);
     }
     drawn
 }
 
 pub(super) fn footer_columns(tab: &Tab) -> Vec<usize> {
     (0..tab.columns.len())
-        .filter(|place| tab.columns[*place].footer)
+        .filter(|index| tab.columns[*index].footer)
         .collect()
 }
 
-/// The first and last of a row of columns of widths to show in a box's inner width: every one where all fit; otherwise
-/// from the first as far as fit where the cursor's column is among them, else ending on the cursor's column, reaching
-/// back as far as fit, then on to the right as far as fit.
-fn shown_window(widths: &[usize], inner: usize, cursor: Option<usize>) -> (usize, usize) {
+fn visible_range(widths: &[usize], inner: usize, cursor: Option<usize>) -> (usize, usize) {
     if widths.is_empty() {
         return (0, 0);
     }
@@ -177,10 +169,9 @@ fn band_width(widths: &[usize]) -> usize {
     widths.iter().sum::<usize>() + COLUMN_GAP.len() * widths.len().saturating_sub(1)
 }
 
-/// The bands a tab's columns stand in: every column in one row, then each footer in a row of its own under it.
-pub(super) fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
+pub(super) fn column_bands(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
     let row: Vec<usize> = (0..widths.len())
-        .filter(|place| !footers.contains(place))
+        .filter(|index| !footers.contains(index))
         .collect();
     let mut bands = Vec::new();
     if !row.is_empty() {
@@ -191,12 +182,12 @@ pub(super) fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
 }
 
 fn column_lines(
-    looks: &DrawOptions<'_>,
+    options: &DrawOptions<'_>,
     column: &TabColumn,
     inner: usize,
     cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>) {
-    // A table's rows keep only the table's own gap after their labels, as their cells carry no padding.
+    // Cells in a table have no padding, so the gap after the labels is smaller too.
     let gap = if column.fields.iter().all(Field::is_table_row) {
         TABLE_CELL_GAP
     } else {
@@ -214,25 +205,24 @@ fn column_lines(
         lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));
     }
     let above = lines.len();
-    let drawn = fields.drawn(looks);
-    let mut selected = drawn.selected.map(|line| above + line);
+    let drawn = fields.drawn(options);
+    let mut cursor_line = drawn.cursor_line.map(|line| above + line);
     let starts: Vec<usize> = drawn.starts.iter().map(|start| above + start).collect();
     lines.extend(drawn.lines);
     if !column.beside.is_empty() {
-        let beside_cursor = cursor.and_then(|place| place.checked_sub(column.fields.len()));
+        let beside_cursor = cursor.and_then(|index| index.checked_sub(column.fields.len()));
         let drawn = ColumnLines {
             lines: &mut lines,
             starts: &starts,
         };
         if let Some(line) = beside_lines(column, drawn, label_width, beside_cursor) {
-            selected = Some(line);
+            cursor_line = Some(line);
         }
     }
-    (lines, selected)
+    (lines, cursor_line)
 }
 
-/// The widest value a field can show, every choice included, with the picker's mark where it has one, so that what
-/// stands beside it never moves as the value changes.
+/// Considers every choice, so that nothing beside the field moves when its value changes.
 fn widest_value(field: &Field) -> usize {
     let names = field.choice_labels();
     let shown = names.iter().map(|name| cell_width(name)).max();
@@ -244,15 +234,11 @@ fn widest_value(field: &Field) -> usize {
     cell_width(&padded("")) + shown.unwrap_or(0).max(cell_width(field.value())) + mark
 }
 
-/// A column's drawn lines, and the line each of its fields starts on.
 struct ColumnLines<'a> {
     lines: &'a mut [Text],
     starts: &'a [usize],
 }
 
-/// The fields beside a column's own drawn onto the lines of the fields they stand beside, in a column of their own past
-/// the widest the fields they stand beside can be: each its label and value, or its label over a dash where it has no field.
-/// Gives the line the cursor is on where it is on one of them.
 fn beside_lines(
     column: &TabColumn,
     drawn: ColumnLines<'_>,
@@ -260,8 +246,8 @@ fn beside_lines(
     cursor: Option<usize>,
 ) -> Option<usize> {
     let ColumnLines { lines, starts } = drawn;
-    let not_here = false;
-    // Past the widest the fields with something beside them can be; a field with nothing beside it may run under.
+    let no_cursor = false;
+    // A field that has nothing beside it may extend further.
     let main_width = column
         .beside
         .iter()
@@ -271,7 +257,7 @@ fn beside_lines(
                 .get(of)
                 .and_then(|start| lines.get(*start))
                 .map_or(0, Text::cell_len);
-            drawn.max(cell_width(cursor_mark(not_here)) + label_width + widest_value(field))
+            drawn.max(cell_width(cursor_mark(no_cursor)) + label_width + widest_value(field))
         })
         .max()
         .unwrap_or(0);
@@ -290,8 +276,8 @@ fn beside_lines(
         .max()
         .unwrap_or(0)
         .max(cell_width(&padded(marks::MSG_NOTHING_BESIDE)));
-    let mut selected = None;
-    let mut stopping = 0;
+    let mut cursor_line = None;
+    let mut field_index = 0;
     for beside in &column.beside {
         let Some(line) = starts
             .get(beside.of)
@@ -299,11 +285,18 @@ fn beside_lines(
         else {
             continue;
         };
-        let here = beside.field.is_some() && cursor == Some(stopping);
-        let used = line.cell_len();
-        line.append(&SPACE.repeat(main_width.saturating_sub(used)), Style::PLAIN);
-        line.append_text(&cursor_text(here));
-        let label_style = if here { Style::BOLD } else { Style::PLAIN };
+        let has_cursor = beside.field.is_some() && cursor == Some(field_index);
+        let used_width = line.cell_len();
+        line.append(
+            &SPACE.repeat(main_width.saturating_sub(used_width)),
+            Style::PLAIN,
+        );
+        line.append_text(&cursor_text(has_cursor));
+        let label_style = if has_cursor {
+            Style::BOLD
+        } else {
+            Style::PLAIN
+        };
         match &beside.field {
             Some(field) => {
                 line.append(
@@ -311,10 +304,10 @@ fn beside_lines(
                     label_style,
                 );
                 line.append(&padded(field.value()), Style::PLAIN);
-                if here {
-                    selected = Some(starts[beside.of]);
+                if has_cursor {
+                    cursor_line = Some(starts[beside.of]);
                 }
-                stopping += 1;
+                field_index += 1;
             }
             None => {
                 line.append(
@@ -328,39 +321,44 @@ fn beside_lines(
             }
         }
     }
-    selected
+    cursor_line
 }
 
 pub(super) fn column_width(lines: &[Text]) -> usize {
     lines.iter().map(Text::cell_len).max().unwrap_or(0)
 }
 
-/// The space between two columns of a band.
 pub(super) const COLUMN_GAP: &str = INDENT;
 
-fn in_a_box(
+fn box_column(
     lines: &[Text],
-    selected: Option<usize>,
+    cursor_line: Option<usize>,
     width: usize,
     height: usize,
 ) -> (Vec<Text>, Option<usize>) {
-    let frame = Frame::of(Weight::Light);
-    let inside = width + INSET.len() * BOX_SIDES;
-    let mut boxed = vec![Text::styled(&frame.edge(Edge::Top, inside), Style::DIM)];
+    let frame = Frame::new(Weight::Light);
+    let inner_width = width + INSET.len() * BOX_SIDES;
+    let mut boxed = vec![Text::styled(
+        &frame.edge(Edge::Top, inner_width),
+        Style::DIM,
+    )];
     for row in 0..height {
-        // The bar alone is dim: a line made styled would dim everything appended to it, the fields in the box too.
+        // Only the bar is dim. A style on the whole line would also dim the fields inside.
         let mut line = Text::default();
         line.append(&format!("{}{INSET}", frame.bar()), Style::DIM);
         let part = lines.get(row).cloned().unwrap_or_default();
-        let used = part.cell_len();
+        let used_width = part.cell_len();
         line.append_text(&part);
         line.append(
-            &format!("{}{INSET}", SPACE.repeat(width - used)),
+            &format!("{}{INSET}", SPACE.repeat(width - used_width)),
             Style::PLAIN,
         );
         line.append(frame.bar(), Style::DIM);
         boxed.push(line);
     }
-    boxed.push(Text::styled(&frame.edge(Edge::Bottom, inside), Style::DIM));
-    (boxed, selected.map(|line| line + 1))
+    boxed.push(Text::styled(
+        &frame.edge(Edge::Bottom, inner_width),
+        Style::DIM,
+    ));
+    (boxed, cursor_line.map(|line| line + 1))
 }

@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of the generators' pages: the list of generators, a chain, a list a track, scene or clip holds, a generator's page, and its offsets, chords, step row and guitar bar editors.
+//! The key bindings of the pages for generators and chains.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// The Generators page, which lists the generators by type, always sorted, so it neither moves nor sorts: Enter edits one,
 pub mod GeneratorsPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{
@@ -38,7 +37,6 @@ pub mod GeneratorsPage {
     };
 }
 
-/// The chain editor: its rows are the chain's steps, and N renames the chain itself.
 pub mod ChainEditor {
     pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY};
     pub use crate::keys::bindings::Page::BACK;
@@ -79,7 +77,6 @@ pub mod ChainEditor {
     };
 }
 
-/// The chains a clip, a scene or a track runs: A adds one, M moves it, Bksp takes it out of the list.
 pub mod GeneratorListPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{
@@ -110,9 +107,6 @@ pub mod GeneratorListPage {
     };
 }
 
-/// A chain's statements about the draws, with the settings keys alone.
-/// A built-in generator's statements about the draws, with the settings keys alone.
-/// A generator's page drawn from its kind's view: the settings keys, and on a row of cells, such as a drift's two versions
 pub mod GeneratorEditor {
     pub use crate::keys::bindings::FieldPage::{
         ALONG_BUTTONS, ALONG_CELLS, CLEAR, ENTER, LESS, MORE, RENAME, SECTION, SELECT, TOGGLE,
@@ -141,7 +135,6 @@ pub mod GeneratorEditor {
     };
 }
 
-/// The offsets editor, one row of an arp's offsets.
 pub mod OffsetsEditor {
     pub use crate::keys::bindings::OneRowEditor::{LESS, MORE, MOVE};
     pub use crate::keys::bindings::Page::BACK;
@@ -176,7 +169,6 @@ pub mod OffsetsEditor {
     };
 }
 
-/// The chord editor, a progression's chords: the arrows move along the chords and between the Chord, #/b and Inv. rows.
 pub mod ChordsEditor {
     pub use crate::keys::bindings::GridPicker::MOVE;
     pub use crate::keys::bindings::Page::BACK;
@@ -209,7 +201,6 @@ pub mod ChordsEditor {
     };
 }
 
-/// A row of on-or-off steps: Left and Right move, Space or Enter turns a step on or off, I and D insert and remove.
 pub mod StepRowEditor {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Page::BACK;
@@ -227,7 +218,6 @@ pub mod StepRowEditor {
     };
 }
 
-/// A Guitarify's bar of strokes: Left and Right move, [ and ] change the stroke, Space or ENTER accents, I and D insert and remove, S the cell length, R a ready-made bar.
 pub mod GuitarBarEditor {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static ACCENT: Binding = Binding::many(

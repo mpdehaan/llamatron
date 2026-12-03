@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of settings side by side under one label, the cell under the cursor reversed.
+//! A row with several settings side by side.
 
 use llamatron_strings::marks;
 
@@ -9,12 +9,11 @@ use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
     RowDrawing,
 };
-use crate::fields::field::{Field, KeysAt};
+use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{cursor_text, padded, Style};
 use crate::screen::text::Text;
 
-/// The space after each cell.
 const CELL_GAP: &str = "  ";
 
 #[derive(Clone, Debug)]
@@ -27,14 +26,17 @@ impl Control for CellsControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
-        let label = pad_right(&row.display_label(), place.label_width);
+    fn lines(&self, row: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
+        let label = pad_right(&row.display_label(), drawing.label_width);
         let mut line = Text::default();
-        line.append_text(&cursor_text(place.is_selected));
-        line.append(&label, label_style(place.is_selected));
-        let cell_here = cell_under_cursor(row, looks, place.is_selected);
+        line.append_text(&cursor_text(drawing.is_selected));
+        line.append(&label, label_style(drawing.is_selected));
+        let cell_with_cursor = cell_under_cursor(row, options, drawing.is_selected);
         for (at, cell) in self.cells.iter().enumerate() {
-            line.append(&padded(cell.value()), cell_style(cell_here == Some(at)));
+            line.append(
+                &padded(cell.value()),
+                cell_style(cell_with_cursor == Some(at)),
+            );
             if cell.opens_picker() {
                 line.append(marks::MSG_PICKER_MARK, Style::DIM);
             }
@@ -55,7 +57,7 @@ impl Control for CellsControl {
         &self.cells
     }
 
-    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+    fn row_keys(&self, _row: &Field, at: &KeyContext) -> Vec<KeyItem> {
         cells_keys(&self.cells, at)
     }
 }

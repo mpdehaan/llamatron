@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main screen's keys and the start screen's.
+//! The key bindings of the main screen and the start screen.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// The main screen: a letter opens each page, the arrows and Enter do the same, and Q quits, here alone.
 pub mod MainPage {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, PageName, What};
     pub static ARRANGE: Binding = Binding::one(keys::A, KeyName::A, PageName::ARRANGE);
@@ -72,7 +71,6 @@ pub mod MainPage {
     };
 }
 
-/// The start screen: Enter starts.
 pub mod StartScreen {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static START: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::START);

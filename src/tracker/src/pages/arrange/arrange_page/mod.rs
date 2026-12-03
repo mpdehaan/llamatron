@@ -378,7 +378,9 @@ impl Identity for ArrangePage {
         if let Some(playing) = app.transport.playing_clock() {
             return Duration::Clock(playing);
         }
-        Duration::Seconds(Lengths::of(app.document.setlist(), app.document.song()).song_seconds())
+        Duration::Seconds(
+            Lengths::estimate(app.document.setlist(), app.document.song()).song_seconds(),
+        )
     }
 }
 

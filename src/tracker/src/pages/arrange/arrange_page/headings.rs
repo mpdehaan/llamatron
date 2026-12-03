@@ -23,7 +23,7 @@ use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::widgets::grids::arrange_grid::{Kind, LengthBar, Piece, RuleUnder};
+use crate::widgets::grids::arrange_grid::{AboveRule, LengthBar, Piece, TextKind};
 
 /// A track's heading as drawn: its column's place and its name.
 #[derive(Clone, Copy)]
@@ -82,9 +82,9 @@ impl ArrangePage {
         // A muted or soloed track says so with an M or an S at the end of its heading, and a silent track's heading is
         // dim.
         let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
-            Some((marks::MSG_SOLOED_MARK, Kind::Soloed))
+            Some((marks::MSG_SOLOED_MARK, TextKind::Soloed))
         } else if Self::track_flag(app, name, TrackSetting::MUTE) {
-            Some((marks::MSG_MUTED_MARK, Kind::Muted))
+            Some((marks::MSG_MUTED_MARK, TextKind::Muted))
         } else {
             None
         };
@@ -100,16 +100,16 @@ impl ArrangePage {
             column,
             text: fit(&format!(" {shown}"), room),
             kind: if Self::is_silenced(app, name) {
-                Kind::Faint
+                TextKind::Faint
             } else {
-                Kind::Name
+                TextKind::Name
             },
         });
         if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
             lines[1].push(Piece::Text {
                 column: column + width - 1,
                 text: marks::MSG_SOUNDING_MARK.to_string(),
-                kind: Kind::Sounding,
+                kind: TextKind::Sounding,
             });
         }
         let open = self.cell_open(app, &CellPlace::Track(name.clone()));
@@ -127,7 +127,7 @@ impl ArrangePage {
             details: &layout.track_details[shown],
             column: column + TRACK_DETAIL_INDENT,
             cursor_here: here,
-            room: None,
+            max_width: None,
         };
         self.draw_details(app, &mut lines[FIRST_TRACK_DETAIL_LINE..end], drawn);
     }
@@ -158,7 +158,11 @@ impl ArrangePage {
             lines[1].push(Piece::Text {
                 column: SCENE_LABEL_COLUMN,
                 text: button,
-                kind: if playing { Kind::Playing } else { Kind::Faint },
+                kind: if playing {
+                    TextKind::Playing
+                } else {
+                    TextKind::Faint
+                },
             });
         }
         for place in first..last {
@@ -170,7 +174,7 @@ impl ArrangePage {
                 lines[1].push(Piece::Text {
                     column,
                     text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
-                    kind: Kind::Faint,
+                    kind: TextKind::Faint,
                 });
             }
         }
@@ -180,7 +184,7 @@ impl ArrangePage {
             });
         }
         // The rule under the headings is the frame's.
-        lines[count - 1].push(self.grid_rule(grid, RuleUnder::Headings));
+        lines[count - 1].push(self.grid_rule(grid, AboveRule::Headings));
     }
 
     /// A scene's heading: its name, its length bar, and its play button while the song plays in real time; and its
@@ -201,7 +205,7 @@ impl ArrangePage {
         lines[1].push(Piece::Text {
             column: SCENE_LABEL_COLUMN,
             text: self.scene_label(app, lengths, index),
-            kind: Kind::Name,
+            kind: TextKind::Name,
         });
         let open = self.cell_open(app, &CellPlace::Scene(index));
         if let Some(layout) = layout.filter(|_| open) {
@@ -211,7 +215,7 @@ impl ArrangePage {
                 details: &layout.scene_details[index],
                 column: SCENE_BAR_COLUMN,
                 cursor_here: here,
-                room: Some(SCENE_DETAIL_ROOM),
+                max_width: Some(SCENE_DETAIL_ROOM),
             };
             self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }
@@ -230,7 +234,7 @@ impl ArrangePage {
                     None
                 },
             ),
-            kind: Kind::Plain,
+            kind: TextKind::Plain,
         });
         if Self::real_time_on(app) {
             lines[BAR_LINE].push(Piece::PlayButton {

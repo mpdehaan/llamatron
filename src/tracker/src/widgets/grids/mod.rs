@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The grids: the pages' grids of cells, the step, roll and row grids of the pattern editors and the rules, rows and cells they are drawn from, the key grid and keyboard, the Scene View's roll and Arrange's grid.
+//! Widgets that draw grids of cells, such as Arrange, the piano roll and the keyboard.
 
 pub mod arrange_grid;
 pub mod key_grid;

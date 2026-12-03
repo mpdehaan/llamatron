@@ -15,7 +15,7 @@ use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
@@ -142,7 +142,7 @@ impl GroupedChoiceDialog {
         let picker = Picker {
             rows,
             cursor: self.row,
-            room: SHOWN_ROWS,
+            visible_count: SHOWN_ROWS,
         };
         picker.lines(width)
     }
@@ -225,7 +225,7 @@ impl Dialog for GroupedChoiceDialog {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             &self.choices.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.lines(inner),
             &keys,
         )

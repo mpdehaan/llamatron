@@ -1,20 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of a table of settings: its label in its column, then each cell as wide as its column, the cell under the
-//! cursor reversed; the table's first row draws the table's caption and its columns' headings above itself.
+//! A row of a table of settings.
 
 use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, Control, DrawOptions, RowDrawing,
     TABLE_CELL_GAP,
 };
-use crate::fields::field::{Field, KeysAt};
+use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{cursor_text, Style, SPACE};
 use crate::screen::text::{cell_width, padded, Text};
 use crate::widgets::panels::table::picker_suffix;
 
-/// What stands above a table's first row: the table's caption, over the rows' labels, and each column's heading.
 #[derive(Clone, Debug)]
 pub(crate) struct Caption {
     pub(crate) text: String,
@@ -24,46 +22,44 @@ pub(crate) struct Caption {
 #[derive(Clone, Debug)]
 pub(crate) struct TableRowControl {
     pub(crate) cells: Vec<Field>,
-    /// Each column's width in cells.
     pub(crate) widths: Vec<usize>,
-    /// The caption the row draws above itself, where it is the table's first.
     pub(crate) caption: Option<Caption>,
-    /// What the row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
     pub(crate) remark: Option<String>,
 }
 
 impl TableRowControl {
-    /// The line above the table's first row: its caption, then each column's heading as wide as its column.
     fn caption_line(&self, caption: &Caption, label_width: usize) -> Text {
         let selected = false;
         let mut line = Text::default();
         line.append_text(&cursor_text(selected));
         line.append(&padded(&caption.text, label_width), Style::BOLD);
         for (at, heading) in caption.headings.iter().enumerate() {
-            let room = self.widths.get(at).copied().unwrap_or(0);
-            line.append(&padded(heading, room), Style::BOLD);
+            let column_width = self.widths.get(at).copied().unwrap_or(0);
+            line.append(&padded(heading, column_width), Style::BOLD);
             line.append(TABLE_CELL_GAP, Style::PLAIN);
         }
         line
     }
 
-    /// The row itself: the cursor's mark, its label in its column, then each cell as wide as its column.
-    fn row_line(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Text {
-        let label = padded(&row.display_label(), place.label_width);
+    fn row_line(&self, row: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Text {
+        let label = padded(&row.display_label(), drawing.label_width);
         let mut line = Text::default();
-        line.append_text(&cursor_text(place.is_selected));
-        line.append(&label, label_style(place.is_selected));
-        let cell_here = cell_under_cursor(row, looks, place.is_selected);
+        line.append_text(&cursor_text(drawing.is_selected));
+        line.append(&label, label_style(drawing.is_selected));
+        let cell_with_cursor = cell_under_cursor(row, options, drawing.is_selected);
         for (at, cell) in self.cells.iter().enumerate() {
-            line.append(cell.value(), cell_style(cell_here == Some(at)));
-            let mut used = cell_width(cell.value());
+            line.append(cell.value(), cell_style(cell_with_cursor == Some(at)));
+            let mut used_width = cell_width(cell.value());
             if cell.opens_picker() {
                 let mark = picker_suffix();
                 line.append(&mark, Style::DIM);
-                used += cell_width(&mark);
+                used_width += cell_width(&mark);
             }
-            let room = self.widths.get(at).copied().unwrap_or(used);
-            line.append(&SPACE.repeat(room.saturating_sub(used)), Style::PLAIN);
+            let column_width = self.widths.get(at).copied().unwrap_or(used_width);
+            line.append(
+                &SPACE.repeat(column_width.saturating_sub(used_width)),
+                Style::PLAIN,
+            );
             line.append(TABLE_CELL_GAP, Style::PLAIN);
         }
         line
@@ -75,12 +71,12 @@ impl Control for TableRowControl {
         Box::new(self.clone())
     }
 
-    fn lines(&self, row: &Field, looks: &DrawOptions<'_>, place: RowDrawing) -> Vec<Text> {
+    fn lines(&self, row: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
         let mut lines = Vec::new();
         if let Some(caption) = &self.caption {
-            lines.push(self.caption_line(caption, place.label_width));
+            lines.push(self.caption_line(caption, drawing.label_width));
         }
-        lines.push(self.row_line(row, looks, place));
+        lines.push(self.row_line(row, options, drawing));
         lines
     }
 
@@ -100,7 +96,7 @@ impl Control for TableRowControl {
         &self.cells
     }
 
-    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+    fn row_keys(&self, _row: &Field, at: &KeyContext) -> Vec<KeyItem> {
         cells_keys(&self.cells, at)
     }
 

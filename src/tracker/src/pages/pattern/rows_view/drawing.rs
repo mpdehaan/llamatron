@@ -220,7 +220,7 @@ impl<'a> Rows<'a> {
         };
         if *name == Row::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
-            let mut lines = VerticalGauge::rising(degree, self.visible_row_count()).cells();
+            let mut lines = VerticalGauge::from_rows(degree, self.visible_row_count()).cells();
             lines.push(self.cell_text(name, step));
             return lines;
         }

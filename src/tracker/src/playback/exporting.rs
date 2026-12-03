@@ -20,7 +20,7 @@ use crate::document::Document;
 use crate::page_core::app::App;
 use crate::page_core::everywhere::save_as;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// The digits a stem's number is written with.
 const STEM_DIGITS: usize = 3;
@@ -45,7 +45,7 @@ pub fn export(app: &mut App) {
             messages::MSG_SAVE_BEFORE_EXPORT_TITLE,
             lines,
             OpensOn::Yes,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
         )
         .then(Box::new(move |app: &mut App, _: &Answer| {
             if asked.take().is_some() {
@@ -90,7 +90,7 @@ fn export_chosen(app: &mut App, kind: &'static str) {
         messages::MSG_WAV_EXPORT_TITLE,
         lines,
         OpensOn::Yes,
-        Asks::ToConfirm,
+        TitleKind::Confirm,
     )
     .then(Box::new(move |app: &mut App, _: &Answer| {
         export_as(app, kind);
@@ -121,7 +121,7 @@ fn export_as(app: &mut App, kind: &'static str) {
             messages::MSG_REPLACE_EXPORT_TITLE,
             lines,
             OpensOn::Yes,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
         )
         .then(Box::new(move |app: &mut App, _: &Answer| {
             app.session.confirmed_overwrites.push(path.clone());

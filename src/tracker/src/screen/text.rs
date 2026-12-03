@@ -10,8 +10,6 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::screen::style::Style;
 
-/// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the
-/// odd cell after it.
 pub fn centered_start(room: usize, length: usize) -> usize {
     room.saturating_sub(length) / 2
 }
@@ -23,20 +21,17 @@ pub struct Text {
     spans: Vec<(usize, usize, Style)>,
 }
 
-/// A run of characters drawn in one style.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Segment {
     pub text: String,
     pub style: Style,
 }
 
-/// A text padded with spaces after it to a room of cells, or as it is where it already fills the room.
 pub fn padded(text: &str, room: usize) -> String {
     let spaces = room.saturating_sub(cell_width(text));
     format!("{text}{}", characters::SPACE.to_string().repeat(spaces))
 }
 
-/// How many terminal cells a text takes.
 pub fn cell_width(text: &str) -> usize {
     text.chars()
         .map(|character| character.width().unwrap_or(0))
@@ -67,7 +62,6 @@ impl Text {
         }
     }
 
-    /// Add text at the end, in a style of its own over the line's.
     pub fn append(&mut self, text: &str, style: &str) -> &mut Text {
         self.append_style(text, Style::parse(style))
     }
@@ -81,7 +75,6 @@ impl Text {
         self
     }
 
-    /// Add another line's text at the end, its own style and spans kept.
     pub fn append_text(&mut self, other: &Text) -> &mut Text {
         let start = self.characters.len();
         self.characters.extend(other.characters.iter());
@@ -114,8 +107,6 @@ impl Text {
             .sum()
     }
 
-    /// The line cut to a width of cells, its last cell an ellipsis where it was longer, as Rich truncates with overflow
-    /// ellipsis.
     pub fn truncate(&mut self, width: usize) {
         if self.cell_len() <= width {
             return;
@@ -140,7 +131,6 @@ impl Text {
         self.spans.retain(|(start, finish, _)| start < finish);
     }
 
-    /// Lay a style over a part of the line, from one character to another, as Rich's stylize does.
     pub fn stylize(&mut self, style: &str, start: usize, end: usize) {
         let end = end.min(self.characters.len());
         if start < end {
@@ -148,7 +138,6 @@ impl Text {
         }
     }
 
-    /// The line with each character a map gives another for replaced, its styles kept.
     pub fn translated(&self, map: &[(char, char)]) -> Text {
         let mut result = self.clone();
         for character in &mut result.characters {
@@ -159,17 +148,14 @@ impl Text {
         result
     }
 
-    /// The character at a place, or None past the end.
     pub fn char_at(&self, place: usize) -> Option<char> {
         self.characters.get(place).copied()
     }
 
-    /// The line's first cells, up to a width, as Rich slices a line by its characters.
     pub fn slice_cells(&self, width: usize) -> Text {
         self.slice(0, width)
     }
 
-    /// A part of the line, from one character to another, its spans cut to fit.
     pub fn slice(&self, start: usize, end: usize) -> Text {
         let end = end.min(self.characters.len());
         let start = start.min(end);
@@ -192,8 +178,6 @@ impl Text {
         }
     }
 
-    /// The segments the line is drawn as: each run of characters whose spans are the same, in the line's style with each
-    /// span over it in order, as Rich renders a Text.
     pub fn segments(&self) -> Vec<Segment> {
         let mut segments: Vec<Segment> = Vec::new();
         if self.characters.is_empty() {

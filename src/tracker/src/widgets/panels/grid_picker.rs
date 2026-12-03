@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A grid picker: choices laid out as a grid on pages, each column as wide as its widest cell on any page so that a page
-//! changing never moves a column, each choice padded like a key's label and reversed under the cursor, each heading
-//! bold, each gap blank, and every page drawn to the tallest page's height.
+//! A picker that shows its choices in a grid, on one or more pages.
 
 use crate::keybindings::GridPicker as GridKeys;
 use crate::keys::shown::KeyItem;
@@ -12,9 +10,8 @@ use crate::screen::drawing::{fit, Style, SPACE};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::{PressOutcome, Widget};
 
-/// One place of a grid picker: a choice by its place among the options, a column's heading, or a gap.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GridCell {
     Choice(usize),
@@ -22,11 +19,9 @@ pub enum GridCell {
     Gap,
 }
 
-/// The spaces either side of a choice, as a key's label has them, and the room a column keeps past its widest cell.
-const CHOICE_SPACES: usize = 2;
-const CHOICE_ROOM: usize = 3;
+const CHOICE_PADDING: usize = 2;
+const COLUMN_PADDING: usize = 3;
 
-/// A page of a grid picker: its name on the top line, or none where the grid is all one page, and its rows of cells.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GridPage {
     pub name: Option<String>,
@@ -34,7 +29,6 @@ pub struct GridPage {
 }
 
 impl GridPage {
-    /// A page with no name, as the one page of a grid that has no others.
     pub fn unnamed(rows: Vec<Vec<GridCell>>) -> GridPage {
         GridPage { name: None, rows }
     }
@@ -47,7 +41,6 @@ impl GridPage {
     }
 }
 
-/// A grid of choices on pages: the choices' names, the pages, the page shown and the choice the cursor is on.
 pub struct GridPicker<'a> {
     pub options: &'a [String],
     pub pages: &'a [GridPage],
@@ -56,13 +49,12 @@ pub struct GridPicker<'a> {
 }
 
 impl GridPicker<'_> {
-    /// The page's lines, made up to the tallest page's height.
     pub fn lines(&self) -> Vec<Text> {
-        let sizes = self.column_widths();
+        let widths = self.column_widths();
         let grid = &self.pages[self.page].rows;
         let mut lines: Vec<Text> = grid
             .iter()
-            .map(|cells| self.grid_line(cells, &sizes))
+            .map(|cells| self.grid_line(cells, &widths))
             .collect();
         let tallest = self
             .pages
@@ -74,68 +66,63 @@ impl GridPicker<'_> {
         lines
     }
 
-    /// How wide a cell is: a choice's name, a heading's text, or nothing for a gap.
-    fn cell_size(&self, cell: &GridCell) -> usize {
+    fn text_width(&self, cell: &GridCell) -> usize {
         match cell {
-            GridCell::Choice(place) => cell_width(&self.options[*place]),
+            GridCell::Choice(option) => cell_width(&self.options[*option]),
             GridCell::Heading(text) => cell_width(text),
             GridCell::Gap => 0,
         }
     }
 
-    /// Each column's width: its widest cell on any page, and room past it.
+    /// Widths come from every page, so that the columns do not move when the page changes.
     fn column_widths(&self) -> Vec<usize> {
-        let mut sizes: Vec<usize> = Vec::new();
+        let mut widths: Vec<usize> = Vec::new();
         for cells in self.pages.iter().flat_map(|page| &page.rows) {
-            if sizes.len() < cells.len() {
-                sizes.resize(cells.len(), 0);
+            if widths.len() < cells.len() {
+                widths.resize(cells.len(), 0);
             }
             for (column, cell) in cells.iter().enumerate() {
-                sizes[column] = sizes[column].max(self.cell_size(cell));
+                widths[column] = widths[column].max(self.text_width(cell));
             }
         }
-        sizes.into_iter().map(|size| size + CHOICE_ROOM).collect()
+        widths
+            .into_iter()
+            .map(|width| width + COLUMN_PADDING)
+            .collect()
     }
 
-    /// One line of the grid: each choice padded like a key label, reversed under the cursor and out to its column's
-    /// width, each heading bold in its column, and each gap blank across its column.
-    fn grid_line(&self, cells: &[GridCell], sizes: &[usize]) -> Text {
+    fn grid_line(&self, cells: &[GridCell], widths: &[usize]) -> Text {
         let mut line = Text::default();
-        for (cell, size) in cells.iter().zip(sizes) {
-            line.append_text(&self.cell_text(cell, *size));
+        for (cell, width) in cells.iter().zip(widths) {
+            line.append_text(&self.cell_text(cell, *width));
         }
         line
     }
 
-    /// One cell across its column's width.
-    fn cell_text(&self, cell: &GridCell, size: usize) -> Text {
+    fn cell_text(&self, cell: &GridCell, width: usize) -> Text {
         match cell {
-            GridCell::Gap => Text::styled(&SPACE.repeat(size), Style::PLAIN),
+            GridCell::Gap => Text::styled(&SPACE.repeat(width), Style::PLAIN),
             GridCell::Heading(text) => {
-                Text::styled(&fit(&format!("{SPACE}{text}"), size), Style::BOLD)
+                Text::styled(&fit(&format!("{SPACE}{text}"), width), Style::BOLD)
             }
-            GridCell::Choice(place) => {
-                let text = &self.options[*place];
-                let style = if *place == self.current {
+            GridCell::Choice(option) => {
+                let text = &self.options[*option];
+                let style = if *option == self.current {
                     Style::REVERSE
                 } else {
                     Style::PLAIN
                 };
-                // Appended to an empty text, so that the padding after the choice takes none of its style.
+                // Starts with empty text so that the padding does not take the choice's style.
                 let mut shown = Text::default();
                 shown.append(&format!("{SPACE}{text}{SPACE}"), style);
-                let room = size.saturating_sub(cell_width(text) + CHOICE_SPACES);
-                shown.append(&SPACE.repeat(room), Style::PLAIN);
+                let padding = width.saturating_sub(cell_width(text) + CHOICE_PADDING);
+                shown.append(&SPACE.repeat(padding), Style::PLAIN);
                 shown
             }
         }
     }
 }
 
-/// A grid of choices to pick one from, the widget every grid picker dialog holds: the choices' names, the pages, each
-/// page's rows made as wide as its widest for moving about in, the page shown and the choice the cursor is on. It answers
-/// the grid's keys itself: Up and Down keep to a column, Left and Right go to the next column across, landing on the
-/// choice nearest the row the cursor was on, and off a page's edge to the next page, which Tab and Shift+Tab also turn.
 pub struct GridChoices {
     pub options: Vec<String>,
     pub pages: Vec<GridPage>,
@@ -145,13 +132,12 @@ pub struct GridChoices {
 }
 
 impl GridChoices {
-    /// A grid opened on a choice, on the first page that holds it.
     pub fn new(options: Vec<String>, pages: Vec<GridPage>, current: usize) -> GridChoices {
         let page_cells: Vec<Vec<Vec<GridCell>>> =
             pages.iter().map(|page| padded_grid(&page.rows)).collect();
         let page = page_cells
             .iter()
-            .position(|cells| find_in(cells, current).is_some())
+            .position(|cells| find_choice(cells, current).is_some())
             .unwrap_or(0);
         GridChoices {
             options,
@@ -162,7 +148,6 @@ impl GridChoices {
         }
     }
 
-    /// The grid's lines for the current page, made up to the tallest page's height.
     pub fn lines(&self) -> Vec<Text> {
         let grid = GridPicker {
             options: &self.options,
@@ -177,25 +162,21 @@ impl GridChoices {
         &self.page_cells[self.page]
     }
 
-    /// How many columns the current page has.
     fn width(&self) -> usize {
         self.cells().first().map_or(0, Vec::len)
     }
 
-    /// The choice at a row and a column of the current page, or None for a heading, a gap or a place off the grid.
     fn option_at(&self, row: usize, column: usize) -> Option<usize> {
         match self.cells().get(row).and_then(|cells| cells.get(column)) {
-            Some(GridCell::Choice(place)) => Some(*place),
+            Some(GridCell::Choice(option)) => Some(*option),
             _ => None,
         }
     }
 
-    /// The row and column the cursor's choice is at on the current page, the first place where it is not on it.
-    fn where_now(&self) -> (usize, usize) {
-        find_in(self.cells(), self.current).unwrap_or((0, 0))
+    fn cursor_cell(&self) -> (usize, usize) {
+        find_choice(self.cells(), self.current).unwrap_or((0, 0))
     }
 
-    /// The choice in a column nearest to a row, or None where the column has none.
     fn nearest(&self, row: usize, column: usize) -> Option<usize> {
         (0..self.cells().len())
             .filter(|other| self.option_at(*other, column).is_some())
@@ -203,9 +184,7 @@ impl GridChoices {
             .and_then(|other| self.option_at(other, column))
     }
 
-    /// Go to the next or previous page, landing near a row, starting from a column and moving inward when that column is
-    /// empty.
-    fn turn(&mut self, step: Step, row: usize, column: usize) {
+    fn go_to_page(&mut self, step: Step, row: usize, column: usize) {
         let count = self.pages.len() as i64;
         self.page = (self.page as i64 + step.offset()).rem_euclid(count) as usize;
         let width = self.width();
@@ -213,61 +192,54 @@ impl GridChoices {
             return;
         }
         let column = column.min(width - 1);
-        let mut searched = vec![column];
+        let mut columns = vec![column];
         if column == 0 {
-            searched.extend(1..width);
+            columns.extend(1..width);
         } else {
-            searched.extend((0..column).rev());
+            columns.extend((0..column).rev());
         }
-        searched.extend(0..width);
-        if let Some(found) = searched
+        columns.extend(0..width);
+        if let Some(found) = columns
             .into_iter()
-            .find_map(|search| self.nearest(row, search))
+            .find_map(|column| self.nearest(row, column))
         {
             self.current = found;
         }
     }
 
-    /// Turn to the page a step away, where there is one, the cursor kept at its row and column where it can be.
     fn turn_page(&mut self, step: Step) {
         if self.has_page(step) {
-            let (row, column) = self.where_now();
-            self.turn(step, row, column);
+            let (row, column) = self.cursor_cell();
+            self.go_to_page(step, row, column);
         }
     }
 
-    /// Whether a page a step away exists, the first and the last pages stopping Tab and Shift+Tab.
     fn has_page(&self, step: Step) -> bool {
         let turned = self.page as i64 + step.offset();
         turned >= 0 && turned < self.pages.len() as i64
     }
 
-    /// Off the edge of a page goes to the edge of the next one across, but never from the last page round to the
-    /// first.
-    fn turn_off_the_edge(&mut self, step: Step, row: usize, width: usize) {
+    fn leave_page_edge(&mut self, step: Step, row: usize, width: usize) {
         if self.has_page(step) {
             let column = match step {
                 Step::Forward => 0,
                 Step::Back => width,
             };
-            self.turn(step, row, column);
+            self.go_to_page(step, row, column);
         }
     }
 
-    /// Move the cursor by an arrow: Up and Down within a column or else to the nearest choice of any column, Left and Right
-    /// to the next column across that has a choice, or off the page's edge to the next page.
     fn move_cursor(&mut self, key: &str) {
         let direction = arrow_direction(key);
         if direction.is_vertical() {
-            self.move_up_or_down(direction.step());
+            self.move_vertically(direction.step());
         } else {
-            self.move_across(direction.step());
+            self.move_horizontally(direction.step());
         }
     }
 
-    /// Up or Down to the nearest choice in the cursor's column, or else in any column.
-    fn move_up_or_down(&mut self, step: Step) {
-        let (row, column) = self.where_now();
+    fn move_vertically(&mut self, step: Step) {
+        let (row, column) = self.cursor_cell();
         let width = self.width();
         let rows: Vec<usize> = match step {
             Step::Back => (0..row).rev().collect(),
@@ -275,23 +247,22 @@ impl GridChoices {
         };
         let mut columns = vec![column];
         columns.extend(0..width);
-        for search in columns {
-            if let Some(found) = rows.iter().find_map(|other| self.option_at(*other, search)) {
+        for column in columns {
+            if let Some(found) = rows.iter().find_map(|other| self.option_at(*other, column)) {
                 self.current = found;
                 return;
             }
         }
     }
 
-    /// Left or Right to the next column across that has a choice, or off the page's edge to the next page.
-    fn move_across(&mut self, step: Step) {
-        let (row, column) = self.where_now();
+    fn move_horizontally(&mut self, step: Step) {
+        let (row, column) = self.cursor_cell();
         let width = self.width();
         for offset in 1..=width as i64 {
             let mut target = column as i64 + step.offset() * offset;
             if target < 0 || target >= width as i64 {
                 if self.pages.len() > 1 {
-                    self.turn_off_the_edge(step, row, width);
+                    self.leave_page_edge(step, row, width);
                     return;
                 }
                 target = target.rem_euclid(width as i64);
@@ -317,7 +288,6 @@ impl Widget for GridChoices {
         self.lines()
     }
 
-    /// The arrows and ENTER, and Tab and Shift+Tab where the grid has pages.
     fn keys(&self) -> Vec<KeyItem> {
         let bind = |binding| KeyItem::of(&GridKeys::CLASS, binding);
         let mut keys = vec![bind(&GridKeys::MOVE), bind(&GridKeys::CHOOSE)];
@@ -327,23 +297,22 @@ impl Widget for GridChoices {
         keys
     }
 
-    fn press(&mut self, item: &KeyItem, key: &str) -> Pressed {
+    fn press(&mut self, item: &KeyItem, key: &str) -> PressOutcome {
         if item.is(&GridKeys::MOVE) {
             self.move_cursor(key);
-            return Pressed::Moved;
+            return PressOutcome::Changed;
         }
         if item.is(&GridKeys::OTHER_PAGE) {
             self.turn_page(item.step_of(key));
-            return Pressed::Moved;
+            return PressOutcome::Changed;
         }
         if item.is(&GridKeys::CHOOSE) {
-            return Pressed::Chose(self.current);
+            return PressOutcome::Chosen(self.current);
         }
-        Pressed::Passed
+        PressOutcome::NotHandled
     }
 }
 
-/// A grid's rows made as wide as its widest, with gaps.
 fn padded_grid(grid: &[Vec<GridCell>]) -> Vec<Vec<GridCell>> {
     let width = grid.iter().map(Vec::len).max().unwrap_or(1);
     grid.iter()
@@ -355,11 +324,10 @@ fn padded_grid(grid: &[Vec<GridCell>]) -> Vec<Vec<GridCell>> {
         .collect()
 }
 
-/// Where a choice is among a page's cells, as its row and column, or None.
-fn find_in(cells: &[Vec<GridCell>], place: usize) -> Option<(usize, usize)> {
+fn find_choice(cells: &[Vec<GridCell>], option: usize) -> Option<(usize, usize)> {
     cells.iter().enumerate().find_map(|(row, line)| {
         line.iter()
-            .position(|cell| *cell == GridCell::Choice(place))
+            .position(|cell| *cell == GridCell::Choice(option))
             .map(|column| (row, column))
     })
 }
@@ -420,14 +388,14 @@ mod tests {
         grid.press(&moving, llamatron_names::keys::RIGHT);
         assert_eq!(
             grid.press(&choosing, llamatron_names::keys::ENTER),
-            Pressed::Chose(second)
+            PressOutcome::Chosen(second)
         );
         grid.press(&moving, llamatron_names::keys::RIGHT);
         let second_page_place = 1;
         assert_eq!(grid.page, second_page_place);
         assert_eq!(
             grid.press(&choosing, llamatron_names::keys::ENTER),
-            Pressed::Chose(third)
+            PressOutcome::Chosen(third)
         );
     }
 }

@@ -19,7 +19,7 @@ use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntr
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 /// The row a generator holds where its file leaves it out.
@@ -125,7 +125,7 @@ impl OneRow for StepRowEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingLook) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -134,7 +134,7 @@ impl OneRow for StepRowEditor {
         let steps = self.steps(app);
         let count = last - first;
         vec![
-            heading(self.note.to_string(), HeadingLook::Dim),
+            heading(self.note.to_string(), HeadingStyle::Dim),
             GridLine::Drawn(Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,

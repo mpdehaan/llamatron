@@ -10,7 +10,7 @@ use llamatron_strings::{messages, named};
 use super::InstrumentEditor;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::fields::settings_target::SettingsTarget;
-use crate::music::keyswitches::{keyswitches_of, Keyswitch};
+use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
 use crate::page_core::app::App;
 
 /// A slot as the file holds it. An empty slot is null.
@@ -39,7 +39,7 @@ fn slots_to_store(slots: &[Keyswitch]) -> Option<Data> {
 impl InstrumentEditor {
     /// Open the Keyswitch Map. OK stores all ten slots as one undo step.
     pub(super) fn open_keyswitch_map(&self, app: &mut App) {
-        let keyswitches = keyswitches_of(app, Some(&self.name));
+        let keyswitches = instrument_keyswitches(app, Some(&self.name));
         let title = named(
             messages::MSG_KEYSWITCH_MAP_TITLE,
             &[(spec::INSTRUMENT, self.name.as_str().into())],

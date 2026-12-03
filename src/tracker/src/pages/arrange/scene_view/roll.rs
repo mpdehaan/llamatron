@@ -28,7 +28,7 @@ use crate::screen::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
 use crate::widgets::map::Map;
-use crate::widgets::panels::inset_window::{cut, InsetWindow};
+use crate::widgets::panels::inset_window::{cut_line, InsetWindow};
 use crate::widgets::Widget;
 
 /// The style that draws a color, on a background color or the terminal's own.
@@ -188,7 +188,7 @@ impl SceneView {
         lines.push(Text::styled(&cut_text(&values, width), Styles::DIM));
         let unpadded = false;
         let legend = self.legend(app, &notes, &effective);
-        lines.push(cut(&legend, width, unpadded));
+        lines.push(cut_line(&legend, width, unpadded));
         let body_width = body_width(width);
         let room = self.roll_room(Size { width, height });
         let scale = effective
@@ -200,7 +200,7 @@ impl SceneView {
         let sidebar = self.sidebar(app, body.len());
         let pad = true;
         for (line, side) in body.iter_mut().zip(sidebar) {
-            let mut joined = cut(line, body_width, pad);
+            let mut joined = cut_line(line, body_width, pad);
             joined.append(BoxCharacters::BAR, Styles::DIM);
             joined.append_text(&side);
             *line = joined;
@@ -240,7 +240,7 @@ impl SceneView {
             text.append_style(&entry, color_style(self.track_color(app, track), None));
             text.append(marks::MSG_SCENE_VIEW_LEGEND_GAP, Styles::PLAIN);
         }
-        if !notes.marked_tracks.is_empty() {
+        if !notes.tracks_reading_draws.is_empty() {
             text.append(marks::MSG_SCENE_VIEW_REGISTERS, Styles::DIM);
         }
         text
@@ -486,7 +486,7 @@ impl SceneView {
             closing: inset.closing,
             band: self.border_color(),
         };
-        let Some(view) = window.view_size() else {
+        let Some(view) = window.own_inner_size() else {
             return screen;
         };
         let held = self.lines(app, view.width, view.height);

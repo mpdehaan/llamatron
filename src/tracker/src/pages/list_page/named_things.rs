@@ -16,7 +16,7 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::Step;
 use crate::page_core::app::App;
 use crate::page_core::move_mode::say_carried;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// Refuse to delete a named thing of a section that anything still uses, listing up to a few of the uses, and otherwise
 /// ask and delete it on YES; what is the template of its words in a question, taking its name.
@@ -46,7 +46,7 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
         messages::MSG_DELETE_QUESTION,
         &[(fill::WHAT, what.as_str().into())],
     );
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, Asks::ToDelete).then(
+    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete).then(
         Box::new(move |app: &mut App, _: &Answer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);
@@ -147,7 +147,7 @@ impl<L: Listing> ListPage<L> {
 
     /// Carry the picked-up row one place up or down, the cursor going with it.
     fn carry(&mut self, app: &mut App, step: Step) {
-        let place = self.list.place();
+        let place = self.list.row();
         let name = self.current(app);
         let listing = &mut self.listing;
         let moved = self.move_mode.carry(app, |app| {
@@ -159,7 +159,7 @@ impl<L: Listing> ListPage<L> {
         });
         if moved {
             let offset = step.offset();
-            self.list.set_place((place as i64 + offset).max(0) as usize);
+            self.list.set_row((place as i64 + offset).max(0) as usize);
         }
         let name = self.shown_name(app);
         say_carried(app, &name);
@@ -168,7 +168,7 @@ impl<L: Listing> ListPage<L> {
     /// The name the row under the cursor shows, its first cell.
     fn shown_name(&self, app: &App) -> String {
         let rows = self.listed_rows(app);
-        let row = rows.get(self.list.place());
+        let row = rows.get(self.list.row());
         row.and_then(|row| row.cells.first().cloned())
             .unwrap_or_default()
     }

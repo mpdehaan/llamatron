@@ -15,7 +15,7 @@ use crate::screen::drawing::{fit, Style, SPACE};
 use crate::screen::text::Text;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::{PressOutcome, Widget};
 
 /// Choices laid out in a grid, with a line under it saying what the chosen one is. Up and Down
 /// keep to a column; Left and Right go to the next column across, landing on the choice nearest the row the cursor was on.
@@ -137,7 +137,7 @@ impl Keyed for GridChoiceDialog {
             app.go_back();
             return;
         }
-        if let Pressed::Chose(chosen) = self.grid.press(item, key) {
+        if let PressOutcome::Chosen(chosen) = self.grid.press(item, key) {
             self.choose(app, chosen);
         }
     }
@@ -147,10 +147,10 @@ impl Dialog for GridChoiceDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         let dialog = DialogFrame {
-            heading: Heading::Made(&|inner| self.heading(inner)),
+            heading: Heading::Custom(&|inner| self.heading(inner)),
             lines: &|inner| self.lines(inner),
             keys: &keys,
-            wanted_width: DIALOG_WIDTH,
+            preferred_width: DIALOG_WIDTH,
         };
         dialog.drawn(width)
     }

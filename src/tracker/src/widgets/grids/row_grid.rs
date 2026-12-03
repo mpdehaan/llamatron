@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The row grid widget: a one-row editor's grid, a heading with the steps on screen at its right, rules along and
-//! across, and rows of a label and a cell per step, the cursor's cell reversed and reported in the map. The editor says
-//! what each line holds, and the grid draws it.
+//! Draws the grid of a one-row editor.
 
 use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::{cell_width, Text};
@@ -14,80 +12,70 @@ use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// How wide the grid's label column is.
 pub const LABEL_WIDTH: usize = 8;
-/// The columns of each bar, before the label and after each cell.
 const BAR_WIDTH: usize = 1;
-/// The gap between a heading and the steps on screen at its right.
 const HEADING_GAP: &str = " ";
 
-/// How a heading over the grid is drawn: dim, as a note about the row, bold, as a title, or plain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HeadingLook {
+pub enum HeadingStyle {
     Dim,
     Bold,
     Plain,
 }
 
-impl HeadingLook {
+impl HeadingStyle {
     fn role(self) -> Role {
         match self {
-            HeadingLook::Dim => Role::Remark,
-            HeadingLook::Bold => Role::Heading,
-            HeadingLook::Plain => Role::Plain,
+            HeadingStyle::Dim => Role::Remark,
+            HeadingStyle::Bold => Role::Heading,
+            HeadingStyle::Plain => Role::Plain,
         }
     }
 }
 
-/// A line of the grid an editor draws.
 pub enum GridLine {
-    /// The line over the grid, with which steps are on screen at its right.
     Heading {
         text: String,
-        look: HeadingLook,
+        style: HeadingStyle,
         steps_text: String,
     },
-    /// A rule along or across the grid: top, across or bottom, crossing so many steps' cells.
-    Rule { edge: Edge, count: usize },
-    /// A row: its label, a cell per step on screen, the selected step's cell, and whether it is bold.
+    Rule {
+        edge: Edge,
+        count: usize,
+    },
     Row {
         label: String,
         cells: Vec<(usize, String)>,
         selected: Option<usize>,
         bold: bool,
     },
-    /// A line as it was drawn.
     Drawn(Text),
 }
 
-/// The row grid: its lines, top to bottom, and how wide each cell is.
 pub struct RowGrid {
     pub lines: Vec<GridLine>,
     pub cell_width: usize,
 }
 
 impl RowGrid {
-    /// One line drawn at a width.
     fn line(&self, line: &GridLine, width: usize) -> Text {
         match line {
             GridLine::Drawn(text) => text.clone(),
             GridLine::Rule { edge, count } => {
                 let mut cells = vec![LABEL_WIDTH];
                 cells.extend(vec![self.cell_width; *count]);
-                let rule = Frame::of(Weight::Light).rule(*edge, &cells);
+                let rule = Frame::new(Weight::Light).rule(*edge, &cells);
                 Text::styled(&rule, style_of(Role::Remark))
             }
             GridLine::Row { .. } => self.row_line(line),
             GridLine::Heading {
                 text,
-                look,
+                style,
                 steps_text,
-            } => heading_line(text, *look, steps_text, width),
+            } => heading_line(text, *style, steps_text, width),
         }
     }
 
-    /// A row's line: its label, then each cell between bars, the selected one reversed and the rest bold where the row
-    /// is.
     fn row_line(&self, row: &GridLine) -> Text {
         let GridLine::Row {
             label,
@@ -98,16 +86,16 @@ impl RowGrid {
         else {
             return Text::default();
         };
-        let bar = Frame::of(Weight::Light).bar();
+        let bar = Frame::new(Weight::Light).bar();
         let mut line = Text::plain(bar);
         line.append(&fit(label, LABEL_WIDTH), style_of(Role::Plain));
         line.append(bar, style_of(Role::Plain));
-        let others = if *bold { Role::Heading } else { Role::Plain };
+        let other_role = if *bold { Role::Heading } else { Role::Plain };
         for (place, text) in cells {
             let role = if Some(*place) == *selected {
                 Role::Key
             } else {
-                others
+                other_role
             };
             let cell = fit_aligned(text, self.cell_width, Align::Center);
             line.append(&cell, style_of(role));
@@ -116,7 +104,6 @@ impl RowGrid {
         line
     }
 
-    /// Where the cursor's cell stands in a row drawn on a line, where the row holds it.
     fn cursor_cell(&self, line: &GridLine, top: usize) -> Option<Area> {
         let GridLine::Row {
             cells, selected, ..
@@ -137,14 +124,13 @@ impl RowGrid {
     }
 }
 
-/// A heading's line, cut to leave room for the steps on screen at its right, where there are some.
-fn heading_line(text: &str, look: HeadingLook, steps_text: &str, width: usize) -> Text {
-    let style = style_of(look.role());
+fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize) -> Text {
+    let style = style_of(style.role());
     if steps_text.is_empty() {
         return Text::styled(text, style);
     }
-    let room = width.saturating_sub(cell_width(steps_text) + HEADING_GAP.len());
-    let mut line = Text::styled(&fit(text, room), style);
+    let text_width = width.saturating_sub(cell_width(steps_text) + HEADING_GAP.len());
+    let mut line = Text::styled(&fit(text, text_width), style);
     line.append(HEADING_GAP, style);
     line.append(steps_text, style_of(Role::Remark));
     line
@@ -174,11 +160,9 @@ impl Widget for RowGrid {
 mod tests {
     use super::*;
 
-    /// The made-up value under the cursor, and the steps the heading says are on screen.
     const VALUE: &str = "5";
     const STEPS_SHOWN: &str = "1-3 of 3";
 
-    /// A heading over a made-up row of three steps, the cursor on the second, which holds the value.
     fn grid() -> RowGrid {
         let (heading, label) = ("Offsets", "Note");
         let (cursor_step, steps) = (1, 3);
@@ -191,7 +175,7 @@ mod tests {
             lines: vec![
                 GridLine::Heading {
                     text: heading.to_string(),
-                    look: HeadingLook::Dim,
+                    style: HeadingStyle::Dim,
                     steps_text: STEPS_SHOWN.to_string(),
                 },
                 GridLine::Row {
@@ -205,8 +189,6 @@ mod tests {
         }
     }
 
-    /// The cursor's cell is reported where its value is drawn, and the heading ends with the steps on screen, the line
-    /// as wide as the grid is drawn.
     #[test]
     fn the_cursors_cell_and_the_steps_shown_are_where_they_belong() {
         let grid = grid();

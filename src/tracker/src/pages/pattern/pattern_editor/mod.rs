@@ -35,15 +35,17 @@ use crate::document::settings::named_in;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::music::chord_text::{ChordInWords, ChordScale};
-use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, slot_name, slot_rows};
+use crate::music::keyswitches::{
+    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
+};
 use crate::music::patterns::{
     self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use crate::page_core::app::App;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, clock_exact, follow_name, item_crumb, named_exists, Drawn, Duration, Identity,
-    Keyed, Named, Page,
+    body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
+    Identity, Keyed, Named, Page,
 };
 use crate::pages::pattern::rows_view::Rows;
 use crate::screen::themes::{self, Color};
@@ -157,7 +159,7 @@ impl PatternEditor {
         let (keyswitch_slots, keyswitch_hint) =
             slot_rows(app, &self.name, self.opened_track.as_deref());
         let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = keyswitches_of(app, instrument.as_deref());
+        let keyswitches = instrument_keyswitches(app, instrument.as_deref());
         let slot_names = (0..keyswitches.len())
             .map(|slot| slot_name(&keyswitches, slot))
             .collect();
@@ -330,7 +332,7 @@ impl Identity for PatternEditor {
         let tempo = llamatron_model::schema::validation::number(&song.tempo())
             .unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-        Duration::Clock(clock_exact(seconds))
+        Duration::Clock(clock_from_rational(seconds))
     }
 }
 
@@ -394,7 +396,7 @@ impl Page for PatternEditor {
             single_note: true,
             doubling: None,
         };
-        chord.resting(&named(
+        chord.status_text(&named(
             messages::MSG_RESTING_STEP,
             &[(fill::STEP, (step + 1).into())],
         ))

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo where the step before holds a set that cannot be read: the status line refuses, and the set stays.
+//! Tests undo when the step before holds a set that cannot be read.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::ClipSlotSetting;
@@ -14,13 +14,10 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::Screen;
 
-/// The scenario's scene, by its place in the song.
 const SCENE: usize = 0;
-/// How many times Undo is pressed: the step stays, so the second press is refused as the first is.
 const PRESSES: usize = 2;
 
-/// Give the scenario's clip a pattern to morph to and no direction, which no page writes and no file may hold, as
-/// one step of the history.
+/// A pattern to morph to without a direction cannot be read, and no page can write it.
 fn write_half_a_morph(tracker: &mut Tracker) {
     let document = &mut tracker.app.document;
     let song = document.current_song_name().to_string();
@@ -32,7 +29,6 @@ fn write_half_a_morph(tracker: &mut Tracker) {
     document.record_edit();
 }
 
-/// What the status line says before the words for what a step changed.
 fn refusal_start() -> String {
     named(errors::ERR_CANNOT_UNDO, &[(fill::WHAT, "".into())])
 }
@@ -41,9 +37,9 @@ fn refusal_start() -> String {
 fn undo_refuses_a_step_whose_set_cannot_be_read_and_keeps_the_set() {
     let mut tracker = Scenario::REPEATING_CLIP.open();
     write_half_a_morph(&mut tracker);
-    let once = None;
+    let no_repeat = None;
     let document = &mut tracker.app.document;
-    document.set_clip_repeat(SCENE, scenario::LEAD, once);
+    document.set_clip_repeat(SCENE, scenario::LEAD, no_repeat);
     document.record_edit();
     let before = tracker.app.document.setlist().to_data();
     let undo = first_key(&PageKeys::UNDO);

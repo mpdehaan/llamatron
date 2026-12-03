@@ -12,7 +12,7 @@ use crate::page_core::app::App;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Keyed, Named};
 use crate::screen::drawing::SPACE;
-use crate::widgets::panels::picker::completed_from;
+use crate::widgets::panels::picker::complete_search;
 
 impl Named for SoundDialog {
     fn name(&self) -> &'static str {
@@ -237,7 +237,7 @@ impl SoundDialog {
             .map(|(_, _, label)| label)
             .collect();
         let typed = self.typed.clone().unwrap_or_default();
-        self.typed = Some(completed_from(&labels, &typed));
+        self.typed = Some(complete_search(&labels, &typed));
         self.found_place = 0;
     }
 

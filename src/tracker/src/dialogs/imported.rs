@@ -15,7 +15,7 @@ use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// The dialog after an import: what the song was imported as and holds, and every warning, with one OK button.
 pub struct ImportedDialog {
@@ -84,7 +84,12 @@ impl Dialog for ImportedDialog {
             lines.extend(button.boxed_lines());
             lines
         };
-        DialogFrame::titled(importing::MSG_IMPORTED_TITLE, Asks::ToConfirm, &lines, &[])
-            .drawn(width)
+        DialogFrame::titled(
+            importing::MSG_IMPORTED_TITLE,
+            TitleKind::Confirm,
+            &lines,
+            &[],
+        )
+        .drawn(width)
     }
 }

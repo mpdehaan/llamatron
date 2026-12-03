@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a scale's settings are shown: its root, stepped a half step and chosen on a keyboard of the roots, and its
-//! kind, stepped along every kind and chosen among them in groups.
+//! Specs for the settings of a scale.
 
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
@@ -20,62 +19,54 @@ use crate::page_core::app::App;
 pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
     SettingSpec {
         build_with: Some(root_field),
-        ..SettingSpec::of(ScaleSetting::ROOT, labels::MSG_ROOT_LABEL)
+        ..SettingSpec::new(ScaleSetting::ROOT, labels::MSG_ROOT_LABEL)
     },
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::of(ScaleSetting::TYPE, labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(ScaleSetting::TYPE, labels::MSG_KIND_LABEL)
     },
 ];
 
-/// ENTER on the Root: a picker of the roots, on the scale's.
 fn root_question(app: &App, scale: &ScaleRef) -> Question {
     let (root, _) = root_and_kind(app, &scale.name);
     root_picker(&root)
 }
 
-/// The roots `[` and `]` step through a half step at a time: the flat names for a flat root, the sharp names for any
-/// other.
 fn root_steps(app: &App, scale: &ScaleRef) -> Steps {
     let (root, _) = root_and_kind(app, &scale.name);
     let is_flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
-    let spelled = if is_flat { FLAT_NAMES } else { SHARP_NAMES };
+    let spellings = if is_flat { FLAT_NAMES } else { SHARP_NAMES };
     let mut names = Vec::new();
-    for name in spelled {
+    for name in spellings {
         names.push(name.to_string());
     }
     Steps::from(names, &root)
 }
 
-/// The scale's Root: stepped a half step, chosen from a picker of the roots. A scale named for its notes is not
-/// renamed to follow them.
 fn root_field(app: &App, scale: &ScaleRef) -> Field {
     let (root, _) = root_and_kind(app, &scale.name);
-    let stepped = scale.clone();
-    let opened = scale.clone();
+    let scale_for_steps = scale.clone();
+    let scale_for_question = scale.clone();
     Field::stepped_picker(labels::MSG_ROOT_LABEL, &root)
-        .with_steps(move |app| root_steps(app, &stepped))
-        .with_question(move |app| root_question(app, &opened))
+        .with_steps(move |app| root_steps(app, &scale_for_steps))
+        .with_question(move |app| root_question(app, &scale_for_question))
 }
 
-/// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
 fn kind_question(app: &App, scale: &ScaleRef) -> Question {
     let (root, kind) = root_and_kind(app, &scale.name);
     kind_picker(&root, &kind)
 }
 
-/// The kinds `[` and `]` step through: every kind, in the order the file names them.
 fn kind_steps(app: &App, scale: &ScaleRef) -> Steps {
     let (_, kind) = root_and_kind(app, &scale.name);
     Steps::from(ScaleType::file_names(), &kind)
 }
 
-/// The scale's Kind: stepped along every kind, chosen from a picker of them in groups.
 fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     let (_, kind) = root_and_kind(app, &scale.name);
-    let stepped = scale.clone();
-    let opened = scale.clone();
+    let scale_for_steps = scale.clone();
+    let scale_for_question = scale.clone();
     Field::stepped_picker(labels::MSG_KIND_LABEL, &as_words(&kind))
-        .with_steps(move |app| kind_steps(app, &stepped))
-        .with_question(move |app| kind_question(app, &opened))
+        .with_steps(move |app| kind_steps(app, &scale_for_steps))
+        .with_question(move |app| kind_question(app, &scale_for_question))
 }

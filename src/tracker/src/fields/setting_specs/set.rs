@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How the set's own settings are shown: what the set is, its title, author, description and notes and whether it is
-//! protected; how it shows, its octave labels and visualizers; and what a new clip, note or step takes unless it sets
-//! its own.
+//! Specs for the settings of the set.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::sensible_visualizer;
@@ -26,29 +24,29 @@ use crate::page_core::app::App;
 use crate::pages::set::notes_page::NotesPage;
 
 pub static SETTINGS: &[SettingSpec<TheSet>] = &[
-    SettingSpec::of(SetlistSetting::TITLE, labels::MSG_TITLE_LABEL),
-    SettingSpec::of(SetlistSetting::AUTHOR, labels::MSG_AUTHOR_LABEL),
-    SettingSpec::of(SetlistSetting::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL),
+    SettingSpec::new(SetlistSetting::TITLE, labels::MSG_TITLE_LABEL),
+    SettingSpec::new(SetlistSetting::AUTHOR, labels::MSG_AUTHOR_LABEL),
+    SettingSpec::new(SetlistSetting::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL),
     SettingSpec {
         build_with: Some(notes_field),
-        ..SettingSpec::of(SetlistSetting::NOTES, labels::MSG_NOTES_LABEL)
+        ..SettingSpec::new(SetlistSetting::NOTES, labels::MSG_NOTES_LABEL)
     },
-    SettingSpec::of(SetlistSetting::PROTECTED, labels::MSG_PROTECTED_LABEL),
+    SettingSpec::new(SetlistSetting::PROTECTED, labels::MSG_PROTECTED_LABEL),
     SettingSpec {
         choice_labels: ChoiceLabels::Table(labels::MSG_OCTAVE_LABEL_NAMES),
         fallback: Some(Plain::Text(defaults::DEFAULT_OCTAVE_LABELS)),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             SetlistSetting::OCTAVE_LABELS,
             labels::MSG_OCTAVE_LABELS_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(visualizer_field),
-        ..SettingSpec::of(SetlistSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
+        ..SettingSpec::new(SetlistSetting::VISUALIZER, labels::MSG_VISUALIZER_LABEL)
     },
     SettingSpec {
         build_with: Some(hidden_visualizers_field),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             SetlistSetting::HIDDEN_VISUALIZERS,
             labels::MSG_HIDE_VISUALIZERS_LABEL,
         )
@@ -56,32 +54,31 @@ pub static SETTINGS: &[SettingSpec<TheSet>] = &[
     SettingSpec {
         choice_labels: ChoiceLabels::Table(labels::MSG_FOLLOW_ACTION_NAMES),
         fallback: Some(Plain::Text(defaults::DEFAULT_FOLLOW_ACTION)),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             SetlistSetting::DEFAULT_FOLLOW_ACTION,
             labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(default_drum_octave_field),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             SetlistSetting::DEFAULT_DRUM_OCTAVE,
             labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(default_octave_field),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             SetlistSetting::DEFAULT_OCTAVE,
             labels::MSG_DEFAULT_OCTAVE_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(step_size_field),
-        ..SettingSpec::of(SetlistSetting::STEP_SIZE, labels::MSG_STEP_SIZE_LABEL)
+        ..SettingSpec::new(SetlistSetting::STEP_SIZE, labels::MSG_STEP_SIZE_LABEL)
     },
 ];
 
-/// ENTER on the Notes: the notes opened to edit.
 fn open_notes(app: &mut App) {
     let editing = true;
     let page = NotesPage::new(app, editing);
@@ -89,7 +86,6 @@ fn open_notes(app: &mut App) {
     app.say(messages::MSG_EDITING);
 }
 
-/// The set's Notes, shown by their first line, which ENTER opens to edit.
 fn notes_field(app: &App, _set: &TheSet) -> Field {
     let notes = text_of(app.document.setlist(), SetlistSetting::NOTES);
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
@@ -101,7 +97,6 @@ fn notes_field(app: &App, _set: &TheSet) -> Field {
     Field::opener(labels::MSG_NOTES_LABEL, shown).on_open(open_notes)
 }
 
-/// The set's visualizer chosen.
 fn change_visualizer(app: &mut App, change: &Edit) {
     let Edit::Choice(chosen) = change else {
         return;
@@ -110,12 +105,10 @@ fn change_visualizer(app: &mut App, change: &Edit) {
     TheSet.write(app, SetlistSetting::VISUALIZER, sensible_visualizer(value));
 }
 
-/// (none) chosen, which takes the set's visualizer out.
-fn take_out_visualizer(app: &mut App) {
+fn clear_visualizer(app: &mut App) {
     TheSet.write(app, SetlistSetting::VISUALIZER, sensible_visualizer(None));
 }
 
-/// The set's visualizer, none first, each mode shown by its name.
 fn visualizer_field(app: &App, set: &TheSet) -> Field {
     let written = set.stored_value(&app.document, SetlistSetting::VISUALIZER);
     let current = written.and_then(Data::as_str);
@@ -136,10 +129,9 @@ fn visualizer_field(app: &App, set: &TheSet) -> Field {
     };
     Field::choice(made)
         .on_change(change_visualizer)
-        .on_clear(take_out_visualizer)
+        .on_clear(clear_visualizer)
 }
 
-/// The picker of the modes the visualizer key leaves out, in a list where each can be on or off.
 fn hidden_visualizers_question(app: &App) -> Question {
     let mut options = Vec::new();
     let mut names = Vec::new();
@@ -155,7 +147,6 @@ fn hidden_visualizers_question(app: &App) -> Question {
     }
 }
 
-/// The modes the visualizer key leaves out, picked together, none leaving the setting out of the file.
 fn change_hidden_visualizers(app: &mut App, change: &Edit) {
     let Edit::Picked(picked) = change else {
         return;
@@ -165,7 +156,6 @@ fn change_hidden_visualizers(app: &mut App, change: &Edit) {
     TheSet.write(app, SetlistSetting::HIDDEN_VISUALIZERS, value);
 }
 
-/// The modes the visualizer key leaves out, shown by their names, or none.
 fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
     let hidden = hidden_visualizers(app.document.setlist());
     let mut names = Vec::new();
@@ -182,7 +172,6 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
         .on_change(change_hidden_visualizers)
 }
 
-/// A default octave: its setting, its label, and the value it has where the set names none.
 #[derive(Clone, Copy)]
 struct DefaultOctave {
     setting: &'static str,
@@ -190,17 +179,15 @@ struct DefaultOctave {
     default: i64,
 }
 
-/// A default octave stepped, as the set's octave labels show it.
 fn change_default_octave(app: &mut App, octave: DefaultOctave, change: &Edit) {
     let Edit::Number(shown) = change else {
         return;
     };
-    let stepped = shown - shown_octave(app.document.setlist(), 0);
-    TheSet.write(app, octave.setting, Some(Data::whole(stepped)));
+    let octave_number = shown - shown_octave(app.document.setlist(), 0);
+    TheSet.write(app, octave.setting, Some(Data::whole(octave_number)));
 }
 
 impl DefaultOctave {
-    /// The default octave as a number in the set's octave labels, stepped within the octaves and never typed.
     fn field(self, app: &App) -> Field {
         let setlist = app.document.setlist();
         let shown = |octave| shown_octave(setlist, octave);
@@ -236,7 +223,6 @@ fn default_octave_field(app: &App, _set: &TheSet) -> Field {
     octave.field(app)
 }
 
-/// The set's step size, one of the step sizes.
 fn step_size_field(app: &App, _set: &TheSet) -> Field {
     let setlist = app.document.setlist();
     let step_size = choice_of(

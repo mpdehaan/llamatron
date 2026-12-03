@@ -17,7 +17,7 @@ use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{Style, SPACE};
 use crate::screen::text::{cell_width, Text};
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {
@@ -112,7 +112,7 @@ impl Dialog for PromptDialog {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             &self.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| vec![self.typed_line(inner)],
             &keys,
         )

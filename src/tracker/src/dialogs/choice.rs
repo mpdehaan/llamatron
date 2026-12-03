@@ -10,9 +10,9 @@ use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::ChoiceList;
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::{PressOutcome, Widget};
 
 /// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.
 pub struct ChoiceDialog {
@@ -133,7 +133,7 @@ impl Keyed for ChoiceDialog {
             app.go_back();
             return;
         }
-        if let Pressed::Chose(chosen) = self.list.press(item, key) {
+        if let PressOutcome::Chosen(chosen) = self.list.press(item, key) {
             self.choose(app, chosen);
         }
     }
@@ -152,7 +152,7 @@ impl Dialog for ChoiceDialog {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             &self.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.lines(inner),
             &keys,
         )

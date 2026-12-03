@@ -24,7 +24,7 @@ use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::screen::drawing::{Align, Style, INDENT};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
 /// The row of the folder above, and what starts a hidden folder's name.
@@ -210,7 +210,7 @@ pub fn offer_corrected(app: &mut App, opened: OpenedSet) {
         messages::MSG_CORRECTIONS_TITLE,
         lines,
         OpensOn::Yes,
-        Asks::ToConfirm,
+        TitleKind::Confirm,
     )
     .then(Box::new(move |app: &mut App, _: &Answer| {
         if let Some((document, note)) = offered.borrow_mut().take() {

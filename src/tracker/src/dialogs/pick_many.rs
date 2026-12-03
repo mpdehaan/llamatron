@@ -10,9 +10,9 @@ use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::pick_many::PickList;
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::{PressOutcome, Widget};
 
 /// A list where several choices can be picked at once, each marked on or off, for a setting that
 /// holds a list: Up and Down move, Space turns the choice under the cursor on or off, ENTER finishes with the choices
@@ -55,9 +55,9 @@ impl Keyed for PickManyDialog {
             app.go_back();
             return;
         }
-        if self.list.press(item, key) == Pressed::Finished {
+        if self.list.press(item, key) == PressOutcome::Finished {
             app.go_back();
-            let picked = self.list.picked_in_order();
+            let picked = self.list.picked_options();
             app.answer(Answer::Picked(picked));
         }
     }
@@ -68,7 +68,7 @@ impl Dialog for PickManyDialog {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             &self.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.list.lines(inner),
             &keys,
         )

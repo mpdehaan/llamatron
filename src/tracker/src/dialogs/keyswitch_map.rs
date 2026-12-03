@@ -31,7 +31,7 @@ use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::map::Map;
-use crate::widgets::panels::dialog::{Asks, DialogFrame, FLYOUT_SHIFT};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 use crate::widgets::Widget;
@@ -304,7 +304,7 @@ impl Dialog for KeyswitchMapDialog {
         let keys = in_order(self.class(), self.keys(app));
         let title = self.title.clone();
         let lines = |inner: usize| self.lines(app, inner);
-        let dialog = DialogFrame::titled(&title, Asks::ToConfirm, &lines, &keys);
+        let dialog = DialogFrame::titled(&title, TitleKind::Confirm, &lines, &keys);
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 

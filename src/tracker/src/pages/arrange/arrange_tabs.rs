@@ -102,7 +102,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
             ..NumberField::default()
         })
         .with_clear(&shown::percent(AS_WRITTEN))
-        .stored_in(self.target, setting)
+        .store_in_setting(self.target, setting)
     }
 
     /// A ramp's section: its heading, marked where the ramp is set, its start and end, and how long it takes.
@@ -149,7 +149,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         })
         .with_clear(&cleared)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(self.target, setting)
+        .store_in_setting(self.target, setting)
     }
 
     /// How many bars a ramp takes: its own, the scene's where a clip takes it from there, or none.
@@ -183,7 +183,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         })
         .with_clear(cleared)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(self.target, setting)
+        .store_in_setting(self.target, setting)
     }
 }
 

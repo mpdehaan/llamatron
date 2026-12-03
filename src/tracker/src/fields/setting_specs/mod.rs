@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How each target's settings are shown: one table a target's kind, an entry a setting.
+//! Specs for the settings of the set, songs, tracks, scenes, clips and scales.
 
 pub mod clip;
 pub mod scale;

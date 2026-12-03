@@ -117,7 +117,7 @@ impl TempoRamps<'_> {
         })
         .with_clear(&blank)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .store_in_setting(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
     }
 
     /// The bars a ramp takes, or none.
@@ -134,7 +134,7 @@ impl TempoRamps<'_> {
         })
         .with_clear(marks::MSG_NONE_SHOWN)
         .with_label_override(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-        .stored_in(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
+        .store_in_setting(&self.target, labeled(TEMPO_RAMP_SETTINGS, way, part))
     }
 }
 
@@ -174,7 +174,8 @@ impl Identity for ScenePage {
 
     fn duration(&self, app: &App) -> Duration {
         Duration::Seconds(
-            Lengths::of(app.document.setlist(), app.document.song()).scene_seconds(self.index),
+            Lengths::estimate(app.document.setlist(), app.document.song())
+                .scene_seconds(self.index),
         )
     }
 }
@@ -219,7 +220,7 @@ impl SettingsPage for ScenePage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let lengths = Lengths::of(app.document.setlist(), app.document.song());
+        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
         let length = clock(lengths.scene_seconds(self.index));
         let words = [(fill::LENGTH, length.as_str().into())];
         let length_note = named(messages::MSG_SCENE_LENGTH_NOTE, &words);
@@ -233,12 +234,12 @@ impl SettingsPage for ScenePage {
 /// groove and tempo.
 fn playing_column() -> ColumnLayout {
     let fields = vec![
-        FieldLayout::of(SceneSetting::SECTION),
-        FieldLayout::of(SceneSetting::REPEAT),
-        FieldLayout::of(SceneSetting::LAUNCH_TOGETHER),
-        FieldLayout::of(SceneSetting::SCALE),
-        FieldLayout::of(SceneSetting::GROOVE),
-        FieldLayout::of(SceneSetting::TEMPO),
+        FieldLayout::new(SceneSetting::SECTION),
+        FieldLayout::new(SceneSetting::REPEAT),
+        FieldLayout::new(SceneSetting::LAUNCH_TOGETHER),
+        FieldLayout::new(SceneSetting::SCALE),
+        FieldLayout::new(SceneSetting::GROOVE),
+        FieldLayout::new(SceneSetting::TEMPO),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),

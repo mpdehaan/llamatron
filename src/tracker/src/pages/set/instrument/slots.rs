@@ -126,7 +126,7 @@ impl InstrumentEditor {
                 sound,
             };
             let field = Self::described_field(&shown, slot, wiring);
-            cells.push(field.padded_to(width));
+            cells.push(field.pad_value(width));
         }
         let shown_label = named(row.shown_label, &[(fill::TAP, row.place.into())]);
         Field::with_cells(&placed(row.label), cells).with_label_override(&shown_label)

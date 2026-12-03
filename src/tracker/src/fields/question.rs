@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A question a control asks in a dialog: a number or text to type, a choice to pick from a list, a grid or groups of
-//! sounds, or several choices to pick together. A question opens its own dialog, and knows what the dialog's answer
-//! makes of the control: the edit the control's change handler is given.
+//! The questions that fields ask in dialogs, and what the answers do.
 
 use llamatron_names::fill;
 use llamatron_strings::{errors, marks, named};
@@ -17,26 +15,24 @@ use crate::page_core::app::App;
 use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
 use crate::widgets::panels::pick_many::PickList;
 
-/// What a control asks in a dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Question {
-    /// A number to type, between its bounds where it has them.
     Number {
         title: String,
         value: i64,
         lowest: Option<i64>,
         highest: Option<i64>,
     },
-    /// A choice to pick from a list, each row what it shows and the value it gives, opening on a row.
+    /// The dialog opens on the index `opens_on`.
     Choice {
         title: String,
         picks: Vec<Pick<String>>,
         opens_on: usize,
     },
-    /// Text to type, over the text held now.
-    Text { title: String, value: String },
-    /// A choice to pick from a grid, on pages each named or not, with what each choice is said under it where details
-    /// are given.
+    Text {
+        title: String,
+        value: String,
+    },
     Grid {
         title: String,
         options: Vec<String>,
@@ -45,16 +41,14 @@ pub enum Question {
         pages: Vec<GridPage>,
         details: Option<Vec<String>>,
     },
-    /// A sound to pick from groups, each opening a flyout of its sounds, after rows of their own at the top; each sound a
-    /// label and the value it answers with, current the value the dialog opens on.
+    /// Each group opens a flyout. `top` is listed before the groups. Sounds are labels with values,
+    /// and `current` is the value that the dialog opens on.
     Sound {
         title: String,
         top: Vec<(String, usize)>,
         groups: Vec<(String, Vec<(String, usize)>)>,
         current: usize,
     },
-    /// Several choices to pick together, each on or off: the values, the names they are shown by, and the values
-    /// picked when it opens.
     Many {
         title: String,
         options: Vec<String>,
@@ -63,8 +57,6 @@ pub enum Question {
     },
 }
 
-/// What a key makes of a control: an edit to apply, a question to ask first, whose answer is the edit, a new name to
-/// ask for the page's target, or the control's section opened or closed.
 #[derive(Clone, Debug, PartialEq)]
 pub enum KeyOutcome {
     Edit(Edit),
@@ -73,8 +65,6 @@ pub enum KeyOutcome {
     Section,
 }
 
-/// What the answer to a question asked means: one of its choices, a number between its bounds, its text, or several of
-/// its choices.
 pub(crate) enum PendingAnswer {
     Choice,
     Number(Option<i64>, Option<i64>),
@@ -83,15 +73,13 @@ pub(crate) enum PendingAnswer {
 }
 
 impl Question {
-    /// The picker of a choice: its title, the options shown, the values they give, and the current value, which the
-    /// picker opens on, or the first where the value is none of them.
     pub(crate) fn choice_starting_at(
         title: &str,
         options: Vec<String>,
         choices: Vec<String>,
         current: &str,
     ) -> Question {
-        let place = choices.iter().position(|choice| choice == current);
+        let index = choices.iter().position(|choice| choice == current);
         let mut picks = Vec::new();
         for (shown, value) in options.into_iter().zip(choices) {
             picks.push(Pick { shown, value });
@@ -99,11 +87,10 @@ impl Question {
         Question::Choice {
             title: title.to_string(),
             picks,
-            opens_on: place.unwrap_or(0),
+            opens_on: index.unwrap_or(0),
         }
     }
 
-    /// Open the dialog that asks the question; what its answer will mean.
     pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
         match self {
             Question::Choice {
@@ -171,8 +158,6 @@ impl Question {
 }
 
 impl PendingAnswer {
-    /// The edit an answer to what was asked makes, or none where the answer does not fit it or a number typed is
-    /// refused.
     pub(crate) fn edit_from_answer(self, app: &mut App, answer: Answer) -> Option<Edit> {
         match (self, answer) {
             (PendingAnswer::Choice, Answer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
@@ -186,7 +171,6 @@ impl PendingAnswer {
     }
 }
 
-/// A number typed into a prompt, refused on the status line where it is no integer or falls outside the bounds given.
 fn parse_number_answer(
     app: &mut App,
     text: &str,
@@ -208,7 +192,6 @@ fn parse_number_answer(
     None
 }
 
-/// A prompt's bound as the refusal of a number out of range shows it.
 fn bound_text(bound: Option<i64>) -> String {
     match bound {
         Some(bound) => bound.to_string(),

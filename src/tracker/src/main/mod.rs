@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The program around the pages, which uses them: the tracker and its stack of pages, the terminal, and starting up.
+//! Starts the tracker and runs it in a terminal.
 
 #[cfg(test)]
 mod history_tests;

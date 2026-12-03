@@ -23,7 +23,7 @@ use crate::pages::generators::generator_editor::GeneratorEditor;
 use crate::pages::list_page::{on_a_thing, ListKeyEntry, ListPage, Listing, Row, MOST_USES_SHOWN};
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
 /// The KIND column's width: the longest kind's label and a space.
@@ -103,7 +103,7 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
         &[(fill::WHAT, what.as_str().into())],
     );
     let name = name.to_string();
-    let confirm = ConfirmDialog::new(&question, lines, OpensOn::Yes, Asks::ToDelete).then(
+    let confirm = ConfirmDialog::new(&question, lines, OpensOn::Yes, TitleKind::Delete).then(
         Box::new(move |app: &mut App, _: &Answer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);

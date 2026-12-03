@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's grid: its rules, a double joint
-//! where a step starts a beat and the cursor's cell boxed in double rules, the line of step numbers, the rows view's rows and
-//! the piano roll's rows, each a label column and a cell per step.
+//! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
 
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
@@ -13,7 +11,6 @@ use crate::screen::text::{cell_width, Text};
 use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::panels::frame::Frame;
 
-/// A note's bar drawn shaded and hollow: the hollow forms of the full block and the heavy shade, and the heavy shade.
 const LIGHT_SHADE: char = '░';
 const DARK_SHADE: char = '▓';
 const MEDIUM_SHADE: char = '▒';
@@ -22,7 +19,6 @@ pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
 
-/// Where a rule runs.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RuleKind {
     Top,
@@ -34,7 +30,6 @@ pub enum RuleKind {
     Heading,
 }
 
-/// How a label is drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LabelKind {
     Plain,
@@ -54,8 +49,8 @@ impl LabelKind {
     }
 }
 
-/// A rule across the grid: its kind, its steps, the steps that start a beat, the cursor's step it boxes, and whether it has
-/// joints.
+/// `boxed` is the step with the cursor, whose box this line closes. Without `joints`, the line is
+/// unbroken.
 pub struct Rule {
     pub kind: RuleKind,
     pub first: usize,
@@ -65,7 +60,6 @@ pub struct Rule {
     pub joints: bool,
 }
 
-/// Which ways a rule's corners or joints reach from it: up into the row over it, down into the row under it.
 #[derive(Clone, Copy)]
 struct Reach {
     up: bool,
@@ -86,7 +80,6 @@ impl Reach {
         down: true,
     };
 
-    /// The arms reaching this way, of a weight.
     fn arms(self, weight: Weight) -> Arms {
         let arm = |reaches: bool| if reaches { weight } else { Weight::None };
         Arms {
@@ -97,8 +90,6 @@ impl Reach {
     }
 }
 
-/// A rule kind's shape: the rule's weight, which ways its two ends and its joints reach, and whether the cursor's step
-/// can be boxed on it.
 struct RuleShape {
     weight: Weight,
     ends: Reach,
@@ -126,8 +117,7 @@ impl RuleKind {
     }
 }
 
-/// The arms reaching left and right of a weight, either or both.
-fn sideways(left: Weight, right: Weight) -> Arms {
+fn horizontal_arms(left: Weight, right: Weight) -> Arms {
     Arms {
         left,
         right,
@@ -135,14 +125,12 @@ fn sideways(left: Weight, right: Weight) -> Arms {
     }
 }
 
-/// A rule across the grid, its characters worked out from its kind's shape: a beat's joint double up and down, and the
-/// boxed cursor step's joints and run double all round, as the box drawn around it is.
 pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
     let shape = rule.kind.shape();
     let weight = shape.weight;
-    let run = junction(Arms::across(weight));
+    let run = junction(Arms::horizontal(weight));
     let joint = |up_down: Weight, across: Weight| {
-        junction(shape.joints.arms(up_down).with(Arms::across(across)))
+        junction(shape.joints.arms(up_down).with(Arms::horizontal(across)))
     };
     let boxed_joint = if shape.boxes {
         joint(Weight::Double, Weight::Double)
@@ -154,7 +142,7 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
         shape
             .ends
             .arms(Weight::Light)
-            .with(sideways(Weight::None, weight)),
+            .with(horizontal_arms(Weight::None, weight)),
     );
     line.append(&format!("{left}{}", run.repeat(label_width)), Style::DIM);
     for step in rule.first..rule.last {
@@ -171,7 +159,7 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
             line.append(joint(Weight::Light, weight), Style::DIM);
         }
         if rule.boxed == Some(step) {
-            let double_run = Frame::of(Weight::Double).run(CELL_WIDTH);
+            let double_run = Frame::new(Weight::Double).run(CELL_WIDTH);
             line.append(&double_run, Style::SELECTED_EDGE);
         } else {
             line.append(&run.repeat(CELL_WIDTH), Style::DIM);
@@ -182,7 +170,7 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
         let right = shape
             .ends
             .arms(Weight::Double)
-            .with(sideways(Weight::Double, Weight::None));
+            .with(horizontal_arms(Weight::Double, Weight::None));
         line.append(junction(right), Style::PLAIN);
     } else if ends_boxed {
         line.append("", Style::PLAIN);
@@ -190,7 +178,7 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
         let right = shape
             .ends
             .arms(Weight::Light)
-            .with(sideways(weight, Weight::None));
+            .with(horizontal_arms(weight, Weight::None));
         line.append(junction(right), Style::DIM);
     }
     line
@@ -198,13 +186,12 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
 
 fn append_edge(line: &mut Text, step: usize, beats: &[usize]) {
     if beats.contains(&step) {
-        line.append(Frame::of(Weight::Double).bar(), Style::PLAIN);
+        line.append(Frame::new(Weight::Double).bar(), Style::PLAIN);
     } else {
-        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+        line.append(Frame::new(Weight::Light).bar(), Style::DIM);
     }
 }
 
-/// The steps of the grid on screen: the first, the one they end before, and those that start a beat.
 #[derive(Clone, Copy)]
 pub struct StepSpan<'a> {
     pub first: usize,
@@ -212,14 +199,13 @@ pub struct StepSpan<'a> {
     pub beats: &'a [usize],
 }
 
-/// The line of step numbers, the step that sounds in the read head's light, a beat's bold.
 pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, label_width: usize) -> Text {
     let StepSpan { first, last, beats } = span;
-    let mut head = Text::default();
-    head.append(Frame::of(Weight::Light).bar(), Style::DIM);
-    head.append(&fit(labels::MSG_STEP_HEADING, label_width), Style::BOLD);
+    let mut line = Text::default();
+    line.append(Frame::new(Weight::Light).bar(), Style::DIM);
+    line.append(&fit(labels::MSG_STEP_HEADING, label_width), Style::BOLD);
     for step in first..last {
-        append_edge(&mut head, step, beats);
+        append_edge(&mut line, step, beats);
         let style = if Some(step) == sounding {
             Style::READ_HEAD
         } else if beats.contains(&step) {
@@ -227,17 +213,15 @@ pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, label_widt
         } else {
             Style::PLAIN
         };
-        head.append(
+        line.append(
             &fit_aligned(&(step + 1).to_string(), CELL_WIDTH, Align::Center),
             style,
         );
     }
-    head.append(Frame::of(Weight::Light).bar(), Style::DIM);
-    head
+    line.append(Frame::new(Weight::Light).bar(), Style::DIM);
+    line
 }
 
-/// A row of the rows view: its label for each line, a section's heading having no cells, each step's cells, the cursor's
-/// step and line, and the steps that cannot hold a value.
 pub struct RowLines {
     pub labels: Vec<String>,
     pub label_kinds: Vec<LabelKind>,
@@ -252,30 +236,30 @@ pub struct RowLines {
 
 pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
-    for (number, label) in row.labels.iter().enumerate() {
+    for (line_index, label) in row.labels.iter().enumerate() {
         let mut line = Text::default();
-        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+        line.append(Frame::new(Weight::Light).bar(), Style::DIM);
         line.append(
             &fit(&format!("{SPACE}{label}"), label_width),
-            row.label_kinds[number].style(),
+            row.label_kinds[line_index].style(),
         );
         if row.heading {
             line.append(
                 &SPACE.repeat((row.last - row.first) * (CELL_WIDTH + 1)),
                 Style::PLAIN,
             );
-            line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+            line.append(Frame::new(Weight::Light).bar(), Style::DIM);
             lines.push(line);
             continue;
         }
         for step in row.first..row.last {
             append_edge(&mut line, step, &row.beats);
             let text = fit_aligned(
-                &row.cells[step - row.first][number],
+                &row.cells[step - row.first][line_index],
                 CELL_WIDTH,
                 Align::Center,
             );
-            let style = if row.selected == Some((step, number)) {
+            let style = if row.selected == Some((step, line_index)) {
                 Style::REVERSE
             } else if row.blocked.contains(&step) {
                 Style::DIM
@@ -284,14 +268,12 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
             };
             line.append(&text, style);
         }
-        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+        line.append(Frame::new(Weight::Light).bar(), Style::DIM);
         lines.push(line);
     }
     lines
 }
 
-/// What stands before a step of a roll's row: the divider, a note's bar or a chord's line running through, or the cursor's
-/// double bar.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Edge {
     Divider,
@@ -309,8 +291,6 @@ pub enum CellKind {
     OutOfRange,
 }
 
-/// A cell of a roll's row: its kind, a note's mark, whether its bar is hollow, how many columns it fills, and whether the
-/// cursor is on it.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RollCell {
     pub kind: CellKind,
@@ -332,7 +312,6 @@ impl RollCell {
     }
 }
 
-/// A row of the piano roll: its label and how it is drawn, each step's edge and cell, the beats and the right border.
 pub struct RollRow {
     pub label: String,
     pub label_kind: LabelKind,
@@ -343,7 +322,7 @@ pub struct RollRow {
 
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
-    line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+    line.append(Frame::new(Weight::Light).bar(), Style::DIM);
     line.append(
         &fit(&format!("{SPACE}{}", row.label), label_width),
         row.label_kind.style(),
@@ -351,10 +330,10 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     for (step, edge, cell) in &row.steps {
         match edge {
             Edge::Divider if row.beats.contains(step) => {
-                line.append(Frame::of(Weight::Double).bar(), Style::PLAIN);
+                line.append(Frame::new(Weight::Double).bar(), Style::PLAIN);
             }
             Edge::Divider => {
-                line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+                line.append(Frame::new(Weight::Light).bar(), Style::DIM);
             }
             Edge::Note => {
                 line.append(marks::MSG_NOTE_EDGE, Style::PLAIN);
@@ -366,7 +345,7 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
                 line.append(marks::MSG_GHOST_LINE, Style::CHORD_NOTE);
             }
             Edge::Cursor => {
-                line.append(Frame::of(Weight::Double).bar(), Style::SELECTED_EDGE);
+                line.append(Frame::new(Weight::Double).bar(), Style::SELECTED_EDGE);
             }
         }
         if cell.kind == CellKind::OutOfRange {
@@ -376,15 +355,13 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
         }
     }
     if row.last_edge == Edge::Cursor {
-        line.append(Frame::of(Weight::Double).bar(), Style::SELECTED_EDGE);
+        line.append(Frame::new(Weight::Double).bar(), Style::SELECTED_EDGE);
     } else {
-        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
+        line.append(Frame::new(Weight::Light).bar(), Style::DIM);
     }
     line
 }
 
-/// A cell of the roll drawn: a note's bar, hollow for a note an inversion lifts, a chord's added note's line, a blank,
-/// reversed under the cursor, or the mark of a place outside the range.
 pub fn roll_cell(cell: &RollCell) -> Text {
     match cell.kind {
         CellKind::Note => {
@@ -446,32 +423,31 @@ fn solid_note_cell(cell: &RollCell) -> Text {
     }
 }
 
-/// The roll's top row with a light in the middle of every keyswitched step's cell.
 pub fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
-    let mut marked = line.clone();
+    let mut changed = line.clone();
     for column in columns {
-        let after = marked.slice(column + 1, marked.len());
-        let mut before = marked.slice(0, *column);
+        let after = changed.slice(column + 1, changed.len());
+        let mut before = changed.slice(0, *column);
         before.append(marks::MSG_KEYSWITCH_LIGHT, Style::KEYSWITCH_LIGHT);
         before.append_text(&after);
-        marked = before;
+        changed = before;
     }
-    marked
+    changed
 }
 
-/// The lines with the read head down them at a column, where no note's bar stands.
 pub fn with_read_head(lines: Vec<Text>, column: usize) -> Vec<Text> {
     lines
         .into_iter()
         .map(|line| {
-            let here = line.char_at(column);
-            if here.is_none() || here.is_some_and(|character| "█▓░▒".contains(character)) {
+            let character = line.char_at(column);
+            if character.is_none() || character.is_some_and(|character| "█▓░▒".contains(character))
+            {
                 return line;
             }
-            let mut marked = line.slice(0, column);
-            marked.append(marks::MSG_READ_HEAD, Style::READ_HEAD);
-            marked.append_text(&line.slice(column + 1, line.len()));
-            marked
+            let mut changed = line.slice(0, column);
+            changed.append(marks::MSG_READ_HEAD, Style::READ_HEAD);
+            changed.append_text(&line.slice(column + 1, line.len()));
+            changed
         })
         .collect()
 }

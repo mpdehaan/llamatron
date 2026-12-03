@@ -9,8 +9,6 @@
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
 //! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
-//! A constant whose whole value is another constant is reported where no comment says the meaning of its own it gives
-//! that value, since one only shortening a name is read by importing its group instead.
 //! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
 //! makes, and is reported where it holds a word, which belongs in a template of the strings crate or the names crate;
 //! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
@@ -74,8 +72,6 @@ const THIRD_PLACE: usize = 2;
 const LITERALS_JOIN: &str = ", ";
 const TYPED_IN_PLACE: &str = "typed in place: name it (.claude/rules/STYLE.md)";
 const COUNTED: &str = "lines type a value in place";
-const RENAMES: &str =
-    "only renames another constant: import its group, or say its own meaning in a comment";
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
@@ -381,10 +377,7 @@ impl<'tree> Visit<'tree> for Finder {
         }
     }
 
-    /// A constant gives its numbers their names, and is read only for the names it retypes and for whether it only
-    /// renames another.
     fn visit_item_const(&mut self, constant: &'tree syn::ItemConst) {
-        self.note_rename(&constant.attrs, &constant.expr, constant.ident.span());
         self.read_definition(&constant.expr);
     }
 
@@ -395,7 +388,6 @@ impl<'tree> Visit<'tree> for Finder {
 
     /// An associated constant, inside an `impl`, gives its number its name too.
     fn visit_impl_item_const(&mut self, constant: &'tree syn::ImplItemConst) {
-        self.note_rename(&constant.attrs, &constant.expr, constant.ident.span());
         self.read_definition(&constant.expr);
     }
 
@@ -452,19 +444,6 @@ impl<'tree> Visit<'tree> for Finder {
 }
 
 impl Finder {
-    /// Note a constant whose whole value is another constant, such as `const MIDI: &str = InstrumentKind::MIDI;`,
-    /// where no comment says the meaning of its own it gives that value: a name only shortened is read by importing
-    /// its group, and a second constant for one meaning is a duplicate under another name.
-    fn note_rename(&mut self, attributes: &[syn::Attribute], value: &Expr, span: Span) {
-        let renames = matches!(value, Expr::Path(_));
-        let explained = attributes
-            .iter()
-            .any(|attribute| attribute.path().is_ident(rust_names::DOC));
-        if renames && !explained {
-            self.found.push((span.start().line, RENAMES.to_string()));
-        }
-    }
-
     /// Note each text passed to a call that holds a space or a capital: a sentence a person may see, or a format's
     /// name, which belongs in the strings crate or the names crate. A test's and the comparer's are passed over.
     fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {

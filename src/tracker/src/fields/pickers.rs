@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pickers a setting's ENTER opens: a name among some, after a first row that gives the setting back, and choices
-//! each with what it does said beside it.
+//! Questions that let someone pick a name, a groove or a described choice.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
@@ -15,16 +14,14 @@ use crate::fields::question::Question;
 use crate::page_core::app::App;
 use crate::screen::text::{cell_width, padded};
 
-/// The answer a picker gives for its first row, the value taken from above or none.
+/// The answer for a picker's first row, which removes the setting.
 pub const FROM_ABOVE: &str = "";
 
-/// The answer a groove picker gives for playing straight, which no groove's name can be.
+/// Not a name that a groove can have.
 const GROOVE_OFF: &str = "\0off";
 
-/// A percentage that leaves what it scales as written: a velocity, or a tempo.
 pub const AS_WRITTEN: i64 = 100;
 
-/// Every groove a song can choose: the factory ones, then the set's own.
 pub fn groove_names(app: &App) -> Vec<String> {
     let mut names = Vec::new();
     for (name, _, _) in FACTORY_GROOVES {
@@ -36,7 +33,6 @@ pub fn groove_names(app: &App) -> Vec<String> {
     names
 }
 
-/// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
 pub fn groove_question(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
     let names = sorted_names(&groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
@@ -51,7 +47,6 @@ pub fn groove_question(app: &App, title: &str, above: &str, current: Option<&Dat
     Question::choice_starting_at(title, options, choices, current)
 }
 
-/// The groove choice a groove picker's answer stores: None from above, false off, or the groove's name.
 pub fn groove_answer(chosen: &str) -> Option<Data> {
     match chosen {
         FROM_ABOVE => None,
@@ -60,8 +55,6 @@ pub fn groove_answer(chosen: &str) -> Option<Data> {
     }
 }
 
-/// The picker of a value taken from above, shown first as `above`, or one of a list of names, opening on the current
-/// one.
 pub fn name_or_above_question(
     title: &str,
     above: &str,
@@ -75,20 +68,16 @@ pub fn name_or_above_question(
     Question::choice_starting_at(title, options, choices, current.unwrap_or(FROM_ABOVE))
 }
 
-/// The picker of a name among some, with nothing from above to take, as a track's instrument, which is changed but
-/// never taken away: it opens on the current name, or on the first where there is none.
 pub fn name_question(title: &str, names: Vec<String>, current: Option<&str>) -> Question {
     let first = names.first().cloned().unwrap_or_default();
     Question::choice_starting_at(title, names.clone(), names, current.unwrap_or(&first))
 }
 
-/// The value a picker's answer stores: the name chosen, or None for the first row.
 pub fn chosen_name(chosen: &str) -> Option<Data> {
     (chosen != FROM_ABOVE).then(|| Data::text(chosen))
 }
 
-/// One line for each name and what it does, the descriptions lined up, for a picker's rows.
-pub fn lined_up(rows: &[(String, String)]) -> Vec<String> {
+pub fn align_descriptions(rows: &[(String, String)]) -> Vec<String> {
     let widest = rows
         .iter()
         .map(|(name, _)| cell_width(name))
@@ -97,7 +86,6 @@ pub fn lined_up(rows: &[(String, String)]) -> Vec<String> {
     rows.iter().map(|row| described_line(row, widest)).collect()
 }
 
-/// A name padded to a width, then what it does.
 fn described_line((name, description): &(String, String), width: usize) -> String {
     let padded = padded(name, width);
     let line = named(

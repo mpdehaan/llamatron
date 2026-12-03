@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback.
+//! llamatron's tracker: its pages, dialogs, keys, undo and playback.
 
 #![expect(
     special_module_name,

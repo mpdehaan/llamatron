@@ -14,7 +14,7 @@ use crate::visualizers;
 use crate::visualizers::area::VisualizerArea;
 use crate::visualizers::showing::Showing;
 use crate::widgets::map::Map;
-use crate::widgets::panels::inset_window::laid_over;
+use crate::widgets::panels::inset_window::overlay;
 use crate::widgets::Widget;
 
 impl ArrangePage {
@@ -106,7 +106,7 @@ impl ArrangePage {
         let frame = area.draw(area_width, &mut Map::default());
         for (row, piece) in frame.iter().enumerate() {
             if let Some(line) = lines.get_mut(page.header + row) {
-                *line = laid_over(line, CLIP_AREA_LEFT, piece);
+                *line = overlay(line, CLIP_AREA_LEFT, piece);
             }
         }
         lines

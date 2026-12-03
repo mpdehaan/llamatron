@@ -24,7 +24,7 @@ use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
-use crate::widgets::panels::dialog::{Asks, DialogFrame, Heading, FLYOUT_SHIFT};
+use crate::widgets::panels::dialog::{DialogFrame, Heading, TitleKind, FLYOUT_SHIFT};
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
 /// and gaps take around the shown rows.
@@ -334,11 +334,11 @@ impl Dialog for ChordDialog {
         let dialog = DialogFrame {
             heading: Heading::Title {
                 text: &self.options.title,
-                asks: Asks::ToConfirm,
+                asks: TitleKind::Confirm,
             },
             lines: &lines,
             keys: &[],
-            wanted_width: self.wanted_width(),
+            preferred_width: self.preferred_width(),
         };
         dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }

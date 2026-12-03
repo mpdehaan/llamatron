@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A toggle: a setting on or off, shown `▣` or `□`, which Space and ENTER turn over.
+//! A field that is on or off.
 
 use llamatron_strings::legends;
 
 use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Enter, Field, KeysAt};
+use crate::fields::field::{Edit, Enter, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -17,20 +17,17 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// A setting on or off.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Toggle {
     pub on: bool,
 }
 
 impl Toggle {
-    /// The mark the toggle shows.
     pub fn shown(&self) -> &'static str {
         toggle_mark(self.on)
     }
 
-    /// What Space or ENTER makes of it: the other way.
-    pub fn entered(&self) -> Edit {
+    pub fn toggled(&self) -> Edit {
         Edit::Toggle(!self.on)
     }
 }
@@ -58,12 +55,12 @@ impl Control for Toggle {
         Enter::with_legend(legends::What::TOGGLE)
     }
 
-    fn enter_key(&self, _what: &str, at: &KeysAt) -> KeyItem {
+    fn enter_key(&self, _what: &str, at: &KeyContext) -> KeyItem {
         at.bind(&Keys::TOGGLE)
     }
 
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
-        KeyOutcome::Edit(Toggle::entered(self))
+        KeyOutcome::Edit(Toggle::toggled(self))
     }
 
     fn press_edit(&self) -> Option<Edit> {
@@ -83,7 +80,7 @@ mod tests {
         let off = Toggle { on: false };
         assert_eq!(on.shown(), marks::MSG_TOGGLE_ON);
         assert_eq!(off.shown(), marks::MSG_FIELD_TOGGLE_OFF);
-        assert_eq!(on.entered(), Edit::Toggle(false));
-        assert_eq!(off.entered(), Edit::Toggle(true));
+        assert_eq!(on.toggled(), Edit::Toggle(false));
+        assert_eq!(off.toggled(), Edit::Toggle(true));
     }
 }

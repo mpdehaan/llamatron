@@ -11,7 +11,7 @@ use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::key_columns::KeyColumns;
 
 /// How many columns the help's keys panel lays its keys out in.
@@ -90,6 +90,12 @@ impl Dialog for HelpDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         let title = self.title();
-        DialogFrame::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
+        DialogFrame::titled(
+            &title,
+            TitleKind::Confirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 }

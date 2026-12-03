@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value from above: what a field takes where it sets nothing itself, shown with where it comes from, such as
-//! `A Minor (from scene)` or `With Scene (from set)`, so that a person sees both the value that plays and its source.
+//! Shows a value that a field takes from somewhere else, such as A Minor (from scene).
 
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
@@ -13,7 +12,6 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// Where a value a field does not set comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Above {
     Pattern,
@@ -24,7 +22,6 @@ pub enum Above {
 }
 
 impl Above {
-    /// How a value from here is shown.
     fn template(self) -> &'static str {
         match self {
             Above::Pattern => marks::MSG_FROM_PATTERN_SHOWN,
@@ -36,7 +33,6 @@ impl Above {
     }
 }
 
-/// A value taken from above, as shown, and where it comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FromAbove<'a> {
     pub value: &'a str,
@@ -44,7 +40,6 @@ pub struct FromAbove<'a> {
 }
 
 impl FromAbove<'_> {
-    /// The value with where it comes from.
     pub fn shown(&self) -> String {
         named(self.above.template(), &[(fill::VALUE, self.value.into())])
     }

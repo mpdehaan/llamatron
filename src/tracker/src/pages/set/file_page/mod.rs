@@ -78,14 +78,14 @@ fn exports_note(document: &Document) -> String {
 /// they stand with the set's other ways of showing.
 fn general_column() -> ColumnLayout {
     let fields = vec![
-        layout::FieldLayout::of(SetlistSetting::TITLE),
-        layout::FieldLayout::of(SetlistSetting::AUTHOR),
-        layout::FieldLayout::of(SetlistSetting::DESCRIPTION),
-        layout::FieldLayout::of(SetlistSetting::NOTES),
-        layout::FieldLayout::of(SetlistSetting::PROTECTED),
-        layout::FieldLayout::of(SetlistSetting::OCTAVE_LABELS),
-        layout::FieldLayout::of(SetlistSetting::VISUALIZER),
-        layout::FieldLayout::of(SetlistSetting::HIDDEN_VISUALIZERS),
+        layout::FieldLayout::new(SetlistSetting::TITLE),
+        layout::FieldLayout::new(SetlistSetting::AUTHOR),
+        layout::FieldLayout::new(SetlistSetting::DESCRIPTION),
+        layout::FieldLayout::new(SetlistSetting::NOTES),
+        layout::FieldLayout::new(SetlistSetting::PROTECTED),
+        layout::FieldLayout::new(SetlistSetting::OCTAVE_LABELS),
+        layout::FieldLayout::new(SetlistSetting::VISUALIZER),
+        layout::FieldLayout::new(SetlistSetting::HIDDEN_VISUALIZERS),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_GENERAL_HEADING),
@@ -96,10 +96,10 @@ fn general_column() -> ColumnLayout {
 /// The File tab's Defaults column: what a new clip, note or step takes unless it sets its own.
 fn defaults_column() -> ColumnLayout {
     let fields = vec![
-        layout::FieldLayout::of(SetlistSetting::DEFAULT_FOLLOW_ACTION),
-        layout::FieldLayout::of(SetlistSetting::DEFAULT_DRUM_OCTAVE),
-        layout::FieldLayout::of(SetlistSetting::DEFAULT_OCTAVE),
-        layout::FieldLayout::of(SetlistSetting::STEP_SIZE),
+        layout::FieldLayout::new(SetlistSetting::DEFAULT_FOLLOW_ACTION),
+        layout::FieldLayout::new(SetlistSetting::DEFAULT_DRUM_OCTAVE),
+        layout::FieldLayout::new(SetlistSetting::DEFAULT_OCTAVE),
+        layout::FieldLayout::new(SetlistSetting::STEP_SIZE),
     ];
     ColumnLayout {
         heading: Some(labels::MSG_DEFAULTS_HEADING),

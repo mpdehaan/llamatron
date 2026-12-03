@@ -1,10 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The scene roll widget: Scene View's read-only roll, a row for each key or drum lane, its label then a column for each
-//! sixteenth, each column drawn as wide as the zoom: a note's character across it, the last cell blank where a note
-//! ends, one mark in the middle where tracks share it, and a bar's line in its first cell alone. It reports the cursor's
-//! cell in the map; Scene View says what each column shows.
+//! Draws the notes in Scene View.
 
 use llamatron_names::characters::SPACE;
 
@@ -15,37 +12,30 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// The cells a note's two ends take: its body and the blank that parts it from the next.
-const NOTE_ENDS: usize = 2;
+const CELLS_AFTER_MIDDLE_WITH_GAP: usize = 2;
 
-/// How much of a column a character fills: every cell of it, or its first alone, as a bar's line does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
     Every,
     First,
 }
 
-/// What one column of a row of the roll shows, before it is drawn a cell for each step of zoom.
+/// One column of a row, before zoom. `ends` is true if a note ends here. `shared` is true if notes
+/// of several tracks sound here.
 pub struct DrawnColumn {
-    /// The note's character, or the beat's.
     pub character: char,
-    /// The column's style, where it has one of its own.
     pub style: Option<Style>,
-    /// Whether a note ends in the column, so that its last cell is left blank to part it from the next.
     pub ends: bool,
-    /// Whether notes of more than one track sound there, shown by one mark in the middle.
     pub shared: bool,
     pub fill: Fill,
 }
 
-/// One row of the roll: its label and its columns, left to right.
 pub struct RollLine {
     pub label: Text,
     pub columns: Vec<DrawnColumn>,
 }
 
-/// The scene roll: its rows top to bottom, how many cells a column takes, and the cursor's row and column among them,
-/// where it shows.
+/// `zoom` is how many cells a column takes.
 pub struct SceneRoll {
     pub lines: Vec<RollLine>,
     pub zoom: usize,
@@ -53,31 +43,35 @@ pub struct SceneRoll {
 }
 
 impl SceneRoll {
-    /// One column drawn onto its row's line, a cell for each step of zoom.
-    fn draw_column(&self, line: &mut Text, drawn: &DrawnColumn) {
-        let parted = drawn.ends && self.zoom > 1;
-        let middle = (self.zoom - if parted { NOTE_ENDS } else { 1 }) / 2;
+    fn draw_column(&self, line: &mut Text, column: &DrawnColumn) {
+        let has_gap = column.ends && self.zoom > 1;
+        let middle = (self.zoom
+            - if has_gap {
+                CELLS_AFTER_MIDDLE_WITH_GAP
+            } else {
+                1
+            })
+            / 2;
         let plain = style_of(Role::Plain);
         for cell in 0..self.zoom {
-            if parted && cell == self.zoom - 1 {
+            if has_gap && cell == self.zoom - 1 {
                 line.append(&SPACE.to_string(), plain);
                 continue;
             }
-            let after_first = drawn.fill == Fill::First && cell > 0;
-            let off_middle = drawn.shared && cell != middle;
-            let shown = if after_first || off_middle {
+            let is_after_first = column.fill == Fill::First && cell > 0;
+            let is_off_middle = column.shared && cell != middle;
+            let character = if is_after_first || is_off_middle {
                 SPACE
             } else {
-                drawn.character
+                column.character
             };
-            match &drawn.style {
-                Some(style) => line.append_style(&shown.to_string(), style.clone()),
-                None => line.append(&shown.to_string(), plain),
+            match &column.style {
+                Some(style) => line.append_style(&character.to_string(), style.clone()),
+                None => line.append(&character.to_string(), plain),
             };
         }
     }
 
-    /// One row's line: its label, then each column.
     fn row_line(&self, row: &RollLine) -> Text {
         let mut line = row.label.clone();
         for column in &row.columns {
@@ -86,7 +80,6 @@ impl SceneRoll {
         line
     }
 
-    /// Where the cursor's cell stands, after its row's label and the columns before it.
     fn cursor_cell(&self) -> Option<Area> {
         let (row, column) = self.cursor?;
         let label = self.lines.get(row)?.label.cell_len();
@@ -126,7 +119,6 @@ impl Widget for SceneRoll {
 mod tests {
     use super::*;
 
-    /// A column showing a character, filling it as told, ending a note or not.
     fn column(character: char, fill: Fill, ends: bool) -> DrawnColumn {
         DrawnColumn {
             character,
@@ -137,8 +129,6 @@ mod tests {
         }
     }
 
-    /// At a zoom of three, a note that ends leaves its last cell blank, a bar's line stands in its first cell alone,
-    /// and the cursor's cell is reported after the label.
     #[test]
     fn columns_draw_at_the_zoom_and_the_cursor_is_reported() {
         let (note, bar) = ('█', '┊');

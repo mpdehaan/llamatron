@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a track's settings are shown: the instrument it plays, its kind, which never changes, Mute, its groove, its
-//! transpose, the ends of its octaves in the set's octave labels, and its default velocity, accent and velocity.
+//! Specs for the settings of a track.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
@@ -27,75 +26,70 @@ use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::page_core::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
 
-/// The most a track's accent adds to a velocity.
-const MOST_TRACK_ACCENT: i64 = 127;
+const MAX_TRACK_ACCENT: i64 = 127;
 
-/// A track that does not transpose, which is left out of the file.
 const NO_TRANSPOSE: i64 = 0;
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
         absent_text: Some(no_instrument),
-        choices: Some(instruments_of_the_tracks_role),
-        ..SettingSpec::of(TrackSetting::INSTRUMENT, labels::MSG_INSTRUMENT_LABEL)
+        choices: Some(instruments_for_track),
+        ..SettingSpec::new(TrackSetting::INSTRUMENT, labels::MSG_INSTRUMENT_LABEL)
     },
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::of(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(TrackSetting::DRUM, labels::MSG_KIND_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Flag(false)),
-        ..SettingSpec::of(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
+        ..SettingSpec::new(TrackSetting::MUTE, labels::MSG_MUTE_LABEL)
     },
     SettingSpec {
         build_with: Some(groove_field),
-        ..SettingSpec::of(TrackSetting::GROOVE, labels::MSG_GROOVE_LABEL)
+        ..SettingSpec::new(TrackSetting::GROOVE, labels::MSG_GROOVE_LABEL)
     },
     SettingSpec {
         omitted_default: Some(Plain::Whole(NO_TRANSPOSE)),
         build_with: Some(transpose_field),
-        ..SettingSpec::of(TrackSetting::TRANSPOSE, labels::MSG_TRANSPOSE_LABEL)
+        ..SettingSpec::new(TrackSetting::TRANSPOSE, labels::MSG_TRANSPOSE_LABEL)
     },
     SettingSpec {
         build_with: Some(lowest_octave_field),
-        ..SettingSpec::of(TrackSetting::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL)
+        ..SettingSpec::new(TrackSetting::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL)
     },
     SettingSpec {
         build_with: Some(highest_octave_field),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             TrackSetting::HIGHEST_OCTAVE,
             labels::MSG_HIGHEST_OCTAVE_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(default_velocity_field),
-        ..SettingSpec::of(
+        ..SettingSpec::new(
             TrackSetting::DEFAULT_VELOCITY,
             labels::MSG_DEFAULT_VELOCITY_LABEL,
         )
     },
     SettingSpec {
         build_with: Some(accent_field),
-        ..SettingSpec::of(TrackSetting::ACCENT, labels::MSG_ACCENT_LABEL)
+        ..SettingSpec::new(TrackSetting::ACCENT, labels::MSG_ACCENT_LABEL)
     },
     SettingSpec {
         build_with: Some(velocity_field),
-        ..SettingSpec::of(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
+        ..SettingSpec::new(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL)
     },
 ];
 
-/// What the Instrument shows for a track that plays none.
 fn no_instrument(_app: &App, _track: &TrackRef) -> Option<String> {
     Some(marks::MSG_NONE_SHOWN.to_string())
 }
 
-/// Whether a track is a drum track, which it is from when it is made.
 fn is_drum(track: Option<&Track>) -> bool {
-    let written = track.and_then(|track| track.stored_value(TrackSetting::DRUM));
-    matches!(written, Some(Data::Bool(true)))
+    let value = track.and_then(|track| track.stored_value(TrackSetting::DRUM));
+    matches!(value, Some(Data::Bool(true)))
 }
 
-/// The role of the instruments a track can play: drum instruments for a drum track, the others for the rest.
 fn instrument_role(track: Option<&Track>) -> &'static str {
     if track.is_some_and(Track::is_drum) {
         file_format::InstrumentRole::PERCUSSION
@@ -104,8 +98,7 @@ fn instrument_role(track: Option<&Track>) -> &'static str {
     }
 }
 
-/// The set's instruments a track can play, those of its role, in the set's order.
-fn instruments_of_the_tracks_role(app: &App, track: &TrackRef) -> Vec<String> {
+fn instruments_for_track(app: &App, track: &TrackRef) -> Vec<String> {
     let role = instrument_role(track.track_in(app.document.song()));
     let setlist = app.document.setlist();
     let mut names = Vec::new();
@@ -113,8 +106,8 @@ fn instruments_of_the_tracks_role(app: &App, track: &TrackRef) -> Vec<String> {
         let Item::Instrument(instrument) = item else {
             continue;
         };
-        let written = instrument.stored_value(file_format::InstrumentSetting::ROLE);
-        let held = written.and_then(Data::as_str);
+        let value = instrument.stored_value(file_format::InstrumentSetting::ROLE);
+        let held = value.and_then(Data::as_str);
         if held.unwrap_or(file_format::InstrumentRole::NORMAL) == role {
             names.push(name.clone());
         }
@@ -122,7 +115,6 @@ fn instruments_of_the_tracks_role(app: &App, track: &TrackRef) -> Vec<String> {
     names
 }
 
-/// The track's Kind, a drum track or a melodic one, which nothing changes.
 fn kind_field(app: &App, track: &TrackRef) -> Field {
     let kind = if is_drum(track.track_in(app.document.song())) {
         labels::MSG_DRUM_TRACK_KIND
@@ -132,25 +124,23 @@ fn kind_field(app: &App, track: &TrackRef) -> Field {
     Field::fixed(labels::MSG_KIND_LABEL, kind)
 }
 
-/// Whether any scene of a song chooses a groove of its own, which a track with none then plays in that scene.
 fn scenes_choose_grooves(song: &Song) -> bool {
     let mut any = false;
     for scene in song.scenes() {
-        let written = scene.stored_value(SceneSetting::GROOVE);
-        any = any || written.is_some_and(|value| !value.is_null());
+        let value = scene.stored_value(SceneSetting::GROOVE);
+        any = any || value.is_some_and(|value| !value.is_null());
     }
     any
 }
 
-/// The groove a track's field shows: its own, off, or the scene's or the song's where it has none.
 fn groove_text(song: &Song, track: &Track) -> String {
     match track.stored_value(TrackSetting::GROOVE) {
         None | Some(Data::Null) if scenes_choose_grooves(song) => {
             marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string()
         }
         None | Some(Data::Null) => {
-            let written = song.stored_value(SongSetting::GROOVE);
-            let song_groove = written.and_then(Data::as_str);
+            let value = song.stored_value(SongSetting::GROOVE);
+            let song_groove = value.and_then(Data::as_str);
             let from_song = FromAbove {
                 value: song_groove.unwrap_or(file_format::MatrixSource::NONE),
                 above: Above::Song,
@@ -162,10 +152,9 @@ fn groove_text(song: &Song, track: &Track) -> String {
     }
 }
 
-/// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
 fn track_groove_question(app: &App, track: &TrackRef) -> Question {
-    let written = track.stored_value(&app.document, TrackSetting::GROOVE);
-    let current = written.filter(|value| !value.is_null());
+    let value = track.stored_value(&app.document, TrackSetting::GROOVE);
+    let current = value.filter(|value| !value.is_null());
     groove_question(
         app,
         messages::MSG_TRACK_GROOVE_TITLE,
@@ -174,15 +163,12 @@ fn track_groove_question(app: &App, track: &TrackRef) -> Question {
     )
 }
 
-/// The Groove chosen in its picker or stepped through it: from above, off, then the set's grooves.
 fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
     if let Edit::Choice(chosen) = change {
         track.write(app, TrackSetting::GROOVE, groove_answer(chosen));
     }
 }
 
-/// The track's Groove: the scene's or the song's, off, or a groove by name, chosen in a picker that `[` and `]` step
-/// through.
 fn groove_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let held = track.track_in(song);
@@ -200,14 +186,13 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
         .on_change(move |app, change| change_groove(app, &changing, change))
 }
 
-/// A track's Transpose: half steps up or down, shown with their sign; a drum track's notes are drums and do not move.
 fn transpose_field(app: &App, track: &TrackRef) -> Field {
     let held = track.track_in(app.document.song());
     if is_drum(held) {
         return Field::fixed(labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN);
     }
-    let written = held.and_then(|held| held.stored_value(TrackSetting::TRANSPOSE));
-    let number = written.and_then(Data::as_i64).unwrap_or(NO_TRANSPOSE);
+    let value = held.and_then(|held| held.stored_value(TrackSetting::TRANSPOSE));
+    let number = value.and_then(Data::as_i64).unwrap_or(NO_TRANSPOSE);
     let shown = if number == NO_TRANSPOSE {
         NO_TRANSPOSE.to_string()
     } else {
@@ -224,7 +209,6 @@ fn transpose_field(app: &App, track: &TrackRef) -> Field {
     Field::number(made).with_clear(&NO_TRANSPOSE.to_string())
 }
 
-/// The lowest or the highest end of a track's octaves.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OctaveSide {
     Lowest,
@@ -232,7 +216,6 @@ pub(crate) enum OctaveSide {
 }
 
 impl OctaveSide {
-    /// The setting the end is written to.
     pub(crate) fn setting(self) -> &'static str {
         match self {
             OctaveSide::Lowest => TrackSetting::LOWEST_OCTAVE,
@@ -247,7 +230,6 @@ impl OctaveSide {
         }
     }
 
-    /// The end of the octaves the end stands at unless set, which is left out of the file.
     fn default(self) -> i64 {
         match self {
             OctaveSide::Lowest => MIN_OCTAVE,
@@ -255,7 +237,6 @@ impl OctaveSide {
         }
     }
 
-    /// The end as it stands, of the track's two ends.
     fn of(self, (lowest, highest): (i64, i64)) -> i64 {
         match self {
             OctaveSide::Lowest => lowest,
@@ -263,7 +244,6 @@ impl OctaveSide {
         }
     }
 
-    /// The octaves the end may take, given both ends: from the end of the octaves it stands at to the other end.
     fn range(self, (lowest, highest): (i64, i64)) -> (i64, i64) {
         match self {
             OctaveSide::Lowest => (MIN_OCTAVE, highest),
@@ -272,17 +252,14 @@ impl OctaveSide {
     }
 }
 
-/// The track's lowest and highest octaves, each the end of the octaves where none is written.
-fn octave_ends(track: Option<&Track>) -> (i64, i64) {
-    let written = |end: OctaveSide| {
-        let value = track.and_then(|track| track.stored_value(end.setting()));
-        value.and_then(Data::as_i64).unwrap_or(end.default())
+fn octave_limits(track: Option<&Track>) -> (i64, i64) {
+    let value = |side: OctaveSide| {
+        let value = track.and_then(|track| track.stored_value(side.setting()));
+        value.and_then(Data::as_i64).unwrap_or(side.default())
     };
-    (written(OctaveSide::Lowest), written(OctaveSide::Highest))
+    (value(OctaveSide::Lowest), value(OctaveSide::Highest))
 }
 
-/// An end of the track's octaves typed or stepped, as the set's octave labels show it, written unless it is the end of
-/// the octaves it stands at.
 fn change_octave(app: &mut App, track: &TrackRef, side: OctaveSide, change: &Edit) {
     let Edit::Number(shown) = change else {
         return;
@@ -292,17 +269,15 @@ fn change_octave(app: &mut App, track: &TrackRef, side: OctaveSide, change: &Edi
     track.write(app, side.setting(), value);
 }
 
-/// An end of the track's octaves as a number in the set's octave labels, stepped and typed within its range there, and
-/// Bksp giving back the end of the octaves it stands at.
 fn octave_field(app: &App, track: &TrackRef, side: OctaveSide) -> Field {
     let setlist = app.document.setlist();
-    let ends = octave_ends(track.track_in(app.document.song()));
+    let limits = octave_limits(track.track_in(app.document.song()));
     let shown = |octave| shown_octave(setlist, octave);
-    let (lowest, highest) = side.range(ends);
+    let (lowest, highest) = side.range(limits);
     let default = shown(side.default());
     let made = NumberField {
         label: side.label(),
-        number: Some(shown(side.of(ends))),
+        number: Some(shown(side.of(limits))),
         lowest: Some(shown(lowest)),
         highest: Some(shown(highest)),
         start: default,
@@ -323,51 +298,47 @@ fn highest_octave_field(app: &App, track: &TrackRef) -> Field {
     octave_field(app, track, OctaveSide::Highest)
 }
 
-/// A track's Default velocity: its own, or its instrument's where it sets none, shown as from the instrument, which
-/// Bksp gives back; a track with no instrument falls back to the highest velocity.
 fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let setlist = app.document.setlist();
     let Some(held) = track.track_in(song) else {
         return Field::fixed(labels::MSG_DEFAULT_VELOCITY_LABEL, "");
     };
-    let velocity_above = song.default_velocity_of(held, setlist);
+    let velocity = song.default_velocity_of(held, setlist);
     let has_instrument = song.instrument_of(held, setlist).is_some();
     let velocity_shown = if held.default_velocity().is_some() {
         None
     } else if has_instrument {
-        let instrument_velocity = velocity_above.to_string();
+        let instrument_velocity = velocity.to_string();
         let from_instrument = FromAbove {
             value: &instrument_velocity,
             above: Above::Instrument,
         };
         Some(from_instrument.shown())
     } else {
-        Some(velocity_above.to_string())
+        Some(velocity.to_string())
     };
-    let velocity_cleared = if has_instrument {
+    let clear_text = if has_instrument {
         legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
     } else {
         MAX_VELOCITY.to_string()
     };
     let made = NumberField {
         label: labels::MSG_DEFAULT_VELOCITY_LABEL,
-        number: Some(velocity_above),
+        number: Some(velocity),
         lowest: Some(MIN_VELOCITY),
         highest: Some(MAX_VELOCITY),
-        start: velocity_above,
+        start: velocity,
         shown: velocity_shown,
         ..NumberField::default()
     };
-    Field::number(made).with_clear(&velocity_cleared)
+    Field::number(made).with_clear(&clear_text)
 }
 
-/// An accent as its field shows it.
 fn accent_text(accent: i64) -> String {
     named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])
 }
 
-/// The track's Accent, how much louder an accented note plays.
 fn accent_field(app: &App, track: &TrackRef) -> Field {
     let song = app.document.song();
     let Some(held) = track.track_in(song) else {
@@ -378,17 +349,16 @@ fn accent_field(app: &App, track: &TrackRef) -> Field {
         label: labels::MSG_ACCENT_LABEL,
         number: Some(accent),
         lowest: Some(0),
-        highest: Some(MOST_TRACK_ACCENT),
+        highest: Some(MAX_TRACK_ACCENT),
         shown: Some(accent_text(accent)),
         ..NumberField::default()
     };
     Field::number(made).with_clear(&accent_text(DEFAULT_TRACK_ACCENT))
 }
 
-/// The track's Velocity, a percent its notes' velocities are scaled by.
 fn velocity_field(app: &App, track: &TrackRef) -> Field {
-    let written = track.stored_value(&app.document, TrackSetting::VELOCITY);
-    let percent = written.and_then(Data::as_i64).unwrap_or(UNCHANGED_PERCENT);
+    let value = track.stored_value(&app.document, TrackSetting::VELOCITY);
+    let percent = value.and_then(Data::as_i64).unwrap_or(UNCHANGED_PERCENT);
     let made = NumberField {
         label: labels::MSG_VELOCITY_PERCENT_LABEL,
         number: Some(percent),

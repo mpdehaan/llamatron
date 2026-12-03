@@ -24,7 +24,7 @@ use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::app::App;
-use crate::page_core::page::{clock_exact, Identity, Named};
+use crate::page_core::page::{clock_from_rational, Identity, Named};
 use crate::pages::list_page::{
     chosen_tab, ListKeyEntry, Listing, NamedWords, Row, SharedKey, TabbedListing,
 };
@@ -188,7 +188,7 @@ impl PatternsPage {
                 name.clone(),
                 kind.to_string(),
                 pattern.step_count().to_string(),
-                clock_exact(seconds),
+                clock_from_rational(seconds),
                 uses.to_string(),
             ];
             rows.push(Row::new(name, cells));

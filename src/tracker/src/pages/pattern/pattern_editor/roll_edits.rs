@@ -17,7 +17,7 @@ use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::KeyswitchDialog;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::music::chord_text::{ChordInWords, ChordScale};
-use crate::music::keyswitches::{keyswitch_instrument, keyswitches_of, note_text};
+use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
 use crate::music::patterns::{
     self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
 };
@@ -406,7 +406,7 @@ impl PatternEditor {
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
         let (instrument, said) =
             keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = keyswitches_of(app, instrument.as_deref());
+        let keyswitches = instrument_keyswitches(app, instrument.as_deref());
         let names = keyswitches
             .iter()
             .map(|keyswitch| {

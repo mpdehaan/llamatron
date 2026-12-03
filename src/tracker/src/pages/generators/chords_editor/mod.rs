@@ -30,7 +30,7 @@ use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
-use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 7;
@@ -305,13 +305,13 @@ impl OneRow for ChordsEditor {
             messages::MSG_RESTING_CHORD,
             &[(fill::CHORD, (step + 1).into())],
         );
-        Self::in_words(app, &rows, step).resting(&place)
+        Self::in_words(app, &rows, step).status_text(&place)
     }
 
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingLook) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -332,7 +332,7 @@ impl OneRow for ChordsEditor {
             (first..last).map(|place| (place, text(place))).collect()
         };
         let mut lines = vec![
-            heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingLook::Dim),
+            heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingStyle::Dim),
             GridLine::Rule {
                 edge: Edge::Top,
                 count,

@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What one scene of Arrange plays, as Scene View shows it: every track's notes as played, the song's render, or as written, its patterns alone,
-//! with its repeats laid end to end from the scene's start; and the tempo, scale and groove the scene plays with in the end
-//! and where each comes from.
+//! Collects the notes, tempo, scale and groove that Scene View shows for a scene.
 
 use llamatron_engine::realizer::tempo::{ramps_tempo, tempo_in};
 use llamatron_engine::realizer::SongRealizer;
@@ -21,8 +19,7 @@ use llamatron_strings::{marks, named};
 use crate::music::chord_text::ChordScale;
 use crate::music::patterns::scale_root;
 
-/// A note of the scene: its track's place in the song, when it starts and ends in whole notes from the scene's start, its
-/// MIDI pitch, whether it is a drum's, and whether its clip reads the draws.
+/// Times are in whole notes from the scene's start. A note is marked if its clip reads the draws.
 #[derive(Clone, Debug)]
 pub struct SceneNote {
     pub track: usize,
@@ -33,19 +30,16 @@ pub struct SceneNote {
     pub marked: bool,
 }
 
-/// A scene's notes, the song's track names by place, which tracks read the draws, how long the scene lasts, and its beat
-/// and bar.
 pub struct SceneNotes {
     pub names: Vec<String>,
     pub notes: Vec<SceneNote>,
-    pub marked_tracks: Vec<usize>,
+    pub tracks_reading_draws: Vec<usize>,
     pub length: Rational,
     pub beat: Rational,
     pub bar: Rational,
 }
 
-/// A scene's and a clip's Shapes settings, which work after the patterns.
-const SHAPE_SETTINGS: [&str; 8] = [
+const SHAPES_SETTINGS: [&str; 8] = [
     SceneSetting::DENSITY_START,
     SceneSetting::DENSITY_END,
     SceneSetting::DENSITY_OVER,
@@ -56,52 +50,48 @@ const SHAPE_SETTINGS: [&str; 8] = [
     SceneSetting::ARTICULATE_THEN,
 ];
 
-/// Take a setting's names out of a set's item.
-fn forget(item: &mut Data, names: &[&str]) {
+fn remove_settings(item: &mut Data, names: &[&str]) {
     for name in names {
         item.remove(name);
     }
 }
 
-/// A scene's data with its clips' chains and shapes taken out.
-fn forget_in_clips(scene: &mut Data) {
+fn remove_from_clips(scene: &mut Data) {
     let Some(Data::Map(clips)) = scene.get(file_format::Section::TRACKS).cloned() else {
         return;
     };
     let clips = clips
         .into_iter()
         .map(|(track, mut clip)| {
-            forget(&mut clip, &[file_format::Section::CHAINS]);
-            forget(&mut clip, &SHAPE_SETTINGS);
+            remove_settings(&mut clip, &[file_format::Section::CHAINS]);
+            remove_settings(&mut clip, &SHAPES_SETTINGS);
             (track, clip)
         })
         .collect();
     scene.set(file_format::Section::TRACKS, Data::Map(clips));
 }
 
-/// A set's data with everything that works after the patterns taken out, so that a song is realized as written: the
-/// chains, the grooves, the shapes, and the patterns' probability and the steps' statements.
-fn as_written(set: &Data) -> Data {
+fn remove_processing(set: &Data) -> Data {
     let mut set = set.clone();
     if let Some(Data::Map(patterns)) = set.get(file_format::Section::PATTERNS).cloned() {
-        let mut kept = Vec::new();
+        let mut changed = Vec::new();
         for (name, mut pattern) in patterns {
-            forget(&mut pattern, &[file_format::Row::PROBABILITY]);
+            remove_settings(&mut pattern, &[file_format::Row::PROBABILITY]);
             let statements: Vec<&str> = STATEMENT_OF_ROW.iter().map(|(row, _)| *row).collect();
-            forget(&mut pattern, &statements);
-            kept.push((name, pattern));
+            remove_settings(&mut pattern, &statements);
+            changed.push((name, pattern));
         }
-        set.set(file_format::Section::PATTERNS, Data::Map(kept));
+        set.set(file_format::Section::PATTERNS, Data::Map(changed));
     }
     if let Some(Data::Map(songs)) = set.get(file_format::Section::SONGS).cloned() {
-        let mut kept = Vec::new();
+        let mut changed = Vec::new();
         for (name, mut song) in songs {
-            forget(&mut song, &[SongSetting::GROOVE]);
+            remove_settings(&mut song, &[SongSetting::GROOVE]);
             if let Some(Data::Map(tracks)) = song.get(file_format::Section::TRACKS).cloned() {
                 let tracks = tracks
                     .into_iter()
                     .map(|(track_name, mut track)| {
-                        forget(&mut track, &[TrackSetting::CHAINS, TrackSetting::GROOVE]);
+                        remove_settings(&mut track, &[TrackSetting::CHAINS, TrackSetting::GROOVE]);
                         (track_name, track)
                     })
                     .collect();
@@ -111,23 +101,22 @@ fn as_written(set: &Data) -> Data {
                 let scenes = scenes
                     .into_iter()
                     .map(|mut scene| {
-                        forget(&mut scene, &[SceneSetting::CHAINS, SceneSetting::GROOVE]);
-                        forget(&mut scene, &SHAPE_SETTINGS);
-                        forget_in_clips(&mut scene);
+                        remove_settings(&mut scene, &[SceneSetting::CHAINS, SceneSetting::GROOVE]);
+                        remove_settings(&mut scene, &SHAPES_SETTINGS);
+                        remove_from_clips(&mut scene);
                         scene
                     })
                     .collect();
                 song.set(file_format::Section::SCENES, Data::List(scenes));
             }
-            kept.push((name, song));
+            changed.push((name, song));
         }
-        set.set(file_format::Section::SONGS, Data::Map(kept));
+        set.set(file_format::Section::SONGS, Data::Map(changed));
     }
     set
 }
 
-/// The tracks whose clip in a scene plays a pattern whose statements read the draws.
-fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
+fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
     let Some(scene) = song.scenes().get(index) else {
         return Vec::new();
     };
@@ -150,8 +139,8 @@ fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
         .collect()
 }
 
-/// A scene's notes as played, the song's render, or as written, its patterns alone, its repeats laid end to end from the
-/// scene's start, its random parts drawn afresh, or from a seed where one is given; a scene that cannot be played says why.
+/// With `written`, the notes come from the patterns alone. Otherwise they are as played. Random
+/// parts differ on each call unless there is a seed.
 pub fn scene_notes(
     setlist: &Setlist,
     song_name: &str,
@@ -159,11 +148,11 @@ pub fn scene_notes(
     written: bool,
     seed: Option<i64>,
 ) -> Result<SceneNotes, String> {
-    let held;
+    let unprocessed_set;
     let rendered_set = if written {
-        held = Setlist::from_data(&as_written(&setlist.to_data()))
+        unprocessed_set = Setlist::from_data(&remove_processing(&setlist.to_data()))
             .map_err(|problem| problem.message)?;
-        &held
+        &unprocessed_set
     } else {
         setlist
     };
@@ -175,9 +164,9 @@ pub fn scene_notes(
         .render()
         .map_err(|problem| format!("{problem:?}"))?;
     let mut starts = Vec::new();
-    let mut now = Rational::ZERO;
+    let mut time = Rational::ZERO;
     for row in &grid.rows {
-        starts.push(now);
+        starts.push(time);
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
             longest = longest.max(
@@ -185,18 +174,18 @@ pub fn scene_notes(
                     .map_err(|problem| format!("{problem:?}"))?,
             );
         }
-        now = now + longest;
+        time = time + longest;
     }
-    let places = realizer.rows_of_scene(index);
+    let row_indexes = realizer.rows_of_scene(index);
     let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
-    let marked = marked_tracks(setlist, song, index);
-    let origin = places
+    let marked = tracks_reading_draws(setlist, song, index);
+    let origin = row_indexes
         .first()
-        .map_or(Rational::ZERO, |place| starts[*place]);
+        .map_or(Rational::ZERO, |row_index| starts[*row_index]);
     let mut notes = Vec::new();
     let mut end = origin;
-    for place in &places {
-        let row = &grid.rows[*place];
+    for row_index in &row_indexes {
+        let row = &grid.rows[*row_index];
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
             longest = longest.max(
@@ -209,7 +198,7 @@ pub fn scene_notes(
             let Some((_, clip)) = row.clips.iter().find(|(name, _)| name == track) else {
                 continue;
             };
-            let Some(number) = names.iter().position(|name| name == track) else {
+            let Some(track_index) = names.iter().position(|name| name == track) else {
                 continue;
             };
             let drum = column.drum;
@@ -217,20 +206,20 @@ pub fn scene_notes(
                 .map_err(|problem| format!("{problem:?}"))?;
             for event in events {
                 notes.push(SceneNote {
-                    track: number,
-                    start: starts[*place] - origin + event.start,
-                    end: starts[*place] - origin + event.end,
+                    track: track_index,
+                    start: starts[*row_index] - origin + event.start,
+                    end: starts[*row_index] - origin + event.end,
                     pitch: event.midi_number,
                     drum,
                     marked: marked.contains(track),
                 });
             }
         }
-        end = end.max(starts[*place] + longest);
+        end = end.max(starts[*row_index] + longest);
     }
     let signature = song.time_signature();
     Ok(SceneNotes {
-        marked_tracks: marked
+        tracks_reading_draws: marked
             .iter()
             .filter_map(|name| names.iter().position(|each| each == name))
             .collect(),
@@ -242,8 +231,6 @@ pub fn scene_notes(
     })
 }
 
-/// What a scene plays with in the end, and where each comes from: its tempo, scale and groove, each with its source, and
-/// each track whose clip takes a scale of its own.
 pub struct Effective {
     pub tempo: String,
     pub tempo_source: &'static str,
@@ -254,7 +241,6 @@ pub struct Effective {
     pub clip_scales: Vec<(String, String)>,
 }
 
-/// A tempo as text, such as 120 or 120.5.
 fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
@@ -263,8 +249,6 @@ fn tempo_text(tempo: Rational) -> String {
     }
 }
 
-/// The tempo, scale and groove a scene plays with and where each comes from, and the tracks whose clips take scales of
-/// their own.
 pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     let scene = song.scenes().get(index)?;
     let written = |name: &str| scene.stored_value(name).filter(|value| !value.is_null());
@@ -330,7 +314,6 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     })
 }
 
-/// The scale a set names, for hearing chords in.
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {
     match setlist.named_scale(name) {
         Some(scale) => ChordScale::new(&scale_root(setlist, name), scale.kind().as_str()?),

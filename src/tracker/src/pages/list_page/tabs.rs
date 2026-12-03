@@ -73,13 +73,13 @@ impl<L: TabbedListing> TabbedListPage<L> {
         let here = tabs.iter().position(|tab| *tab == chosen).unwrap_or(0);
         let place = stepped_place(here, tabs.len(), step);
         choose_tab(app, page, &tabs[place]);
-        self.list.list.set_place(0);
+        self.list.list.set_row(0);
     }
 
     /// From the row of tabs into the chosen tab, onto its first row.
     fn enter_tab(&mut self) {
         self.on_tabs = false;
-        self.list.list.set_place(0);
+        self.list.list.set_row(0);
     }
 
     /// The keys on the row of tabs: along it, into the chosen tab, the listing's own, and PgUp and PgDn.
@@ -122,7 +122,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
         let matches = self.list.matches(app);
         if arrow_step(key) == Step::Forward && !matches.is_empty() {
             self.on_tabs = false;
-            self.list.list.set_place(matches[0]);
+            self.list.list.set_row(matches[0]);
         }
     }
 
@@ -191,7 +191,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
         let bar = TabBar {
             tabs: &shown,
             chosen: tabs.iter().position(|tab| *tab == chosen).unwrap_or(0),
-            here: self.on_tabs,
+            has_cursor: self.on_tabs,
         };
         boxed_tabs(bar, size.width, &lines)
     }
