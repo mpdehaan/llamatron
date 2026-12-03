@@ -1,15 +1,13 @@
 # llamatron
 
-llamatron is a tracker for the terminal: songs are built from shared
-patterns, scales and generators, arranged in scenes, and played in real time
-on its built-in synths, through MIDI hardware, software synthesizers or a DAW,
-or through FluidSynth with no setup. It keeps playing while the song is
-edited. A song can stay in llamatron to the end, or be exported as an Ableton
-Live set, MIDI files or WAV audio.
+llamatron is a tracker for the terminal. Build songs from patterns, scales and
+generators, arrange them in scenes, and edit them as they play. Play through
+the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export a finished song
+as an Ableton Live set, MIDI files or WAV audio.
 
-A file holds a set of songs. The patterns, scales, generators, chains, grooves
-and instruments belong to the set; each song has its own tempo, scale, groove,
-tracks, draws and scenes.
+One file can have several songs, called a set. The songs share patterns,
+scales, generators, chains, grooves and instruments. Each song has its own
+tempo, scale, groove, tracks, draws and scenes.
 
 ## Intro
 
@@ -24,9 +22,9 @@ tracks, draws and scenes.
 | Page | What it covers |
 | --- | --- |
 | [Installing](INSTALLING.md) | Installing llamatron, and why and when to install FluidSynth. |
-| [FluidSynth](FLUIDSYNTH.md) | The software synthesizer that plays every demo with no setup: installing it, and how the tracker uses it. |
-| [Recording](INSTALLING_RECORDING.md) | What recording videos needs installed and set up: BlackHole, a Multi-Output Device, permissions and Xcode's tools. |
-| [Building llamatron](BUILDING_THE_BACKEND.md) | Building llamatron from its source, with one script that offers to install what it needs. |
+| [FluidSynth](FLUIDSYNTH.md) | Installing the software synthesizer that plays General MIDI sounds. |
+| [Recording](INSTALLING_RECORDING.md) | Setting up a Mac to record videos. |
+| [Building llamatron](BUILDING_THE_BACKEND.md) | Building llamatron from its source. |
 
 ### Getting Started
 
@@ -38,7 +36,7 @@ tracks, draws and scenes.
 
 | Page | What it covers |
 | --- | --- |
-| [Concepts](CONCEPTS.md) | The ideas that join the pages: audio, chord progressions, shaping sections, randomness, hockets, performing, recording and exporting. |
+| [Concepts](CONCEPTS.md) | Sound, chord progressions, shaping sections, randomness, hockets, performing, recording and exporting. |
 
 ### Credits
 
@@ -48,10 +46,10 @@ tracks, draws and scenes.
 
 ## Demo Songs
 
-**[▶ See every demo song](DEMOS.md)**: each example set, what it plays,
-how long it lasts and which features it shows, with videos. Every demo plays
-through FluidSynth or, for the synth demos, on the built-in synths: open one,
-press `A` for Arrange, move to the top left corner and press `Space`.
+**[▶ See every demo song](DEMOS.md)**, with videos, lengths and the features
+each uses. To play one, open it, press `A` for Arrange, move to the top left
+corner and press `Space`. The synth demos use the built-in synths, and the
+others use FluidSynth.
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
@@ -88,18 +86,17 @@ The demo songs played wholly on llamatron's built-in synths.
 
 | Page | What it covers |
 | --- | --- |
-| [Blues](demos/BLUES_MASHUP.md) | Another work's notes set on a blues band. |
-| [Electronic](demos/ELECTRONIC_MASHUP.md) | Another work's notes set on an electronic band. |
-| [Funk](demos/FUNK_MASHUP.md) | Another work's notes set on a funk band. |
-| [Jazz](demos/JAZZ_MASHUP.md) | Another work's notes set on a jazz band. |
-| [Metal](demos/METAL_MASHUP.md) | Another work's notes set on a metal band. |
-| [Rock](demos/ROCK_MASHUP.md) | Another work's notes set on a rock band. |
-| [World](demos/WORLD_MASHUP.md) | Another work's notes set on a world band. |
+| [Blues](demos/BLUES_MASHUP.md) | Well-known tunes played by blues bands. |
+| [Electronic](demos/ELECTRONIC_MASHUP.md) | Well-known tunes played by electronic bands. |
+| [Funk](demos/FUNK_MASHUP.md) | Well-known tunes played by funk bands. |
+| [Jazz](demos/JAZZ_MASHUP.md) | Well-known tunes played by jazz bands. |
+| [Metal](demos/METAL_MASHUP.md) | Well-known tunes played by metal bands. |
+| [Rock](demos/ROCK_MASHUP.md) | Well-known tunes played by rock bands. |
+| [World](demos/WORLD_MASHUP.md) | Well-known tunes played by world bands. |
 
 ## Objects
 
-Each object of a set has a page in the tracker and a page here; `F1` on any
-page of the tracker lists its keys.
+Press `F1` on any page of the tracker for its keys.
 
 | Object | Key on the main screen | Page |
 | --- | --- | --- |
@@ -116,64 +113,57 @@ page of the tracker lists its keys.
 
 ## Generators
 
-A generator changes how a clip's notes are played, without changing its
-pattern.
+A generator changes how a clip plays without changing its pattern.
 
 | What it covers | Page |
 | --- | --- |
-| What generators are, and what they share | [Generators](GENERATORS.md) |
-| A chord played one note at a time | [Arpeggiator](generators/ARPEGGIATOR.md) |
-| Several generators shared as one list | [Chain](generators/CHAIN.md) |
-| A figure moved through chords, or to the chords another track plays, and its chords voiced | [Chords](generators/CHORDS.md) |
-| One slow change over the whole song | [Drift](generators/DRIFT.md) |
-| Chords and notes played as a guitar plays them | [Guitarify](generators/GUITARIFY.md) |
-| A melody dealt out among tracks | [Hocket](generators/HOCKET.md) |
-| A part played as a player of the band would play it | [Musician](generators/MUSICIAN.md) |
-| A tune delivered in lines, with a breath, a rise and fall | [Phrasing](generators/PHRASING.md) |
-| How many notes play, how loud and how long, ramping over a section | [Shapes](generators/SHAPES.md) |
-| Notes pushed early or late, played short or sliding into the next, on chosen steps | [Timing](generators/TIMING.md) |
+| Using generators | [Generators](GENERATORS.md) |
+| Playing a chord one note at a time | [Arpeggiator](generators/ARPEGGIATOR.md) |
+| Using several generators in order | [Chain](generators/CHAIN.md) |
+| Moving a figure through chords, and voicing them | [Chords](generators/CHORDS.md) |
+| One slow change over a whole song | [Drift](generators/DRIFT.md) |
+| Playing chords and notes as a guitarist does | [Guitarify](generators/GUITARIFY.md) |
+| Sharing a melody among tracks | [Hocket](generators/HOCKET.md) |
+| Playing a part as a player in a band would | [Musician](generators/MUSICIAN.md) |
+| Playing a tune in lines, with breaths, rises and falls | [Phrasing](generators/PHRASING.md) |
+| Changing how many notes play, how loud and how long, over a section | [Shapes](generators/SHAPES.md) |
+| Playing chosen steps early, late, short or sliding | [Timing](generators/TIMING.md) |
 
 ## Song Wizard
 
 | Page | What it covers |
 | --- | --- |
-| [Song Wizard](WIZARD.md) | A whole song made from a few choices: each panel of the wizard and what it holds. |
+| [Song Wizard](WIZARD.md) | Making a whole song from a few choices. |
 
 ## File Operations
 
 | Page | What it covers |
 | --- | --- |
-| [Importing](IMPORTING.md) | A MIDI file made into a new song of the set. |
-| [Exporting](EXPORTING.md) | Ableton Live sets, MIDI files and WAV audio, from the tracker and the command line. |
+| [Importing](IMPORTING.md) | Importing a MIDI file as a new song. |
+| [Exporting](EXPORTING.md) | Exporting Ableton Live sets, MIDI files and WAV audio. |
 
 ## MIDI & Performance
 
-A song plays in real time while it is edited, scenes and clips launched by
-hand in time with the bar, with a visualizer drawn from the notes and a take
-recorded as a video. Playing Live covers performing; MIDI Setup covers
-connecting outboard synthesizers and Ableton Live.
-
 | Page | What it covers |
 | --- | --- |
-| [MIDI Setup](MIDI_SETUP.md) | Playing into a synthesizer or Ableton Live on a Mac, and what to do when nothing sounds. |
-| [Playing Live](PLAYING_LIVE.md) | Real-time playback, launching scenes and clips, and live editing. |
-| [Visualizers](VISUALIZERS.md) | Moving pictures drawn from the notes as a song plays. |
+| [MIDI Setup](MIDI_SETUP.md) | Playing a synthesizer or Ableton Live from a Mac, and what to do when nothing sounds. |
+| [Playing Live](PLAYING_LIVE.md) | Launching scenes and clips, and editing as a song plays. |
+| [Visualizers](VISUALIZERS.md) | Moving pictures that follow the music. |
 
 ## Synths
 
-llamatron's own synthesizers: how an instrument's sound is built, each engine,
-and each of its parts.
+llamatron's built-in synths.
 
 | Page | What it covers |
 | --- | --- |
-| [Synths](SYNTHS.md) | The built-in synths' design, their engines and how the sound is made. |
-| [Oscillators](synths/OSCILLATORS.md) | Each engine's oscillators and the Voice settings. |
-| [Envelopes](synths/ENVELOPES.md) | Every envelope type, and how each moves. |
-| [LFOs](synths/LFOS.md) | The Modulators tab: four modulators, each an LFO or a Snail. |
-| [Filters](synths/FILTERS.md) | Every filter type and the low-pass gate. |
-| [Amp](synths/AMP.md) | The Amp each note ends in: Clean, Transistor, OTA and the low-pass gate. |
+| [Synths](SYNTHS.md) | Choosing a synth, and what each tab does. |
+| [Oscillators](synths/OSCILLATORS.md) | The synths, voices and glide. |
+| [Envelopes](synths/ENVELOPES.md) | How a note rises and falls. |
+| [LFOs](synths/LFOS.md) | LFOs and slow random movement, on the Modulators tab. |
+| [Filters](synths/FILTERS.md) | The filters and the low-pass gate. |
+| [Amp](synths/AMP.md) | Loudness and its character. |
 | [Effects](synths/EFFECTS.md) | Drive, Bitcrush, Bax, MultiTap, Reverb 1 and 2, Rotary, Tape, and Wow & Flutter. |
-| [Mod Matrix](synths/MOD_MATRIX.md) | What moves what. |
+| [Mod Matrix](synths/MOD_MATRIX.md) | Connecting LFOs, envelopes and controllers to settings. |
 
 ### Standard Engines
 
@@ -181,14 +171,14 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [Basic](synths/engines/BASIC.md) | Up to three band-limited oscillators of classic waveforms. |
+| [Basic](synths/engines/BASIC.md) | One plain oscillator. |
 
 #### Analog Mono
 
 | Page | What it covers |
 | --- | --- |
-| [Oh3](synths/engines/OH3.md) | The acid bass. |
-| [Asheville](synths/engines/ASHEVILLE.md) | The three-oscillator mono synth, its ladder filter and drift. |
+| [Oh3](synths/engines/OH3.md) | An acid bass. |
+| [Asheville](synths/engines/ASHEVILLE.md) | Three oscillators and a ladder filter. |
 
 #### Analog Poly
 
@@ -208,7 +198,7 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | A tone made by stepping a register of bits. |
+| [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
 | [Glitch Saw](synths/engines/GLITCH_SAW.md) | Six saws, or other waves, for aggressive basses. |
 
 ### Drum Engines
@@ -223,16 +213,16 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [Glitch1](synths/engines/GLITCH1.md) | Six tones struck together, for kicks above all. |
+| [Glitch1](synths/engines/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
 
 ## Advanced
 
 | Page | What it covers |
 | --- | --- |
-| [User Scripts](USER_SCRIPTS.md) | Every script in `user_scripts/`, by category, with an example of running each and its parameters. |
-| [Recording](RECORDING.md) | Videos of a set playing, by itself or performed, one at a time or every demo in a batch. |
-| [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is put together, for anyone reading it, with a link to it on GitHub. |
-| [Backend](BACKEND.md) | How the backend works inside, its messages, threads, synths, sender and safety, for anyone changing it. |
+| [User Scripts](USER_SCRIPTS.md) | The scripts in `user_scripts/` and their options. |
+| [Recording](RECORDING.md) | Making videos of a set playing. |
+| [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is organized. |
+| [Backend](BACKEND.md) | How the sound engine works, and how to change it. |
 
 [![llamatron's visualizers, on
 YouTube](https://img.youtube.com/vi/yt9NffJ1HF4/hqdefault.jpg)](https://www.youtube.com/watch?v=yt9NffJ1HF4)

@@ -1,7 +1,7 @@
 # Electronic
 
-The demo songs in the electronic style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the electronic style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
@@ -44,14 +44,11 @@ Described in [Tutorial Demos](TUTORIAL.md#acid_glide).
 <a id="edm_density"></a>
 ## Density: `edm_density.yml`
 
-A club track at 128 beats a minute in F minor whose every intro, build,
-breakdown and drop comes from Density, which keeps a share of a clip's notes,
-the strongest places in the bar first. The same seven patterns, each written
-at the busiest it will ever play, run through every scene, and only the
-densities change: the scenes' own ramps fill the intro and the builds in and
-strip the outro away, and four Shapes generators, sparse, half, rise and fall,
-each setting a Density, thin the breakdown, turn the drums half time and make
-the arp and the lead trade places across the second drop.
+A club track in F minor whose intro, builds, breakdown and drops all come from
+Density, which thins a clip's notes. Seven busy patterns play in every scene,
+and only the densities change. Scene ramps fill the intro and builds, and thin
+the outro. Shapes generators thin the breakdown, make the drums half time, and
+swap the arp and the lead in the second drop.
 
 [`examples/by_genre/electronic/edm_density.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/edm_density.yml) · F minor · 128 BPM · 3:00 · 8 scenes · 7 tracks
 
@@ -65,11 +62,9 @@ YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.yout
 <a id="mainstreet_hoedown"></a>
 ## Synthesizer Hoedown: `mainstreet_hoedown.yml`
 
-An original Baroque hoedown for a synthesizer. A hoedown first, cheerful and
-bouncing, played on old synthesizers: a boom-chick bass and harpsichord, a
-fiddle tune in sixteenths on a square lead, a baroque sequence round the
-circle of fifths, a lyrical middle in the dominant key and a last time a step
-higher. No club effects.
+An original Baroque hoedown on old synthesizers. A square lead plays a fiddle
+tune over a boom-chick bass and harpsichord. The chords go around the circle of
+fifths, the middle is in the dominant key, and the last time is a step higher.
 
 [`examples/by_genre/electronic/mainstreet_hoedown.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/mainstreet_hoedown.yml) · D major · 138 BPM · 3:01 · 12 scenes · 7 tracks
 
@@ -80,10 +75,9 @@ higher. No club effects.
 <a id="microwave_snacks"></a>
 ## Synthesizer Novelty Tune: `microwave_snacks.yml`
 
-An early-seventies synthesizer novelty tune. A popping lead of short notes
-that bounces through each chord, a bass on root and fifth, a second part in
-the relative major with held strings, and a last time a step higher. Plain and
-dry, as the early synthesizer records were.
+A dry, early-seventies synthesizer novelty tune. A popping lead bounces through
+each chord over a bass on the root and fifth. The second part is in the
+relative major with strings, and the last time is a step higher.
 
 [`examples/by_genre/electronic/microwave_snacks.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/microwave_snacks.yml) · A minor · 130 BPM · 2:54 · 10 scenes · 8 tracks
 
@@ -94,8 +88,7 @@ dry, as the early synthesizer records were.
 <a id="minimal_techno"></a>
 ## Minimal Techno: `minimal_techno.yml`
 
-A piece rather than a demo: minimal techno, meant only to sound good, about
-three minutes long.
+A minimal techno piece, about three minutes long.
 
 [`examples/by_genre/electronic/minimal_techno.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/minimal_techno.yml) · F minor · 126 BPM · 3:00 · 8 scenes · 6 tracks
 
@@ -117,9 +110,9 @@ Described in [Tutorial Demos](TUTORIAL.md#mtn_king_direction).
 <a id="nomore_nomore"></a>
 ## Eurodance: `nomore_nomore.yml`
 
-An early-nineties eurodance song. One loop throughout, i III v VII, a bar
-each: a stabbed organ riff, a bass on the offbeats, a kick on every beat, a
-house piano in the choruses and a breakdown on the pad.
+An early-nineties eurodance song on one loop, i III v VII. It has a stabbed
+organ riff, an offbeat bass, a kick on every beat, house piano in the choruses
+and a breakdown on the pad.
 
 [`examples/by_genre/electronic/nomore_nomore.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/nomore_nomore.yml) · D minor · 124 BPM · 3:02 · 10 scenes · 10 tracks
 
@@ -130,14 +123,10 @@ house piano in the choruses and a breakdown on the pad.
 <a id="percussion_fish"></a>
 ## Drum and Bass: `percussion_fish.yml`
 
-Drum and bass, an original: a breakbeat that keeps being re-cut, a reese bass,
-a darting tune, and a school of hand percussion that gets a stretch to itself.
-An introduction for pad and
-piano with the percussion arriving; the break; the first drop with the reese
-and the tune; the same with the school of percussion; a breakdown; a build; a
-second drop on a chopped bass and a re-cut break; the percussion alone with
-the sub; half time; the first drop once more; and an ending for percussion and
-pad.
+An original drum and bass track with a changing breakbeat, a reese bass, a
+quick tune and layers of hand percussion. After a pad and piano intro, it has
+two drops, a stretch of percussion and sub, a half-time section, and the first
+drop again.
 
 [`examples/by_genre/electronic/percussion_fish.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/percussion_fish.yml) · A minor · 174 BPM · 4:58 · 11 scenes · 18 tracks
 
@@ -148,13 +137,10 @@ pad.
 <a id="roll_d20"></a>
 ## Dungeon Synth: `roll_d20.yml`
 
-Dungeon synth, an original: one theme carried through a tavern, a road, a
-crypt and a dragon, on the sounds of an old keyboard pretending to be a
-medieval band. A prologue for
-organ and bells; the theme on a recorder over a harp; the tavern, a dance for
-harpsichord and recorder; the road, the theme as a march for horn; the crypt,
-organ and choir; the dragon, a battle; the return, the theme with everything;
-an epilogue for the bell.
+An original dungeon synth piece, with the sounds of an old keyboard. One theme
+goes from a recorder and harp to a tavern dance, a march for horn, a crypt with
+organ and choir, and a battle with a dragon. It then returns with every
+instrument, and ends on a bell.
 
 [`examples/by_genre/electronic/roll_d20.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/roll_d20.yml) · D minor · 72 BPM · 5:05 · 8 scenes · 13 tracks
 
@@ -176,11 +162,10 @@ Described in [Tutorial Demos](TUTORIAL.md#sailor_arpeggiator).
 <a id="sandworm"></a>
 ## Trance Builds by Density: `sandworm.yml`
 
-A late nineties trance anthem, its builds made by Density. A saw lead hammers
-one note in sixteenths, the riff moved through i, iv, III and VII by a
-progression; a kick on every beat and a bass galloping on the offbeats; a
-snare roll and the riff thickened by Density before each drop; a long
-breakdown on the pad.
+A late-nineties trance anthem with builds made by Density. A saw lead repeats
+one note in sixteenths, moved through i, iv, III and VII by a progression. The
+bass gallops between the kicks. Density thickens the riff before each drop, and
+a long breakdown plays on the pad.
 
 [`examples/by_genre/electronic/sandworm.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/electronic/sandworm.yml) · G minor · 136 BPM · 3:04 · 10 scenes · 10 tracks
 

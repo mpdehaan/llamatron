@@ -1,24 +1,19 @@
 # Ragtime
 
-The demo songs in the ragtime style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the ragtime style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Whole Piece](#entertainer): `entertainer.yml`
 
 <a id="entertainer"></a>
 ## Whole Piece: `entertainer.yml`
 
-All of Scott Joplin's The Entertainer, with its repeats, about four minutes,
-exactly as the [MIDI import](../IMPORTING.md) makes it from
-`examples/midi/entertainer.mid`. It's here to show how a long piece feels in
-the tracker, and what the import does with a piano rag. The import finds the
-piece's form: each scene is an eight-bar phrase, numbered and lettered by its
-material, S01 A, S02 B, a phrase heard again taking its letter, and the trio's
-scenes are in F major. Each hand is one track, `up a` the right and `down` the
-left, playing its chords as chords: the Chord, Tension, Inversion, Double and
-Omit rows say how the pianist voices each one, such as the left hand's
-three-finger sevenths and the right hand's octaves. `up b` holds the few notes
-the right hand keeps down after the others struck with them are let go.
+All of Scott Joplin's The Entertainer, about four minutes long, as the [MIDI
+import](../IMPORTING.md) makes it from `examples/midi/entertainer.mid`. Each
+scene is an eight-bar phrase, such as S01 A, and repeated phrases have the same
+letter. The trio is in F major. `up a` is the right hand and `down` the left.
+Their Chord, Tension, Inversion, Double and Omit rows describe each chord. `up
+b` has the few notes the right hand holds longer than the others.
 
 The demo's video plays the song from the top in real time, with no live
 editing and no cursor moving.

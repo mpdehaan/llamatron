@@ -1,147 +1,103 @@
 # User Scripts
 
-The scripts in `user_scripts/` are for anyone using llamatron; the everyday
-tasks of developing it are the `make` targets, which `make` lists. Each is plain `sh`, needing nothing installed
-first, and runs from the project folder wherever it is started, passing on any
-options it is given: `sh user_scripts/NAME.sh`.
+Run these from the project folder. Options can be in any order.
 
-Each script's parameters are listed in order: first what the script is given
-in place, such as the set to record, then its options, in any order.
-
-## Installation
+## Installing
 
 ### `setup.sh`
 
-Installs what llamatron needs and builds it: it offers to install `make`
-through Homebrew where it is missing, makes `.venv`, a small Python
-environment the development tools use, then runs `build.sh`, which offers to
-install Rust first. Last it offers the tools the commit check runs, as
-`make check-tools` does, each only on a yes, for working on llamatron. Run it once after cloning the repository
-([Installing](INSTALLING.md)).
+Installs what llamatron needs and builds it, asking before each install. Run it
+once after cloning ([Installing](INSTALLING.md)).
 
 ```
 sh setup.sh
 ```
 
-Parameters: none.
-
 ### `build.sh`
 
-Builds llamatron, which `./llamatron.sh` opens, offering to install Rust
-first ([Building llamatron](BUILDING_THE_BACKEND.md)), and the tools the
-project's checks use. Run it after cloning the repository and after updating
-it.
+Builds llamatron. Run it after cloning or updating ([Building
+llamatron](BUILDING_THE_BACKEND.md)).
 
 ```
 make build
 ```
 
-Parameters: none.
-
 ### `install_fluidsynth.sh`
 
-Installs FluidSynth, a free software synthesizer, and the sounds it plays,
-using Homebrew and offering to install Homebrew first, to hear the demos with
-no other synthesizer or DAW, or to export WAV files. It installs nothing
-without asking, and does nothing that is already done. See
+Installs FluidSynth and its sounds, asking first. See
 [FluidSynth](FLUIDSYNTH.md).
 
 ```
 sh user_scripts/install_fluidsynth.sh
 ```
 
-Parameters: none.
-
-Environment:
-
-- `SOUNDFONT_DIR`: the folder to download the SoundFont into, `~/soundfonts`
-  unless given. llamatron looks for the SoundFont in `~/soundfonts`.
+Set `SOUNDFONT_DIR` to download the sounds to another folder. llamatron looks
+for them in `~/soundfonts`.
 
 ### `install_blackhole.sh`
 
-Installs BlackHole 2ch, the loopback audio device the demo recorder records
-sound from, using Homebrew and asking before installing. Run it once before
-the first recording. See [Recording](INSTALLING_RECORDING.md).
+Installs BlackHole 2ch for recording videos, asking first. See
+[Recording](INSTALLING_RECORDING.md).
 
 ```
 sh user_scripts/install_blackhole.sh
 ```
 
-Parameters: none.
-
 ## Documentation
 
 ### `launch_docs.sh`
 
-Serves the documentation website on this computer and opens it in the
-browser, building it first into `output/web_docs/` where it isn't built yet
-or a document has changed since it was built, for reading offline or checking
-the website before publishing. `Ctrl+C` stops it.
+Opens this guide in the browser from this computer, building it if needed.
+`Ctrl+C` stops it.
 
 ```
 sh user_scripts/launch_docs.sh
 sh user_scripts/launch_docs.sh --port 8080 --no-browser
 ```
 
-Parameters:
-
-- `--port PORT`: the port to serve on, 4173 unless given.
-- `--no-browser`: serve without opening the browser.
+| Option | What it does |
+| --- | --- |
+| `--port PORT` | The port to use. The default is 4173. |
+| `--no-browser` | Does not open the browser |
 
 ## Listening to the Demos
 
 ### `demos_to_midi.sh`
 
-Exports every example as one General MIDI file in `output/previews/`, playable
-in any MIDI player, such as GarageBand.
+Exports demos as General MIDI files in `output/previews/`. With no set named,
+it exports every demo.
 
 ```
 sh user_scripts/demos_to_midi.sh
 sh user_scripts/demos_to_midi.sh examples/learning/02_pachelbel.yml
 ```
 
-Parameters:
-
-- `SET ...`: the sets to export, every example unless given.
-
 ### `demos_to_wavs.sh`
 
-Turns every demo into a WAV file in `output/previews/` in one go: it makes the
-previews first, plays each through FluidSynth, which it installs the first
-time, and evens out their loudness. The synth demos come out on General MIDI's
-sounds this way; `--to wav` on one of them renders it on its built-in synths.
+Turns demos into WAV files in `output/previews/`, through FluidSynth. With no
+preview named, it makes every demo. The synth demos also use FluidSynth's
+sounds here. To hear them on the built-in synths, export them with `--to wav`.
 
 ```
 sh user_scripts/demos_to_wavs.sh
 sh user_scripts/demos_to_wavs.sh output/previews/pachelbel.mid
 ```
 
-Parameters:
-
-- `PREVIEW ...`: the preview MIDI files to turn into WAV files; every demo,
-  its preview made afresh, unless given.
-
 ### `demos_to_live_sets.sh`
 
-Exports every example as an Ableton Live set beside it, replacing earlier
+Exports every demo as an Ableton Live set beside it, replacing earlier
 exports.
 
 ```
 sh user_scripts/demos_to_live_sets.sh
 ```
 
-Parameters: none.
-
 ## The Corpus
 
 ### `fetch_corpus.sh`
 
-Downloads the public domain music corpus, scores and traditional tunes, into
-`output/corpus/`, which git ignores, asking before each collection and saying
-its size and terms. The song wizard's music theory was measured from it, and
-the song wizard is to import songs from it where it is downloaded.
-[Credits](CREDITS.md) lists each collection, its link, its terms and its
-folder.
+Downloads public domain scores and tunes into `output/corpus/`, asking before
+each collection. [Credits](CREDITS.md) lists them.
 
 ```
 sh user_scripts/fetch_corpus.sh
@@ -149,87 +105,43 @@ sh user_scripts/fetch_corpus.sh joplin thesession
 sh user_scripts/fetch_corpus.sh --all
 ```
 
-Parameters:
-
-- `COLLECTION ...`: the collections to download, by their folders, such as
-  `joplin`; asked one by one unless given.
-- `--all`: every collection, without asking.
+| Option | What it does |
+| --- | --- |
+| `COLLECTION ...` | The collections to download, such as `joplin` |
+| `--all` | Downloads every collection without asking |
 
 ## Recording Videos
 
-Recording single takes is back in llamatron with `record.sh`; batch
-recording, the scrolling words and the scene announcements are still to come
-back.
-
-Every recording script needs the setup that
-[Recording](INSTALLING_RECORDING.md), under Installing, describes: BlackHole,
-Screen Recording permission for the terminal, and Xcode's command line tools.
-[Recording](RECORDING.md) describes the takes themselves.
-
-The visualizer modes a recording can show are `lava_lamp`, `piano_roll`,
-`spectrum`, `llamas`, `hypercube`, `pipes`, `plasma`, `maze`, `mystify`,
-`laser_llama`, `mandelbrot`, `digital_rain` and `cycle`; of these,
-`lava_lamp`, `piano_roll`, `spectrum`, `plasma` and `cycle` play now.
+Set up recording first ([Recording](INSTALLING_RECORDING.md), under
+Installing). [Recording](RECORDING.md) describes making videos.
 
 ### `record.sh`
 
-Records a video of the tracker playing a set on Arrange. `--sound` says where
-the sound comes from: `daw`, the default, plays the set's tracks over MIDI
-into a DAW, and `own`, or its old name `fluidsynth`, plays the set's own
-instruments, the built-in synths and FluidSynth, needing no DAW. With
-`--interactive` the take is performed: nothing plays until `Space` on
-Arrange's corner, and stopping there, or `ESC`, ends it. A
-take of a visualizer opens on the title and READY and fills the screen with
-the visualizer in its frame.
+Records a video of a set playing.
 
 ```
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --visualizer plasma --go
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --interactive
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --visualizer plasma --go
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --interactive
 sh user_scripts/record.sh my_set.yml --use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60
-sh user_scripts/record.sh my_set.yml --interactive --use-driver "IAC"
 ```
 
-Parameters:
-
-- `SET`: the set to record, such as `examples/learning/01_hello_world.yml`.
-- `--sound SOUND`: `daw`, the default, or `own` (also `fluidsynth`).
-- `--interactive`: perform the take by hand.
-- `--visualizer MODE`: record this visualizer mode rather than the clips.
-- `--clips`: record the clips on Arrange, without asking.
-- `--detail`: record the clips on Arrange with the Details View open, as `D`
-  shows it, without asking; it cannot be combined with `--visualizer`.
-- `--batch`: record the take as one of a batch video's, from the window's
-  cells alone; not back yet.
-- `--scroll-text WORDS`: the words that cross the screen after the opening
-  splash, in place of `DEMO:` and the set's name from its file; not back yet.
-- `--no-scroll`: show no words crossing the screen after the opening splash.
-- `--announce`: show each scene's name as the scene starts, such as `SCENE:
-  verse`, near the bottom of the screen, in place of the visualizer modes'
-  names; not back yet.
-- `--audio-device DEVICE`: the audio input device to record the sound from,
-  the first whose name holds this text.
-- `--max-seconds SECONDS`: the longest the take may run.
-- `--window-id ID`: the id of the window to record, when the terminal program
-  cannot be asked.
-- `--go`: start the take at once, without waiting for ENTER after the setup is
-  explained.
-
-With `--sound daw`:
-
-- `--use-driver PORT`: the MIDI output port to play through, the first whose
-  name holds this text.
-- `--track-assign-auto`: the first track on channel 1, the second on 2 and so
-  on, the default.
-- `--track-assign CHANNELS`: a channel for each track in the song's order,
-  such as `1,1,2`, with `-` to keep a track's own instrument.
-
-With `--sound own`:
-
-- `--sound-output DEVICE`, or its old name `--fluidsynth-output`: the audio
-  output llamatron plays to, such as a Multi-Output Device that reaches the
-  recorded one too; the recorded device unless given.
+| Option | What it does |
+| --- | --- |
+| `--sound SOUND` | `daw` plays through a DAW over MIDI, and is the default. `own` plays the set's own instruments. |
+| `--interactive` | Performs the take by hand |
+| `--visualizer MODE` | Records a visualizer: `lava_lamp`, `piano_roll`, `spectrum`, `plasma` or `cycle` |
+| `--clips` | Records the clips without asking |
+| `--detail` | Records the clips with Details View open |
+| `--audio-device DEVICE` | The audio input to record |
+| `--max-seconds SECONDS` | The longest the take can be |
+| `--window-id ID` | The window to record |
+| `--go` | Starts at once, without waiting for `ENTER` |
+| `--use-driver PORT` | With `daw`, the MIDI port to use |
+| `--track-assign-auto` | With `daw`, the first track on channel 1, the second on 2 and so on. This is the default. |
+| `--track-assign CHANNELS` | With `daw`, a channel for each track, such as `1,1,2` |
+| `--sound-output DEVICE` | With `own`, the audio output to play to |
 
 ### `record_all.sh`
 
-Recording a video of every example in one run is still to come back.
+Records every demo. It is coming back in a later version.

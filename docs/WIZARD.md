@@ -1,276 +1,247 @@
 # Song Wizard
 
-The song wizard makes a whole song from a few choices: a genre, a band,
-chords, tunes and a form. From them it writes the patterns, tracks, scenes and
-clips a band of that genre would play, as an ordinary song of the set, every
-note editable on Arrange and in the pattern editor.
+The song wizard makes a whole song from a genre, a band, chords, tunes and a
+form. The result is an ordinary song, and every note can be edited on Arrange
+and in the pattern editor. The same choices make a different song each time.
 
-The song wizard returns in a later version of llamatron; until then `W` on the
-main screen says so, and this page describes the wizard as it was. Nothing in
-the set changes until Apply, and undo then takes the whole song away. Each run
-makes a different song from the same choices. The panels change from version
-to version; this page shows what each holds now.
+The song wizard is coming back in a later version of llamatron. For now, `W` on
+the main screen shows a message. This page describes the earlier wizard.
+
+Nothing changes in the set until Apply. Undo removes the whole song.
 
 ## Wizard Layout
 
-The wizard is a row of tabs, Genre, Band, Composition, Form and Apply, over a
-box holding the chosen tab, with `< Back` and `Next >` buttons at its foot;
-the Apply tab has its own Apply button after its summary. Tab goes between the
-row of tabs and the box, and `PgUp` and `PgDn` choose the tab before or after.
-A tab with parts lists them at the left of the box, its own settings first:
-Up and Down move through the list, `ENTER` or Right moves into the settings of
-the part under the cursor, and `ESC` or Left moves back. A tab waiting for the
-genre and subgenre is dim and says so. `L` (listen) plays what the part under
-the cursor would make, a tune, a hook, a player or a section, through
-FluidSynth. `ESC` outside the settings closes the wizard, asking first.
+The tabs are Genre, Band, Composition, Form and Apply.
+
+| Key | What it does |
+| --- | --- |
+| `Tab` | Moves between the tabs and the box below |
+| `PgUp`, `PgDn` | Goes to the previous or next tab |
+| Up, Down | Moves through a tab's parts, at the left of the box |
+| `ENTER`, Right | Goes into the part's settings |
+| `ESC`, Left | Goes back. From the list, `ESC` closes the wizard after asking. |
+| `L` | Listens to the part, through FluidSynth |
+
+A tab that needs a genre first is dim.
 
 ## Genre
 
-Choosing a genre and then a subgenre fills in the key, scale, tempo, meter,
-band and form that kind of song usually has. Each can then be changed, and the
-panel shows how long the song will play.
+Choose a genre and a subgenre. This sets a typical key, scale, tempo, meter,
+band and form, and each can be changed. The panel shows the song's length.
 
-Another genre brings another band and form, so choosing one after settings
-were changed by hand first asks, in a Change Genre question that counts what
-would be lost, such as band settings and new takes of tunes, and what is kept:
-a tune whose notes were edited stays as written through any change of genre.
+Choosing another genre replaces those settings. The wizard asks first, and
+lists what would be lost. Edited tunes are not lost.
 
 ![The song wizard's Genre panel](screenshots/wizard_genre.svg)
 
 ## Band
 
-The Band panel switches each player in or out. Sounds chooses the band's set
-of instrument sounds, Guitarists one guitar or two, Melody played by the
-player who carries the melody, and Answered by the player who answers the tune
-in the gaps between its lines.
+| Setting | What it does |
+| --- | --- |
+| Each player | Adds or removes the player |
+| Sounds | The band's instrument sounds |
+| Guitarists | One or two |
+| Melody played by | Who plays the melody |
+| Answered by | Who plays in the gaps between its lines |
 
 ![The song wizard's Band panel](screenshots/wizard_band.svg)
 
 ## Players
 
-Each player has a row in the Band tab's list. Plays chooses the kind of part,
-such as a chiming arpeggio or strummed chords, and Sound the instrument. Comes
-in and Lays out say when the player joins and rests. Reacts and Dynamics set
-how much the player follows the rest of the band and the song's louds and
-softs, and the gauges below set how busy and varied the part is.
-
-Edit Player opens the player's [Musician](generators/MUSICIAN.md), the
-generator that plays the part as a player of that instrument would in a band.
-Changes there are kept for the player, the button then reading "Edit Player
-(your own)", and `Bksp` on the button gives back the genre's Musician. Songs
-of the Electronic and Experimental genres have no Musicians.
+| Setting | What it does |
+| --- | --- |
+| Plays | The kind of part, such as a chiming arpeggio or strummed chords |
+| Sound | The instrument |
+| Comes in, Lays out | When the player joins and rests |
+| Reacts | How much the player follows the rest of the band |
+| Dynamics | How much the player follows the song's louds and softs |
+| The gauges | How busy and varied the part is |
+| Edit Player | Opens the player's [Musician](generators/MUSICIAN.md) generator. `Bksp` goes back to the genre's. The Electronic and Experimental genres do not have one. |
 
 ![The panel of one player, the rhythm guitar](screenshots/wizard_player.svg)
 
 ## Composition
 
-Composition holds the panels of what the song is made of: its chords,
-melodies, hooks, riffs and what each player plays in each kind of section.
-
 ### Chords
 
-The Chords panel chooses the chord progression: one of the genre's by name,
-or any, leaving the choice to the wizard when the song is made.
+Choose a chord progression of the genre. Choose any to let the wizard decide.
 
 ![The song wizard's Chords panel](screenshots/wizard_chords.svg)
 
 ### Melody
 
-The verses share one melody, the choruses another, and a bridge has its own.
-The Melody panel holds what they have in common. Melody played by chooses the
-player who carries them. Busy chooses how many notes a line holds, Range how
-far a melody travels from its lowest note to its highest, and Repeats how much
-a section's lines repeat one another. Character chooses how a melody moves: by
-steps, in the notes of the blues, by leaps, or as the genre writes it. Each
-field starts at the genre's value, which its list marks. The Phrasing switch
-has the melody's player deliver it in lines, with a breath after each and a
-rise toward the line's main note, through a
-[Phrasing](generators/PHRASING.md) generator every clip of the melody runs.
+These apply to every melody. By default, each uses the genre's value.
+
+| Setting | What it does |
+| --- | --- |
+| Melody played by | Who plays the melodies |
+| Busy | How many notes a line has |
+| Range | How far it goes from its lowest note to its highest |
+| Repeats | How much its lines repeat |
+| Character | How it moves: by steps, in blues notes, by leaps, or as the genre does |
+| Phrasing | Plays it in lines with a breath between, using the [Phrasing](generators/PHRASING.md) generator |
 
 ![The song wizard's Melody panel](screenshots/wizard_melody.svg)
 
 ### Melodies
 
-Melodies, under Composition, is a group that opens and closes with `←` and
-`→`. It holds the Hook panel first, then a panel for each kind of section
-that has a melody, a panel for each solo, and the Intro panel last.
+This group contains Hook, then each kind of section with a melody, each solo,
+and Intro. Open and close it with `←` and `→`.
 
 ### Hook
 
-A hook is the few notes a listener goes away humming. The main hook is the
-chorus's returning line, and its top note is the song's highest: every other
-melody stays under it. The wizard writes a hook of two bars, a figure and an
-answer, and the Hook panel holds the song's hooks under two headings.
+A hook is the short figure people remember. The main hook has the highest note
+of the song's melodies. The picture shows the section's notes, with the hook's
+bars framed.
 
-Under Main Hook, Sung in names the kind of section that carries the hook and
-Hook bars which of its bars are the hook. How the hook is written is on that
-section's panel, the Chorus panel in most genres, under the heading Hook
-([Section Melodies](#section-melodies)).
-
-Under Second Hook, the Second hook switch gives the song a short tag: one bar
-of a few short notes, unlike the main hook and under its top, the same every
-time. Tag sung in chooses the section that sings it: the last line of the
-pre-chorus, a post-chorus or the outro, as the form has them.
-
-Edit Chorus Notes, named for the section that carries the hook, opens that
-whole section in the pattern editor. Regenerate writes another hook with the
-behavior and gauges as they stand, after asking; Listen plays the melody's
-player alone in the section that carries the hook under the cursor's heading,
-Listen With Band plays that section with everybody, and New Second Hook draws
-another tag. The picture under the fields shows the whole section's notes, the
-hook's bars framed.
+| Setting | What it does |
+| --- | --- |
+| Sung in | The kind of section that has the hook |
+| Hook bars | Which of its bars are the hook |
+| Second hook | Adds a one-bar tag, the same each time |
+| Tag sung in | Which section has the tag: the last line of the pre-chorus, a post-chorus or the outro |
+| Edit Chorus Notes | Opens the section in the pattern editor |
+| Regenerate | Writes another hook, after asking |
+| Listen, Listen With Band | Plays the melody alone, or with everybody |
+| New Second Hook | Writes another tag |
 
 ![The song wizard's Hook panel](screenshots/wizard_hooks.svg)
 
 ### Section Melodies
 
-Each kind of section with a melody has a panel under Hook, named for the kind,
-such as Verse or Chorus. Height sets the melody high, middle or low against
-the song's other melodies. Busy gives the kind of section its own value in
-place of the song's. Each list marks the value the genre or song already
-gives, and choosing it gives the field back. Edit Notes opens the melody in
-the pattern editor, and `Bksp` on Edit Notes gives edited notes back to the
-wizard. Regenerate writes another melody for that kind of section after
-asking, keeping nothing of the old. Listen plays the melody alone, and Listen
-With Band plays the first section of the kind with everybody. The line under
-the buttons says whether the notes are the wizard's or edited by hand.
+Each kind of section has a panel, such as Verse or Chorus.
 
-The kind of section that carries the hook has other fields in place of Height
-and Busy. Under the heading Hook, Behavior chooses the hook's figure: "chant"
-stays on one note and lives by its rhythm, "arch" rises to its top and comes
-back, "leap and fall" jumps up and walks down, "call" says a short cell, waits
-and says it again, and "ladder" climbs to its top. Under Behavior are its
-gauges, each 0 to 9 and the genre's until moved; `Bksp` gives a moved gauge
-back:
+| Setting | What it does |
+| --- | --- |
+| Height | High, middle or low, compared with the other melodies |
+| Busy | How many notes, for this kind of section |
+| Edit Notes | Opens the melody in the pattern editor. `Bksp` goes back to the wizard's notes. |
+| Regenerate | Writes another melody, after asking |
+| Listen, Listen With Band | Plays the melody alone, or with everybody |
+
+The section that has the hook has Behavior and Placement in place of Height and
+Busy.
+
+| Behavior | What the hook does |
+| --- | --- |
+| chant | Stays on one note, with a strong rhythm |
+| arch | Rises and comes back |
+| leap and fall | Jumps up and walks down |
+| call | Plays a short figure, waits, and repeats it |
+| ladder | Climbs |
+
+Its gauges go from 0 to 9. `Bksp` goes back to the genre's value. Only those
+that affect the Behavior show.
 
 | Gauge | At 0 | At 9 |
 | --- | --- | --- |
-| Catchiness | The answer is a plainer line of its own | The answer is the figure again, a note lower |
+| Catchiness | The answer is a plainer line | The answer repeats the figure, a note lower |
 | Simplicity | Many short notes | Few long notes |
 | Leap | The jump is a step | The jump is wide |
-| Height | The hook sits low, close over the other melodies | The hook sits at the top of the singer's range |
-| Hold | The last note is short | The last note is held |
+| Height | Low, close above the other melodies | At the top of the singer's range |
+| Hold | The last note is short | The last note is long |
 | Bounce | Every note on the beat | Notes off the beat |
 
-A behavior shows only the gauges that change its hook: a chant has no Leap,
-and a ladder's Leap is the size of each rung.
+| Placement | Where the hook is |
+| --- | --- |
+| first lines | The first three lines |
+| last line | After three plainer lines |
+| first and last | The first and last lines |
 
-Placement chooses where the hook sits among the four lines: "first lines"
-says the hook three times and closes, "last line" leads to it with three
-plainer lines, and "first and last" opens and closes the chorus with it. The
-gauges under Placement shape the other lines, each 0 to 9 and the genre's
-until moved:
+These gauges shape the other lines. Resolve and Call and answer show only when
+they apply.
 
 | Gauge | At 0 | At 9 |
 | --- | --- | --- |
-| Sameness | The lines have a plainer rhythm of their own | The lines take the hook's rhythm |
+| Sameness | A plainer rhythm | The hook's rhythm |
 | Space | A line runs to its end | A line ends in a long silence |
-| Lift | The lines sit well under the hook | The lines sit just under the hook |
-| Resolve | A line ends off the chord, left open | A line ends on a note of the chord |
-| Call and answer | A line that returns is written anew | A line that returns keeps its notes and settles its ending |
-
-A line leading into the hook always ends open, and the section's last line
-always ends on a note of the home chord, so Resolve shows only where another
-line's ending is free, and Call and answer only where a line returns.
+| Lift | Well under the hook | Just under the hook |
+| Resolve | A line ends off the chord | A line ends on a note of the chord |
+| Call and answer | A line that returns is new | A line that returns has the same notes and a settled ending |
 
 ![The panel of the chorus's melody](screenshots/wizard_section_melody.svg)
 
-Each solo has a panel, named Solo, Solo 2 and so on in playing order. The
-panel names the soloist and the section that holds the solo. Edit Notes opens
-its notes in the pattern editor, Regenerate writes another after asking,
-Listen plays the soloist alone, and Listen With Band plays the solo with
-everybody.
+Each solo has a panel, such as Solo or Solo 2, with the same buttons.
 
-The Intro panel comes last, since an intro's melody is made from the hook. An
-intro may be one part or several, such as the drums alone, then the bass, then
-the guitar. Starts with chooses how the song starts, which makes the parts,
-and each part's heading says its bars, who plays and who plays its melody.
-`ENTER` on a heading opens the part's fields: Bars, Melody, which chooses a
-player to play the hook in that part before anybody sings it, Fade in, and a
-switch for each player. `Bksp` on a heading deletes the part after asking, and
-Add Part, or `A` (add), adds one at the end. The buttons act on the part the
-cursor was last in, which the line under them names: Edit Notes opens that
-part's melody in the pattern editor, Listen plays the melody's player alone,
-and Listen With Band plays the part with everybody. Where the part has no
-melody, the line says to choose a player in Melody.
+An intro can have several parts, such as the drums alone and then the bass.
+Starts with, on the Form tab, sets the parts. Add one with `A`, and delete one
+with `Bksp` on its heading. `ENTER` on a heading shows its settings.
 
-A part with Fade in on starts soft and grows to full loudness. Fade from is
-the percentage of each note's velocity the fade starts at, 0% until changed,
-and Fade over the number of bars it takes, the whole part until changed. A
-section that closes the song has Fade out, Fade to and Fade over on its own
-panel under Form: the fade takes the section's last bars, the whole section
-until Fade over is changed, and runs to its end. No other section fades.
+| Setting | What it does |
+| --- | --- |
+| Bars | How long the part is |
+| Melody | Who plays the hook, before it is sung |
+| Each player | Adds or removes the player |
+| Fade in | Starts soft and grows to full loudness |
+| Fade from | How loud the fade starts. The default is 0%. |
+| Fade over | How many bars the fade takes. By default, it takes the whole part. |
+
+The last section of a song has Fade out, Fade to and Fade over on its panel
+under Form.
 
 ### Riffs
 
-A riff is a figure of 1 or 2 bars a player repeats in place of the
-accompaniment. The Riffs panel lists the song's riffs under a heading for each
-player a riff can be written for, with each riff's bars and the kinds of
-section that use it. `A` (add) on a heading, or `ENTER` on its `+` row, opens
-the New Riff dialog, which asks the riff's bars, whether it is notes or notes
-and chords, whether it follows the chords, and what fills the gaps between the
-accents, then writes it. On a riff, `ENTER` opens its notes in the pattern
-editor, `N` (rename) names it, `C` (copy) copies it for a player, in that
-player's octave, `R` (regenerate) writes other notes after asking, `L`
-(listen) plays it alone, and `Bksp` (delete) deletes it after saying where it
-is used. A riff exists once written, whether or not anybody plays it, and a
-genre built on a riff arrives with it written.
+A riff is a figure of 1 or 2 bars that a player repeats in place of an
+accompaniment. The panel lists them by player.
+
+| Key | What it does |
+| --- | --- |
+| `A`, or `ENTER` on `+` | Writes a riff, after asking how |
+| `ENTER` | Opens its notes in the pattern editor |
+| `N` | Renames it |
+| `C` | Copies it for another player |
+| `R` | Writes other notes, after asking |
+| `L` | Listens to it |
+| `Bksp` | Deletes it, after asking |
 
 ![The song wizard's Riffs panel](screenshots/wizard_riffs.svg)
 
 ### Riff Assign
 
-The Riff Assign panel chooses the riffs each player knows: those written for
-the player, and any written for another that `A` (add) on the player's heading
-gives, played in the player's own octave. `Bksp` (delete) on a riff takes it
-from the player and leaves it in the song.
+Choose which riffs each player can play. `A` on a player's heading adds another
+player's riff, in the right octave. `Bksp` removes one from the player.
 
 ![The song wizard's Riff Assign panel](screenshots/wizard_riff_assign.svg)
 
 ### Section Players
 
-The Section Players panel chooses what each player plays in each kind of
-section. Under each kind's heading, each player with a choice there has a
-field: accompaniment, the part the genre writes; melody, for a player who can
-carry it; or a riff the player knows. A player given the melody takes it from
-whoever had it in that kind of section.
+Choose what each player plays in each kind of section: an accompaniment, the
+melody or a riff. Only one player can have the melody.
 
 ![The song wizard's Section Players
 panel](screenshots/wizard_section_players.svg)
 
 ## Form
 
-The Form panel chooses the song's sections and their order. Starts with and
-Ends with come first: a song can start with the full band, the drums or one
-player alone, or in layers, a player joining with each section, and can end on
-a held chord, slow down, strip down a player at a time, or repeat and fade.
-Choosing another form keeps how the song starts and ends. Song plan gives
-every section a place in a rise and fall across the song, and Contrast sets
-how far the loud sections stand from the quiet ones. The list at the bottom
-says what the plan gives each section.
+| Setting | What it does |
+| --- | --- |
+| Starts with | The full band, the drums, one player, or players joining one at a time |
+| Ends with | A held chord, slowing down, players leaving one at a time, or a repeat and fade |
+| Form | The sections and their order |
+| Song plan | How the song rises and falls. The list at the bottom shows the result. |
+| Contrast | How different the loud and quiet sections are |
 
 ![The song wizard's Form panel](screenshots/wizard_form.svg)
 
 ## Sections
 
-Each section has a row in the Form tab's list. On a section, `I` (insert)
-adds a section before it, `A` (add) one at the end, `C` (copy) copies it,
-`Bksp` (delete) removes it and `M` (move) carries it elsewhere. The section's
-settings choose its kind, bars and energy, and its headings open its tune,
-harmony, shape, how it joins the next section, and who plays in it.
+| Key | What it does |
+| --- | --- |
+| `I` | Inserts a section before this one |
+| `A` | Adds a section at the end |
+| `C` | Copies it |
+| `Bksp` | Deletes it |
+| `M` | Moves it |
 
-A section with more energy brings in more players, fuller parts and harder
-drumming. So that it doesn't arrive too loud, a player whose part grows much
-denser plays each note a little softer; a player who comes in, and whoever
-carries the melody, are left alone. A section that builds, such as a
-pre-chorus, ends its climb at the loudness of the section it leads to.
+Set each section's kind, bars and energy, and its tune, harmony, shape, players
+and how it joins the next. More energy brings more players, fuller parts and
+harder drumming.
 
 ![The panel of one section, the first verse](screenshots/wizard_section.svg)
 
 ## Apply
 
-The Apply panel sums up the song's genre, key, tempo, form and length, and
-`ENTER` on the Apply button makes the song and shows it on
-[Arrange](ARRANGE.md).
+Check the summary, then press `ENTER` on the Apply button to make the song. It
+opens on [Arrange](ARRANGE.md).
 
 ![The song wizard's Apply panel](screenshots/wizard_apply.svg)

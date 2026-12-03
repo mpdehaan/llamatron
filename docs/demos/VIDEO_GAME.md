@@ -1,7 +1,7 @@
 # Video Game
 
-The demo songs in the video game style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the video game style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Adventure Game Themes](#dangerous_to_go_alone): `dangerous_to_go_alone.yml`
 - [Gothic Stage Theme](#fang_removal): `fang_removal.yml`
@@ -11,10 +11,10 @@ Demos](../DEMOS.md) lists every demo.
 <a id="dangerous_to_go_alone"></a>
 ## Adventure Game Themes: `dangerous_to_go_alone.yml`
 
-An adventure game's two themes run end to end, a heroic overworld march and an
-eerie dungeon. A fanfare on I, VII, VI and V; the march, its second strain and
-the march again; a fall down the stairs; the dungeon's figure on i VII VI V,
-then with its slow tune; a climb back; the march once more with everything.
+An adventure game's two themes, a heroic march and an eerie dungeon. A fanfare
+on I, VII, VI and V leads to the march. A fall down the stairs leads to the
+dungeon, on i VII VI V with a slow tune. The march then returns with every
+instrument.
 
 [`examples/by_genre/video_game/dangerous_to_go_alone.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/video_game/dangerous_to_go_alone.yml) · D major · 140 BPM · 2:54 · 14 scenes · 10 tracks
 
@@ -25,10 +25,9 @@ then with its slow tune; a climb back; the march once more with everything.
 <a id="fang_removal"></a>
 ## Gothic Stage Theme: `fang_removal.yml`
 
-A gothic eight-bit stage theme. Three voices and noise, as the old console
-had: a square lead with a jumping, syncopated tune, a bass in octaves in
-sixteenths, and a second square that plays each chord as a fast arpeggio; the
-chords fall i VII VI to a major V.
+A gothic eight-bit stage theme for three voices and noise, as on an old console.
+A square lead plays a syncopated tune over a bass in octaves, and a second
+square plays fast arpeggios. The chords fall from i to VII, VI and a major V.
 
 [`examples/by_genre/video_game/fang_removal.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/video_game/fang_removal.yml) · E minor · 150 BPM · 2:59 · 11 scenes · 6 tracks
 
@@ -39,11 +38,9 @@ chords fall i VII VI to a major V.
 <a id="in_another_castle"></a>
 ## Platform Game Themes: `in_another_castle.yml`
 
-A platform game's four worlds and a victory, each with sounds of its own.
-World one, the bouncing tune and its middle; a pipe down; world two, the
-underground riff, then with a creeping answer; a pipe; world three, the waltz
-twice, the second time with harp and strings; a pipe; the castle; the victory
-fanfare and a last chord.
+A platform game's four worlds and a victory, each with different sounds. World
+one is a bouncing tune, world two an underground riff, world three a waltz, and
+world four a castle. A trip down a pipe joins them, and a fanfare ends it.
 
 [`examples/by_genre/video_game/in_another_castle.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/video_game/in_another_castle.yml) · G major · 100 BPM · 3:05 · 15 scenes · 21 tracks
 
@@ -54,13 +51,11 @@ fanfare and a last chord.
 <a id="incoming_message"></a>
 ## Ten Stages: `incoming_message.yml`
 
-Nine minutes of an action game's intro and boss themes: ten stages, each a
-theme of its own, ending on the first. Ten stages, each in a key of its own,
-changing theme exactly nine times, with a one-bar fill and a rising chip
-arpeggio between each, and the last a reprise of the first with everything
-playing. Every theme is its own. Each stage's patterns are named after it,
-stage_0 to stage_9, and a progression of sixteen chords carries each stage's
-bass, arpeggio and guitar.
+Nine minutes of an action game's intro and boss themes. Each of ten stages has
+its own theme and key, and the last repeats the first with every instrument. A
+one-bar fill and a rising arpeggio join them. A progression of sixteen chords
+moves each stage's bass, arpeggio and guitar. Patterns are named after their
+stage, from stage_0 to stage_9.
 
 [`examples/by_genre/video_game/incoming_message.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/video_game/incoming_message.yml) · E minor · 150 BPM · 8:46 · 29 scenes · 10 tracks
 

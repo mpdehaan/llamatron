@@ -1,8 +1,7 @@
 # Tutorial Demos
 
-The demos in `examples/learning/`, in learning order, each teaching one
-feature a scene at a time. Each also appears on its genre's page; [About
-Demos](../DEMOS.md) lists every page of demos.
+Each of these demos, in `examples/learning/`, teaches one feature, a scene at a
+time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 
 - [Hello World](#hello_world): `01_hello_world.yml`
 - [Patterns Only](#pachelbel): `02_pachelbel.yml`
@@ -34,11 +33,9 @@ Demos](../DEMOS.md) lists every page of demos.
 <a id="hello_world"></a>
 ## Hello World: `01_hello_world.yml`
 
-The smallest set: a C major scale up in the first scene, down in the second,
-and up again in the third while a second track holds a C chord for a quarter
-note, every note a sixteenth. Three seconds long. It shows what a pattern, a
-track and a scene are, and is the set to play first when setting up real-time
-MIDI (`docs/MIDI_SETUP.md`) and to record first (`docs/RECORDING.md`).
+The smallest set, three seconds long. A C major scale goes up, down, and up
+again with a chord. It shows patterns, tracks and scenes. Use it to test [MIDI
+Setup](../MIDI_SETUP.md) and [Recording](../RECORDING.md).
 
 [`examples/learning/01_hello_world.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/01_hello_world.yml)
 · C major · 120 BPM · 0:03 · 3 scenes · 2 tracks
@@ -56,9 +53,9 @@ MIDI (`docs/MIDI_SETUP.md`) and to record first (`docs/RECORDING.md`).
 <a id="pachelbel"></a>
 ## Patterns Only: `02_pachelbel.yml`
 
-The opening of Pachelbel's Canon in D for three violins and a cello, in
-nothing but patterns and scenes, as a score is copied in. The violins share
-the same patterns, each a scene behind the one before.
+The opening of Pachelbel's Canon in D, for three violins and a cello, written
+only with patterns and scenes. The violins play the same patterns, each one
+scene later than the last.
 
 [`examples/learning/02_pachelbel.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/02_pachelbel.yml)
 · D major · 44 BPM · 1:19 · 7 scenes · 4 tracks
@@ -76,10 +73,9 @@ the same patterns, each a scene behind the one before.
 <a id="mary_keychange"></a>
 ## Key Changes: `03_mary_keychange.yml`
 
-Mary Had a Little Lamb in four keys, one a scene: C major, C minor, E major,
-and whole tone on F#. The tune and its bass are one pattern each, in scale
-degrees; only each scene's Scale changes, so a key change is one field on the
-Scene page.
+Mary Had a Little Lamb in C major, C minor, E major and whole tone on F#. The
+tune and the bass are one pattern each, written in scale degrees. Only Scale on
+each Scene page changes.
 
 [`examples/learning/03_mary_keychange.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/03_mary_keychange.yml)
 · C major · 112 BPM · 1:09 · 4 scenes · 2 tracks
@@ -97,10 +93,8 @@ Scene page.
 <a id="scale"></a>
 ## Scales: `04_scale.yml`
 
-Every scale llamatron knows, each run up an octave and back down from D, one
-scene per scale, in the order of the scale picker, for previewing a scale. A
-scene sets its own scale, and a degree past the top of a scale wraps up an
-octave.
+Every scale in llamatron, up and down an octave from D, for hearing what each
+sounds like. There is one scene for each, in the scale picker's order.
 
 [`examples/learning/04_scale.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/04_scale.yml)
 · D major · 120 BPM · 3:01 · 47 scenes · 1 tracks
@@ -112,11 +106,10 @@ octave.
 <a id="voice_leading"></a>
 ## Voice Leading: `05_voice_leading.yml`
 
-Block chords on the piano over a bass in D major, three progressions each
-played three ways: in root position; inverted by hand with the chord editor's
-Inv. row; and through a Chords generator's Voice leading, which plays each
-chord in the inversion and octave nearest the chord before. The last scene
-keeps the root in the bass.
+Piano chords over a bass in D major. Each of three progressions is played in
+root position, then inverted by hand with the chord editor's Inv. row, then
+with Voice leading on a Chords generator. Voice leading plays each chord as
+close as possible to the last. The last scene leaves the root in the bass.
 
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml)
 · D major · 96 BPM · 3:00 · 9 scenes · 2 tracks
@@ -134,11 +127,11 @@ keeps the root in the bass.
 <a id="chord_progression_generator"></a>
 ## Progressions: `06_chord_progression_generator.yml`
 
-A pop song in C major from three one-bar patterns, an arpeggio, a bass figure
-and a chord pad, each written over chord I and played through a different
-progression in every scene: Pop, Fifties, Andalusian in A minor, Pachelbel's
-eight chords, Pop with the pad's chords inverted to move less, and Pop with
-the pad through a Chords generator's Voice leading.
+A pop song in C major made from three one-bar patterns: an arpeggio, a bass and
+a pad, all written over chord I. Each scene plays them through another
+progression. The progressions are Pop, Fifties, Andalusian in A minor and
+Pachelbel's. The last two scenes play Pop with the pad inverted by hand, then
+with Voice leading.
 
 [`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml)
 · C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
@@ -150,9 +143,9 @@ the pad through a Chords generator's Voice leading.
 <a id="blues_chords"></a>
 ## Twelve-Bar Blues: `07_blues_chords.yml`
 
-A shuffle blues in G whose one-bar walking bass, comping chords and riff play
-through the twelve-bar and quick-change blues. The comp's dominant seventh
-stays one on every chord, and the riff's blue note moves with the chords.
+A shuffle blues in G. A one-bar walking bass, chords and riff play through the
+twelve-bar and quick-change progressions. Every chord is a dominant seventh,
+and the riff's blue note moves with the chords.
 
 [`examples/learning/07_blues_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/07_blues_chords.yml)
 · G major · 96 BPM · 3:00 · 6 scenes · 7 tracks
@@ -170,11 +163,10 @@ stays one on every chord, and the riff's blue note moves with the chords.
 <a id="tie"></a>
 ## Ties: `08_tie.yml`
 
-An original downtempo piece in D Mixolydian whose pad draws its chords with
-the Tie row rather than gates, and whose ending holds a bass note with ties
-alone, longer than any gate could. It also brings the tracks in one at a time,
-morphs a tune into its answer, grabs an echo and slides a filter: the closest
-demo here to a finished song.
+An original downtempo piece in D Mixolydian. The pad's long chords use the Tie
+row, and so does the last bass note, which is longer than a gate allows. The
+tracks enter one at a time, a tune morphs into its answer, an echo is grabbed
+from another track, and a CC moves a filter.
 
 [`examples/learning/08_tie.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/08_tie.yml)
 · D mixolydian · 84 BPM · 2:58 · 9 scenes · 8 tracks
@@ -192,13 +184,11 @@ demo here to a finished song.
 <a id="groove"></a>
 ## Grooves: `09_groove.yml`
 
-A twelve-bar organ shuffle in G minor in the spirit of a sixties organ trio: a
-tonewheel organ lick, walking pedals, seventh chords through an arpeggiator,
-and drums. The song shuffles with the factory groove `8th swing 66`, the
-pedals and pads keep grooves of their own, and the drums are `off` so the kick
-and snare stay on the grid. The scenes play it straight, drag it behind the
-beat with a groove of the set's own, and shuffle it harder, showing the
-track's choice winning over the scene's, and the scene's over the song's.
+A twelve-bar organ shuffle in G minor, in the style of a sixties organ trio.
+The song uses the groove `8th swing 66`. The pedals and pads have other
+grooves, and the drums are `off`, so they play on the grid. Scenes play it
+straight, behind the beat and with a harder shuffle. A track's groove overrides
+the scene's, and a scene's overrides the song's.
 
 [`examples/learning/09_groove.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/09_groove.yml)
 · G minor · 130 BPM · 1:51 · 5 scenes · 5 tracks
@@ -210,9 +200,8 @@ track's choice winning over the scene's, and the scene's over the song's.
 <a id="mtn_king_direction"></a>
 ## Directions: `10_mtn_king_direction.yml`
 
-The theme of In the Hall of the Mountain King in each step direction, from
-forward and the two reverses to pendulum, random and brownian. A clip's
-direction overrides its pattern's.
+In the Hall of the Mountain King in each step direction, such as reverse,
+pendulum, random and brownian. A clip's direction overrides its pattern's.
 
 [`examples/learning/10_mtn_king_direction.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/10_mtn_king_direction.yml)
 · B minor · 138 BPM · 2:33 · 11 scenes · 2 tracks
@@ -224,10 +213,9 @@ direction overrides its pattern's.
 <a id="sailor_arpeggiator"></a>
 ## Arpeggiator: `11_sailor_arpeggiator.yml`
 
-The verse of What Shall We Do With the Drunken Sailor, its chords through a
-different arpeggiator in every scene: step lengths, orders, octave ranges and
-jumps, offsets, and combinations. The plain tune plays alongside and can be
-muted to hear the arpeggio alone.
+The chords of What Shall We Do With the Drunken Sailor, through a different
+arpeggiator in every scene. Scenes change the step length, order, octaves,
+jumps and offsets. Mute the tune to hear the arpeggio alone.
 
 [`examples/learning/11_sailor_arpeggiator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/11_sailor_arpeggiator.yml)
 · D dorian · 112 BPM · 3:26 · 24 scenes · 2 tracks
@@ -239,9 +227,8 @@ muted to hear the arpeggio alone.
 <a id="acid_glide"></a>
 ## Glide and Shorten: `12_acid_glide.yml`
 
-Acid techno for a synth with portamento: one sixteen-note line throughout,
-with Glide and Shorten rows of 5, 7 and 3 steps putting its slides and short
-notes somewhere new each bar while the line never changes.
+Acid techno from one sixteen-note line, for a synth with portamento. Glide and
+Shorten rows of 5, 7 and 3 steps move the slides and short notes each bar.
 
 [`examples/learning/12_acid_glide.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/12_acid_glide.yml)
 · A minor · 128 BPM · 3:00 · 8 scenes · 4 tracks
@@ -259,11 +246,10 @@ notes somewhere new each bar while the line never changes.
 <a id="acid_articulate"></a>
 ## Articulate: `13_acid_articulate.yml`
 
-An acid house line whose notes lengthen from short blips into long, gliding,
-joined notes over each scene while its filter opens, with no gate changed.
-Articulate is set on the scenes, on the line itself and as a generator that
-bounces between short and long every bar; a copy of the line with a CC 74 row
-opens the filter in the build, the drop and the peak.
+An acid house line that goes from short blips to long, gliding notes in each
+scene. Articulate does this on the scenes, on the clips, and in a generator
+that goes back and forth every bar. In the build, the drop and the peak, a CC
+74 row opens the filter.
 
 [`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml)
 · A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
@@ -281,11 +267,10 @@ opens the filter in the build, the drop and the peak.
 <a id="bolero_swell"></a>
 ## Swell: `14_bolero_swell.yml`
 
-An original piece in three: one tune and one snare rhythm, nine scenes of one
-even crescendo, without one velocity changed in a pattern. Each scene's
-Velocity Ramp In starts where the scene before ended, the first three scenes
-keep the same instruments, and in the last the timpani run through a Shapes
-generator whose Swell accents every downbeat. It needs velocity-sensitive
+An original piece in three, with one tune, one snare rhythm and a crescendo
+over nine scenes. Each scene's Velocity Ramp In starts where the last one
+ended, so no pattern's velocity changes. In the last scene, Swell in a Shapes
+generator accents every downbeat of the timpani. It needs velocity-sensitive
 instruments.
 
 [`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml)
@@ -304,9 +289,8 @@ instruments.
 <a id="complex_gifts_chain"></a>
 ## Chains: `15_complex_gifts_chain.yml`
 
-Simple Gifts on one track, growing from the plain tune into triads, then
-synthwave, then happy metal, from a few patterns and a chain for each scene. A
-chain runs its steps in order, each working on what the one before made.
+Simple Gifts on one track, going from the plain tune to triads, synthwave and
+happy metal. Each scene uses a chain, which runs several generators in order.
 
 [`examples/learning/15_complex_gifts_chain.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts_chain.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks
@@ -318,9 +302,8 @@ chain runs its steps in order, each working on what the one before made.
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
 
-A 16-step minimal techno groove whose bass and lead turn into other patterns
-over 8 or 16 bars, in each morph style. The lead turns into the opening of Für
-Elise.
+A minimal techno groove. The bass and lead turn into other patterns over 8 or
+16 bars, in each morph style. The lead becomes the opening of Für Elise.
 
 [`examples/learning/16_techno_morph.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/16_techno_morph.yml)
 · A minor · 126 BPM · 2:17 · 8 scenes · 4 tracks
@@ -332,11 +315,9 @@ Elise.
 <a id="hocket_shanty"></a>
 ## Hocketing: `17_hocket_shanty.yml`
 
-The Wellerman, held by a muted track called SILENT melody, with up to four
-voices taking turns at its notes, one note each, through a Hocket generator
-that names the melody's track as its source. One voice plays every note, two
-alternate, and four each play every fourth note, on flute, clarinet, oboe and
-violin.
+The Wellerman, shared by up to four instruments. The melody is on a muted track
+called SILENT melody. The Hocket generator deals its notes to one voice, then
+two, then a flute, clarinet, oboe and violin.
 
 [`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml)
 · A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
@@ -354,10 +335,10 @@ violin.
 <a id="arrangement_shanty"></a>
 ## Few Patterns: `18_arrangement_shanty.yml`
 
-The Wellerman again, eight parts from four note patterns. The harmony is the
-melody patterns transposed on its track, the bass grabs the roots of the pad's
-chords, and a counter-line grabs the melody in its own rhythm, so changing one
-pattern changes every part that follows it.
+The Wellerman, with eight parts from four patterns of notes. The harmony
+transposes the melody. The bass grabs the roots of the pad's chords, and a
+counter-line grabs the melody in another rhythm. Changing one pattern changes
+every part that follows it.
 
 [`examples/learning/18_arrangement_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/18_arrangement_shanty.yml)
 · A minor · 100 BPM · 2:34 · 8 scenes · 8 tracks
@@ -369,11 +350,10 @@ pattern changes every part that follows it.
 <a id="look_ma_no_notes"></a>
 ## Grabbed Parts: `19_look_ma_no_notes.yml`
 
-A gospel song in A flat whose bass, piano and lead hold no notes. The organ
-holds one seventh chord a bar, moved through the changes by Chords generators,
-and every other part is Grab steps on the root of the organ's chord: the bass
-an octave down, the piano's chords from its Chord row, and the lead from a
-draw's rows, an arpeggiator, and climbing and falling ratchets. The last
+A gospel song in A flat whose bass, piano and lead have no notes written. The
+organ plays one chord a bar, moved by Chords generators. The other parts grab
+its root. The bass plays it an octave down, the piano builds chords with its
+Chord row, and the lead uses a draw, an arpeggiator and ratchets. The last
 chorus goes up a half step, and every part follows.
 
 [`examples/learning/19_look_ma_no_notes.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/19_look_ma_no_notes.yml)
@@ -386,13 +366,11 @@ chorus goes up a half step, and every part follows.
 <a id="guitarify"></a>
 ## Guitarify: `21_guitarify.yml`
 
-Twenty-one short scenes of guitar playing on seven General MIDI guitars:
-chords strummed in Strum mode, a country bass note and strum, thumb and finger
-picking, bluegrass crosspicking, jazz comping, a blues in open G, power
-chords, a surf tremolo, the folk strum, funk scratching, a singer's rolled
-chords, metal gallops and a twelve bar shuffle. Every pattern is only a row of
-chords or low notes, and each scene's Guitarify generator does the playing,
-showing what Strum mode and the Shape and Strokes halves do.
+Twenty-one short scenes of guitar styles on seven guitars, such as strumming,
+country picking, crosspicking, jazz comping, power chords, surf tremolo, funk
+scratching and metal gallops. Each pattern is only a row of chords or low
+notes. The Guitarify generator plays them as a guitarist would, with Strum mode
+and the Shape and Strokes settings.
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks
@@ -410,14 +388,12 @@ showing what Strum mode and the Shape and Strokes halves do.
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
 
-A song in A minor whose chords are written once, on a muted track called
-SILENT Chords. The bass, the pad and the arpeggio each play one bar over chord
-I through a Chords generator in Follow Progression mode, which moves their
-notes to the chord that track plays. The chords are heard plainly first, then
-the band without following, stuck on one chord, then the bass following alone,
-then everyone. Later scenes add a tune, change the chords under the same
-patterns, change chord twice a bar, and follow a progression made on that
-track.
+A song in A minor whose chords are written once, on a muted track called SILENT
+Chords. The bass, pad and arpeggio are one bar each. A Chords generator in
+Follow Progression mode moves them to that track's chords. The scenes play the
+chords alone, the band on one chord, the bass following, then everyone. Later
+scenes add a tune, change the chords, change them twice a bar, and follow a
+progression made by a generator.
 
 [`examples/learning/22_follow_chords.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/22_follow_chords.yml)
 · A minor · 96 BPM · 2:40 · 8 scenes · 8 tracks
@@ -435,10 +411,9 @@ track.
 <a id="phrasing"></a>
 ## Phrasing: `23_phrasing.yml`
 
-A slow ballad in A minor whose tune plays as written, then through a Phrasing
-generator with one setting changed in each scene: a deep breath after each
-line, a rise and fall of loudness, choppy notes, and flowing notes on a tune
-written short. The last two scenes, a verse and a chorus, use the settings
+A slow ballad in A minor. The tune plays as written, then through a Phrasing
+generator. Each scene shows one setting: a breath after each line, a rise and
+fall of loudness, choppy notes, and flowing notes. The last two scenes use them
 together.
 
 [`examples/learning/23_phrasing.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/23_phrasing.yml)
@@ -457,12 +432,11 @@ together.
 <a id="musician"></a>
 ## Musician: `24_musician.yml`
 
-A band in G major whose players each have one bar. The first scene plays every
-pattern as written. The scenes after hand the same patterns to Musician
-generators: in the verse the rhythm guitar plays softer, the hi-hat keeps to
-the beats, the organ sits out and the lead guitar plays only where the tune
-rests; in the chorus everyone plays and the organ holds each chord; in the
-breakdown the bass plays one hit a bar and the rhythm guitar is muted.
+A band in G major with one bar for each player. The first scene plays the
+patterns as written, and the rest use Musician generators. In the verse, the
+rhythm guitar is softer, the organ rests and the lead guitar fills the tune's
+gaps. In the chorus, everyone plays. In the breakdown, the bass plays one note
+a bar and the rhythm guitar is muted.
 
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml)
 · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
@@ -480,12 +454,11 @@ breakdown the bass plays one hit a bar and the rhythm guitar is muted.
 <a id="accents"></a>
 ## Accents: `26_accents.yml`
 
-A funk groove in E minor with no velocity typed: each part plays at its
-track's Default velocity, and a step whose Accent switch is on plays louder by
-the track's Accent. The first scene has every switch off. The scenes after
-switch accents on a part at a time: hats on the beat, then off it, a snare
-with quiet ghost notes under an accented backbeat, the bass and the keys, then
-hats accented in threes across the beat. The last scene repeats the first.
+A funk groove in E minor that uses accents in place of velocities. Notes play
+at the track's Default velocity, and accented notes are louder by the track's
+Accent. The first scene has no accents. Later scenes accent the hats, the
+snare's backbeat, the bass and the keys, then the hats in threes. The last
+scene repeats the first.
 
 [`examples/learning/26_accents.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/26_accents.yml)
 · E minor · 100 BPM · 2:19 · 7 scenes · 5 tracks
@@ -503,15 +476,11 @@ hats accented in threes across the beat. The last scene repeats the first.
 <a id="pattern_lists"></a>
 ## Pattern Lists: `27_pattern_lists.yml`
 
-A hard rock riff in E minor from four one-bar patterns: the main figure, an
-answer, a run up and a stop. Every clip of the riff plays a list of them
-([Pattern Lists](../CLIPS.md#pattern-lists)), and every section is the same
-four bars in another order. The first scene plays them once; the verse and
-chorus list them two ways, the bass listing bars of its own and the drums
-playing three bars of beat and a fill. Later scenes show Pattern order:
-alternate, pendulum, and first, then random. The seventh scene sets Step
-direction, playing each pattern's steps backward while the patterns keep their
-order.
+A hard rock riff in E minor from four one-bar patterns: a figure, an answer, a
+run and a stop. Each section's clips play them in another order ([Pattern
+Lists](../CLIPS.md#pattern-lists)). Later scenes show the Pattern orders
+alternate, pendulum, and first, then random. The seventh scene uses Step
+direction to play each pattern backward.
 
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
 · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
@@ -523,14 +492,11 @@ order.
 <a id="draws"></a>
 ## Draws: `28_draws.yml`
 
-Draws in eleven scenes, every note written as the same C in a chromatic scale,
-so that everything that moves is a draw. A count-in plays C, C#, D and D# from
-a forward draw. Four scenes deal twelve-tone rows from a serial draw, which
-plays every pitch once before any repeats: plainly, between two instruments,
-with rests and leaps, and in pairs. Four scenes over a bass add two draws on
-alternate steps, add them together, pull one against the other, and add all
-three. The last two gate notes by draws: a melody that grows as a draw counts
-the bars, and a bell whose rhythm comes from a draw its own condition redraws.
+Eleven scenes of draws. Every note is written as C in a chromatic scale, so the
+draws make all of the movement. A forward draw plays C, C#, D and D#. Four
+scenes use a serial draw, which plays every pitch before repeating one. Four
+scenes combine draws on alternate steps, added and subtracted. The last two use
+draws to decide which notes play.
 
 [`examples/learning/28_draws.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/28_draws.yml)
 · C chromatic · 108 BPM · 2:58 · 11 scenes · 6 tracks

@@ -1,7 +1,7 @@
 # Metal
 
-The demo songs in the metal style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the metal style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Galloping Heavy Metal Epic](#bad_pelican): `bad_pelican.yml`
 - [Fast Heavy Metal](#loud_complaint): `loud_complaint.yml`
@@ -9,11 +9,10 @@ Demos](../DEMOS.md) lists every demo.
 <a id="bad_pelican"></a>
 ## Galloping Heavy Metal Epic: `bad_pelican.yml`
 
-A galloping heavy metal epic of the mid eighties. A bass and guitars galloping
-on i VI VII over a plain beat; a twin-guitar tune in thirds that opens the
-song and returns; a narrating verse and a broad chorus; a middle at 80 for a
-bass alone, a clean guitar remembering the tune and a pad; a build on tom-toms
-into a fast instrumental at 168; the chorus and the tune again at the gallop.
+A mid-eighties galloping heavy metal epic on i VI VII. A twin-guitar tune in
+thirds opens the song and returns. The middle slows to 80 BPM for bass, clean
+guitar and pad, then tom-toms build to a fast instrumental at 168. The chorus
+and the tune end it.
 
 [`examples/by_genre/metal/bad_pelican.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/metal/bad_pelican.yml) · B minor · 152 BPM · 2:56 · 13 scenes · 13 tracks
 
@@ -24,11 +23,10 @@ into a fast instrumental at 168; the chorus and the tune again at the gallop.
 <a id="loud_complaint"></a>
 ## Fast Heavy Metal: `loud_complaint.yml`
 
-A fast, furious British heavy metal song of the early eighties. A riff with a
-flat second and a flat fifth for two guitars an octave apart over a plain,
-heavy beat; a verse barked on one note on i VI VII; a chorus of two shouts and
-a cry on i VI III VII with the kick on every beat and the band shouting; a
-twin-guitar tune, a solo from each guitar and a breakdown.
+A fast, early-eighties British heavy metal song. Two guitars an octave apart
+play a riff with a flat second and a flat fifth. The verse is on one note over
+i VI VII, and the chorus is shouted over i VI III VII. It also has a
+twin-guitar tune, two solos and a breakdown.
 
 [`examples/by_genre/metal/loud_complaint.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/metal/loud_complaint.yml) · D minor · 184 BPM · 3:03 · 14 scenes · 12 tracks
 

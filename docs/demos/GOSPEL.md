@@ -1,7 +1,7 @@
 # Gospel
 
-The demo songs in the gospel style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the gospel style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Grabbed Parts](#look_ma_no_notes): `19_look_ma_no_notes.yml`
 

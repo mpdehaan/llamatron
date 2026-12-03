@@ -1,7 +1,7 @@
 # Metal
 
-The mashups that set another work's notes on a metal band. Each is described
-below, with the features it uses; [About Demos](../DEMOS.md) lists every demo.
+Well-known tunes played by metal bands. [About Demos](../DEMOS.md) lists the
+other demos.
 
 - [The Ride of the Valkyries as Thrash Metal](#got_some_strings): `got_some_strings.yml`
 - [Simple Gifts as Progressive Metal](#not_so_simple): `not_so_simple.yml`
@@ -10,11 +10,9 @@ below, with the features it uses; [About Demos](../DEMOS.md) lists every demo.
 <a id="got_some_strings"></a>
 ## The Ride of the Valkyries as Thrash Metal: `got_some_strings.yml`
 
-Got some strings: the Ride of the Valkyries as eighties thrash metal. The horn
-theme of the Ride of the Valkyries (Richard Wagner, 1856) is public domain and
-is played as written, in its key and its nine-eight time, from Claude's
-knowledge of the score; the chugging riffs, the chromatic licks, the solos and
-the drums are new, and nothing of the reference's own riffs is quoted.
+The horn theme of the Ride of the Valkyries (Richard Wagner, 1856, public
+domain) as eighties thrash metal, in its own key and nine-eight time. The
+riffs, chromatic licks, solos and drums are new.
 
 [`examples/mashups/metal/got_some_strings.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/got_some_strings.yml) · B minor · 172 BPM · 2:59 · 14 scenes · 12 tracks
 
@@ -25,15 +23,12 @@ the drums are new, and nothing of the reference's own riffs is quoted.
 <a id="not_so_simple"></a>
 ## Simple Gifts as Progressive Metal: `not_so_simple.yml`
 
-Not so simple: the Shaker song Simple Gifts (Joseph Brackett, 1848) played as
-progressive metal of the nineties. Both strains of the tune are Brackett's,
-note for note, in several keys and speeds; the riffs, the runs, the solos and
-the drums are new. One clean guitar plays the tune plainly; a riff in threes
-turns it heavy; the second strain goes by twice as fast with guitar and
-keyboard in unison; the two trade fast solos over the tune's chords; the tune
-comes back a third higher in harmony over groups of seven, then grand and
-slow; runs fly over the tune in the bass; and one clean guitar ends it as it
-began.
+Simple Gifts (Joseph Brackett, 1848) as nineties progressive metal. A clean
+guitar plays the tune, then a riff in threes makes it heavy. The second strain
+plays at double speed, and the guitar and keyboard trade solos. The tune
+returns a third higher over groups of seven, then slow, then in the bass, and a
+clean guitar ends it. Both strains are Brackett's. The riffs, runs, solos and
+drums are new.
 
 [`examples/mashups/metal/not_so_simple.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/not_so_simple.yml) · D major · 96 BPM · 3:06 · 14 scenes · 15 tracks
 
@@ -44,16 +39,12 @@ began.
 <a id="trooping_trolls"></a>
 ## Grieg as Galloping Heavy Metal: `trooping_trolls.yml`
 
-Trooping trolls: Grieg's In the Hall of the Mountain King played as galloping
-heavy metal of the early eighties. The theme, its second phrase, its bass
-lines and its ending are Grieg's, note for note, moved by octaves to suit the
-guitars; the gallop, the twin-guitar line, the answering licks, the solos and
-the drums are new. The theme creeps in on the bass alone, as Grieg has it; a
-guitar joins, the two lead guitars answer in the gaps; the band breaks into a
-gallop with a twin-guitar line; the guitars pass the theme between them and
-play it in thirds; they trade solos while the theme runs underneath; the last
-cycle strides over Grieg's falling bass, and his crashes end it with drum
-fills in the silences.
+Grieg's In the Hall of the Mountain King as early-eighties galloping heavy
+metal. The theme starts on the bass alone, then guitars join and the band
+gallops. The guitars share the theme, play it in thirds, and trade solos over
+it. Grieg's falling bass and crashes end it, with drum fills between. The
+theme, bass lines and ending are Grieg's, moved by octaves. The gallop,
+twin-guitar line, licks, solos and drums are new.
 
 [`examples/mashups/metal/trooping_trolls.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/metal/trooping_trolls.yml) · B minor · 138 BPM · 3:03 · 20 scenes · 11 tracks
 
