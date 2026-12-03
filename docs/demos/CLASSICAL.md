@@ -1,7 +1,7 @@
 # Classical
 
-The demo songs in the classical style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the classical style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Swell](#bolero_swell): `14_bolero_swell.yml`
 - [Patterns Only](#pachelbel): `02_pachelbel.yml`

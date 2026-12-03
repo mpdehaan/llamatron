@@ -1,7 +1,7 @@
 # Folk
 
-The demo songs in the folk style, with the features each uses; [About
-Demos](../DEMOS.md) lists every demo.
+Demo songs in the folk style. [About Demos](../DEMOS.md) lists the other
+demos.
 
 - [Few Patterns](#arrangement_shanty): `18_arrangement_shanty.yml`
 - [Chains](#complex_gifts_chain): `15_complex_gifts_chain.yml`
