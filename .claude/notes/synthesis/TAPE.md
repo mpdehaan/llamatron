@@ -172,6 +172,26 @@ bias means a wider, more coercive loop); or, as ToTape9 does, use slew-rate limi
 nine slew limiters whose thresholds grow by the golden ratio, which rounds off fast transients (less treble); its
 under-bias makes the signal "stick" near its previous values, with a strength `bias⁴ / 4`, which models the dead zone.
 
+### 3.7 A Bank of Lagging Elements
+
+A magnetic material may be drawn as many small elements, each with a lag of its own (the Prandtl-Ishlinskii form of the
+Preisach model; F. Preisach, 1935). One element of reach `r` follows the field `x` only as far as it is pulled:
+
+```
+p[n] = max( x[n] - r, min( x[n] + r, p[n-1] ) )
+```
+
+It has no differential equation, does not depend on the speed of the field, and cannot diverge. The magnetism is
+`m = w0 x + sum( wi pi )`, through a saturating curve. Ten elements with reaches from 0.01 to 0.8 of the tape's full level,
+and `w0` = 0.8, keep a quiet sound clean (0.4% third harmonic at a level of 0.05) and give the loop at a loud one. A larger
+share for the elements (0.38) left 4% at any level, which is under-biased tape. The corners are piecewise straight, so four
+times oversampling holds their harmonics down.
+
+Before the tape the bass is left about 5 dB above the rest, so that it thickens first, and the treble is lifted by the
+machine's equalization, so that it compresses first; both are undone after. The head's bump comes after the tape, so it
+scales with level. Measured: the whole, with a bump, costs 240 ns a sample, against 48 ns for a static curve with an
+emphasis pair and a compressor.
+
 ## 4. The Play Head: Loss Effects and Head Bump
 
 ### 4.1 Wallace's Loss Terms
