@@ -171,14 +171,6 @@ generators:
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
   - { name: bridge keys, kind: chain, generators: [{ name: bridge }, { name: near }] }
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: forgot_your_name
     tempo: 92
@@ -186,17 +178,17 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: piano, instrument: piano }
-      - { name: left, instrument: piano }
-      - { name: bass, instrument: bass }
-      - { name: lead, instrument: voice lead }
-      - { name: strings, instrument: strings }
-      - { name: choir, instrument: choir }
-      - { name: harmony, instrument: choir }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: left, instrument: { kind: other_track, track: piano } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: harmony, instrument: { kind: other_track, track: choir } }
 
     scenes:
       - name: piano

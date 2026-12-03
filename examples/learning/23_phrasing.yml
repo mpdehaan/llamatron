@@ -109,12 +109,6 @@ patterns:
     octave: [3, 3, 3, 3, 3, 3, 3, 3]
     velocity: [70, 44, 60, 44, 70, 44, 60, 44]
 
-instruments:
-  - { name: voice, device: "*FluidSynth", gm_sound: 54 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: phrasing
     tempo: 68
@@ -122,12 +116,12 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: lead, instrument: voice }
-      - { name: keys, instrument: electric piano }
-      - { name: bass, instrument: finger bass }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 54 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
 
     scenes:
       - name: as written

@@ -114,15 +114,6 @@ generators:
   - { name: hats player, kind: chain, generators: [{ name: hats }] }
   - { name: snare player, kind: chain, generators: [{ name: snare }] }
 
-instruments:
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: drawbar organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: musician
     tempo: 104
@@ -130,15 +121,15 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: SILENT Chords, mute: true, instrument: warm pad }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: bass, instrument: finger bass }
-      - { name: rhythm guitar, instrument: steel guitar }
-      - { name: organ, instrument: drawbar organ }
-      - { name: lead guitar, instrument: clean guitar }
-      - { name: tune, instrument: flute }
+      - { name: SILENT Chords, mute: true, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: rhythm guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: lead guitar, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: tune, instrument: { device: "*FluidSynth", gm_sound: 74 } }
 
     scenes:
       - name: as written

@@ -154,15 +154,6 @@ patterns:
     velocity: [114, ~, ~, ~, 118, ~, 102, ~, 106, ~, ~, ~, 106, ~, 106, ~, 114, ~, ~, 106, 106, ~, 102, ~, 118, ~, 106, ~, 102, ~, ~, ~]
     tie: [false, true, true, true, false, true, false, false, false, true, true, false, false, true, false, true, false, true, true, false, false, true, false, false, false, true, false, true, false, true, true, false]
 
-instruments:
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: accordion, device: "*FluidSynth", gm_sound: 22 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: bells, device: "*FluidSynth", gm_sound: 15 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: three_hour_tour
     tempo: 132
@@ -170,15 +161,15 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: brush, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: guitar, instrument: steel guitar }
-      - { name: accordion, instrument: accordion }
-      - { name: bass, instrument: acoustic bass }
-      - { name: lead, instrument: voice lead }
-      - { name: voices, instrument: choir }
-      - { name: bell, instrument: bells }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: brush, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: accordion, instrument: { device: "*FluidSynth", gm_sound: 22 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: bell, instrument: { device: "*FluidSynth", gm_sound: 15 } }
 
     scenes:
       - name: verse 1

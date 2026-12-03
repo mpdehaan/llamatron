@@ -178,14 +178,6 @@ patterns:
     velocity: [119, 105, 108, 105, 110, 105, 108, 105, 119, ~, ~, ~, 110, ~, 108, ~, 119, 105, 108, 105, 110, 105, 108, 105, 119, ~, ~, ~, 110, ~, 108, ~, 119, 105, 108, 105, 110, ~, 108, ~, 119, ~, ~, ~, 110, ~, 108, ~, 119, 105, 108, 105, 110, 105, 108, 105, 119, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, false, false, false, false, false, false, false, false, true, true, true, false, true, false, true, false, false, false, false, false, false, false, false, false, true, true, true, false, true, false, true, false, false, false, false, false, true, false, true, false, true, true, true, false, true, false, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false]
 
-instruments:
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: pick bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: polysynth, device: "*FluidSynth", gm_sound: 91 }
-  - { name: synth brass, device: "*FluidSynth", gm_sound: 63 }
-  - { name: voice, device: "*FluidSynth", gm_sound: 86 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: aliens_counting
     tempo: 118
@@ -193,16 +185,16 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: guitar, instrument: distortion guitar }
-      - { name: solo, instrument: distortion guitar }
-      - { name: bass, instrument: pick bass }
-      - { name: pad, instrument: polysynth }
-      - { name: brass, instrument: synth brass }
-      - { name: lead, instrument: voice }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: solo, instrument: { kind: other_track, track: guitar } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 91 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
 
     scenes:
       - name: fanfare

@@ -124,11 +124,6 @@ patterns:
     chord: [~, ~, 7, ~, ~, 7, ~, ~, ~, ~, 7, ~, ~, 7, ~, 7]
     accent: [false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false]
 
-instruments:
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34, default_velocity: 84, accent: 10 }
-  - { name: clavinet, device: "*FluidSynth", gm_sound: 8 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: accents
     tempo: 100
@@ -136,11 +131,11 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit, default_velocity: 110 }
-      - { name: snare, drum: true, instrument: drum kit, default_velocity: 38, accent: 75 }
-      - { name: hats, drum: true, instrument: drum kit, default_velocity: 58, accent: 40 }
-      - { name: bass, instrument: finger bass, accent: 25 }
-      - { name: keys, instrument: clavinet, default_velocity: 66, accent: 40 }
+      - { name: kick, drum: true, default_velocity: 110, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, default_velocity: 38, accent: 75, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, default_velocity: 58, accent: 40, instrument: { kind: other_track, track: kick } }
+      - { name: bass, accent: 25, instrument: { device: "*FluidSynth", gm_sound: 34, default_velocity: 84, accent: 10 } }
+      - { name: keys, default_velocity: 66, accent: 40, instrument: { device: "*FluidSynth", gm_sound: 8 } }
 
     scenes:
       - name: no accents

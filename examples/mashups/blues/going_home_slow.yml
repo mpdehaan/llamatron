@@ -228,11 +228,6 @@ patterns:
     octave: [3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~, 3, ~, ~, ~]
     velocity: [86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~]
 
-instruments:
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: harmonica, device: "*FluidSynth", gm_sound: 23 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: going_home_slow
     tempo: 86
@@ -242,11 +237,11 @@ songs:
     subgenre: Blues
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: slide, instrument: steel guitar }
-      - { name: harmonica, instrument: harmonica }
-      - { name: strum, instrument: steel guitar }
-      - { name: thumb, instrument: steel guitar }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: slide, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: harmonica, instrument: { device: "*FluidSynth", gm_sound: 23 } }
+      - { name: strum, instrument: { kind: other_track, track: slide } }
+      - { name: thumb, instrument: { kind: other_track, track: slide } }
 
     scenes:
       - name: foot and thumb

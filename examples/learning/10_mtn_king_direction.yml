@@ -54,10 +54,6 @@ patterns:
     degree: [1, 3, 5, 7]
     octave: [3, 3, 2, 2]
 
-instruments:
-  - { name: marimba, device: "*FluidSynth", gm_sound: 13 }
-  - { name: cello, device: "*FluidSynth", gm_sound: 43 }
-
 songs:
   - name: mtn_king_direction
     tempo: 138
@@ -65,8 +61,8 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: theme, instrument: marimba }
-      - { name: pedal, instrument: cello }
+      - { name: theme, instrument: { device: "*FluidSynth", gm_sound: 13 } }
+      - { name: pedal, instrument: { device: "*FluidSynth", gm_sound: 43 } }
 
     scenes:
       - name: "Clip direction: forward"

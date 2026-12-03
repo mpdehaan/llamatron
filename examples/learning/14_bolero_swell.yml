@@ -107,15 +107,6 @@ generators:
   - { name: hits, kind: shapes, swell_start: 100, swell_end: 100, swell_accent: 30 }
   - { name: hits swell, kind: chain, generators: [{ name: hits }] }
 
-instruments:
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: clarinet, device: "*FluidSynth", gm_sound: 72 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: contrabass, device: "*FluidSynth", gm_sound: 44 }
-  - { name: brass, device: "*FluidSynth", gm_sound: 62 }
-  - { name: timpani, device: "*FluidSynth", gm_sound: 48 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: bolero_swell
     tempo: 72
@@ -124,13 +115,13 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: flute, instrument: flute }
-      - { name: clarinet, transpose: -7, instrument: clarinet }
-      - { name: strings, instrument: strings }
-      - { name: bass, instrument: contrabass }
-      - { name: brass, instrument: brass }
-      - { name: timpani, instrument: timpani }
+      - { name: snare, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: clarinet, transpose: -7, instrument: { device: "*FluidSynth", gm_sound: 72 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 44 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
 
     scenes:
       - name: the snare alone

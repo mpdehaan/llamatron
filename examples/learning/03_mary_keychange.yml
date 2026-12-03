@@ -44,10 +44,6 @@ patterns:
     gate: [1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1/2, ~, 1, ~, ~, ~]
     octave: [3, ~, 2, ~, 3, ~, 2, ~, 2, ~, 3, ~, 3, ~, 2, ~, 3, ~, 2, ~, 3, ~, 2, ~, 2, ~, 2, ~, 3, ~, ~, ~]
 
-instruments:
-  - { name: music box, device: "*FluidSynth", gm_sound: 11 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-
 songs:
   - name: mary_keychange
     tempo: 112
@@ -55,8 +51,8 @@ songs:
     genre: "Children's"
 
     tracks:
-      - { name: tune, instrument: music box }
-      - { name: bass, instrument: acoustic bass }
+      - { name: tune, instrument: { device: "*FluidSynth", gm_sound: 11 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
 
     scenes:
       - name: C major

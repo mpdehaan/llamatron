@@ -78,10 +78,6 @@ patterns:
     degree: [3]
     octave: [5]
 
-instruments:
-  - { name: violin, device: "*FluidSynth", gm_sound: 41 }
-  - { name: cello, device: "*FluidSynth", gm_sound: 43 }
-
 songs:
   - name: pachelbel
     tempo: 44
@@ -89,10 +85,10 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: violin 1, instrument: violin }
-      - { name: violin 2, instrument: violin }
-      - { name: violin 3, instrument: violin }
-      - { name: cello, instrument: cello }
+      - { name: violin 1, instrument: { device: "*FluidSynth", gm_sound: 41 } }
+      - { name: violin 2, instrument: { kind: other_track, track: violin 1 } }
+      - { name: violin 3, instrument: { kind: other_track, track: violin 1 } }
+      - { name: cello, instrument: { device: "*FluidSynth", gm_sound: 43 } }
 
     scenes:
       - name: Ground bass alone

@@ -121,11 +121,6 @@ patterns:
     accidental: ["#", ~, "#", ~, "#", ~, "#", ~, "#", ~, "#", ~, "#", ~, "#", ~]
     octave: [3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~, 3, ~]
 
-instruments:
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: picked bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: pattern lists
     tempo: 120
@@ -133,11 +128,11 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: riff, instrument: distortion guitar, default_velocity: 100, built_in: { guitarify: { enabled: true, single_notes: power_chord } } }
-      - { name: bass, instrument: picked bass, default_velocity: 96 }
-      - { name: kick, drum: true, instrument: drum kit, default_velocity: 112 }
-      - { name: snare, drum: true, instrument: drum kit, default_velocity: 104 }
-      - { name: hats, drum: true, instrument: drum kit, default_velocity: 64 }
+      - { name: riff, default_velocity: 100, built_in: { guitarify: { enabled: true, single_notes: power_chord } }, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: bass, default_velocity: 96, instrument: { device: "*FluidSynth", gm_sound: 35 } }
+      - { name: kick, drum: true, default_velocity: 112, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, default_velocity: 104, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, default_velocity: 64, instrument: { kind: other_track, track: kick } }
 
     scenes:
       - name: the bars

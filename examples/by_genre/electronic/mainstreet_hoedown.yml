@@ -140,13 +140,6 @@ patterns:
     velocity: [108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, ~, ~, 108, ~, 96, ~, 99, ~, 96, ~, 108, ~, 96, ~, 99, ~, ~, ~]
     tie: [false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, true, true]
 
-instruments:
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: calliope, device: "*FluidSynth", gm_sound: 83 }
-  - { name: harpsichord, device: "*FluidSynth", gm_sound: 7 }
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: mainstreet_hoedown
     tempo: 138
@@ -154,13 +147,13 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: block, drum: true, instrument: drum kit }
-      - { name: lead, instrument: square lead }
-      - { name: harmony, instrument: calliope }
-      - { name: harpsichord, instrument: harpsichord }
-      - { name: bass, instrument: synth bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: block, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 83 } }
+      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
 
     scenes:
       - name: intro

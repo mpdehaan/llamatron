@@ -556,12 +556,6 @@ patterns:
     octave: [4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: pick bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: three_chord_joy
     tempo: 190
@@ -570,15 +564,15 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: tom low, drum: true, instrument: drum kit }
-      - { name: lead, instrument: overdriven guitar }
-      - { name: guitar 2, instrument: distortion guitar }
-      - { name: rhythm, instrument: distortion guitar }
-      - { name: bass, instrument: pick bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: guitar 2, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: rhythm, instrument: { kind: other_track, track: guitar 2 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
 
     scenes:
       - name: count

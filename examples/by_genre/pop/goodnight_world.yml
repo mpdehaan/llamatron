@@ -165,15 +165,6 @@ patterns:
     velocity: [115, 102, 104, 102, 106, 102, 104, 102, 115, 102, 104, 102, 106, 102, 104, 102, 115, 102, 104, 102, 106, 102, 104, 102, 115, 102, 104, 102, 106, 102, 104, ~, 115, 102, 104, 102, 106, 102, 104, 102, 115, 102, 104, 102, 106, 102, 104, 102, 115, 102, 104, 102, 106, 102, 104, 102, 115, ~, ~, ~, 106, ~, 104, ~]
     tie: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, true, false, true]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: synth strings, device: "*FluidSynth", gm_sound: 51 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: saw lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: goodnight_world
     tempo: 126
@@ -181,16 +172,16 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: riff, instrument: square lead }
-      - { name: riff high, instrument: synth strings }
-      - { name: pad, instrument: synth strings }
-      - { name: lead, instrument: voice lead }
-      - { name: solo, instrument: saw lead }
-      - { name: choir, instrument: choir }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: riff high, instrument: { device: "*FluidSynth", gm_sound: 51 } }
+      - { name: pad, instrument: { kind: other_track, track: riff high } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: solo, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
 
     scenes:
       - name: intro

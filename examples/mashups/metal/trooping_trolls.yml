@@ -1089,12 +1089,6 @@ patterns:
     octave: [~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 4, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [~, ~, ~, ~, 114, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 114, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, 114, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: picked bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: trooping_trolls
     tempo: 138
@@ -1103,17 +1097,17 @@ songs:
     subgenre: Metal
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: toms, drum: true, instrument: drum kit }
-      - { name: tom low, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: lead 1, instrument: overdriven guitar }
-      - { name: lead 2, instrument: overdriven guitar }
-      - { name: rhythm, instrument: distortion guitar }
-      - { name: bass, instrument: picked bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead 1, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: lead 2, instrument: { kind: other_track, track: lead 1 } }
+      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
 
     scenes:
       - name: the call

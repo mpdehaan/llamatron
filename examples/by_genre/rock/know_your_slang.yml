@@ -182,13 +182,6 @@ patterns:
     velocity: [112, ~, 104, ~, 100, ~, ~, ~, 104, ~, 104, ~, 100, ~, ~, ~, 112, ~, 104, ~, 100, ~, ~, ~, 104, ~, 104, ~, 100, ~, ~, ~, 112, ~, 104, ~, 116, ~, 104, ~, 104, ~, 104, ~, 100, ~, ~, ~, 112, ~, 104, ~, 104, ~, 104, ~, 100, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, true, false, true, true, false, false, true, false, true, false, true, false, false, false, true, false, true, false, true, true, false, false, true, false, true, false, true, false, false, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, false, false, true, false, true, false, true, false, true, false, true, true, true, true, true, false, false]
 
-instruments:
-  - { name: steel guitar, device: "*FluidSynth", gm_sound: 26 }
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: clean guitar, device: "*FluidSynth", gm_sound: 28 }
-  - { name: harmonica, device: "*FluidSynth", gm_sound: 23 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: know_your_slang
     tempo: 132
@@ -196,14 +189,14 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: strum, instrument: steel guitar }
-      - { name: bass, instrument: finger bass }
-      - { name: jangle, instrument: clean guitar }
-      - { name: lead, instrument: harmonica }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: strum, instrument: { device: "*FluidSynth", gm_sound: 26 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: jangle, instrument: { device: "*FluidSynth", gm_sound: 28 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 23 } }
 
     scenes:
       - name: intro
