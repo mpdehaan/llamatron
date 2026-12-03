@@ -144,17 +144,16 @@ to change speed.
 
 ## Tape
 
-Tape gives tape's soft saturation and tone, without its movement or
-hiss, which [Wow & Flutter](#wow-flutter) leaves apart.
+Tape is a reel-to-reel machine: its saturation, its bump in the bass and its
+top. Its movement is an effect of its own, [Wow & Flutter](#wow-flutter).
 
 | Setting | What it does |
 | --- | --- |
-| Drive | How hard the tape is pushed. The loudness stays about the same. |
-| Soft top | How early the highs saturate and dull. Quiet highs stay clear. |
-| Bump | A lift of the bass, which saturates so that it never builds up. |
-| Bump freq | Where the lift is. |
-| Glue | A gentle compressor, from none to 2 to 1. |
-| Bias | Brighter and grittier below 0, duller and smoother above. |
+| Drive | How hard the tape is hit. The loudness stays about the same. |
+| Speed | 7.5 IPS is dark and thick, 15 IPS warm, and 30 IPS open and tight. The bump is at about 34, 56 or 98 Hz. |
+| Bump | How much of the machine's bump is heard, up to about 6 dB, with a dip on each side of it. |
+
+A faint noise rises and falls with the sound, and silence stays silent.
 
 ## Wow & Flutter
 

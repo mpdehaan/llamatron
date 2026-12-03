@@ -157,7 +157,6 @@ pub enum Unit {
     TenthMilliseconds,
     TenthCents,
     TenthSeconds,
-    TenthDecibels,
     Hertz,
 }
 
