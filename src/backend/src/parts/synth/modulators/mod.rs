@@ -24,7 +24,7 @@ use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, SECONDS_A_MINUTE};
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES};
-use crate::parts::synth::matrix::{BankSource, RateRoute, WeightRoute};
+use crate::parts::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::parts::synth::speeds as speed;
 use crate::parts::{Part, Setting};
 use crate::protocol::values::{number, truth, word};
@@ -337,11 +337,7 @@ impl LfoBank {
     pub fn hearing_only(mut self, voices_read: &[(usize, usize)]) -> LfoBank {
         let mut read: Vec<(usize, usize)> = voices_read.to_vec();
         for route in &self.weight_routes {
-            for source in [Some(route.source), route.via].into_iter().flatten() {
-                if let BankSource::Snail(slot, output) = source {
-                    read.push((slot, output));
-                }
-            }
+            read.extend(route.route.snail_outputs_read());
         }
         for (place, snail) in self.snails.iter_mut().enumerate() {
             if let Some(snail) = snail.as_mut() {
@@ -354,6 +350,23 @@ impl LfoBank {
             }
         }
         self
+    }
+
+    /// What a route of the whole instrument's sources moves its destination by, as the chunk ahead begins.
+    pub fn moved_by(&self, route: &BankRoute, controls: &[f64]) -> f64 {
+        let value = self.value_of(route.source, controls) * route.reach + route.offset;
+        match route.via {
+            Some(via) => value * self.value_of(via, controls),
+            None => value,
+        }
+    }
+
+    fn value_of(&self, source: BankSource, controls: &[f64]) -> f64 {
+        match source {
+            BankSource::Lfo(place) => self.now[place][0],
+            BankSource::Snail(slot, output) => self.snail_last[slot][output],
+            BankSource::Control(number) => controls.get(number as usize).copied().unwrap_or(0.0),
+        }
     }
 
     /// The bank with the Mod Matrix's routes that move its LFOs' rates.
@@ -460,11 +473,16 @@ impl LfoBank {
         for sample in 0..frames {
             let mut moved = *noted;
             for route in weight_routes.iter() {
+                let WeightRoute {
+                    route,
+                    slot,
+                    circuit,
+                } = route;
                 let mut value = read(route.source, sample, snail_last) * route.reach + route.offset;
                 if let Some(via) = route.via {
                     value *= read(via, sample, snail_last);
                 }
-                moved[route.slot][route.circuit] += value;
+                moved[*slot][*circuit] += value;
             }
             for (place, snail) in snails.iter_mut().enumerate() {
                 let Some(snail) = snail.as_mut() else {
