@@ -33,7 +33,7 @@ const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5,
 const STEPS_IN_AN_OCTAVE: i128 = HALF_STEPS_PER_OCTAVE as i128;
 const QUARTER_STEPS: usize = 4;
 const PREVIEW_ROOT: &str = "C";
-const CHORD_STEP_SIZE: &str = "1/4";
+const CHORD_GATE: &str = "1/4";
 
 /// A chord's root, as a degree of the chromatic scale counted from 1, and its symbol.
 struct PreviewChord {
@@ -144,10 +144,7 @@ fn drum_preview() -> Data {
 }
 
 fn chords_preview() -> Data {
-    let mut data = Data::Map(Vec::new());
-    let steps = PREVIEW_CHORDS.len() as i128;
-    data.set(PatternSetting::STEPS, Data::Whole(steps));
-    data.set(PatternSetting::STEP_SIZE, Data::text(CHORD_STEP_SIZE));
+    let mut data = sixteenths();
     data.set(
         PatternSetting::SCALE_LENGTH,
         Data::Whole(STEPS_IN_AN_OCTAVE),
@@ -155,11 +152,18 @@ fn chords_preview() -> Data {
     data.set(Row::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
     data.set(Row::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
     data.set(Row::CHORD, chord_row(|chord| Data::text(chord.symbol)));
+    data.set(Row::GATE, chord_row(|_| Data::text(CHORD_GATE)));
     data
 }
 
+/// A row whose cells are filled on the first step of each chord, the steps between left empty.
 fn chord_row(cell: fn(&PreviewChord) -> Data) -> Data {
-    Data::List(PREVIEW_CHORDS.iter().map(cell).collect())
+    let mut cells = vec![Data::Null; PREVIEW_STEPS];
+    let first_steps = cells.iter_mut().step_by(QUARTER_STEPS);
+    for (first_step, chord) in first_steps.zip(&PREVIEW_CHORDS) {
+        *first_step = cell(chord);
+    }
+    Data::List(cells)
 }
 
 fn run_preview(octave: i128) -> Data {
@@ -185,6 +189,25 @@ fn run_preview(octave: i128) -> Data {
 mod tests {
     use super::*;
     use crate::objects::pattern::Pattern;
+
+    #[test]
+    fn every_starting_preview_has_sixteen_steps() {
+        for kind in [
+            PreviewKind::Drum,
+            PreviewKind::Melody,
+            PreviewKind::Bass,
+            PreviewKind::Chords,
+        ] {
+            let preview = Pattern::from_data(&starting_preview(kind)).expect("it reads");
+            assert_eq!(preview.step_count(), PREVIEW_STEPS as i128, "{kind:?}");
+        }
+        let chords = Pattern::from_data(&starting_preview(PreviewKind::Chords)).expect("it reads");
+        let sounding: Vec<usize> = (0..PREVIEW_STEPS)
+            .filter(|step| chords.has_sound(*step))
+            .collect();
+        let each_chord_starts_at = [0, 4, 8, 12];
+        assert_eq!(sounding, each_chord_starts_at);
+    }
 
     #[test]
     fn the_preview_scale_and_every_starting_preview_read() {
