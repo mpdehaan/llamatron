@@ -9,12 +9,12 @@ use llamatron_names::fill;
 use llamatron_strings::named;
 
 use super::controls::{ControlContext, BLOCK_CELLS};
-use super::fields::{condition_holds, RateDisplay};
+use super::fields::RateDisplay;
 use super::values::text;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
-use crate::playback::instrument_sound::Sound;
+use crate::playback::instrument_sound::{condition_holds, Sound};
 
 #[derive(Clone, Copy)]
 struct SlotSetting<'a> {

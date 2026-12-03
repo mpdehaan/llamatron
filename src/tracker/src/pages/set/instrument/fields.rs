@@ -4,7 +4,7 @@
 //! Builds the fields of a sound's parts, such as its oscillators, filter and envelopes.
 
 use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as lfo_speed};
-use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
+use llamatron_backend::parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
 use llamatron_names::file_format::FILTER_SHARINGS;
@@ -13,8 +13,8 @@ use llamatron_strings::{labels, named, synths};
 
 use super::controls::ControlContext;
 use super::values::{
-    arpeggio_field, chosen, flag_or_on, glides_on, names_in, part_label, part_list, sound_types,
-    text, type_choice, TIME_STRIDES,
+    arpeggio_field, chosen, glides_on, names_in, part_label, part_list, sound_types, text,
+    type_choice, TIME_STRIDES,
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
@@ -154,9 +154,9 @@ impl InstrumentEditor {
             .iter()
             .filter_map(|item| match item {
                 LayoutItem::Setting(setting) => Some(*setting),
-                LayoutItem::When(condition, setting) => {
-                    part_condition_holds(condition, sound, part).then_some(*setting)
-                }
+                LayoutItem::When(condition, setting) => sound
+                    .part_condition_holds(condition, part)
+                    .then_some(*setting),
                 LayoutItem::Row(_) => None,
             })
             .flat_map(|setting| Self::part_fields(setting, sound, part, wiring))
@@ -322,24 +322,5 @@ impl InstrumentEditor {
                 ..NumberField::default()
             }),
         ))
-    }
-}
-
-fn part_condition_holds(condition: &Condition, sound: &Sound, part: &str) -> bool {
-    condition_holds(condition, &|key| sound.part_value(part, key))
-}
-
-pub(super) fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
-    match condition {
-        Condition::On(key) => flag_or_on(&value(key)),
-        Condition::Off(key) => !flag_or_on(&value(key)),
-        Condition::Is(key, wanted) => text(&value(key)) == *wanted,
-        Condition::IsNot(key, wanted) => text(&value(key)) != *wanted,
-        Condition::All(conditions) => conditions
-            .iter()
-            .all(|condition| condition_holds(condition, value)),
-        Condition::Any(conditions) => conditions
-            .iter()
-            .any(|condition| condition_holds(condition, value)),
     }
 }

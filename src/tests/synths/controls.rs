@@ -441,6 +441,18 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         | (file_format::OscillatorType::POCKET, file_format::PartSetting::SWEEP_DIRECTION) => {
             &[(file_format::PartSetting::SWEEP_PACE, "3")]
         }
+        (spec::POWER_CART, file_format::PartSetting::NOISE) => &[(
+            file_format::PartSetting::CHIP_VOICE,
+            file_format::PartSetting::NOISE,
+        )],
+        (spec::POWER_CART, spec::SWEEP_STEP | spec::SWEEP_DIRECTION) => {
+            &[(file_format::PartSetting::SWEEP_PACE, "3")]
+        }
+        (spec::POWER_CART, spec::CHANNEL) => &[
+            (spec::SWEEP_PACE, "3"),
+            (spec::SWEEP_DIRECTION, file_format::ChipDirection::UP),
+        ],
+        (spec::CHIP_FALL, spec::LOOP) => &[(spec::LEVEL_PACE, "1")],
         (file_format::EnvelopeType::CHIP_STEPS, file_format::PartSetting::LEVEL_DIRECTION) => &[
             (file_format::PartSetting::START_LEVEL, "8"),
             (file_format::PartSetting::LEVEL_PACE, "3"),

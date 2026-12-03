@@ -12,6 +12,7 @@ pub mod acid_gate;
 pub mod adsr;
 pub mod ar;
 pub mod asr;
+pub mod chip_fall;
 pub mod chip_steps;
 pub mod sid_adsr;
 #[cfg(test)]
@@ -130,6 +131,7 @@ pub enum EnvelopePart {
         pace: f64,
         up: bool,
     },
+    ChipFall(chip_fall::ChipFall),
     /// No envelope: a level of nothing throughout, so that Env2 sweeps no filter and Env3 bends no pitch. Env1, the
     /// loudness, never holds it.
     Off,
@@ -233,6 +235,11 @@ pub static REGISTRY: &[Entry] = &[
         name: asr::ASR.name,
         part: Some(&asr::ASR),
         build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::Held),
+    },
+    Entry {
+        name: chip_fall::CHIP_FALL.name,
+        part: Some(&chip_fall::CHIP_FALL),
+        build: |spec, _resonance| chip_fall::compiled(spec),
     },
     Entry {
         name: chip_steps::CHIP_STEPS.name,
@@ -362,6 +369,7 @@ impl EnvelopePart {
                 pace,
                 up,
             } => chip_steps::chip_level(state, note, *start_level, *pace, *up),
+            EnvelopePart::ChipFall(fall) => fall.level(state, note),
             EnvelopePart::Off => 0.0,
         }
     }

@@ -41,7 +41,7 @@ yet; their pages say so.
   [MozaicHypersaw](synths/engines/MOZAICHYPERSAW.md) (planned),
   [Syrup](synths/engines/SYRUP.md) (planned).
 - Chip: [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md),
-  [DustCart](synths/engines/DUSTCART.md) (planned),
+  [PowerCart](synths/engines/POWERCART.md),
   [BitArcade](synths/engines/BITARCADE.md) (planned),
   [Bytecrunch](synths/engines/BYTECRUNCH.md) (planned).
 - Classic Keys: [Piano](synths/engines/PIANO.md) (planned),

@@ -389,6 +389,19 @@ pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
     (spec::PERCUSSION, &[spec::DRUM]),
 ];
 
+/// An envelope that choosing a type of oscillators sets.
+pub struct StartingEnvelope {
+    pub oscillators: &'static str,
+    pub slot: &'static str,
+    pub envelope: &'static str,
+}
+
+pub static STARTING_ENVELOPES: &[StartingEnvelope] = &[StartingEnvelope {
+    oscillators: spec::POWER_CART,
+    slot: spec::ENV1,
+    envelope: spec::CHIP_FALL,
+}];
+
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
 pub const VOICE_PARTS: [&str; 6] = [
     spec::OSCILLATORS,

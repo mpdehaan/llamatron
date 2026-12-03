@@ -141,6 +141,12 @@ starts at its Start level, one of sixteen steps, and at each tick of its Level
 pace moves one step down, or up, by Level goes. Held, it stays where it
 starts. A note's end fades it out very quickly, so it doesn't click.
 
+## Chip Fall
+
+The volume envelope of an early home console's chip. The level falls from full
+to nothing in sixteen steps, quickly at a Pace of 0 and over a second at 15.
+With Loop on, it starts again from full each time it reaches nothing.
+
 ## Off
 
 Env 2 and Env 3 can be set to Off, which holds them at nothing: Env 2 then

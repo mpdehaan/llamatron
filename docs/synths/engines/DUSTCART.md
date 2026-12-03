@@ -1,6 +1,0 @@
-# DustCart
-
-DustCart is a planned standard engine, a chip synth. It is agreed and not
-built yet.
-
-[Synths](../../SYNTHS.md) lists every engine.

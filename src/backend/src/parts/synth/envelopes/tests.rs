@@ -160,7 +160,30 @@ fn snappiest_settings() -> Vec<Value> {
             (spec::TYPE, spec::CHIP_STEPS.into()),
             (spec::START_LEVEL, CHIP_TOP_LEVEL.into()),
         ]),
+        spec(&[(spec::TYPE, spec::CHIP_FALL.into())]),
     ]
+}
+
+#[test]
+fn a_chip_fall_ends_once_and_loops_for_ever() {
+    let (pace, heard_seconds) = (1.0, 2.0);
+    let played = |repeats: bool| {
+        let part = compiled(
+            &spec(&[
+                (spec::TYPE, spec::CHIP_FALL.into()),
+                (spec::LEVEL_PACE, pace.into()),
+                (spec::LOOP, repeats.into()),
+            ]),
+            0.0,
+        );
+        play(&part, None, heard_seconds)
+    };
+    let (once, looped) = (false, true);
+    let (levels, done) = played(once);
+    assert!(levels[1] == 1.0 && *levels.last().expect("a last level") == 0.0 && done);
+    let (levels, done) = played(looped);
+    let last_second = &levels[levels.len() / 2..];
+    assert!(!done && last_second.contains(&1.0) && last_second.contains(&0.0));
 }
 
 fn spec(pairs: &[(&str, Value)]) -> Value {
