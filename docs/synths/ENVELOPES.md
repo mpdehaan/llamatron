@@ -153,10 +153,3 @@ Env 2 and Env 3 can be set to Off, which holds them at nothing: Env 2 then
 sweeps no filter, and the Mod Matrix reads nothing from either. With Env 2 Off
 and the Filter set to (none), the oscillator is heard as it is. Env 1 is the
 loudness, so it always holds an envelope.
-
-## Planned
-
-The agreed design adds a fourth envelope, and two inputs to the gate types: a
-low-pass gate envelope, which brings its own low-pass filter and amp following
-the vactrol's response, and a strike and a gate that the Mod Matrix can route
-to either.

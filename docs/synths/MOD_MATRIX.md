@@ -90,8 +90,3 @@ some route uses, multiplies each by its via, and adds what every route gives
 each destination together, so two routes to the cutoff add up. Pitch is moved
 in semitones and the cutoff in octaves, so a route sounds as wide at a high
 note as at a low one.
-
-## Planned
-
-The agreed design has eight slots, the first two Gate to Env 1 and Gate to Env
-2 by default, and each amount shown in its destination's own unit.
