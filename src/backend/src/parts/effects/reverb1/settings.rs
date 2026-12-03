@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Reverb1's settings come to in the machine's own numbers.
+//! What Reverb 1's settings come to in the machine's own numbers.
 
 use std::f64::consts::TAU;
 

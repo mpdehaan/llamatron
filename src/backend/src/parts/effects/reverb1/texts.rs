@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts Reverb1 shows.
+//! The texts Reverb 1 shows.
 
 use super::names;
 
-pub const MSG_NAME_SHOWN: &str = "Reverb1";
+pub const MSG_NAME_SHOWN: &str = "Reverb 1";
 pub const MSG_PROGRAM_LABEL: &str = "FX {number} program";
 pub const MSG_BASS_LABEL: &str = "FX {number} bass";
 pub const MSG_MID_LABEL: &str = "FX {number} mid";
