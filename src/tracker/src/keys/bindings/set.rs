@@ -196,6 +196,8 @@ pub mod InstrumentEditor {
         Binding::one(keys::P, KeyName::P, legends::MSG_PREVIEW_WHAT);
     pub static KEYSWITCH_MAP: Binding =
         Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
+    pub static TRACK_SIDE: Binding =
+        Binding::one(keys::I, KeyName::I, legends::MSG_TRACK_SIDE_WHAT);
     pub use crate::keys::bindings::FieldPage::{
         LESS, MORE, RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
@@ -223,6 +225,7 @@ pub mod InstrumentEditor {
             &KEYSWITCH_MAP,
             &LISTEN,
             &STOP_LISTENING,
+            &TRACK_SIDE,
         ],
         help_only: &[&RENAME, &PREVIEW_PATTERN],
     };

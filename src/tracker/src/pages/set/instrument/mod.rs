@@ -37,12 +37,13 @@ use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
-use crate::fields::field_page::{on_any_row, Form, FormKeyEntry, Node};
+use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::page_core::app::App;
+use crate::page_core::app::{App, TrackSide};
 use crate::page_core::page::{follow_name, item_crumb, Identity, Named};
+use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::playback::instrument_sound::Sound;
 use crate::screen::themes::{self, Color};
 
@@ -72,18 +73,19 @@ impl InstrumentEditor {
         let sound = stored.for_role(&role);
         let mut wiring = Wiring::of(self);
         let mut nodes = Vec::new();
-        let settings_tab = self.settings_tab(instrument, &mut wiring);
-        let mut tabs = vec![
-            settings_tab,
-            self.engine_tab(
-                app,
-                &InstrumentView {
-                    instrument,
-                    sound: &sound,
-                },
-                &mut wiring,
-            ),
-        ];
+        let uses_another = instrument.other_track().is_some();
+        let mut tabs = Vec::new();
+        if !uses_another {
+            tabs.push(self.settings_tab(instrument, &mut wiring));
+        }
+        tabs.push(self.engine_tab(
+            app,
+            &InstrumentView {
+                instrument,
+                sound: &sound,
+            },
+            &mut wiring,
+        ));
         if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
             tabs.extend([
                 Self::oscillators_tab(&sound, &mut wiring),
@@ -99,12 +101,20 @@ impl InstrumentEditor {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs,
         }));
-        nodes.extend(
-            self.buttons(app)
-                .into_iter()
-                .map(|field| Node::Field(Box::new(field))),
-        );
+        if !uses_another {
+            nodes.extend(
+                self.buttons(app)
+                    .into_iter()
+                    .map(|field| Node::Field(Box::new(field))),
+            );
+        }
         (nodes, wiring)
+    }
+
+    /// Whether the instrument has settings of its own to preview, map and listen to.
+    fn has_a_sound(&self, app: &App) -> bool {
+        self.instrument(app)
+            .is_some_and(|instrument| instrument.other_track().is_none())
     }
 
     fn buttons(&self, app: &App) -> Vec<Field> {
@@ -172,12 +182,17 @@ impl Identity for InstrumentEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        let opened_from = if self.is_held_by_a_track() {
-            labels::Crumb::ARRANGE
-        } else {
-            labels::Crumb::INSTRUMENTS
-        };
-        vec![opened_from.to_string(), item_crumb(self.label())]
+        if !self.is_held_by_a_track() {
+            return vec![
+                labels::Crumb::INSTRUMENTS.to_string(),
+                item_crumb(self.label()),
+            ];
+        }
+        let track = named(
+            labels::MSG_TRACK_CRUMB,
+            &[(spec::NAME, self.label().into())],
+        );
+        vec![labels::Crumb::ARRANGE.to_string(), track]
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -215,22 +230,38 @@ impl Form for InstrumentEditor {
     fn key_entries(&self) -> &'static [FormKeyEntry<Self>] {
         OWN_KEYS
     }
+
+    fn sides(&self, app: &App) -> Option<Sides> {
+        HoldingTrack::of_key(&self.name)?;
+        track_sides(app, self.label(), TrackSide::Instrument)
+    }
+
+    fn open_other_side(&self, app: &mut App) {
+        open_side(app, self.label(), TrackSide::Track, SideCursor::OnSides);
+    }
 }
 
 static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
     FormKeyEntry {
         binding: &Keys::PREVIEW_PATTERN,
-        when: on_any_row,
+        when: |page, app, _| page.has_a_sound(app),
         action: |page, app, _| page.open_preview(app),
     },
     FormKeyEntry {
         binding: &Keys::KEYSWITCH_MAP,
-        when: on_any_row,
+        when: |page, app, _| page.has_a_sound(app),
         action: |page, app, _| page.open_keyswitch_map(app),
     },
     FormKeyEntry {
+        binding: &Keys::TRACK_SIDE,
+        when: |page, app, _| page.sides(app).is_some(),
+        action: |page, app, _| {
+            open_side(app, page.label(), TrackSide::Track, SideCursor::InSide);
+        },
+    },
+    FormKeyEntry {
         binding: &Keys::LISTEN,
-        when: |page, app, _| !page.is_listening(app),
+        when: |page, app, _| page.has_a_sound(app) && !page.is_listening(app),
         action: |page, app, _| page.listen_or_stop(app),
     },
     FormKeyEntry {

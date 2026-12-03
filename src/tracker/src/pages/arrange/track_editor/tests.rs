@@ -5,18 +5,97 @@
 
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::SongSetting;
+use llamatron_names::scenario::LEAD;
 use llamatron_names::{generator_names, keys, label_keys};
+use llamatron_strings::{errors, synths};
 
 use super::*;
 use crate::document::settings::sorted_names;
+use crate::document::Document;
 use crate::fields::pickers::groove_names;
 use crate::fields::setting_specs::track::OctaveSide;
-use crate::keybindings::{FieldPage as FieldKeys, OffsetsEditor, PromptDialog as PromptKeys};
+use crate::keybindings::{
+    FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
+    PromptDialog as PromptKeys,
+};
 use crate::main::tracker::Tracker;
+use crate::pages::arrange::track_sides::track_page;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
+use crate::testing::sets::read_set;
+
+const USING_TRACK: &str = "echo track";
+const OWN_SYNTH_TRACK: &str = "other track";
+
+/// A track's page on its Track side, in a set whose echo track uses the lead's synth.
+fn on_a_track_with_an_instrument(track: &str) -> Tracker {
+    let set = read_set("playing/a_synth_used_by_two_tracks.yml");
+    let mut tracker = Tracker::new(Document::new(set, None));
+    let page = track_page(&tracker.app, track, TrackSide::Track, SideCursor::InSide);
+    tracker.app.show_page(page);
+    tracker.process_requests();
+    tracker
+}
+
+/// The Engine field of a track's instrument.
+fn on_its_engine(track: &str) -> Tracker {
+    let mut tracker = on_a_track_with_an_instrument(track);
+    press(&mut tracker, &Keys::INSTRUMENT_SIDE);
+    press(&mut tracker, &InstrumentKeys::INTO_TAB);
+    press_until_visible(&mut tracker, keys::PAGEDOWN, synths::MSG_GLIDE_TIME_LABEL);
+    go_to(&mut tracker, &[synths::MSG_ENGINE_LABEL]);
+    tracker
+}
+
+#[test]
+fn i_swaps_the_sides_and_esc_goes_up_to_them_and_then_off_the_page() {
+    let mut tracker = on_a_track_with_an_instrument(LEAD);
+    let depth = tracker.depth();
+    assert!(Screen::of(&tracker).shows(labels::MSG_TRANSPOSE_LABEL));
+    press(&mut tracker, &Keys::INSTRUMENT_SIDE);
+    assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
+    press(&mut tracker, &InstrumentKeys::TRACK_SIDE);
+    assert!(Screen::of(&tracker).shows(labels::MSG_TRANSPOSE_LABEL));
+    press(&mut tracker, &FieldKeys::BACK);
+    assert!(Screen::of(&tracker).cursor_row().is_some_and(|row| {
+        row.contains(labels::MSG_TRACK_SIDE) && row.contains(labels::MSG_INSTRUMENT_SIDE)
+    }));
+    tracker.press(keys::RIGHT);
+    assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
+    assert_eq!(tracker.depth(), depth);
+    press(&mut tracker, &FieldKeys::BACK);
+    assert_eq!(tracker.depth(), depth - 1);
+}
+
+#[test]
+fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
+    let mut tracker = on_its_engine(OWN_SYNTH_TRACK);
+    let label = synths::MSG_ENGINE_LABEL;
+    press(&mut tracker, &FieldKeys::MORE);
+    let screen = Screen::of(&tracker);
+    let shown = screen.value_at_cursor(label).unwrap_or_default();
+    let other_track = file_format::InstrumentKind::OTHER_TRACK;
+    let engine = named_in(labels::MSG_ENGINE_KIND_NAMES, other_track);
+    assert!(shown.starts_with(&engine), "{shown}");
+    assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
+    let song = tracker.app.document.song();
+    assert_eq!(song.instrument_owner(OWN_SYNTH_TRACK), Some(LEAD));
+    press(&mut tracker, &FieldKeys::LESS);
+    assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
+}
+
+#[test]
+fn an_instrument_a_track_uses_cannot_be_used_from_another() {
+    let mut tracker = on_its_engine(LEAD);
+    press(&mut tracker, &FieldKeys::MORE);
+    let refusal = named(
+        errors::ERR_INSTRUMENT_USED_BY_TRACK,
+        &[(fill::NAME, USING_TRACK.into())],
+    );
+    assert!(Screen::of(&tracker).status().contains(&refusal));
+}
 
 fn on_the_bass_track() -> Tracker {
     Scenario::TWO_TRACKS.on_track(file_format::Row::BASS)

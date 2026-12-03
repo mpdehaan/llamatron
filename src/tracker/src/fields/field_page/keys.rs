@@ -12,7 +12,7 @@ use crate::fields::question::KeyOutcome;
 use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::arrow_step;
+use crate::keys::stepping::{arrow_step, stepped_place, Step};
 use crate::page_core::app::App;
 use crate::page_core::page::{body_room, Keyed};
 use crate::widgets::geometry::Size;
@@ -102,6 +102,26 @@ impl<F: Form> FieldPage<F> {
         keys
     }
 
+    fn is_on_sides(&self, visible: &VisibleFields) -> bool {
+        self.cursor_place(visible) == FieldPlace::Sides
+    }
+
+    /// Goes up to the row of sides, if the page has one, and then off the page.
+    fn leave(&mut self, app: &mut App, visible: &VisibleFields) {
+        if visible.sides.is_some() && !self.is_on_sides(visible) {
+            self.state.put_cursor(FieldPlace::Sides);
+        } else {
+            app.go_back();
+        }
+    }
+
+    fn step_side(&self, app: &mut App, visible: &VisibleFields, step: Step) {
+        let Some(sides) = visible.sides else { return };
+        if stepped_place(sides.open, sides.names.len(), step) != sides.open {
+            self.form.open_other_side(app);
+        }
+    }
+
     pub(super) fn rename_from_field(&mut self, app: &mut App, name_cursor: Option<Cursor>) {
         if self.form.rename(app).is_some() {
             return;
@@ -175,7 +195,7 @@ impl<F: Form> Keyed for FieldPage<F> {
         if self.form.is_carrying() {
             self.press_page_key(app, self.own_key(&visible, item, key));
         } else if item.is(&Keys::BACK) {
-            app.go_back();
+            self.leave(app, &visible);
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, &visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_BUTTONS) && self.cursor_place(&visible).is_button() {
@@ -183,6 +203,8 @@ impl<F: Form> Keyed for FieldPage<F> {
             self.move_along_buttons(&visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_CELLS) {
             self.move_along_cells(&visible, arrow_step(key));
+        } else if item.is(&Keys::ALONG_TABS) && self.is_on_sides(&visible) {
+            self.step_side(app, &visible, step);
         } else if item.is(&Keys::ALONG_TABS) {
             self.step_tab(app, &visible, step);
         } else if item.is(&Keys::TO_TABS) {

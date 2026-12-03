@@ -64,6 +64,15 @@ pub struct Session {
     pub last_set_folder: Option<std::path::PathBuf>,
     pub last_midi_folder: Option<std::path::PathBuf>,
     pub confirmed_overwrites: Vec<std::path::PathBuf>,
+    pub track_side: TrackSide,
+}
+
+/// The side of a track's page that was open last.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TrackSide {
+    #[default]
+    Track,
+    Instrument,
 }
 
 impl Default for Session {
@@ -79,6 +88,7 @@ impl Default for Session {
             last_midi_folder: None,
             open_munge_groups: OpenHeadings::default(),
             confirmed_overwrites: Vec::new(),
+            track_side: TrackSide::default(),
         }
     }
 }
@@ -145,6 +155,11 @@ impl App {
 
     pub fn go_back(&mut self) {
         self.requests.push(Request::Back);
+    }
+
+    pub fn replace_page(&mut self, page: Box<dyn Page>) {
+        self.go_back();
+        self.show_page(page);
     }
 
     pub fn cursor_to(&mut self, row: &str) {

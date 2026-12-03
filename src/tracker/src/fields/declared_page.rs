@@ -4,7 +4,7 @@
 //! Turns a page's description of its settings into a working settings page.
 
 use crate::fields::field_builder::{self, RenameAction, TargetContext};
-use crate::fields::field_page::{Form, FormKeyEntry, Node};
+use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
 use crate::fields::layout::PageLayout;
 use crate::fields::name_list::MoveModeState;
 use crate::fields::settings_target::SettingsTarget;
@@ -27,6 +27,12 @@ pub trait SettingsPage: Identity + Sized + 'static {
     fn own_keys(&self) -> &'static [FormKeyEntry<Self>] {
         &[]
     }
+
+    fn sides(&self, _app: &App) -> Option<Sides> {
+        None
+    }
+
+    fn open_other_side(&self, _app: &mut App) {}
 
     fn moving(&self) -> Option<&MoveModeState> {
         None
@@ -67,6 +73,14 @@ impl<P: SettingsPage> Form for P {
 
     fn key_entries(&self) -> &'static [FormKeyEntry<Self>] {
         self.own_keys()
+    }
+
+    fn sides(&self, app: &App) -> Option<Sides> {
+        SettingsPage::sides(self, app)
+    }
+
+    fn open_other_side(&self, app: &mut App) {
+        SettingsPage::open_other_side(self, app);
     }
 
     fn is_carrying(&self) -> bool {
