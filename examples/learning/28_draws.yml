@@ -185,14 +185,6 @@ patterns:
     mute_c2: ["<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<", "<"]
     mute_c3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
 
-instruments:
-  - { name: bell, device: "*FluidSynth", gm_sound: 14 }
-  - { name: vibraphone, device: "*FluidSynth", gm_sound: 11 }
-  - { name: marimba, device: "*FluidSynth", gm_sound: 12 }
-  - { name: cello, device: "*FluidSynth", gm_sound: 42 }
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: draws
     tempo: 108
@@ -206,12 +198,12 @@ songs:
       ED: { slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
 
     tracks:
-      - { name: bell, instrument: bell }
-      - { name: vibraphone, instrument: vibraphone }
-      - { name: marimba, instrument: marimba }
-      - { name: drone, instrument: cello }
-      - { name: bass, instrument: finger bass }
-      - { name: kick, drum: true, instrument: drum kit }
+      - { name: bell, instrument: { device: "*FluidSynth", gm_sound: 14 } }
+      - { name: vibraphone, instrument: { device: "*FluidSynth", gm_sound: 11 } }
+      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: drone, instrument: { device: "*FluidSynth", gm_sound: 42 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
 
     scenes:
       - name: count in

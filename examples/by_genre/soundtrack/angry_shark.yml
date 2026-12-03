@@ -163,17 +163,6 @@ patterns:
     velocity: [96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, ~, ~, ~, ~, 96, ~, ~, ~, 87, ~, ~, ~, 96, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, false, true, true, true, false, true, true, true, true, true, false, false, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true]
 
-instruments:
-  - { name: contrabass, device: "*FluidSynth", gm_sound: 44 }
-  - { name: cello, device: "*FluidSynth", gm_sound: 43 }
-  - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
-  - { name: timpani, device: "*FluidSynth", gm_sound: 48 }
-  - { name: french horn, device: "*FluidSynth", gm_sound: 61 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: harp, device: "*FluidSynth", gm_sound: 47 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: angry_shark
     tempo: 150
@@ -181,16 +170,16 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: cymbal, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: basses, instrument: contrabass }
-      - { name: cellos, instrument: cello }
-      - { name: tuba, instrument: tuba }
-      - { name: timpani, instrument: timpani }
-      - { name: horns, instrument: french horn }
-      - { name: strings, instrument: strings }
-      - { name: harp, instrument: harp }
-      - { name: flute, instrument: flute }
+      - { name: cymbal, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: cymbal } }
+      - { name: basses, instrument: { device: "*FluidSynth", gm_sound: 44 } }
+      - { name: cellos, instrument: { device: "*FluidSynth", gm_sound: 43 } }
+      - { name: tuba, instrument: { device: "*FluidSynth", gm_sound: 59 } }
+      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
+      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 61 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
+      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
 
     scenes:
       - name: lurking

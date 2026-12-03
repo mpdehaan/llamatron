@@ -125,12 +125,6 @@ patterns:
     velocity: [~, ~, 92, 88, 95, ~, 92, ~, 104, ~, ~, 88, 95, ~, ~, ~, ~, ~, 92, 88, 95, ~, 92, ~, 104, ~, ~, 88, 95, ~, ~, ~]
     tie: [false, false, false, false, false, true, false, true, false, true, true, false, false, true, true, true, false, false, false, false, false, true, false, true, false, true, true, false, false, true, true, true]
 
-instruments:
-  - { name: nylon guitar, device: "*FluidSynth", gm_sound: 25 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: not_painless
     tempo: 90
@@ -138,14 +132,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: rim, drum: true, instrument: drum kit }
-      - { name: shaker, drum: true, instrument: drum kit }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: guitar, instrument: nylon guitar }
-      - { name: guitar 2, instrument: nylon guitar }
-      - { name: bass, instrument: acoustic bass }
-      - { name: lead, instrument: flute }
-      - { name: answer, instrument: flute }
+      - { name: rim, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: shaker, drum: true, instrument: { kind: other_track, track: rim } }
+      - { name: kick, drum: true, instrument: { kind: other_track, track: rim } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 25 } }
+      - { name: guitar 2, instrument: { kind: other_track, track: guitar } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: answer, instrument: { kind: other_track, track: lead } }
 
     scenes:
       - name: theme

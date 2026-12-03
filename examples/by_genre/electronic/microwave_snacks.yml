@@ -120,13 +120,6 @@ patterns:
     octave: [4, ~, 4, 4, 5, ~, 4, ~, 4, ~, 4, 4, 5, ~, 4, ~, 4, ~, 4, 4, 5, ~, 4, ~, 4, 4, 5, 4, 4, ~, ~, ~]
     velocity: [111, ~, 100, 97, 102, ~, 100, ~, 111, ~, 100, 97, 102, ~, 100, ~, 111, ~, 100, 97, 102, ~, 100, ~, 111, 97, 100, 97, 102, ~, ~, ~]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: kalimba, device: "*FluidSynth", gm_sound: 109 }
-  - { name: synth strings, device: "*FluidSynth", gm_sound: 51 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: microwave_snacks
     tempo: 130
@@ -134,14 +127,14 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: block, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: lead, instrument: square lead }
-      - { name: second, instrument: kalimba }
-      - { name: strings, instrument: synth strings }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: block, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: second, instrument: { device: "*FluidSynth", gm_sound: 109 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 51 } }
 
     scenes:
       - name: intro

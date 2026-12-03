@@ -97,12 +97,6 @@ grooves:
   - { name: behind the beat, cells: [12, 44], cell_length: 1/8 }
   - { name: hard shuffle, cells: [0, 44], cell_length: 1/8 }
 
-instruments:
-  - { name: tenor sax, device: "*FluidSynth", gm_sound: 67 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: drawbar organ, device: "*FluidSynth", gm_sound: 17 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: groove
     tempo: 130
@@ -111,11 +105,11 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: lead, instrument: tenor sax }
-      - { name: pedals, groove: 8th swing 58, instrument: acoustic bass }
-      - { name: pads, groove: swing 62, instrument: drawbar organ }
-      - { name: drums, drum: true, groove: false, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 67 } }
+      - { name: pedals, groove: 8th swing 58, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: pads, groove: swing 62, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: drums, drum: true, groove: false, instrument: { device: "*FluidSynth" } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: drums } }
 
     scenes:
       - name: The shuffle

@@ -158,15 +158,6 @@ generators:
   - { name: rise, kind: shapes, density_start: 0, density_end: 100 }
   - { name: rise density, kind: chain, generators: [{ name: rise }] }
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 40 }
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: saw lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: synth voice, device: "*FluidSynth", gm_sound: 55 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: the_mineral
     tempo: 126
@@ -174,20 +165,20 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: kick 2, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: ghost, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: open, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: roll, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: dirt, instrument: distortion guitar }
-      - { name: sequence, instrument: saw lead }
-      - { name: acid, instrument: square lead }
-      - { name: pad, instrument: pad }
-      - { name: sample, instrument: synth voice }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: kick 2, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: ghost, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: roll, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 40 } }
+      - { name: dirt, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: sequence, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: acid, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: sample, instrument: { device: "*FluidSynth", gm_sound: 55 } }
 
     scenes:
       - name: synth

@@ -324,12 +324,6 @@ patterns:
     velocity: [96, 96, 96, 96, 96, 96, 96, 96, 96, ~, ~, ~, ~, ~, ~, ~, 96, 96, 96, 96, 96, 96, 96, 96, 96, ~, ~, ~, ~, ~, ~, ~, 96, 96, 96, 96, 96, 96, 96, 96, 96, ~, ~, ~, ~, ~, ~, ~, 96, 96, 96, 96, 96, 96, 96, 96, 96, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false]
 
-instruments:
-  - { name: square lead, device: "*FluidSynth", gm_sound: 81 }
-  - { name: saw lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: chipped_jazz
     tempo: 116
@@ -338,13 +332,13 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: pulse, instrument: square lead }
-      - { name: second pulse, instrument: saw lead }
-      - { name: arp, instrument: square lead }
-      - { name: bass, instrument: synth bass }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: pulse, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: second pulse, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: arp, instrument: { kind: other_track, track: pulse } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
 
     scenes:
       - name: arpeggios

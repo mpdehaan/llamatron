@@ -192,15 +192,6 @@ generators:
   - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
   - { name: horns keys, kind: chain, generators: [{ name: horns }, { name: near }] }
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: brass section, device: "*FluidSynth", gm_sound: 62 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: annandale
     tempo: 118
@@ -208,17 +199,17 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: tamb, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: piano, instrument: piano }
-      - { name: bass, instrument: bass }
-      - { name: horns, instrument: brass section }
-      - { name: lead, instrument: voice lead }
-      - { name: voices, instrument: choir }
-      - { name: guitar, instrument: overdriven guitar }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 30 } }
 
     scenes:
       - name: horns

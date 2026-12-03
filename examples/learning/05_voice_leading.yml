@@ -57,9 +57,6 @@ generators:
   - { name: pachelbel smooth, kind: chain, generators: [{ name: pachelbel }, { name: smooth }] }
   - { name: circle over the bass, kind: chain, generators: [{ name: circle }, { name: over the bass }] }
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-
 songs:
   - name: voice_leading
     tempo: 96
@@ -67,8 +64,8 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: right hand, instrument: piano }
-      - { name: left hand, instrument: piano }
+      - { name: right hand, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: left hand, instrument: { kind: other_track, track: right hand } }
 
     scenes:
       - name: "pop, root position"

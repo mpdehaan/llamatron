@@ -160,15 +160,6 @@ patterns:
     velocity: [91, ~, ~, ~, ~, ~, ~, ~, 91, ~, ~, ~, ~, ~, ~, ~, 91, ~, ~, ~, 82, ~, ~, ~, 91, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: synth brass, device: "*FluidSynth", gm_sound: 63 }
-  - { name: muted guitar, device: "*FluidSynth", gm_sound: 29 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: voices, device: "*FluidSynth", gm_sound: 53 }
-  - { name: whistle, device: "*FluidSynth", gm_sound: 79 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: get_the_traps_egon
     tempo: 116
@@ -176,16 +167,16 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: clap, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: brass, instrument: synth brass }
-      - { name: guitar, instrument: muted guitar }
-      - { name: lead, instrument: voice lead }
-      - { name: shout, instrument: voices }
-      - { name: ghost, instrument: whistle }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 29 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: shout, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: ghost, instrument: { device: "*FluidSynth", gm_sound: 79 } }
 
     scenes:
       - name: intro

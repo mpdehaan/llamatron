@@ -86,12 +86,6 @@ generators:
   - { name: smooth, kind: chords }
   - { name: pop voice-led, kind: chain, generators: [{ name: pop }, { name: smooth }] }
 
-instruments:
-  - { name: finger bass, device: "*FluidSynth", gm_sound: 34 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: chord_progression_generator
     tempo: 96
@@ -99,12 +93,12 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hats, drum: true, instrument: drum kit }
-      - { name: bass, instrument: finger bass }
-      - { name: pad, instrument: warm pad }
-      - { name: arpeggio, instrument: electric piano }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: arpeggio, instrument: { device: "*FluidSynth", gm_sound: 5 } }
 
     scenes:
       - name: pop

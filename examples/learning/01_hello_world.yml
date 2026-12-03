@@ -35,10 +35,6 @@ patterns:
     gate: [1/4, ~, ~, ~, ~, ~, ~, ~]
     chord: [M, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-
 songs:
   - name: hello_world
     tempo: 120
@@ -46,8 +42,8 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: lead, instrument: piano }
-      - { name: pad, instrument: warm pad }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
 
     scenes:
       - name: up

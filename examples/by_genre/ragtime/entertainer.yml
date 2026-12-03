@@ -609,9 +609,6 @@ patterns:
     velocity: [90, 90, 90, ~]
     cc1: [100, ~, ~, ~]
 
-instruments:
-  - { name: acoustic_grand_piano, device: "*FluidSynth", gm_sound: 1 }
-
 songs:
   - name: entertainer
     tempo: 72
@@ -620,9 +617,9 @@ songs:
     genre: Ragtime
 
     tracks:
-      - { name: up a, cc: [7, ~, ~, ~], instrument: acoustic_grand_piano }
-      - { name: up b, instrument: acoustic_grand_piano }
-      - { name: down, cc: [7, ~, ~, ~], instrument: acoustic_grand_piano }
+      - { name: up a, cc: [7, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: up b, instrument: { kind: other_track, track: up a } }
+      - { name: down, cc: [7, ~, ~, ~], instrument: { kind: other_track, track: up a } }
 
     scenes:
       - name: "S01 A, bars 1-8"

@@ -250,14 +250,6 @@ patterns:
     velocity: [120, ~, 108, 104, 111, ~, 108, ~, 120, 104, 108, 104, 111, ~, ~, ~, 120, 104, 108, 104, 111, ~, 108, ~, 120, ~, 108, ~, 111, ~, ~, ~]
     tie: [false, true, false, false, false, true, false, true, false, false, false, false, false, true, true, true, false, false, false, false, false, true, false, true, false, true, false, true, false, true, true, true]
 
-instruments:
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: pick bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: voice lead, device: "*FluidSynth", gm_sound: 86 }
-  - { name: choir, device: "*FluidSynth", gm_sound: 53 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: loud_complaint
     tempo: 184
@@ -265,18 +257,18 @@ songs:
     genre: Metal
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: toms, drum: true, instrument: drum kit }
-      - { name: toms low, drum: true, instrument: drum kit }
-      - { name: guitar 1, instrument: distortion guitar }
-      - { name: guitar 2, instrument: distortion guitar }
-      - { name: rhythm, instrument: overdriven guitar }
-      - { name: bass, instrument: pick bass }
-      - { name: lead, instrument: voice lead }
-      - { name: gang, instrument: choir }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: toms low, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: guitar 1, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: guitar 2, instrument: { kind: other_track, track: guitar 1 } }
+      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 30 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: gang, instrument: { device: "*FluidSynth", gm_sound: 53 } }
 
     scenes:
       - name: riff

@@ -129,12 +129,6 @@ patterns:
     velocity: [114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, ~, ~, 114, ~, 102, ~, 105, ~, 102, ~, 114, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true, false, false, false, false]
 
-instruments:
-  - { name: tuba, device: "*FluidSynth", gm_sound: 59 }
-  - { name: harpsichord, device: "*FluidSynth", gm_sound: 7 }
-  - { name: reed organ, device: "*FluidSynth", gm_sound: 21 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: mysterious_spooky
     tempo: 132
@@ -142,13 +136,13 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: clicks, drum: true, instrument: drum kit }
-      - { name: bass, instrument: tuba }
-      - { name: harpsichord, instrument: harpsichord }
-      - { name: lead, instrument: harpsichord }
-      - { name: organ, instrument: reed organ }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: clicks, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 59 } }
+      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
+      - { name: lead, instrument: { kind: other_track, track: harpsichord } }
+      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 21 } }
 
     scenes:
       - name: snaps

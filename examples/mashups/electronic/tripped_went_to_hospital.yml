@@ -420,14 +420,6 @@ patterns:
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, 3, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, 3, ~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, 3, ~]
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~]
 
-instruments:
-  - { name: muted trumpet, device: "*FluidSynth", gm_sound: 60 }
-  - { name: vibraphone, device: "*FluidSynth", gm_sound: 12 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: strings, device: "*FluidSynth", gm_sound: 49 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: tripped_went_to_hospital
     tempo: 80
@@ -437,16 +429,16 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: rim, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: trumpet, instrument: muted trumpet }
-      - { name: vibes, instrument: vibraphone }
-      - { name: keys, instrument: electric piano }
-      - { name: bass, instrument: acoustic bass }
-      - { name: strings, instrument: strings }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 60 } }
+      - { name: vibes, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
 
     scenes:
       - name: the break

@@ -107,9 +107,6 @@ patterns:
     gate: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 1/4, ~]
     octave: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, ~]
 
-instruments:
-  - { name: piano, device: "*FluidSynth", gm_sound: 1 }
-
 songs:
   - name: scale
     tempo: 120
@@ -117,7 +114,7 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: scale, instrument: piano }
+      - { name: scale, instrument: { device: "*FluidSynth", gm_sound: 1 } }
 
     scenes:
       - name: D Major / Ionian

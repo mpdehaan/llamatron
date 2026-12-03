@@ -174,14 +174,6 @@ patterns:
     octave: [5, ~, 5, ~, 6, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [80, ~, 84, ~, 88, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: warm pad, device: "*FluidSynth", gm_sound: 90 }
-  - { name: glockenspiel, device: "*FluidSynth", gm_sound: 10 }
-  - { name: electric piano, device: "*FluidSynth", gm_sound: 5 }
-  - { name: vibraphone, device: "*FluidSynth", gm_sound: 12 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: tie
     tempo: 84
@@ -192,14 +184,14 @@ songs:
       AD: { slots: [8, 16, 24, 32] }
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: bass, instrument: synth bass }
-      - { name: pad, cc: [74, ~, ~, ~], instrument: warm pad }
-      - { name: bells, instrument: glockenspiel }
-      - { name: keys, instrument: electric piano }
-      - { name: echo, transpose: 7, instrument: vibraphone }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: pad, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 10 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: echo, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 12 } }
 
     scenes:
       - name: dawn

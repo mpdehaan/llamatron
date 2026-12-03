@@ -164,14 +164,6 @@ patterns:
     octave: [~, ~, ~, ~, ~, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, 5, ~, ~, ~, ~, ~, ~, ~, ~]
     velocity: [~, ~, ~, ~, ~, ~, 98, 103, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 98, 103, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 98, 103, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 98, 103, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: distortion guitar, device: "*FluidSynth", gm_sound: 31 }
-  - { name: pick bass, device: "*FluidSynth", gm_sound: 35 }
-  - { name: overdriven guitar, device: "*FluidSynth", gm_sound: 30 }
-  - { name: polysynth, device: "*FluidSynth", gm_sound: 91 }
-  - { name: synth lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: spot_over_there
     tempo: 120
@@ -179,15 +171,15 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: snare, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: crash, drum: true, instrument: drum kit }
-      - { name: guitar, instrument: distortion guitar }
-      - { name: bass, instrument: pick bass }
-      - { name: keys, instrument: polysynth }
-      - { name: lead, instrument: synth lead }
-      - { name: solo, instrument: overdriven guitar }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
+      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 91 } }
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 82 } }
+      - { name: solo, instrument: { device: "*FluidSynth", gm_sound: 30 } }
 
     scenes:
       - name: intro

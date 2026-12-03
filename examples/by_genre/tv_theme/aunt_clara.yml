@@ -115,13 +115,6 @@ patterns:
     velocity: [110, ~, ~, ~, 102, ~, 101, ~, 110, ~, ~, ~, ~, ~, ~, ~, 110, ~, ~, ~, 102, ~, 101, ~, 110, ~, ~, ~, ~, ~, ~, ~, 110, ~, ~, ~, 102, ~, 101, ~, 110, ~, ~, ~, ~, ~, ~, ~, 110, ~, 101, ~, 102, ~, 101, ~, 110, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, false, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, false, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, false, false, true, false, true, false, true, false, true, false, true, true, true, true, true, false, false]
 
-instruments:
-  - { name: vibraphone, device: "*FluidSynth", gm_sound: 12 }
-  - { name: celesta, device: "*FluidSynth", gm_sound: 9 }
-  - { name: pizzicato strings, device: "*FluidSynth", gm_sound: 46 }
-  - { name: acoustic bass, device: "*FluidSynth", gm_sound: 33 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: aunt_clara
     tempo: 138
@@ -130,13 +123,13 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: ride, drum: true, instrument: drum kit }
-      - { name: brush, drum: true, instrument: drum kit }
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: vibes, instrument: vibraphone }
-      - { name: celesta, instrument: celesta }
-      - { name: strings, instrument: pizzicato strings }
-      - { name: bass, instrument: acoustic bass }
+      - { name: ride, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: brush, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: kick, drum: true, instrument: { kind: other_track, track: ride } }
+      - { name: vibes, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: celesta, instrument: { device: "*FluidSynth", gm_sound: 9 } }
+      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 46 } }
+      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
 
     scenes:
       - name: A

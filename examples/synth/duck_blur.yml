@@ -32,7 +32,7 @@ notes: |
   Run it with: llamatron examples/synth/duck_blur.yml
 
   When changing this demo:
-  - Keep every part on the built-in synths, the drums on MechaKit.
+  - Keep every part on the built-in synths, the drums on MechaDrum.
   - Keep the verse's long lines and short tags, and the chorus's hook short and shouted, its answer high.
   - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
@@ -160,26 +160,18 @@ patterns:
     degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
     velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60]
 
-instruments:
-  - { name: pulse lead, kind: built_in, sound: { engine: basic, volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] }, role: normal }
-  - { name: chord stab, kind: built_in, sound: { engine: asheville, volume: 36, oscillators: { type: asheville, osc1_range: "8", osc1_wave: square, osc1_tune: -6, osc1_mix: 7, osc2_range: "8", osc2_wave: saw, osc2_tune: 6, osc2_mix: 6, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 220, sustain: 35, release: 90 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50 } }, role: normal }
-  - { name: triangle bass, kind: built_in, sound: { engine: basic, volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [] }, role: normal }
-  - { name: kick drum, kind: built_in, sound: { engine: drum, volume: 33, oscillators: { type: drum, machine: kick } }, role: percussion }
-  - { name: snare drum, kind: built_in, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: snare } }, role: percussion }
-  - { name: hat, kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hats } }, role: percussion }
-
 songs:
   - name: duck_blur
     tempo: 156
     scale: G Major
 
     tracks:
-      - { name: chords, instrument: chord stab }
-      - { name: lead, instrument: pulse lead }
-      - { name: bass, instrument: triangle bass }
-      - { name: kick, drum: true, instrument: kick drum }
-      - { name: snare, drum: true, instrument: snare drum }
-      - { name: hats, drum: true, instrument: hat }
+      - { name: chords, instrument: { kind: built_in, sound: { engine: asheville, volume: 36, oscillators: { type: asheville, osc1_range: "8", osc1_wave: square, osc1_tune: -6, osc1_mix: 7, osc2_range: "8", osc2_wave: saw, osc2_tune: 6, osc2_mix: 6, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 220, sustain: 35, release: 90 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50 } }, role: normal } }
+      - { name: lead, instrument: { kind: built_in, sound: { engine: basic, volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] }, role: normal } }
+      - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [] }, role: normal } }
+      - { name: kick, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 33, oscillators: { type: drum, machine: kick } }, role: percussion } }
+      - { name: snare, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: snare } }, role: percussion } }
+      - { name: hats, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hats } }, role: percussion } }
 
     scenes:
       - name: intro

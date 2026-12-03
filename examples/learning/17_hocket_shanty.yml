@@ -58,12 +58,6 @@ generators:
   - { name: trade, kind: hocket, source: SILENT melody }
   - { name: trade hocket, kind: chain, generators: [{ name: trade }] }
 
-instruments:
-  - { name: flute, device: "*FluidSynth", gm_sound: 74 }
-  - { name: clarinet, device: "*FluidSynth", gm_sound: 72 }
-  - { name: oboe, device: "*FluidSynth", gm_sound: 69 }
-  - { name: violin, device: "*FluidSynth", gm_sound: 41 }
-
 songs:
   - name: hocket_shanty
     tempo: 100
@@ -71,11 +65,11 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: SILENT melody, mute: true }
-      - { name: voice 1, instrument: flute }
-      - { name: voice 2, instrument: clarinet }
-      - { name: voice 3, instrument: oboe }
-      - { name: voice 4, instrument: violin }
+      - { name: SILENT melody, mute: true, instrument: { kind: "off" } }
+      - { name: voice 1, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: voice 2, instrument: { device: "*FluidSynth", gm_sound: 72 } }
+      - { name: voice 3, instrument: { device: "*FluidSynth", gm_sound: 69 } }
+      - { name: voice 4, instrument: { device: "*FluidSynth", gm_sound: 41 } }
 
     scenes:
       - name: "Verse: voice 1 alone plays every note"

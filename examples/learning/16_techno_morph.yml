@@ -71,11 +71,6 @@ patterns:
     velocity: [110, 80, 100, 80, 110, 80, 100, 80, 110, 80, 100, 80, 110, 80, 100, 80]
     cc1: [110, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
 
-instruments:
-  - { name: synth bass, device: "*FluidSynth", gm_sound: 39 }
-  - { name: sawtooth lead, device: "*FluidSynth", gm_sound: 82 }
-  - { name: drum kit, device: "*FluidSynth" }
-
 songs:
   - name: techno_morph
     tempo: 126
@@ -83,10 +78,10 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, instrument: drum kit }
-      - { name: hat, drum: true, instrument: drum kit }
-      - { name: bass, cc: [74, ~, ~, ~], instrument: synth bass }
-      - { name: lead, cc: [74, ~, ~, ~], instrument: sawtooth lead }
+      - { name: kick, drum: true, instrument: { device: "*FluidSynth" } }
+      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: bass, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 39 } }
+      - { name: lead, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 82 } }
 
     scenes:
       - name: "Groove: bass pulse"
