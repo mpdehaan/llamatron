@@ -11,7 +11,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch Drum 2; SYN-115 Glitch Drum 3.
 - SYN-112 FM drums; SYN-117 Kick; SYN-113 Spectral as a synth; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
-- SYN-105 A wavefolder and a waveshaper.
+- SYN-105 A wavefolder and a waveshaper; SYN-118 Better drive effects; SYN-119 Better amp models.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - OTH-105 The testing of gauges.
