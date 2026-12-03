@@ -15,7 +15,8 @@ pub mod transistor;
 
 use llamatron_names::spec;
 
-use crate::dsp::saturation::soft_limit;
+use crate::dsp::oversample::Halfband;
+use crate::dsp::saturation::{Averaged, Curve, SOFT_LIMIT};
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Part, Setting};
 use crate::protocol::values::{number, word};
@@ -51,6 +52,62 @@ const BLEED_MOST: f64 = 0.01;
 /// Each saturating circuit's push at no Drive: enough that the loudest notes warm, none that a quiet one changes.
 const TRANSISTOR_PUSH: f64 = 1.2;
 const OTA_PUSH: f64 = 1.0;
+
+/// An OTA's saturation, rounder than a transistor pair's: a gentler curve, its knee softened.
+fn rounded(x: f64) -> f64 {
+    x / (1.0 + x.abs()).sqrt()
+}
+
+const ROUNDED_DIVISOR: f64 = 3.0;
+
+fn rounded_area(x: f64) -> f64 {
+    let grown = 1.0 + x.abs();
+    let root = grown.sqrt();
+    2.0 * root * (grown / ROUNDED_DIVISOR - 1.0)
+}
+
+static ROUNDED: Curve = Curve {
+    value: rounded,
+    antiderivative: rounded_area,
+};
+
+/// How an amp shapes a sound: its curve, how hard the sound is pushed into it, and the share of the result heard.
+struct Shape {
+    curve: &'static Curve,
+    push: f64,
+    wet: f64,
+}
+
+/// One side's memory of a saturating amp: its oversampling and its curve.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AmpState {
+    halfband: Halfband,
+    curve: Averaged,
+}
+
+impl AmpState {
+    /// A sample shaped at twice the rate.
+    #[inline]
+    fn shaped(&mut self, shape: &Shape, input: f64) -> f64 {
+        let (first, second) = self.halfband.up(input);
+        let first = self.step(shape, first);
+        let second = self.step(shape, second);
+        self.halfband.down(first, second)
+    }
+
+    #[inline]
+    fn step(&mut self, shape: &Shape, input: f64) -> f64 {
+        let curved = self.curve.process(shape.curve, input * shape.push) / shape.push;
+        input * (1.0 - shape.wet) + curved * shape.wet
+    }
+}
+
+/// How far an amp is open: its envelope's level, and the Mod Matrix's move as a factor.
+#[derive(Clone, Copy, Debug)]
+pub struct Opening {
+    pub level: f64,
+    pub moved: f64,
+}
 
 impl Default for AmpPart {
     fn default() -> Self {
@@ -149,28 +206,38 @@ impl AmpPart {
         opening * (1.0 - self.response) + exponential * self.response
     }
 
-    /// One sample through the Amp: the filtered signal, opened by Env 1's level (with velocity), and the Mod Matrix's
-    /// Amp move as a factor.
+    /// One sample through the Amp. A saturating amp runs its curve at twice the rate, averaged over each sample's span.
     #[inline]
-    pub fn process(&self, signal: f64, opening: f64, moved: f64) -> f64 {
-        let gained = signal * self.gain(opening) * moved;
+    pub fn process(&self, state: &mut AmpState, signal: f64, opening: Opening) -> f64 {
+        let gained = signal * self.gain(opening.level) * opening.moved;
+        let drive = self.drive * MOST_DRIVE;
         match self.kind {
             AmpKind::Clean if self.character == 0.0 => gained,
+            // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
+            // moments pass untouched and loud ones round off.
             AmpKind::Clean => {
-                // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
-                // moments pass untouched and loud ones round off.
-                let push = 1.0 + self.character;
-                gained * (1.0 - self.character) + soft_limit(gained * push) / push * self.character
+                let shape = Shape {
+                    curve: &SOFT_LIMIT,
+                    push: 1.0 + self.character,
+                    wet: self.character,
+                };
+                state.shaped(&shape, gained)
             }
             AmpKind::Transistor => {
-                let push = TRANSISTOR_PUSH + self.drive * MOST_DRIVE;
-                soft_limit(gained * push) / push + signal * self.bleed * BLEED_MOST
+                let shape = Shape {
+                    curve: &SOFT_LIMIT,
+                    push: TRANSISTOR_PUSH + drive,
+                    wet: 1.0,
+                };
+                state.shaped(&shape, gained) + signal * self.bleed * BLEED_MOST
             }
             AmpKind::Ota => {
-                let push = OTA_PUSH + self.drive * MOST_DRIVE;
-                // An OTA's saturation is rounder than a transistor pair's: a gentler curve, its knee softened.
-                let x = gained * push;
-                x / (1.0 + x.abs()).sqrt() / push
+                let shape = Shape {
+                    curve: &ROUNDED,
+                    push: OTA_PUSH + drive,
+                    wet: 1.0,
+                };
+                state.shaped(&shape, gained)
             }
         }
     }
@@ -179,6 +246,8 @@ impl AmpPart {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::spectrum::stray_decibels_under;
+    use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS};
 
     fn amp(kind: &str, response: f64, drive: f64, bleed: f64) -> AmpPart {
         compiled(&rmpv::Value::Map(vec![
@@ -187,6 +256,24 @@ mod tests {
             (spec::DRIVE.into(), drive.into()),
             (spec::BLEED.into(), bleed.into()),
         ]))
+    }
+
+    /// The loudest a low sine of a level comes out of an amp opened by a level, once it has settled.
+    fn loudest(amp: &AmpPart, level: f64, opened: f64) -> f64 {
+        let hertz = 200.0;
+        let mut state = AmpState::default();
+        let mut most: f64 = 0.0;
+        for place in 0..QUARTER_SECOND {
+            let opening = Opening {
+                level: opened,
+                moved: 1.0,
+            };
+            let out = amp.process(&mut state, sine(hertz, level, place), opening);
+            if place > EIGHTH_SECOND {
+                most = most.max(out.abs());
+            }
+        }
+        most
     }
 
     /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
@@ -198,39 +285,63 @@ mod tests {
         ]));
         let (quiet, loud, open) = (0.05, 1.0, 1.0);
         let (near_unity, squashed) = (0.05, 0.9);
-        assert!((warm.process(quiet, open, 1.0) / quiet - 1.0).abs() < near_unity);
-        assert!(warm.process(loud, open, 1.0) < loud * squashed);
+        assert!((loudest(&warm, quiet, open) / quiet - 1.0).abs() < near_unity);
+        assert!(loudest(&warm, loud, open) < loud * squashed);
     }
 
     /// Clean at a linear Response is the signal times its opening; an exponential Response opens it later.
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        assert_eq!(
-            amp(spec::CLEAN, 0.0, 0.0, 0.0).process(signal, half, 1.0),
-            signal * half
-        );
-        assert!(amp(spec::CLEAN, 1.0, 0.0, 0.0).process(signal, half, 1.0) < signal * half);
+        let opening = Opening {
+            level: half,
+            moved: 1.0,
+        };
+        let mut state = AmpState::default();
+        let linear = amp(spec::CLEAN, 0.0, 0.0, 0.0);
+        assert_eq!(linear.process(&mut state, signal, opening), signal * half);
+        let exponential = amp(spec::CLEAN, 1.0, 0.0, 0.0);
+        assert!(exponential.process(&mut state, signal, opening) < signal * half);
     }
 
     /// A Transistor amp squashes a loud note harder than a quiet one and leaks a little when shut; an OTA saturates too.
     #[test]
     fn a_transistor_amp_warms_loud_notes_and_bleeds_when_shut() {
         let (drive, full_bleed) = (0.5, 1.0);
-        let transistor = amp(spec::TRANSISTOR, 0.0, drive, full_bleed);
         let (quiet, loud, open, shut) = (0.05, 1.0, 1.0, 0.0);
-        let quiet_gain = transistor.process(quiet, open, 1.0) / quiet;
-        let loud_gain = transistor.process(loud, open, 1.0) / loud;
+        let transistor = amp(spec::TRANSISTOR, 0.0, drive, full_bleed);
+        let quiet_gain = loudest(&transistor, quiet, open) / quiet;
+        let loud_gain = loudest(&transistor, loud, open) / loud;
         let squashed = 0.9;
         assert!(
             loud_gain < quiet_gain * squashed,
             "{loud_gain} against {quiet_gain}"
         );
-        assert!(
-            transistor.process(loud, shut, 1.0) > 0.0,
-            "it leaks when shut"
-        );
+        assert!(loudest(&transistor, loud, shut) > 0.0, "it leaks when shut");
         let ota = amp(spec::OTA_VCA, 0.0, drive, 0.0);
-        assert!(ota.process(loud, open, 1.0) / loud < ota.process(quiet, open, 1.0) / quiet);
+        assert!(loudest(&ota, loud, open) / loud < loudest(&ota, quiet, open) / quiet);
+    }
+
+    #[test]
+    fn a_saturating_amp_folds_little_back_on_a_high_note() {
+        let (hertz, heard_under, middle) = (5_003, 20_000, 0.25);
+        let (clean, driven) = (-75.0, -65.0);
+        for kind in [spec::TRANSISTOR, spec::OTA_VCA] {
+            for (drive, most_stray) in [(middle, clean), (1.0, driven)] {
+                let amp = amp(kind, 0.0, drive, 0.0);
+                let mut state = AmpState::default();
+                let opening = Opening {
+                    level: 1.0,
+                    moved: 1.0,
+                };
+                let out: Vec<f32> = (0..TWO_SECONDS)
+                    .map(|place| {
+                        amp.process(&mut state, sine(hertz as f64, 1.0, place), opening) as f32
+                    })
+                    .collect();
+                let stray = stray_decibels_under(&out, SECOND, hertz, heard_under);
+                assert!(stray < most_stray, "{kind} at {drive}: {stray:.1} dB");
+            }
+        }
     }
 }

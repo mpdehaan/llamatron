@@ -5,6 +5,7 @@
 //! envelopes, its filter and its low-pass gates.
 
 use crate::drums::Hit;
+use crate::parts::synth::amp::AmpState;
 use crate::parts::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use crate::parts::synth::filters::FilterState;
 use crate::parts::synth::low_pass_gate::{GateNote, GateState};
@@ -52,9 +53,11 @@ pub struct Voice {
     pub(super) filter: FilterState,
     /// The voice's low-pass gates, in the Filter's place and the Amp's.
     pub(super) gates: [GateState; GATE_COUNT],
-    /// The right channel's filter and gates, in a stereo instrument.
+    pub(super) amp: AmpState,
+    /// The right channel's filter, gates and amp, in a stereo instrument.
     pub(super) right_filter: FilterState,
     pub(super) right_gates: [GateState; GATE_COUNT],
+    pub(super) right_amp: AmpState,
     pub(super) glide_from: f64,
     pub(super) glide_at: i64,
     pub(super) random: f64,
@@ -79,6 +82,8 @@ impl Voice {
         self.gates = old.gates;
         self.right_filter = old.right_filter;
         self.right_gates = old.right_gates;
+        self.amp = old.amp;
+        self.right_amp = old.right_amp;
         self.lfo_cycles = old.lfo_cycles;
         self.last_wave = old.last_wave;
         self.reach = old.reach;
@@ -128,6 +133,8 @@ impl Voice {
             gates: [GateState::default(); GATE_COUNT],
             right_filter: FilterState::default(),
             right_gates: [GateState::default(); GATE_COUNT],
+            amp: AmpState::default(),
+            right_amp: AmpState::default(),
             glide_from: pitch,
             glide_at: start,
             random: 0.0,
