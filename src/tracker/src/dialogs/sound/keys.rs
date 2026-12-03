@@ -266,7 +266,9 @@ impl SoundDialog {
 
     fn can_listen(&self, app: &App) -> bool {
         let value = self.under_cursor();
-        Self::can_try(value) && !(value.is_some() && app.preview.playing_sound() == value)
+        app.fluidsynth_installed
+            && Self::can_try(value)
+            && !(value.is_some() && app.preview.playing_sound() == value)
     }
 
     fn is_listening(&self, app: &App) -> bool {

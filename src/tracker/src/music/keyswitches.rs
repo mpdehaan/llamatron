@@ -5,14 +5,14 @@
 //! Instrument page.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};
 
+use crate::document::listened_instrument::instrument_key;
 use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
 use crate::page_core::app::App;
@@ -99,15 +99,6 @@ pub fn note_text(app: &App, note: i64) -> String {
             (fill::NUMBER, note.into()),
         ],
     )
-}
-
-/// The key of the instrument a track of a song plays through.
-fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
-    let held = setlist.song(song)?;
-    match held.instrument_owner(track) {
-        Some(owner) => Some(HoldingTrack { song, track: owner }.key()),
-        None => held.track(track)?.instrument_name(),
-    }
 }
 
 /// Returns the instrument's key, if it is certain, and the text to show above the slots. It is

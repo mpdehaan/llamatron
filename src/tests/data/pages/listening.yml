@@ -1,0 +1,25 @@
+# llamatron: a tune that two tracks play, a bass line that the second alone plays, and a tune and a beat that no track
+# plays, in a song whose Default Preview Instrument is its third track's.
+scales:
+  - { name: c_major, root: C, type: major }
+patterns:
+  - { name: shared tune, steps: 4, degree: [1, 2, 3, 4] }
+  - { name: bass line, steps: 4, degree: [1, 1, 1, 1] }
+  - { name: unused tune, steps: 4, degree: [5, 5, 5, 5] }
+  - { name: unused beat, drum: true, steps: 4, degree: [C, C, C, C] }
+songs:
+  - name: song
+    scale: c_major
+    preview_instrument: default track
+    tracks:
+      - { name: lead, instrument: { kind: built_in, role: normal, sound: { engine: basic } } }
+      - { name: bass track, instrument: { kind: "off" } }
+      - { name: default track, instrument: { kind: built_in, role: normal, sound: { engine: oh3 } } }
+    scenes:
+      - name: one
+        clips:
+          - { track: bass track, pattern: shared tune }
+      - name: two
+        clips:
+          - { track: lead, pattern: shared tune }
+          - { track: bass track, pattern: bass line }

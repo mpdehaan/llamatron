@@ -9,7 +9,6 @@ use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::document::Document;
 use crate::page_core::app::App;
 use crate::pages::set::open_page::OpenPage;
-use crate::preferences::track_instrument::for_new_track;
 use crate::widgets::panels::dialog::TitleKind;
 
 pub(super) fn open_set(app: &mut App) {
@@ -20,20 +19,12 @@ pub(super) fn open_set(app: &mut App) {
 }
 
 pub(super) fn new_set(app: &mut App) {
-    confirm_if_unsaved(app, |app: &mut App| {
-        let instrument =
-            |drum: bool| for_new_track(&app.preferences, app.fluidsynth_installed, drum);
-        let for_a_notes_track = false;
-        let for_a_drum_track = true;
-        let main = instrument(for_a_notes_track);
-        let drum = instrument(for_a_drum_track);
-        match Document::new_set(main, drum) {
-            Ok(document) => {
-                app.document = document;
-                app.say(messages::MSG_STARTED_NEW);
-            }
-            Err(problem) => app.refuse(&problem),
+    confirm_if_unsaved(app, |app: &mut App| match Document::new_set() {
+        Ok(document) => {
+            app.document = document;
+            app.say(messages::MSG_STARTED_NEW);
         }
+        Err(problem) => app.refuse(&problem),
     });
 }
 
