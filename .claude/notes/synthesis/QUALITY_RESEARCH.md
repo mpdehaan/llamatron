@@ -687,7 +687,10 @@ the envelope stay in use around it.
   polysynth chips. Model as the ladder with saturation only at stage inputs and a different scaling.
 - **Sallen-Key two-pole with a high-pass in the loop.** The screaming two-pole of 1970s semi-modular monosynths;
   `sst-filters`' Sallen-Key header (GPL-3.0-or-later, after Odin 2 by TheWaveWarden, GPL-3.0-or-later, after Will
-  Pirkle's design) solves it in zero-delay form with a saturator on the loop.
+  Pirkle's design) solves it in zero-delay form with a saturator on the loop, `tanh(x·p)/p`. Raising `p` to drive it
+  lowers the ceiling of the loop to `1/p`, so a driven filter grows quieter and its peak is squashed: a saw through a
+  1 kHz low-pass at half resonance fell 12.7 dB from `p = 1` to `p = 11`, and 17.8 dB at 95% resonance. A gain into the
+  filter ahead of the loop, through a curve of its own, drives it and leaves the peak of a quiet sound alone.
 - **Saturating SVF.** Clipping the band-pass integrator's state (`sst-filters/ResonanceWarp.h`, GPL-3.0-or-later)
   holds a loud resonant peak round. The circuits of the 1970s two-pole
   SVF polysynths compress their resonance with level in one of two ways:
