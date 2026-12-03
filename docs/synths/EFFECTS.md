@@ -142,9 +142,9 @@ to change speed.
 | Width | How far apart the microphones are. |
 | Balance | More drum below 0, more horn above. |
 
-## Tape Saturator
+## Tape
 
-Tape Saturator gives tape's soft saturation and tone, without its movement or
+Tape gives tape's soft saturation and tone, without its movement or
 hiss, which [Wow & Flutter](#wow-flutter) leaves apart.
 
 | Setting | What it does |

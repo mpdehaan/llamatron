@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the tape saturator shows.
 
-pub const MSG_NAME_SHOWN: &str = "Tape Saturator";
+pub const MSG_NAME_SHOWN: &str = "Tape";
 pub const MSG_DRIVE_LABEL: &str = "FX {number} drive";
 pub const MSG_SOFT_TOP_LABEL: &str = "FX {number} soft top";
 pub const MSG_BUMP_LABEL: &str = "FX {number} bump";
