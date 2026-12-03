@@ -26,6 +26,7 @@ mod hats;
 mod held_kick;
 mod karplus_drum;
 mod kick;
+pub mod machines;
 mod rim;
 mod snare;
 mod synth_kick;
@@ -173,7 +174,7 @@ pub static REGISTRY: &[Entry<Build>] = &[
 ];
 
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
-pub const HELPERS: &[&str] = &["circuit.rs"];
+pub const HELPERS: &[&str] = &["circuit.rs", "machines.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
 pub struct DrumNote<'a> {

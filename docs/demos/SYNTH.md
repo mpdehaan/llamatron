@@ -85,11 +85,11 @@ the solo, CC 1 adds late vibrato to long notes.
 ## Drum Machine Jam: `machine_room.yml`
 
 A jam with ten drums of [MechaDrum](../synths/engines/MECHADRUM.md), the drum
-machine, and no lead or chords. The sixteenths swing a little. A Hard Kick
-doubles the kick on the one, the rim plays a clave, and the Karplus Drum plays
+machine, and no lead or chords. The sixteenths swing a little. A Hard kick
+doubles the kick on the one, the rim plays a clave, and the Karplus plays
 a conga part. The hats share a choke group, so a closed hat stops an open one.
-The Acoustic Tom fills every eighth bar, and the drop is a broken electro
-pattern on the Hard Kick.
+The Skin tom fills every eighth bar, and the drop is a broken electro
+pattern on the Hard kick.
 
 [`examples/synth/machine_room.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/synth/machine_room.yml)
 · C minor · 122 BPM · 1:39 · 8 scenes · 12 tracks
