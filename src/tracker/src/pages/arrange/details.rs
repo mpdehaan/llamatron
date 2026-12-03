@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_REPEAT};
@@ -350,7 +351,9 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     let mut lines = chain_lines(track.stored_value(TrackSetting::CHAINS));
-    if let Some(instrument) = track.instrument_name() {
+    let other_track = track.own_instrument().and_then(Instrument::other_track);
+    let played = other_track.map(str::to_string);
+    if let Some(instrument) = played.or_else(|| track.instrument_name()) {
         let shown = named(
             marks::MSG_DETAILS_INSTRUMENT,
             &[(fill::NAME, instrument.as_str().into())],

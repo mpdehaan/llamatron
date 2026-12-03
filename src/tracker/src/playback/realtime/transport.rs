@@ -733,11 +733,10 @@ pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrume
     held.or_else(|| document.setlist().instrument(name))
 }
 
-/// An instrument's device, where it has one.
+/// The device an instrument plays through, where it has one.
 pub fn device_of(instrument: &Instrument) -> Option<String> {
     instrument
-        .stored_value(InstrumentSetting::DEVICE)
-        .and_then(Data::as_str)
+        .played_device()
         .filter(|device| !device.is_empty())
         .map(str::to_string)
 }

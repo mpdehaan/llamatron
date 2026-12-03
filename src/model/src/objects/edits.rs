@@ -17,7 +17,8 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
 /// the generators' own, below.
-const SONG_REFERENCES: [(&str, &str); 3] = [
+const SONG_REFERENCES: [(&str, &str); 4] = [
+    (Section::TRACKS, SongSetting::PREVIEW_INSTRUMENT),
     (Section::SCALES, SongSetting::SCALE),
     (Section::GROOVES, SongSetting::GROOVE),
     (Section::INSTRUMENTS, SongSetting::PREVIEW_INSTRUMENT),
@@ -399,6 +400,11 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
         hand_over_instrument(tracks, name);
         tracks.retain(|(each, _)| each.as_str() != Some(name));
     }
+    if let Data::Map(settings) = held {
+        settings.retain(|(key, value)| {
+            !(key.as_str() == Some(SongSetting::PREVIEW_INSTRUMENT) && value.as_str() == Some(name))
+        });
+    }
     for scene in items_mut(held, Section::SCENES) {
         if let Some(Data::Map(clips)) = entry_mut(scene, Section::TRACKS) {
             remove_track_from_clips(clips, name);
@@ -552,8 +558,13 @@ pub struct NewTrack<'n> {
     pub drum: bool,
 }
 
-/// A set's data with a new track of no clips added to a song, playing an instrument where one is named.
-pub fn added_track(set: &Data, song: &str, track: &NewTrack<'_>, instrument: Option<&str>) -> Data {
+/// A set's data with a new track of no clips added to a song, holding an instrument where one is given.
+pub fn added_track(
+    set: &Data,
+    song: &str,
+    track: &NewTrack<'_>,
+    instrument: Option<&Data>,
+) -> Data {
     let mut set = set.clone();
     let Some(held) = song_mut(&mut set, song) else {
         return set;
@@ -571,7 +582,7 @@ pub fn added_track(set: &Data, song: &str, track: &NewTrack<'_>, instrument: Opt
         Vec::new()
     };
     if let Some(instrument) = instrument {
-        settings.push((Data::text(TrackSetting::INSTRUMENT), Data::text(instrument)));
+        settings.push((Data::text(TrackSetting::INSTRUMENT), instrument.clone()));
     }
     tracks.insert(at, (Data::text(track.name), Data::Map(settings)));
     set

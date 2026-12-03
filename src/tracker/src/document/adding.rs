@@ -5,7 +5,6 @@
 
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::unique_name;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_names::file_format::{ChipDirection, Quality, Section};
 use llamatron_names::{file_format, fill, generator_names};
@@ -72,17 +71,11 @@ impl Document {
             numbered_name(names::MSG_NEW_MAIN_TRACK_WORD),
             numbered_name(names::MSG_NEW_DRUM_TRACK_WORD),
         );
-        let mut taken = self.names_of(Section::INSTRUMENTS);
-        let main_instrument_name = unique_name(&main, &taken);
-        taken.push(main_instrument_name.clone());
-        let drum_instrument_name = unique_name(&drum, &taken);
-        let track = |instrument: &str, drum: bool| {
-            let mut settings = vec![(Data::text(TrackSetting::INSTRUMENT), Data::text(instrument))];
-            if drum {
-                settings.insert(0, (Data::text(TrackSetting::DRUM), Data::Bool(true)));
-            }
-            Data::Map(settings)
-        };
+        let main_track = Data::map_of(vec![(TrackSetting::INSTRUMENT, main_instrument)]);
+        let drum_track = Data::map_of(vec![
+            (TrackSetting::DRUM, Data::Bool(true)),
+            (TrackSetting::INSTRUMENT, drum_instrument),
+        ]);
         let scene = named(
             names::MSG_NEW_SCENE_NAME,
             &[(fill::NUMBER, FIRST_NUMBER.into())],
@@ -91,8 +84,8 @@ impl Document {
         song.push((
             Data::text(Section::TRACKS),
             Data::Map(vec![
-                (Data::text(&main), track(&main_instrument_name, false)),
-                (Data::text(&drum), track(&drum_instrument_name, true)),
+                (Data::text(&main), main_track),
+                (Data::text(&drum), drum_track),
             ]),
         ));
         song.push((
@@ -103,21 +96,7 @@ impl Document {
             )])]),
         ));
         let song = Data::Map(song);
-        self.edit_data(|data| {
-            let data_with_main = with_item(
-                data,
-                Section::INSTRUMENTS,
-                &main_instrument_name,
-                main_instrument,
-            );
-            let data_with_both = with_item(
-                &data_with_main,
-                Section::INSTRUMENTS,
-                &drum_instrument_name,
-                drum_instrument,
-            );
-            with_item(&data_with_both, Section::SONGS, name, song)
-        })?;
+        self.edit_data(|data| with_item(data, Section::SONGS, name, song))?;
         self.select_song(name);
         Ok(())
     }

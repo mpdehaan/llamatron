@@ -11,7 +11,6 @@ use llamatron_names::file_format;
 use llamatron_names::file_format::Section;
 use llamatron_strings::names;
 
-use crate::document::named::with_item;
 use crate::document::Document;
 
 impl Document {
@@ -62,21 +61,10 @@ impl Document {
     pub fn add_track_with_instrument(
         &mut self,
         track: &edits::NewTrack<'_>,
-        instrument: Data,
-    ) -> Result<String, String> {
+        instrument: &Data,
+    ) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let taken = self.names_of(Section::INSTRUMENTS);
-        let instrument_name = unique_name(track.name, &taken);
-        self.edit_data(|data| {
-            let with_track = edits::added_track(data, &song, track, Some(&instrument_name));
-            with_item(
-                &with_track,
-                Section::INSTRUMENTS,
-                &instrument_name,
-                instrument,
-            )
-        })?;
-        Ok(instrument_name)
+        self.edit_data(|data| edits::added_track(data, &song, track, Some(instrument)))
     }
 
     pub fn give_track_own_instrument(&mut self, track: &str) -> Result<(), String> {

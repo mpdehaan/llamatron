@@ -5,6 +5,8 @@
 //! Instrument page.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
@@ -99,7 +101,16 @@ pub fn note_text(app: &App, note: i64) -> String {
     )
 }
 
-/// Returns the instrument's name, if it is certain, and the text to show above the slots. It is
+/// The key of the instrument a track of a song plays through.
+fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
+    let held = setlist.song(song)?;
+    match held.instrument_owner(track) {
+        Some(owner) => Some(HoldingTrack { song, track: owner }.key()),
+        None => held.track(track)?.instrument_name(),
+    }
+}
+
+/// Returns the instrument's key, if it is certain, and the text to show above the slots. It is
 /// certain if the editor was opened from a clip, or if every track that plays the pattern has the
 /// same instrument.
 pub fn keyswitch_instrument(
@@ -107,27 +118,22 @@ pub fn keyswitch_instrument(
     pattern: &str,
     opened_track: Option<&str>,
 ) -> (Option<String>, String) {
-    let song = app.document.song();
-    let names: Vec<Option<String>> = match opened_track.and_then(|track| song.track(track)) {
-        Some(track) => vec![track.instrument_name()],
-        None => {
-            let setlist = app.document.setlist();
-            let mut names = Vec::new();
-            for (song_name, _, _, track) in clip_slots_naming(setlist, Section::PATTERNS, pattern) {
-                let instrument = setlist
-                    .song(&song_name)
-                    .and_then(|held| held.track(&track))
-                    .and_then(|held| held.instrument_name());
-                if !names.contains(&instrument) {
-                    names.push(instrument);
-                }
+    let setlist = app.document.setlist();
+    let current = app.document.current_song_name();
+    let opened = opened_track.filter(|track| app.document.song().track(track).is_some());
+    let mut names: Vec<Option<String>> = Vec::new();
+    if let Some(track) = opened {
+        names.push(instrument_key(setlist, current, track));
+    } else {
+        for (song, _, _, track) in clip_slots_naming(setlist, Section::PATTERNS, pattern) {
+            let instrument = instrument_key(setlist, &song, &track);
+            if !names.contains(&instrument) {
+                names.push(instrument);
             }
-            names
         }
-    };
-    let known: Vec<&String> = names.iter().flatten().collect();
-    if names.len() == 1 && !known.is_empty() {
-        return (Some(known[0].clone()), known[0].clone());
+    }
+    if let [Some(only)] = names.as_slice() {
+        return (Some(only.clone()), instrument_label(only).to_string());
     }
     if names.len() > 1 {
         return (
