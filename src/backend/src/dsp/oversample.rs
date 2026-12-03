@@ -91,6 +91,44 @@ impl Halfband {
     }
 }
 
+/// The most halfbands a part may run behind, each doubling the rate.
+pub const MOST_HALFBANDS: usize = 3;
+
+/// Halfbands one inside another, for a part that runs at four or eight times the rate.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct StackedHalfbands {
+    halfbands: [Halfband; MOST_HALFBANDS],
+}
+
+impl StackedHalfbands {
+    /// A sample through a part's steps at the fast rate, behind a number of the halfbands.
+    #[inline]
+    pub fn run<Step: FnMut(f64) -> f64>(
+        &mut self,
+        count: usize,
+        input: f64,
+        step: &mut Step,
+    ) -> f64 {
+        run_through(&mut self.halfbands[..count], input, step)
+    }
+}
+
+// Recursion over a fixed few halfbands keeps one path; it unrolls into a fixed chain.
+#[inline]
+fn run_through<Step: FnMut(f64) -> f64>(
+    halfbands: &mut [Halfband],
+    input: f64,
+    step: &mut Step,
+) -> f64 {
+    let Some((halfband, inner)) = halfbands.split_first_mut() else {
+        return step(input);
+    };
+    let (first, second) = halfband.up(input);
+    let first = run_through(inner, first, step);
+    let second = run_through(inner, second, step);
+    halfband.down(first, second)
+}
+
 /// The taps beside the center on each side that are not zero, the odd ones: the filter is 4 * SIDE_TAPS - 1 long.
 const SIDE_TAPS: usize = 12;
 /// The Kaiser window's shape, which sets how far down the stopband is against how wide the transition.

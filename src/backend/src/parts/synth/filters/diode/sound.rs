@@ -11,21 +11,22 @@
 //! booming, with Open303's fitted coefficients and its skew of the resonance; the filter run at four times the sample rate;
 //! the all-pass, high-pass and notch after the filter that the circuit's coupling makes; and the measured mapping of the
 //! cutoff and the Env amount to the envelope's sweep. Where this differs: the decimation after the oversampled filter is
-//! two Butterworth sections rather than Open303's elliptic filter, and the oscillator runs at the sample rate, its tables
+//! a pair of halfbands rather than Open303's elliptic filter, and the oscillator runs at the sample rate, its tables
 //! already band-limited.
 
 use std::f64::consts::TAU;
 
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
+use crate::dsp::oversample::StackedHalfbands;
 use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HIGHEST_SHARE, OCTAVE};
+use crate::dsp::{flushed, Biquad, HIGHEST_SHARE, OCTAVE};
 
 /// How many times the sample rate the filter runs at.
 pub const OVERSAMPLING: usize = 4;
-/// The ladder's four stages, its last stage's place, and the decimation's two sections.
+/// How many halfbands that is.
+const HALFBANDS: usize = 2;
 const STAGES: usize = 4;
 const LAST_STAGE: usize = STAGES - 1;
-const DECIMATION_SECTIONS: usize = 2;
 /// Open303's fit of the stages' gain to the cutoff, (c0 + c1 fx) / (1 + c2 fx + c3 fx²), and of the loop's gain at full
 /// resonance, a polynomial of the sixth degree whose leading coefficient is one, the rest from the top down; and the
 /// gain it is divided by to give the output's makeup.
@@ -44,8 +45,6 @@ const AFTER_ALLPASS_HZ: f64 = 14.008;
 const AFTER_HIGHPASS_HZ: f64 = 24.167;
 const AFTER_NOTCH_HZ: f64 = 7.5164;
 const AFTER_NOTCH_OCTAVES: f64 = 4.7;
-/// The decimation after the oversampled filter cuts above this share of the sample rate.
-const DECIMATION_SHARE: f64 = 0.4;
 /// The measured mapping of the cutoff and the Env amount: the lowest and highest nominal cutoffs, and the lines the
 /// envelope's scale and offset follow.
 const LOWEST_NOMINAL_HZ: f64 = 313.8152786059267;
@@ -90,8 +89,8 @@ fn band_reject(center: f64, octaves: f64, rate: f64) -> Biquad {
     }
 }
 
-/// What the acid filter keeps from sample to sample: its four stages, its feedback high-pass, its coefficients, the
-/// decimation's sections, the filters after it, and the last input, which the oversampled steps run up from.
+/// What the acid filter keeps from sample to sample: its four stages, its feedback high-pass, its coefficients, its
+/// resampling and the filters after it.
 #[derive(Clone, Copy, Debug)]
 pub struct AcidFilterState {
     stages: [f64; STAGES],
@@ -99,11 +98,10 @@ pub struct AcidFilterState {
     b0: f64,
     k: f64,
     g: f64,
-    decimation: [Biquad; DECIMATION_SECTIONS],
+    halfbands: StackedHalfbands,
     allpass: OnePoleAllpass,
     highpass: OnePoleHighpass,
     notch: Biquad,
-    last_input: f64,
     /// Drive's curve, anti-aliased, at the fast rate.
     drive_curve: SmoothTanh,
 }
@@ -112,18 +110,16 @@ impl AcidFilterState {
     /// At rest, for a sample rate.
     pub fn new(rate: f64) -> AcidFilterState {
         let fast = rate * OVERSAMPLING as f64;
-        let section = Biquad::low_pass(DECIMATION_SHARE * rate, BUTTERWORTH_Q, fast);
         AcidFilterState {
             stages: [0.0; STAGES],
             feedback_highpass: OnePoleHighpass::new(FEEDBACK_HIGHPASS_HZ, fast),
             b0: 0.0,
             k: 0.0,
             g: 1.0,
-            decimation: [section, section],
+            halfbands: StackedHalfbands::default(),
             allpass: OnePoleAllpass::new(AFTER_ALLPASS_HZ, rate),
             highpass: OnePoleHighpass::new(AFTER_HIGHPASS_HZ, rate),
             notch: band_reject(AFTER_NOTCH_HZ, AFTER_NOTCH_OCTAVES, rate),
-            last_input: 0.0,
             drive_curve: SmoothTanh::default(),
         }
     }
@@ -156,31 +152,28 @@ impl AcidFilterState {
 
     /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: the order and the sample rates of
     /// `Open303::getSample`, the filter at four times the rate, then the all-pass, high-pass and notch.
-    /// One sample through the filter, pushed by Drive's curve at the fast rate: run OVERSAMPLING steps up from the last
-    /// input to this one, decimate, and pass the
-    /// result through the filters after it.
+    /// One sample through the filter, pushed by Drive's curve at the fast rate, then through the filters after it.
     #[inline]
     pub fn process(&mut self, input: f64, push: f64) -> f64 {
-        let driven = push != 1.0;
         // Drive's curve is held at full scale by its own tanh, worked out once a sample rather than at every step.
-        let full_scale = if driven { push.tanh() } else { 1.0 };
-        let mut out = 0.0;
-        for step in 1..=OVERSAMPLING {
-            let share = step as f64 / OVERSAMPLING as f64;
-            let mut fed = self.last_input + (input - self.last_input) * share;
-            if driven {
-                fed = self.drive_curve.process(fed * push) / full_scale;
-            }
-            let mut sample = self.ladder_step(fed);
-            for section in &mut self.decimation {
-                sample = section.process(sample);
-            }
-            out = sample;
-        }
-        self.last_input = input;
+        let full_scale = if push == 1.0 { 1.0 } else { push.tanh() };
+        let mut halfbands = self.halfbands;
+        let out = halfbands.run(HALFBANDS, input, &mut |fed| {
+            self.step(fed, push, full_scale)
+        });
+        self.halfbands = halfbands;
         let out = self.allpass.process(out);
         let out = self.highpass.process(out);
         self.notch.process(out)
+    }
+
+    #[inline]
+    fn step(&mut self, input: f64, push: f64, full_scale: f64) -> f64 {
+        if push == 1.0 {
+            return self.ladder_step(input);
+        }
+        let driven = self.drive_curve.process(input * push) / full_scale;
+        self.ladder_step(driven)
     }
 
     /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `TeeBeeFilter::getSample`, TB_303

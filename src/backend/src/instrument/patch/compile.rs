@@ -20,18 +20,15 @@ use crate::parts::synth::envelopes::{
 };
 use crate::parts::synth::filters::{FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::{self, Destination, ModMatrix, Source, SPEED_COUNT};
+use crate::parts::synth::matrix::{self, ModMatrix, Source, SPEED_COUNT};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
-use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
+use crate::parts::synth::modulators::{LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::OscillatorPart;
 use crate::parts::synth::{amp, oscillators};
 use crate::protocol::values::{as_number, field, is_not_off, is_on, list, number, word};
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
-
-/// The rate from which an LFO is heard as a tone, and moves a cutoff at audio rate.
-const AUDIO_RATE_HERTZ: f64 = 20.0;
 
 const RANDOM_SEED: u64 = 101;
 
@@ -59,7 +56,7 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let envelope_specs = list(spec, spec::ENVELOPES);
     let envelope =
         |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
-    let mut filter = FilterPart::compiled(filter_spec, rate);
+    let filter = FilterPart::compiled(filter_spec, rate);
     let amp_spec = field(spec, spec::AMP).unwrap_or(&empty);
     let gates = [
         GatePart::compiled(filter_spec, rate),
@@ -72,25 +69,6 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
             .any(|gate| gate.reads_envelope(place))
     };
     let matrix = ModMatrix::compiled(list(spec, spec::MATRIX));
-    // A cutoff moved at audio rate, by an oscillator or an LFO past hearing's bottom, is worked out every sample, so that
-    // filter FM is smooth rather than stepped.
-    let lfo_rates: Vec<f64> = list(spec, spec::LFOS)
-        .iter()
-        .map(modulators::hertz_of)
-        .collect();
-    let audio_rate = |source: Source| match source {
-        Source::Oscillator | Source::Osc(_) => true,
-        Source::Lfo(place) => lfo_rates
-            .get(place)
-            .is_some_and(|hertz| *hertz >= AUDIO_RATE_HERTZ),
-        _ => false,
-    };
-    if let Some(filter) = filter.as_mut() {
-        filter.every_sample = matrix.routes.iter().any(|route| {
-            route.destination == Destination::Cutoff
-                && (audio_rate(route.source) || route.via.is_some_and(audio_rate))
-        });
-    }
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !is_on(spec, spec::DISCONNECT_FILTER);
@@ -213,47 +191,5 @@ impl Patch {
             work_seconds: 0.0,
             rate,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dsp::testing::RATE;
-
-    /// The filter's coefficients are worked out every sample where the Mod Matrix moves its cutoff at audio rate, by the
-    /// oscillator or an LFO past hearing's bottom, and every few samples where only a slow source moves it.
-    #[test]
-    fn an_audio_rate_route_to_the_cutoff_works_the_filter_out_every_sample() {
-        let half_amount = 0.5;
-        let every_sample = |source: &str, lfo_hertz: f64| {
-            let route = Value::Map(vec![
-                (spec::SOURCE.into(), source.into()),
-                (spec::DESTINATION.into(), spec::CUTOFF.into()),
-                (spec::AMOUNT.into(), half_amount.into()),
-            ]);
-            let (speed, percent) = crate::parts::synth::speeds::rate_at(lfo_hertz);
-            let lfo = Value::Map(vec![
-                (spec::SPEED.into(), speed.into()),
-                (spec::RATE_PERCENT.into(), percent.into()),
-            ]);
-            let spec = Value::Map(vec![
-                (
-                    spec::FILTER.into(),
-                    Value::Map(vec![(spec::TYPE.into(), spec::LADDER.into())]),
-                ),
-                (spec::MATRIX.into(), Value::Array(vec![route])),
-                (spec::LFOS.into(), Value::Array(vec![lfo])),
-            ]);
-            let Sound::Modular(modular) = Patch::compiled(&spec, RATE).sound else {
-                panic!("a modular sound")
-            };
-            modular.filter.expect("a filter").every_sample
-        };
-        let (slow, audio) = (5.0, 440.0);
-        assert!(every_sample(spec::OSC, slow));
-        assert!(every_sample(spec::LFO1, audio));
-        assert!(!every_sample(spec::LFO1, slow));
-        assert!(!every_sample(spec::VELOCITY, slow));
     }
 }
