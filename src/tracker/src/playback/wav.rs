@@ -18,7 +18,7 @@ use llamatron_exporters::midi::{
 };
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_names::file_format::{InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::{InstrumentSetting, TrackSetting};
 use llamatron_names::wav::STEREO;
 use llamatron_names::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
@@ -156,10 +156,7 @@ fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrume
 
 /// Whether a track's instrument plays through FluidSynth.
 fn plays_on_fluidsynth(document: &Document, track: &str) -> bool {
-    instrument_of(document, track)
-        .and_then(|held| held.stored_value(InstrumentSetting::DEVICE))
-        .and_then(Data::as_str)
-        == Some(FLUIDSYNTH_DEVICE)
+    instrument_of(document, track).is_some_and(Instrument::uses_fluidsynth)
 }
 
 /// The current song's unmuted tracks whose instrument plays through FluidSynth, which a WAV export leaves silent where

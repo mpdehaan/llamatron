@@ -4,7 +4,7 @@
 //! Tests Arrange.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::{copy_name, new_track_name};
+use llamatron_model::objects::song::Track;
 use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 
@@ -131,31 +131,21 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     assert!(Screen::of(&tracker).boxes_line_of(&made_name));
 }
 
-fn instrument_of(tracker: &Tracker, track: &str) -> (String, Data) {
-    let app = &tracker.app;
-    let name = app
-        .document
-        .song()
-        .track(track)
-        .and_then(|held| held.instrument_name())
-        .expect("an instrument");
-    let instrument = match app.document.setlist().instrument(&name) {
-        Some(held) => held.to_data(),
-        _ => panic!("the instrument {name}"),
-    };
-    (name, instrument)
+fn instrument_of(tracker: &Tracker, track: &str) -> Data {
+    let song = tracker.app.document.song();
+    let held = song.track(track).and_then(Track::own_instrument);
+    held.expect("an instrument of its own").to_data()
 }
 
 #[test]
-fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
+fn a_new_track_holds_an_instrument_of_its_own() {
     use llamatron_names::file_format::InstrumentSetting;
     let mut tracker = arranged();
     let bass = file_format::Row::BASS;
     at(&mut tracker, bass, bass);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let melodic = boxed(&tracker);
-    let (name, instrument) = instrument_of(&tracker, &melodic);
-    assert_eq!(name, melodic);
+    let instrument = instrument_of(&tracker, &melodic);
     assert_eq!(
         instrument.get(InstrumentSetting::ROLE),
         Some(&Data::text(file_format::InstrumentRole::NORMAL))
@@ -170,26 +160,11 @@ fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
     at(&mut tracker, PLUS, PLUS);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let drum = boxed(&tracker);
-    let (_, instrument) = instrument_of(&tracker, &drum);
+    let instrument = instrument_of(&tracker, &drum);
     assert_eq!(
         instrument.get(InstrumentSetting::ROLE),
         Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
     );
-    let taken = ArrangePage::tracks(&tracker.app);
-    let next = new_track_name(names::MSG_NEW_MAIN_TRACK_WORD, &taken);
-    let instruments = file_format::Section::INSTRUMENTS;
-    let (held, _) = instrument_of(&tracker, &drum);
-    tracker
-        .app
-        .document
-        .rename_named(instruments, &held, &next)
-        .expect("the rename");
-    at(&mut tracker, bass, bass);
-    press(&mut tracker, &Keys::INSERT_TRACK);
-    let third = boxed(&tracker);
-    assert_eq!(third, next);
-    let (counted, _) = instrument_of(&tracker, &third);
-    assert_eq!(counted, copy_name(&next, std::slice::from_ref(&next)));
 }
 
 #[test]
@@ -206,11 +181,8 @@ fn a_copied_track_plays_a_copy_of_its_instrument() {
     document
         .give_track_own_instrument(&copy)
         .expect("its own instrument");
-    let (copied_name, copied) = instrument_of(&tracker, &copy);
-    let (original_name, held) = instrument_of(&tracker, &original);
-    assert_ne!(copied_name, original_name);
-    assert_eq!(copied_name, copy);
-    assert_eq!(copied, held);
+    let held = instrument_of(&tracker, &original);
+    assert_eq!(instrument_of(&tracker, &copy), held);
 }
 
 #[test]

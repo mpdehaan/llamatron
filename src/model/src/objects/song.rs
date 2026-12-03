@@ -691,9 +691,9 @@ impl Song {
             in_table(SONG, name)
                 || [Section::DRAWS, Section::TRACKS, Section::SCENES].contains(&name)
         });
-        let mut names = Names {
+        let names = Names {
             set,
-            tracks: Vec::new(),
+            tracks: track_names_in(&data),
         };
         let mut settings = Holder::read(SONG, &data, Some(&names), &[])?;
         settings.put(
@@ -714,7 +714,7 @@ impl Song {
         };
         let tracks = match data.get(Section::TRACKS) {
             None => None,
-            Some(tracks) => Some(tracks_from_data(tracks, &mut names)?),
+            Some(tracks) => Some(tracks_from_data(tracks, &names)?),
         };
         let scenes = match data.get(Section::SCENES) {
             None => None,
@@ -836,13 +836,22 @@ fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, InvalidValue> {
     Ok(read)
 }
 
-/// A song's tracks, each by its name, the names kept first for what the tracks refer to.
+/// The names of the tracks in a song's data.
+fn track_names_in(song: &Data) -> Vec<String> {
+    let tracks = song.get(Section::TRACKS).and_then(Data::as_map);
+    tracks
+        .unwrap_or(&[])
+        .iter()
+        .map(|(name, _)| name.as_written())
+        .collect()
+}
+
+/// A song's tracks, each by its name.
 fn tracks_from_data(
     tracks: &Data,
-    names: &mut Names<'_>,
+    names: &Names<'_>,
 ) -> Result<Vec<(String, Track)>, InvalidValue> {
     let pairs = tracks.as_map().unwrap_or(&[]);
-    names.tracks = pairs.iter().map(|(name, _)| name.as_written()).collect();
     let mut read = Vec::new();
     for (name, track) in pairs {
         read.push((name.as_written(), Track::from_data(track, names)?));

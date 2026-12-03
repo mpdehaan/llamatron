@@ -9,7 +9,7 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::InstrumentSetting;
+use llamatron_names::file_format::{InstrumentSetting, SongSetting};
 use llamatron_names::scenario::LEAD;
 use llamatron_names::spec;
 use llamatron_tests::set_text;
@@ -41,6 +41,22 @@ fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
 fn used_by(setlist: &Setlist, track: &str) -> Option<String> {
     let held = setlist.song(spec::SONG)?.track(track)?;
     held.own_instrument()?.other_track().map(str::to_string)
+}
+
+/// The track the song's Preview instrument field chooses.
+fn previewed(setlist: &Setlist) -> Option<String> {
+    let song = setlist.song(spec::SONG)?;
+    song.stored_value(SongSetting::PREVIEW_INSTRUMENT)?
+        .as_text()
+}
+
+#[test]
+fn the_preview_instrument_follows_its_track() {
+    let data = three_tracks_on_one_instrument().to_data();
+    let renamed = edited(&edits::renamed_track(&data, spec::SONG, LEAD, RENAMED));
+    assert_eq!(previewed(&renamed).as_deref(), Some(RENAMED));
+    let deleted = edited(&edits::removed_track(&data, spec::SONG, LEAD));
+    assert_eq!(previewed(&deleted), None);
 }
 
 #[test]

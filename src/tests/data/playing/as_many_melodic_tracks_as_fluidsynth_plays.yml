@@ -1,0 +1,54 @@
+# llamatron: fifteen melodic tracks through FluidSynth, one whose instrument is off and keeps its device, one through
+# FluidSynth that is muted, and a drum track through FluidSynth.
+scales:
+  - { name: c_major, root: C, type: major }
+patterns:
+  - name: tune
+    steps: 4
+    degree: [1, 1, 1, 1]
+  - name: beat
+    drum: true
+    steps: 4
+    degree: [C, C, C, C]
+songs:
+  - name: song
+    scale: c_major
+    tracks:
+      - { name: melody 1, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: melody 2, instrument: { device: "*FluidSynth", gm_sound: 2 } }
+      - { name: melody 3, instrument: { device: "*FluidSynth", gm_sound: 3 } }
+      - { name: melody 4, instrument: { device: "*FluidSynth", gm_sound: 4 } }
+      - { name: melody 5, instrument: { device: "*FluidSynth", gm_sound: 5 } }
+      - { name: melody 6, instrument: { device: "*FluidSynth", gm_sound: 6 } }
+      - { name: melody 7, instrument: { device: "*FluidSynth", gm_sound: 7 } }
+      - { name: melody 8, instrument: { device: "*FluidSynth", gm_sound: 8 } }
+      - { name: melody 9, instrument: { device: "*FluidSynth", gm_sound: 9 } }
+      - { name: melody 10, instrument: { device: "*FluidSynth", gm_sound: 10 } }
+      - { name: melody 11, instrument: { device: "*FluidSynth", gm_sound: 11 } }
+      - { name: melody 12, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: melody 13, instrument: { device: "*FluidSynth", gm_sound: 13 } }
+      - { name: melody 14, instrument: { device: "*FluidSynth", gm_sound: 14 } }
+      - { name: melody 15, instrument: { kind: other_track, track: melody 1 } }
+      - { name: silent melody, instrument: { kind: "off", device: "*FluidSynth", gm_sound: 16 } }
+      - { name: muted melody, mute: true, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: kick drum, drum: true, instrument: { device: "*FluidSynth" } }
+    scenes:
+      - name: one
+        clips:
+          - { track: melody 1, pattern: tune }
+          - { track: melody 2, pattern: tune }
+          - { track: melody 3, pattern: tune }
+          - { track: melody 4, pattern: tune }
+          - { track: melody 5, pattern: tune }
+          - { track: melody 6, pattern: tune }
+          - { track: melody 7, pattern: tune }
+          - { track: melody 8, pattern: tune }
+          - { track: melody 9, pattern: tune }
+          - { track: melody 10, pattern: tune }
+          - { track: melody 11, pattern: tune }
+          - { track: melody 12, pattern: tune }
+          - { track: melody 13, pattern: tune }
+          - { track: melody 14, pattern: tune }
+          - { track: melody 15, pattern: tune }
+          - { track: silent melody, pattern: tune }
+          - { track: kick drum, pattern: beat }

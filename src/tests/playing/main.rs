@@ -9,4 +9,5 @@ mod a_pattern_played_again;
 mod empty_scene;
 mod every_set;
 mod every_setting;
+mod fluidsynth_tracks;
 mod keyswitches;

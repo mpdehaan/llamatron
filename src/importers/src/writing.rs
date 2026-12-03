@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The cut written as a song's data: the song named after the file, a track after each
 //! voice, a pattern after the first track that plays it and numbered, a scale for each key named after its root and kind
-//! unless the set has one so named, a scene after the bars it plays, and each track through an instrument named after its
-//! General MIDI sound, played through FluidSynth.
+//! unless the set has one so named, a scene after the bars it plays, and each track holding an instrument that plays its
+//! General MIDI sound through FluidSynth, while FluidSynth has channels for it.
 
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
@@ -14,11 +14,11 @@ use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
-use llamatron_names::file_format::{Section, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, Section, FLUIDSYNTH_DEVICE};
+use llamatron_names::midi::MELODIC_CHANNELS;
 use llamatron_names::pairs::{lookup, put, put_first};
-use llamatron_names::{characters, file_format, fill, midi, spec};
+use llamatron_names::{characters, file_format, fill, midi};
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::texts::labels;
 use llamatron_strings::{importing, named};
 
 use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};
@@ -55,13 +55,14 @@ const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;
 /// Things a song needs, each with its name.
 type Named = Vec<(String, Data)>;
 
-/// A song an import makes, ready to add to a set: its name, its data, and the patterns, scales and instruments it needs.
+/// A song an import makes, ready to add to a set: its name, its data, and the patterns and scales it needs.
 pub struct ImportedSong {
     pub name: String,
     pub song: Data,
     pub patterns: Vec<(String, Data)>,
     pub scales: Vec<(String, Data)>,
-    pub instruments: Vec<(String, Data)>,
+    /// How many of its melodic tracks are past those FluidSynth has channels for, whose instruments are off.
+    pub silent: i64,
     /// How many of its patterns the set has already, which the song plays in place of new ones.
     pub shared: i64,
 }
@@ -252,17 +253,20 @@ fn suggested_word(text: &str) -> String {
     text.trim().to_lowercase().replace(characters::SPACE, "_")
 }
 
-fn instrument_name(voice: &Voice) -> String {
-    match voice.sound {
-        None => spec::DRUMS.to_string(),
-        Some(sound) => suggested_word(&labels::MSG_GM_SOUNDS[(sound - 1) as usize].replace(
-            [
-                characters::OPENING_PARENTHESIS,
-                characters::CLOSING_PARENTHESIS,
-            ],
-            "",
-        )),
+/// The instrument a voice's track holds: its sound through FluidSynth.
+fn fluidsynth_instrument(voice: &Voice) -> Data {
+    let mut settings = vec![(InstrumentSetting::DEVICE, text(FLUIDSYNTH_DEVICE))];
+    if let Some(sound) = voice.sound {
+        settings.push((InstrumentSetting::GM_SOUND, Data::whole(sound)));
     }
+    Data::map_of(settings)
+}
+
+/// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
+fn silent_instrument(voice: &Voice) -> Data {
+    let mut instrument = fluidsynth_instrument(voice);
+    instrument.set(InstrumentSetting::KIND, text(InstrumentKind::OFF));
+    instrument
 }
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
@@ -335,11 +339,12 @@ impl SongWriter<'_> {
             song.push((file_format::SongSetting::TIME_SIGNATURE, text(&signature)));
         }
         song.push((file_format::SongSetting::SCALE, text(&scale_names[0])));
-        let tracks = track_names
-            .iter()
-            .zip(self.voices)
-            .map(|(track, voice)| (text(track), self.track_data(voice)))
-            .collect();
+        let mut tracks = Vec::new();
+        for ((track, voice), instrument) in
+            track_names.iter().zip(self.voices).zip(self.instruments())
+        {
+            tracks.push((text(track), self.track_data(voice, instrument)));
+        }
         song.push((Section::TRACKS, Data::Map(tracks)));
         let names = SongNames {
             tracks: &track_names,
@@ -368,16 +373,13 @@ impl SongWriter<'_> {
             song: Data::map_of(song),
             patterns,
             scales,
-            instruments: self.instruments(),
+            silent: self.silent_count(),
             shared,
         }
     }
 
-    fn track_data(&self, voice: &Voice) -> Data {
-        let mut data = vec![(
-            file_format::TrackSetting::INSTRUMENT,
-            text(&instrument_name(voice)),
-        )];
+    fn track_data(&self, voice: &Voice, instrument: Data) -> Data {
+        let mut data = vec![(file_format::TrackSetting::INSTRUMENT, instrument)];
         if voice.drum {
             data.push((file_format::TrackSetting::DRUM, Data::Bool(true)));
         }
@@ -393,23 +395,26 @@ impl SongWriter<'_> {
         Data::map_of(data)
     }
 
-    fn instruments(&self) -> Vec<(String, Data)> {
-        let mut made: Vec<(String, Data)> = Vec::new();
+    /// The instrument of each voice's track, in order.
+    fn instruments(&self) -> Vec<Data> {
+        let mut melodic = 0;
+        let mut made = Vec::new();
         for voice in self.voices {
-            let name = instrument_name(voice);
-            if self.setlist.instrument(&name).is_some() {
-                continue;
+            if !voice.drum {
+                melodic += 1;
             }
-            let mut data = vec![(
-                file_format::InstrumentSetting::DEVICE,
-                text(FLUIDSYNTH_DEVICE),
-            )];
-            if let Some(sound) = voice.sound {
-                data.push((file_format::InstrumentSetting::GM_SOUND, Data::whole(sound)));
-            }
-            put(&mut made, name, Data::map_of(data));
+            made.push(if voice.drum || melodic <= MELODIC_CHANNELS.len() {
+                fluidsynth_instrument(voice)
+            } else {
+                silent_instrument(voice)
+            });
         }
         made
+    }
+
+    fn silent_count(&self) -> i64 {
+        let melodic = self.voices.iter().filter(|voice| !voice.drum).count();
+        melodic.saturating_sub(MELODIC_CHANNELS.len()) as i64
     }
 
     /// The set's patterns as it writes them, without their groups, which say only where the Patterns page lists them, by
@@ -586,12 +591,11 @@ impl SongWriter<'_> {
     }
 }
 
-/// A set with an imported song added, its instruments, scales and patterns first, since the song names them, and every
+/// A set with an imported song added, its scales and patterns first, since the song names them, and every
 /// pattern of no group that the song plays put in the group of the first track that plays it; or why the set refuses it.
 pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlist, String> {
     let mut data = setlist.to_data();
     let added = [
-        (Section::INSTRUMENTS, &imported.instruments),
         (Section::SCALES, &imported.scales),
         (Section::PATTERNS, &imported.patterns),
     ];

@@ -1,5 +1,6 @@
 songs:
   - name: song
+    preview_instrument: lead
     tracks:
       - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 12 } }
       - { name: echo track, instrument: { kind: other_track, track: lead } }

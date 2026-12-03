@@ -369,7 +369,7 @@ fn response_field(app: &App, _song: &CurrentSong) -> Field {
 }
 
 fn preview_question(app: &App) -> Question {
-    let names = item_names(app, Section::INSTRUMENTS);
+    let names = sorted_names(&app.document.names_of(Section::TRACKS));
     let current = song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT);
     optional_name_question(
         messages::MSG_PREVIEW_INSTRUMENT_TITLE,

@@ -77,7 +77,8 @@ pub(super) fn import_choices(
             Data::Whole(made.scenes as i128),
             Data::whole(made.long_patterns),
             Data::List(
-                made.warnings
+                // The last line, where a track is silent, says so: the frozen answers have no limit on FluidSynth's tracks.
+                made.warnings[..made.warnings.len() - usize::from(made.song.silent > 0)]
                     .iter()
                     .map(|warning| Data::text(warning))
                     .collect(),
@@ -169,15 +170,6 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
                     Data::text(file_format::Section::SCALES),
                     Data::Map(
                         song.scales
-                            .into_iter()
-                            .map(|(name, data)| (Data::text(&name), data))
-                            .collect(),
-                    ),
-                ),
-                (
-                    Data::text(file_format::Section::INSTRUMENTS),
-                    Data::Map(
-                        song.instruments
                             .into_iter()
                             .map(|(name, data)| (Data::text(&name), data))
                             .collect(),
