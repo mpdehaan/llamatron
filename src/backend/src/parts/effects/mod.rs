@@ -12,6 +12,7 @@ pub mod bitcrush;
 pub mod chain;
 pub mod drive;
 pub mod multitap;
+pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
 pub mod texts;
@@ -24,6 +25,7 @@ use self::bax::Bax;
 use self::bitcrush::Bitcrush;
 use self::drive::{Curve, Drive};
 use self::multitap::MultiTap;
+use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
 use self::wow_flutter::WowFlutter;
@@ -38,6 +40,7 @@ pub enum Kind {
     Drive(Box<Drive>),
     Bax(Box<Bax>),
     MultiTap(Box<MultiTap>),
+    Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
     Rotary(Box<Rotary>),
     WowFlutter(Box<WowFlutter>),
@@ -112,6 +115,10 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         part: &multitap::MULTITAP,
         build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
+    },
+    Entry {
+        part: &reverb1::REVERB1,
+        build: |spec, rate| Kind::Reverb1(Box::new(Reverb1::compiled(spec, rate))),
     },
     Entry {
         part: &reverb2::REVERB2,
@@ -204,6 +211,7 @@ impl Effect {
     pub fn tail_samples(&self) -> usize {
         match &self.kind {
             Kind::MultiTap(delay) => delay.tail_samples(),
+            Kind::Reverb1(reverb) => reverb.tail_samples(),
             Kind::Reverb2(reverb) => reverb.tail_samples(),
             Kind::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
             _ => SHORT_TAIL_SAMPLES,
@@ -248,7 +256,7 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::Reverb2(_) | Kind::Rotary(_) => {
+            Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => {
                 let mut right = [0.0; MONO_PIECE];
                 for piece in buffer.chunks_mut(MONO_PIECE) {
                     let other = &mut right[..piece.len()];
@@ -262,7 +270,7 @@ impl Effect {
     /// Whether its left and right differ.
     pub fn is_stereo(&self) -> bool {
         match &self.kind {
-            Kind::Reverb2(_) | Kind::Rotary(_) => true,
+            Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => true,
             Kind::WowFlutter(tape) => tape.is_stereo(),
             Kind::Bitcrush(_) | Kind::Drive(_) | Kind::Bax(_) | Kind::MultiTap(_) => false,
         }
@@ -277,6 +285,7 @@ impl Effect {
                 right: *right as f64,
             };
             let wet = match &mut self.kind {
+                Kind::Reverb1(reverb) => reverb.process(dry),
                 Kind::Reverb2(reverb) => reverb.process(dry),
                 Kind::Rotary(rotary) => rotary.process(dry),
                 Kind::WowFlutter(tape) => tape.process_sides(dry),
@@ -315,6 +324,7 @@ impl Effect {
             Kind::Bax(bax) => bax.reset(),
             Kind::MultiTap(delay) => delay.reset(),
             Kind::Drive(drive) => drive.reset(),
+            Kind::Reverb1(reverb) => reverb.reset(),
             Kind::Reverb2(reverb) => reverb.reset(),
             Kind::Rotary(rotary) => rotary.reset(),
             Kind::WowFlutter(tape) => tape.reset(),

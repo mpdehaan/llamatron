@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-101 A reverb effect.
 - SYN-106 A chorus effect; SYN-107 Bucket Brigade Delay; SYN-31 Drone; SYN-37 The talking-toy voice.
 - SYN-108 The open low-pass gates and vactrols read; SYN-71 New filter characters.
 - SYN-105 A wavefolder effect.

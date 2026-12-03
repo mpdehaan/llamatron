@@ -1,0 +1,330 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The tank: two halves in a figure of eight, each fed the other's end.
+
+use super::arithmetic::{
+    thirty_seconds, word_of, Allotment, LowPass, Memory, Region, Triangle, ONE,
+};
+use super::programs::{HalfLengths, Input, Program, DIFFUSERS, HALVES, TAPS};
+use super::settings::Settings;
+use super::INNER_RATE;
+
+/// How far a first all-pass's end moves, in samples and in thirty-seconds of one.
+const REACH: usize = 9;
+const MODE_DEPTH: i32 = 256;
+const MODE_PERIODS: [i32; HALVES] = [17_393, 23_039];
+/// How much of each side's sound goes into the tank, and out of each place it is heard from.
+const FEED: i32 = 24;
+const HEARD: f64 = 0.9;
+/// A reverb time is how long a sound takes to fall 60 dB.
+const DECAY_EXPONENT: f64 = -3.0;
+const BASE: f64 = 10.0;
+/// How far the second all-passes' diffusion falls for a quiet sound, the level of a whole diffusion, and the level's fall.
+const OPTIMUM_FALL: i32 = 10;
+const WHOLE_LEVEL: i32 = 4_096;
+const LEVEL_FALL: i32 = 12;
+
+/// How an all-pass spreads a sound now: its gain, and how far its end is moved, each in thirty-seconds.
+#[derive(Clone, Copy)]
+struct Diffusion {
+    gain: i32,
+    moved: i32,
+}
+
+impl Diffusion {
+    fn still(gain: i32) -> Diffusion {
+        Diffusion { gain, moved: 0 }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct AllPass {
+    region: Region,
+}
+
+impl AllPass {
+    /// A word through it, its end moved by thirty-seconds of a sample.
+    #[inline]
+    fn process(&self, memory: &mut Memory, input: i32, diffusion: Diffusion) -> i32 {
+        let delayed = match diffusion.moved {
+            0 => memory.read(self.region, self.region.length),
+            moved => memory.read_between(self.region, self.region.length, moved),
+        };
+        let stored = word_of(input * ONE - delayed * diffusion.gain);
+        memory.write(self.region, stored);
+        word_of(delayed * ONE + stored * diffusion.gain)
+    }
+}
+
+struct Half {
+    first_all_pass: AllPass,
+    first_delay: Region,
+    second_all_pass: AllPass,
+    second_delay: Region,
+    crossover: LowPass,
+    treble: LowPass,
+    bass_gain: i32,
+    mid_gain: i32,
+    wander: Triangle,
+}
+
+impl Half {
+    fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &Settings) -> Half {
+        Half {
+            first_all_pass: AllPass {
+                region: allotment.region(lengths.first_all_pass, REACH),
+            },
+            first_delay: allotment.region(lengths.first_delay, 0),
+            second_all_pass: AllPass {
+                region: allotment.region(lengths.second_all_pass, 0),
+            },
+            second_delay: allotment.region(lengths.second_delay, 0),
+            crossover: LowPass::new(settings.crossover),
+            treble: LowPass::new(settings.treble),
+            bass_gain: ONE,
+            mid_gain: ONE,
+            wander: Triangle::new(MODE_PERIODS[0]),
+        }
+    }
+
+    #[inline]
+    fn end(&self, memory: &Memory) -> i32 {
+        memory.read(self.second_delay, self.second_delay.length)
+    }
+
+    #[inline]
+    fn process(&mut self, memory: &mut Memory, input: i32, spread: Spread) {
+        let moved = match spread.mode_depth {
+            0 => 0,
+            depth => self.wander.next(depth),
+        };
+        let first_diffusion = Diffusion {
+            gain: spread.first,
+            moved,
+        };
+        let first = self.first_all_pass.process(memory, input, first_diffusion);
+        memory.write(self.first_delay, first);
+        let delayed = memory.read(self.first_delay, self.first_delay.length);
+        let treble = self.treble.process(delayed);
+        let bass = self.crossover.process(treble);
+        let fallen = word_of(bass * self.bass_gain + (treble - bass) * self.mid_gain);
+        let second = self
+            .second_all_pass
+            .process(memory, fallen, Diffusion::still(spread.second));
+        memory.write(self.second_delay, second);
+    }
+}
+
+/// How the tank spreads a sound now.
+#[derive(Clone, Copy)]
+struct Spread {
+    first: i32,
+    second: i32,
+    mode_depth: i32,
+}
+
+pub(super) struct Tank {
+    program: &'static Program,
+    memory: Memory,
+    pre_delays: [Region; HALVES],
+    pre_delay: usize,
+    diffusers: [[AllPass; DIFFUSERS]; HALVES],
+    diffusion: i32,
+    halves: [Half; HALVES],
+    near_gain: i32,
+    far_gain: i32,
+    mode_depth: i32,
+    follows_level: bool,
+    level: i32,
+}
+
+impl Tank {
+    pub(super) fn new(program: &'static Program, settings: &Settings) -> Tank {
+        let mut allotment = Allotment::default();
+        let first_pre_delay = allotment.region(super::LONGEST_PRE_DELAY, 0);
+        let second_pre_delay = match program.input {
+            Input::Averaged => first_pre_delay,
+            Input::Stereo => allotment.region(super::LONGEST_PRE_DELAY, 0),
+        };
+        let diffusers = program.diffusers.map(|lengths| {
+            lengths.map(|length| AllPass {
+                region: allotment.region(length, 0),
+            })
+        });
+        let mut halves = std::array::from_fn(|index| {
+            Half::new(&program.halves[index], &mut allotment, settings)
+        });
+        set_gains(&mut halves, program, settings);
+        Tank {
+            program,
+            memory: Memory::new(),
+            pre_delays: [first_pre_delay, second_pre_delay],
+            pre_delay: settings.pre_delay,
+            diffusers,
+            diffusion: settings.diffusion,
+            halves,
+            near_gain: thirty_seconds((1.0 - settings.depth) * HEARD),
+            far_gain: thirty_seconds(settings.depth * HEARD),
+            mode_depth: if settings.enhances_modes {
+                MODE_DEPTH
+            } else {
+                0
+            },
+            follows_level: settings.follows_level,
+            level: 0,
+        }
+    }
+
+    pub(super) fn reset(&mut self) {
+        self.memory.reset();
+        self.level = 0;
+        for half in self.halves.iter_mut() {
+            half.crossover.reset();
+            half.treble.reset();
+        }
+    }
+
+    #[inline]
+    pub(super) fn process(&mut self, input: [i32; HALVES]) -> [i32; HALVES] {
+        self.memory.advance();
+        let fed = self.fed(input);
+        let spread = self.spread(fed);
+        let ends = [
+            self.halves[0].end(&self.memory),
+            self.halves[1].end(&self.memory),
+        ];
+        for (index, half) in self.halves.iter_mut().enumerate() {
+            let crossed = ends[HALVES - 1 - index];
+            let sum = word_of(fed[index] * FEED + crossed * ONE);
+            half.process(&mut self.memory, sum, spread);
+        }
+        [self.heard(0), self.heard(1)]
+    }
+
+    /// Each side's sound after its pre-delay and its diffusers.
+    #[inline]
+    fn fed(&mut self, input: [i32; HALVES]) -> [i32; HALVES] {
+        let memory = &mut self.memory;
+        match self.program.input {
+            Input::Averaged => {
+                let middle = word_of((input[0] + input[1]) * (ONE / 2));
+                memory.write(self.pre_delays[0], middle);
+            }
+            Input::Stereo => {
+                memory.write(self.pre_delays[0], input[0]);
+                memory.write(self.pre_delays[1], input[1]);
+            }
+        }
+        let mut fed = [0; HALVES];
+        for (index, side) in fed.iter_mut().enumerate() {
+            let mut word = memory.read(self.pre_delays[index], self.pre_delay);
+            for diffuser in &self.diffusers[index] {
+                word = diffuser.process(memory, word, Diffusion::still(self.diffusion));
+            }
+            *side = word;
+        }
+        fed
+    }
+
+    #[inline]
+    fn spread(&mut self, fed: [i32; HALVES]) -> Spread {
+        let heard = fed[0].abs().max(fed[1].abs());
+        self.level = heard
+            .max(self.level - (self.level >> LEVEL_FALL) - 1)
+            .max(0);
+        let quiet = match self.follows_level {
+            true => OPTIMUM_FALL * (WHOLE_LEVEL - self.level.min(WHOLE_LEVEL)) / WHOLE_LEVEL,
+            false => 0,
+        };
+        Spread {
+            first: self.program.first_diffusion,
+            second: self.program.second_diffusion - quiet,
+            mode_depth: self.mode_depth,
+        }
+    }
+
+    /// What a side hears: its own half with one sign and the other half with both.
+    #[inline]
+    fn heard(&self, side: usize) -> i32 {
+        let own = &self.halves[side];
+        let other = &self.halves[HALVES - 1 - side];
+        let program = self.program;
+        let tap = |region: Region, share: f64| {
+            self.memory
+                .read(region, (region.length as f64 * share) as usize)
+        };
+        let mut sum = 0;
+        for index in 0..TAPS {
+            let sign = if index == 1 { -1 } else { 1 };
+            let near = tap(own.first_delay, program.near[index])
+                + sign * tap(other.first_delay, program.near[TAPS - 1 - index]);
+            let far = tap(own.second_delay, program.far[index])
+                - sign * tap(other.second_delay, program.far[TAPS - 1 - index]);
+            sum += near * self.near_gain + far * self.far_gain;
+        }
+        word_of(sum)
+    }
+}
+
+/// Give the halves the gains whose product, once round, is nearest each band's decay.
+fn set_gains(halves: &mut [Half; HALVES], program: &Program, settings: &Settings) {
+    let round = program.halves.iter().map(HalfLengths::total).sum::<usize>() as f64;
+    let once = |seconds: f64| BASE.powf(DECAY_EXPONENT * round / (INNER_RATE * seconds));
+    let bass = nearest_pair(once(settings.bass_seconds));
+    let mid = nearest_pair(once(settings.mid_seconds));
+    for (index, half) in halves.iter_mut().enumerate() {
+        half.bass_gain = bass[index];
+        half.mid_gain = mid[index];
+        half.wander = Triangle::new(MODE_PERIODS[index]);
+    }
+}
+
+impl HalfLengths {
+    fn total(&self) -> usize {
+        self.first_all_pass + self.first_delay + self.second_all_pass + self.second_delay
+    }
+}
+
+fn nearest_pair(gain: f64) -> [i32; HALVES] {
+    let whole = (ONE * ONE) as f64;
+    let mut nearest = [1, 1];
+    let mut least = f64::MAX;
+    for first in 1..ONE {
+        for second in first..=ONE {
+            let apart = (f64::from(first * second) / whole - gain).abs();
+            if apart < least {
+                least = apart;
+                nearest = [first, second];
+            }
+        }
+    }
+    nearest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::arithmetic::WORDS;
+    use super::super::programs::PROGRAMS;
+    use super::*;
+
+    #[test]
+    fn every_program_fits_the_memory() {
+        for program in &PROGRAMS {
+            let tank = Tank::new(program, &Settings::for_a_test());
+            let used = tank.halves[1].second_delay.end();
+            assert!(used <= WORDS, "{}: {used}", program.name);
+        }
+    }
+
+    #[test]
+    fn every_program_reaches_the_longest_decay() {
+        let longest = 70.0;
+        for program in &PROGRAMS {
+            let round = program.halves.iter().map(HalfLengths::total).sum::<usize>() as f64;
+            let gain = f64::from(ONE - 1) / f64::from(ONE);
+            let reached = DECAY_EXPONENT * round / (INNER_RATE * gain.log10());
+            assert!(reached > longest, "{}: {reached}", program.name);
+        }
+    }
+}
