@@ -18,7 +18,7 @@ synths, written to show [Oh3](../synths/engines/OH3.md). The squelch
 is Oh3's saw through its Diode filter, deep and resonant, its Acid gate
 set to Modded so that a run of accents climbs higher. The lead is Oh3's
 square two octaves over it, and an octave higher still at the peak, to show
-the instrument's whole range. MechaKit plays the synth kick, snare, hats and
+the instrument's whole range. MechaDrum plays the synth kick, snare, hats and
 cowbell.
 
 The squelch hardly changes its notes; what moves is its marks, and they are
@@ -41,7 +41,7 @@ lead an octave up.
 
 A bright, fast 8-bit game theme, as a console of the eighties played it, every
 part on the built-in synths: a square lead with a little vibrato, a
-two-oscillator chord stab, a triangle bass bouncing octaves, and MechaKit's
+two-oscillator chord stab, a triangle bass bouncing octaves, and MechaDrum's
 kick, snare and hats. The verse's busy patter of repeated notes is answered by
 short tags; the lift climbs in two parallel lines while its snare rolls into
 the chorus; and the chorus opens each half with two punchy notes and a high
@@ -111,7 +111,7 @@ hook's pulse channel.
 ## Drum Machine Jam: `machine_room.yml`
 
 A drum machine jam at 122 beats a minute on
-[MechaKit](../synths/engines/MECHAKIT.md), the built-in drum machine, each
+[MechaDrum](../synths/engines/MECHADRUM.md), the built-in drum machine, each
 of its ten machines heard, with no lead and no chords: the groove is the
 music. The sixteenths swing a little, so the hats, the rim and the snare's
 ghost notes shuffle while the kick stays on the beat. The kick is loudest on
@@ -127,4 +127,4 @@ kick for the Hard Kick's broken electro pattern.
 
 | drum machines | choke groups | built-in synths |
 | :---: | :---: | :---: |
-| [✓](../synths/engines/MECHAKIT.md) | [✓](../INSTRUMENTS.md) | [✓](../SYNTHS.md) |
+| [✓](../synths/engines/MECHADRUM.md) | [✓](../INSTRUMENTS.md) | [✓](../SYNTHS.md) |

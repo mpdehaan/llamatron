@@ -829,7 +829,7 @@ fn every_effect_at_full_mix_sounds() {
     }
 }
 
-/// Each of MechaKit's five knobs changes each drum's hit, moved from its lowest to its highest with the others in the
+/// Each of MechaDrum's five knobs changes each drum's hit, moved from its lowest to its highest with the others in the
 /// middle.
 #[test]
 fn every_drum_knob_changes_the_hit() {

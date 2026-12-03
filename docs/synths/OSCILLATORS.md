@@ -36,18 +36,18 @@ Engine tab, are described at the end of this page.
 
 [Oh3](engines/OH3.md) describes it.
 
-## MechaKit
+## MechaDrum
 
-![The Oscillators tab of MechaKit](../screenshots/synth_mechadrum.svg)
+![The Oscillators tab of MechaDrum](../screenshots/synth_mechadrum.svg)
 
-[MechaKit](engines/MECHAKIT.md) describes it.
+[MechaDrum](engines/MECHADRUM.md) describes it.
 
 ## Voice Settings
 
 Voices, how many notes sound at once, from 1 to 8, stands beside Type at the
 top of the Oscillators tab. It starts at the Type's own: one for Asheville,
 SID, Pocket and Oh3, which are monosynths, and four for Basic; choosing a Type
-brings it back to that Type's own. A drum, such as MechaKit, shows no Voices,
+brings it back to that Type's own. A drum, such as MechaDrum, shows no Voices,
 since each hit sounds on its own. The Engine tab of a Synth instrument
 holds the rest of what is the whole instrument's: Glide, on unless switched
 off, whether the instrument slides into a glided step; Glide time, how long a

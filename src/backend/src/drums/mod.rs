@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The built-in drum machine, MechaKit: each recipe renders one whole hit from its five knobs, Pitch, Decay, Color, Shape
+//! The built-in drum machine, MechaDrum: each recipe renders one whole hit from its five knobs, Pitch, Decay, Color, Shape
 //! and Sweep, each 0 to 127, a note's pitch tuning it in half steps from middle C and its velocity brightening it.
 //!
 //! The recipes, a file each, honor the classic drum machines' circuits (.claude/notes/synthesis/QUALITY_RESEARCH.md,

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts of Glitch1.
 
-pub const MSG_GLITCH_DRUM_NAME: &str = "Glitch1";
+pub const MSG_GLITCH_DRUM_NAME: &str = "Glitch1 (Voice)";
 pub const MSG_TONE_HEADING: &str = "TONE";
 pub const MSG_HIT_HEADING: &str = "HIT";
 pub const MSG_MODE: &str = "Mode";

@@ -9,7 +9,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
 - OTH-107 Instruments inside tracks.
-- OTH-108 The MechaKit kit, its pattern editor first; SYN-128 SyncKit.
+- OTH-108 The MechaDrum kit, its pattern editor first; SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
 - SYN-129 More waveforms for Ultrasawrus.
@@ -46,7 +46,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
-- SYN-33 A riser synth; SYN-102 MechaKit's crash.
+- SYN-33 A riser synth; SYN-102 MechaDrum's crash.
 - SYN-41 The agreed engines' designs, each with its demo from DEMO_IDEAS (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
 - OTH-11 Drum-kit sequencing, at the end of all synth work.
