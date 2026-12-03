@@ -358,7 +358,47 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
+    (
+        KIT_ENGINE,
+        Preset::Map(&[
+            (spec::VOICES, Preset::Whole(1)),
+            (
+                spec::FILTER_SHARING,
+                Preset::Text(file_format::FilterSharing::SHARED),
+            ),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::KIT))]),
+            ),
+            (
+                spec::ENV1,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ADSR))]),
+            ),
+            (
+                spec::ENV2,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::ENV3,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::FILTER,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
+            ),
+            (spec::EFFECTS, Preset::List(&[])),
+            (spec::MATRIX, Preset::List(&[])),
+        ]),
+    ),
 ];
+
+/// The engine a kit track's instrument starts on.
+pub const KIT_ENGINE: &str = spec::KIT;
+
 pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
     (spec::ENGINE, Preset::Text(spec::BASIC)),
     (spec::VOLUME, Preset::Whole(90)),

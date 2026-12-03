@@ -12,6 +12,9 @@ mod fields;
 mod filter;
 mod gm_sounds;
 mod keyswitch_map;
+mod kit;
+#[cfg(test)]
+mod kit_tests;
 mod lfos;
 mod listening;
 mod matrix;
@@ -69,8 +72,7 @@ impl InstrumentEditor {
             return (Vec::new(), Wiring::of(self));
         };
         let stored = Sound::of(instrument);
-        let role = self.role(app, instrument);
-        let sound = stored.for_role(&role);
+        let sound = stored.for_track(self.track_kind(app, instrument));
         let mut wiring = Wiring::of(self);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
@@ -88,7 +90,7 @@ impl InstrumentEditor {
         ));
         if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
             tabs.extend([
-                Self::oscillators_tab(&sound, &mut wiring),
+                Self::oscillators_tab(app, &sound, &mut wiring),
                 Self::envelopes_tab(&sound, &mut wiring),
                 Self::lfos_tab(&sound, &mut wiring),
                 Self::filter_tab(&sound, &mut wiring),

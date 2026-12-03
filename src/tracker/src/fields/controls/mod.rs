@@ -7,6 +7,7 @@ pub(crate) mod button;
 pub(crate) mod cells;
 pub mod choice;
 pub(crate) mod heading;
+pub(crate) mod list_item;
 pub(crate) mod listed;
 pub(crate) mod name;
 pub mod number;

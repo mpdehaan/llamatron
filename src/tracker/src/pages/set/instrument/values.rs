@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
 
-use llamatron_backend::parts::synth::oscillators;
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, spec};
@@ -33,14 +32,13 @@ pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
     sorted_by_name(offered_types(part))
 }
 
-/// The types of a part that an instrument offers: drums for a percussion instrument, everything else for another, and
-/// the type that it has.
+/// The types of a part that an instrument offers: kits on a kit track, drums on a drum track, everything else on another,
+/// and the type that it has.
 pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, String)> {
     let mut types = listed_types(part);
     if part == spec::OSCILLATORS {
         let current = sound.part_type(part);
-        let is_drum = |kind: &str| oscillators::range(kind) == oscillators::Range::Drum;
-        types.retain(|(kind, _)| *kind == current || is_drum(kind) == sound.is_percussion());
+        types.retain(|(kind, _)| *kind == current || sound.offers(kind));
     }
     types
 }
@@ -147,16 +145,14 @@ pub(super) fn arpeggio_field(value: &Data) -> Field {
 
 pub(super) fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
     let described = crate::tables::sounds::described(&sound.part_type(part))?;
-    let Layout::List(list) = described.layout else {
-        return None;
+    let (key, items) = match described.layout {
+        Layout::List(list) => (list.key, list.items),
+        Layout::OneOfList(list) => (list.key, list.columns.first()?.items),
+        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) => return None,
     };
-    let first = list.items.iter().find_map(|item| match item {
+    let first = items.iter().find_map(|item| match item {
         LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
         LayoutItem::Row(_) => None,
     })?;
-    Some(PartList {
-        part,
-        key: list.key,
-        first,
-    })
+    Some(PartList { part, key, first })
 }

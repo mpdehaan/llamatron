@@ -10,6 +10,7 @@ use super::Field;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
+use crate::fields::controls::list_item::ListItemControl;
 use crate::fields::controls::name::NameControl;
 use crate::fields::controls::number::{Number, Strides, TypedWith, STEPS_OF_ONE};
 use crate::fields::controls::plain::PlainControl;
@@ -49,6 +50,13 @@ pub struct ChoiceField<'a> {
     pub current: &'a str,
     pub shown: Option<String>,
     pub leaves_out: Option<&'a str>,
+}
+
+/// Whether a name in a column is the one whose settings are beside it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Chosen {
+    Yes,
+    No,
 }
 
 pub struct ButtonFace {
@@ -96,6 +104,15 @@ impl Field {
             clear: None,
             handlers: Handlers::default(),
         }
+    }
+
+    /// A name in a column of them, the chosen one marked. `title` is the title of the dialog that renames it.
+    pub(crate) fn list_item(name: &str, title: &str, chosen: Chosen) -> Field {
+        let control = ListItemControl {
+            is_chosen: chosen == Chosen::Yes,
+            title: title.to_string(),
+        };
+        Field::of_control(name, name, control)
     }
 
     pub fn toggle(label: &str, on: bool) -> Field {

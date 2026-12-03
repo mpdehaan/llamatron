@@ -8,6 +8,7 @@ use llamatron_backend::parts::{Control, Preset, Setting, Unit, Zone};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_SID_RATE;
 use llamatron_names::fill;
+use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::{named, synths};
 
 use super::values::{
@@ -21,7 +22,7 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
-    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
+    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
 pub(super) const BLOCK_CELLS: usize = 8;
@@ -50,6 +51,16 @@ impl InstrumentEditor {
             Control::Number { .. } | Control::Milliseconds { .. } => {
                 Self::number_field(place, wiring)
             }
+            Control::Note => wiring.connected(
+                write,
+                Field::number(NumberField {
+                    label,
+                    number: value.as_i64(),
+                    lowest: Some(MIN_MIDI_NUMBER),
+                    highest: Some(MAX_MIDI_NUMBER),
+                    ..NumberField::default()
+                }),
+            ),
             Control::Gauge { .. } | Control::NarrowPercent { .. } => {
                 Self::gauge_field(place, wiring)
             }
@@ -84,6 +95,8 @@ impl InstrumentEditor {
                     lowest: 0,
                     highest: most,
                     value: &shown,
+                    cells: GAUGE_CELLS,
+                    layout: GaugeLayout::Field,
                 };
                 wiring.connected(write, bounded_gauge(label, &rate))
             }
@@ -107,6 +120,8 @@ impl InstrumentEditor {
                     lowest: 0,
                     highest,
                     value: &named(shown, &[(fill::NUMBER, number.into())]),
+                    cells: GAUGE_CELLS,
+                    layout: GaugeLayout::Field,
                 };
                 wiring.connected(write, bounded_gauge(label, &zoned))
             }
@@ -127,15 +142,13 @@ impl InstrumentEditor {
             });
         };
         let number = value.as_i64().unwrap_or(0);
-        let value_shown = match zero {
-            Some(zero) if number == 0 => zero.to_string(),
-            _ => named(unit, &[(fill::NUMBER, number.into())]),
-        };
         let bounded = BoundedNumber {
             number,
             lowest,
             highest,
-            value: &value_shown,
+            value: &bounded_text(number, unit, zero),
+            cells: GAUGE_CELLS,
+            layout: GaugeLayout::Field,
         };
         bounded_gauge(label, &bounded)
     }
@@ -432,6 +445,14 @@ impl InstrumentEditor {
             }
             _ => wiring.connected(write, chosen(label, &[], &[], &text(value))),
         }
+    }
+}
+
+/// A number in its unit, or the word shown for zero if there is one.
+pub(super) fn bounded_text(number: i64, unit: &str, zero: Option<&str>) -> String {
+    match zero {
+        Some(zero) if number == 0 => zero.to_string(),
+        _ => named(unit, &[(fill::NUMBER, number.into())]),
     }
 }
 

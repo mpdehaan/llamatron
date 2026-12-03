@@ -19,6 +19,7 @@
 pub(crate) mod compile;
 pub(crate) mod drum;
 pub(crate) mod glide;
+pub(crate) mod kit;
 pub(crate) mod modular;
 pub(crate) mod right;
 pub mod voice;
@@ -27,8 +28,8 @@ use crate::drums::Hit;
 use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use crate::engine::safety::is_runaway;
 use crate::engine::MOST_FRAMES;
-use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
+use crate::instrument::patch::kit::{Drums, Sides};
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
@@ -50,7 +51,7 @@ pub const VELOCITY_STEP: i64 = 8;
 
 pub enum Sound {
     Modular(Box<Modular>),
-    Drum(Drum),
+    Drums(Drums),
 }
 
 /// A compiled instrument.
@@ -153,13 +154,13 @@ impl Patch {
     pub fn rings_out(&self) -> bool {
         match &self.sound {
             Sound::Modular(modular) => modular.rings_out(),
-            Sound::Drum(_) => false,
+            Sound::Drums(_) => false,
         }
     }
 
-    pub fn drum(&self) -> Option<&Drum> {
+    pub fn drums(&self) -> Option<&Drums> {
         match &self.sound {
-            Sound::Drum(drum) => Some(drum),
+            Sound::Drums(drums) => Some(drums),
             Sound::Modular(_) => None,
         }
     }
@@ -169,7 +170,7 @@ impl Patch {
         if self.lfos.is_on() {
             let noted = match &self.sound {
                 Sound::Modular(modular) => modular.noted_weights,
-                Sound::Drum(_) => [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
+                Sound::Drums(_) => [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
             };
             self.lfos.advance(frames, &self.controls, &noted);
         }
@@ -335,14 +336,21 @@ impl Patch {
             return true;
         };
         let unplayed = hit.get(voice.age..).unwrap_or_default();
-        for (out, sample) in self.buffer[chunk.offset..][..chunk.count]
-            .iter_mut()
-            .zip(unplayed)
-        {
-            *out += sample * voice.level as f32;
+        let level = voice.level as f32;
+        match (self.sides(voice.pitch), self.right.as_deref_mut()) {
+            (Some(sides), Some(channel)) => {
+                add_scaled(&mut self.buffer, unplayed, chunk, level * sides.left);
+                add_scaled(&mut channel.buffer, unplayed, chunk, level * sides.right);
+            }
+            _ => add_scaled(&mut self.buffer, unplayed, chunk, level),
         }
         voice.age += unplayed.len().min(chunk.count);
         voice.age < hit.len()
+    }
+
+    /// How loud a note's hit is on each side of a kit, or none for any other sound.
+    fn sides(&self, pitch: f64) -> Option<Sides> {
+        self.drums()?.sides(pitch)
     }
 
     /// Add a voice's part of a chunk as it fades out from the sample it was cut at, and return whether it still sounds.
@@ -830,6 +838,12 @@ struct Chunk {
     first: i64,
     offset: usize,
     count: usize,
+}
+
+fn add_scaled(to: &mut [f32], hit: &[f32], chunk: Chunk, gain: f32) {
+    for (out, sample) in to[chunk.offset..][..chunk.count].iter_mut().zip(hit) {
+        *out += sample * gain;
+    }
 }
 
 fn add_chunk(to: &mut [f32], from: &[f32], chunk: Chunk) {

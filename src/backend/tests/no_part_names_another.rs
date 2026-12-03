@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use llamatron_backend::parts::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
-use llamatron_backend::parts::{effects, Part};
+use llamatron_backend::parts::{effects, Layout, LayoutItem, Part};
 use llamatron_names::characters;
 
 /// The workspace's folder, the names crate's files of constants, the parts' folder, and the tracker's.
@@ -194,20 +194,29 @@ fn owners(
 
 /// Every setting's key of every type, a list's items' among them, which a type's name may share in its text.
 fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
-    use llamatron_backend::parts::{Layout, LayoutItem};
     let mut keys = Vec::new();
     for part in types {
         keys.extend(part.settings.iter().map(|setting| setting.key));
-        let Layout::List(list) = part.layout else {
-            continue;
-        };
-        for item in list.items {
+        for item in list_items(part) {
             if let LayoutItem::Setting(setting) | LayoutItem::When(_, setting) = item {
                 keys.push(setting.key);
             }
         }
     }
     keys
+}
+
+/// What a type lays out for each item of its list, if it has one.
+fn list_items(part: &Part) -> Vec<&'static LayoutItem> {
+    match part.layout {
+        Layout::List(list) => list.items.iter().collect(),
+        Layout::OneOfList(list) => list
+            .columns
+            .iter()
+            .flat_map(|column| column.items)
+            .collect(),
+        Layout::InOrder | Layout::Items(_) | Layout::Columns(_) => Vec::new(),
+    }
 }
 
 /// Whether a type is one several kinds share, which each kind registers from its own folder beside the kinds'.

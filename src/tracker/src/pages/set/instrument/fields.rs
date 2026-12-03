@@ -75,7 +75,7 @@ impl InstrumentEditor {
                 .iter()
                 .flat_map(|column| Self::items_fields(column.items, sound, part, wiring))
                 .collect(),
-            Layout::List(_) => Vec::new(),
+            Layout::List(_) | Layout::OneOfList(_) => Vec::new(),
         }
     }
 
@@ -321,7 +321,7 @@ impl InstrumentEditor {
 
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
         let kind = sound.part_type(spec::OSCILLATORS);
-        if oscillator_types::plays(&kind) == oscillator_types::Plays::Hits {
+        if oscillator_types::plays(&kind) != oscillator_types::Plays::Voices {
             return None;
         }
         Some(wiring.connected(

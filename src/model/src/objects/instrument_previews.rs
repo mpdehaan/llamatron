@@ -14,7 +14,9 @@
 use std::sync::OnceLock;
 
 use llamatron_names::file_format;
-use llamatron_names::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
+use llamatron_names::file_format::{
+    ChordSymbol, GmDrum, KitVoiceSetting, PatternSetting, Row, ScaleSetting,
+};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
@@ -31,7 +33,10 @@ const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
 const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5, 3, 1];
 const STEPS_IN_AN_OCTAVE: i128 = HALF_STEPS_PER_OCTAVE as i128;
+const EIGHTH_STEPS: usize = 2;
 const QUARTER_STEPS: usize = 4;
+const HALF_STEPS: usize = 8;
+const BEAT_VELOCITY: i128 = 100;
 const PREVIEW_ROOT: &str = "C";
 const CHORD_GATE: &str = "1/4";
 
@@ -102,16 +107,19 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewKind {
     Drum,
+    Kit,
     Melody,
     Bass,
     Chords,
 }
 
-/// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, or a sixteenth-note run up
+/// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, a beat of a kit's kick,
+/// snare and closed hat, or a sixteenth-note run up
 /// and down C major on the chromatic scale, an octave lower for a bass, or a quarter note of each chord.
 pub fn starting_preview(kind: PreviewKind) -> Data {
     match kind {
         PreviewKind::Drum => drum_preview(),
+        PreviewKind::Kit => kit_preview(),
         PreviewKind::Melody => run_preview(PREVIEW_OCTAVE),
         PreviewKind::Bass => run_preview(PREVIEW_OCTAVE - 1),
         PreviewKind::Chords => chords_preview(),
@@ -140,6 +148,52 @@ fn drum_preview() -> Data {
         .collect();
     data.set(PatternSetting::DRUM, Data::Bool(true));
     data.set(Row::DEGREE, Data::List(degrees));
+    data
+}
+
+/// A sound of the kit's beat, hit on every so many steps from its first.
+struct BeatSound {
+    sound: i64,
+    first: usize,
+    every: usize,
+}
+
+const BEAT: [BeatSound; 3] = [
+    BeatSound {
+        sound: GmDrum::KICK,
+        first: 0,
+        every: HALF_STEPS,
+    },
+    BeatSound {
+        sound: GmDrum::SNARE,
+        first: QUARTER_STEPS,
+        every: HALF_STEPS,
+    },
+    BeatSound {
+        sound: GmDrum::CLOSED_HAT,
+        first: 0,
+        every: EIGHTH_STEPS,
+    },
+];
+
+impl BeatSound {
+    fn to_data(&self) -> Data {
+        let mut velocities = vec![Data::Null; PREVIEW_STEPS];
+        for step in (self.first..PREVIEW_STEPS).step_by(self.every) {
+            velocities[step] = Data::Whole(BEAT_VELOCITY);
+        }
+        Data::map_of(vec![
+            (KitVoiceSetting::SOUND, Data::whole(self.sound)),
+            (Row::VELOCITY, Data::List(velocities)),
+        ])
+    }
+}
+
+fn kit_preview() -> Data {
+    let mut data = sixteenths();
+    data.set(PatternSetting::KIT, Data::Bool(true));
+    let voices = BEAT.iter().map(BeatSound::to_data).collect();
+    data.set(PatternSetting::VOICES, Data::List(voices));
     data
 }
 
@@ -194,6 +248,7 @@ mod tests {
     fn every_starting_preview_has_sixteen_steps() {
         for kind in [
             PreviewKind::Drum,
+            PreviewKind::Kit,
             PreviewKind::Melody,
             PreviewKind::Bass,
             PreviewKind::Chords,

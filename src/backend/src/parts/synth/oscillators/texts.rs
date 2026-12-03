@@ -136,6 +136,13 @@ pub const MSG_CHOKE: &str = "Choke";
 pub const MSG_OVERLAP: &str = "Overlap";
 pub const MSG_KNOBS: &str = "Knobs";
 pub const MSG_DRUM_NAME: &str = "MechaDrum (Voice)";
+pub const MSG_KIT_NAME: &str = "MechaDrum (Kit)";
+pub const MSG_KIT_VOICES_HEADING: &str = "VOICES";
+pub const MSG_KIT_MIX_HEADING: &str = "MIX";
+pub const MSG_LEVEL: &str = "Level";
+pub const MSG_PAN: &str = "Pan";
+pub const MSG_PAN_UNIT: &str = "{number:+d}";
+pub const MSG_NOTE: &str = "Note";
 pub const MSG_GRAIN: &str = "Grain";
 pub const MSG_GRAIN_NAMES: [&str; 7] = ["Off", "256", "128", "64", "32", "16", "8"];
 /// Basic's oscillators: each one's heading and labels, filled with its number, their short labels, and the names of
