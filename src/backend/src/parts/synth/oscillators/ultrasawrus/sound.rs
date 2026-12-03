@@ -14,6 +14,7 @@ use super::stack::{
 use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::dsp::blep::sine;
 use crate::dsp::flushed;
+use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::parts::synth::oscillators::{
@@ -48,6 +49,8 @@ const DOWN_LEVEL: f64 = 1.25;
 const SUB_LEVEL: f64 = 1.47;
 const MOST_DRIVE: f64 = 4.0;
 const LEVEL: f64 = 0.8;
+/// How many times the sample rate the saws and their saturation run at, which is the halfband's own factor.
+const RATE_FACTOR: f64 = 2.0;
 
 pub struct Ultrasawrus {
     saws: usize,
@@ -62,7 +65,7 @@ pub struct Ultrasawrus {
     drive: f64,
     stereo: Stereo,
     chorus: Option<ChorusDepth>,
-    rate: f64,
+    fast_rate: f64,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -98,6 +101,7 @@ pub struct UltrasawrusState {
 struct Side {
     low: f64,
     saturation: SmoothTanh,
+    halfband: Halfband,
 }
 
 /// The sum of a layer's saws.
@@ -172,7 +176,7 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
         drive: of(&DRIVE),
         stereo,
         chorus,
-        rate,
+        fast_rate: rate * RATE_FACTOR,
     }))
 }
 
@@ -216,21 +220,32 @@ impl Ultrasawrus {
         let moved = |base: f64, index: usize| (base + moves.of_type[index]).clamp(0.0, 1.0);
         let spread = moved(self.spread, type_move::SPREAD) / SPREAD_MIDDLE;
         self.detune(state, spread * spread);
-        let step = (frequency_of(pitch + moves.pitch) / self.rate).min(MOST_STEP);
+        let step = (frequency_of(pitch + moves.pitch) / self.fast_rate).min(MOST_STEP);
         let layers = Layers {
             step,
             up: moved(self.octave_up, type_move::OCTAVE_UP) * UP_LEVEL,
             down: moved(self.octave_down, type_move::OCTAVE_DOWN) * DOWN_LEVEL,
             sub: moved(self.sub, type_move::SUB) * SUB_LEVEL,
         };
-        let main = self.main_saws(state, step);
-        let whole = self.add_layers(state, main, &layers);
-        let makeup = layers.makeup();
         let drive = moved(self.drive, type_move::DRIVE) * MOST_DRIVE;
+        let first = self.fast_sample(state, &layers, drive);
+        let second = self.fast_sample(state, &layers, drive);
         OscillatorSample::stereo(
-            state.left.driven(whole.left * makeup, drive) * LEVEL,
-            state.right.driven(whole.right * makeup, drive) * LEVEL,
+            state.left.halfband.down(first.left, second.left) * LEVEL,
+            state.right.halfband.down(first.right, second.right) * LEVEL,
         )
+    }
+
+    /// One of the samples at `RATE_FACTOR` times the rate.
+    #[inline]
+    fn fast_sample(&self, state: &mut UltrasawrusState, layers: &Layers, drive: f64) -> Pair {
+        let main = self.main_saws(state, layers.step);
+        let whole = self.add_layers(state, main, layers);
+        let makeup = layers.makeup();
+        Pair {
+            left: state.left.driven(whole.left * makeup, drive),
+            right: state.right.driven(whole.right * makeup, drive),
+        }
     }
 
     #[inline]
@@ -337,6 +352,7 @@ fn sub_wave(state: &mut UltrasawrusState, step: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::spectrum::stray_decibels_under;
     use crate::dsp::testing::{decibels, rms, RATE, SECOND};
     use crate::parts::synth::oscillators::{self, SampledNote};
 
@@ -383,6 +399,23 @@ mod tests {
         assert!(at(spec::MONO) < most_mono);
         assert!(at(spec::HALF) > least_half);
         assert!(at(spec::WIDE) > at(spec::HALF));
+    }
+
+    #[test]
+    fn a_high_driven_note_is_clean_below_the_top_octave() {
+        let (pitch, hertz, top_hertz) = (93.0, 1760, 12_000);
+        let sound = played(
+            &[
+                (spec::SAWS, spec::SEVEN.into()),
+                (spec::SPREAD, Value::from(0.0)),
+                (spec::STEREO_WIDTH, spec::MONO.into()),
+                (spec::DRIVE, Value::from(1.0)),
+            ],
+            pitch,
+        );
+        let stray = stray_decibels_under(&sound.left, SECOND, hertz, top_hertz);
+        let limit = -55.0;
+        assert!(stray < limit, "{stray:.1} dB");
     }
 
     #[test]
