@@ -15,7 +15,7 @@ pub mod multitap;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
-pub mod tape_saturator;
+pub mod tape;
 pub mod texts;
 pub mod wow_flutter;
 
@@ -29,7 +29,7 @@ use self::multitap::MultiTap;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
-use self::tape_saturator::TapeSaturator;
+use self::tape::{Tape, TapeSample};
 use self::wow_flutter::WowFlutter;
 use crate::dsp::resample::Sides;
 use crate::parts::{Control, Part, Preset, Setting};
@@ -45,7 +45,7 @@ pub enum Kind {
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
     Rotary(Box<Rotary>),
-    TapeSaturator(Box<TapeSaturator>),
+    Tape(Box<Tape>),
     WowFlutter(Box<WowFlutter>),
 }
 
@@ -135,8 +135,8 @@ pub static REGISTRY: &[Entry] = &[
         build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
     },
     Entry {
-        part: &tape_saturator::TAPE_SATURATOR,
-        build: |spec, rate| Kind::TapeSaturator(Box::new(TapeSaturator::compiled(spec, rate))),
+        part: &tape::TAPE,
+        build: |spec, rate| Kind::Tape(Box::new(Tape::compiled(spec, rate))),
     },
     Entry {
         part: &wow_flutter::WOW_FLUTTER,
@@ -267,10 +267,9 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::TapeSaturator(tape) => {
+            Kind::Tape(tape) => {
                 for sample in buffer.iter_mut() {
-                    let dry = *sample as f64;
-                    let wet = tape.process(dry);
+                    let TapeSample { wet, dry } = tape.process(*sample as f64);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
@@ -301,7 +300,7 @@ impl Effect {
             | Kind::Drive(_)
             | Kind::Bax(_)
             | Kind::MultiTap(_)
-            | Kind::TapeSaturator(_) => false,
+            | Kind::Tape(_) => false,
         }
     }
 
@@ -322,7 +321,7 @@ impl Effect {
                 | Kind::Drive(_)
                 | Kind::Bax(_)
                 | Kind::MultiTap(_)
-                | Kind::TapeSaturator(_) => dry,
+                | Kind::Tape(_) => dry,
             };
             *left = (dry.left + (wet.left - dry.left) * mix) as f32;
             *right = (dry.right + (wet.right - dry.right) * mix) as f32;
@@ -346,8 +345,10 @@ impl Effect {
 
     /// Seed what wanders in it by its instrument's number.
     pub fn seed(&mut self, number: u64) {
-        if let Kind::WowFlutter(tape) = &mut self.kind {
-            tape.seed(number);
+        match &mut self.kind {
+            Kind::WowFlutter(tape) => tape.seed(number),
+            Kind::Tape(tape) => tape.seed(number),
+            _ => {}
         }
     }
 
@@ -361,7 +362,7 @@ impl Effect {
             Kind::Reverb1(reverb) => reverb.reset(),
             Kind::Reverb2(reverb) => reverb.reset(),
             Kind::Rotary(rotary) => rotary.reset(),
-            Kind::TapeSaturator(tape) => tape.reset(),
+            Kind::Tape(tape) => tape.reset(),
             Kind::WowFlutter(tape) => tape.reset(),
         }
     }
