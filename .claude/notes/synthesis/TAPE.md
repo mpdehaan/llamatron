@@ -584,8 +584,7 @@ How the stages combine, as a listener hears them:
 
 ## 13. Tape-Like Processing Without Tape
 
-The research behind the Tape Saturator, a character of the mixer's stage (`.claude/features/SYNTH_IDEAS.md`):
-how a processor that is no tape machine keeps tape's saturation and tone, in a few dozen cycles a sample, and leaves
+How a processor that is no tape machine keeps tape's saturation and tone, in a few dozen cycles a sample, and leaves
 out its noise and pitch movement, which every track would pay for and which Wow & Flutter, an effect of its own,
 gives instead.
 

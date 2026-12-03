@@ -3,7 +3,7 @@
 The user's rules for the song wizard, the user's name for the tool that makes a set from structured data that says what
 to play. Claude MUST read this file before working on the song wizard or its port to Rust;
 `.claude/notes/wizard/RETIRED_WIZARD.md` tours the retired program's wizard, for the port.
-What is agreed and not yet built is in `.claude/planning/WIZARD_DESIGNS.md`. `.claude/features/GENRES.md` holds the genre
+What is agreed and not yet built is in `~/Devel/llamatron_designs/WIZARD_DESIGNS.md`. `.claude/features/GENRES.md` holds the genre
 library's rules and `.claude/format/EXAMPLES.md` the rules for the sets in `examples/`.
 
 ## The User's Rules
