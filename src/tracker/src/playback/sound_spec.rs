@@ -28,6 +28,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
             Data::Bool(!matches!(value(spec::GLIDES), Data::Bool(false))),
         ),
         (spec::GLIDE, glide(sound)),
+        (spec::GLIDE_SHAPE, value(spec::GLIDE_SHAPE)),
         (
             spec::FILTER_PER_NOTE,
             Data::Bool(value(spec::FILTER_SHARING).as_str() == Some(spec::PER_NOTE)),

@@ -18,6 +18,7 @@
 
 pub(crate) mod compile;
 pub(crate) mod drum;
+pub(crate) mod glide;
 pub(crate) mod modular;
 pub(crate) mod right;
 pub mod voice;
@@ -27,6 +28,7 @@ use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use crate::engine::safety::is_runaway;
 use crate::engine::MOST_FRAMES;
 use crate::instrument::patch::drum::Drum;
+use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
@@ -59,7 +61,7 @@ pub struct Patch {
     /// Whether a one-voice instrument slides into a note that overlaps the last, as a glided step does; when off, every
     /// note is struck afresh.
     pub glides: bool,
-    glide: f64,
+    glide: Glide,
     pub effects: EffectChain,
     pub(crate) speed_routes: Vec<SpeedRoute>,
     pub lfos: LfoBank,
@@ -279,11 +281,12 @@ impl Patch {
     }
 
     fn glided(&self, voice: &Voice, place: f64) -> f64 {
-        if self.glide <= 0.0 {
+        if !self.glide.takes_time() {
             return 0.0;
         }
-        (voice.glide_from - voice.pitch)
-            * (-(place - voice.glide_at as f64).max(0.0) / (self.glide * self.rate)).exp()
+        let distance = voice.glide_from - voice.pitch;
+        self.glide
+            .remaining(distance, place - voice.glide_at as f64)
     }
 
     /// Add a voice's part of the chunk starting at a sample to the patch's buffer, and return whether it still sounds.
@@ -447,7 +450,7 @@ impl Patch {
         for (place, number) in modular.matrix.controls.iter().enumerate() {
             sources.controls[place] = self.controls[*number as usize];
         }
-        let gliding = glide > 0.0 && voice.glide_from != voice.pitch;
+        let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
         modular
             .oscillator
             .choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
@@ -505,8 +508,8 @@ impl Patch {
                 moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
             voice.gliding_pitch = voice.pitch;
             if gliding {
-                let slid = (voice.glide_from - voice.pitch)
-                    * (-((sample - voice.glide_at) as f64).max(0.0) / (glide * rate)).exp();
+                let distance = voice.glide_from - voice.pitch;
+                let slid = glide.remaining(distance, (sample - voice.glide_at) as f64);
                 bend += slid;
                 voice.gliding_pitch += slid;
             }

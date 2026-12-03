@@ -135,6 +135,20 @@ impl FilterSharing {
     pub const SHARED: &'static str = "shared";
 }
 
+pub struct GlideShape;
+
+impl GlideShape {
+    pub const FIXED_LOG: &'static str = "fixed_log";
+    pub const FIXED_LINEAR: &'static str = "fixed_linear";
+    pub const LINEAR: &'static str = "linear";
+}
+
+pub static GLIDE_SHAPES: &[&str] = &[
+    GlideShape::FIXED_LOG,
+    GlideShape::FIXED_LINEAR,
+    GlideShape::LINEAR,
+];
+
 pub struct GateMode;
 
 impl GateMode {

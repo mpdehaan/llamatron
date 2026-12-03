@@ -750,12 +750,41 @@ fn unheard_voice_controls() -> Vec<String> {
     unwired
 }
 
+/// The voice's glide shapes that sound as another does, over a slide of a fifth, where an octave's time differs from
+/// the whole slide's.
+fn unheard_glide_shapes() -> Vec<String> {
+    let glide_ms = 300;
+    let a_fifth = 7.0;
+    let shaped = |shape: &str| {
+        let basic = sound(&[
+            (spec::ENGINE, text(spec::BASIC)),
+            (spec::VOICES, whole(1)),
+            (spec::GLIDE, whole(glide_ms)),
+            (spec::GLIDE_SHAPE, text(shape)),
+        ]);
+        slid(&instrument(basic), PITCH, PITCH + a_fifth)
+    };
+    let heard: Vec<_> = file_format::GLIDE_SHAPES
+        .iter()
+        .map(|shape| shaped(shape))
+        .collect();
+    let mut unwired = Vec::new();
+    for (place, shape) in file_format::GLIDE_SHAPES.iter().enumerate() {
+        let next = (place + 1) % heard.len();
+        if !differs(&heard[place], &heard[next]) {
+            unwired.push(format!("voice glide shape {shape}"));
+        }
+    }
+    unwired
+}
+
 /// The controls tried apart each change the sound, and the vactrol's memory carries from one note into the next.
 #[test]
 fn every_control_tried_apart_changes_the_sound() {
     let mut unwired = unheard_trials();
     unwired.extend(unheard_memories());
     unwired.extend(unheard_voice_controls());
+    unwired.extend(unheard_glide_shapes());
     assert!(
         unwired.is_empty(),
         "these controls change nothing: {unwired:#?}"

@@ -7,7 +7,7 @@ use llamatron_backend::parts::synth::{oscillators as oscillator_types, speeds as
 use llamatron_backend::parts::{Layout, LayoutItem, Part, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_GLIDE_MS, MAX_VOICES};
-use llamatron_names::file_format::FILTER_SHARINGS;
+use llamatron_names::file_format::{FILTER_SHARINGS, GLIDE_SHAPES};
 use llamatron_names::{fill, spec};
 use llamatron_strings::{labels, named, synths};
 
@@ -269,6 +269,15 @@ impl InstrumentEditor {
         })
     }
 
+    fn glide_shape_field(sound: &Sound) -> Field {
+        chosen(
+            synths::MSG_GLIDE_SHAPE_LABEL,
+            GLIDE_SHAPES,
+            &names_in(labels::MSG_GLIDE_SHAPE_NAMES, GLIDE_SHAPES),
+            &text(&sound.value(spec::GLIDE_SHAPE)),
+        )
+    }
+
     pub(super) fn voice_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
         let sharing = text(&sound.value(spec::FILTER_SHARING));
         let glide_time = HorizontalGauge {
@@ -288,6 +297,10 @@ impl InstrumentEditor {
             wiring.connected(
                 Write::Sound(spec::GLIDE),
                 strided_gauge(synths::MSG_GLIDE_TIME_LABEL, &glide_time, TIME_STRIDES),
+            ),
+            wiring.connected(
+                Write::Sound(spec::GLIDE_SHAPE),
+                Self::glide_shape_field(sound),
             ),
             wiring.connected(
                 Write::Sound(spec::FILTER_SHARING),
