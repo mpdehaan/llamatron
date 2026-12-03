@@ -17,7 +17,7 @@ use crate::main::page_stack::PageStack;
 use crate::main::replacing_set::{new_set, open_set};
 use crate::page_core::app::{App, Request};
 use crate::page_core::everywhere::save;
-use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, Layer, Page};
+use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, Layer, ListenOwner, Page};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
 use crate::pages::not_ported::NotPorted;
@@ -185,7 +185,7 @@ impl Tracker {
     }
 
     pub fn press(&mut self, key: &str) {
-        let depth = self.pages.count();
+        let depth = self.listen_depth();
         let was_previewing = is_previewing(&self.app);
         // Lays out before the key, so that it acts where the cursor is shown, and after it, for the
         // next drawing.
@@ -193,6 +193,15 @@ impl Tracker {
         self.press_into_top(key);
         self.stop_preview_if_left(depth, was_previewing);
         self.lay_out();
+    }
+
+    /// How many pages are open up to the one whose leaving would stop a Listen started now.
+    pub fn listen_depth(&self) -> usize {
+        let depth = self.pages.count();
+        match self.top_page().map(Page::listen_owner) {
+            Some(ListenOwner::PageUnder) => depth - 1,
+            Some(ListenOwner::ThisPage) | None => depth,
+        }
     }
 
     /// Stops a preview when its page is left. A song played from Arrange continues.

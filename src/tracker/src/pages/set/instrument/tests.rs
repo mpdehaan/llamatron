@@ -1155,6 +1155,24 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
 }
 
 #[test]
+fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
+    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), Played::ByNoTrack);
+    let mut tracker = Tracker::new(app.document);
+    let editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    tracker.app.show_page(Box::new(FieldPage::new(editor)));
+    tracker.process_requests();
+    let on_the_instrument = tracker.listen_depth();
+    assert_eq!(on_the_instrument, tracker.depth());
+    press(&mut tracker, &Keys::PREVIEW_PATTERN);
+    assert_eq!(tracker.depth(), on_the_instrument + 1);
+    assert_eq!(tracker.listen_depth(), on_the_instrument);
+    press(&mut tracker, &Keys::BACK);
+    assert_eq!(tracker.depth(), on_the_instrument);
+}
+
+#[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
     use llamatron_backend::parts::synth::envelopes::ar;
     let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);

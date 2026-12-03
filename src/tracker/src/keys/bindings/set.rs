@@ -192,6 +192,8 @@ pub mod InstrumentEditor {
     };
     pub use crate::keys::bindings::Page::BACK;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
+    pub static PREVIEW_PATTERN: Binding =
+        Binding::one(keys::P, KeyName::P, legends::MSG_PREVIEW_WHAT);
     pub static KEYSWITCH_MAP: Binding =
         Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
     pub use crate::keys::bindings::FieldPage::{
@@ -217,11 +219,12 @@ pub mod InstrumentEditor {
             &TO_TABS,
             &INTO_TAB,
             &RENAME,
+            &PREVIEW_PATTERN,
             &KEYSWITCH_MAP,
             &LISTEN,
             &STOP_LISTENING,
         ],
-        help_only: &[&RENAME],
+        help_only: &[&RENAME, &PREVIEW_PATTERN],
     };
 }
 

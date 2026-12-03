@@ -29,7 +29,7 @@ mod writing;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::Section;
 use llamatron_names::{page_names, spec};
-use llamatron_strings::{labels, legends, messages, named, synths};
+use llamatron_strings::{labels, messages, named, synths};
 
 use self::wiring::Wiring;
 use crate::dialogs::rename::ask_rename;
@@ -108,8 +108,12 @@ impl InstrumentEditor {
 
     fn buttons(&self, app: &App) -> Vec<Field> {
         vec![
-            Field::button(synths::MSG_PREVIEW_PATTERN_LABEL, "", legends::What::EDIT)
-                .on_press(self.event(InstrumentEditor::open_preview)),
+            Field::button(
+                synths::MSG_PREVIEW_PATTERN_LABEL,
+                Keys::PREVIEW_PATTERN.name,
+                Keys::PREVIEW_PATTERN.what,
+            )
+            .on_press(self.event(InstrumentEditor::open_preview)),
             Field::button(
                 synths::MSG_KEYSWITCH_MAP_LABEL,
                 Keys::KEYSWITCH_MAP.name,
@@ -194,6 +198,11 @@ impl Form for InstrumentEditor {
 }
 
 static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
+    FormKeyEntry {
+        binding: &Keys::PREVIEW_PATTERN,
+        when: on_any_row,
+        action: |page, app, _| page.open_preview(app),
+    },
     FormKeyEntry {
         binding: &Keys::KEYSWITCH_MAP,
         when: on_any_row,
