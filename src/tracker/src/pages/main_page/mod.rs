@@ -51,17 +51,23 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     Section::CHAINS,
 ];
 
-type Grid = [[&'static Binding; COLUMNS]; GRID_ROWS];
+/// A row's buttons from left to right, None where there is no button.
+type GridRow = [Option<&'static Binding>; COLUMNS];
+type Grid = [GridRow; GRID_ROWS];
 
 fn rows() -> Grid {
     [
-        [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE],
-        [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS],
-        [&Keys::SCALES, &Keys::GENERATORS, &Keys::DRAWS],
-        [&Keys::GROOVES, &Keys::GROOVES, &Keys::GROOVES],
-        [&Keys::OPEN_SET_HERE, &Keys::IMPORT_HERE, &Keys::FILE],
-        [&PageKeys::SAVE, &Keys::EXPORT_HERE, &Keys::QUIT],
+        [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE].map(Some),
+        [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS].map(Some),
+        [&Keys::SCALES, &Keys::GENERATORS, &Keys::DRAWS].map(Some),
+        [Some(&Keys::GROOVES), None, None],
+        [&Keys::OPEN_SET_HERE, &Keys::IMPORT_HERE, &Keys::FILE].map(Some),
+        [&PageKeys::SAVE, &Keys::EXPORT_HERE, &Keys::QUIT].map(Some),
     ]
+}
+
+fn holds_button(cell: Option<&'static Binding>, binding: &'static Binding) -> bool {
+    cell.is_some_and(|held| is_same_button(held, binding))
 }
 
 fn cell_name(binding: &'static Binding) -> &'static str {
@@ -240,7 +246,7 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
     let mut positions = Vec::new();
     for (row, cells) in rows.iter().enumerate() {
         for (column, cell) in cells.iter().enumerate() {
-            if is_same_button(cell, binding) {
+            if holds_button(*cell, binding) {
                 positions.push((row, column));
             }
         }
@@ -260,7 +266,7 @@ fn next_position(
     } else {
         (0, offset)
     };
-    let here = rows[position.0][position.1];
+    let here = rows[position.0][position.1]?;
     let (mut row, mut column) = (position.0 as i64, position.1 as i64);
     let there = loop {
         row += row_step;
@@ -268,7 +274,9 @@ fn next_position(
         if row < 0 || column < 0 || row as usize >= rows.len() || column as usize >= COLUMNS {
             return None;
         }
-        let there = rows[row as usize][column as usize];
+        let Some(there) = rows[row as usize][column as usize] else {
+            continue;
+        };
         if !is_same_button(there, here) {
             break there;
         }
@@ -319,13 +327,16 @@ impl MainPage {
     fn in_bar(&self) -> bool {
         rows()[FIRST_FILE_BAR_ROW..]
             .iter()
-            .any(|row| row.iter().any(|cell| is_same_button(cell, self.chosen)))
+            .any(|row| row.iter().any(|cell| holds_button(*cell, self.chosen)))
     }
 
     fn move_cursor(&mut self, key: &str) {
         let rows = rows();
-        if let Some(there) = next_position(&rows, self.row_and_column(), arrow_direction(key)) {
-            self.chosen = rows[there.0][there.1];
+        let Some(there) = next_position(&rows, self.row_and_column(), arrow_direction(key)) else {
+            return;
+        };
+        if let Some(chosen) = rows[there.0][there.1] {
+            self.chosen = chosen;
             self.position = Some(there);
         }
     }
@@ -364,13 +375,15 @@ impl MainPage {
         }
     }
 
-    fn button_row(&self, app: &App, row: &[&'static Binding; COLUMNS]) -> Vec<KeyButton> {
+    fn button_row(&self, app: &App, row: &GridRow) -> Vec<KeyButton> {
         let mut buttons = Vec::new();
         let mut column = 0;
         while column < COLUMNS {
-            let binding = row[column];
+            let Some(binding) = row[column] else {
+                break;
+            };
             let mut last = column;
-            while last + 1 < COLUMNS && is_same_button(row[last + 1], binding) {
+            while last + 1 < COLUMNS && holds_button(row[last + 1], binding) {
                 last += 1;
             }
             buttons.push(self.button(app, binding, last + 1 - column));
@@ -421,8 +434,9 @@ impl MainPage {
     fn body_lines(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
         let (buttons, bar) = rows.split_at(FIRST_FILE_BAR_ROW);
-        let bar_keys = |row: &[&'static Binding; COLUMNS]| -> Vec<BarKey> {
-            row.iter().map(|binding| self.bar_key(binding)).collect()
+        let bar_keys = |row: &GridRow| -> Vec<BarKey> {
+            let buttons = row.iter().flatten();
+            buttons.map(|binding| self.bar_key(binding)).collect()
         };
         let grid = KeyGrid {
             rows: buttons
