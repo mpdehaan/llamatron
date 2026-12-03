@@ -42,11 +42,16 @@ struct PreviewChord {
     symbol: &'static str,
 }
 
-/// I, V, vi and IV of C major: C, G, A minor and F.
+/// I, IV, V and I of C major: C, F, G and C.
 const PREVIEW_CHORDS: [PreviewChord; 4] = [
     PreviewChord {
         degree: 1,
         octave: PREVIEW_OCTAVE,
+        symbol: ChordSymbol::MAJOR,
+    },
+    PreviewChord {
+        degree: 6,
+        octave: PREVIEW_OCTAVE - 1,
         symbol: ChordSymbol::MAJOR,
     },
     PreviewChord {
@@ -55,13 +60,8 @@ const PREVIEW_CHORDS: [PreviewChord; 4] = [
         symbol: ChordSymbol::MAJOR,
     },
     PreviewChord {
-        degree: 10,
-        octave: PREVIEW_OCTAVE - 1,
-        symbol: ChordSymbol::MINOR,
-    },
-    PreviewChord {
-        degree: 6,
-        octave: PREVIEW_OCTAVE - 1,
+        degree: 1,
+        octave: PREVIEW_OCTAVE,
         symbol: ChordSymbol::MAJOR,
     },
 ];
