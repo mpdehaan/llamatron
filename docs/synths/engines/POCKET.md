@@ -1,32 +1,24 @@
 # Pocket
 
-Pocket is one voice of a small 4-bit sound chip: a Pulse of one of four
-duties, a drawn Wave of a few dozen 4-bit steps in one of five shapes, or
-Noise, long or short, with a pitch sweep and the chip's stepped [Chip
-steps](../ENVELOPES.md#chip-steps) envelope. It plays bright chip melodies,
-chirps and zaps. Detune moves the voice by cents and Fine by tenths of a cent,
-for beating against another track.
+Pocket is one voice of a small 4-bit sound chip, for bright melodies, chirps
+and zaps.
 
 ![The Oscillators tab of Pocket](../../screenshots/synth_pocket.svg)
 
-## How Pocket Is Built
+| Setting | What it does |
+| --- | --- |
+| Voice | Pulse, Wave or Noise |
+| Duty | The Pulse's width: 12.5%, 25%, 50% or 75% |
+| Wave shape | The Wave's shape: Triangle, Saw, Square, Sine or Organ |
+| Noise | Long is a hiss, and Short is a metallic buzz |
+| Sweep pace | How often the pitch sweeps |
+| Sweep goes | Down or Up |
+| Sweep step | How far each sweep goes |
+| Detune | Tunes it in cents, for beating against another track |
+| Fine | Tunes it in tenths of a cent |
 
-The chip doesn't play a frequency; it counts down a period register from a
-fixed clock, and a note's pitch is the nearest register value, so that its
-tuning is the chip's own slightly crooked one. Each pulse duty and each drawn
-wave is a single cycle made into band-limited tables: its harmonics measured
-by one Fourier transform, then each octave's table keeping those under half
-the sample rate. A stepped wave keeps its steps up to where they would
-alias.
+A sweep up that goes out of range stops the note. Pitches are the chip's own,
+and are slightly out of tune.
 
-The noise is a shift register: its two lowest bits are combined by exclusive
-or and fed back in at the top as it shifts, and each shift gives the next
-value, high or low. Long noise uses the whole register, a hiss that hardly
-repeats; short noise uses a short part of it, so it repeats quickly as a
-metallic buzz.
-
-The sweep moves the period register itself, as the chip does: at each tick of
-its Sweep pace, the register is shifted right by its Sweep step and that
-amount added or taken away, so the pitch slides by a share of itself,
-quickly at first. A sweep up that runs past the register's top silences the
-voice, as on the chip.
+Choosing Pocket also sets the [Chip steps](../ENVELOPES.md#chip-steps)
+envelope.

@@ -1,92 +1,73 @@
 # Mod Matrix
 
-The Mod Matrix says what moves what, as a modular synthesizer's patch cables
-do, laid out as a table. Its six slots are the rows of the table on the Mod
-Matrix tab, each headed by its number, with a cell for each of its Source,
-Via, Moves, Polarity and Amount. Up and Down move from slot to slot, Left and
-Right from cell to cell, ENTER opens a cell's picker or types its Amount, and
-`[` and `]` step it. The pickers name the type each Modulators slot and
-envelope holds after its name, such as `Mod 1 (Snail) / Slow X` and `Env 1
-(ADSR)`; the cell keeps the short name. The bottom edge of the table's box says what the cursor's slot
-does, such as `Mod 1 to Osc / Pitch: -30% to +30%`.
+The Mod Matrix connects a source, such as an LFO, to a setting that it moves,
+as patch cables do on a modular synth. There are six slots.
 
 ![The Mod Matrix tab](../screenshots/synth_matrix.svg)
 
-Each slot has a Source: an envelope, an LFO, an output of a
-[Snail](LFOS.md#snail), the note's Velocity, or Per Note S&H, a random value
-drawn as each note starts and held for the whole note, a sample and hold built
-in; or Osc 1, the note's own oscillator (Osc 1 to Osc 3 on Asheville, one for
-each), which moves at audio rate: Osc 1 to Pitch is the feedback FM of an
-oscillator modulating itself, Osc 1 to Cutoff audio-rate filter FM, and Osc 1
-to Amp a ring of AM, on any engine. An LFO at Very High speed routed to Pitch
-is the same analog-style FM from a second source ([LFOs](LFOS.md)). A Via
-scales the source by a second one, so that, for instance, an LFO moves the
-cutoff only as far as the note is loud; Per Note S&H is a source only, never a
-Via. Moves is what it moves, each named by its block, then ` / `, then what it
-moves: `Osc / Pitch`, `Osc / Pulse Width`, `Osc / Detune` and `Osc / Fine`
-(the oscillator's tuning, by up to a semitone and a tenth of one), `Osc /
-Interval` (how far the SID's second oscillator stands from the note, for
-sweeping a sync lead), `Filter / Cutoff`, `Filter / Resonance`, `Amp / Level`,
-a Modulators slot's input, such as `Mod 1 / Rate`, or the speed of an effect
-that has one, such as `FX 1 / Speed`. On Asheville, whose
-three oscillators each have their own, the oscillator's destinations are each
-oscillator's alone, `Osc 1 / Pitch` to `Osc 3 / Fine`, so that a route can
-wobble Osc 2 against the other two. Amount is how far, either way, as a share
-of what it moves. Mod 1 to `Osc / Pitch`, with an LFO in Mod 1, is vibrato,
-with a Square shape and a large Amount a chip trill; Velocity to `Filter /
-Cutoff` makes harder notes brighter; Per Note S&H to `Osc / Detune` makes each
-note a little different.
+| Cell | What it does |
+| --- | --- |
+| Source | What does the moving |
+| Via | A second source that scales the first |
+| Moves | The setting that moves |
+| Polarity | `±` moves it both ways and is the default. `+` moves it one way. |
+| Amount | How far it moves |
 
-Polarity says how the route reads a source that swings both ways, as an LFO
-does. Bipolar, the default, shown `±`, moves what it moves from minus the
-Amount to plus it. Unipolar, shown `+`, moves it from nothing to the Amount,
-so an LFO on the Cutoff only ever opens the filter from where it is set. The
-bottom edge shows the range a slot gives, such as `-30% to +30%` or `0% to
-+30%`; a source that only rises, such as an envelope or Velocity, always
-moves from nothing to the Amount.
+Move with the arrows. `ENTER` opens a list or types the Amount, and `[` and
+`]` step it. The bottom edge of the box describes the slot, such as `Mod 1 to
+Osc / Pitch: -30% to +30%`.
+
+| To make | Set |
+| --- | --- |
+| Vibrato | Mod 1 with an LFO to `Osc / Pitch`, at a small Amount |
+| A chip trill | The same with a Square shape and a large Amount |
+| Brighter hard notes | Velocity to `Filter / Cutoff` |
+| Slightly different notes | Per Note S&H to `Osc / Detune` |
+| Vibrato only on loud notes | Mod 1 to `Osc / Pitch`, with Velocity as Via |
+| Oscillator FM | Osc 1 to `Osc / Pitch`, or an LFO at Very High speed |
+| Filter FM | Osc 1 to `Filter / Cutoff` |
+| A pitch envelope | Env 3 to `Osc / Pitch` |
+
+## Sources
+
+| Source | What it is |
+| --- | --- |
+| Env 1 to Env 3 | The envelopes |
+| Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](LFOS.md#snail) |
+| Velocity | How hard the note is played |
+| Per Note S&H | A random value for each note. It cannot be a Via. |
+| Osc 1 | The note's own oscillator. Asheville has Osc 1 to Osc 3. |
+| MIDI CC | A controller. See [MIDI CC Sources](#midi-cc-sources). |
+
+Sources that only rise, such as an envelope or Velocity, move from nothing to
+the Amount.
+
+## What Moves
+
+| Choice | What it is |
+| --- | --- |
+| `Osc / Pitch`, `Osc / Detune`, `Osc / Fine` | Pitch. Detune moves up to a half step and Fine up to a tenth of one. |
+| `Osc / Pulse Width`, `Osc / Interval` | The pulse's width, and the SID's second oscillator |
+| `Filter / Cutoff`, `Filter / Resonance` | The filter |
+| `Amp / Level` | Loudness |
+| `Mod 1 / Rate` to `Mod 4 / Rate` | An LFO's speed |
+| `Mod 2 / A` and `Mod 2 / B` | A Snail's settings |
+| `FX 1 / Speed` | The speed of an effect that has one |
+
+Asheville's oscillators have their own, such as `Osc 2 / Pitch`. Two slots
+that move the same setting add together.
 
 ## LFO Rates
 
-An LFO can speed up and slow down another. Moves also offers Mod 1 / Rate to
-Mod 4 / Rate. A slot whose Source is an LFO moves that LFO's rate by up to two
-octaves either way at its full Amount: 50% doubles it at the source's top and
-halves it at its bottom. Mod 2, a slow sine, into Mod 1 / Rate makes Mod 1's
-vibrato quicken and relax in waves; an LFO into its own rate bends its shape,
-racing through one half of its cycle and lingering in the other. Unipolar only
-ever speeds the rate up. A Via scales the route as elsewhere, by another LFO.
-A Snail's A and B, `Mod 2 / A` and `Mod 2 / B` among the destinations while
-Mod 2 holds a Snail, take every source ([Snail](LFOS.md#snail)). The LFOs
-belong to the whole instrument, not to a note, so only an LFO moves a rate: a
-slot reading an envelope, Velocity, Per Note S&H, an oscillator or a CC into a
-rate, or scaling it by one of them, moves nothing. An LFO following the key
-keeps its ratio to the note and is not moved.
+An LFO can change another's speed, or its own, by up to two octaves either
+way. A slow sine into `Mod 1 / Rate` makes a vibrato that quickens and
+relaxes. Only an LFO can move a rate, and an LFO with Key on is not moved.
 
 ## MIDI CC Sources
 
-A knob on a controller, or a CC row of a pattern, can move the sound through
-the matrix. The last entry of the Source and Via pickers is `MIDI CC`, chosen
-or stepped to like any other. While a slot reads a MIDI CC, a row under it
-holds the CC's number, from 0 to 127, 74 at first, in the column of the
-Source or Via that reads it, such as `CC 74`: `[` and `]` step it, ENTER
-types it and `Bksp` gives 74 back. The CC's value, from 0 to 127, moves its destination from
-nothing to the slot's full Amount. A track's CC rows reach its built-in
-instrument as they reach any MIDI device, so a pattern whose CC row the track
-sends as CC 74, with a slot reading CC 74 into Cutoff, opens and closes the
-filter as it plays, live and in a WAV export alike. A CC starts at 0 until its
-first message comes.
+Choose MIDI CC as the Source or the Via to move the sound with a controller or
+a pattern's CC row. A row below shows the CC's number, which is 74 by default.
+Change it with `[`, `]` or `ENTER`.
 
-## How the Matrix Is Built
-
-The routes every synth needs are wired in outside the matrix, as a
-semi-modular synth's normalled connections are: Env 1 to the amp, Env 2 to the
-cutoff through the filter's Env amount, and the key to the cutoff through Key
-track. Env 3 is wired to nothing: a route from Env 3 to Pitch gives a pitch
-envelope. All six slots stay free.
-
-When an instrument is compiled, empty slots and slots of no amount are left
-out, and each route keeps its source, its via, its destination and how far it
-moves at the source's full value. Each sample, a voice reads only the sources
-some route uses, multiplies each by its via, and adds what every route gives
-each destination together, so two routes to the cutoff add up. Pitch is moved
-in semitones and the cutoff in octaves, so a route sounds as wide at a high
-note as at a low one.
+To use a pattern's CC row, set the track's CC number to match, on its
+[MIDI CCs tab](../TRACKS.md#midi-ccs). The CC is 0 until a value is sent.

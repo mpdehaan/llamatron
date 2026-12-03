@@ -1,106 +1,59 @@
 # LFOs
 
-An LFO, a low-frequency oscillator, is a slow or fast wobble, such as vibrato
-on the pitch or a knob turned back and forth. The Modulators tab holds four
-modulators, Mod 1 to Mod 4, each an LFO or a [Snail](#snail), chosen by its
-Type. What each one moves is set in the [Mod Matrix](MOD_MATRIX.md). Each is
-on unless switched off, its On switch at the foot of its column; one that no
-route reads costs nothing.
+An LFO moves a setting up and down repeatedly, such as vibrato or a filter
+sweep. The Modulators tab has four modulators, and each can be an LFO or a
+[Snail](#snail), which moves slowly and never repeats. Choose what they move
+in the [Mod Matrix](MOD_MATRIX.md).
 
 ![The Modulators tab](../screenshots/synth_lfos.svg)
 
-Shape is Sine, Triangle, Saw up, Saw down, Square, Sample & Hold, a new random
-value each cycle, or Smooth random, a new random value each cycle glided to
-rather than stepped. Speed chooses the span the Rate covers, and Rate, from 0
-to 100%, sweeps across it, each step a like change in octaves, its hertz shown
-beside it, such as `74% (5.0 Hz)`:
+## LFO Settings
 
-| Speed | Rate's span | For |
+| Setting | What it does |
+| --- | --- |
+| On | Turns the modulator on or off. It is on by default. |
+| Type | LFO or Snail |
+| Shape | Sine, Triangle, Saw up, Saw down, Square, Sample & Hold or Smooth random |
+| Sync | Sets the rate in beats, from 16 bars to 1/64, with dotted and triplet times. It is off by default. A bar is four quarter notes. |
+| Speed | The range of the Rate, when Sync is off |
+| Rate | How fast it moves, shown as `74% (5.0 Hz)` |
+| Key | With Very High speed, sets the rate as a ratio to the note, from 1:4 to 8:1. 1:1 and 2:1 sound harmonic, and odd ratios sound metallic. |
+| Fade in | How long the LFO takes to reach its full depth after a note starts, up to 10 seconds |
+| Restart | When its cycle starts again |
+
+| Speed | Rate | Use it for |
 | --- | --- | --- |
-| Low | 0.01 Hz to 1 Hz | slow sweeps, a cycle of up to 100 seconds |
-| Medium | 0.1 Hz to 20 Hz | vibrato, wobble and tremolo |
-| High | 1 Hz to 100 Hz | trills, flutter, wobble turning to buzz |
-| Very High | 20 Hz to 5 kHz | audio rate, for analog-style FM |
+| Low | 0.01 Hz to 1 Hz | Slow sweeps |
+| Medium | 0.1 Hz to 20 Hz | Vibrato, wobble and tremolo |
+| High | 1 Hz to 100 Hz | Trills and flutter |
+| Very High | 20 Hz to 5 kHz | FM, AM and filter FM |
 
-At Very High the LFO is heard as a tone of its own, so an LFO routed to the
-pitch makes the clangorous sidebands of analog FM, and to the cutoff or the
-amp, filter FM and AM. Its Key switch, shown only at Very High, makes the Rate
-a ratio to each note's own frequency, from 1:4 to 8:1, so the modulation stays
-in tune across the keyboard: 1:1 and 2:1 sound harmonic, 3:2 hollow, odd
-ratios metallic. With Key off any rate can be set. At audio rate the saws and
-the square are band-limited, and however far an LFO moves the pitch, no
-oscillator plays below MIDI's lowest note or above about 20 kHz.
-
-Restart says when a modulator's cycle starts again. On play, the default,
-starts it from zero whenever playback starts from silence, then lets it run
-until playback stops, even through scenes that do not use it; launching a clip
-or a scene while the song plays never restarts it. Each note gives every note
-a cycle of its own, from its start, so a new note leaves held notes alone.
-Each scene starts it again whenever a scene starts. Never
-keeps its place when playback stops and goes on from there when it starts
-again. While nothing plays, every modulator stands still and costs nothing.
-
-## Sync and Fade In
-
-Sync, off unless switched on, sets the Rate as a length of the song's beat
-instead of a Speed: from 16 bars down to 1/64 of a note, with a dotted and a
-triplet value for each note length, such as `1/8 dotted`, so a wobble or a
-tremolo stays in time through every change of tempo and every tempo ramp. A
-bar here is four quarter notes.
-
-Fade in, from off to 10 seconds, raises the LFO's depth after each note
-starts, so short notes stay plain and long ones bloom.
+| Restart | When the cycle starts again |
+| --- | --- |
+| On play | When playback starts. This is the default. |
+| Each note | With each note, separately for each |
+| Each scene | When a scene starts |
+| Never | It continues from where it stopped |
 
 ## Snail
 
-A Snail drifts: three slow wanderers that never repeat, such as a pad's
-brightness opening and closing over half a minute, never twice the same way.
-Each of its three circuits, Slow, Slower and Slowest, wanders around two
-places and switches between them at unpredictable times, Slow about every 20
-seconds, Slower about every 2 minutes and Slowest about every 30 minutes.
-Nothing starts a Snail again: it goes on drifting from wherever it stands each
-time playback starts, while a WAV export always starts it from the same place,
-so an export sounds the same every time. Each instrument's Snails wander paths
-of their own.
+A Snail moves slowly and unpredictably, such as a pad's brightness opening and
+closing over half a minute. It has three parts. By default Slow changes about
+every 20 seconds, Slower every 2 minutes and Slowest every 30 minutes.
 
-Each circuit gives three outputs to the Mod Matrix, X, Y and Z, each from
--100% to +100%: X its first stage, which bends sharply at each switch, Y its
-last stage, the smoothest, and Z the same path as Y upside down, from another
-stage of the circuit. For Mod 2 they are listed as `Mod 2 / Slow X` to `Mod 2
-/ Slowest Z`.
+Each part has three outputs in the Mod Matrix, such as `Mod 2 / Slow X`. X
+changes sharply, Y is the smoothest, and Z is Y upside down.
 
 | Setting | Range | What it does |
 | --- | --- | --- |
-| A | -100% to +100% (+0%) | how long Slow lingers on each side: toward +100%, its Y stays above the middle longer, at +0% the circuit as built |
-| B | -100% to +100% (+0%) | the same for Slower |
-| Slow speed | 5 s to 60 s (30 s) | about how long a trip of Slow's from one side to the other takes |
-| Slower speed | 1 min to 10 min, in tenths (5.0 min) | the same for Slower |
-| Slowest speed | 10 min to 60 min (30 min) | the same for Slowest |
-| On | on or off | whether the Snail runs |
+| A | -100% to +100% | How long Slow stays on each side |
+| B | -100% to +100% | How long Slower stays on each side |
+| Slow speed | 5 s to 60 s | About how long Slow takes to cross. The default is 30 s. |
+| Slower speed | 1 min to 10 min | The same for Slower. The default is 5.0 min. |
+| Slowest speed | 10 min to 60 min | The same for Slowest. The default is 30 min. |
+| On | on or off | Runs the Snail |
 
-Each speed runs its lane's circuit faster or slower, wandering the same way at
-another pace; being chaotic, a trip is only about that long, so a lane never
-falls into step with a song's sections.
+A and B can also be moved in the Mod Matrix, as `Mod 2 / A` and `Mod 2 / B`.
 
-A and B are also Mod Matrix destinations, `Mod 2 / A` and `Mod 2 / B`, which
-every source can move: an LFO, a Snail or a MIDI CC at once, and a note's own
-sources, such as its envelopes and Velocity, from the newest note, since a
-Snail belongs to the whole instrument.
-
-Each circuit is a slow chaotic electronic circuit, two integrators, an
-inverter and a switch, modeled part for part with its op-amps' limits, stepped
-on a clock of its own so its path never depends on the sample rate.
-
-## How the LFOs Are Built
-
-An instrument's LFOs are shared by all its notes, except a Key LFO, which each
-note runs at its own ratio to its own pitch. Each LFO keeps one running count
-of the cycles it has turned, and the shapes are read straight from where in
-its cycle it is. The values for a whole chunk of sound are worked out once,
-before any voice is played, so four LFOs cost the same however many notes read
-them.
-
-Sample & Hold reads a long row of random values drawn from a fixed seed when
-the instrument is compiled, one each cycle, so its line is random to the ear
-and yet the same at every playing, live and in a WAV export, and a restart
-brings it back to the same place in the row.
+A Snail continues from where it was each time playback starts. A WAV export
+always starts from the same place.

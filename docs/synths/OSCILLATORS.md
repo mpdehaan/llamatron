@@ -1,73 +1,62 @@
 # Oscillators
 
-The Oscillators tab holds the raw tone that the filter, the envelopes and the
-effects shape. Its Type chooses which oscillator it holds, so an engine's
-oscillator can be given to another engine's envelopes and filter. Each
-engine's page says how its oscillator is made. The Voice settings, on the
-Engine tab, are described at the end of this page.
+The oscillator makes the raw tone that the filter, envelopes and effects
+shape. Choose one with Type on the Oscillators tab. [Synths](../SYNTHS.md)
+lists them all.
 
 ## Basic
 
 ![The Oscillators tab of Basic](../screenshots/synth_basic.svg)
 
-[Basic](engines/BASIC.md) describes it.
+See [Basic](engines/BASIC.md).
 
 ## Asheville
 
 ![The Oscillators tab of Asheville](../screenshots/synth_asheville.svg)
 
-[Asheville](engines/ASHEVILLE.md) describes it.
+See [Asheville](engines/ASHEVILLE.md).
 
 ## SID
 
 ![The Oscillators tab of SID](../screenshots/synth_sid.svg)
 
-[SID](engines/SID.md) describes it.
+See [SID](engines/SID.md).
 
 ## Pocket
 
 ![The Oscillators tab of Pocket](../screenshots/synth_pocket.svg)
 
-[Pocket](engines/POCKET.md) describes it.
+See [Pocket](engines/POCKET.md).
 
 ## Oh3
 
 ![The Oscillators tab of Oh3](../screenshots/synth_oh3.svg)
 
-[Oh3](engines/OH3.md) describes it.
+See [Oh3](engines/OH3.md).
 
 ## MechaDrum
 
 ![The Oscillators tab of MechaDrum](../screenshots/synth_mechadrum.svg)
 
-[MechaDrum](engines/MECHADRUM.md) describes it.
+See [MechaDrum](engines/MECHADRUM.md).
 
 ## Voice Settings
 
-Voices, how many notes sound at once, from 1 to 8, stands beside Type at the
-top of the Oscillators tab. It starts at the Type's own: one for Asheville,
-SID, Pocket and Oh3, which are monosynths, and four for Basic; choosing a Type
-brings it back to that Type's own. A drum, such as MechaDrum, shows no Voices,
-since each hit sounds on its own. The Engine tab of a Synth instrument
-holds the rest of what is the whole instrument's: Glide, on unless switched
-off, whether the instrument slides into a glided step; Glide time, how long a
-note takes to slide; Glide shape; and, on an instrument of more than one
-voice, Filter, Per note, each note its own filter as on a polysynth, or
-Shared, one filter moved by the newest note, as on a paraphonic synth.
+| Setting | Tab | What it does |
+| --- | --- | --- |
+| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for Asheville, SID, Pocket and Oh3, and four for Basic. Drums do not have it. |
+| Glide | Engine | Slides between notes. It is on by default. |
+| Glide time | Engine | How long a slide takes |
+| Glide shape | Engine | How the pitch moves. See below. |
+| Filter | Engine | With more than one voice, "Per note" gives each note its own filter. "Shared" uses one filter, moved by the newest note. |
 
 | Glide shape | How the pitch moves |
 | --- | --- |
-| fixed log | Fast at first, then settling, as a circuit's capacitor does. |
-| fixed linear | In a straight line, over the Glide time whatever the distance. |
-| linear | In a straight line, the Glide time for each octave, so that a wide leap takes longer. |
+| fixed log | Quickly at first, then slowly |
+| fixed linear | Evenly, in the Glide time |
+| linear | Evenly, in the Glide time for each octave. Wide leaps take longer. |
 
-An instrument of one voice slides only where two notes overlap: a note that
-starts while the last is still held slides to its pitch over the Glide time,
-restarting neither its amp envelope nor its filter's, on every engine. With
-Glide off, every note is struck afresh and the pattern's glided steps are
-ignored. Notes that only touch, one ending as the next starts, never slide. A
-step's Glide switch on the pattern makes a note run into the next, so the
-pattern says which notes slide and Glide time says how fast. An instrument of
-several voices plays an overlapping note on a voice of its own. An
-instrument of one voice given a chord plays its lowest note, as a monosynth's
-low-note priority does.
+A synth with one voice slides when notes overlap, and does not restart its
+envelopes. Use the Glide row in a pattern to overlap notes. Notes that only
+touch do not slide. When Glide is off, every note starts fresh. A chord plays
+only its lowest note.

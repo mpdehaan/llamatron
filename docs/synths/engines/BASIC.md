@@ -1,26 +1,17 @@
 # Basic
 
-Basic is the plainest of the synths: one oscillator, a Square, Saw, Sine,
-Triangle or Pulse wave, given a Detune in cents, a Fine from −10.0 to +10.0
-cents in tenths, and a Level, through snappy ADSR envelopes and a ladder
-filter each note's own. For several oscillators beating against each other,
-use [Asheville](ASHEVILLE.md).
+Basic is one plain oscillator through a ladder filter. Start here for a simple
+bass, lead or chord, and use [Asheville](ASHEVILLE.md) for several oscillators
+beating against each other.
 
 ![The Oscillators tab of Basic](../../screenshots/synth_basic.svg)
 
-## How Basic Is Built
+| Setting | What it does |
+| --- | --- |
+| Wave | Square, Saw, Sine, Triangle or Pulse. The default is Saw. |
+| Detune | Tunes it in cents, from -100 to +100 |
+| Fine | Tunes it in tenths of a cent, from -10.0 to +10.0 |
+| Level | How loud it is |
 
-Each oscillator works out its wave every sample from where it is in its cycle.
-A naive saw or square holds harmonics above what a sample rate can carry,
-which fold back down as out-of-tune whistles; so each jump of the saw, the
-square and the pulse is smoothed over the four samples around it by a
-polyBLEP, and each corner of the triangle is rounded over the same four
-samples by a polyBLAMP, while the sine needs nothing. The waves need no octave
-tables and stay clean wherever the pitch goes, under glide, vibrato and
-audio-rate FM. The pulse's width can move smoothly, as the Mod Matrix's Pulse
-width moves it.
-
-The oscillator's read speed is worked out from the pitch and the detune once,
-and again only when something moves the pitch, so a held note costs a few
-operations a sample. The Mod Matrix's Detune moves the oscillator by its
-Detune, so that a route can bend it away from the note and back.
+Move Pulse Width in the [Mod Matrix](../MOD_MATRIX.md) to change the Pulse
+wave's width.
