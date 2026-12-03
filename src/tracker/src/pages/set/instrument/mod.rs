@@ -83,7 +83,7 @@ impl InstrumentEditor {
                 &mut wiring,
             ),
         ];
-        if Self::engine_of(instrument) == page_names::LLAMASYNTH {
+        if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
             tabs.extend([
                 Self::oscillators_tab(&sound, &mut wiring),
                 Self::envelopes_tab(&sound, &mut wiring),

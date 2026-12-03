@@ -72,7 +72,7 @@ pub const MSG_SAVE_BEFORE_EXPORT: &str = "Exports are named after the set and wr
 pub const MSG_EXPORT_TITLE: &str = "Export song {name}";
 pub const MSG_REPLACE_EXPORT_TITLE: &str = "Overwrite the export?";
 pub const MSG_WAV_EXPORT_TITLE: &str = "Export WAV?";
-pub const MSG_WAV_EXPORT_NOTE: &str = "Only the tracks whose instrument plays through LlamaSynth or FluidSynth are in the WAV export.";
+pub const MSG_WAV_EXPORT_NOTE: &str = "Only the tracks whose instrument plays through Synth or FluidSynth are in the WAV export.";
 pub const MSG_WAV_WITHOUT_FLUIDSYNTH: &str = "FluidSynth is not installed, so these tracks are silent in it: {tracks}.";
 pub const MSG_REPLACE_EXPORT_QUESTION: &str = "{path} is there already.";
 pub const MSG_EXPORT_REPLACES_LIVE_WORK: &str = "Anything saved over it in Live is lost. Save your own work under another name.";
@@ -314,7 +314,7 @@ pub const MSG_BUILT_IN_OVERRIDING_CLIP: &str = "{scene} ({track})";
 
 /// The question before an instrument changes between percussion and normal, and what it gives up.
 pub const MSG_CHANGE_PERCUSSION_TITLE: &str = "Change the role of instrument ({name})?";
-pub const MSG_PERCUSSION_REPLACES_SYNTH: &str = "Its LlamaSynth settings are replaced by the new role's engine.";
+pub const MSG_PERCUSSION_REPLACES_SYNTH: &str = "Its Synth settings are replaced by the new role's engine.";
 /// What T cut on Arrange, said until P pastes it where the cursor is or ESC lets go of it; and a clip pasted onto a full cell.
 pub const MSG_CUT_SCENE: &str = "cut scene ({name}): P pastes it before the scene under the cursor, ESC lets go";
 pub const MSG_CUT_TRACK: &str = "cut track ({name}): P pastes it before the track under the cursor, ESC lets go";

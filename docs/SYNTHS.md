@@ -11,7 +11,7 @@ a chip voice through a ladder filter.
 ## Choosing a Synth
 
 On the Instruments page, open an instrument and set the Engine field on its
-Engine tab to LlamaSynth. The tabs after it then hold the synth's parts, and
+Engine tab to Synth. The tabs after it then hold the synth's parts, and
 the Oscillators tab's Type chooses which engine's oscillator it plays.
 
 ![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)

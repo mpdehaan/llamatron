@@ -9,7 +9,7 @@ instrument editor.
 
 ## What an Instrument Is
 
-An instrument names what plays it on its Engine tab: LlamaSynth, one of
+An instrument names what plays it on its Engine tab: Synth, one of
 llamatron's built-in synths; Sampled (FluidSynth), the free software
 synthesizer the tracker starts itself; or MIDI, one of the computer's MIDI
 output ports, with a channel from 1 to 16. Each track chooses an instrument in
@@ -44,7 +44,7 @@ synths. A new set starts with an instrument for each of its tracks.
 
 ## Built-in Instruments
 
-A built-in instrument, whose Engine is LlamaSynth, plays a sound llamatron
+A built-in instrument, whose Engine is Synth, plays a sound llamatron
 makes itself, with no device. MIDI and FluidSynth are held back by the few
 milliseconds the sound takes to reach the speakers, so every instrument lands
 together. [Synths](SYNTHS.md) describes the engines, their tabs and how the
@@ -82,7 +82,7 @@ FluidSynth](screenshots/instrument_editor.svg)
 
 The editor is a row of tabs. The first, Settings, holds the instrument's Name
 and how its steps' velocities play; the second, Engine, chooses what plays
-the instrument and holds that engine's settings; a LlamaSynth instrument has
+the instrument and holds that engine's settings; a Synth instrument has
 seven more, Oscillators, Envelopes, Modulators, Filter, Amp, FX and Mod
 Matrix, and every other engine has the Settings and Engine tabs alone. A new instrument is off. `Tab` goes to the row of
 tabs and back, and Left and Right choose a tab.
@@ -93,7 +93,7 @@ tabs and back, and Left and Right choose a tab.
 | Default velocity | The velocity a step with none typed plays at on the instrument's tracks, 1 to 127, 127 unless set. A track's own Default velocity wins. |
 | Accent | What a step with its Accent on adds to its velocity on the instrument's tracks, 0 to 127, `+0` unless set. Each track's own Accent is added to it. See [Tracks](TRACKS.md). |
 | Velocity | How loud every clip of the instrument's tracks plays, 0% to 200%, 100% unless set, stacking with each track's, scene's and clip's. |
-| Engine | Off, MIDI, Sampled (FluidSynth) or LlamaSynth: MIDI plays through a device's port, Sampled (FluidSynth) through [FluidSynth](FLUIDSYNTH.md)'s General MIDI samples, LlamaSynth through the built-in synths; Off plays nothing. Choosing another keeps what the others' fields hold. |
+| Engine | Off, MIDI, Sampled (FluidSynth) or Synth: MIDI plays through a device's port, Sampled (FluidSynth) through [FluidSynth](FLUIDSYNTH.md)'s General MIDI samples, Synth through the built-in synths; Off plays nothing. Choosing another keeps what the others' fields hold. |
 | Percussion | A toggle, `□` off unless set: a percussion instrument plays on drum tracks, through MechaDrum or FluidSynth's drum kit. It changes only while no track plays the instrument, which the status line names otherwise, and asks first, starting on NO, since the built-in synth settings give way to the new role's first engine. |
 | Device (MIDI) | The MIDI output port, chosen with `ENTER` from `(none)`, then the computer's current ports, sorted. A port the set names that has disconnected is still offered, so the set opens without it and keeps it. `Bksp` sets none. |
 | Channel | 1 to 16, as the device numbers them. `[` and `]` step it, and `ENTER` types it. On FluidSynth it shows `(auto)`, since each track gets its own channel, or `10 (drums)` on a percussion instrument, and can't be changed. |
