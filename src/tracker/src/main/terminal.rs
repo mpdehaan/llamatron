@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker in a real terminal: the screen drawn in the alternate screen with raw keys, each key pressed into the
-//! tracker by the name the pages bind, until the tracker quits; the start screen drawn until ENTER. A panic puts the
-//! terminal back before its message prints, so that a crash never leaves the shell garbled.
+//! Draws the tracker in a terminal and sends it key presses. A panic restores the terminal before
+//! its message is printed.
 
 use std::io::{self, Write};
 
@@ -22,34 +21,29 @@ use llamatron_strings::{errors, named};
 use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
 use crate::keys::shown::keys_of;
-use crate::main::launch::{Launch, Running, Tick};
+use crate::main::launch::{Launch, LaunchProgress, Tick};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
 use crate::screen::style::{hex_channel, Style, HEX_PLACES};
 use crate::screen::text::Text;
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
-/// How long the loop waits for a key before planning real-time playback ahead and drawing again.
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);
-/// How often the title is drawn while it shows, so that its letters move smoothly.
 const TITLE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
-/// How often the screen is drawn again while something plays, for its lights.
-const LIGHTS: std::time::Duration = std::time::Duration::from_millis(100);
+const LIGHTS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// The start screen: the title with "Press ENTER to Start" under it, drawn until ENTER once the prompt has come in;
-/// true to go on into the tracker, false where Ctrl+C quit, which it does at once as everywhere.
 pub(crate) fn show_start_screen() -> Result<bool, String> {
     let mut out = io::stdout();
-    let began = std::time::Instant::now();
-    let mut drawn: Option<std::time::Instant> = None;
+    let started = std::time::Instant::now();
+    let mut last_drawn: Option<std::time::Instant> = None;
     let start_keys = keys_of(&StartScreen::START.keys);
     loop {
-        let elapsed = began.elapsed().as_secs_f64();
-        if drawn.is_none_or(|at| at.elapsed() >= TITLE_FRAME) {
+        let elapsed = started.elapsed().as_secs_f64();
+        if last_drawn.is_none_or(|drawn_at| drawn_at.elapsed() >= TITLE_FRAME) {
             let (width, height) = terminal::size().map_err(|error| error.to_string())?;
             let lines = start_lines(width as usize, height as usize, elapsed);
             draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
-            drawn = Some(std::time::Instant::now());
+            last_drawn = Some(std::time::Instant::now());
         }
         if !event::poll(TICK).map_err(|error| error.to_string())? {
             continue;
@@ -60,7 +54,6 @@ pub(crate) fn show_start_screen() -> Result<bool, String> {
         if pressed.kind != KeyEventKind::Press {
             continue;
         }
-        // The start screen takes no text: every key is a key's name.
         let takes_text = false;
         let Some(name) = key_name(&pressed, takes_text) else {
             continue;
@@ -68,27 +61,25 @@ pub(crate) fn show_start_screen() -> Result<bool, String> {
         if name == keys::CTRL_C {
             return Ok(false);
         }
-        // ENTER starts at any moment, before its prompt has come in too.
+        // ENTER works before the prompt appears.
         if start_keys.contains(&name.as_str()) {
             return Ok(true);
         }
     }
 }
 
-/// Draw the screen, then press each key into the tracker, until it quits, Ctrl+C is pressed, which quits at once, or the
-/// launch says to. While the launch shows its title, the title is drawn in place of the pages and no key but Ctrl+C acts.
 pub(crate) fn run_keys(
     tracker: &mut Tracker,
-    running: &mut Running,
+    progress: &mut LaunchProgress,
     launch: &Launch,
 ) -> Result<(), String> {
     let mut out = io::stdout();
     let mut changed = true;
-    let mut drawn = std::time::Instant::now();
+    let mut last_drawn = std::time::Instant::now();
     loop {
         let playing = tracker.app.transport.is_playing() || tracker.app.preview.is_playing();
         let on_arrange = tracker.top().name() == ARRANGE_PAGE;
-        let showing_title = match running.tick(playing, on_arrange) {
+        let showing_title = match progress.tick(playing, on_arrange) {
             Tick::Quit => return Ok(()),
             Tick::Start => {
                 start(tracker, launch);
@@ -100,42 +91,39 @@ pub(crate) fn run_keys(
         };
         let (width, height) = terminal::size().map_err(|error| error.to_string())?;
         if let Some((elapsed, seconds)) = showing_title {
-            if drawn.elapsed() >= TITLE_FRAME {
+            if last_drawn.elapsed() >= TITLE_FRAME {
                 let lines = title_lines(width as usize, height as usize, elapsed, Some(seconds));
                 draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
-                drawn = std::time::Instant::now();
+                last_drawn = std::time::Instant::now();
             }
             changed = true;
         } else {
-            // The screen is drawn after each key, and while something plays every LIGHTS so that its lights move, less
-            // often than the ticks, which keep the player ahead; a page that animates, such as Arrange under a visualizer,
-            // as often as it asks.
-            let lights_due = playing && drawn.elapsed() >= LIGHTS;
+            // Draws after each key. While something plays it draws for the lights, which is less
+            // often than the ticks that keep the player ahead. An animated page sets its own rate.
+            let lights_due = playing && last_drawn.elapsed() >= LIGHTS_INTERVAL;
             let frame_due = tracker
                 .top_page()
                 .and_then(|page| page.animated())
                 .and_then(|page| page.frame_interval())
-                .is_some_and(|interval| drawn.elapsed() >= interval);
+                .is_some_and(|interval| last_drawn.elapsed() >= interval);
             if changed || lights_due || frame_due {
                 tracker.resize(width as usize, height as usize);
                 draw(&mut out, tracker).map_err(|error| error.to_string())?;
                 changed = false;
-                drawn = std::time::Instant::now();
+                last_drawn = std::time::Instant::now();
             }
         }
-        // While waiting for a key, real-time playback is planned ahead a tick at a time.
-        // An edit made while something plays is heard once it settles; one that cannot be heard says why.
-        // A sender that ended by itself is a bug, told once in a dialog; playing again starts it afresh.
+        // If the sender ended by itself, that is a bug. Playing again starts it again.
         if tracker.app.transport.take_ended() {
             let lines = vec![errors::ERR_PLAYBACK_ENDED.to_string()];
-            let told = MessageDialog::new(errors::ERR_PLAYBACK_ENDED_TITLE, lines);
-            tracker.app.show_dialog(Box::new(told));
+            let dialog = MessageDialog::new(errors::ERR_PLAYBACK_ENDED_TITLE, lines);
+            tracker.app.show_dialog(Box::new(dialog));
             changed = true;
         }
-        let song_said = tracker.app.transport.tick(&tracker.app.document);
-        let preview_said = tracker.app.preview.tick(&tracker.app.document);
-        if let Some(said) = song_said.or(preview_said) {
-            tracker.app.say(&said);
+        let song_message = tracker.app.transport.tick(&tracker.app.document);
+        let preview_message = tracker.app.preview.tick(&tracker.app.document);
+        if let Some(message) = song_message.or(preview_message) {
+            tracker.app.say(&message);
             changed = true;
         }
         if !event::poll(TICK).map_err(|error| error.to_string())? {
@@ -163,12 +151,11 @@ pub(crate) fn run_keys(
     }
 }
 
-/// Raw keys, the alternate screen and no cursor, with a panic hook that puts the terminal back first.
 pub(crate) fn start_terminal() -> Result<(), String> {
-    let earlier = std::panic::take_hook();
+    let previous_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         end_terminal();
-        earlier(info);
+        previous_hook(info);
     }));
     terminal::enable_raw_mode().map_err(|error| error.to_string())?;
     let mut out = io::stdout();
@@ -176,10 +163,9 @@ pub(crate) fn start_terminal() -> Result<(), String> {
     out.flush().map_err(|error| error.to_string())
 }
 
-/// Put the terminal back as the shell had it.
 pub(crate) fn end_terminal() {
     let mut out = io::stdout();
-    // The terminal is put back as well as it can be on the way out: a failure here has nowhere left to be reported.
+    // An error here cannot be reported, because the program is ending.
     let _ = queue!(
         out,
         SetAttribute(Attribute::Reset),
@@ -190,12 +176,11 @@ pub(crate) fn end_terminal() {
     let _ = terminal::disable_raw_mode();
 }
 
-/// Draw the tracker's screen at a size, each piece in its style, in one update so that nothing flickers.
 fn draw(out: &mut impl Write, tracker: &Tracker) -> io::Result<()> {
     draw_lines(out, tracker.screen(), tracker.app.screen.height)
 }
 
-/// Draw lines as the screen, each piece in its style, in one update so that nothing flickers.
+/// Uses one update, so that the screen does not flicker.
 fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Result<()> {
     queue!(out, BeginSynchronizedUpdate)?;
     for (row, line) in lines.into_iter().take(height).enumerate() {
@@ -214,7 +199,6 @@ fn draw_lines(out: &mut impl Write, lines: Vec<Text>, height: usize) -> io::Resu
     out.flush()
 }
 
-/// Set the terminal to draw a piece in a style: its attributes, then its color and its background.
 fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
     queue!(out, SetAttribute(Attribute::Reset))?;
     let attributes = [
@@ -230,19 +214,18 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
             queue!(out, SetAttribute(attribute))?;
         }
     }
-    if let Some(color) = style.color.as_deref().and_then(color_of) {
+    if let Some(color) = style.color.as_deref().and_then(parse_color) {
         queue!(out, SetForegroundColor(color))?;
     }
-    if let Some(color) = style.bgcolor.as_deref().and_then(color_of) {
+    if let Some(color) = style.bgcolor.as_deref().and_then(parse_color) {
         queue!(out, SetBackgroundColor(color))?;
     }
     Ok(())
 }
 
-/// A color as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
-fn color_of(name: &str) -> Option<Color> {
+fn parse_color(name: &str) -> Option<Color> {
     if let Some(hex) = name.strip_prefix(characters::HEX_COLOR_MARK) {
-        let part = |at: usize| hex_channel(hex, at);
+        let part = |channel_start: usize| hex_channel(hex, channel_start);
         let [red, green, blue] = HEX_PLACES;
         return Some(Color::Rgb {
             r: part(red)?,
@@ -263,7 +246,6 @@ fn color_of(name: &str) -> Option<Color> {
         }
         return None;
     }
-    // A numbered color of the terminal's own palette, as Rich writes a dialog's colors.
     if let Some(number) = name
         .strip_prefix("color(")
         .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
@@ -293,8 +275,6 @@ fn color_of(name: &str) -> Option<Color> {
     Some(named)
 }
 
-/// The name the pages bind a key by, as Textual names it: a letter as it is typed where the page takes text and in lower
-/// case otherwise, since no key binds Shift, ctrl+ before a letter held with Control, and the other keys by their names.
 fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let shift = pressed.modifiers.contains(KeyModifiers::SHIFT);
     let name = match pressed.code {

@@ -24,7 +24,7 @@ use crate::music::patterns::{pattern_scale, scale_half_steps};
 use crate::page_core::app::App;
 use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// What the picker of how a copy's patterns go answers: sharing them, or copies of them.
 const OWN_PATTERNS: usize = 1;
@@ -52,11 +52,11 @@ pub(super) fn confirm_delete(
     lines: Vec<String>,
     then: Box<dyn Fn(&mut App) -> bool>,
 ) {
-    let dialog = ConfirmDialog::new(question, lines, OpensOn::Yes, Asks::ToDelete).then(Box::new(
-        move |app: &mut App, _: &Answer| {
+    let dialog = ConfirmDialog::new(question, lines, OpensOn::Yes, TitleKind::Delete).then(
+        Box::new(move |app: &mut App, _: &Answer| {
             then(app);
-        },
-    ));
+        }),
+    );
     app.show_dialog(Box::new(dialog));
 }
 
@@ -80,7 +80,7 @@ pub(super) fn ask_fracture(app: &mut App) {
         messages::MSG_FRACTURE_TITLE,
         Vec::new(),
         OpensOn::Yes,
-        Asks::ToConfirm,
+        TitleKind::Confirm,
     )
     .then(Box::new(|app: &mut App, _: &Answer| {
         match app.document.fracture() {

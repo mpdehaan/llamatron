@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The button and the row of buttons: each button its key's name in reverse video and its name, in a light box, the
-//! chosen one double-lined and its name bold; a row that does not fit its room stacks its buttons one a line, each its
-//! name in brackets, the cursor's marked.
+//! Draws a row of buttons, side by side or one per line.
 
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
@@ -18,18 +16,13 @@ use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::theme::{style_of, Role};
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::{PressOutcome, Widget};
 
-/// The lines a row of boxed buttons takes: its top edge, its names, its bottom edge.
 const BOXED_LINES: usize = 3;
-/// The line of a boxed button that holds its key and name.
 const NAME_LINE: usize = 1;
-/// The line of a boxed button that holds its bottom edge.
 const BOTTOM_LINE: usize = 2;
-/// The space inside a button's box on either side of what it says.
 const INSET: usize = 1;
 
-/// A button: the name of the key that presses it, empty for a button pressed only with ENTER, and its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Button {
     pub key_name: String,
@@ -37,7 +30,6 @@ pub struct Button {
 }
 
 impl Button {
-    /// A button of a key's name and a name.
     pub fn new(key_name: &str, label: &str) -> Button {
         Button {
             key_name: key_name.to_string(),
@@ -45,7 +37,6 @@ impl Button {
         }
     }
 
-    /// The key's name as the button shows it, padded, or nothing for a button with no key.
     fn shown_key(&self) -> String {
         if self.key_name.is_empty() {
             String::new()
@@ -54,7 +45,6 @@ impl Button {
         }
     }
 
-    /// The cells inside the button's box.
     fn inner_width(&self) -> usize {
         let key = self.shown_key();
         let key_gap = usize::from(!key.is_empty());
@@ -62,7 +52,6 @@ impl Button {
     }
 }
 
-/// A row of buttons and the one chosen, if the cursor is on the row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ButtonRow {
     pub buttons: Vec<Button>,
@@ -70,23 +59,19 @@ pub struct ButtonRow {
 }
 
 impl ButtonRow {
-    /// A row of buttons, the one at a place chosen.
     pub fn new(buttons: Vec<Button>, selected: Option<usize>) -> ButtonRow {
         ButtonRow { buttons, selected }
     }
 
-    /// A row of buttons pressed only with ENTER, by their names, the one at a place chosen.
     pub fn named(names: &[&str], selected: Option<usize>) -> ButtonRow {
         let buttons = names.iter().map(|name| Button::new("", name)).collect();
         ButtonRow::new(buttons, selected)
     }
 
-    /// The row boxed side by side, as a dialog draws it, its spots kept by no map.
     pub fn boxed_lines(&self) -> Vec<Text> {
         self.boxed(&mut Map::default())
     }
 
-    /// How wide the row is boxed side by side: each button's box, one space apart.
     pub fn boxed_width(&self) -> usize {
         let boxes: usize = self
             .buttons
@@ -96,57 +81,58 @@ impl ButtonRow {
         boxes + self.buttons.len().saturating_sub(1)
     }
 
-    /// Whether the row stacks its buttons with so much room across.
-    pub fn stacks_in(&self, width: usize) -> bool {
+    pub fn stacks_at_width(&self, width: usize) -> bool {
         self.boxed_width() > width
     }
 
-    /// The row boxed side by side, each button's area added to the map.
     pub fn boxed(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = vec![Text::default(); BOXED_LINES];
         let mut left = 0;
-        for (place, button) in self.buttons.iter().enumerate() {
-            if place > 0 {
+        for (index, button) in self.buttons.iter().enumerate() {
+            if index > 0 {
                 for line in &mut lines {
                     line.append(SPACE, style_of(Role::Plain));
                 }
                 left += 1;
             }
-            let chosen = Some(place) == self.selected;
+            let chosen = Some(index) == self.selected;
             self.box_button(&mut lines, button, chosen);
             let size = Size {
                 width: button.inner_width() + BORDERS,
                 height: BOXED_LINES,
             };
-            map.add(place, Area { left, top: 0, size });
+            map.add(index, Area { left, top: 0, size });
             left += size.width;
         }
         lines
     }
 
-    /// The row stacked, one button a line, each its name in brackets and the cursor's marked.
     pub fn stacked(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
-        for (place, button) in self.buttons.iter().enumerate() {
-            let here = self.selected == Some(place);
-            let mut line = cursor_text(here);
+        for (index, button) in self.buttons.iter().enumerate() {
+            let has_cursor = self.selected == Some(index);
+            let mut line = cursor_text(has_cursor);
             let name = named(
                 marks::MSG_STACKED_BUTTON,
                 &[(fill::NAME, button.label.as_str().into())],
             );
             line.append(
                 &name,
-                style_of(if here { Role::Chosen } else { Role::Plain }),
+                style_of(if has_cursor {
+                    Role::Chosen
+                } else {
+                    Role::Plain
+                }),
             );
             let size = Size {
                 width: line.cell_len(),
                 height: 1,
             };
             map.add(
-                place,
+                index,
                 Area {
                     left: 0,
-                    top: place,
+                    top: index,
                     size,
                 },
             );
@@ -155,9 +141,8 @@ impl ButtonRow {
         lines
     }
 
-    /// One button's box onto the row's three lines: double-lined and its name bold where it is chosen.
     fn box_button(&self, lines: &mut [Text], button: &Button, chosen: bool) {
-        let frame = Frame::of(if chosen {
+        let frame = Frame::new(if chosen {
             Weight::Double
         } else {
             Weight::Light
@@ -178,12 +163,11 @@ impl ButtonRow {
     }
 }
 
-/// The two edges of a button's box, left and right.
 const BORDERS: usize = 2;
 
 impl Widget for ButtonRow {
     fn measure(&self, width: usize) -> Size {
-        if self.stacks_in(width) {
+        if self.stacks_at_width(width) {
             Size {
                 width: width.min(self.boxed_width()),
                 height: self.buttons.len(),
@@ -197,14 +181,13 @@ impl Widget for ButtonRow {
     }
 
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
-        if self.stacks_in(width) {
+        if self.stacks_at_width(width) {
             self.stacked(map)
         } else {
             self.boxed(map)
         }
     }
 
-    /// Left and Right move between the buttons, stopping at both ends, and ENTER presses the selected one.
     fn keys(&self) -> Vec<KeyItem> {
         vec![
             KeyItem::of(&RowKeys::CLASS, &RowKeys::SELECT),
@@ -212,18 +195,20 @@ impl Widget for ButtonRow {
         ]
     }
 
-    fn press(&mut self, item: &KeyItem, key: &str) -> Pressed {
+    fn press(&mut self, item: &KeyItem, key: &str) -> PressOutcome {
         if item.is(&RowKeys::SELECT) {
             let count = self.buttons.len();
             self.selected = self
                 .selected
-                .map(|place| stepped_place(place, count, arrow_step(key)));
-            return Pressed::Moved;
+                .map(|index| stepped_place(index, count, arrow_step(key)));
+            return PressOutcome::Changed;
         }
         if item.is(&RowKeys::ANSWER) {
-            return self.selected.map_or(Pressed::Passed, Pressed::Chose);
+            return self
+                .selected
+                .map_or(PressOutcome::NotHandled, PressOutcome::Chosen);
         }
-        Pressed::Passed
+        PressOutcome::NotHandled
     }
 }
 
@@ -234,7 +219,6 @@ mod tests {
     use super::*;
     use crate::screen::drawing::BoxCharacters as Box;
 
-    /// A row of OK and CANCEL, OK chosen, as a dialog shows it.
     fn ok_and_cancel() -> ButtonRow {
         let (ok, cancel) = ("OK", "CANCEL");
         ButtonRow::new(vec![Button::new("", ok), Button::new("", cancel)], Some(0))
@@ -262,11 +246,11 @@ mod tests {
         let row = ok_and_cancel();
         let mut map = Map::default();
         let narrow = row.boxed_width() - 1;
-        assert!(row.stacks_in(narrow));
+        assert!(row.stacks_at_width(narrow));
         let lines = row.draw(narrow, &mut map);
         assert_eq!(lines.len(), row.buttons.len());
         assert_eq!(row.measure(narrow).height, row.buttons.len());
-        assert!(!row.stacks_in(row.boxed_width()));
+        assert!(!row.stacks_at_width(row.boxed_width()));
     }
 
     #[test]
@@ -276,10 +260,13 @@ mod tests {
         let pressing = KeyItem::of(&RowKeys::CLASS, &RowKeys::ANSWER);
         let ok = 0;
         let cancel = 1;
-        assert_eq!(row.press(&pressing, keys::ENTER), Pressed::Chose(ok));
+        assert_eq!(row.press(&pressing, keys::ENTER), PressOutcome::Chosen(ok));
         row.press(&moving, keys::RIGHT);
         row.press(&moving, keys::RIGHT);
-        assert_eq!(row.press(&pressing, keys::ENTER), Pressed::Chose(cancel));
+        assert_eq!(
+            row.press(&pressing, keys::ENTER),
+            PressOutcome::Chosen(cancel)
+        );
         row.press(&moving, keys::LEFT);
         assert_eq!(row.selected, Some(ok));
     }

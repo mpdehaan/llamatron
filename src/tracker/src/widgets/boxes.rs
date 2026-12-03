@@ -1,15 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Box characters worked out from the lines that meet in a cell, never chosen by hand: a cell of a frame or a rule is
-//! four arms, up, down, left and right, each light, heavy, double or absent, and the one junction function gives the
-//! character that has them. Where two frames or a frame and a rule cross, their arms add up in the cell.
+//! Chooses the box-drawing character for a cell from the lines that meet there.
 
 use llamatron_names::pairs::lookup;
 
 use crate::screen::drawing::{BoxCharacters as Box, SPACE};
 
-/// How heavy a line's arm is in a cell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Weight {
     #[default]
@@ -19,7 +16,6 @@ pub enum Weight {
     Double,
 }
 
-/// The arms that meet in one cell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Arms {
     pub up: Weight,
@@ -29,8 +25,7 @@ pub struct Arms {
 }
 
 impl Arms {
-    /// The arms of a run along a row: left and right of a weight.
-    pub fn across(weight: Weight) -> Arms {
+    pub fn horizontal(weight: Weight) -> Arms {
         Arms {
             left: weight,
             right: weight,
@@ -38,8 +33,7 @@ impl Arms {
         }
     }
 
-    /// The arms of a run down a column: up and down of a weight.
-    pub fn along(weight: Weight) -> Arms {
+    pub fn vertical(weight: Weight) -> Arms {
         Arms {
             up: weight,
             down: weight,
@@ -47,9 +41,8 @@ impl Arms {
         }
     }
 
-    /// These arms with another's laid over them: each arm the other's where the other has one.
     pub fn with(self, other: Arms) -> Arms {
-        let over = |mine: Weight, theirs: Weight| {
+        let top_arm = |mine: Weight, theirs: Weight| {
             if theirs == Weight::None {
                 mine
             } else {
@@ -57,32 +50,30 @@ impl Arms {
             }
         };
         Arms {
-            up: over(self.up, other.up),
-            down: over(self.down, other.down),
-            left: over(self.left, other.left),
-            right: over(self.right, other.right),
+            up: top_arm(self.up, other.up),
+            down: top_arm(self.down, other.down),
+            left: top_arm(self.left, other.left),
+            right: top_arm(self.right, other.right),
         }
     }
 
-    /// The same arms with a line that only reaches into the cell from one side drawn through it, for the end of a run.
     fn mirrored(self) -> Arms {
-        let through = |one: Weight, other: Weight| if one == Weight::None { other } else { one };
+        let fill_gap = |one: Weight, other: Weight| if one == Weight::None { other } else { one };
         let mut arms = self;
         if self.up == Weight::None || self.down == Weight::None {
-            let weight = through(self.up, self.down);
+            let weight = fill_gap(self.up, self.down);
             arms.up = weight;
             arms.down = weight;
         }
         if self.left == Weight::None || self.right == Weight::None {
-            let weight = through(self.left, self.right);
+            let weight = fill_gap(self.left, self.right);
             arms.left = weight;
             arms.right = weight;
         }
         arms
     }
 
-    /// The same arms with every one of a weight drawn as another, for the nearest character a mix lacks.
-    fn drawn_as(self, from: Weight, to: Weight) -> Arms {
+    fn replace_weight(self, from: Weight, to: Weight) -> Arms {
         let swap = |weight: Weight| if weight == from { to } else { weight };
         Arms {
             up: swap(self.up),
@@ -93,7 +84,6 @@ impl Arms {
     }
 }
 
-/// The arms of a cell by its four, up, down, left and right, for the table below.
 const fn arms(up: Weight, down: Weight, left: Weight, right: Weight) -> Arms {
     Arms {
         up,
@@ -105,7 +95,6 @@ const fn arms(up: Weight, down: Weight, left: Weight, right: Weight) -> Arms {
 
 use Weight::{Double as D, Heavy as H, Light as L, None as N};
 
-/// Every box character the tracker draws, by its arms.
 const JUNCTIONS: &[(Arms, &str)] = &[
     (arms(N, N, L, L), Box::RULE),
     (arms(L, L, N, N), Box::BAR),
@@ -144,7 +133,6 @@ const JUNCTIONS: &[(Arms, &str)] = &[
     (arms(L, L, D, D), Box::DOUBLE_RULE_CROSS),
 ];
 
-/// The arms of a box character the tracker draws, or none for any other character.
 pub fn arms_of(character: &str) -> Option<Arms> {
     JUNCTIONS
         .iter()
@@ -152,69 +140,59 @@ pub fn arms_of(character: &str) -> Option<Arms> {
         .map(|(arms, _)| *arms)
 }
 
-/// The box character with exactly these arms; where the tracker draws none with them, the nearest it does: heavy arms
-/// drawn light, then double arms drawn light, and the end of a run, an arm from one side only, drawn through its cell.
-/// A cell with no arms is a space.
 pub fn junction(cell: Arms) -> &'static str {
-    let lighter = cell.drawn_as(Weight::Heavy, Weight::Light);
-    let lightest = lighter.drawn_as(Weight::Double, Weight::Light);
-    let tries = [
+    let lighter = cell.replace_weight(Weight::Heavy, Weight::Light);
+    let lightest = lighter.replace_weight(Weight::Double, Weight::Light);
+    let candidates = [
         cell,
         lighter,
         lightest,
         cell.mirrored(),
         lightest.mirrored(),
     ];
-    tries
+    candidates
         .iter()
-        .find_map(|tried| exactly(*tried))
+        .find_map(|candidate| exact_character(*candidate))
         .unwrap_or(SPACE)
 }
 
-/// The character with exactly these arms, where the tracker draws one.
-fn exactly(cell: Arms) -> Option<&'static str> {
+fn exact_character(cell: Arms) -> Option<&'static str> {
     lookup(JUNCTIONS, &cell).copied()
 }
 
-/// One line of cells holding arms, where runs and joints are laid and add up, each cell's character worked out by the
-/// junction function only when the line is drawn: a tab row's lower edge, where the tabs' sides meet the box's edge.
 pub struct ArmLine {
     cells: Vec<Arms>,
 }
 
 impl ArmLine {
-    /// A line of so many cells with no arms.
     pub fn new(width: usize) -> ArmLine {
         ArmLine {
             cells: vec![Arms::default(); width],
         }
     }
 
-    /// Lay arms over one cell.
     pub fn add(&mut self, column: usize, arms: Arms) {
         if let Some(cell) = self.cells.get_mut(column) {
             *cell = cell.with(arms);
         }
     }
 
-    /// Lay a run of a weight from one cell to another: the first reaches right, the last left, those between both.
-    pub fn run(&mut self, from: usize, to: usize, weight: Weight) {
+    pub fn add_run(&mut self, from: usize, to: usize, weight: Weight) {
         if to <= from {
             return;
         }
-        let reach = |left: Weight, right: Weight| Arms {
+        let arms = |left: Weight, right: Weight| Arms {
             left,
             right,
             ..Arms::default()
         };
-        self.add(from, reach(Weight::None, weight));
+        self.add(from, arms(Weight::None, weight));
         for column in from + 1..to {
-            self.add(column, Arms::across(weight));
+            self.add(column, Arms::horizontal(weight));
         }
-        self.add(to, reach(weight, Weight::None));
+        self.add(to, arms(weight, Weight::None));
     }
 
-    /// The line drawn, each cell the character its arms make.
     pub fn drawn(&self) -> String {
         self.cells.iter().map(|cell| junction(*cell)).collect()
     }
@@ -233,11 +211,11 @@ mod tests {
 
     #[test]
     fn two_runs_that_cross_meet_in_a_joint_breaking_neither() {
-        let light = Arms::across(Weight::Light).with(Arms::along(Weight::Light));
+        let light = Arms::horizontal(Weight::Light).with(Arms::vertical(Weight::Light));
         assert_eq!(junction(light), Box::CROSS);
-        let double_rule = Arms::across(Weight::Double).with(Arms::along(Weight::Light));
+        let double_rule = Arms::horizontal(Weight::Double).with(Arms::vertical(Weight::Light));
         assert_eq!(junction(double_rule), Box::DOUBLE_RULE_CROSS);
-        let double_bar = Arms::across(Weight::Light).with(Arms::along(Weight::Double));
+        let double_bar = Arms::horizontal(Weight::Light).with(Arms::vertical(Weight::Double));
         assert_eq!(junction(double_bar), Box::DOUBLE_CROSS);
     }
 
@@ -248,9 +226,9 @@ mod tests {
         let gap_to = 4;
         let last = width - 1;
         let mut line = ArmLine::new(width);
-        line.run(0, gap_from, Weight::Light);
-        line.run(gap_to, last, Weight::Light);
-        line.add(gap_from, Arms::along(Weight::Light));
+        line.add_run(0, gap_from, Weight::Light);
+        line.add_run(gap_to, last, Weight::Light);
+        line.add(gap_from, Arms::vertical(Weight::Light));
         let up = Arms {
             up: Weight::Light,
             ..Arms::default()
@@ -274,10 +252,11 @@ mod tests {
     fn a_mix_no_character_has_is_drawn_as_the_nearest() {
         let heavy_tee = Arms {
             down: Weight::Heavy,
-            ..Arms::across(Weight::Heavy)
+            ..Arms::horizontal(Weight::Heavy)
         };
         assert_eq!(junction(heavy_tee), Box::TOP_TEE);
-        let heavy_over_double = Arms::across(Weight::Heavy).with(Arms::along(Weight::Double));
+        let heavy_over_double =
+            Arms::horizontal(Weight::Heavy).with(Arms::vertical(Weight::Double));
         assert_eq!(junction(heavy_over_double), Box::DOUBLE_CROSS);
         assert_eq!(junction(Arms::default()), SPACE);
     }

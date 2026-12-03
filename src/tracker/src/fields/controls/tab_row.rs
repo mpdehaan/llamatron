@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab box's row of tabs, which the cursor stops on.
+//! The row of tabs, which the cursor can stop on.
 
 use crate::fields::controls::Control;
-use crate::fields::field::{Field, KeysAt};
+use crate::fields::field::{Field, KeyContext};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 
@@ -16,7 +16,7 @@ impl Control for TabRowControl {
         Box::new(self.clone())
     }
 
-    fn row_keys(&self, _row: &Field, at: &KeysAt) -> Vec<KeyItem> {
+    fn row_keys(&self, _row: &Field, at: &KeyContext) -> Vec<KeyItem> {
         vec![at.bind(&Keys::ALONG_TABS)]
     }
 }

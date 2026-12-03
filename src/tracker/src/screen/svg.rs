@@ -15,21 +15,17 @@ use crate::screen::style::{hex_channel, HEX_PLACES};
 use crate::screen::text::cell_width;
 
 const AMPERSAND: char = '&';
-/// The characters an SVG text escapes: the less-than and greater-than signs and the ampersand.
 const LESS_THAN: char = '<';
 const GREATER_THAN: char = '>';
 /// A space, which an SVG text writes as a no-break space so that a run of them keeps its width.
 const NO_BREAK_SPACE_SOURCE: char = ' ';
 
-/// The picture's two sides; how far under the margin the window's title stands; blue's place in an rgb color; and the
-/// digits a number is written to, and the smallest exponent written plainly, as Python's 'g' writes them.
 const SIDES: i64 = 2;
 const TITLE_DROP: i64 = 6;
 const BLUE_PLACE: usize = 2;
 const SIGNIFICANT_DIGITS: i32 = 6;
 const SMALLEST_PLAIN_EXPONENT: i32 = -4;
 
-/// A color as red, green and blue.
 type Rgb = (u8, u8, u8);
 
 /// The terminal's colors the picture is drawn in: Rich's SVG export theme, its background, its foreground, and its sixteen
@@ -54,7 +50,6 @@ const NUMBERED: [Rgb; 16] = [
     (57, 130, 128),
     (253, 253, 197),
 ];
-/// The named colors a style may say, by their number among the numbered ones.
 const NAMED: [(&str, usize); 8] = [
     (style_names::BLACK, 0),
     (style_names::RED, 1),
@@ -65,7 +60,6 @@ const NAMED: [(&str, usize); 8] = [
     (style_names::CYAN, 6),
     (style_names::WHITE, 7),
 ];
-/// How far dim text is blended toward the background.
 const DIM_BLEND: f64 = 0.4;
 const CHAR_HEIGHT: i64 = 20;
 const FONT_ASPECT_RATIO: f64 = 0.61;
@@ -74,11 +68,9 @@ const MARGIN: i64 = 1;
 const PADDING_TOP: i64 = 40;
 const PADDING_SIDE: i64 = 8;
 const PADDING_BOTTOM: i64 = 8;
-/// A line's clip and background rectangles reach this far past the line, so that neighboring lines meet.
 const LINE_OVERLAP: f64 = 0.25;
 const LINE_TOP: f64 = 1.5;
 
-/// A color a style names: none, the terminal's own, or a color of its own.
 #[derive(Clone, Copy, PartialEq)]
 enum Color {
     Unset,
@@ -86,7 +78,6 @@ enum Color {
     Exact(Rgb),
 }
 
-/// A style as a screen's pieces write it, such as `bold reverse #00ff00 on default`.
 struct PieceStyle {
     bold: bool,
     dim: bool,
@@ -99,7 +90,6 @@ struct PieceStyle {
 }
 
 impl PieceStyle {
-    /// Read a style as Rich writes one: its attributes and its color, then `on` and its background.
     fn parse(text: &str) -> PieceStyle {
         let mut style = PieceStyle {
             bold: false,
@@ -128,7 +118,6 @@ impl PieceStyle {
         style
     }
 
-    /// The CSS of the text's class: its fill, then bold and the rest, as Rich writes them.
     fn css(&self) -> String {
         let mut color = exact_or(self.color, FOREGROUND);
         let mut background = exact_or(self.background, BACKGROUND);
@@ -157,7 +146,6 @@ impl PieceStyle {
         rules.join(";")
     }
 
-    /// The color of the rectangle behind the text, or None where the text has no background of its own.
     fn background_fill(&self) -> Option<Rgb> {
         if self.reverse {
             return Some(exact_or(self.color, FOREGROUND));
@@ -169,8 +157,6 @@ impl PieceStyle {
     }
 }
 
-/// What the screen's lines draw: each piece's background as a rectangle and its text, the style classes they use in the
-/// order first used, and the place of the last line.
 struct DrawnLines {
     backgrounds: String,
     matrix: String,
@@ -178,7 +164,6 @@ struct DrawnLines {
     last_line: usize,
 }
 
-/// Draw the screen's lines, a character a cell, each piece in the style class its style makes.
 fn drawn_lines(
     lines: &[Vec<(String, String)>],
     unique_id: &str,
@@ -245,7 +230,6 @@ fn drawn_lines(
     }
 }
 
-/// The SVG of a screen of a width, its window titled, its ids prefixed with unique_id.
 pub fn screen_svg(
     lines: &[Vec<(String, String)>],
     width: usize,
@@ -329,7 +313,6 @@ pub fn screen_svg(
     )
 }
 
-/// A color a style's word names.
 fn color_named(word: &str) -> Color {
     if word == style_names::DEFAULT {
         return Color::Default;
@@ -366,7 +349,6 @@ fn color_named(word: &str) -> Color {
     }
 }
 
-/// A color of its own, or the one the terminal gives where there is none.
 fn exact_or(color: Color, terminal: Rgb) -> Rgb {
     match color {
         Color::Exact(rgb) => rgb,
@@ -384,7 +366,6 @@ fn blended(from: Rgb, to: Rgb, part: f64) -> Rgb {
     )
 }
 
-/// A color as `#rrggbb`.
 fn hex(rgb: Rgb) -> String {
     format!("#{:02x}{:02x}{:02x}", rgb.0, rgb.1, rgb.2)
 }
@@ -428,7 +409,6 @@ fn general(number: f64) -> String {
         .to_string()
 }
 
-/// A line's pieces as the terminal holds them: empty pieces left out, since a terminal draws nothing of them.
 fn joined(line: &[(String, String)]) -> Vec<(String, String)> {
     line.iter()
         .filter(|(text, _)| !text.is_empty())

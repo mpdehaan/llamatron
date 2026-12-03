@@ -16,7 +16,7 @@ use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::wrapped;
 use crate::screen::text::{cell_width, Text};
 use crate::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;
@@ -157,7 +157,7 @@ impl Dialog for AboutDialog {
         let keys = self.keys(app);
         DialogFrame::titled(
             about::MSG_ABOUT_TITLE,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.lines(inner),
             &keys,
         )

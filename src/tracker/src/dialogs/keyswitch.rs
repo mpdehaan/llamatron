@@ -22,7 +22,7 @@ use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::drawing::{fit, Align, Style};
 use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
@@ -169,7 +169,7 @@ impl Dialog for KeyswitchDialog {
         let keys = self.keys(app);
         DialogFrame::titled(
             &self.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| self.lines(inner),
             &keys,
         )

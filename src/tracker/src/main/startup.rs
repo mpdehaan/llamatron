@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Starting the tracker: the set opened, or a new one, its corrections offered, what the launch asks done, the start
-//! screen shown unless the launch plays by itself, then the terminal run until the tracker quits.
+//! Opens a set and runs the tracker until it quits.
 
 use std::path::Path;
 
@@ -12,7 +11,7 @@ use llamatron_strings::{errors, messages, named, shown};
 use crate::document::Document;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
-use crate::main::launch::{Launch, Running};
+use crate::main::launch::{Launch, LaunchProgress};
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::{play_through, scene_name};
@@ -21,11 +20,8 @@ use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::preferences::track_instrument::for_new_track;
 use crate::preferences::Preferences;
 
-/// The Arrange page's name, which a launch opens.
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 
-/// Open the tracker on a set's file, or on a new set where none is named, do what the launch asks, and run it until it
-/// quits.
 pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     let preferences = Preferences::config_path()
         .map(|config| Preferences::read(&config))
@@ -40,7 +36,8 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
         ),
         None => None,
     };
-    // A set whose file's values had to be corrected opens only once the Corrections dialog is answered YES, over a new set.
+    // If the set had to be corrected, it opens only after someone agrees to the corrections. Until
+    // then a new set is open.
     let (document, offered, note) = match opened {
         Some(opened) if opened.corrections.is_empty() => (opened.document, None, opened.note),
         Some(opened) => (
@@ -55,7 +52,7 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
         ),
     };
     if launch.for_recording && !launch.interactive {
-        refuse_endless(&document)?;
+        refuse_endless_song(&document)?;
     }
     let mut tracker = Tracker::new(document);
     tracker.app.fluidsynth_installed = fluidsynth_installed;
@@ -65,7 +62,7 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     }
     match offered {
         Some(opened) => offer_corrected(&mut tracker.app, opened),
-        // A tracker playing on its own is never stopped by the warning's dialog.
+        // A warning must not stop a launch that opens Arrange.
         None if path.is_some() && !launch.opens_arrange() => {
             warn_of_silent_instruments(&mut tracker.app);
         }
@@ -73,29 +70,25 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     }
     terminal::start_terminal()?;
     tracker.app.session.recording = launch.for_recording;
-    // The tracker started to be used opens on the start screen, the title until ENTER, as a game's start page does; a
-    // launch that plays by itself never shows it.
     if !launch.for_recording && !launch.plays() && !terminal::show_start_screen()? {
         tracker.app.transport.close();
         tracker.app.preview.close();
         terminal::end_terminal();
         return Ok(());
     }
-    // A recording opens on its title, and opens Arrange when the launch says to start; any other launch starts at once.
     if !launch.for_recording {
         start(&mut tracker, launch);
     }
-    let mut running = Running::new(launch.clone());
-    let finished = terminal::run_keys(&mut tracker, &mut running, launch);
+    let mut progress = LaunchProgress::new(launch.clone());
+    let finished = terminal::run_keys(&mut tracker, &mut progress, launch);
     tracker.app.transport.close();
     tracker.app.preview.close();
     terminal::end_terminal();
     finished
 }
 
-/// Refuse a recording of a song with a scene whose every clip loops: the song would wait there forever, and so would the
-/// recording.
-fn refuse_endless(document: &Document) -> Result<(), String> {
+/// If every clip of a scene loops, the recording would never end.
+fn refuse_endless_song(document: &Document) -> Result<(), String> {
     let scenes: Vec<String> = document
         .song()
         .scenes()
@@ -114,8 +107,6 @@ fn refuse_endless(document: &Document) -> Result<(), String> {
     ))
 }
 
-/// Do what a launch asks once the tracker is open: open Arrange, with its details view or a visualizer mode showing,
-/// then play the song from the top when the launch plays and nothing plays yet.
 pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
     if !launch.opens_arrange() {
         return;
@@ -132,11 +123,11 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
     if launch.plays() && !tracker.app.transport.is_playing() {
         let first = 1;
         let scene = shown::scene_by_number(first);
-        let said = named(
+        let message = named(
             messages::MSG_PLAYING_FROM,
             &[(fill::SCENE, scene.as_str().into())],
         );
-        play_through(&mut tracker.app, &scene, &said, |app| {
+        play_through(&mut tracker.app, &scene, &message, |app| {
             app.transport.play_scene(&app.document, 0)
         });
         tracker.process_requests();

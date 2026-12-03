@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of a list of names among the settings: one of the list's names, or the + row that ends the list. Each is
-//! drawn as a plain setting's line.
+//! A row in a list of names on a settings page.
 
 use llamatron_strings::legends;
 
@@ -11,9 +10,7 @@ use crate::fields::field::Enter;
 
 #[derive(Clone, Debug)]
 pub(crate) enum ListedControl {
-    /// One of the list's names, by its place in the list.
     Name(usize),
-    /// The + row under the names.
     Add,
 }
 
@@ -31,7 +28,7 @@ impl Control for ListedControl {
 
     fn list_index(&self) -> Option<usize> {
         match self {
-            ListedControl::Name(place) => Some(*place),
+            ListedControl::Name(index) => Some(*index),
             ListedControl::Add => None,
         }
     }

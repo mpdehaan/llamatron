@@ -21,7 +21,7 @@ use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::{cell_width, Text};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine};
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
@@ -129,7 +129,7 @@ impl NewPatternDialog {
                 label: label.to_string(),
                 label_width: width,
                 value,
-                here: row == self.row,
+                has_cursor: row == self.row,
                 chooses: false,
                 settable,
             };
@@ -169,7 +169,7 @@ impl Dialog for NewPatternDialog {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
             messages::MSG_NEW_PATTERN_TITLE,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|_| self.lines(),
             &keys,
         )

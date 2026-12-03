@@ -1,17 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts of the screen the tracker reports as it draws: the header, the body, the status line and the legend,
-//! top to bottom, and the dialog on top where one is open.
+//! Tests where the parts of the screen are reported to be.
 
 use crate::keybindings::Page as PageKeys;
 use crate::page_core::app::SMALL_HEIGHT;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::press;
 
-/// A page's parts stand one under another from the screen's top, a rule alone between the status line and the legend,
-/// and reach the screen's last line; no dialog is reported until one opens, and an open one is reported inside the
-/// screen.
 #[test]
 fn a_pages_parts_fill_the_screen_and_a_dialog_is_reported_over_them() {
     let mut tracker = Scenario::ONE_CLIP.on_arrange();

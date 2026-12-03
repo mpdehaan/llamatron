@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A label: one line of text drawn by its role, a field's label, its value, a heading, a remark or a refusal. Every
-//! value widget draws its value as one.
+//! A line of text, styled by its role.
 
 use crate::screen::text::Text;
 use crate::widgets::geometry::Size;
@@ -10,7 +9,6 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// A line of text and what it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Label {
     pub text: String,
@@ -18,7 +16,6 @@ pub struct Label {
 }
 
 impl Label {
-    /// A field's value as it is shown.
     pub fn value(text: &str) -> Label {
         Label {
             text: text.to_string(),
@@ -26,7 +23,6 @@ impl Label {
         }
     }
 
-    /// The line drawn.
     pub fn line(&self) -> Text {
         Text::styled(&self.text, style_of(self.role))
     }

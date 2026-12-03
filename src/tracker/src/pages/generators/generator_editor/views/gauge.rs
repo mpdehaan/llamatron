@@ -9,7 +9,7 @@ use crate::fields::field::{Edit, Field, NumberField};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::tables::generator_views::GaugeView;
-use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
+use crate::widgets::controls::horizontal_gauge::{GaugeLayout, TextGauge};
 
 impl View for GaugeView {
     fn setting(&self) -> Option<&'static str> {
@@ -21,11 +21,11 @@ impl View for GaugeView {
         let number = written.map_or(self.default, |whole| whole as i64);
         let steps = self.highest - self.lowest;
         let place = number.to_string();
-        let gauge = WordedGauge {
+        let gauge = TextGauge {
             share: (number - self.lowest) as f64 / steps.max(1) as f64,
             cells: steps.max(0) as usize,
             value: &place,
-            breadth: Breadth::Bare,
+            layout: GaugeLayout::Bare,
         };
         let field = Field::number(NumberField {
             label: self.label,

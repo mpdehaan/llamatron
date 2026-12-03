@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of every dialog.
+//! The key bindings of the dialogs.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// A message: Enter or Esc closes it.
 pub mod MessageDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding =
@@ -31,7 +30,6 @@ pub mod ConfirmDialog {
     };
 }
 
-/// Quitting with unsaved changes: Left and Right choose a button, Enter presses it, Q quits without saving, S saves and then quits, and Esc cancels.
 pub mod QuitDialog {
     pub use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -47,7 +45,6 @@ pub mod QuitDialog {
     };
 }
 
-/// The question asked before a set opens with its values corrected: the Yes or No dialog's keys.
 pub mod CorrectionsDialog {
     pub use crate::keys::bindings::ConfirmDialog::{ANSWER, NO, SELECT};
     use crate::keys::bindings::KeyClass;
@@ -58,7 +55,6 @@ pub mod CorrectionsDialog {
     };
 }
 
-/// What an import made and what it had to change: Enter or Esc closes it, as its one OK button.
 pub mod ImportedDialog {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::MessageDialog::CLOSE;
@@ -69,7 +65,6 @@ pub mod ImportedDialog {
     };
 }
 
-/// The MIDI import's dialog of fields: Up and Down pick a field, [ and ] step one, Space or Enter flips a toggle, Enter renames the song, and on the buttons Left and Right choose and Enter presses.
 pub mod ImportDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -94,7 +89,6 @@ pub mod ImportDialog {
     };
 }
 
-/// The New Pattern dialog: Up and Down pick a row, [ and ] step the scale length, where Enter is OK, Space or Enter flips the drum toggle, and on the buttons Left and Right choose and Enter presses.
 pub mod NewPatternDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -120,7 +114,6 @@ pub mod NewPatternDialog {
     };
 }
 
-/// The New Riff dialog: Up and Down pick a row, [ and ] step a choice, where Enter writes the riff, Space or Enter flips the toggle, and on the buttons Left and Right choose and Enter presses.
 pub mod NewRiffDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -146,7 +139,6 @@ pub mod NewRiffDialog {
     };
 }
 
-/// A prompt for text: Left and Right move the cursor in it.
 pub mod PromptDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -171,7 +163,6 @@ pub mod ChoiceDialog {
     };
 }
 
-/// The PDF export page: the arrows move, Space or ENTER ticks a page or a track or presses a button, [ and ] step the
 pub mod PdfExportPage {
     pub use crate::keys::bindings::Page::BACK;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
@@ -192,7 +183,6 @@ pub mod PdfExportPage {
     };
 }
 
-/// The Export dialog: the kinds of export by category, ENTER on MIDI opening a flyout of its kinds, where ENTER exports.
 pub mod ExportDialog {
     pub use crate::keys::bindings::ChoiceDialog::CHOOSE;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -218,7 +208,6 @@ pub mod ExportDialog {
     };
 }
 
-/// A picker under headings: Space or Enter opens and closes a heading, PgUp and PgDn jump between headings, and typing searches every choice.
 pub mod GroupedChoiceDialog {
     pub use crate::keys::bindings::ChoiceDialog::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -247,7 +236,6 @@ pub mod GroupedChoiceDialog {
     };
 }
 
-/// The Sound dialog: Up and Down move, Space or Enter opens a group's flyout, where Enter takes a sound and Esc or Left closes it; / searches every
 pub mod SoundDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::GridPicker::MOVE as MOVE_IN_FLYOUT;
@@ -319,7 +307,6 @@ pub mod PickManyDialog {
     };
 }
 
-/// An instrument's Keyswitch Map: Up and Down move through the ten slots and down to the buttons, Left and Right move between the slot's name and its note, N names the slot, Enter opens its note picker, Bksp empties it, and Esc is CANCEL; OK is Enter on its button.
 pub mod KeyswitchMapDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as ALONG_BUTTONS;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -373,7 +360,6 @@ pub mod KeyswitchMapDialog {
     };
 }
 
-/// The Row dialog, one row of numbers: Left and Right move, [ and ] change the number, I inserts a cell and D removes one, Bksp puts back the usual row, Enter is OK and Esc is CANCEL.
 pub mod RowDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Dialog::CANCEL;
@@ -403,7 +389,6 @@ pub mod RowDialog {
     };
 }
 
-/// The dialog that picks a step's keyswitches: Up and Down move, Space turns the slot under the cursor on or off, a digit turns its slot on or off, Enter is OK and Esc is CANCEL, the two shown as buttons.
 pub mod KeyswitchDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::PickManyDialog::{DONE, FLIP, MOVE};
@@ -431,7 +416,6 @@ pub mod KeyswitchDialog {
     };
 }
 
-/// The Chord dialog, three lists side by side: the arrows move, Tab goes to the next list, Space turns a tension on or off, Space or Enter on a category of scales opens its flyout, where Enter picks, and Enter elsewhere takes the chord.
 pub mod ChordDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::GridPicker::MOVE;
@@ -468,7 +452,6 @@ pub mod GridChoiceDialog {
     };
 }
 
-/// The F1 dialog: Tab, Left and Right turn between its two panels, and F1 closes it like Enter and Esc, off the legend.
 pub mod HelpDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding = Binding::many(
@@ -483,7 +466,6 @@ pub mod HelpDialog {
     };
 }
 
-/// The About dialog: Enter or Esc closes it.
 pub mod AboutDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
     pub static CLOSE: Binding = Binding::many(

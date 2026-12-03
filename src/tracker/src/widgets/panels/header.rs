@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The header over every page: the crumbs, llamatron centered, the set and the save mark; the song and its length;
-//! then a heavy rule, or the page's theme stripe with its caption and a blank line under it where the screen has room.
+//! Draws the header at the top of every page.
 
 use llamatron_names::{characters, file_format, style_names};
 
@@ -14,21 +13,17 @@ use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::frame::Frame;
 
-/// The spaces a caption keeps from the stripe's sides, the header's lines over its stripe or rule, the screen height
-/// that leaves room for a blank line under a stripe, and the gap between the header's pieces.
 const CAPTION_SPACES: usize = 2;
 const HEADER_LINES: usize = 3;
-const ROOM_FOR_THE_GAP: usize = 30;
+/// The smallest screen height with room for a blank line under the stripe.
+const MIN_HEIGHT_FOR_GAP: usize = 30;
 const HEADER_GAP: &str = "  ";
 
-/// A page's theme stripe: its color and its caption.
 pub struct Stripe<'a> {
     pub theme: Color,
     pub caption: &'a str,
 }
 
-/// What a header shows: the crumbs, the set's and the song's names, the save mark and the length, and the stripe of a
-/// page with a theme.
 pub struct Header<'a> {
     pub crumbs: &'a str,
     pub set: &'a str,
@@ -38,8 +33,6 @@ pub struct Header<'a> {
     pub stripe: Option<Stripe<'a>>,
 }
 
-/// One bold line of the header: the text in its left corner, the names, the mark in its right corner, and the text
-/// centered exactly where the rest leave it room.
 struct HeaderLine<'a> {
     left: &'a str,
     names: &'a str,
@@ -48,7 +41,6 @@ struct HeaderLine<'a> {
 }
 
 impl HeaderLine<'_> {
-    /// The line across a width, the names from a column.
     fn line(&self, width: usize, names_start: usize) -> Text {
         let mut characters = vec![characters::SPACE; width];
         let mark_length = cell_width(self.mark);
@@ -62,39 +54,36 @@ impl HeaderLine<'_> {
             && left_length + HEADER_GAP.len() <= center_start
             && center_start + center_length + HEADER_GAP.len() <= names_start
         {
-            put(&mut characters, center_start, center_text);
+            write_text(&mut characters, center_start, center_text);
             left_end = left_end.min(center_start as i64 - 1);
         }
         if !self.left.is_empty() {
-            let shown = fit(self.left, (left_end - 1).max(1) as usize);
-            put(&mut characters, 1, shown.trim_end());
+            let line = fit(self.left, (left_end - 1).max(1) as usize);
+            write_text(&mut characters, 1, line.trim_end());
         }
-        let room =
+        let available_width =
             (mark_start as i64 - HEADER_GAP.len() as i64 - names_start as i64).max(0) as usize;
-        let shown_names: String = self.names.chars().take(room).collect();
-        put(&mut characters, names_start, &shown_names);
-        put(&mut characters, mark_start, self.mark);
+        let cut_names: String = self.names.chars().take(available_width).collect();
+        write_text(&mut characters, names_start, &cut_names);
+        write_text(&mut characters, mark_start, self.mark);
         let line: String = characters.into_iter().take(width).collect();
         Text::styled(&line, Style::BOLD)
     }
 }
 
-/// Text put into a line of characters from a column, as much as fits.
-fn put(characters: &mut [char], start: usize, text: &str) {
+fn write_text(characters: &mut [char], start: usize, text: &str) {
     for (offset, character) in text.chars().enumerate() {
-        if let Some(place) = characters.get_mut(start + offset) {
-            *place = character;
+        if let Some(cell) = characters.get_mut(start + offset) {
+            *cell = character;
         }
     }
 }
 
 impl Header<'_> {
-    /// How many lines a header takes on a screen of a height, with a theme stripe or not.
     pub fn height(themed: bool, screen_height: usize) -> usize {
-        HEADER_LINES + usize::from(themed && screen_height >= ROOM_FOR_THE_GAP)
+        HEADER_LINES + usize::from(themed && screen_height >= MIN_HEIGHT_FOR_GAP)
     }
 
-    /// The header's lines on a screen of a size.
     pub fn lines(&self, size: Size) -> Vec<Text> {
         let width = size.width;
         let marks_width = cell_width(self.save_mark).max(cell_width(self.length));
@@ -119,22 +108,21 @@ impl Header<'_> {
             second.line(width, names_start),
         ];
         let Some(stripe) = &self.stripe else {
-            lines.push(Text::plain(&Frame::of(Weight::Heavy).run(width)));
+            lines.push(Text::plain(&Frame::new(Weight::Heavy).run(width)));
             return lines;
         };
         lines.push(stripe_line(stripe, width));
-        if size.height >= ROOM_FOR_THE_GAP {
+        if size.height >= MIN_HEIGHT_FOR_GAP {
             lines.push(Text::default());
         }
         lines
     }
 }
 
-/// A theme's stripe across a width: its caption, bold in the caption's color on the theme's.
 fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
     let caption = fit(stripe.caption, width.saturating_sub(CAPTION_SPACES).max(1));
     let caption = caption.trim_end();
-    let shown: String = format!("{:<width$}", format!(" {caption}"), width = width)
+    let line: String = format!("{:<width$}", format!(" {caption}"), width = width)
         .chars()
         .take(width)
         .collect();
@@ -145,7 +133,7 @@ fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
         style_names::ON,
         &RichStyle::rgb(stripe.theme),
     ]));
-    Text::with_style(&shown, style)
+    Text::with_style(&line, style)
 }
 
 #[cfg(test)]

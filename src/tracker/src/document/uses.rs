@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What uses a named item of the set: the songs, scenes and tracks
-//! that chose it, the clips that play or run it and the chains that run it, each put into words for a page.
+//! Finds what uses an item of the set, and describes it.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -15,7 +14,6 @@ use llamatron_names::file_format::{
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
-/// The settings each kind of object names an item of a section by.
 const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),
@@ -38,7 +36,6 @@ const CLIP_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[ClipSlotSetting::SCALE]),
 ];
 
-/// Whether a section holds generators, which a list of chains names, chains among them.
 fn is_generator_section(section: &str) -> bool {
     section == Section::CHAINS
         || GENERATOR_REGISTRY
@@ -46,8 +43,7 @@ fn is_generator_section(section: &str) -> bool {
             .any(|entry| entry.section == section)
 }
 
-/// Whether a setting's value names a name: a list holding it, or the name itself.
-fn names(value: Option<&Data>, name: &str) -> bool {
+fn mentions(value: Option<&Data>, name: &str) -> bool {
     match value {
         Some(Data::List(items)) => items.iter().any(|item| item.as_str() == Some(name)),
         Some(Data::Text(text)) => text == name,
@@ -55,42 +51,38 @@ fn names(value: Option<&Data>, name: &str) -> bool {
     }
 }
 
-/// An object asked what it names: how one of its settings is read, which of its settings name things of each section,
-/// and the setting that lists its chains, where it has one.
-struct Naming<'a> {
+struct ReferenceSource<'a> {
     get: &'a dyn Fn(&str) -> Option<Data>,
     references: &'a [(&'a str, &'a [&'a str])],
     chains: Option<&'a str>,
 }
 
-impl Naming<'_> {
-    /// Whether one of the object's settings names a name.
-    fn setting_names(&self, setting: &str, name: &str) -> bool {
-        names((self.get)(setting).as_ref(), name)
+impl ReferenceSource<'_> {
+    fn setting_mentions(&self, setting: &str, name: &str) -> bool {
+        mentions((self.get)(setting).as_ref(), name)
     }
 
-    /// Whether the object names an item by its references, and by its list of chains where it has one.
-    fn names_item(&self, section: &str, name: &str) -> bool {
+    fn mentions_item(&self, section: &str, name: &str) -> bool {
         for (found, settings) in self.references {
             if *found != section {
                 continue;
             }
             if settings
                 .iter()
-                .any(|setting| self.setting_names(setting, name))
+                .any(|setting| self.setting_mentions(setting, name))
             {
                 return true;
             }
         }
-        let by_chains = is_generator_section(section);
-        by_chains
+        let is_generator = is_generator_section(section);
+        is_generator
             && self
                 .chains
-                .is_some_and(|setting| self.setting_names(setting, name))
+                .is_some_and(|setting| self.setting_mentions(setting, name))
     }
 }
 
-fn song_names(song: &Song, section: &str, name: &str) -> bool {
+fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     if section == Section::GROOVES {
         let groove = song
             .stored_value(SongSetting::GROOVE)
@@ -98,33 +90,33 @@ fn song_names(song: &Song, section: &str, name: &str) -> bool {
             .unwrap_or(defaults::DEFAULT_GROOVE);
         return groove == name;
     }
-    let song = Naming {
+    let song = ReferenceSource {
         get: &|setting| song.stored_value(setting).cloned(),
         references: SONG_REFERENCES,
         chains: None,
     };
-    song.names_item(section, name)
+    song.mentions_item(section, name)
 }
 
-fn scene_names(scene: &Scene, section: &str, name: &str) -> bool {
-    let scene = Naming {
+fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
+    let scene = ReferenceSource {
         get: &|setting| scene.stored_value(setting).cloned(),
         references: SCENE_REFERENCES,
         chains: Some(SceneSetting::CHAINS),
     };
-    scene.names_item(section, name)
+    scene.mentions_item(section, name)
 }
 
-fn track_names(track: &Track, section: &str, name: &str) -> bool {
-    let track = Naming {
+fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
+    let track = ReferenceSource {
         get: &|setting| track.stored_value(setting).cloned(),
         references: TRACK_REFERENCES,
         chains: Some(TrackSetting::CHAINS),
     };
-    track.names_item(section, name)
+    track.mentions_item(section, name)
 }
 
-fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
+fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     let get = |setting: &str| {
         if setting == ClipSlotSetting::PATTERNS {
             return Some(Data::List(
@@ -133,15 +125,14 @@ fn clip_names(clip: &ClipSlot, section: &str, name: &str) -> bool {
         }
         clip.stored_value(setting).cloned()
     };
-    let clip = Naming {
+    let clip = ReferenceSource {
         get: &get,
         references: CLIP_REFERENCES,
         chains: Some(ClipSlotSetting::CHAINS),
     };
-    clip.names_item(section, name)
+    clip.mentions_item(section, name)
 }
 
-/// How a scene is named in a use: its number and its name, if it has one.
 pub fn scene_label(number: usize, scene: &Scene) -> String {
     let scene_name = scene
         .name()
@@ -155,7 +146,6 @@ pub fn scene_label(number: usize, scene: &Scene) -> String {
     )
 }
 
-/// The songs that chose an item as their own.
 pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     setlist
         .song_names()
@@ -163,13 +153,12 @@ pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String>
         .filter(|song| {
             setlist
                 .song(song)
-                .is_some_and(|song| song_names(song, section, name))
+                .is_some_and(|song| song_mentions(song, section, name))
         })
         .map(str::to_string)
         .collect()
 }
 
-/// Each song's name, scene number and scene of a scene that chose an item.
 pub fn scenes_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
@@ -180,9 +169,9 @@ pub fn scenes_naming<'a>(
         let Some(song) = setlist.song(song_name) else {
             continue;
         };
-        for (place, scene) in song.scenes().iter().enumerate() {
-            if scene_names(scene, section, name) {
-                found.push((song_name.to_string(), place + 1, scene));
+        for (index, scene) in song.scenes().iter().enumerate() {
+            if scene_mentions(scene, section, name) {
+                found.push((song_name.to_string(), index + 1, scene));
             }
         }
     }
@@ -196,7 +185,7 @@ pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(Strin
             continue;
         };
         for (track_name, track) in song.tracks() {
-            if track_names(track, section, name) {
+            if track_mentions(track, section, name) {
                 found.push((song_name.to_string(), track_name.clone()));
             }
         }
@@ -204,18 +193,16 @@ pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(Strin
     found
 }
 
-/// The tracks whose clips in a scene name an item.
 fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
     let mut tracks = Vec::new();
     for (track, clip) in scene.clip_slots() {
-        if clip_names(clip, section, name) {
+        if clip_mentions(clip, section, name) {
             tracks.push(track.clone());
         }
     }
     tracks
 }
 
-/// Every clip of the set that names an item: its song, its scene's number, its scene and its track.
 pub fn clip_slots_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
@@ -226,9 +213,9 @@ pub fn clip_slots_naming<'a>(
         let Some(song) = setlist.song(song_name) else {
             continue;
         };
-        for (place, scene) in song.scenes().iter().enumerate() {
+        for (index, scene) in song.scenes().iter().enumerate() {
             for track in tracks_naming_in(scene, section, name) {
-                found.push((song_name.to_string(), place + 1, scene, track));
+                found.push((song_name.to_string(), index + 1, scene, track));
             }
         }
     }
@@ -257,7 +244,6 @@ pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String
     found
 }
 
-/// Every use of a named item of a section anywhere in the set, each worded for a page.
 pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     let mut uses = Vec::new();
     for song in songs_naming(setlist, section, name) {
@@ -304,7 +290,6 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     uses
 }
 
-/// A count in words, the singular and the plural template each filled with the count: 1 song, 2 songs.
 pub fn counted(count: usize, words: &[&str]) -> String {
     named(
         if count == 1 { words[0] } else { words[1] },
@@ -312,8 +297,7 @@ pub fn counted(count: usize, words: &[&str]) -> String {
     )
 }
 
-/// Things listed as a sentence lists them: a, b and c.
-pub fn in_a_sentence(parts: &[String]) -> String {
+pub fn join_in_sentence(parts: &[String]) -> String {
     if parts.len() <= 1 {
         return parts.join(messages::MSG_LIST_JOIN);
     }

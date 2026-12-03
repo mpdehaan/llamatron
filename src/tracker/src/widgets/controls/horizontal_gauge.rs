@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A horizontal gauge: a continuous value between its ends shown as a bar of cells as full as the value is along the
-//! way, evenly or growing as a time or a rate grows, then the value in its unit.
+//! Draws a value as a horizontal bar followed by its text.
 
 use llamatron_names::fill;
 use llamatron_strings::{named, synths};
@@ -13,17 +12,15 @@ use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// How many cells a gauge's bar takes.
 pub(crate) const GAUGE_CELLS: usize = 12;
 
-/// How a gauge's bar fills along its value: evenly, or quickly at first and slowly after, as a time or a rate is heard.
+/// Times and rates are heard on a logarithmic scale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Growth {
     Even,
     Logarithmic,
 }
 
-/// A gauge's bar, as many of its cells full as a share from 0 to 1 of the way along.
 fn gauge_bar(share: f64, cells: usize) -> String {
     let filled = ((share * cells as f64).round_ties_even() as usize).min(cells);
     format!(
@@ -33,33 +30,28 @@ fn gauge_bar(share: f64, cells: usize) -> String {
     )
 }
 
-/// How a gauge's bar and value are laid: between edges with a field's room for the value, between edges with a
-/// narrower room in a row of cells, or bare, a cell a step, as a generator's few steps are drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Breadth {
+pub enum GaugeLayout {
     Field,
     InARow,
     Bare,
 }
 
-/// A gauge whose value is shown as given, such as a rate with its hertz or a time by its word at none: its bar as full
-/// as a share from 0 to 1 of the way along, its cells, its value's text, and the room its value is given.
 #[derive(Clone, Debug, PartialEq)]
-pub struct WordedGauge<'a> {
+pub struct TextGauge<'a> {
     pub share: f64,
     pub cells: usize,
     pub value: &'a str,
-    pub breadth: Breadth,
+    pub layout: GaugeLayout,
 }
 
-impl WordedGauge<'_> {
-    /// The gauge as shown: its bar, then its value.
+impl TextGauge<'_> {
     pub fn shown(&self) -> String {
         let bar = gauge_bar(self.share, self.cells);
-        let template = match self.breadth {
-            Breadth::Field => synths::MSG_SOUND_GAUGE,
-            Breadth::InARow => synths::MSG_NARROW_GAUGE,
-            Breadth::Bare => synths::MSG_BARE_GAUGE,
+        let template = match self.layout {
+            GaugeLayout::Field => synths::MSG_SOUND_GAUGE,
+            GaugeLayout::InARow => synths::MSG_NARROW_GAUGE,
+            GaugeLayout::Bare => synths::MSG_BARE_GAUGE,
         };
         named(
             template,
@@ -71,7 +63,7 @@ impl WordedGauge<'_> {
     }
 }
 
-impl Widget for WordedGauge<'_> {
+impl Widget for TextGauge<'_> {
     fn measure(&self, width: usize) -> Size {
         Label::value(&self.shown()).measure(width)
     }
@@ -81,8 +73,6 @@ impl Widget for WordedGauge<'_> {
     }
 }
 
-/// A gauge of a whole number: the number, its ends, how many cells its bar takes, the unit it is shown in, how its bar
-/// fills, and what the number is divided by to be shown.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HorizontalGauge<'a> {
     pub number: i64,
@@ -95,17 +85,15 @@ pub struct HorizontalGauge<'a> {
 }
 
 impl HorizontalGauge<'_> {
-    /// How far along its ends the number is, from 0 to 1.
     fn share(&self) -> f64 {
-        let along = (self.number - self.lowest) as f64;
+        let distance = (self.number - self.lowest) as f64;
         let span = (self.highest - self.lowest) as f64;
         match self.growth {
-            Growth::Even => along / span,
-            Growth::Logarithmic => along.ln_1p() / span.ln_1p(),
+            Growth::Even => distance / span,
+            Growth::Logarithmic => distance.ln_1p() / span.ln_1p(),
         }
     }
 
-    /// The number in its unit, divided where the gauge shows a fraction of it.
     fn value(&self) -> String {
         if self.divisor == 1 {
             return named(self.unit, &[(fill::NUMBER, self.number.into())]);
@@ -114,16 +102,15 @@ impl HorizontalGauge<'_> {
         named(self.unit, &[(fill::NUMBER, divided.into())])
     }
 
-    /// The gauge as shown: its bar, then its value.
     pub fn shown(&self) -> String {
         let value = self.value();
-        let worded = WordedGauge {
+        let text_gauge = TextGauge {
             share: self.share(),
             cells: self.cells,
             value: &value,
-            breadth: Breadth::Field,
+            layout: GaugeLayout::Field,
         };
-        worded.shown()
+        text_gauge.shown()
     }
 }
 

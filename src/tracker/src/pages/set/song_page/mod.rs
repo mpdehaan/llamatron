@@ -49,7 +49,7 @@ impl Identity for SongPage {
 
     fn duration(&self, app: &App) -> Duration {
         let document = &app.document;
-        Duration::Seconds(Lengths::of(document.setlist(), document.song()).song_seconds())
+        Duration::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
     }
 }
 
@@ -67,17 +67,17 @@ impl SettingsPage for SongPage {
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
         let fields = vec![
-            FieldLayout::of(SongSetting::TEMPO),
-            FieldLayout::of(SongSetting::TIME_SIGNATURE),
-            FieldLayout::of(SongSetting::ENTRY_SIZE),
-            FieldLayout::of(SongSetting::SCALE),
-            FieldLayout::of(SongSetting::GROOVE),
-            FieldLayout::of(SongSetting::GENRE),
-            FieldLayout::of(SongSetting::SUBGENRE),
-            FieldLayout::of(SongSetting::VARIANT),
-            FieldLayout::of(SongSetting::LIVE_RESPONSIVENESS),
-            FieldLayout::of(SongSetting::PREVIEW_INSTRUMENT),
-            FieldLayout::of(SongSetting::VISUALIZER),
+            FieldLayout::new(SongSetting::TEMPO),
+            FieldLayout::new(SongSetting::TIME_SIGNATURE),
+            FieldLayout::new(SongSetting::ENTRY_SIZE),
+            FieldLayout::new(SongSetting::SCALE),
+            FieldLayout::new(SongSetting::GROOVE),
+            FieldLayout::new(SongSetting::GENRE),
+            FieldLayout::new(SongSetting::SUBGENRE),
+            FieldLayout::new(SongSetting::VARIANT),
+            FieldLayout::new(SongSetting::LIVE_RESPONSIVENESS),
+            FieldLayout::new(SongSetting::PREVIEW_INSTRUMENT),
+            FieldLayout::new(SongSetting::VISUALIZER),
         ];
         // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
         let export_button = ButtonLayout {

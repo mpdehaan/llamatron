@@ -35,7 +35,7 @@ impl<L: Listing> ListPage<L> {
             return lines;
         }
         let room = height.saturating_sub(HEADING_LINES).max(1);
-        let cursor = self.list.place();
+        let cursor = self.list.row();
         let at = matches
             .iter()
             .position(|place| *place == cursor)
@@ -53,7 +53,7 @@ impl<L: Listing> ListPage<L> {
             };
             let selected = mark == CursorMark::Shown && *place == cursor;
             if selected && self.move_mode.is_carrying() {
-                lines.push(table.carried(&values, &style));
+                lines.push(table.moving_row(&values, &style));
             } else {
                 lines.push(table.row(&values, &style, selected));
             }

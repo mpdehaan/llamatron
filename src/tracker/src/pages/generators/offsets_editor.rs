@@ -19,7 +19,7 @@ use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::screen::text::Text;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
-use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
 use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 6;
@@ -185,7 +185,7 @@ impl OneRow for OffsetsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingLook) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -209,7 +209,7 @@ impl OneRow for OffsetsEditor {
             }
         };
         let mut lines = vec![
-            heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingLook::Dim),
+            heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingStyle::Dim),
             GridLine::Drawn(Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,

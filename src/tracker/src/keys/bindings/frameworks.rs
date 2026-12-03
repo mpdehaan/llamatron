@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys of the pages every list and settings page is built on: a list page, a list of named things, a settings page and the song wizard's.
+//! The key bindings of list pages, settings pages, the song wizard and the editor of one row.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-/// A page of rows with a + row at the bottom: the keys every list of named things shares, and the keys of a search.
 pub mod ListPage {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, What};
     pub static ADD: Binding = Binding::one(keys::A, KeyName::A, What::ADD);
@@ -63,7 +62,6 @@ pub mod ListPage {
     };
 }
 
-/// A page listing the named things of one section, with the list keys alone.
 pub mod NamedListPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::SEARCH;
@@ -74,7 +72,6 @@ pub mod NamedListPage {
     };
 }
 
-/// A page of settings: Up and Down pick a field, [ and ] change its value, Left and Right only ever move, and what Enter and
 pub mod FieldPage {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, What};
     pub static ACROSS: Binding = Binding {
@@ -116,7 +113,6 @@ pub mod FieldPage {
     };
 }
 
-/// The song wizard: a row of tabs over a box, a tab's parts listed at the left of the box and the settings of the part under
 pub mod WizardPage {
     pub use crate::keys::bindings::FieldPage::{ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
     pub use crate::keys::bindings::ListPage::ADD;
@@ -197,7 +193,6 @@ pub mod WizardPage {
     };
 }
 
-/// An editor of one row of numbers: Left and Right move along the row, and Up and Down change the number, since no row lies below the cursor.
 pub mod OneRowEditor {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     use crate::keys::bindings::KeyClass;

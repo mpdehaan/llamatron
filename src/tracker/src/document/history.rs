@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and redo: the set as each key left it, a step back and forward, and the
-//! words for what a step changed.
+//! Undo and redo, and descriptions of what they change.
 
 use std::collections::VecDeque;
 
@@ -14,11 +13,9 @@ use llamatron_strings::{messages, named};
 
 use crate::document::settings::named_in;
 
-/// How many steps back the history keeps.
 pub const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
 
-/// The set's data and its current song at one moment.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot {
     pub data: Data,
@@ -26,12 +23,11 @@ pub struct Snapshot {
 }
 
 pub struct History {
-    now: Snapshot,
+    current: Snapshot,
     undo: VecDeque<Snapshot>,
     redo: Vec<Snapshot>,
 }
 
-/// The sections of a set, in the order a change is looked for in them.
 const SETLIST_SECTIONS: [&str; 15] = [
     file_format::Section::SCALES,
     file_format::Section::PATTERNS,
@@ -50,7 +46,7 @@ const SETLIST_SECTIONS: [&str; 15] = [
     file_format::Section::SONGS,
 ];
 const SONG_SECTIONS: [&str; 2] = [file_format::Section::DRAWS, file_format::Section::TRACKS];
-const SETTINGS_OF_THE_SET: [&str; 9] = [
+const SET_SETTINGS: [&str; 9] = [
     file_format::SetlistSetting::TITLE,
     file_format::SetlistSetting::AUTHOR,
     file_format::SetlistSetting::DESCRIPTION,
@@ -61,7 +57,7 @@ const SETTINGS_OF_THE_SET: [&str; 9] = [
     file_format::SetlistSetting::OCTAVE_LABELS,
     file_format::SetlistSetting::PROTECTED,
 ];
-const SETTINGS_OF_A_SONG: [&str; 4] = [
+const SONG_SETTINGS: [&str; 4] = [
     file_format::SongSetting::TEMPO,
     file_format::SongSetting::TIME_SIGNATURE,
     file_format::SongSetting::SCALE,
@@ -69,57 +65,56 @@ const SETTINGS_OF_A_SONG: [&str; 4] = [
 ];
 
 impl History {
-    pub fn new(now: Snapshot) -> History {
+    pub fn new(current: Snapshot) -> History {
         History {
-            now,
+            current,
             undo: VecDeque::new(),
             redo: Vec::new(),
         }
     }
 
-    /// Note the set as a key left it, a step to undo where it changed.
     pub fn record(&mut self, snapshot: Snapshot) -> bool {
-        if snapshot == self.now {
+        if snapshot == self.current {
             return false;
         }
         if self.undo.len() == HISTORY_DEPTH {
             self.undo.pop_front();
         }
         self.undo
-            .push_back(std::mem::replace(&mut self.now, snapshot));
+            .push_back(std::mem::replace(&mut self.current, snapshot));
         self.redo.clear();
         true
     }
 
-    /// Keep a snapshot as the end of the step before, as each carry of one move does, so that the whole move is one step.
-    pub fn record_continuing(&mut self, snapshot: Snapshot) -> bool {
-        if snapshot == self.now {
+    pub fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
+        if snapshot == self.current {
             return false;
         }
         if self.undo.is_empty() {
             return self.record(snapshot);
         }
-        // A continued step that ends where it began, as a dialog's choice moved and then put back, is no step at all.
+        // If the last step is now back where it began, it is no longer a step.
         if self.undo.back() == Some(&snapshot) {
             self.undo.pop_back();
-            self.now = snapshot;
+            self.current = snapshot;
             return false;
         }
-        self.now = snapshot;
+        self.current = snapshot;
         self.redo.clear();
         true
     }
 
     pub fn undo(&mut self) -> Option<Snapshot> {
         let before = self.undo.pop_back()?;
-        self.redo.push(std::mem::replace(&mut self.now, before));
-        Some(self.now.clone())
+        self.redo.push(std::mem::replace(&mut self.current, before));
+        Some(self.current.clone())
     }
 
     pub fn redo(&mut self) -> Option<Snapshot> {
         let after = self.redo.pop()?;
-        self.undo.push_back(std::mem::replace(&mut self.now, after));
-        Some(self.now.clone())
+        self.undo
+            .push_back(std::mem::replace(&mut self.current, after));
+        Some(self.current.clone())
     }
 }
 
@@ -156,7 +151,6 @@ fn named_items(data: &Data, section: &str) -> Vec<(String, Data)> {
     }
 }
 
-/// The first thing of a section that differs between two sets' data, by its name.
 fn differing_name(section: &str, leaving: &Data, arriving: &Data) -> Option<String> {
     let before = named_items(leaving, section);
     let after = named_items(arriving, section);
@@ -201,7 +195,7 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
             &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())],
         );
     }
-    for setting in SETTINGS_OF_A_SONG {
+    for setting in SONG_SETTINGS {
         if leaving.get(setting) != arriving.get(setting) {
             return named_in(messages::MSG_CHANGED_WORDS, setting);
         }
@@ -209,7 +203,6 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
     named_in(messages::MSG_CHANGED_WORDS, file_format::Section::SONGS)
 }
 
-/// The words for what a step of the history changes, from the set it leaves to the set it arrives at.
 pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     for section in SETLIST_SECTIONS {
         let Some(name) = differing_name(section, &leaving.data, &arriving.data) else {
@@ -238,7 +231,7 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
             ],
         );
     }
-    for setting in SETTINGS_OF_THE_SET {
+    for setting in SET_SETTINGS {
         if leaving.data.get(setting) != arriving.data.get(setting) {
             return named_in(messages::MSG_CHANGED_WORDS, setting);
         }
@@ -246,19 +239,16 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     messages::MSG_CHANGED_THE_SET.to_string()
 }
 
-/// The renames and scene moves that an open page follows, so that it keeps showing the same thing. Each rename is a
-/// section, the old name and the new name; the current song's tracks are under "tracks".
 #[derive(Clone, Debug, Default)]
 pub struct Renames {
     pub named: Vec<(String, String, String)>,
-    /// Each scene's new index, by its old index. It is empty if no scene moved.
+    /// Indexed by the old index of each scene. Empty if no scene moved.
     moved_scenes: Vec<usize>,
-    /// Whether the rename was made on a page just now, which a list's cursor follows, rather than by an undo or redo.
+    /// True for a rename on a page, and false for undo and redo.
     pub made_here: bool,
 }
 
 impl Renames {
-    /// The new name of a thing of a section the step renamed, or None.
     pub fn new_name(&self, section: &str, old: &str) -> Option<&str> {
         self.named
             .iter()
@@ -266,12 +256,10 @@ impl Renames {
             .map(|(_, _, after)| after.as_str())
     }
 
-    /// The index a scene has now, given its old index.
     pub fn scene_index(&self, old: usize) -> usize {
         self.moved_scenes.get(old).copied().unwrap_or(old)
     }
 
-    /// A rename made on a page just now.
     pub fn one(section: &str, old: &str, new: &str) -> Renames {
         Renames {
             named: vec![(section.to_string(), old.to_string(), new.to_string())],
@@ -281,10 +269,6 @@ impl Renames {
     }
 }
 
-/// What the step between two snapshots renamed. A rename keeps an item's place and
-/// its own data and changes only its name, which tells it from a removal and an addition; the references a rename updates
-/// are in other items, so they don't get in the way. A scale named after its root and kind keeps its name as
-/// they change.
 pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {
@@ -315,7 +299,6 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     renames
 }
 
-/// Add the renames in one named section: the names that differ at the same place with the same data.
 fn add_renames(
     renames: &mut Renames,
     section: &str,
@@ -338,14 +321,13 @@ fn add_renames(
     }
 }
 
-/// Each scene's new index, by its old index, if the step only changed the order of the scenes. Otherwise it is empty.
 fn moved_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<usize> {
     let before = leaving.and_then(Data::as_list).unwrap_or(&[]);
     let after = arriving.and_then(Data::as_list).unwrap_or(&[]);
     if before == after || before.len() != after.len() {
         return Vec::new();
     }
-    // A scene that did not move keeps its index, even if another scene is identical to it.
+    // A scene that did not move keeps its index, even if an identical scene did.
     let mut taken: Vec<bool> = before
         .iter()
         .zip(after)

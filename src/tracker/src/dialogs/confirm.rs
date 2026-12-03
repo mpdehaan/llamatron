@@ -12,8 +12,8 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
-use crate::widgets::{Pressed, Widget};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
+use crate::widgets::{PressOutcome, Widget};
 
 /// The YES button's place among a question's buttons, and NO's.
 const YES: usize = 0;
@@ -25,7 +25,7 @@ pub struct ConfirmDialog {
     title: String,
     messages: Vec<String>,
     /// A question whose YES gives something up, its title red so that it isn't answered by habit.
-    asks: Asks,
+    asks: TitleKind,
     /// YES and NO, the widget that moves between them and presses the selected one.
     buttons: ButtonRow,
     then: Option<Then>,
@@ -40,7 +40,12 @@ pub enum OpensOn {
 
 impl ConfirmDialog {
     /// A question, opening on the button asked for.
-    pub fn new(title: &str, messages: Vec<String>, opens_on: OpensOn, asks: Asks) -> ConfirmDialog {
+    pub fn new(
+        title: &str,
+        messages: Vec<String>,
+        opens_on: OpensOn,
+        asks: TitleKind,
+    ) -> ConfirmDialog {
         let choice = match opens_on {
             OpensOn::Yes => YES,
             OpensOn::No => NO,
@@ -87,7 +92,7 @@ impl Keyed for ConfirmDialog {
             app.go_back();
             return;
         }
-        let Pressed::Chose(chosen) = self.buttons.press(item, key) else {
+        let PressOutcome::Chosen(chosen) = self.buttons.press(item, key) else {
             return;
         };
         app.go_back();

@@ -12,7 +12,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::{Dialog, Keyed, Named};
 use crate::screen::text::Text;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::panels::dialog::{Asks, DialogFrame};
+use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 /// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {
@@ -59,7 +59,7 @@ impl Dialog for MessageDialog {
         let ok_button = ButtonRow::named(&[labels::MSG_OK_BUTTON], Some(only));
         DialogFrame::titled(
             &self.title,
-            Asks::ToConfirm,
+            TitleKind::Confirm,
             &|inner| message_lines(&self.messages, &ok_button, inner),
             &keys,
         )

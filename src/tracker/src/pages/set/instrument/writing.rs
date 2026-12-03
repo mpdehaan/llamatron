@@ -26,7 +26,7 @@ use crate::fields::settings_target::SettingsTarget;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::{described, ENGINES_OF_ROLE};
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// What a field writes, and the value it writes, or None to leave the setting out.
 struct FieldWrite {
@@ -314,15 +314,15 @@ impl InstrumentEditor {
             &[(fill::NAME, self.name.as_str().into())],
         );
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
-        let dialog = ConfirmDialog::new(&title, lines, OpensOn::No, Asks::ToDelete).then(Box::new(
-            move |app: &mut App, _: &Answer| {
+        let dialog = ConfirmDialog::new(&title, lines, OpensOn::No, TitleKind::Delete).then(
+            Box::new(move |app: &mut App, _: &Answer| {
                 let written = vec![
                     (InstrumentSetting::ROLE, Some(Data::text(role))),
                     (InstrumentSetting::SOUND, Some(replaced.clone())),
                 ];
                 target.write_all(app, written);
-            },
-        ));
+            }),
+        );
         app.show_dialog(Box::new(dialog));
     }
 

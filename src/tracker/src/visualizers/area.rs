@@ -12,7 +12,7 @@ use crate::screen::text::Text;
 use crate::visualizers::showing::Showing;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::inset_window::laid_over;
+use crate::widgets::panels::inset_window::overlay;
 use crate::widgets::Widget;
 
 /// How many rows above the area's last the mode's name shows.
@@ -48,7 +48,7 @@ impl Widget for VisualizerArea<'_> {
         };
         let start = width.saturating_sub(name.cell_len()) / 2;
         if let Some(line) = lines.get_mut(row) {
-            *line = laid_over(line, start, &name);
+            *line = overlay(line, start, &name);
         }
         lines
     }

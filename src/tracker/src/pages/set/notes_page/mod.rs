@@ -21,7 +21,7 @@ use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::geometry::Size;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
 /// wrapped inside, its indent either side.
@@ -57,7 +57,7 @@ fn ask_clear(app: &mut App) {
         messages::MSG_CLEAR_NOTES_TITLE,
         Vec::new(),
         OpensOn::No,
-        Asks::ToDelete,
+        TitleKind::Delete,
     )
     .then(Box::new(|app: &mut App, _: &Answer| {
         app.document

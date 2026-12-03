@@ -1,33 +1,28 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tree view: headings that open and close over their rows, remembered by name for the session, Space and ENTER
-//! turning a heading over, and PgUp and PgDn going to the heading before or after the cursor, stopping at both ends.
+//! Remembers which headings are open, and finds the next heading for PgUp and PgDn.
 
 use std::collections::HashSet;
 
 use crate::keys::stepping::Step;
 
-/// Which of a tree's headings are open, by name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OpenHeadings {
     names: HashSet<String>,
 }
 
 impl OpenHeadings {
-    /// A tree with these headings open.
     pub fn of(names: &[&str]) -> OpenHeadings {
         OpenHeadings {
             names: names.iter().map(|name| name.to_string()).collect(),
         }
     }
 
-    /// Whether a heading is open.
     pub fn is_open(&self, name: &str) -> bool {
         self.names.contains(name)
     }
 
-    /// A heading opened where closed and closed where open.
     pub fn toggle(&mut self, name: &str) {
         if !self.names.remove(name) {
             self.names.insert(name.to_string());
@@ -35,12 +30,16 @@ impl OpenHeadings {
     }
 }
 
-/// The heading that PgUp or PgDn moves to: the nearest one before or after the cursor's place. It is None at either
-/// end, and the cursor stays.
-pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], place: P, step: Step) -> Option<P> {
+pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], position: P, step: Step) -> Option<P> {
     match step {
-        Step::Forward => headings.iter().find(|each| **each > place).copied(),
-        Step::Back => headings.iter().rfind(|each| **each < place).copied(),
+        Step::Forward => headings
+            .iter()
+            .find(|heading| **heading > position)
+            .copied(),
+        Step::Back => headings
+            .iter()
+            .rfind(|heading| **heading < position)
+            .copied(),
     }
 }
 

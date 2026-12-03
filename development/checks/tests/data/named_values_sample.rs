@@ -22,11 +22,9 @@ const SHOWN: &str = "Osc 2 / Pitch";
 impl Sample {
     const RETYPED_ASSOCIATED: &'static str = "cutoff"; // flagged
     const NAMED_ASSOCIATED: f64 = 0.25;
-    const RENAMED_ASSOCIATED: &'static str = InstrumentKind::MIDI; // flagged
+    const RENAMED_ASSOCIATED: &'static str = InstrumentKind::MIDI;
 }
-// A constant whose whole value is another only shortens its name, unless a comment says the meaning of its own it
-// gives that value.
-const MIDI_KIND: &str = file_format::InstrumentKind::MIDI; // flagged
+const MIDI_KIND: &str = file_format::InstrumentKind::MIDI;
 /// The tag of a record follows its seconds directly.
 const TAG_AT: usize = SECONDS_BYTES;
 

@@ -22,7 +22,7 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
 use crate::document::uses::counted;
 use crate::page_core::app::App;
-use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::TitleKind;
 
 /// The fewest steps a pattern is rolled or split into.
 const FIRST_ROLL: usize = 1;
@@ -84,7 +84,7 @@ fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &st
 
 /// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, Asks::ToConfirm)
+    let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, TitleKind::Confirm)
         .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
     app.show_dialog(Box::new(dialog));
 }
