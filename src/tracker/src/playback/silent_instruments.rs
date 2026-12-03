@@ -7,8 +7,9 @@
 //! track of some song plays through count, and nothing about the set changes: it keeps every device, so that it plays
 //! again where the device is, and the Instrument page can choose another.
 
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{Section, FLUIDSYNTH_DEVICE};
+use llamatron_names::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::playback_names;
@@ -18,8 +19,8 @@ use crate::dialogs::MessageDialog;
 use crate::page_core::app::App;
 use crate::playback::realtime::backend::device_port_names;
 
-/// The names of the instruments some track of some song plays through, in the set's order.
-fn instruments_played(setlist: &Setlist) -> Vec<String> {
+/// The instruments some track of some song plays through, the set's in its order and then those tracks hold.
+fn instruments_played(setlist: &Setlist) -> Vec<(&str, &Instrument)> {
     let mut played = Vec::new();
     for song in setlist.song_names() {
         let Some(song) = setlist.song(song) else {
@@ -31,12 +32,14 @@ fn instruments_played(setlist: &Setlist) -> Vec<String> {
             }
         }
     }
-    let instruments = setlist.items(Section::INSTRUMENTS);
+    let mut instruments = setlist.sounding_instruments();
+    instruments.retain(|(name, held)| {
+        let is_the_sets = setlist
+            .instrument(name)
+            .is_some_and(|listed| std::ptr::eq(listed, *held));
+        !is_the_sets || played.iter().any(|each| each == name)
+    });
     instruments
-        .iter()
-        .map(|(name, _)| name.clone())
-        .filter(|name| played.contains(name))
-        .collect()
 }
 
 /// What an instrument can sound through on this computer: FluidSynth where it is installed, and the ports connected.
@@ -49,12 +52,9 @@ pub struct Outputs {
 /// instrument played through whose device is not connected.
 pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
     let mut lines = Vec::new();
-    let played: Vec<(String, &str)> = instruments_played(setlist)
+    let played: Vec<(&str, &str)> = instruments_played(setlist)
         .into_iter()
-        .filter_map(|name| {
-            let device = setlist.instrument(&name)?.played_device()?;
-            Some((name, device))
-        })
+        .filter_map(|(name, held)| Some((name, held.played_device()?)))
         .collect();
     if !outputs.fluidsynth_installed
         && played
@@ -69,7 +69,7 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
                 &[
-                    (fill::INSTRUMENT, name.as_str().into()),
+                    (fill::INSTRUMENT, (*name).into()),
                     (fill::DEVICE, (*device).into()),
                 ],
             ));

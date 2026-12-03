@@ -1082,6 +1082,26 @@ impl Song {
         }
     }
 
+    /// The instruments the song's tracks hold, by track, those that play through another track's left out.
+    pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
+        let mut found = Vec::new();
+        for (name, track) in self.tracks() {
+            let own = track.own_instrument();
+            if let Some(instrument) = own.filter(|held| held.kind() != InstrumentKind::OTHER_TRACK)
+            {
+                found.push((name.as_str(), instrument));
+            }
+        }
+        found
+    }
+
+    /// The track that holds the instrument a track plays through, itself or another, or None where it plays one of the
+    /// set's or none.
+    pub fn instrument_owner<'a>(&'a self, track: &'a str) -> Option<&'a str> {
+        let own = self.track(track)?.own_instrument()?;
+        Some(own.other_track().unwrap_or(track))
+    }
+
     /// The instrument that a track, by its name, plays through.
     pub fn track_instrument<'a>(
         &'a self,
