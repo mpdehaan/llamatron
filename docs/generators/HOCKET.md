@@ -1,40 +1,40 @@
 # Hocket
 
+A hocket shares one track's melody among several tracks, which take turns
+playing its notes. Try four tracks with four sounds trading a lead line.
+
 ![A hocket's settings, naming its source
 track](../screenshots/hocket_editor.svg)
 
-A Hocket shares one track's notes out among other tracks, one note each. Its
-Source Track names the track whose notes it shares.
+## Applying the Generator
+
+1. Make a track that plays the melody. Turn on its Mute in the track editor,
+   so that only the other tracks are heard.
+2. Make the tracks that will share it, and give each a pattern of rests.
+3. On the Generators page, add a Hocket and choose the melody's track with
+   Source track.
+4. Add the hocket to a chain, and add the chain to the clips on the sharing
+   tracks.
+
+Open `examples/learning/17_hocket_shanty.yml` to hear four voices.
 
 ## Turn Order
 
-Add the Hocket to a chain on the clips that should take turns. In each scene,
-the tracks whose clips run it take turns at the source's notes, left to right
-in the song's track order, and round again: with one such track it plays every
-note, with four each plays every fourth. A rest passes no turn, and a chord
-passes whole to one track. The notes handed out are the source's notes as they
-come out of the source clip's chain. Each keeps the source's pitch, timing,
-length and velocity, and then moves with the hocketing track's groove, Rush
-and Drag as the track's own notes do, but not with the track's Transpose or
-the generators after the Hocket in its chain.
+Tracks take turns from left to right, as they are in the song. With four
+tracks, each plays every fourth note. Rests do not count as turns. A chord
+goes to one track.
 
-The source track plays its own pattern as ever, with nothing of the Hocket
-applied to it, so turn its Mute on in the track editor to hear only the
-hocket; a muted source still hands out its notes. A hocketing track also plays
-its own pattern's notes, besides those it is handed, so a pattern of rests
-plays only the hocket. A typical use is four tracks on four patches of one
-synth trading a lead line.
+Notes keep their pitch, timing, length and velocity. The sharing track's
+groove, Rush and Drag move them. Its Transpose, and generators after the
+hocket in its chain, do not change them.
+
+A sharing track also plays the notes of its own pattern, so use a pattern of
+rests to hear only the hocket.
 
 ## Settings
 
 | Setting | What it does |
 | --- | --- |
-| Name | `ENTER` renames it, and every chain using it follows. |
-| Source track | The track whose notes it shares, a track of the current song. Renaming the track renames this too, and a track the song doesn't have hands out nothing. |
-| Restart | "every clip", the default, starts the turns again with the first track at each clip the source plays; "on new scene" and "whole song" carry them on. |
-
-## Applying the Generator
-
-[Concepts](../CONCEPTS.md#hocketing) walks through it.
-`examples/learning/17_hocket_shanty.yml` shows it on The Wellerman, with four
-voices.
+| Name | Renames the hocket, with `ENTER` |
+| Source track | The track whose notes are shared |
+| Restart | When the turns start again with the first track. "every clip" is the default, and starts again with each clip of the source track. See [Restart](../GENERATORS.md#restart). |
