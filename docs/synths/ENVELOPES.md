@@ -1,155 +1,121 @@
 # Envelopes
 
-An envelope is how a note rises and falls: the swell of a bowed string, the
-hit and quick fade of a pluck, the long glow of a pad. Every built-in
-instrument has three, on the Envelopes tab: Env 1 shapes the loudness, Env 2
-sweeps the filter through its Env amount, and Env 3 is wired to nothing, free
-for whatever the [Mod Matrix](MOD_MATRIX.md) sends it to, such as the pitch
-for a falling tom or a laser zap. The Mod Matrix can send Env 1 and Env 2
-anywhere else too.
-
-At the foot of Env 1's column, To Amp, on unless switched off, wires Env 1 to
-the Amp; at the foot of Env 2's, To Filter, on unless switched off, wires Env 2
-to the filter. With To Filter off, the cutoff stays where the Filter tab sets
-it, and Env 2 is free for the Mod Matrix to send elsewhere, such as to the
-pulse width or to an LFO's depth through a Via. With To Amp off, the note's
-gate opens the Amp, as a gate patched into an amp would, its edges rounded so
-that it never clicks, and Env 1 is free for the Mod Matrix.
-
-The low-pass gate switches them off itself: on the Amp tab both, since it is
-the note's envelope, and on the Filter tab To Filter. Either can be switched
-back on. Choosing another Type in the low-pass gate's place turns back on what
-it switched off, but not what was switched off by hand.
+An envelope shapes how a note rises and falls, such as a quick pluck or a slow
+swell.
 
 ![The Envelopes tab](../screenshots/synth_envelopes.svg)
 
-## Swappable Envelopes
+| Envelope | What it controls by default |
+| --- | --- |
+| Env 1 | Loudness |
+| Env 2 | The filter, by its Env amount |
+| Env 3 | Nothing. Route it in the [Mod Matrix](MOD_MATRIX.md). |
 
-Each of the three envelope slots holds an envelope of any type, and each type
-is its own circuit, with its own way of moving and its own settings. A chip
-voice can fade in its chip's own steps or be given a smooth ADSR; an acid bass
-can keep its accent gate or be struck through a vactrol; a pad can swell with
-a slow curved attack. Changing an envelope's type changes how an instrument
-feels to play as much as changing its oscillator, and mixing one engine's
-oscillator with another's envelope makes sounds neither engine has.
+Any of them can also be routed in the Mod Matrix. Env 3 routed to pitch makes
+a falling tom or a laser.
 
-Every envelope works its level out from the time into its note, in one
-formula, so a note sounds the same whichever chunk of sound it falls in, live
-and in a WAV export alike.
+| Setting | What it does |
+| --- | --- |
+| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default. When it is off, notes are fully loud while they are held. |
+| To Filter, under Env 2 | Connects Env 2 to the filter. It is on by default. |
 
-No envelope clicks: the quickest rise takes half a millisecond and the
-quickest fall two, so a time of 0 ms is as short as a note can start or stop
-without a tick. A vactrol falls in no less than four milliseconds, and Chip
-Steps ease in their first level over the same half millisecond.
+Choosing the [low-pass gate](FILTERS.md#low-pass-gate) turns some of these
+off. They can be turned on again.
+
+Choose a kind of envelope with Type. Any synth can use any of them.
 
 ## ADSR
 
 ![An ADSR on Env 1](../screenshots/envelope_adsr.svg)
 
-The envelope of most synthesizers. It rises over its Attack, stays at the top
-for its Hold, falls over its Decay to its Sustain while the note is held, and
-falls from wherever it is over its Release once the note ends. On an
-instrument of one voice, a note struck while the last still sounds starts its
-attack from where the envelope had reached, keeping the oscillators running,
-so striking again never clicks.
-
-The Curve sets the attack's shape. Above zero it is the charge of a capacitor:
-the level chases a target set above full, rising fast and slowing as it nears
-the top, reaching full on time; the higher the curve, the more bowed the rise.
-At zero the rise is a straight ramp. Below zero it is an exponential swell,
-slow at first and rushing at the end. The decay and the release are
-exponential falls, each set by how long the fall takes to become inaudible.
-Snap mixes in a second, much faster fall at the start of the decay, which
-gives a hit its click without shortening its body.
+| Setting | What it does |
+| --- | --- |
+| Attack | How long it takes to rise |
+| Hold | How long it stays at the top |
+| Decay | How long it takes to fall to the sustain |
+| Sustain | The level while the note is held |
+| Release | How long it takes to fall after the note ends |
+| Curve | The shape of the attack. Above 0 is quick then slow, 0 is straight, and below 0 is slow then quick. |
+| Snap | Adds a click to the start of the decay |
 
 ## AR
 
 ![An AR on Env 1](../screenshots/envelope_ar.svg)
 
-A strike: the envelope rises over its Attack and falls over its Release at
-once, however long the note is held. A note's velocity sets how hard it is
-struck.
+Rises over Attack and falls over Release, however long the note is held. Use
+it for struck sounds.
 
 ## ASR
 
 ![An ASR on Env 1](../screenshots/envelope_asr.svg)
 
-An organ's envelope: it rises over its Attack, holds at full while the note is
-held, and falls over its Release once it ends.
+Rises over Attack, stays up while the note is held, and falls over Release. Use
+it for organs.
 
 ## SID ADSR
 
 ![A SID ADSR on Env 1](../screenshots/envelope_sid_adsr.svg)
 
-The envelope of an 8-bit sound chip, as the chip makes it. Each of its four
-settings is a step of the chip's own table, and the field shows the time each
-step stands for. The level is a counter: the attack counts it up at a steady
-rate; the decay and the release count it down through an exponential counter
-divided into segments, each slower than the last, so the fall is a chain of
-straight lines bending towards silence. The sustain is one of the chip's
-sixteen levels, and the level heard is always the counter's whole steps, so a
-slow fade has the chip's faint staircase.
+The ADSR of an 8-bit sound chip. Its settings are the chip's own steps, shown
+with their times. Slow fades have a faint staircase.
 
 ## Vactrol
 
 ![A vactrol on Env 1](../screenshots/envelope_vactrol.svg)
 
-A vactrol is a light and a light-sensitive cell sealed together, used in
-low-pass gates. A strike lights the light, and the cell's conductance rises
-towards it, faster the brighter it is lit; when the light goes out, the cell
-falls in a hyperbolic curve, quick at first and then lingering, to a tenth
-over the cell's fall time, with a slow leak under its tail. A hard strike is
-snappy and a soft one lingers, so no two hits sound alike.
+A vactrol is a light and a light sensor, used in low-pass gates. Hard hits are
+quick and soft ones linger, so repeated notes sound alive.
 
-Response is how fast the cell is, from fast at 0% to lazy at 100%. Trigger is
-a short flash at each note, lasting its Trigger time, or the Gate, lit for as
-long as the note is held. Memory is how much of the cell's last glow carries
-into the next hit, so hits close together build on each other. Age dims the
-light and slows the cell. Stability is how alike each hit is: below full,
-each hit draws its own small differences in rise, fall and brightness from a
-seeded random source, the same at every playing, and a slowly changing warmth
-drifts them further.
+| Setting | What it does |
+| --- | --- |
+| Response | How fast it is, from fast at 0% to lazy at 100% |
+| Trigger | "Trigger" is a short flash at each note. "Gate" is lit while the note is held. |
+| Trigger time | How long the flash is |
+| Memory | How much of one hit carries into the next |
+| Age | Makes it dimmer and slower |
+| Stability | How similar each hit is |
 
-The cell also remembers its light over a longer time. Kept lit, it tires
-within a second or so and answers each strike more slowly, up to twice as
-slowly; left dark for a minute or more, it rests and is quick again. A passage
-played hard softens its attacks as it goes on, and the first notes after a
-rest snap. A gated note tires the cell for as long as it is held.
+It also gets slower as it is played hard, and recovers after a rest.
 
 ## Acid Gate
 
 ![An acid gate on Env 1](../screenshots/envelope_acid_gate.svg)
 
-The envelope of an acid bass line. Each note opens quickly over its Soft
-attack and decays over its Amp decay. A note at Accent at's velocity or louder
-is accented: it opens at once, swells for a moment by its Accent level, and
-gives the filter a short extra sweep that falls over its Accent decay. Behind
-the accent is a capacitor, charged a little by each accented note, in
-proportion to the filter's resonance and the Accent sweep, and draining
-between notes, so a run of accents close together climbs the filter higher
-with each one.
+The envelope of an acid bass. Notes with velocity at or above Accent at are
+accented. An accent is louder and opens the filter further, and several in a
+row open it more each time.
 
-Its Circuit is Stock or Modded. Stock plays the circuit's own accent decay,
-accent sweep, amp decay and soft attack; Modded shows them, to be set.
+| Setting | What it does |
+| --- | --- |
+| Circuit | "Stock" uses the original's times. "Modded" shows more settings. |
+| Accent at | The velocity that makes an accent |
+| Accent level | How much louder an accent is |
+| Accent decay, Accent sweep | How an accent moves the filter, with Modded |
+| Amp decay, Soft attack | How a note falls and starts, with Modded |
 
 ## Chip Steps
 
 ![Chip steps on Env 1](../screenshots/envelope_chip_steps.svg)
 
-The volume envelope of a 4-bit chip, which has no smooth curves. The level
-starts at its Start level, one of sixteen steps, and at each tick of its Level
-pace moves one step down, or up, by Level goes. Held, it stays where it
-starts. A note's end fades it out very quickly, so it doesn't click.
+The volume envelope of a 4-bit chip.
+
+| Setting | What it does |
+| --- | --- |
+| Start level | The level a note starts at, one of sixteen |
+| Level pace | How often the level steps. It can also be held. |
+| Level goes | Up or down |
 
 ## Chip Fall
 
-The volume envelope of an early home console's chip. The level falls from full
-to nothing in sixteen steps, quickly at a Pace of 0 and over a second at 15.
-With Loop on, it starts again from full each time it reaches nothing.
+The volume envelope of an early home console. The level falls in sixteen
+steps.
+
+| Setting | What it does |
+| --- | --- |
+| Pace | How fast it falls, from quick at 0 to over a second at 15 |
+| Loop | Starts again when it reaches nothing |
 
 ## Off
 
-Env 2 and Env 3 can be set to Off, which holds them at nothing: Env 2 then
-sweeps no filter, and the Mod Matrix reads nothing from either. With Env 2 Off
-and the Filter set to (none), the oscillator is heard as it is. Env 1 is the
-loudness, so it always holds an envelope.
+Env 2 and Env 3 can be Off. With Env 2 off and the filter set to (none), the
+oscillator is heard as it is.

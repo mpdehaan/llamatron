@@ -1,129 +1,86 @@
 # Filters
 
-A filter takes away part of the sound, making a synth darker or brighter. The
-Filter tab holds one filter, or the low-pass gate, or none.
+A filter makes a sound darker or brighter by removing part of it. The Filter
+tab has one filter, the low-pass gate, or none.
 
 ![The Filter tab](../screenshots/synth_filter.svg)
 
-Cutoff is where the filter starts cutting, in hertz. Env 2 opens it on each
-note by its Env amount, a share of several octaves; below zero, Env 2 closes
-it instead. Key track moves the cutoff with the note, gliding as it glides, so
-a high note is as bright as a low one. Drive pushes the sound into the filter
-for grit, at four times the sample rate or more, smoothed so a high note
-driven hard stays clean. The cutoff is moved in octaves, by all of these and
-the [Mod Matrix](MOD_MATRIX.md) together, sample by sample.
+| Setting | What it does |
+| --- | --- |
+| Cutoff | Where the filter starts removing sound |
+| Resonance | Emphasizes the sound at the cutoff |
+| Env amount | How much Env 2 opens the filter. Below zero, Env 2 closes it. |
+| Key track | How much the cutoff follows the note, so that high notes are as bright as low ones |
+| Drive | Pushes the sound into the filter for grit |
 
-## How the Filters Are Built
-
-Every filter is a zero-delay-feedback model, made with the
-topology-preserving transform. An analog filter's output feeds back to its
-input with no delay; a simple digital filter waits one sample to feed back,
-which detunes it and lets it blow up when its cutoff moves fast. Here the loop
-is solved exactly each sample, so the filter behaves as its circuit does at
-every cutoff, and the cutoff can sweep as fast as an envelope moves it with no
-stepping and no blow-up. The coefficients are worked out at every sample, so
-that filter FM is smooth rather than stepped. Each filter's state is flushed to zero
-once its tail falls below hearing, so a long fade never slows into the tiny
-numbers a processor is slow with.
+Full Resonance rings strongly and dies away. Filters do not make a sound on
+their own.
 
 ## Ladder
 
 ![The Ladder filter](../screenshots/filter_ladder.svg)
 
-The warm four-pole filter of the traditional monosynths, modeled on its
-circuit: four stages, each a pair of transistors charging a capacitor, the
-last stage's voltage fed back to the pair at the input. Each pair bends its
-curve as it is pushed, so a loud note darkens and thickens, and a driven
-Ladder growls. At full Resonance the loop's gain stops just short of ringing
-on its own, so the peak rings strongly when the sound excites it and always
-dies away; no filter here holds a tone of its own.
+The warm filter of classic monosynths. Loud notes darken and thicken, and
+Drive makes it growl. Each instrument's Ladder sounds slightly different, and
+always the same from one play to the next.
 
-Each instrument's Ladder is a unit of its own: its capacitors are a little off
-their values and its transistor pairs a little off balance, which adds the
-soft even harmonics a perfectly matched filter lacks. The same instrument
-always sounds like the same unit, and two instruments sound like two. The
-circuit's warmth also wanders very slowly, as with temperature, so a held note
-breathes.
-
-The Ladder runs at four times the sample rate, and at eight once Drive is
-turned up, so the harmonics its curves make above hearing are filtered away
-rather than folding back down as out-of-tune whistles. As the resonance rises
-the bass thins, as the circuit's does; Bass comp, at 80% unless set, gives
-most of the bass back, and at 0% leaves the circuit's own thinner sound. Slope
-taps an earlier stage for a gentler filter of one, two or three poles, the
-feedback still taken from the last.
+| Setting | What it does |
+| --- | --- |
+| Bass comp | Returns the bass that resonance takes away. The default is 80%. At 0% the sound is thinner, as on the original circuit. |
+| Slope | How steep the filter is. Lower slopes are gentler. |
 
 ## Multimode
 
 ![The Multimode filter](../screenshots/filter_multimode.svg)
 
-A state-variable filter: two integrators in a loop, which give a low-pass, a
-band-pass and a high-pass at once, and a notch from their sum. Mode picks
-which is heard, and the resonance sets its Q, how sharply it peaks at the
-cutoff. Its damping grows with its peak, so a loud, resonant peak is held round
-and stays in tune, while quiet sounds pass as before. It runs at four times the
-sample rate.
+Removes high sounds, low sounds, both, or a narrow band, chosen with Mode: a
+low-pass, high-pass, band-pass or notch. Its resonance stays round and in
+tune.
 
 ## Sallen-Key
 
 ![The Sallen-Key filter](../screenshots/filter_sallen_key.svg)
 
-The aggressive two-pole filter of early semi-modular monosynths, low-pass or
-high-pass, modeled on its circuit. Two one-pole sections pass the sound, and
-a third, a high-pass, sits in the feedback loop, so the resonance peaks hard
-and thin. Drive pushes the sound into the filter and saturates it. As the
-resonance nears the top the loop saturates harder, turning the peak from a
-whistle into a snarl; full resonance rings long after each note but stops
-just short of self-oscillating.
+The aggressive filter of early semi-modular synths, as a low-pass or a
+high-pass. Its resonance is hard and thin, and becomes a snarl near the top.
 
 ## Diode
 
 ![The Diode filter](../screenshots/filter_diode.svg)
 
-The squelchy filter of acid bass lines, after Open303's model of the original
-circuit: four stages in a ladder with a high-pass inside its feedback loop, so
-as the resonance rises the bass thins and the peak sings rather than booms,
-stopping short of ringing on its own. It runs at four times the sample rate,
-and after it an all-pass, a high-pass and a notch shape the low end as the
-circuit's coupling does. Its Env amount follows the circuit's measured
-mapping: the higher the amount, the further the envelope sweeps, and the lower
-the sweep starts.
+The squelchy filter of acid bass lines. Raising the resonance thins the bass
+and makes the peak sing. A higher Env amount sweeps further and starts lower.
 
-Its Circuit is Stock or Modded. Modded shows Filter FM, the oscillator itself
-moving the cutoff, which adds growl.
+| Setting | What it does |
+| --- | --- |
+| Circuit | "Stock" is the original. "Modded" adds Filter FM. |
+| Filter FM | Moves the cutoff with the oscillator, for growl |
 
 ## OTA
 
 ![The OTA filter](../screenshots/filter_ota.svg)
 
-A four-pole filter of transconductance amplifiers, solved as its circuit. Each
-stage can move only so fast, so loud, quick edges are rounded while a loud bass
-note passes clean, and Drive adds grit ahead of the stages. Each instrument's
-OTA is a unit of its own, as the Ladder is. It runs at four times the sample
-rate, and at eight once Drive is turned up.
+A smooth, round filter. Loud, quick sounds are softened, and loud bass stays
+clean. Drive adds grit. Each instrument's OTA sounds slightly different.
 
 ## Low-pass Gate
 
 ![The low-pass gate](../screenshots/filter_low_pass_gate.svg)
 
-The filter and the amp of modular synthesizers in one: a single
-light-sensitive cell, a vactrol, sets both how loud the note is and how
-bright, so the sound darkens as it fades, like a struck object. On the Filter
-tab it is each note's own, and it switches To Filter off on the
-[Envelopes](ENVELOPES.md) tab, so Env 2 sweeps it no more. The [Amp](AMP.md)
-still follows it, opened by Env 1, so the low-pass gate can shape the tone
-while Env 1 shapes the loudness, and the note ends once either has closed.
-The same low-pass gate can stand in the Amp's place instead
-([Amp](AMP.md#low-pass-gate)).
+A filter and an amp in one, from modular synths. Notes get darker as they get
+quieter, like a struck object. Use it here to shape tone while Env 1 shapes
+loudness, or on the [Amp tab](AMP.md#low-pass-gate) to shape both.
 
-Trigger chooses what lights the cell: Trigger, a short flash at each note
-lasting its Trigger time; Gate, lit for as long as the note is held; or the
-level of Env 1, Env 2 or Env 3, smoothed by the cell as it follows. Mode is
-Lowpass, the cutoff alone, through a resonant two-pole filter, so a falling
-cutoff rings a pitch that drops as the gate closes; or Both, loudness and a
-one-pole filter's cutoff together. Signal feeds the gate the Oscillator, a
-Ping, or both: a ping is a short pulse at each note, lasting its Ping time,
-which with some resonance makes a pitched bongo or log drum with no oscillator
-at all. Open is the cutoff fully lit, and Key track moves it with the note, so
-a pinged gate plays in tune. Response, Memory, Age and Stability are the
-cell's own, as in the [vactrol envelope](ENVELOPES.md#vactrol).
+| Setting | What it does |
+| --- | --- |
+| Trigger | What opens it. "Trigger" is a short flash, "Gate" is open while the note is held, and Env 1, Env 2 and Env 3 follow that envelope. |
+| Trigger time | How long the flash is |
+| Mode | "Lowpass" changes only the tone, and "Both" changes tone and loudness |
+| Signal | "Oscillator", "Ping", a short pulse that makes bongos and log drums with resonance, or "Both" |
+| Ping time | How long the ping is |
+| Open | The cutoff when fully open |
+| Key track | How much the cutoff follows the note |
+| Response, Memory, Age, Stability | The same as for the [vactrol](ENVELOPES.md#vactrol) |
+
+Choosing it turns off To Filter on the Envelopes tab, so Env 2 no longer moves
+it.

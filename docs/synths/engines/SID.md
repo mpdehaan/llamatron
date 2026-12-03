@@ -1,47 +1,21 @@
 # SID
 
-SID is one voice of an 8-bit sound chip: a Triangle, Saw, Pulse or Noise wave,
-a pulse of a width, Ring and Sync from a second oscillator an Interval away,
-and an Arpeggio of semitones stepped very fast, through the chip's own [SID
-ADSR](../ENVELOPES.md#sid-adsr) envelope. It is the sound of fast arpeggiated
-chords, buzzy sync leads and swept pulse basses. Detune moves the voice by
-cents and Fine by tenths of a cent, for beating against another track.
+SID is one voice of an 8-bit sound chip, for fast arpeggiated chords, buzzy
+leads and swept pulse basses.
 
 ![The Oscillators tab of SID](../../screenshots/synth_sid.svg)
 
-## How SID Is Built
+| Setting | What it does |
+| --- | --- |
+| Wave | Triangle, Saw, Pulse or Noise. Noise follows the note. |
+| Pulse width | The Pulse's width. Move `Osc / Pulse Width` in the [Mod Matrix](../MOD_MATRIX.md) to sweep it. |
+| Ring | Adds a bell-like clang from a second oscillator. It is off by default. |
+| Sync | Makes a tearing lead. The note keeps its pitch, and Interval moves the bright peak. It is off by default. |
+| Interval | How far the second oscillator is from the note. Move `Osc / Interval` in the Mod Matrix to sweep it. |
+| Arpeggio | Half steps played very fast, for chords on one voice |
+| Detune | Tunes it in cents |
+| Fine | Tunes it in tenths of a cent |
 
-The saw and triangle are made as the chip makes them. The chip counts a phase
-in a register, and its saw is the register's top bits, its triangle those bits
-folded over by the highest one. Each word goes through the chip's
-digital-to-analog converter, a ladder of resistors whose values are a little
-mismatched and whose bottom rung is missing its end resistor, so the lowest
-bits run together and the higher ones step unevenly. The waves come out
-slightly bent and grainy, and are then band-limited into wavetables of their
-own. The pulse is a comparator on the same count, so it stays clean: a pulse
-made every sample, its edges smoothed by a polyBLEP. To sweep the width, route
-an LFO with a Triangle shape to Pulse width in the [Mod
-Matrix](../MOD_MATRIX.md).
+Ring and Sync can be used together.
 
-Noise is the chip's own: a shift register of many bits, its feedback taken
-from two of its bits by exclusive or and fed back in at the top as the
-register shifts, and its output an eight-bit word read from scattered bits of
-the register and played through the same uneven converter. The register is
-shifted once for each step of the note's cycle, so the noise is pitched by the
-note. The register's run of values is worked out once, when first needed.
-
-Ring and Sync, each off unless switched on, and both on together if wanted,
-bring in a second oscillator an Interval from the note. Ring flips
-the sign of the wave whenever the second oscillator is in its second half, the
-chip's ring modulation, a bell-like clang; the chip rings only its triangle,
-and here every wave rings. With Sync the second
-oscillator plays the note and the wave heard, tuned the Interval above it,
-restarts each time the second completes its cycle: the note keeps its pitch,
-and the Interval moves the bright, vocal peak inside it, the tearing lead of
-hard sync, and a Mod Matrix route to SID interval sweeps that peak as the note
-plays. With both on, the synced wave is rung by the note's own oscillator as
-well. Each restart falls between samples, and is smoothed there, a share in
-that sample and a share in the next, so a swept sync lead tears without
-aliasing. The Arpeggio steps through its semitones once a frame of a
-television picture, as the chip's programs did, so one chip voice plays a
-whole chord.
+Choosing SID also sets the [SID ADSR](../ENVELOPES.md#sid-adsr) envelope.
