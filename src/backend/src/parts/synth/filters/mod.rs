@@ -12,7 +12,7 @@
 //! - OTA: the creamier ladder, a softer drive before it.
 //! - Multimode: a state-variable filter, low, band, high or notch, its Q from the resonance.
 //! - Sallen-Key: the resonant two-pole circuit (`sallen_key/`), low or high pass, two poles with a high-pass in its loop, Drive
-//!   pushing the loop's saturation so that it screams, harder near full resonance, stopping short of self-oscillation.
+//!   pushing the sound into it, its loop saturating harder near full resonance, stopping short of self-oscillation.
 //!
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix; its
 //! coefficients are worked out again every `COEFFICIENT_STEP` samples, which no ear can hear as steps.
@@ -492,8 +492,8 @@ impl FilterPart {
         acid.process(input, self.push)
     }
 
-    /// The Sallen-Key: the resonant two-pole circuit (sallen_key.rs), Drive pushing its loop's saturation rather than its input, as
-    /// the circuit screams when its loop is driven; its coefficients worked out again every COEFFICIENT_STEP samples.
+    /// The Sallen-Key: the sound pushed by Drive, then the resonant two-pole circuit (`sallen_key/`), its coefficients
+    /// worked out again every COEFFICIENT_STEP samples.
     #[inline]
     fn sallen_key(
         &self,
@@ -712,8 +712,7 @@ mod tests {
     }
 
     /// Drive's curve runs inside each filter's oversampling and is anti-aliased: a loud 5 kHz sine through a fully driven
-    /// filter comes out with its stray tones well under its harmonics. The Sallen-Key, whose Drive pushes its loop, is
-    /// held by its own rebuild.
+    /// filter comes out with its stray tones well under its harmonics.
     #[test]
     fn a_driven_filter_folds_little_back_on_a_high_note() {
         use crate::dsp::spectrum::stray_decibels;
@@ -723,6 +722,7 @@ mod tests {
             (spec::LADDER, clean),
             (spec::OTA, clean),
             (spec::MULTIMODE, clean),
+            (spec::SALLEN_KEY, clean),
             (spec::DIODE, diode),
         ] {
             let filter = part_at(kind, resonance, 1.0, open);
@@ -735,6 +735,44 @@ mod tests {
             let stray = stray_decibels(&out, SECOND, hertz);
             assert!(stray < most_stray, "{kind}: {stray:.1} dB");
         }
+    }
+
+    /// How loud a saw comes out of a filter once it has settled, in decibels.
+    fn saw_level(filter: &FilterPart) -> f64 {
+        use crate::dsp::testing::rms;
+        let hertz = 55.0;
+        let mut state = FilterState::default();
+        let out: Vec<f32> = (0..SECOND)
+            .map(|place| {
+                let input = saw(hertz, TONE_LEVEL, place);
+                filter.process(&mut state, input, 0.0, 0.0) as f32
+            })
+            .collect();
+        decibels(rms(&out[HALF_SECOND..]))
+    }
+
+    #[test]
+    fn drive_makes_no_filter_quieter() {
+        let (low, high, most_lost) = (0.5, 0.9, 0.5);
+        let filters = REGISTRY
+            .iter()
+            .filter(|entry| matches!(entry.build, Slot::Filter(_)));
+        for kind in filters.map(|entry| entry.name) {
+            for resonance in [0.0, low, high] {
+                let level = |drive: f64| saw_level(&part_at(kind, resonance, drive, TRIED_CUTOFF));
+                let lost = level(0.0) - level(1.0);
+                assert!(lost < most_lost, "{kind} at {resonance}: {lost:.1} dB");
+            }
+        }
+    }
+
+    #[test]
+    fn a_driven_sallen_key_keeps_its_peak() {
+        let (resonance, quiet_peak) = (0.9, 2.0);
+        let driven = part_at(spec::SALLEN_KEY, resonance, 1.0, TRIED_CUTOFF);
+        let bass = 100.0;
+        let peak = loudness(&driven, TRIED_CUTOFF) / loudness(&driven, bass);
+        assert!(peak > 1.0 / quiet_peak, "{peak:.2}");
     }
 
     /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.
