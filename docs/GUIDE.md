@@ -260,7 +260,7 @@ and each of its parts.
 
 | Page | What it covers |
 | --- | --- |
-| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of ten drums. |
+| [MechaDrum](synths/engines/MECHADRUM.md) | A drum machine of fifteen drums. |
 | [Oh8](synths/engines/OH8.md) | Planned. |
 | [Oh9](synths/engines/OH9.md) | Planned. |
 | [SynTom](synths/engines/SYNTOM.md) | Planned. |

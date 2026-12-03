@@ -1,0 +1,65 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The triangle tom: three rounded triangles locked together, nearly square as they begin, the lowest swelling in.
+
+use super::circuit::{brought_down, faster, rounded_triangle, NOISE_GAIN};
+use super::{length, Phase, Strike};
+use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
+
+const LOWEST_HERTZ: f64 = 60.0;
+const PITCH_SPAN: f64 = 6.0;
+const LOWER_RATIO: f64 = 0.67;
+const UPPER_RATIO: f64 = 1.8;
+const LOWER_LEVEL: f64 = 0.8;
+const UPPER_LEVEL: f64 = 0.4;
+const LOWER_SWELL: f64 = 0.028;
+const LOWER_LONGER: f64 = 1.5;
+const UPPER_SHORTER: f64 = 0.6;
+const MOST_BEND: f64 = 0.6;
+const BEND_SECONDS: f64 = 0.045;
+const DROOP: f64 = 0.06;
+const DROOP_SECONDS: f64 = 0.22;
+const SHORTEST_FALL: f64 = 0.03;
+const FALL_SPAN: f64 = 9.0;
+/// How many of its times the hit runs for.
+const TIMES: f64 = 7.0;
+const ROUNDING: f64 = 1.2;
+const MOST_SQUARED: f64 = 8.0;
+const SQUARED_SECONDS: f64 = 0.012;
+const NOISE_HERTZ: f64 = 900.0;
+const NOISE_FALL: f64 = 0.03;
+const MOST_NOISE: f64 = 0.8;
+
+// The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
+// our own.
+pub(super) fn triangle_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+    let strike = faster(strike);
+    let rate = strike.rate;
+    let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
+    let time = SHORTEST_FALL * FALL_SPAN.powf(strike.decay);
+    let noisy = MOST_NOISE * strike.color * (HALF + HALF * strike.hardness) * NOISE_GAIN;
+    let mut lower = Phase::new(rate);
+    let mut middle = Phase::new(rate);
+    let mut upper = Phase::new(rate);
+    let mut dull = Biquad::low_pass(NOISE_HERTZ, BUTTERWORTH_Q, rate);
+    let mut body = Vec::new();
+    for place in 0..length(time * TIMES, rate) {
+        let t = place as f64 / rate;
+        let hertz = pitch
+            * (1.0
+                + MOST_BEND * strike.sweep * (-t / BEND_SECONDS).exp()
+                + DROOP * (-t / DROOP_SECONDS).exp());
+        let push = ROUNDING + MOST_SQUARED * strike.shape * (-t / SQUARED_SECONDS).exp();
+        let swell = 1.0 - (-t / LOWER_SWELL).exp();
+        let low = rounded_triangle(&mut lower, hertz * LOWER_RATIO, push)
+            * swell
+            * (-t / (time * LOWER_LONGER)).exp();
+        let mid = rounded_triangle(&mut middle, hertz, push) * (-t / time).exp();
+        let high = rounded_triangle(&mut upper, hertz * UPPER_RATIO, push)
+            * (-t / (time * UPPER_SHORTER)).exp();
+        let burst = dull.process(noise.normal() * (-t / NOISE_FALL).exp());
+        body.push(mid + low * LOWER_LEVEL + high * UPPER_LEVEL + burst * noisy);
+    }
+    brought_down(body)
+}

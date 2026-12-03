@@ -15,15 +15,21 @@
 //! pass, a fade where it falls silent, and a gain so that its loudest moment peaks at -3 dB.
 
 mod acoustic_tom;
+mod circuit;
 mod clap;
+mod clipped_rim;
 mod cowbell;
+mod even_clap;
+mod gated_snare;
 mod hard_kick;
 mod hats;
+mod held_kick;
 mod karplus_drum;
 mod kick;
 mod rim;
 mod snare;
 mod synth_kick;
+mod triangle_tom;
 
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
@@ -72,6 +78,7 @@ const LONGEST_HIT_SECONDS: f64 = 4.0;
 pub type Hit = Arc<Vec<f32>>;
 
 /// The knobs as shares from 0 to 1, and what the note brings, which each machine's recipe reads.
+#[derive(Clone, Copy)]
 pub struct Strike {
     pitch: f64,
     decay: f64,
@@ -138,10 +145,35 @@ pub static REGISTRY: &[Entry<Build>] = &[
         file: "karplus_drum.rs",
         build: |strike, noise| karplus_drum::karplus_drum(strike, noise),
     },
+    Entry {
+        name: spec::HELD_KICK,
+        file: "held_kick.rs",
+        build: |strike, noise| held_kick::held_kick(strike, noise),
+    },
+    Entry {
+        name: spec::GATED_SNARE,
+        file: "gated_snare.rs",
+        build: |strike, noise| gated_snare::gated_snare(strike, noise),
+    },
+    Entry {
+        name: spec::EVEN_CLAP,
+        file: "even_clap.rs",
+        build: |strike, noise| even_clap::even_clap(strike, noise),
+    },
+    Entry {
+        name: spec::CLIPPED_RIM,
+        file: "clipped_rim.rs",
+        build: |strike, _noise| clipped_rim::clipped_rim(strike),
+    },
+    Entry {
+        name: spec::TRIANGLE_TOM,
+        file: "triangle_tom.rs",
+        build: |strike, noise| triangle_tom::triangle_tom(strike, noise),
+    },
 ];
 
-/// The files of the drums' folder that are no machine of their own, besides its shared mod.rs: none.
-pub const HELPERS: &[&str] = &[];
+/// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
+pub const HELPERS: &[&str] = &["circuit.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
 pub struct DrumNote<'a> {
@@ -326,6 +358,64 @@ mod tests {
                 (peak - minus_three_decibels).abs() < tolerance,
                 "{machine} {peak}"
             );
+        }
+    }
+
+    /// A hit of a machine at its middle knobs but for one.
+    fn hit_with(machine: &str, place: usize, knob: f64) -> Hit {
+        let (rate, velocity) = (48000.0, 100.0);
+        let mut knobs = [MIDDLE_KNOB; SWEEP_KNOB + 1];
+        knobs[place] = knob;
+        render_hit(&DrumNote {
+            machine,
+            knobs: &knobs,
+            pitch: MIDDLE_C,
+            velocity,
+            rate,
+        })
+    }
+
+    /// The loudest sample of a hit between two moments.
+    fn loudest(hit: &Hit, from: f64, to: f64) -> f32 {
+        let rate = 48000.0;
+        hit[(from * rate) as usize..(to * rate) as usize]
+            .iter()
+            .fold(0.0_f32, |most, sample| most.max(sample.abs()))
+    }
+
+    #[test]
+    fn a_held_kick_stays_flat_and_then_stops() {
+        let hit = hit_with(spec::HELD_KICK, COLOR_KNOB, 0.0);
+        let (early, settled, held) = (0.02, 0.035, 0.055);
+        let (late, near) = (0.06, 0.1);
+        let first = loudest(&hit, early, settled);
+        let second = loudest(&hit, settled, late);
+        assert!((first / second - 1.0).abs() < near, "{first} {second}");
+        let rate = 48000.0;
+        assert!(hit.len() as f64 / rate > held);
+    }
+
+    #[test]
+    fn a_gated_snares_length_follows_decay() {
+        let lengths = [0.0, MIDDLE_KNOB, MAX_CC_VALUE]
+            .map(|decay| hit_with(spec::GATED_SNARE, DECAY_KNOB, decay).len());
+        assert!(lengths.is_sorted(), "{lengths:?}");
+    }
+
+    #[test]
+    fn an_even_clap_has_four_bursts_alike() {
+        let hit = hit_with(spec::EVEN_CLAP, SHAPE_KNOB, 0.0);
+        let bursts = [0.0, 0.0098, 0.0215, 0.0314];
+        let spaced = 1.0;
+        let wide = 0.003;
+        let levels = bursts.map(|start| loudest(&hit, start * spaced, start * spaced + wide));
+        let gaps = [0.0065, 0.0185, 0.0285];
+        let quietest_burst = levels
+            .iter()
+            .fold(1.0_f32, |least, level| least.min(*level));
+        for gap in gaps {
+            let between = loudest(&hit, gap, gap + wide / 2.0);
+            assert!(between < quietest_burst, "{between} in a gap, {levels:?}");
         }
     }
 

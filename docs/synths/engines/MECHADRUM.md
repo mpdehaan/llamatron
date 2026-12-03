@@ -1,8 +1,9 @@
 # MechaDrum
 
-MechaDrum is a drum machine of ten drums, chosen by its Machine: Kick, Hard
-Kick, Synth Kick, Snare, Clap, Rim, Hats, Cowbell, Acoustic Tom and Karplus
-Drum. Each is shaped by the same five knobs, Pitch, Decay, Color, Shape and
+MechaDrum is a drum machine of fifteen drums, chosen by its Machine: Kick,
+Hard Kick, Held Kick, Synth Kick, Snare, Gated Snare, Clap, Even Clap, Rim,
+Clipped Rim, Hats, Cowbell, Acoustic Tom, Triangle Tom and Karplus Drum. Each
+is shaped by the same five knobs, Pitch, Decay, Color, Shape and
 Sweep, which each drum reads in its own way. The note tunes the drum in half
 steps from middle C, and a harder hit is brighter. A drum cuts its own last
 hit unless Overlap is on, and drums of one Choke group cut each other, as a
@@ -29,6 +30,9 @@ The recipes follow the circuits of classic drum machines:
   little Sweep gives it a thump at the start.
 - **Hard Kick**: a sine held at full for a moment, by Shape, before it decays,
   with a steep pitch sweep, a click and a burst of noise, clipped hard.
+- **Held Kick**: a rounded triangle swept down, held flat by Shape, then
+  falling faster and faster until it stops. Sweep is how long the pitch takes
+  to fall, and Color adds a ringing click and a dull burst of noise.
 - **Synth Kick**: a wave that morphs, by Color, from a sine through a triangle
   towards a square, by adding odd harmonics, its pitch swept down over several
   octaves while a low-pass filter falls with it, its coefficients moved every
@@ -36,12 +40,19 @@ The recipes follow the circuits of classic drum machines:
 - **Snare**: two triangle tones a little apart, bumped up in pitch at the
   start, under a rattle of high-passed noise with a snap at its start; Shape
   balances the tones against the rattle, and Color brightens the rattle.
+- **Gated Snare**: two rounded triangles bent by Sweep, under noise that holds
+  and then stops as a gate does, by Decay; Shape balances the two, and Color
+  brightens the noise.
 - **Clap**: several short bursts of noise a few milliseconds apart, each
   slightly late at random, then a tail, all
   through a band-pass filter; Color sets how many bursts there are and how
   close.
+- **Even Clap**: four bright bursts at set moments, Color setting how far
+  apart, and a dark tail that swells in, by Shape.
 - **Rim**: two sines in a clashing ratio, the high one fading faster, with a
   click, driven by Shape.
+- **Clipped Rim**: three tones into a hard clip, driven by Shape, whose
+  clipping is the crack, then a high-pass filter. Color raises the upper two.
 - **Hats**: six square waves at clashing, unrelated pitches, added and mixed
   with noise by Color, through band-pass and high-pass filters. The squares
   are left naive, a little aliased, as in the original circuit.
@@ -54,6 +65,9 @@ The recipes follow the circuits of classic drum machines:
   the mallet is, a hard mallet's short contact ringing the high modes. Each
   mode fades faster the higher it is, the head's tension glides down after a
   hard hit, and the shell adds its noise.
+- **Triangle Tom**: three rounded triangles locked together, the lowest
+  swelling in. Shape makes them nearly square as they begin, Sweep is how far
+  the pitch falls, and Color adds noise.
 - **Karplus Drum**: the Karplus and Strong waveguide drum. A burst of noise
   circulates in a delay line one period of the note long; on each pass, each
   sample is averaged with its neighbor, which dulls and fades it, and its

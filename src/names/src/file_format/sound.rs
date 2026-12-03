@@ -358,6 +358,11 @@ impl DrumMachine {
     pub const COWBELL: &'static str = "cowbell";
     pub const ACOUSTIC_TOM: &'static str = "acoustic_tom";
     pub const KARPLUS_DRUM: &'static str = "karplus_drum";
+    pub const HELD_KICK: &'static str = "held_kick";
+    pub const GATED_SNARE: &'static str = "gated_snare";
+    pub const EVEN_CLAP: &'static str = "even_clap";
+    pub const CLIPPED_RIM: &'static str = "clipped_rim";
+    pub const TRIANGLE_TOM: &'static str = "triangle_tom";
 }
 
 pub static SOUND_ENGINES: &[&str] = &["basic", "drum", "asheville", "sid", "pocket", "oh3"];
@@ -630,4 +635,9 @@ pub static DRUM_MACHINES: &[&str] = &[
     "cowbell",
     "acoustic_tom",
     "karplus_drum",
+    DrumMachine::HELD_KICK,
+    DrumMachine::GATED_SNARE,
+    DrumMachine::EVEN_CLAP,
+    DrumMachine::CLIPPED_RIM,
+    DrumMachine::TRIANGLE_TOM,
 ];
