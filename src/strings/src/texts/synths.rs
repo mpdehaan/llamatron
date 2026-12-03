@@ -39,6 +39,7 @@ pub const MSG_TO_AMP_LABEL: &str = "To Amp";
 pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
+pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";
 /// A Modulators slot or an envelope as a Mod Matrix picker names it, with the type it holds: "Mod 1 (Snail)", before
 /// the rest of the choice's name, " / Slow X".
