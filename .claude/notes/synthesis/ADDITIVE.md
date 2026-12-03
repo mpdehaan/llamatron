@@ -1,7 +1,6 @@
 # Additive Synthesis for Real-Time Voices
 
-The research behind the Spectral engine, the harmonic oscillator of
-`.claude/features/SYNTH_IDEAS.md`: how a voice is built as a sum of sine
+How a voice is built as a sum of sine
 partials, how a few controls shape a whole spectrum, the algorithms suited to
 a per-voice callback and their costs, and the open implementations worth
 reading. Costs are operations a sample a voice, adds and multiplies, a table

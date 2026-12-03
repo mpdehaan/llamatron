@@ -1,7 +1,7 @@
 # Work Queue
 
 The order of work, and nothing else: not a master file, since the ideas files decide what is wanted. Each line names an
-idea by its ID and bold name; the ID's prefix names its ideas file in `.claude/features/` (SYN for SYNTH_IDEAS, GEN for
+idea by its ID and bold name; the ID's prefix names its ideas file in `~/Devel/llamatron_designs/` (SYN for SYNTH_IDEAS, GEN for
 GENERATOR_IDEAS, WIZ for WIZARD_IDEAS, DEM for DEMO_IDEAS, UX for UX_IDEAS, OTH for OTHER_IDEAS), where what it is lives.
 Before starting a line, check its idea is still in its file; if it is gone, it was likely done on another computer: check
 `git log` and drop the line.
