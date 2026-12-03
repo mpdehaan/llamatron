@@ -7,6 +7,7 @@
 /// Two inputs closer than this are one: the antiderivative's difference over them would lose its precision, so the
 /// curve is read at their middle instead.
 pub const CLOSEST_INPUTS: f64 = 1e-6;
+const CLOSEST_SPAN: f64 = 1e-5;
 
 /// The log of the hyperbolic cosine, the antiderivative of tanh, written so that it never overflows.
 #[inline]
@@ -34,6 +35,51 @@ pub fn soft_limit(x: f64) -> f64 {
 pub fn soft_limit_share(y: f64) -> f64 {
     let square = y * y;
     (PADE_CONSTANT + square) / (PADE_CONSTANT + PADE_SQUARE * square)
+}
+
+/// A curve that a sound is shaped through, and its antiderivative.
+#[derive(Clone, Copy)]
+pub struct Curve {
+    pub value: fn(f64) -> f64,
+    pub antiderivative: fn(f64) -> f64,
+}
+
+/// The soft limit's antiderivative at its end, past which it is a straight line.
+const SOFT_LIMIT_AREA_AT_END: f64 = 3.813_208_866;
+const SOFT_LIMIT_SQUARE_DIVISOR: f64 = 18.0;
+const SOFT_LIMIT_LOG_SHARE: f64 = 4.0 / 3.0;
+
+fn soft_limit_area(x: f64) -> f64 {
+    let size = x.abs();
+    if size > SOFT_LIMIT_END {
+        return SOFT_LIMIT_AREA_AT_END + size - SOFT_LIMIT_END;
+    }
+    let square = x * x;
+    square / SOFT_LIMIT_SQUARE_DIVISOR + SOFT_LIMIT_LOG_SHARE * (square + SOFT_LIMIT_END).ln()
+}
+
+pub static SOFT_LIMIT: Curve = Curve {
+    value: soft_limit,
+    antiderivative: soft_limit_area,
+};
+
+/// A curve's output as its average over the span from the last input to this one, so that it folds less back down.
+// Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); our own implementation.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Averaged {
+    previous: f64,
+}
+
+impl Averaged {
+    #[inline]
+    pub fn process(&mut self, curve: &Curve, input: f64) -> f64 {
+        let previous = std::mem::replace(&mut self.previous, input);
+        let span = input - previous;
+        if span.abs() < CLOSEST_SPAN {
+            return (curve.value)((input + previous) / 2.0);
+        }
+        ((curve.antiderivative)(input) - (curve.antiderivative)(previous)) / span
+    }
 }
 
 /// A tanh whose output is its average over the span from the last input to this one, by its antiderivative, so that a
