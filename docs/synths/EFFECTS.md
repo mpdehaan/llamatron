@@ -1,7 +1,7 @@
 # Effects
 
-The FX tab has two effects, applied in order to the whole instrument. Each
-has a Mix, which sets how much of the effect is heard. Both are empty by
+The FX tab has two effects, applied in order to the whole instrument. Most
+have a Mix, which sets how much of the effect is heard. Both are empty by
 default. Each also has Bypass, at the foot of its box. When Bypass is on, the
 sound passes through to the next effect unchanged. It is off by default. The
 [mixers](../MIXERS.md) have the same effects and Bypass.
@@ -27,16 +27,50 @@ Makes a sound lo-fi.
 | Bits | Uses fewer bits, for a gritty hiss |
 | Dither | Adds a soft hiss, so that quiet sounds fade smoothly. It is off by default. |
 
-## Bax
+## Cut Filter
 
-Changes the bass and treble.
+Takes away rumble under the music and treble over it, with no color of its
+own. By default the LOW CUT is at 20 Hz and the HIGH CUT at 20 kHz, so only
+what lies outside hearing goes.
 
 | Setting | What it does |
 | --- | --- |
-| Bass | Sounds under about 100 Hz, from -15 dB to +15 dB |
-| Treble | Sounds over about 10 kHz, from -15 dB to +15 dB |
+| LOW CUT Freq | Off, 20, 30, 40, 60, 80 or 120 Hz. Sounds under it are taken away. |
+| LOW CUT Slope | 12 dB or 24 dB an octave. It is 24 dB by default. |
+| HIGH CUT Freq | Off, 10, 12, 14, 16, 18 or 20 kHz. Sounds over it are taken away. |
+| HIGH CUT Slope | 12 dB or 24 dB an octave. It is 12 dB by default. |
 
-Both are 0 dB by default, and `Bksp` goes back to it.
+A low cut of 60 Hz or more thins a sound, which suits pads, leads and chords
+that should stay out of the bass's way. On a bass or a kick it takes away the
+body.
+
+## Tilt EQ
+
+Tips the whole sound around a center, the Pivot. Turned up, it lifts the
+treble and lowers the bass by the same amount, so the sound gets brighter.
+Turned down, it gets darker and fuller.
+
+| Setting | What it does |
+| --- | --- |
+| Tilt | From -6 dB to +6 dB in half decibels. It is 0 dB by default, and `Bksp` goes back to it. |
+| Pivot | 250 Hz, 500 Hz, 1 kHz or 2 kHz, the frequency that stays as it is. It is 1 kHz by default. |
+
+## Shelf EQ
+
+Lifts or cuts the bass and the treble, each from a frequency of its own. By
+default it is the classic hi-fi tone control, at 100 Hz and 10 kHz.
+
+| Setting | What it does |
+| --- | --- |
+| LOW SHELF Freq | 50, 80, 100, 150, 200 or 300 Hz. It is 100 Hz by default. |
+| HIGH SHELF Freq | 3, 5, 8, 10, 12 or 16 kHz. It is 10 kHz by default. |
+| Gain | From -15 dB to +15 dB in half decibels. It is 0 dB by default, and `Bksp` goes back to it. |
+| Slope | 6 dB, the tone control's gentle curve, or 12 dB, a firmer shelf. It is 6 dB by default. |
+
+The Cut Filter, the Tilt EQ and the Shelf EQ have no Mix. A
+[Mod Matrix](MOD_MATRIX.md)
+route can move the Tilt EQ's Tilt and Pivot, and the Shelf EQ's Gains and
+Freqs, smoothly. A moved Freq or Pivot sweeps between its steps.
 
 ## Program EQ
 
@@ -68,8 +102,8 @@ The HIGH column shapes the treble:
 | Shelf | 5, 7.5, 10, 15 or 20 kHz, where Atten starts. It is 20 kHz by default. |
 
 Boosting at one frequency and cutting from a higher Shelf adds air without
-harshness. A [Mod Matrix](MOD_MATRIX.md) route can move every Boost, Atten and
-Bandwidth smoothly.
+harshness. A [Mod Matrix](MOD_MATRIX.md) route can move every knob and
+frequency smoothly. A moved frequency sweeps between its steps.
 
 ## MultiTap
 

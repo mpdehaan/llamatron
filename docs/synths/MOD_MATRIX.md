@@ -53,7 +53,10 @@ the Amount.
 | `Mod 1 / Rate` to `Mod 4 / Rate` | An LFO's speed |
 | `Mod 2 / A` and `Mod 2 / B` | A Snail's settings |
 | `FX 1 / Speed` | The speed of an effect that has one |
-| `FX 1 / Low Boost`, `FX 1 / Low Atten`, `FX 1 / High Boost`, `FX 1 / Bandwidth`, `FX 1 / High Atten` | The Program EQ's knobs |
+| `FX 1 / Low Boost`, `FX 1 / Low Atten`, `FX 1 / High Boost`, `FX 1 / Bandwidth`, `FX 1 / High Atten`, `FX 1 / Shelf` | The Program EQ's knobs, and its high cut's frequency |
+| `FX 1 / Low Freq`, `FX 1 / High Freq` | The Program EQ's and the Shelf EQ's frequencies, swept between their steps |
+| `FX 1 / Low Gain`, `FX 1 / High Gain` | The Shelf EQ's gains |
+| `FX 1 / Tilt`, `FX 1 / Pivot` | The Tilt EQ's tilt and pivot |
 
 Asheville's oscillators have their own, such as `Osc 2 / Pitch`. Two slots
 that move the same setting add together.
