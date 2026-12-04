@@ -11,6 +11,8 @@ use llamatron_strings::{labels, marks, messages, shown};
 
 use crate::document::settings::named_in;
 
+const VELOCITY_STRIDE: i64 = 5;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Lane {
     Velocity,
@@ -45,6 +47,14 @@ impl Lane {
         match self {
             Lane::Chance => (MIN_PROBABILITY, MAX_PROBABILITY),
             Lane::Velocity | Lane::Accent => (MIN_VELOCITY, MAX_VELOCITY),
+        }
+    }
+
+    /// How far one press of `[` or `]` moves the lane's number.
+    pub(super) fn stride(self) -> i64 {
+        match self {
+            Lane::Chance => 1,
+            Lane::Velocity | Lane::Accent => VELOCITY_STRIDE,
         }
     }
 
