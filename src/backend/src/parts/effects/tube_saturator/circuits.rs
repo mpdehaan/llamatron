@@ -17,6 +17,8 @@ pub(super) struct StageCircuit {
 }
 
 const LOAD_OHMS: f64 = 100_000.0;
+/// Hi-fi stages are fed from low impedances, so their grids' capacitance rounds only above the band.
+const HI_FI_GRID_HERTZ: f64 = 45_000.0;
 const SMALL_PENTODE: Fit = Fit {
     amplification: 36.0,
     exponent: 1.35,
@@ -53,6 +55,7 @@ pub(super) static PENTODE: StageCircuit = StageCircuit {
     curve: OnceLock::new(),
     around: Surroundings {
         source_ohms: 22_000.0,
+        grid_hertz: HI_FI_GRID_HERTZ,
         leak_ohms: 100_000.0,
         coupling_farads: 470e-9,
         cathode_ohms: 400.0,
@@ -81,6 +84,7 @@ pub(super) static TRIODE: StageCircuit = StageCircuit {
     curve: OnceLock::new(),
     around: Surroundings {
         source_ohms: 47_000.0,
+        grid_hertz: HI_FI_GRID_HERTZ,
         leak_ohms: 470_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 2_700.0,
@@ -109,6 +113,7 @@ pub(super) static PARALLEL: StageCircuit = StageCircuit {
     curve: OnceLock::new(),
     around: Surroundings {
         source_ohms: 33_000.0,
+        grid_hertz: HI_FI_GRID_HERTZ,
         leak_ohms: 220_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 1_500.0,
@@ -141,6 +146,7 @@ pub(super) static ALTERNATE: StageCircuit = StageCircuit {
     curve: OnceLock::new(),
     around: Surroundings {
         source_ohms: 15_000.0,
+        grid_hertz: HI_FI_GRID_HERTZ,
         leak_ohms: 220_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 1_500.0,

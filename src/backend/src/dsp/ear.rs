@@ -49,17 +49,6 @@ pub fn matching_level(rate: f64, part: &mut dyn FnMut(f64) -> f64) -> f64 {
     (power_before / power_after.max(LEAST_POWER)).sqrt()
 }
 
-/// The furthest a part's output goes for a low tone at full scale.
-pub fn loudest(rate: f64, part: &mut dyn FnMut(f64) -> f64) -> f64 {
-    let [hertz, ..] = MATCHED_HERTZ;
-    let mut furthest: f64 = 0.0;
-    for place in 0..(SETTLING_SECONDS * rate) as usize {
-        let input = (TAU * hertz * place as f64 / rate).sin();
-        furthest = furthest.max(part(input).abs());
-    }
-    furthest
-}
-
 /// How fast a loudness match follows the sound, and the power under which it waits.
 const FOLLOWING_SECONDS: f64 = 0.8;
 const LEAST_FOLLOWED_POWER: f64 = 1e-7;

@@ -8,12 +8,12 @@ use rmpv::Value;
 
 use super::modes::Mode;
 use super::names;
-use crate::dsp::ear::{loudest, matching_level};
+use crate::dsp::ear::{matching_level, LoudnessMatch};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::StackedHalfbands;
 use crate::dsp::tube::stage::{Bias, Stage};
-use crate::dsp::{Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE};
+use crate::dsp::{Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HALF, OCTAVE};
 use crate::protocol::values::{is_on, number, word};
 
 /// The volts that full scale reaches the grid with at no Drive, and what Drive and Range add.
@@ -27,12 +27,14 @@ const BRIGHT_TOP: ShelfCorners = ShelfCorners {
 };
 const TOP_CUT_HERTZ: f64 = 7_000.0;
 const DC_HERTZ: f64 = 12.0;
+/// The stages' own roll-off, from their plates' capacitance and the load that follows.
+const ROLL_OFF_HERTZ: f64 = 6_500.0;
+const ROLL_OFF_QUALITY: f64 = 0.6;
 
-/// The most that full scale makes of a volt, so that a stage starved of nearly everything is not turned up for ever.
+/// The most that full scale makes of a volt at the start, so that a stage starved of nearly everything is not turned up
+/// for ever, and how far past its start the loudness match may turn it up.
 const MOST_LEVEL: f64 = 1.0;
-/// The highest that full scale may come out, for a stage that passes little of an ordinary level and much of a loud one.
-const MOST_PEAK: f64 = 1.4;
-const LEAST_LOUDEST: f64 = 1e-6;
+const MOST_RISE: f64 = 8.0;
 /// How many times the rate is doubled, and how many for the steepest edges.
 const DOUBLINGS: usize = 2;
 const MOST_DOUBLINGS: usize = 3;
@@ -43,13 +45,59 @@ pub struct TubeDistortion {
     bright: Option<FirstOrderShelf>,
     doublings: usize,
     halfbands: StackedHalfbands,
-    stage: Stage,
+    stages: Stages,
     blocker: OnePoleHighpass,
+    roll_off: Biquad,
     top_cut: Option<Biquad>,
-    level: f64,
+    matched: LoudnessMatch,
     mix: f64,
-    /// The plain sound as late as the stage's, or none if only the stage is heard.
+    /// The plain sound as late as the stages', or none if only the stages are heard.
     plain: Option<StackedHalfbands>,
+}
+
+/// The mode's stage, and the second stage that it feeds through a divider.
+struct Stages {
+    first: Stage,
+    between: f64,
+    second: Stage,
+}
+
+impl Stages {
+    #[inline]
+    fn process(&mut self, volts: f64) -> f64 {
+        self.second
+            .process(self.first.process(volts) * self.between)
+    }
+
+    fn reset(&mut self) {
+        self.first.reset();
+        self.second.reset();
+    }
+}
+
+/// What the stages are made of: the mode and where its Bias and Sag rest it, the second stage's resting place, and how
+/// hard the sound drives the first.
+struct Circuitry {
+    mode: &'static Mode,
+    bias: Bias,
+    second_bias: Bias,
+    gain: f64,
+}
+
+impl Circuitry {
+    /// The stages at a rate, the divider between them set so that the matched sound drives the second stage as hard
+    /// whatever the mode.
+    fn stages(&self, rate: f64) -> Stages {
+        let first = stage(self.mode, self.bias, rate);
+        let mut alone = stage(self.mode, self.bias, rate);
+        let gain = self.gain;
+        let first_level = matched_level(rate, &mut |input| alone.process(input * gain));
+        Stages {
+            first,
+            between: self.mode.second_stage_volts * first_level,
+            second: stage(Mode::second_stage(), self.second_bias, rate),
+        }
+    }
 }
 
 impl TubeDistortion {
@@ -63,28 +111,36 @@ impl TubeDistortion {
             _ => 0.0,
         };
         let decibels = DRIVE_DECIBELS * share(names::DRIVE) + range_decibels;
-        let bias = mode.bias(share(names::BIAS), share(names::SAG));
+        let sag = share(names::SAG);
+        let circuitry = Circuitry {
+            mode,
+            bias: mode.bias(share(names::BIAS), sag),
+            second_bias: Mode::second_stage().bias(HALF, sag),
+            gain: LEAST_VOLTS * DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
+        };
         let mix = number(spec, spec::MIX, 1.0);
         let doublings = if range == names::HOT || mode.has_sharp_folds() {
             MOST_DOUBLINGS
         } else {
             DOUBLINGS
         };
-        let mut effect = TubeDistortion {
-            gain: LEAST_VOLTS * DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
+        let mut trial = circuitry.stages(rate);
+        let gain = circuitry.gain;
+        let starting = matched_level(rate, &mut |input| trial.process(input * gain));
+        TubeDistortion {
+            gain,
             bright: (range == names::BRIGHT).then(|| FirstOrderShelf::new(BRIGHT_TOP, rate)),
             doublings,
             halfbands: StackedHalfbands::default(),
-            stage: stage(mode, bias, rate * OCTAVE.powi(doublings as i32)),
+            stages: circuitry.stages(rate * OCTAVE.powi(doublings as i32)),
             blocker: OnePoleHighpass::new(DC_HERTZ, rate),
+            roll_off: Biquad::low_pass(ROLL_OFF_HERTZ, ROLL_OFF_QUALITY, rate),
             top_cut: is_on(spec, names::TOP_CUT)
                 .then(|| Biquad::low_pass(TOP_CUT_HERTZ, BUTTERWORTH_Q, rate)),
-            level: 1.0,
+            matched: LoudnessMatch::new(rate, starting, starting * MOST_RISE),
             mix,
             plain: (mix < 1.0).then(StackedHalfbands::default),
-        };
-        effect.level = matched_level(&mut stage(mode, bias, rate), effect.gain, rate);
-        effect
+        }
     }
 
     pub fn reset(&mut self) {
@@ -92,8 +148,10 @@ impl TubeDistortion {
             bright.reset();
         }
         self.halfbands = StackedHalfbands::default();
-        self.stage.reset();
+        self.stages.reset();
         self.blocker.reset();
+        self.roll_off.reset();
+        self.matched.reset();
         if let Some(top_cut) = self.top_cut.as_mut() {
             top_cut.reset();
         }
@@ -109,17 +167,18 @@ impl TubeDistortion {
             Some(bright) => bright.process(input),
             None => input,
         };
-        let stage = &mut self.stage;
+        let stages = &mut self.stages;
         let plate = self
             .halfbands
             .run(self.doublings, lifted * self.gain, &mut |volts| {
-                stage.process(volts)
+                stages.process(volts)
             });
-        let moving = self.blocker.process(plate) * self.level;
-        let wet = match self.top_cut.as_mut() {
-            Some(top_cut) => top_cut.process(moving),
-            None => moving,
+        let rounded = self.roll_off.process(self.blocker.process(plate));
+        let shaped = match self.top_cut.as_mut() {
+            Some(top_cut) => top_cut.process(rounded),
+            None => rounded,
         };
+        let wet = self.matched.process(input, shaped);
         let Some(plain) = self.plain.as_mut() else {
             return wet;
         };
@@ -132,20 +191,11 @@ fn stage(mode: &'static Mode, bias: Bias, rate: f64) -> Stage {
     Stage::new(mode.curve(), &mode.around, bias, rate)
 }
 
-/// What the plate's volts are scaled by so that the matched sound comes out as loud as it goes in.
-fn matched_level(stage: &mut Stage, gain: f64, rate: f64) -> f64 {
+/// What a stage's volts are scaled by so that the matched sound comes out as loud as it goes in.
+fn matched_level(rate: f64, plate: &mut dyn FnMut(f64) -> f64) -> f64 {
     let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
-    let level = matching_level(rate, &mut |input| {
-        blocker.process(stage.process(input * gain))
-    });
-    stage.reset();
-    blocker.reset();
-    let loudest = loudest(rate, &mut |input| {
-        blocker.process(stage.process(input * gain))
-    });
-    level
-        .min(MOST_LEVEL)
-        .min(MOST_PEAK / loudest.max(LEAST_LOUDEST))
+    let level = matching_level(rate, &mut |input| blocker.process(plate(input)));
+    level.min(MOST_LEVEL)
 }
 
 #[cfg(test)]
@@ -220,8 +270,13 @@ mod tests {
             drive: 1.0,
             ..MIDDLE
         };
-        let heard = |level: f64| rms(&played(&mut effect(names::BREAKAWAY, &pushed), NOTE, level));
-        assert!(heard(loudest) < heard(loud));
+        // The loudness match follows over most of a second, so the quieter louder note is heard as it comes in.
+        let mut tube = effect(names::BREAKAWAY, &pushed);
+        let before = played(&mut tube, NOTE, loud);
+        let louder: Vec<f32> = (0..TENTH_SECOND)
+            .map(|place| tube.process(sine(NOTE, loudest, place)) as f32)
+            .collect();
+        assert!(rms(&louder) < rms(&before[SECOND - TENTH_SECOND..]));
     }
 
     #[test]
@@ -237,39 +292,52 @@ mod tests {
     }
 
     #[test]
-    fn the_loudness_is_matched_at_every_drive() {
-        let (level, near) = (0.2, 5.0);
-        let full = std::f64::consts::FRAC_1_SQRT_2 * level;
+    fn the_loudness_is_matched_at_every_drive_and_level() {
+        // The match weighs the treble as the ear does, so a mode that moves the sound up an octave reads lower as a plain
+        // root mean square.
+        let (soft, loud, near) = (0.2, 0.9, 3.0);
         for mode in MODES {
             for drive in [0.0, HALF, 1.0] {
-                // A rectifier at rest passes little of a soft sound, and its peaks bound how far that is made up.
-                if mode == names::RECTIFIER && drive == 0.0 {
-                    continue;
+                for level in [soft, loud] {
+                    let full = std::f64::consts::FRAC_1_SQRT_2 * level;
+                    let panel = Panel { drive, ..MIDDLE };
+                    let out = played(&mut effect(mode, &panel), NOTE, level);
+                    let moved = decibels(rms(&out) / full);
+                    assert!(
+                        moved.abs() < near,
+                        "{mode} at {drive}, {level}: {moved:.1} dB"
+                    );
                 }
-                let panel = Panel { drive, ..MIDDLE };
-                let moved = decibels(rms(&played(&mut effect(mode, &panel), NOTE, level)) / full);
-                assert!(moved.abs() < near, "{mode} at {drive}: {moved:.1} dB");
             }
+        }
+    }
+
+    #[test]
+    fn the_default_drive_breaks_up() {
+        let (level, broken) = (0.45, -20.0);
+        for mode in [names::TRIODE, names::PENTODE] {
+            let out = played(&mut effect(mode, &MIDDLE), NOTE, level);
+            let strongest = harmonic(&out, SECOND_HARMONIC).max(harmonic(&out, THIRD_HARMONIC));
+            assert!(strongest > broken, "{mode}: {strongest:.1} dB");
         }
     }
 
     #[test]
     fn sag_recovers_after_a_loud_passage() {
         let (soft, loud) = (0.1, 0.9);
-        let after = |sag: f64| {
+        // How much quieter the first tenth of a second of a soft note is than its third tenth, after a loud passage.
+        let recovery = |sag: f64| {
             let mut tube = effect(names::TRIODE, &Panel { sag, ..MIDDLE });
             played(&mut tube, NOTE, loud);
-            let out = played(&mut tube, NOTE, soft);
-            let mut again = effect(names::TRIODE, &Panel { sag, ..MIDDLE });
-            played(&mut again, NOTE, loud);
-            let straight: Vec<f32> = (0..TENTH_SECOND)
-                .map(|place| again.process(sine(NOTE, soft, place)) as f32)
+            let (first, third) = (TENTH_SECOND, TENTH_SECOND + TENTH_SECOND);
+            let out: Vec<f32> = (0..third + TENTH_SECOND)
+                .map(|place| tube.process(sine(NOTE, soft, place)) as f32)
                 .collect();
-            decibels(rms(&straight) / rms(&out))
+            decibels(rms(&out[..first]) / rms(&out[third..]))
         };
-        let (steady, moved) = (0.1, 0.5);
-        assert!(after(0.0).abs() < steady, "{}", after(0.0));
-        assert!(after(1.0).abs() > moved, "{}", after(1.0));
+        let moved = 0.5;
+        let apart = (recovery(1.0) - recovery(0.0)).abs();
+        assert!(apart > moved, "{apart}");
     }
 
     #[test]
@@ -301,7 +369,8 @@ mod tests {
 
     #[test]
     fn silence_stays_silent_and_full_scale_stays_bounded() {
-        let most = 2.0;
+        // A starved rectifier's pulses are matched in loudness, so their peaks stand higher than a sine's.
+        let most = 3.0;
         for mode in MODES {
             for bias in [0.0, HALF, 1.0] {
                 for range in [names::NORMAL, names::BRIGHT, names::HOT] {

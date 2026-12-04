@@ -14,6 +14,9 @@ use crate::dsp::tube::stage::{Bias, Surroundings};
 pub(super) struct Mode {
     circuit: Circuit,
     curve: OnceLock<Curve>,
+    /// The volts that a sound at the matched level reaches the second stage's grid with: lower for a mode whose own
+    /// character the second stage would cover.
+    pub(super) second_stage_volts: f64,
     pub(super) around: Surroundings,
     starved: BiasPoint,
     middle: BiasPoint,
@@ -56,8 +59,10 @@ static TRIODE: Mode = Mode {
         highest_grid: 6.0,
     },
     curve: OnceLock::new(),
+    second_stage_volts: 4.0,
     around: Surroundings {
         source_ohms: 47_000.0,
+        grid_hertz: 14_000.0,
         leak_ohms: 680_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 1_500.0,
@@ -92,8 +97,10 @@ static FIVE: Mode = Mode {
         highest_grid: 10.0,
     },
     curve: OnceLock::new(),
+    second_stage_volts: 1.2,
     around: Surroundings {
         source_ohms: 22_000.0,
+        grid_hertz: 18_000.0,
         leak_ohms: 47_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 400.0,
@@ -129,8 +136,10 @@ static BREAKAWAY: Mode = Mode {
         highest_grid: 20.0,
     },
     curve: OnceLock::new(),
+    second_stage_volts: 0.3,
     around: Surroundings {
         source_ohms: 4_700.0,
+        grid_hertz: 25_000.0,
         leak_ohms: 220_000.0,
         coupling_farads: 100e-9,
         cathode_ohms: 1_000.0,
@@ -166,8 +175,10 @@ static RECTIFIER: Mode = Mode {
         highest_grid: 6.0,
     },
     curve: OnceLock::new(),
+    second_stage_volts: 2.0,
     around: Surroundings {
         source_ohms: 8_000.0,
+        grid_hertz: 20_000.0,
         leak_ohms: 15_000.0,
         coupling_farads: 2e-6,
         cathode_ohms: 600.0,
@@ -192,7 +203,51 @@ static RECTIFIER: Mode = Mode {
     },
 };
 
+// The stage every mode feeds. Its grid leak is high and its coupling capacitor small, so a loud note fills the capacitor
+// and the stage sputters as it recovers.
+static SECOND_STAGE: Mode = Mode {
+    circuit: Circuit {
+        tube: Tube::Triode(TRIODE_FIT),
+        load_ohms: LOAD_OHMS,
+        feedback_ohms: 0.0,
+        lowest_grid: -10.0,
+        highest_grid: 6.0,
+    },
+    curve: OnceLock::new(),
+    second_stage_volts: 0.0,
+    around: Surroundings {
+        source_ohms: 33_000.0,
+        grid_hertz: 11_000.0,
+        leak_ohms: 1_000_000.0,
+        coupling_farads: 22e-9,
+        cathode_ohms: 1_500.0,
+        cathode_seconds: 0.03,
+        supply_ohms: 15_000.0,
+        screen_draw: 0.0,
+        conduction_volts: 0.0,
+        folding_ohms: 0.0,
+        load_ohms: LOAD_OHMS,
+    },
+    starved: BiasPoint {
+        supply_volts: 260.0,
+        grid_volts: -0.4,
+    },
+    middle: BiasPoint {
+        supply_volts: 260.0,
+        grid_volts: -0.4,
+    },
+    overfed: BiasPoint {
+        supply_volts: 260.0,
+        grid_volts: -0.4,
+    },
+};
+
 impl Mode {
+    /// The stage that every mode's stage feeds, which rests in the same place whatever the Bias.
+    pub(super) fn second_stage() -> &'static Mode {
+        &SECOND_STAGE
+    }
+
     pub(super) fn named(name: &str) -> &'static Mode {
         match name {
             names::PENTODE => &FIVE,
