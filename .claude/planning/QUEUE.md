@@ -8,6 +8,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
+- SYN-134 Tube Saturator made faster.
+- SYN-133 Analog effects in stereo.
 - SYN-132 A leveling amplifier.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
@@ -89,3 +91,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-71 New filter characters.
 - SYN-123 A gradient-noise LFO shape.
 - SYN-125 A noise synth of two oscillators that write each other's tune; SYN-126 A noise synth of bent reading.
+- SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
