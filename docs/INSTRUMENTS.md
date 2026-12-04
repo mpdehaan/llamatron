@@ -69,6 +69,7 @@ remembers the port and uses it when it is connected again.
 | Setting | What it does |
 | --- | --- |
 | GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens them in sixteen families. `Space` or `ENTER` opens a family, `/` searches, and `L` plays the sound under the cursor when FluidSynth is installed. `Bksp` sets none. |
+| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
 | Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 

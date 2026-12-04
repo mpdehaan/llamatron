@@ -27,24 +27,32 @@ use crate::fields::tab_box::TabColumn;
 use crate::page_core::app::App;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
-/// What MIDI adds, what FluidSynth adds for a melodic instrument and for a drum's, in the order they stand.
+/// What MIDI adds, and what FluidSynth adds before its Mixer No., for a melodic instrument alone, and after it, in the
+/// order they stand.
 const MIDI_LABELS: [&str; 4] = [
     synths::MSG_DEVICE_LABEL,
     synths::MSG_CHANNEL_LABEL,
     synths::MSG_KEYSWITCH_LEAD_LABEL,
     synths::MSG_LATENCY_LABEL,
 ];
-const FLUIDSYNTH_LABELS: [&str; 3] = [
-    synths::MSG_GM_SOUND_LABEL,
-    synths::MSG_PAN_LABEL,
-    synths::MSG_CHANNEL_LABEL,
-];
-const FLUIDSYNTH_DRUM_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL];
+const FLUIDSYNTH_SOUND_LABELS: [&str; 1] = [synths::MSG_GM_SOUND_LABEL];
+const FLUIDSYNTH_PLACING_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL];
+/// The line Mixer No. takes.
+const MIXER_FIELD: usize = 1;
 /// The most Synth adds: Mixer No., Pan and, with more than one voice, Filter; and the line a column's heading takes.
 const SYNTH_FIELDS: usize = 3;
 const HEADING_LINES: usize = 1;
 /// The line the Glide switch takes under what MIDI adds.
 const GLIDE_SWITCH: usize = 1;
+
+/// The fields of what an instrument sends, in the order of their labels.
+fn fields_labeled(sending: &[Field], labels: &[&str]) -> Vec<Field> {
+    labels
+        .iter()
+        .filter_map(|label| sending.iter().find(|field| field.label == *label))
+        .cloned()
+        .collect()
+}
 
 impl InstrumentEditor {
     /// The Engine field, which chooses what makes the instrument's sound.
@@ -87,30 +95,29 @@ impl InstrumentEditor {
                 .other_track()
                 .map(|other| vec![self.other_track_field(app, other, wiring)])
                 .unwrap_or_default(),
-            _ => {
-                let labels: &[&str] = match engine {
-                    InstrumentKind::MIDI => &MIDI_LABELS,
-                    page_names::FLUIDSYNTH if percussion => &FLUIDSYNTH_DRUM_LABELS,
-                    page_names::FLUIDSYNTH => &FLUIDSYNTH_LABELS,
-                    _ => &[],
-                };
+            page_names::FLUIDSYNTH => {
                 let sending = self.sending_fields(instrument, percussion, wiring);
-                let mut fields: Vec<Field> = labels
-                    .iter()
-                    .filter_map(|label| sending.iter().find(|field| field.label == *label))
-                    .cloned()
-                    .collect();
-                if engine == InstrumentKind::MIDI {
-                    fields.push(Self::glide_switch(instrument, wiring));
+                let mut fields = Vec::new();
+                if !percussion {
+                    fields = fields_labeled(&sending, &FLUIDSYNTH_SOUND_LABELS);
                 }
+                fields.push(Self::mixer_field(instrument, wiring));
+                fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));
                 fields
             }
+            InstrumentKind::MIDI => {
+                let sending = self.sending_fields(instrument, percussion, wiring);
+                let mut fields = fields_labeled(&sending, &MIDI_LABELS);
+                fields.push(Self::glide_switch(instrument, wiring));
+                fields
+            }
+            _ => Vec::new(),
         };
         let heading = lookup(labels::MSG_ENGINE_HEADINGS, &engine).copied();
         let mut column = TabColumn::new(heading, fields);
         let longest = [
             MIDI_LABELS.len() + GLIDE_SWITCH,
-            FLUIDSYNTH_LABELS.len(),
+            FLUIDSYNTH_SOUND_LABELS.len() + MIXER_FIELD + FLUIDSYNTH_PLACING_LABELS.len(),
             SYNTH_FIELDS,
         ]
         .into_iter()

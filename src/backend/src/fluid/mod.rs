@@ -30,7 +30,16 @@ const SEVEN_BITS: i32 = 7;
 const SAMPLE_RATE: &str = "synth.sample-rate";
 const GAIN: &str = "synth.gain";
 const THREAD_SAFE: &str = "synth.threadsafe-api";
+/// The settings that give each MIDI channel a stereo pair of its own: as many audio channels as groups, a group a
+/// MIDI channel.
+const AUDIO_CHANNELS: &str = "synth.audio-channels";
+const AUDIO_GROUPS: &str = "synth.audio-groups";
 const FAILED: c_int = -1;
+
+/// The MIDI channels FluidSynth plays, each into a stereo pair of its own.
+pub const FLUID_CHANNELS: usize = 16;
+/// The buffers of FluidSynth's own effects, each a stereo pair: its reverb's, then its chorus's.
+const EFFECT_BUFFERS: usize = 4;
 use llamatron_names::midi::{
     CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
 };
@@ -57,16 +66,9 @@ type LoadSoundFont = unsafe extern "C" fn(*mut c_void, *const c_char, c_int) -> 
 type ThreeWholes = unsafe extern "C" fn(*mut c_void, c_int, c_int, c_int) -> c_int;
 type TwoWholes = unsafe extern "C" fn(*mut c_void, c_int, c_int) -> c_int;
 type OneWhole = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
-type WriteFloat = unsafe extern "C" fn(
-    *mut c_void,
-    c_int,
-    *mut c_void,
-    c_int,
-    c_int,
-    *mut c_void,
-    c_int,
-    c_int,
-) -> c_int;
+/// fluid_synth_process: a length, the effect buffers' count and pointers, the dry buffers' count and pointers.
+type Process =
+    unsafe extern "C" fn(*mut c_void, c_int, c_int, *mut *mut f32, c_int, *mut *mut f32) -> c_int;
 type Delete = unsafe extern "C" fn(*mut c_void);
 
 /// The calls the daemon makes, looked up once when the library loads.
@@ -83,7 +85,7 @@ struct Calls {
     pitch_bend: TwoWholes,
     channel_pressure: TwoWholes,
     all_sounds_off: OneWhole,
-    write_float: WriteFloat,
+    process: Process,
     delete_synth: Delete,
     delete_settings: Delete,
 }
@@ -129,7 +131,7 @@ fn calls_of(library: &Library) -> Result<Calls, FluidProblem> {
         pitch_bend: call(library, fluid_calls::FLUID_SYNTH_PITCH_BEND)?,
         channel_pressure: call(library, fluid_calls::FLUID_SYNTH_CHANNEL_PRESSURE)?,
         all_sounds_off: call(library, fluid_calls::FLUID_SYNTH_ALL_SOUNDS_OFF)?,
-        write_float: call(library, fluid_calls::FLUID_SYNTH_WRITE_FLOAT)?,
+        process: call(library, fluid_calls::FLUID_SYNTH_PROCESS)?,
         delete_synth: call(library, fluid_calls::DELETE_FLUID_SYNTH)?,
         delete_settings: call(library, fluid_calls::DELETE_FLUID_SETTINGS)?,
     })
@@ -165,6 +167,9 @@ impl Fluid {
             (calls.set_number)(settings, text(SAMPLE_RATE).as_ptr(), rate);
             (calls.set_number)(settings, text(GAIN).as_ptr(), gain);
             (calls.set_whole)(settings, text(THREAD_SAFE).as_ptr(), 0);
+            let pairs = FLUID_CHANNELS as c_int;
+            (calls.set_whole)(settings, text(AUDIO_CHANNELS).as_ptr(), pairs);
+            (calls.set_whole)(settings, text(AUDIO_GROUPS).as_ptr(), pairs);
             let synth = (calls.new_synth)(settings);
             if synth.is_null() {
                 (calls.delete_settings)(settings);
@@ -214,29 +219,81 @@ impl Fluid {
         }
     }
 
-    /// Add the synth's next samples to the two channels given, which are as long as each other.
-    pub fn render(&mut self, left: &mut [f32], right: &mut [f32], scratch: &mut [f32]) {
-        let count = left.len().min(right.len()).min(scratch.len() / STEREO);
-        if count == 0 {
+    /// Add the synth's next samples, from one place in the block to another, to the block's buffers: each MIDI channel
+    /// to its own pair, and FluidSynth's reverb and chorus to theirs.
+    pub fn render(&mut self, block: &mut FluidBlock, from: usize, to: usize) {
+        let to = to.min(block.frames());
+        if to <= from {
             return;
         }
-        let (into_left, into_right) = scratch.split_at_mut(scratch.len() / STEREO);
-        // SAFETY: both buffers hold at least count floats, and FluidSynth writes exactly count to each, one apart.
+        let mut dry: [*mut f32; FLUID_CHANNELS * STEREO] =
+            std::array::from_fn(|index| block.dry[index][from..].as_mut_ptr());
+        let mut effects: [*mut f32; EFFECT_BUFFERS] =
+            std::array::from_fn(|index| block.effects[index][from..].as_mut_ptr());
+        // SAFETY: every buffer holds the block's frames, so each pointer has at least to - from floats after it; FluidSynth
+        // adds exactly that many to each, and the synth is this Fluid's own.
         unsafe {
-            (self.calls.write_float)(
+            (self.calls.process)(
                 self.synth,
-                count as c_int,
-                into_left.as_mut_ptr() as *mut c_void,
-                0,
-                1,
-                into_right.as_mut_ptr() as *mut c_void,
-                0,
-                1,
+                (to - from) as c_int,
+                EFFECT_BUFFERS as c_int,
+                effects.as_mut_ptr(),
+                dry.len() as c_int,
+                dry.as_mut_ptr(),
             );
         }
-        for place in 0..count {
-            left[place] += into_left[place];
-            right[place] += into_right[place];
+    }
+}
+
+/// The buffers one block of FluidSynth fills, made once with the engine so that the audio thread never allocates: a
+/// stereo pair for each MIDI channel, left then right, and a pair for each of its own effects.
+pub struct FluidBlock {
+    dry: Vec<Vec<f32>>,
+    effects: Vec<Vec<f32>>,
+    frames: usize,
+}
+
+impl FluidBlock {
+    /// Buffers for blocks of up to a number of frames.
+    pub fn new(most_frames: usize) -> FluidBlock {
+        FluidBlock {
+            dry: vec![vec![0.0; most_frames]; FLUID_CHANNELS * STEREO],
+            effects: vec![vec![0.0; most_frames]; EFFECT_BUFFERS],
+            frames: 0,
+        }
+    }
+
+    /// Silence the buffers for a block of a number of frames, which FluidSynth then adds to.
+    pub fn clear(&mut self, frames: usize) {
+        self.frames = frames.min(self.dry.first().map_or(0, Vec::len));
+        for buffer in self.dry.iter_mut().chain(self.effects.iter_mut()) {
+            buffer[..self.frames].fill(0.0);
+        }
+    }
+
+    pub fn frames(&self) -> usize {
+        self.frames
+    }
+
+    /// One MIDI channel's two sides in the block, counted from 0.
+    pub fn channel(&self, channel: usize) -> (&[f32], &[f32]) {
+        let left = STEREO * channel;
+        (
+            &self.dry[left][..self.frames],
+            &self.dry[left + 1][..self.frames],
+        )
+    }
+
+    /// Add FluidSynth's reverb and chorus to two channels, which stand outside every mixer.
+    pub fn add_effects(&self, left: &mut [f32], right: &mut [f32]) {
+        for pair in self.effects.chunks(STEREO) {
+            let [effect_left, effect_right] = pair else {
+                continue;
+            };
+            for place in 0..self.frames.min(left.len()).min(right.len()) {
+                left[place] += effect_left[place];
+                right[place] += effect_right[place];
+            }
         }
     }
 }

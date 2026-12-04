@@ -107,8 +107,9 @@ fn lfos(sound: &Sound) -> Data {
 }
 
 /// A song's mixers as the backend compiles them: the four submixers' list and the master, each its Volume as a
-/// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing.
-pub fn mixers_spec(song: &Song) -> Data {
+/// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
+/// them, the submixer each FluidSynth channel plays into, counted from 1, by channel counted from 0.
+pub fn mixers_spec(song: &Song, fluid_submixers: &[i64]) -> Data {
     let stored = song
         .stored_value(SongSetting::MIXERS)
         .and_then(Data::as_list)
@@ -117,9 +118,11 @@ pub fn mixers_spec(song: &Song) -> Data {
     let submixers = (0..SUBMIXERS)
         .map(|place| mixer_spec(stored.get(place)))
         .collect();
+    let fluid = fluid_submixers.iter().copied().map(Data::whole).collect();
     Data::map_of(vec![
         (spec::MIXERS, Data::List(submixers)),
         (spec::MASTER, mixer_spec(master)),
+        (spec::FLUID_SUBMIXERS, Data::List(fluid)),
     ])
 }
 

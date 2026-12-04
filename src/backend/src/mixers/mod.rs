@@ -10,7 +10,8 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use self::mixer::Mixer;
-use crate::protocol::values::{field, list};
+use crate::fluid::FLUID_CHANNELS;
+use crate::protocol::values::{as_number, field, list};
 
 /// How many submixers a song has, and how many effect blocks each mixer has.
 pub const SUBMIXERS: usize = 4;
@@ -24,6 +25,8 @@ pub const CENTER: f64 = 0.5;
 pub struct Mixers {
     submixers: [Mixer; SUBMIXERS],
     master: Mixer,
+    /// The submixer each FluidSynth channel plays into, counted from 0.
+    fluid_submixers: [usize; FLUID_CHANNELS],
 }
 
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
@@ -39,9 +42,21 @@ impl Mixers {
     /// The mixers from their spec, a map of the submixers' list and the master's spec; a missing one changes nothing.
     pub fn compiled(spec: &Value, rate: f64) -> Mixers {
         let submixers = list(spec, spec::MIXERS);
+        let fluid = list(spec, spec::FLUID_SUBMIXERS);
         Mixers {
             submixers: std::array::from_fn(|place| Mixer::compiled(submixers.get(place), rate)),
             master: Mixer::compiled(field(spec, spec::MASTER), rate),
+            fluid_submixers: std::array::from_fn(|channel| submixer_of(fluid.get(channel))),
+        }
+    }
+
+    /// Where a FluidSynth channel, counted from 0, plays: into its submixer, in the middle, since FluidSynth pans its
+    /// own channels, at full level.
+    pub fn fluid_placing(&self, channel: usize) -> Placing {
+        Placing {
+            submixer: self.fluid_submixers.get(channel).copied().unwrap_or(0),
+            pan: CENTER,
+            volume: 1.0,
         }
     }
 
@@ -69,7 +84,9 @@ impl Mixers {
     pub fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len());
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
-        let Mixers { submixers, master } = self;
+        let Mixers {
+            submixers, master, ..
+        } = self;
         for (place, submixer) in submixers.iter_mut().enumerate() {
             submixer.finish(frames);
             if place == 0 {
@@ -128,6 +145,12 @@ fn balance(pan: f64) -> (f32, f32) {
     let left = ((1.0 - pan) * BALANCE_REACH).min(1.0);
     let right = (pan * BALANCE_REACH).min(1.0);
     (left as f32, right as f32)
+}
+
+/// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.
+pub(crate) fn submixer_of(number: Option<&Value>) -> usize {
+    let counted_from_one = number.and_then(as_number).unwrap_or(1.0) as usize;
+    counted_from_one.clamp(1, SUBMIXERS) - 1
 }
 
 fn add_into(from: &[f32], into: &mut [f32]) {
@@ -251,5 +274,21 @@ mod tests {
         let master_shut = map(vec![(spec::MASTER, silent)]);
         let (left, _) = mixed(&master_shut, &[MIDDLE]);
         assert_eq!(rms(&left), 0.0);
+    }
+
+    /// A FluidSynth channel plays into the submixer the tracker sent for it, and a channel sent none into the first,
+    /// in the middle at full level, since FluidSynth pans its own channels.
+    #[test]
+    fn a_fluidsynth_channel_plays_into_the_submixer_sent_for_it() {
+        let (sent_channel, sent_submixer) = (4, 3);
+        let mut by_channel = vec![Value::from(1); FLUID_CHANNELS];
+        by_channel[sent_channel] = Value::from(sent_submixer);
+        let spec = map(vec![(spec::FLUID_SUBMIXERS, Value::Array(by_channel))]);
+        let mixers = Mixers::compiled(&spec, RATE);
+        let placing = mixers.fluid_placing(sent_channel);
+        assert_eq!(placing.submixer, sent_submixer as usize - 1);
+        assert_eq!(placing.pan, CENTER);
+        let unsent = Mixers::plain(RATE).fluid_placing(sent_channel);
+        assert_eq!(unsent.submixer, 0);
     }
 }

@@ -431,6 +431,7 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
         labels_of(&fields),
         [
             synths::MSG_GM_SOUND_LABEL,
+            synths::MSG_MIXER_LABEL,
             synths::MSG_PAN_LABEL,
             synths::MSG_CHANNEL_LABEL
         ]
@@ -439,12 +440,12 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, DEFAULT_PAN.into())],
     );
+    let (pan_place, channel_place) = (2, 3);
     assert!(
-        fields[1].value().ends_with(&center),
+        fields[pan_place].value().ends_with(&center),
         "{}",
-        fields[1].value()
+        fields[pan_place].value()
     );
-    let channel_place = 2;
     assert_eq!(
         fields[channel_place].value(),
         synths::MSG_AUTO_CHANNEL_SHOWN
@@ -459,9 +460,17 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
     let (_, fields) = engine_tabs(&drums);
     assert_eq!(
         labels_of(&fields),
-        [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL]
+        [
+            synths::MSG_MIXER_LABEL,
+            synths::MSG_PAN_LABEL,
+            synths::MSG_CHANNEL_LABEL
+        ]
     );
-    assert_eq!(fields[1].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
+    let drum_channel_place = 2;
+    assert_eq!(
+        fields[drum_channel_place].value(),
+        synths::MSG_DRUM_CHANNEL_SHOWN
+    );
     let outside_channel = 3;
     let outside = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(outside_device)),

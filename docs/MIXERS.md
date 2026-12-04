@@ -1,6 +1,7 @@
 # Mixers
 
-A song's built-in synths play through four submixers into a master mixer.
+A song's built-in synths and FluidSynth instruments play through four
+submixers into a master mixer.
 Grouping instruments lets one setting color them together, such as drums
 sharing a reverb or a bass and a lead driven through the same Character.
 
@@ -19,4 +20,6 @@ plays into Mixer 1. The four submixers feed the Master.
 | FX 1 to FX 4 | Four effect slots, as an instrument's FX tab has. See [Effects](synths/EFFECTS.md). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
-instruments play on their own devices and are not mixed.
+instruments play on their own devices and are not mixed. FluidSynth's own
+reverb and chorus join after the Master. In a WAV export, FluidSynth
+instruments play outside the mixers.

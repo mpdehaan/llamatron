@@ -7,6 +7,7 @@ use llamatron_names::wire::event::NOTE_ON;
 
 use super::voices::is_busy;
 use super::{Engine, Trash, FEWEST_SHARED, MOST_FRAMES, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::Worked;
 
 impl Engine {
@@ -14,17 +15,24 @@ impl Engine {
     /// channel made safe.
     pub fn render(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len()).min(MOST_FRAMES);
-        self.render_built_in(start, &mut left[..frames], &mut right[..frames]);
-        self.render_fluid(start, &mut left[..frames], &mut right[..frames]);
-        self.guard.guard(&mut left[..frames]);
-        self.right_guard.guard(&mut right[..frames]);
+        let (left, right) = (&mut left[..frames], &mut right[..frames]);
+        self.work_out_built_in(start, frames);
+        self.render_fluid(start, frames);
+        self.mixers.clear(frames);
+        self.mix_instruments(frames);
+        self.mix_fluid();
+        self.mixers.finish(left, right);
+        self.fluid_block.add_effects(left, right);
+        self.counts.voices = self.voice_count() as u64;
+        self.guard.guard(left);
+        self.right_guard.guard(right);
     }
 
-    /// FluidSynth's part of the chunk, added to both channels: rendered up to each MIDI message's sample, the message played
+    /// FluidSynth's part of the chunk, into its block: rendered up to each MIDI message's sample, the message played
     /// there, then on to the next, so that each lands on its sample to FluidSynth's own block of 64.
-    pub(super) fn render_fluid(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
-        let frames = left.len();
+    pub(super) fn render_fluid(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
+        self.fluid_block.clear(frames);
         let Some(fluid) = self.fluid.as_mut() else {
             self.midi.retain(|event| event.sample >= end);
             return;
@@ -33,28 +41,27 @@ impl Engine {
         while self.midi.peek().is_some_and(|event| event.sample < end) {
             let Some(event) = self.midi.pop() else { break };
             let place = ((event.sample - start).max(0) as usize).min(frames);
-            if place > done {
-                fluid.render(
-                    &mut left[done..place],
-                    &mut right[done..place],
-                    &mut self.fluid_scratch,
-                );
-                done = place;
-            }
+            fluid.render(&mut self.fluid_block, done, place);
+            done = done.max(place);
             fluid.play(event.status, event.first, event.second);
         }
-        if done < frames {
-            fluid.render(
-                &mut left[done..],
-                &mut right[done..],
-                &mut self.fluid_scratch,
-            );
+        fluid.render(&mut self.fluid_block, done, frames);
+    }
+
+    /// Each FluidSynth channel's two sides, into the submixer its instrument chose.
+    fn mix_fluid(&mut self) {
+        if self.fluid.is_none() {
+            return;
+        }
+        for channel in 0..FLUID_CHANNELS {
+            let placing = self.mixers.fluid_placing(channel);
+            self.mixers.add(self.fluid_block.channel(channel), placing);
         }
     }
 
-    /// The built-in instruments' mix of the chunk, through the mixers.
-    pub(super) fn render_built_in(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
-        let frames = left.len();
+    /// The built-in instruments' work for the chunk, each event due in it begun on its sample, shared among the helper
+    /// threads when the work is heavy.
+    pub(super) fn work_out_built_in(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
         while self.events.peek().is_some_and(|event| event.sample < end) {
             let Some(mut event) = self.events.pop() else {
@@ -95,10 +102,6 @@ impl Engine {
             self.light_seconds += budget;
             self.shares = self.shares && self.light_seconds < SHARED_FOR_SECONDS;
         }
-        self.mixers.clear(frames);
-        self.mix_instruments(frames);
-        self.mixers.finish(left, right);
-        self.counts.voices = self.voice_count() as u64;
     }
 
     /// Work out the block's instruments among the helper threads: each busy one handed out and taken back in its place,
