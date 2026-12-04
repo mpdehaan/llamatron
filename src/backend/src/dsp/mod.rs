@@ -16,6 +16,7 @@ pub mod resample;
 pub mod saturation;
 pub mod smoother;
 pub mod stereo_chorus;
+pub mod svf;
 pub mod tape_transport;
 
 #[cfg(test)]

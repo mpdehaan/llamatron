@@ -6,6 +6,8 @@
 
 /// How near its target a gliding value counts as there, where it stops gliding.
 const ARRIVED: f64 = 1e-9;
+/// How long a setting moved while a sound plays takes to glide to its new place, in seconds.
+pub const GLIDE_SECONDS: f64 = 0.01;
 
 /// A value gliding toward its target along a one-pole curve.
 #[derive(Clone, Copy, Debug, Default)]

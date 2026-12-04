@@ -295,7 +295,13 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::whole(most)],
+        Control::Shelf {
+            most,
+            steps_a_decibel,
+        } => {
+            let steps = most * steps_a_decibel;
+            vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
+        }
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),
         Control::Division { divisions, .. } => {

@@ -1,0 +1,158 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Filters made of trapezoidal integrators, which stay smooth when their frequency moves every sample: a one-pole
+//! giving its low and high outputs, and a two-pole state-variable filter giving its low, band and high outputs, from
+//! which the equalizers mix their cuts and shelves.
+// After Andrew Simper, "Linear Trap Integrated SVF" (Cytomic technical paper, 2013), and Vadim Zavalishin, "The Art of
+// VA Filter Design" (2018); our own implementation.
+
+use std::f64::consts::PI;
+
+use super::{flushed, HIGHEST_SHARE};
+
+/// The integrators' gain at a frequency, the tangent of its share of the rate, held under the top of the band, so that
+/// the filter's corner lands exactly on it.
+pub fn integrator_gain(hertz: f64, rate: f64) -> f64 {
+    let held = hertz.clamp(0.0, HIGHEST_SHARE * rate);
+    (PI * held / rate).tan()
+}
+
+/// A one-pole of one trapezoidal integrator.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OnePoleSplit {
+    state: f64,
+}
+
+/// What a one-pole gives: what lies under its corner and what lies over it, which add up to its input.
+#[derive(Clone, Copy, Debug)]
+pub struct Split {
+    pub low: f64,
+    pub high: f64,
+}
+
+impl OnePoleSplit {
+    /// One sample split at the corner whose integrator gain is given.
+    #[inline]
+    pub fn process(&mut self, input: f64, gain: f64) -> Split {
+        let share = gain / (1.0 + gain);
+        let step = (input - self.state) * share;
+        let low = step + self.state;
+        self.state = flushed(low + step);
+        Split {
+            low,
+            high: input - low,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.state = 0.0;
+    }
+}
+
+/// A two-pole state-variable filter's coefficients, for its integrators' gain and its damping, two over its Q.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SvfCoefficients {
+    first: f64,
+    second: f64,
+    third: f64,
+    pub damping: f64,
+}
+
+impl SvfCoefficients {
+    pub fn new(gain: f64, damping: f64) -> SvfCoefficients {
+        let first = 1.0 / (1.0 + gain * (gain + damping));
+        let second = gain * first;
+        SvfCoefficients {
+            first,
+            second,
+            third: gain * second,
+            damping,
+        }
+    }
+}
+
+/// What a state-variable filter gives: its low, band and high outputs.
+#[derive(Clone, Copy, Debug)]
+pub struct SvfOutputs {
+    pub low: f64,
+    pub band: f64,
+    pub high: f64,
+}
+
+/// A two-pole state-variable filter of two trapezoidal integrators.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Svf {
+    first_state: f64,
+    second_state: f64,
+}
+
+impl Svf {
+    #[inline]
+    pub fn process(&mut self, input: f64, coefficients: &SvfCoefficients) -> SvfOutputs {
+        let from_second = input - self.second_state;
+        let band = coefficients.first * self.first_state + coefficients.second * from_second;
+        let low = self.second_state
+            + coefficients.second * self.first_state
+            + coefficients.third * from_second;
+        self.first_state = flushed(2.0 * band - self.first_state);
+        self.second_state = flushed(2.0 * low - self.second_state);
+        SvfOutputs {
+            low,
+            band,
+            high: input - coefficients.damping * band - low,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.first_state = 0.0;
+        self.second_state = 0.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND};
+    use crate::dsp::{BUTTERWORTH_Q, DECIBELS_A_POWER_DECADE};
+
+    /// Which of the filter's outputs a test hears.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Output {
+        Low,
+        High,
+    }
+
+    /// The level in decibels of a steady sine through a low or high output, once settled.
+    fn level(hertz: f64, corner: f64, heard: Output) -> f64 {
+        let coefficients = SvfCoefficients::new(integrator_gain(corner, RATE), 1.0 / BUTTERWORTH_Q);
+        let mut filter = Svf::default();
+        let (mut before, mut after) = (0.0, 0.0);
+        for place in 0..SECOND {
+            let input = sine(hertz, 1.0, place);
+            let outputs = filter.process(input, &coefficients);
+            let out = match heard {
+                Output::Low => outputs.low,
+                Output::High => outputs.high,
+            };
+            if place >= HALF_SECOND {
+                before += input * input;
+                after += out * out;
+            }
+        }
+        DECIBELS_A_POWER_DECADE * (after / before).log10()
+    }
+
+    /// At a Q of a Butterworth's, the low and the high outputs are 3 dB down at the corner and pass the band away from
+    /// it, the low output under it and the high over it.
+    #[test]
+    fn the_state_variable_filter_is_a_butterworth_at_its_corner() {
+        let corner = 1_000.0;
+        let (under, over) = (100.0, 10_000.0);
+        let (half_power, near) = (-3.01, 0.05);
+        assert!((level(corner, corner, Output::Low) - half_power).abs() < near);
+        assert!((level(corner, corner, Output::High) - half_power).abs() < near);
+        assert!(level(under, corner, Output::Low).abs() < near);
+        assert!(level(over, corner, Output::High).abs() < near);
+    }
+}

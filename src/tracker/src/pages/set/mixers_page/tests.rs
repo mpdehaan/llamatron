@@ -5,6 +5,7 @@
 
 use llamatron_backend::parts::effects::program_eq::texts as program_eq;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_backend::parts::effects::tilt_eq::texts as tilt_eq;
 use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
@@ -118,7 +119,7 @@ fn every_gauge_of_a_mixers_tab_is_one_width_and_its_values_start_alike_in_and_ou
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(1));
     let first_slot = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
     go_to(&mut tracker, &[&first_slot]);
-    press(&mut tracker, &FieldKeys::MORE);
+    press_until_visible(&mut tracker, keys::RIGHT_BRACKET, tilt_eq::MSG_NAME_SHOWN);
     let screen = Screen::of(&tracker);
     let in_the_tab = screen.row_with(synths::MSG_VOLUME_LABEL).expect("Volume");
     let bars_of_a_boxed_row = 4;

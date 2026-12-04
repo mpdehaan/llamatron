@@ -4,8 +4,10 @@
 //! The Program EQ's sound measured: flat at rest, the low boost and cut at one frequency, the high peak on its step and
 //! its width, the shelf, and knobs that glide when moved.
 
+use llamatron_names::frequency_words as words;
 use rmpv::Value;
 
+use super::steps::HIGH_STEPS;
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::dsp::DECIBELS_A_POWER_DECADE;
@@ -29,7 +31,14 @@ fn program_eq(pairs: &[(&str, Value)]) -> ProgramEq {
 /// The level in decibels of a quiet steady sine at some hertz through a Program EQ, once it has settled, against the
 /// sine's own.
 fn level_through(pairs: &[(&str, Value)], hertz: f64) -> f64 {
+    level_moved(pairs, &[0.0; KNOB_COUNT], hertz)
+}
+
+/// The level in decibels of a quiet steady sine at some hertz through a Program EQ with its knobs moved by the Mod
+/// Matrix, once it has settled, against the sine's own.
+fn level_moved(pairs: &[(&str, Value)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = program_eq(pairs);
+    eq.move_knobs(moved);
     let input: Vec<f64> = (0..SECOND).map(|place| sine(hertz, QUIET, place)).collect();
     let output: Vec<f64> = input.iter().map(|sample| eq.process(*sample)).collect();
     let before: f64 = input[HALF_SECOND..]
@@ -81,7 +90,7 @@ fn the_program_eq_at_rest_is_flat() {
 /// lows away; both together lift the deep lows and dip just above them, the bump and dip the circuit is known for.
 #[test]
 fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
-    let step = names::HZ_60;
+    let step = words::HZ_60;
     let deep = 30.0;
     let above = 300.0;
     let middle = 4_000.0;
@@ -112,7 +121,7 @@ fn the_low_boost_and_cut_at_one_step_make_a_bump_and_a_dip() {
 /// its step to an octave under it, the broad peak falls less than the sharp one.
 #[test]
 fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
-    let steps = [(names::KHZ_4, 4_000.0), (names::KHZ_16, 16_000.0)];
+    let steps = [(words::KHZ_4, 4_000.0), (words::KHZ_16, 16_000.0)];
     let off_peak = [0.7, 1.4];
     for (step, hertz) in steps {
         let pairs = [
@@ -129,7 +138,7 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
             );
         }
     }
-    let (step, hertz, octave_under) = (names::KHZ_8, 8_000.0, 4_000.0);
+    let (step, hertz, octave_under) = (words::KHZ_8, 8_000.0, 4_000.0);
     let fall = |bandwidth: f64| {
         let pairs = [
             (names::HIGH_FREQ, step.into()),
@@ -146,11 +155,32 @@ fn the_high_boost_peaks_on_its_step_and_bandwidth_widens_it() {
     );
 }
 
+/// The Mod Matrix sweeps the high boost's frequency between its steps: moved from 8 kHz a share of its turn that lands
+/// on 9 kHz, the peak stands at 9 kHz, louder there than at either step beside it.
+#[test]
+fn the_mod_matrix_sweeps_a_frequency_between_its_steps() {
+    let (step, between) = (8_000.0, 9_000.0);
+    let (below, above) = (step, 10_000.0);
+    let pairs = [
+        (names::HIGH_FREQ, words::KHZ_8.into()),
+        (names::HIGH_BOOST, FULL.into()),
+        (names::BANDWIDTH, 0.0.into()),
+    ];
+    let steps = HIGH_STEPS;
+    let mut moved = [0.0; KNOB_COUNT];
+    moved[Knob::HighFreq.index()] = steps.place_of(between) - steps.place_of(step);
+    let peak = level_moved(&pairs, &moved, between);
+    for beside in [below, above] {
+        let level = level_moved(&pairs, &moved, beside);
+        assert!(peak > level, "{peak} dB at 9 kHz, {level} dB at {beside}");
+    }
+}
+
 /// The high cut takes away the top over its shelf's step and leaves the middle.
 #[test]
 fn the_high_cut_takes_away_the_top_over_its_shelf() {
     let pairs = [
-        (names::SHELF, names::KHZ_5.into()),
+        (names::SHELF, words::KHZ_5.into()),
         (names::HIGH_ATTEN, FULL.into()),
     ];
     let (least_cut, unmoved) = (-6.0, 0.5);

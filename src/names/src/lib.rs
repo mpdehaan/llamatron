@@ -15,6 +15,7 @@ pub mod export_kinds;
 pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;
+pub mod frequency_words;
 pub mod generator_names;
 pub mod genre_names;
 pub mod keys;
