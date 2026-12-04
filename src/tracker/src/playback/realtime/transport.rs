@@ -9,6 +9,7 @@
 use llamatron_backend::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
 };
+use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_engine::registers::DrawPlaces;
@@ -18,7 +19,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
 use llamatron_names::file_format::{
     InstrumentSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
@@ -340,7 +341,8 @@ impl Transport {
             return None;
         };
         sender.set_sounds(&sounds(document, &new_routes));
-        sender.set_mixers(&mixers_spec(document.song()));
+        let fluid = fluid_submixers(document.song(), &new_routes);
+        sender.set_mixers(&mixers_spec(document.song(), &fluid));
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
@@ -627,7 +629,7 @@ impl Transport {
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
-        sender.set_mixers(&mixers_spec(song));
+        sender.set_mixers(&mixers_spec(song, &fluid_submixers(song, &routes)));
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(Following {
@@ -782,6 +784,25 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
         routes.push((track, built_in_route(&name, number)));
     }
     routes
+}
+
+/// The submixer each FluidSynth channel plays into, counted from 1, by channel counted from 0: the one its track's
+/// instrument chose, and the first for a channel no track plays.
+pub fn fluid_submixers(song: &Song, routes: &[(String, Route)]) -> Vec<i64> {
+    let port = fluidsynth_port();
+    let mut submixers = vec![FIRST_SUBMIXER; FLUID_CHANNELS];
+    for (track, route) in routes {
+        let Some(instrument) = song.track_instrument(track) else {
+            continue;
+        };
+        let place = usize::try_from(route.channel).ok();
+        if let Some(submixer) = place.and_then(|place| submixers.get_mut(place)) {
+            if route.port == port {
+                *submixer = instrument.mixer();
+            }
+        }
+    }
+    submixers
 }
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.

@@ -71,7 +71,8 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     press(&mut tracker, &FieldKeys::TOGGLE);
     let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
-    let sent = mixers_spec(tracker.app.document.song());
+    let no_fluid_channels = [];
+    let sent = mixers_spec(tracker.app.document.song(), &no_fluid_channels);
     let submixers = sent
         .get(spec::MIXERS)
         .and_then(Data::as_list)
