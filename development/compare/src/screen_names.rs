@@ -1,7 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names of the screens the screenshot tool takes, and of the sets and keys it takes them with.
+//! The names of the screens the screenshot tool takes, and of the sets and keys it takes them with; and the words the
+//! headroom report is asked for its tables with.
+
+/// The words that ask the headroom report for every effect's own cost, or every type of oscillators' cost.
+pub(crate) const EFFECTS_TABLE: &str = "effects";
+pub(crate) const OSCILLATORS_TABLE: &str = "oscillators";
 
 pub(crate) const ARP_EDITOR: &str = "arp_editor";
 pub(crate) const ARRANGE: &str = "arrange";
