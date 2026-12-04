@@ -1082,6 +1082,11 @@ intermodulation, quiet and tied to the bass, is the "glue".
   from a tube's high impedance does so early and softly. Raising `Rs` and
   the level together is the "pushed" sound; lowering `L0` moves the
   effect up from the sub-bass toward 100 Hz.
+- **One pass.** At four times the rate a sample moves the flux by far less
+  than `ls`, so a single Newton pass from the last flux is enough, for a
+  full-scale bass note into an `ls` of 0.0007. That `ls`, with a corner of
+  6 Hz, gives 40 Hz at half scale a third harmonic 19 dB under the note, and
+  2 kHz none above -100 dB.
 - **Hysteresis.** Real iron has memory: the flux lags the current, which
   adds a little third harmonic at every level, even the smallest (a clean
   transformer is never quite clean), and makes the small-signal
