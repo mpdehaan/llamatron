@@ -9,12 +9,14 @@ use llamatron_backend::parts::effects::multitap::texts::{
 };
 use llamatron_backend::parts::effects::multitap::MULTITAP;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
-use llamatron_backend::parts::effects::{self, REGISTRY};
+use llamatron_backend::parts::effects::{self, tilt_eq, REGISTRY};
 use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
 use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
+use llamatron_model::file::layout::as_file_layout;
+use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
@@ -431,7 +433,7 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
         (InstrumentSetting::GM_SOUND, Data::Whole(1)),
     ]));
     let (tabs, fields) = engine_tabs(&fluid);
-    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB]);
+    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_FX_TAB]);
     assert_eq!(
         labels_of(&fields),
         [
@@ -598,6 +600,47 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
     )]));
     edit_field(&editor, &mut drums, Write::Engine, fluidsynth);
     assert_eq!(gm_sound_of(&drums), None);
+}
+
+/// A FluidSynth instrument's FX tab stores its effects where a built-in synth's are, in its sound's effect blocks, and
+/// what plays its channel takes them.
+#[test]
+fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
+    let mut app = engine_app(fish(&[(
+        InstrumentSetting::DEVICE,
+        Data::text(FLUIDSYNTH_DEVICE),
+    )]));
+    let editor = InstrumentEditor { name: fish_key() };
+    let first_block = Write::Item(spec::EFFECTS, 1, spec::EFFECT);
+    let tilt = tilt_eq::names::NAME;
+    edit_field(
+        &editor,
+        &mut app,
+        first_block,
+        Edit::Choice(tilt.to_string()),
+    );
+    let instrument = match app.document.setlist().instrument(&fish_key()) {
+        Some(instrument) => instrument.clone(),
+        _ => panic!("the instrument"),
+    };
+    assert_eq!(
+        Sound::of(&instrument).effect_setting(1, spec::EFFECT),
+        Data::text(tilt)
+    );
+    let effects = crate::playback::sound_spec::instrument_effects(&instrument);
+    let first = effects.as_list().and_then(|blocks| blocks.first());
+    assert_eq!(
+        first.and_then(|block| block.get(spec::EFFECT)),
+        Some(&Data::text(tilt))
+    );
+    let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
+    let read = Setlist::read_text(&written).expect("a saved set reads");
+    let saved = read.instrument(&fish_key()).expect("the saved instrument");
+    assert_eq!(
+        Sound::of(saved).effect_setting(1, spec::EFFECT),
+        Data::text(tilt),
+        "a saved set keeps it"
+    );
 }
 
 #[test]

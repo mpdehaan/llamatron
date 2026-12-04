@@ -505,6 +505,7 @@ pub const MUTE: &str = "mute";
 /// Whether an effect block is bypassed: its sound flows on to the next block untouched.
 pub const BYPASS: &str = "bypass";
 /// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
+pub const FLUID_EFFECTS: &str = "fluid_effects";
 pub const FLUID_SUBMIXERS: &str = "fluid_submixers";
 pub const WARM: &str = "warm";
 pub const WAVE: &str = "wave";

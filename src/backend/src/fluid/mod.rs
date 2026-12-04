@@ -293,6 +293,14 @@ impl FluidBlock {
         )
     }
 
+    /// One MIDI channel's two sides in the block, counted from 0, to shape in place.
+    pub fn channel_mut(&mut self, channel: usize) -> (&mut [f32], &mut [f32]) {
+        let frames = self.frames;
+        let left = STEREO * channel;
+        let (before, after) = self.dry.split_at_mut(left + 1);
+        (&mut before[left][..frames], &mut after[0][..frames])
+    }
+
     /// Add FluidSynth's reverb and chorus to two channels, which stand outside every mixer.
     pub fn add_effects(&self, left: &mut [f32], right: &mut [f32]) {
         for pair in self.effects.chunks(STEREO) {

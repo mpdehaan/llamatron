@@ -39,7 +39,7 @@ use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
-use crate::playback::sound_spec::{mixers_spec, synth_spec};
+use crate::playback::sound_spec::{instrument_effects, mixers_spec, synth_spec, FluidChannels};
 use crate::playback::wav::fluidsynth_installed;
 use crate::visualizers::FrameInput;
 
@@ -356,7 +356,7 @@ impl Transport {
             return None;
         };
         sender.set_sounds(&sounds(document, &new_routes));
-        let fluid = fluid_submixers(document.song(), &new_routes);
+        let fluid = fluid_channels(document.song(), &new_routes);
         sender.set_mixers(&mixers_spec(document.song(), &fluid));
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
@@ -644,7 +644,7 @@ impl Transport {
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
-        sender.set_mixers(&mixers_spec(song, &fluid_submixers(song, &routes)));
+        sender.set_mixers(&mixers_spec(song, &fluid_channels(song, &routes)));
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(Following {
@@ -801,23 +801,28 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
     routes
 }
 
-/// The submixer each FluidSynth channel plays into, counted from 1, by channel counted from 0: the one its track's
-/// instrument chose, and the first for a channel no track plays.
-pub fn fluid_submixers(song: &Song, routes: &[(String, Route)]) -> Vec<i64> {
+/// What each FluidSynth channel, counted from 0, plays into: the submixer its track's instrument chose, counted from
+/// 1, and that instrument's effect blocks; the first submixer and no effects for a channel no track plays.
+pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels {
     let port = fluidsynth_port();
-    let mut submixers = vec![FIRST_SUBMIXER; FLUID_CHANNELS];
+    let mut channels = FluidChannels {
+        submixers: vec![FIRST_SUBMIXER; FLUID_CHANNELS],
+        effects: vec![Data::List(Vec::new()); FLUID_CHANNELS],
+    };
     for (track, route) in routes {
         let Some(instrument) = song.track_instrument(track) else {
             continue;
         };
-        let place = usize::try_from(route.channel).ok();
-        if let Some(submixer) = place.and_then(|place| submixers.get_mut(place)) {
-            if route.port == port {
-                *submixer = instrument.mixer();
-            }
+        let Some(place) = usize::try_from(route.channel).ok() else {
+            continue;
+        };
+        if route.port != port || place >= FLUID_CHANNELS {
+            continue;
         }
+        channels.submixers[place] = instrument.mixer();
+        channels.effects[place] = instrument_effects(instrument);
     }
-    submixers
+    channels
 }
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.

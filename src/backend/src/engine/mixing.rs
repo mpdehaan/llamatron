@@ -54,6 +54,8 @@ impl Engine {
             return;
         }
         for channel in 0..FLUID_CHANNELS {
+            let (left, right) = self.fluid_block.channel_mut(channel);
+            self.mixers.shape_fluid(channel, left, right);
             let placing = self.mixers.fluid_placing(channel);
             self.mixers.add(self.fluid_block.channel(channel), placing);
         }
