@@ -1309,7 +1309,7 @@ the rest, as on any much-played instrument.
 ### 5.6 The instrument's own amplifier and controls
 
 The instrument had a tone control (treble and bass, a gentle Baxandall-type
-shelf pair, which `effects/bax.rs` already provides), a volume, the head
+shelf pair, which the Shelf EQ's gentle slope provides), a volume, the head
 position (source choice and blend), the pitch knob, and often a valve or
 transistor amplifier with its own soft color (the existing Drive at a low
 setting). Its range was under three octaves of keys, each key a recording;
@@ -1382,7 +1382,7 @@ its velocity amount), Return (the spring's time), Motor Load, Wow, Flutter,
 Tape Wear, Hiss, Thump, Crosstalk, and the range choice of 5.6. The filter is
 left open or used as the tone control's companion; the amp's Env 1 is the
 key's gate, kept fast, since the tape's mechanism shapes the start and end.
-Effects: Bax for the tone controls, Drive for the amplifier, and the planned
+Effects: the Shelf EQ for the tone controls, Drive for the amplifier, and the planned
 reverb. Mod Matrix: `Osc / Wow`, `Osc / Head Position` (sweeping between
 recordings), `Osc / Pitch` for vibrato across every key at once like a motor
 being pushed.

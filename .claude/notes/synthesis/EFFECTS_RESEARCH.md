@@ -781,12 +781,93 @@ low tone no more sharply than the tone does steady.
 **Cost**, measured alone in one block of a one-voice instrument: about 50 ns
 a sample at rest, 0.24% of a 128-frame block at 48 kHz, 0.39 of Reverb 1.
 
+**Swept frequencies.** The Mod Matrix moves each of the three frequencies
+as a place from 0 to 1 across its steps, evenly in pitch: hertz = lowest
+(highest / lowest)^place. The low section's capacitor between two steps is
+interpolated in the logs of both the hertz and the capacitance, since the
+classic steps do not follow one law (2.2 uF at 20 Hz, then about 33 uF Hz
+over the hertz). A swept high boost from 8 kHz to 9 kHz puts its peak at
+9 kHz, louder there than at either step beside it.
+
 **Open sources read**, each under a license compatible with GPL-3.0:
 EQP-WDF-1A (GPL-3.0), its circuit and values; Pult-EQ (GPL-3.0), whose
 knob ranges are narrower; faust-wdf-library (MIT), whose passive equalizer
 example has its 8 kHz step built as 6 kHz and its 16 kHz step resonating
 at 9.4 kHz, so its frequency tables are not used; Faust's `wdmodels.lib`
 and `filters.lib` (STK-4.3).
+
+### 12.6 Filters that glide: the trapezoidal one-pole and state-variable filter
+
+An equalizer whose frequency moves every sample (a glide after an edit, a
+Mod Matrix route) is built from trapezoidal integrators, after Simper's
+"Linear Trap Integrated SVF" (2013) and Zavalishin's "The Art of VA Filter
+Design": a direct-form biquad can thump or blow up when its coefficients
+step, while these keep their state as the integrators' and stay smooth.
+With the integrator gain g = tan(pi f / fs), f held under 0.45 fs so the
+corner lands exactly where asked:
+
+```
+one-pole:   share = g / (1 + g);  v = (x - s) share;  low = v + s;  s = low + v;  high = x - low
+
+two-pole, damping k = 1/Q:
+    a1 = 1 / (1 + g (g + k));  a2 = g a1;  a3 = g a2
+    v3 = x - ic2
+    band = a1 ic1 + a2 v3;     low = ic2 + a2 ic1 + a3 v3
+    ic1 = 2 band - ic1;        ic2 = 2 low - ic2
+    high = x - k band - low
+```
+
+At k = sqrt(2) (Q = 1/sqrt(2)) the low and high outputs are second-order
+Butterworth filters, 3 dB down at the corner (held by a test to 0.05 dB).
+
+### 12.7 The Cut Filter
+
+Each side is a Butterworth filter: one section at Q 0.707 for 12 dB an
+octave, or two at Q 0.5412 and 1.3066 for 24 dB. Both slopes run side by
+side and a 10 ms glide blends between them, so a changed slope does not
+click; whether the side is on glides the same way between the filtered and
+the dry sound, and the frequency glides evenly in pitch across its steps.
+Measured: 3.0 dB down at the step; an octave past it, 12.3 and 24.1 dB down;
+a new one (20 Hz and 20 kHz, 24 and 12 dB) is within 0.2 dB from 50 Hz to
+15 kHz at 48 kHz, the 20 kHz cut, prewarped, taking 0.11 dB at 15 kHz.
+Cost: 18.5 ns a sample.
+
+### 12.8 The Tilt EQ
+
+One first-order split does it. With G the Tilt's gain and the split's
+corner at the pivot w0 times G:
+
+```
+H(s) = G s / (s + w0 G) + (1 / G) w0 G / (s + w0 G) = (G s + w0) / (s + w0 G)
+```
+
+which is 1 / G at the bottom, G at the top and exactly 1 in size at the
+pivot, so both ends move by the Tilt and the pivot not at all. The output is
+G times the split's high part plus its low part over G. Measured: at +6 dB,
+the pivot within 0.05 dB and 20 Hz and 20 kHz each within 1 dB of 6 dB.
+Cost: 6.3 ns a sample.
+
+### 12.9 The Shelf EQ
+
+Each shelf runs two filters side by side, blended by its Slope with a
+10 ms glide:
+
+- **Gentle, 6 dB an octave:** the classic hi-fi tone control's shelf, a
+  first-order shelf matched to the circuit's level at the bottom, the
+  turnover and the top of the band (Vicanek's matched one-pole shelf), a
+  cut moving its turnover by its own gain so that it mirrors a lift. It
+  follows the circuit to within a third of a decibel at full lift or cut,
+  up to 20 kHz.
+- **Firm, 12 dB an octave:** a state-variable shelf at Q 0.707, so it has
+  no bump. With A = 10^(dB / 40): a low shelf takes g / sqrt(A) and mixes
+  x + k (A - 1) band + (A^2 - 1) low; a high shelf takes g sqrt(A) and mixes
+  A^2 x + k (1 - A) A band + (1 - A^2) low.
+
+At 0 dB both are exactly the input, the gentle's feedback zero and the
+firm's mix 1, 0, 0. Its defaults, 100 Hz and 10 kHz at 6 dB, are the tone
+control effect it replaced. Cost: 13.3 ns a sample, both filters of both
+shelves always running so that a changed slope glides from a warm filter;
+the gentle shelves alone cost 4.3 ns.
 
 ## 13. Filter as an Effect
 

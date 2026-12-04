@@ -163,7 +163,7 @@ llamatron's built-in synths.
 | [LFOs](synths/LFOS.md) | LFOs and slow random movement, on the Modulators tab. |
 | [Filters](synths/FILTERS.md) | The filters and the low-pass gate. |
 | [Amp](synths/AMP.md) | Loudness and its character. |
-| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, Bax, MultiTap, Reverb 1 and 2, Rotary, Tape, and Wow & Flutter. |
+| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, the equalizers, MultiTap, Reverb 1 and 2, Rotary, Tape, and Wow & Flutter. |
 | [Mod Matrix](synths/MOD_MATRIX.md) | Connecting LFOs, envelopes and controllers to settings. |
 
 ### Standard Engines
