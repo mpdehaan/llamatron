@@ -5,7 +5,7 @@
 
 pub const MSG_RESPONSE: &str = "Response";
 pub const MSG_DRIVE: &str = "Drive";
-pub const MSG_AMP_CHARACTER: &str = "Character";
+pub const MSG_AMP_CHARACTER: &str = "Amount";
 pub const MSG_CLEAN_NAME: &str = "Clean";
 pub const MSG_TRANSISTOR_NAME: &str = "Transistor";
 pub const MSG_OTA_NAME: &str = "OTA";
