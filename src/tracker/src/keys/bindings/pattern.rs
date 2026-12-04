@@ -166,11 +166,6 @@ pub mod KitGrid {
     pub use crate::keys::bindings::Shared::{ENDS, TYPE};
     pub use crate::keys::bindings::ValueField::{CLEAR, LESS, MORE, TOGGLE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static HARDER: Binding = Binding::many(
-        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
-        KeyName::RIGHT_BRACKET,
-        legends::MSG_HARDER_WHAT,
-    );
     pub static HEAR_VOICE: Binding =
         Binding::one(keys::O, KeyName::O, legends::MSG_HEAR_VOICE_WHAT);
     pub static HIT: Binding = Binding::many(
@@ -181,11 +176,6 @@ pub mod KitGrid {
     pub static INSTRUMENT: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_OPEN_INSTRUMENT_WHAT);
     pub use crate::keys::bindings::PatternEditor::RESIZE;
-    pub static SOFTER: Binding = Binding::many(
-        &[keys::LEFT_BRACKET, keys::MINUS],
-        KeyName::LEFT_BRACKET,
-        legends::MSG_SOFTER_WHAT,
-    );
     pub static TO_LANES: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_LANES_WHAT);
     pub static TO_VOICES: Binding =
@@ -197,8 +187,6 @@ pub mod KitGrid {
             &ENDS,
             &TO_LANES,
             &TO_VOICES,
-            &SOFTER,
-            &HARDER,
             &LESS,
             &MORE,
             &HIT,

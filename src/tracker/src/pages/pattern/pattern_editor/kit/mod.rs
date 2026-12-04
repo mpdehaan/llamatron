@@ -97,10 +97,22 @@ impl PatternEditor {
         self.on_lanes(app) && self.kit.lane != Lane::Accent && self.hit(app).is_some()
     }
 
+    pub(super) fn on_hit_number(&self, app: &App) -> bool {
+        self.on_hit(app) || self.on_lane_number(app)
+    }
+
     pub(super) fn on_chance(&self, app: &App) -> bool {
         self.on_lanes(app)
             && self.kit.lane == Lane::Chance
             && self.hit(app).is_some_and(|hit| hit.chance.is_some())
+    }
+
+    /// The lane whose number `[` and `]` step.
+    fn stepped_lane(&self) -> Lane {
+        match self.kit.part {
+            Part::Voices => Lane::Velocity,
+            Part::Lanes => self.kit.lane,
+        }
     }
 
     pub(super) fn switch_part(&mut self) {

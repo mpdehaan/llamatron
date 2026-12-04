@@ -245,29 +245,19 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
             action: |page, app, _| page.toggle_hit(app),
         },
         KeyEntry {
-            binding: &KitKeys::SOFTER,
-            when: PatternEditor::on_hit,
-            action: |page, app, _| page.step_hit_velocity(app, Step::Back),
-        },
-        KeyEntry {
-            binding: &KitKeys::HARDER,
-            when: PatternEditor::on_hit,
-            action: |page, app, _| page.step_hit_velocity(app, Step::Forward),
-        },
-        KeyEntry {
             binding: &KitKeys::ERASE,
             when: PatternEditor::on_hit,
             action: |page, app, _| page.erase_hit(app),
         },
         KeyEntry {
             binding: &KitKeys::LESS,
-            when: PatternEditor::on_lane_number,
-            action: |page, app, _| page.step_lane(app, Step::Back),
+            when: PatternEditor::on_hit_number,
+            action: |page, app, _| page.step_hit(app, Step::Back),
         },
         KeyEntry {
             binding: &KitKeys::MORE,
-            when: PatternEditor::on_lane_number,
-            action: |page, app, _| page.step_lane(app, Step::Forward),
+            when: PatternEditor::on_hit_number,
+            action: |page, app, _| page.step_hit(app, Step::Forward),
         },
         KeyEntry {
             binding: &KitKeys::TYPE,

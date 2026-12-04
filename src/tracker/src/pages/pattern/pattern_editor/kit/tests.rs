@@ -57,9 +57,9 @@ fn a_kit_pattern_has_a_row_for_each_voice_and_each_other_sound_it_hits() {
 #[test]
 fn a_hit_is_put_in_with_the_velocity_of_the_last_and_taken_out() {
     let mut tracker = on_the_snare();
-    press(&mut tracker, &Keys::SOFTER);
+    press(&mut tracker, &Keys::LESS);
     let softer = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert!(softer.velocity < SNARE_VELOCITY);
+    assert_eq!(softer.velocity, SNARE_VELOCITY - Lane::Velocity.stride());
     go_to(&mut tracker, &[KICK]);
     press(&mut tracker, &Keys::HIT);
     let kick = hit(&tracker, GmDrum::KICK, SNARE_STEP).expect("the kick's hit");
@@ -79,7 +79,7 @@ fn a_hit_is_a_block_by_its_velocity_and_its_number_under_the_cursor() {
     tracker.press(keys::RIGHT);
     press(&mut tracker, &Keys::ERASE);
     assert!(!shows_on_snare_row(&tracker, &SNARE_VELOCITY.to_string()));
-    assert!(!Screen::of(&tracker).has_key(&Keys::SOFTER));
+    assert!(!Screen::of(&tracker).has_key(&Keys::LESS));
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
     assert!(!Screen::of(&tracker).has_key(&Keys::CLEAR));
     press(&mut tracker, &Keys::LESS);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert_eq!(changed.velocity, SNARE_VELOCITY + 1);
+    assert_eq!(changed.velocity, SNARE_VELOCITY + Lane::Velocity.stride());
     assert!(changed.chance.is_some());
     press(&mut tracker, &Keys::CLEAR);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
@@ -109,11 +109,16 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
 
 #[test]
 fn eight_voices_show_on_the_smallest_screen() {
-    let tracker = beat();
-    let screen = Screen::of(&tracker);
+    let mut tracker = on_the_snare();
     let shown_voices = 8;
-    for name in &labels::MSG_KIT_VOICE_NAMES[..shown_voices] {
-        assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
+    // On a hit, on an empty step, and in each lane.
+    let moves = [keys::RIGHT, keys::LEFT, keys::TAB, keys::DOWN, keys::DOWN];
+    for key in moves {
+        let screen = Screen::of(&tracker);
+        for name in &labels::MSG_KIT_VOICE_NAMES[..shown_voices] {
+            assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
+        }
+        tracker.press(key);
     }
 }
 

@@ -136,7 +136,7 @@ cursor shows its velocity.
 | --- | --- |
 | Arrows | Move along the steps, and up and down the drums |
 | `Space` or `ENTER` | Adds a hit, as hard as the last one, or removes it |
-| `[`, `]` | Make the hit softer or harder |
+| `[`, `]` | Make the hit softer or harder, by 5 |
 | `Bksp` | Removes the hit |
 | `Tab` | Moves between the drums and the lanes |
 | `O` | Plays the drum under the cursor |

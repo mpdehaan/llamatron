@@ -9,7 +9,6 @@ use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named, synths};
 
-use super::lane::Lane;
 use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
@@ -19,10 +18,6 @@ use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::pattern_editor::PatternEditor;
 use crate::pages::pattern::whole_pattern::change_pattern;
 use crate::playback::realtime::preview::PatternPreview;
-
-/// How much `[` and `]` change a hit's velocity on the grid, where a velocity is one of three blocks.
-const GRID_VELOCITY_STEP: i64 = 10;
-const LANE_STEP: i64 = 1;
 
 impl PatternEditor {
     fn store_hit(&self, app: &mut App, hit: Option<KitHit>) {
@@ -50,26 +45,16 @@ impl PatternEditor {
         self.store_hit(app, None);
     }
 
-    pub(in crate::pages::pattern::pattern_editor) fn step_hit_velocity(
+    pub(in crate::pages::pattern::pattern_editor) fn step_hit(
         &mut self,
         app: &mut App,
         step: Step,
     ) {
-        self.step_hit(app, Lane::Velocity, step.offset() * GRID_VELOCITY_STEP);
-    }
-
-    pub(in crate::pages::pattern::pattern_editor) fn step_lane(
-        &mut self,
-        app: &mut App,
-        step: Step,
-    ) {
-        self.step_hit(app, self.kit.lane, step.offset() * LANE_STEP);
-    }
-
-    fn step_hit(&mut self, app: &mut App, lane: Lane, change: i64) {
         let Some(hit) = self.hit(app) else { return };
+        let lane = self.stepped_lane();
         let (lowest, highest) = lane.range();
-        let number = (lane.number(hit) + change).clamp(lowest, highest);
+        let number = lane.number(hit) + step.offset() * lane.stride();
+        let number = number.clamp(lowest, highest);
         let changed = lane.with_number(hit, number);
         self.kit.velocity = changed.velocity;
         self.store_hit(app, Some(changed));
