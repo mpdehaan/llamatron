@@ -148,7 +148,7 @@ impl Identity for MixersPage {
     }
 
     fn theme(&self) -> Option<Color> {
-        Some(themes::SONGS)
+        Some(themes::MIXERS)
     }
 }
 

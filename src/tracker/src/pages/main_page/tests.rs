@@ -33,12 +33,12 @@ fn a_page_below_arrange_has_one_button_of_a_row() {
 #[test]
 fn down_passes_over_a_row_with_no_button_below() {
     let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
-    let generators = labels::PageName::GENERATORS;
-    go_to_cell(&mut tracker, generators, generators);
+    let draws = labels::PageName::DRAWS;
+    go_to_cell(&mut tracker, draws, draws);
     tracker.press(keys::DOWN);
-    assert!(Screen::of(&tracker).boxes_line_of(labels::PageName::IMPORT));
+    assert!(Screen::of(&tracker).boxes_line_of(labels::PageName::FILE));
     tracker.press(keys::UP);
-    assert!(Screen::of(&tracker).boxes_line_of(generators));
+    assert!(Screen::of(&tracker).boxes_line_of(draws));
 }
 
 #[test]
