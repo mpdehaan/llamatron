@@ -47,6 +47,8 @@ pub const MSG_CHARACTER_LABEL: &str = "Character";
 pub const MSG_PLAYS_LABEL: &str = "Plays";
 pub const MSG_PLAYS_MORE: &str = "{names}, ... ({count} more)";
 pub const MSG_PLAYS_SEPARATOR: &str = ", ";
+/// An effect block's switch that lets its sound flow on untouched.
+pub const MSG_BYPASS_LABEL: &str = "Bypass";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
 pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";

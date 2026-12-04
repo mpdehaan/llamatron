@@ -103,6 +103,7 @@ impl Field {
             control: Box::new(control),
             clear: None,
             handlers: Handlers::default(),
+            gap_above: false,
         }
     }
 

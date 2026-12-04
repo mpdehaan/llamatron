@@ -878,6 +878,39 @@ fn every_effect_at_full_mix_sounds() {
     }
 }
 
+/// Every effect, bypassed, lets the sound through untouched, as if its slot were empty; switched back on, it is heard.
+#[test]
+fn every_effect_bypassed_leaves_the_sound_as_it_was() {
+    let full_mix = 100;
+    let asheville = (spec::ENGINE, text(spec::ASHEVILLE));
+    let through = |effect: &str, bypass: Data| {
+        let block = sound(&[
+            (spec::EFFECT, text(effect)),
+            (spec::MIX, whole(full_mix)),
+            (spec::BYPASS, bypass),
+        ]);
+        played(&instrument(sound(&[
+            asheville.clone(),
+            (spec::EFFECTS, list(vec![block])),
+        ])))
+    };
+    let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
+    for effect in llamatron_backend::parts::effects::REGISTRY
+        .iter()
+        .map(|entry| entry.part.name)
+    {
+        assert!(
+            !differs(&through(effect, switched_on()), &dry),
+            "{effect} bypassed changes the sound"
+        );
+    }
+    let echoes = llamatron_backend::parts::effects::multitap::names::NAME;
+    assert!(
+        differs(&through(echoes, switched_off()), &dry),
+        "MultiTap not bypassed is heard"
+    );
+}
+
 /// Each of MechaDrum's five knobs changes each drum's hit, moved from its lowest to its highest with the others in the
 /// middle.
 #[test]

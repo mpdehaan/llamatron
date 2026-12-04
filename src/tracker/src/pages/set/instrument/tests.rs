@@ -241,8 +241,13 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
         &[(fill::NUMBER, first_tap_level.into())]
     )));
     assert_eq!(taps[0].label, tapped(MSG_EFFECT_TAP_LABEL, 1));
-    let mix = synced.last().expect("a Mix last");
-    assert_eq!(mix.label, numbered(MSG_EFFECT_MIX_LABEL));
+    let bypass = synced.last().expect("a Bypass last");
+    assert_eq!(bypass.label, synths::MSG_BYPASS_LABEL);
+    assert!(bypass.is_toggle() && bypass.value() == marks::MSG_FIELD_TOGGLE_OFF);
+    let mix = synced
+        .iter()
+        .find(|field| field.label == numbered(MSG_EFFECT_MIX_LABEL))
+        .expect("a Mix");
     assert!(
         mix.value().ends_with(&named(
             synths::MSG_SOUND_PERCENT_SHOWN,

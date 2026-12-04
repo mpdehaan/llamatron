@@ -44,6 +44,9 @@ impl FieldColumn<'_> {
             starts: Vec::new(),
         };
         for (index, field) in self.fields.iter().enumerate() {
+            if field.gap_above {
+                drawn.lines.push(Text::default());
+            }
             let has_cursor = self.cursor == Some(index);
             if has_cursor {
                 drawn.cursor_line = Some(drawn.lines.len() + field.cursor_line());
