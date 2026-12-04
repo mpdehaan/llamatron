@@ -13,6 +13,7 @@ pub const MSG_DELETE_CLIP_QUESTION: &str = "Delete the clip on track ({track})?"
 pub const MSG_GRABBERS_STOP: &str = "{count} clip(s) that grab from it will stop grabbing.";
 pub const MSG_PATTERN_FOR_CLIP_TITLE: &str = "Pattern for this clip";
 pub const MSG_NEW_PATTERN_CHOICE: &str = "(new pattern)";
+pub const MSG_JUMP_TO_PATTERN_TITLE: &str = "Jump to pattern";
 pub const MSG_COPIED_CLIP: &str = "copied the clip: press V on another cell to paste it";
 pub const MSG_PASTED_WITHOUT_GRAB: &str = "pasted without its grab from {track}, which would go round in a circle here";
 pub const MSG_SCENE_SCALE_TITLE: &str = "Scene scale";

@@ -342,6 +342,54 @@ fn a_clip_pastes_only_onto_its_patterns_kind() {
 }
 
 #[test]
+fn jumping_to_a_clips_pattern_asks_which_if_it_has_several() {
+    let hook = "hook";
+    let mut tracker = Scenario::CLIP_OF_TWO_PATTERNS.on_arrange();
+    at(&mut tracker, test_names::ONE, label_keys::LEAD);
+    assert!(Screen::of(&tracker).has_key(&Keys::OPEN_PATTERN));
+    press(&mut tracker, &Keys::OPEN_PATTERN);
+    let title = Screen::of(&tracker).dialog_title();
+    assert_eq!(title.as_deref(), Some(messages::MSG_JUMP_TO_PATTERN_TITLE));
+    go_to(&mut tracker, &[hook]);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    tracker.process_requests();
+    let header = Screen::of(&tracker).header();
+    assert!(header.contains(hook), "{header}");
+    let mut tracker = arranged();
+    at(
+        &mut tracker,
+        file_format::SectionKind::VERSE,
+        label_keys::LEAD,
+    );
+    press(&mut tracker, &Keys::OPEN_PATTERN);
+    tracker.process_requests();
+    let screen = Screen::of(&tracker);
+    assert_eq!(screen.dialog_title(), None);
+    assert!(screen.header().contains(llamatron_names::spec::TUNE));
+}
+
+#[test]
+fn adding_a_pattern_to_an_empty_cell_stays_on_arrange() {
+    let (chorus, bass) = (file_format::SectionKind::CHORUS, file_format::Row::BASS);
+    let in_chorus = 1;
+    for choice in [
+        llamatron_names::spec::TUNE,
+        messages::MSG_NEW_PATTERN_CHOICE,
+    ] {
+        let mut tracker = arranged();
+        let depth = tracker.depth();
+        at(&mut tracker, chorus, bass);
+        press(&mut tracker, &Keys::ADD_PATTERN);
+        go_to(&mut tracker, &[choice]);
+        press(&mut tracker, &ChoiceDialog::CHOOSE);
+        tracker.process_requests();
+        assert_eq!(tracker.depth(), depth, "{choice}");
+        assert!(ArrangePage::clip(&tracker.app, in_chorus, bass).is_some());
+        assert!(Screen::of(&tracker).has_key(&Keys::EDIT_CLIP));
+    }
+}
+
+#[test]
 fn muting_anywhere_in_a_column_mutes_its_track() {
     let bass = file_format::Row::BASS;
     let mut tracker = arranged();

@@ -85,7 +85,15 @@ pub(super) fn ask_fracture(app: &mut App) {
     app.show_dialog(Box::new(dialog));
 }
 
-fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
+/// What is on screen after a new pattern is made for a clip.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AfterNewPattern {
+    ItsEditor,
+    Arrange,
+}
+
+/// Puts a clip of a new blank pattern in a scene's cell, and gives back the pattern's name.
+fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     let name = app.document.new_name(Section::PATTERNS, track);
     let song = app.document.song();
     let kind = song.track(track).map_or(TrackKind::Normal, Track::kind);
@@ -98,12 +106,12 @@ fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String
         scale_length: None,
     };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
-        return;
+        return None;
     }
     if !ArrangePage::edited(app, |document| {
         document.put_clip(row, track, &new_clip(&name))
     }) {
-        return;
+        return None;
     }
     if !kind.is_drum() {
         let setlist = app.document.setlist();
@@ -122,7 +130,13 @@ fn make_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String
             });
         }
     }
-    app.show_page(open_clip_pattern(&name, crumbs, track));
+    Some(name)
+}
+
+fn edit_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
+    if let Some(name) = put_blank_pattern(app, row, track) {
+        app.show_page(open_clip_pattern(&name, crumbs, track));
+    }
 }
 
 impl ArrangePage {
@@ -132,7 +146,7 @@ impl ArrangePage {
         };
         let row = self.scene_index();
         let crumbs = self.crumbs(app);
-        make_blank_pattern(app, row, &track, crumbs);
+        edit_blank_pattern(app, row, &track, crumbs);
     }
 
     pub(super) fn put_cursor_at(&mut self, row: &str) {
@@ -152,7 +166,8 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn add_clip(&self, app: &mut App) {
+    /// Asks for the pattern of a new clip in the cell under the cursor.
+    pub(super) fn add_clip(&self, app: &mut App, after: AfterNewPattern) {
         let row = self.scene_index();
         let Some(track) = self.cursor_track(app) else {
             return;
@@ -185,7 +200,14 @@ impl ArrangePage {
             first,
             move |app: &mut App, pattern: &Option<String>| {
                 let Some(pattern) = pattern else {
-                    make_blank_pattern(app, row, &track, crumbs.clone());
+                    match after {
+                        AfterNewPattern::ItsEditor => {
+                            edit_blank_pattern(app, row, &track, crumbs.clone());
+                        }
+                        AfterNewPattern::Arrange => {
+                            put_blank_pattern(app, row, &track);
+                        }
+                    }
                     return;
                 };
                 let clip = new_clip(pattern);

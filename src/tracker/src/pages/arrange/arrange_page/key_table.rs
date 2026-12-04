@@ -7,6 +7,7 @@ use llamatron_names::file_format;
 use llamatron_names::file_format::TrackSetting;
 use llamatron_strings::messages;
 
+use super::edits::AfterNewPattern;
 use super::playing::play_from_scene;
 use super::ArrangePage;
 use crate::fields::field_page::FieldPage;
@@ -139,7 +140,12 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         KeyEntry {
             binding: &Keys::ADD_CLIP,
             when: ArrangePage::on_empty_cell,
-            action: |page, app, _| page.add_clip(app),
+            action: |page, app, _| page.add_clip(app, AfterNewPattern::ItsEditor),
+        },
+        KeyEntry {
+            binding: &Keys::ADD_PATTERN,
+            when: |page, app| page.on_empty_cell(app) && !page.can_paste(app),
+            action: |page, app, _| page.add_clip(app, AfterNewPattern::Arrange),
         },
         KeyEntry {
             binding: &Keys::BLANK_PATTERN,

@@ -28,7 +28,7 @@ the place. The keys that work everywhere are listed once:
 - **track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 - **track**: `ESC` back · `←↑↓→` move · `ENTER` track settings · `C` copy track · `I` insert track · `T` cut track · `Bksp` delete track · `M` mute · `S` solo · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **drum track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
-- **empty**: `ESC` back · `←↑↓→` move · `ENTER` add clip · `B` blank pattern · `M` mute · `S` solo · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
+- **empty**: `ESC` back · `←↑↓→` move · `ENTER` add clip · `P` add pattern · `B` blank pattern · `M` mute · `S` solo · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 
 
 ## ChainEditor
