@@ -67,6 +67,8 @@ const SONG_SETTINGS: &[&str] = &[
     SongSetting::VISUALIZER,
     SongSetting::PREVIEW_INSTRUMENT,
     SongSetting::WIZARD,
+    SongSetting::MIXERS,
+    SongSetting::MASTER,
 ];
 
 const PATTERN_SETTINGS: &[&str] = &[
