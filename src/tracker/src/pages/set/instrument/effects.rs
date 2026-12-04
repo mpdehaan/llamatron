@@ -64,7 +64,9 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> TabColumn {
         let fields = Self::layout_fields(column.items, sound, slot, wiring);
-        boxed(TabColumn::new(column.heading, fields))
+        let mut joined = boxed(TabColumn::new(column.heading, fields));
+        joined.joined = true;
+        joined
     }
 }
 

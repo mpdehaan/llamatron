@@ -52,9 +52,15 @@ pub(super) fn bands(
                 inner,
                 cursor_index,
             );
+            let shown_alone = |places: &[usize]| {
+                places
+                    .iter()
+                    .filter(|place| !tab.columns[**place].joined)
+                    .count()
+            };
             hidden = HiddenColumns {
-                left: start,
-                right: band.len() - 1 - end,
+                left: shown_alone(&band[..start]),
+                right: shown_alone(&band[end + 1..]),
             };
             band[start..=end].to_vec()
         } else {
@@ -87,7 +93,8 @@ fn band_lines(parts: &[&(Vec<Text>, Option<usize>)]) -> Vec<Text> {
     for row in 0..height {
         let mut line = Text::default();
         for (index, (column, _)) in parts.iter().enumerate() {
-            if index > 0 {
+            // A column drawn inside the box before it takes no room of its own.
+            if index > 0 && widths[index] > 0 {
                 line.append(COLUMN_GAP, Style::PLAIN);
             }
             let part = column.get(row).cloned().unwrap_or_default();
@@ -133,10 +140,50 @@ pub(super) fn draw_columns(
         .max()
         .unwrap_or(0);
     for index in boxed {
-        let (lines, cursor_line) = drawn[index].clone();
-        drawn[index] = box_column(&lines, cursor_line, width, height);
+        if tab.columns[index].joined {
+            continue;
+        }
+        let members = joined_members(tab, index);
+        drawn[index] = box_group(&drawn[index..index + members], width, height);
+        for follower in index + 1..index + members {
+            drawn[follower] = (Vec::new(), None);
+        }
     }
     drawn
+}
+
+/// How many columns one box holds from a column on: the column and every joined column after it.
+fn joined_members(tab: &Tab, first: usize) -> usize {
+    1 + tab.columns[first + 1..]
+        .iter()
+        .take_while(|column| column.joined)
+        .count()
+}
+
+/// Columns side by side in one box, each as wide as every boxed column.
+fn box_group(
+    members: &[(Vec<Text>, Option<usize>)],
+    width: usize,
+    height: usize,
+) -> (Vec<Text>, Option<usize>) {
+    let padded: Vec<(Vec<Text>, Option<usize>)> = members
+        .iter()
+        .map(|(lines, cursor_line)| (padded_lines(lines, width), *cursor_line))
+        .collect();
+    let parts: Vec<&(Vec<Text>, Option<usize>)> = padded.iter().collect();
+    let lines = band_lines(&parts);
+    let cursor_line = members.iter().find_map(|(_, cursor_line)| *cursor_line);
+    box_column(&lines, cursor_line, column_width(&lines), height)
+}
+
+/// A column's lines, each filled out to a width.
+fn padded_lines(lines: &[Text], width: usize) -> Vec<Text> {
+    let mut filled: Vec<Text> = lines.to_vec();
+    if let Some(first) = filled.first_mut() {
+        let short = width.saturating_sub(first.cell_len());
+        first.append(&SPACE.repeat(short), Style::PLAIN);
+    }
+    filled
 }
 
 pub(super) fn footer_columns(tab: &Tab) -> Vec<usize> {

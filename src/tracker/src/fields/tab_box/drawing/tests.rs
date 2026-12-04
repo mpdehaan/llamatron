@@ -105,6 +105,57 @@ fn a_boxed_column_cut_to_fit_has_both_its_edges_and_the_cursor_in_sight() {
     }
 }
 
+/// An effect's second column is one more column of the same box: two blocks, the second with a column joined to it, draw
+/// two boxes, and the joined column's field stands inside the second box, beside its own first field.
+#[test]
+fn a_joined_column_stands_inside_the_box_before_it() {
+    let (first, second, joined_label, wide) = ("FX 1", "FX 2", "Service", 160);
+    let boxed_column = |label: &str| {
+        let mut column = TabColumn::new(None, vec![Field::toggle(label, false)]);
+        column.boxed = true;
+        column
+    };
+    let mut joined = boxed_column(joined_label);
+    joined.joined = true;
+    let tab = Tab::new(
+        "FX",
+        vec![boxed_column(first), boxed_column(second), joined],
+    );
+    let tab_box = TabBox {
+        label: tab.label.clone(),
+        tabs: vec![tab],
+    };
+    let options = DrawOptions {
+        cell: 0,
+        open: &|_| false,
+    };
+    let view = BoxView {
+        chosen: 0,
+        cursor: None,
+        width: wide,
+        window: None,
+    };
+    let lines: Vec<String> = draw_tab_box(&options, &tab_box, &view)
+        .lines
+        .iter()
+        .map(Text::text)
+        .collect();
+    let row = lines
+        .iter()
+        .find(|line| line.contains(joined_label))
+        .expect("the joined column's field");
+    // The tab box's two sides, and two sides for each of the two boxes.
+    let (outer_sides, box_sides) = (2, 4);
+    assert_eq!(
+        row.matches(Box::BAR).count(),
+        outer_sides + box_sides,
+        "{row}"
+    );
+    let after_second = row.split(second).nth(1).expect("the second block's field");
+    let between = after_second.split(joined_label).next().unwrap_or_default();
+    assert!(!between.contains(Box::BAR), "{row}");
+}
+
 #[test]
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);

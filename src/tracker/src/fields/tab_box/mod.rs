@@ -37,6 +37,8 @@ pub struct TabColumn {
     pub beside: Vec<Beside>,
     pub footer: bool,
     pub boxed: bool,
+    /// Whether it is drawn inside the box of the column before it, as one more column of the same thing.
+    pub joined: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -64,6 +66,7 @@ impl TabColumn {
             beside: Vec::new(),
             footer: false,
             boxed: false,
+            joined: false,
         }
     }
 }
