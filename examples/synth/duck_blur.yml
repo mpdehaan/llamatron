@@ -20,7 +20,8 @@ notes: |
   chorus. Builds: the lift climbs and its snare rolls into the chorus. Sounds: a square lead with a little vibrato, a
   two-oscillator chord stab, a triangle bass through a Program EQ whose Low Boost and Atten at 60 Hz lift its weight and
   clear the mud just above, drum machine drums. Mix: the synths on mixer 1 through a Shelf EQ, the treble up 2 dB and
-  the bass down 1.5 dB; the drums on mixer 2 through a Tilt EQ of -2 dB around 500 Hz, for a little more weight; the
+  the bass down 1.5 dB, then a Program EQ whose High Atten of 1.4 over a 5 kHz Shelf takes about 2 dB off at 3 kHz and
+  a little more above; the drums on mixer 2 through a Tilt EQ of -2 dB around 500 Hz, for a little more weight; the
   master through a Cut Filter at 20 Hz and 20 kHz, taking away only rumble and what lies past hearing. Melody manner: a busy patter of repeated notes in the
   verse answered by short tags, a lift of two parallel lines, two punchy notes and a high answer opening each half of the
   chorus before a running line, a stuttering bridge of calls and answers. Form: intro, verse, lift, chorus, verse, lift,
@@ -168,7 +169,7 @@ songs:
   - name: duck_blur
     tempo: 156
     scale: G Major
-    mixers: [{ volume: 100, effects: [{ effect: shelf_eq, shelf_low_gain: -3, shelf_high_gain: 4 }] }, { volume: 100, effects: [{ effect: tilt_eq, tilt: -4, pivot: 500hz }] }]
+    mixers: [{ volume: 100, effects: [{ effect: shelf_eq, shelf_low_gain: -3, shelf_high_gain: 4 }, { effect: program_eq, eq_high_atten: 14, eq_shelf: 5khz }] }, { volume: 100, effects: [{ effect: tilt_eq, tilt: -4, pivot: 500hz }] }]
     master: { volume: 100, effects: [{ effect: cut_filter, cut_low_freq: 20hz, cut_high_freq: 20khz }] }
 
     tracks:
