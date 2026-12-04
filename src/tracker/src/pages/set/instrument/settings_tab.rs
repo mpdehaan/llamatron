@@ -69,18 +69,32 @@ fn velocity_field(instrument: &Instrument) -> Field {
 }
 
 impl InstrumentEditor {
-    pub(super) fn settings_tab(instrument: &Instrument, wiring: &mut Wiring) -> Tab {
-        let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
-        let accent = Write::Setting(InstrumentSetting::ACCENT);
-        let velocity = Write::Setting(InstrumentSetting::VELOCITY);
-        let settings = vec![
-            wiring.connected(default_velocity, default_velocity_field(instrument)),
-            wiring.connected(accent, accent_field(instrument)),
-            wiring.connected(velocity, velocity_field(instrument)),
-        ];
-        Tab::new(
-            synths::MSG_SETTINGS_TAB,
-            vec![TabColumn::new(None, settings)],
-        )
+    /// The Settings tab: the Engine and the settings every instrument has, and beside them what the Engine adds. An
+    /// instrument used from another track has only its Engine and its Track.
+    pub(super) fn settings_tab(
+        instrument: &Instrument,
+        engine: EngineSettings,
+        wiring: &mut Wiring,
+    ) -> Tab {
+        let mut settings = vec![engine.field];
+        if instrument.other_track().is_none() {
+            let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
+            let accent = Write::Setting(InstrumentSetting::ACCENT);
+            let velocity = Write::Setting(InstrumentSetting::VELOCITY);
+            settings.extend([
+                wiring.connected(default_velocity, default_velocity_field(instrument)),
+                wiring.connected(accent, accent_field(instrument)),
+                wiring.connected(velocity, velocity_field(instrument)),
+            ]);
+        }
+        let mut own = TabColumn::new(None, settings);
+        own.reserves_widest_choice = true;
+        Tab::new(synths::MSG_SETTINGS_TAB, vec![own, engine.column])
     }
+}
+
+/// The Engine field and the column of what the Engine adds, which the Settings tab holds.
+pub(super) struct EngineSettings {
+    pub(super) field: Field,
+    pub(super) column: TabColumn,
 }

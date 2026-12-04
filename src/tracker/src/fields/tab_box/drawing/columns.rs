@@ -266,7 +266,23 @@ fn column_lines(
             cursor_line = Some(line);
         }
     }
-    (lines, cursor_line)
+    let short = column.reserved_lines.saturating_sub(lines.len());
+    lines.extend((0..short).map(|_| Text::default()));
+    if !column.reserves_widest_choice {
+        return (lines, cursor_line);
+    }
+    let widest_choice = widest_choice_line(&column.fields, label_width);
+    (padded_lines(&lines, widest_choice), cursor_line)
+}
+
+/// The widest line a column's fields could draw with any of their choices, so that changing a choice never moves the
+/// column beside it.
+fn widest_choice_line(fields: &[Field], label_width: usize) -> usize {
+    fields
+        .iter()
+        .map(|field| cell_width(INDENT) + label_width + widest_value(field))
+        .max()
+        .unwrap_or(0)
 }
 
 /// Considers every choice, so that nothing beside the field moves when its value changes.

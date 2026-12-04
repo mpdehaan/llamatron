@@ -18,6 +18,9 @@ pub const DEFAULT_KEYSWITCH_LEAD: i64 = 0;
 pub const KEYSWITCH_VELOCITY: i64 = 100;
 pub const DEFAULT_PROTECTED: bool = false;
 pub const DEFAULT_VELOCITY: i64 = 127;
+/// The General MIDI sound a melodic instrument starts on when FluidSynth is chosen, the Acoustic Grand Piano, so that it
+/// is heard at once.
+pub const STARTING_GM_SOUND: i64 = 1;
 pub const DEFAULT_TRACK_ACCENT: i64 = 15;
 pub const DEFAULT_INSTRUMENT_ACCENT: i64 = 0;
 pub const DEFAULT_PROBABILITY: i64 = 100;

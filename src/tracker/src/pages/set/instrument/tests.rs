@@ -16,7 +16,7 @@ use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_model::schema::tables::limits::{MATRIX_SLOTS, MAX_VOICES};
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
@@ -327,11 +327,12 @@ fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
         })
         .expect("a tab box");
     let labels_shown = tabs.iter().map(|tab| tab.label.clone()).collect();
-    let engine = tabs
+    let settings = tabs
         .iter()
-        .find(|tab| tab.label == synths::MSG_ENGINE_TAB)
-        .expect("an Engine tab");
-    (labels_shown, engine.columns[0].fields.clone())
+        .find(|tab| tab.label == synths::MSG_SETTINGS_TAB)
+        .expect("a Settings tab");
+    let engines_own = settings.columns.last().expect("the Engine's column");
+    (labels_shown, engines_own.fields.clone())
 }
 
 fn tab_named(app: &App, label: &str) -> Tab {
@@ -409,14 +410,14 @@ fn labels_of(fields: &[Field]) -> Vec<&str> {
 }
 
 #[test]
-fn the_engine_tab_shows_its_engines_own_fields() {
+fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
     let outside_device = "a synthesizer";
     let fluid = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
         (InstrumentSetting::GM_SOUND, Data::Whole(1)),
     ]));
     let (tabs, fields) = engine_tabs(&fluid);
-    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
+    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB]);
     assert_eq!(
         labels_of(&fields),
         [
@@ -472,16 +473,18 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         Some(synths::MSG_SETTINGS_TAB)
     );
     assert!(tabs.iter().any(|tab| tab == synths::MSG_OSCILLATORS_TAB));
+    let placing = [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL];
+    assert_eq!(labels_of(&fields)[..placing.len()], placing);
     assert!(
         !labels_of(&fields).contains(&synths::MSG_VOICES_LABEL),
-        "Voices stands with the oscillators, not on the Engine tab"
+        "Voices stands with the oscillators, not beside the Settings"
     );
     let off = engine_app(fish(&[(
         InstrumentSetting::KIND,
         Data::text(InstrumentKind::OFF),
     )]));
     let (tabs, fields) = engine_tabs(&off);
-    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
+    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB]);
     assert!(fields.is_empty());
 }
 
@@ -538,6 +541,39 @@ fn choosing_an_engine_sets_kind_and_device() {
             .and_then(Data::as_str),
         None
     );
+}
+
+#[test]
+fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_nothing() {
+    let gm_sound_of = |app: &App| {
+        app.document
+            .setlist()
+            .instrument(&fish_key())
+            .and_then(|instrument| instrument.stored_value(InstrumentSetting::GM_SOUND))
+            .and_then(Data::as_i64)
+    };
+    let fluidsynth = Edit::Choice(page_names::FLUIDSYNTH.to_string());
+    let editor = InstrumentEditor { name: fish_key() };
+    let mut melodic = engine_app(fish(&[]));
+    edit_field(&editor, &mut melodic, Write::Engine, fluidsynth.clone());
+    assert_eq!(gm_sound_of(&melodic), Some(STARTING_GM_SOUND));
+    let chosen_sound = 34;
+    let mut chosen = engine_app(fish(&[(
+        InstrumentSetting::GM_SOUND,
+        Data::Whole(chosen_sound.into()),
+    )]));
+    edit_field(&editor, &mut chosen, Write::Engine, fluidsynth.clone());
+    assert_eq!(
+        gm_sound_of(&chosen),
+        Some(chosen_sound),
+        "a chosen sound stays"
+    );
+    let mut drums = engine_app(fish(&[(
+        InstrumentSetting::ROLE,
+        Data::text(InstrumentRole::PERCUSSION),
+    )]));
+    edit_field(&editor, &mut drums, Write::Engine, fluidsynth);
+    assert_eq!(gm_sound_of(&drums), None);
 }
 
 #[test]

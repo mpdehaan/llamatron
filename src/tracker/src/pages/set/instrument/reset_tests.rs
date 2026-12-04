@@ -91,8 +91,6 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
         synths::MSG_FX_TAB,
         synths::MSG_MATRIX_TAB,
     ];
-    tracker.press(keys::PAGEDOWN);
-    assert!(!Screen::of(&tracker).has_key(&Keys::RESET), "Engine");
     for tab in tabs {
         tracker.press(keys::PAGEDOWN);
         let screen = Screen::of(&tracker);
