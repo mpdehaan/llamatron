@@ -400,7 +400,7 @@ pub static REGISTRY: &[Entry] = &[
         build: glitch_drum::compiled,
         plays: Plays::Voices,
         range: Range::Drum,
-        glide: GlideSupport::Offered,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: ultrasawrus::ULTRASAWRUS.name,
