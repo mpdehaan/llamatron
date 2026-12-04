@@ -52,6 +52,11 @@ impl EffectChain {
         }
     }
 
+    /// Whether it holds any effect at all.
+    pub fn has_effects(&self) -> bool {
+        !self.left.is_empty()
+    }
+
     pub fn is_stereo(&self) -> bool {
         self.stereo_from.is_some()
     }

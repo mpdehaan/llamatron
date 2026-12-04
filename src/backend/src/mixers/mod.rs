@@ -11,6 +11,7 @@ use rmpv::Value;
 
 use self::mixer::Mixer;
 use crate::fluid::FLUID_CHANNELS;
+use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::protocol::values::{as_number, field, list};
 
 /// How many submixers a song has, and how many effect blocks each mixer has.
@@ -21,12 +22,16 @@ pub const MIXER_EFFECT_BLOCKS: usize = 4;
 const BALANCE_REACH: f64 = 2.0;
 /// The middle of a pan.
 pub const CENTER: f64 = 0.5;
+/// Where FluidSynth channels' effects' seeds start, past the mixers' own.
+const FLUID_SEEDS: u64 = 64;
 
 pub struct Mixers {
     submixers: [Mixer; SUBMIXERS],
     master: Mixer,
-    /// The submixer each FluidSynth channel plays into, counted from 0.
+    /// The submixer each FluidSynth channel plays into, counted from 0, and the effect blocks of the instrument it
+    /// plays, which shape its two sides before they reach the submixer.
     fluid_submixers: [usize; FLUID_CHANNELS],
+    fluid_effects: Vec<EffectChain>,
 }
 
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
@@ -43,10 +48,23 @@ impl Mixers {
     pub fn compiled(spec: &Value, rate: f64) -> Mixers {
         let submixers = list(spec, spec::MIXERS);
         let fluid = list(spec, spec::FLUID_SUBMIXERS);
+        let fluid_effects = list(spec, spec::FLUID_EFFECTS);
         Mixers {
             submixers: std::array::from_fn(|place| Mixer::compiled(submixers.get(place), rate)),
             master: Mixer::compiled(field(spec, spec::MASTER), rate),
             fluid_submixers: std::array::from_fn(|channel| submixer_of(fluid.get(channel))),
+            fluid_effects: (0..FLUID_CHANNELS)
+                .map(|channel| fluid_chain(fluid_effects.get(channel), rate))
+                .collect(),
+        }
+    }
+
+    /// Shape a FluidSynth channel's two sides, counted from 0, through its instrument's effect blocks.
+    pub fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
+        if let Some(chain) = self.fluid_effects.get_mut(channel) {
+            if chain.has_effects() {
+                chain.apply_stereo(left, right, ChainInput::Stereo);
+            }
         }
     }
 
@@ -106,12 +124,22 @@ impl Mixers {
 
     /// The longest any mixer's effects keep sounding after their input ends, in samples.
     pub fn tail_samples(&self) -> usize {
-        self.every().map(Mixer::tail_samples).max().unwrap_or(0)
+        let mixers = self.every().map(Mixer::tail_samples).max().unwrap_or(0);
+        let fluid = self
+            .fluid_effects
+            .iter()
+            .map(EffectChain::tail_samples)
+            .max()
+            .unwrap_or(0);
+        mixers.max(fluid)
     }
 
     pub fn reset(&mut self) {
         for mixer in self.every_mut() {
             mixer.reset();
+        }
+        for chain in &mut self.fluid_effects {
+            chain.reset();
         }
     }
 
@@ -119,12 +147,18 @@ impl Mixers {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
         }
+        for chain in &mut self.fluid_effects {
+            chain.set_tempo(tempo);
+        }
     }
 
     /// Seed what wanders in each mixer's effects, each mixer by its own place.
     pub fn seed(&mut self) {
         for (place, mixer) in self.every_mut().enumerate() {
             mixer.seed(place as u64);
+        }
+        for (channel, chain) in self.fluid_effects.iter_mut().enumerate() {
+            chain.seed(FLUID_SEEDS + channel as u64);
         }
     }
 
@@ -145,6 +179,14 @@ fn balance(pan: f64) -> (f32, f32) {
     let left = ((1.0 - pan) * BALANCE_REACH).min(1.0);
     let right = (pan * BALANCE_REACH).min(1.0);
     (left as f32, right as f32)
+}
+
+/// A FluidSynth channel's effect blocks, from its instrument's list of them; none where the spec gives none.
+fn fluid_chain(blocks: Option<&Value>, rate: f64) -> EffectChain {
+    let specs = blocks
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    EffectChain::compiled(specs, ChainInput::Stereo, rate)
 }
 
 /// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.
@@ -290,5 +332,39 @@ mod tests {
         assert_eq!(placing.pan, CENTER);
         let unsent = Mixers::plain(RATE).fluid_placing(sent_channel);
         assert_eq!(unsent.submixer, 0);
+    }
+
+    /// A FluidSynth channel plays through the effect blocks the tracker sent for its instrument, and a channel sent
+    /// none plays untouched.
+    #[test]
+    fn a_fluidsynth_channel_plays_through_its_instruments_effects() {
+        let (shaped_channel, plain_channel) = (2, 5);
+        let darkest = -12;
+        let tilt = map(vec![
+            (
+                spec::EFFECT,
+                Value::from(crate::parts::effects::tilt_eq::names::NAME),
+            ),
+            (
+                crate::parts::effects::tilt_eq::names::TILT,
+                Value::from(darkest),
+            ),
+        ]);
+        let mut by_channel = vec![Value::Array(Vec::new()); FLUID_CHANNELS];
+        by_channel[shaped_channel] = Value::Array(vec![tilt]);
+        let spec = map(vec![(spec::FLUID_EFFECTS, Value::Array(by_channel))]);
+        let mut mixers = Mixers::compiled(&spec, RATE);
+        let shaped_by = |mixers: &mut Mixers, channel: usize| {
+            let (mut left, mut right) = (tone(), tone());
+            mixers.shape_fluid(channel, &mut left, &mut right);
+            (rms(&left), rms(&tone()))
+        };
+        let (shaped, before) = shaped_by(&mut mixers, shaped_channel);
+        assert!(
+            (shaped - before).abs() > EXACT,
+            "the shaped channel is changed"
+        );
+        let (plain, before) = shaped_by(&mut mixers, plain_channel);
+        assert_eq!(plain, before, "a channel with no effects plays untouched");
     }
 }

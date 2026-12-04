@@ -16,7 +16,7 @@ use llamatron_strings::{labels, marks, named, synths};
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
 use crate::main::tracker::Tracker;
-use crate::playback::sound_spec::mixers_spec;
+use crate::playback::sound_spec::{mixers_spec, FluidChannels};
 use crate::screen::drawing::BoxCharacters;
 use crate::testing::screen_reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 
@@ -75,8 +75,7 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     press(&mut tracker, &FieldKeys::TOGGLE);
     let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
-    let no_fluid_channels = [];
-    let sent = mixers_spec(tracker.app.document.song(), &no_fluid_channels);
+    let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
     let submixers = sent
         .get(spec::MIXERS)
         .and_then(Data::as_list)

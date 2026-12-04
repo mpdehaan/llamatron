@@ -4,7 +4,8 @@ The FX tab has two effects, applied in order to the whole instrument. Most
 have a Mix, which sets how much of the effect is heard. Both are empty by
 default. Each also has Bypass, at the foot of its box. When Bypass is on, the
 sound passes through to the next effect unchanged. It is off by default. The
-[mixers](../MIXERS.md) have the same effects and Bypass.
+[mixers](../MIXERS.md) and FluidSynth instruments have the same effects and
+Bypass.
 
 ![The FX tab](../screenshots/synth_effects.svg)
 

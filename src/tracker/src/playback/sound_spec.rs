@@ -10,6 +10,7 @@ use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_backend::parts::synth::{self, amp, matrix, modulators};
 use llamatron_backend::parts::{effects, Part};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
 use llamatron_names::file_format::{MatrixSetting, MixerSetting, SongSetting};
@@ -106,10 +107,23 @@ fn lfos(sound: &Sound) -> Data {
     Data::List(lfos)
 }
 
+/// What each FluidSynth channel, counted from 0, plays into: the submixer its instrument chose, counted from 1, and
+/// its instrument's effect blocks as the backend compiles them.
+#[derive(Clone, Debug, Default)]
+pub struct FluidChannels {
+    pub submixers: Vec<i64>,
+    pub effects: Vec<Data>,
+}
+
+/// An instrument's effect blocks as the backend compiles them, as a FluidSynth channel plays them.
+pub fn instrument_effects(instrument: &Instrument) -> Data {
+    effects(&Sound::of(instrument))
+}
+
 /// A song's mixers as the backend compiles them: the four submixers' list and the master, each its Volume as a
 /// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
-/// them, the submixer each FluidSynth channel plays into, counted from 1, by channel counted from 0.
-pub fn mixers_spec(song: &Song, fluid_submixers: &[i64]) -> Data {
+/// them, the submixer and the effect blocks of each FluidSynth channel.
+pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
     let stored = song
         .stored_value(SongSetting::MIXERS)
         .and_then(Data::as_list)
@@ -118,11 +132,12 @@ pub fn mixers_spec(song: &Song, fluid_submixers: &[i64]) -> Data {
     let submixers = (0..SUBMIXERS)
         .map(|place| mixer_spec(stored.get(place)))
         .collect();
-    let fluid = fluid_submixers.iter().copied().map(Data::whole).collect();
+    let fluid_submixers = fluid.submixers.iter().copied().map(Data::whole).collect();
     Data::map_of(vec![
         (spec::MIXERS, Data::List(submixers)),
         (spec::MASTER, mixer_spec(master)),
-        (spec::FLUID_SUBMIXERS, Data::List(fluid)),
+        (spec::FLUID_SUBMIXERS, Data::List(fluid_submixers)),
+        (spec::FLUID_EFFECTS, Data::List(fluid.effects.clone())),
     ])
 }
 

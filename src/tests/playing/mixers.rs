@@ -14,8 +14,8 @@ use llamatron_names::file_format::SongSetting;
 use llamatron_names::{scenario, spec};
 use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
-use llamatron_tracker::playback::realtime::transport::{fluid_submixers, routes};
-use llamatron_tracker::playback::sound_spec::mixers_spec;
+use llamatron_tracker::playback::realtime::transport::{fluid_channels, routes};
+use llamatron_tracker::playback::sound_spec::{mixers_spec, FluidChannels};
 
 /// The scenario's set: one instrument in the second submixer, which has a Character and a reverb, under a quieter
 /// master.
@@ -53,8 +53,7 @@ fn a_saved_set_keeps_its_songs_mixers() {
 fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
     let setlist = read_set(MIXERS_SET);
     let song = setlist.song(spec::SONG).expect("the song");
-    let no_fluid_channels = [];
-    let mixers = mixers_spec(song, &no_fluid_channels);
+    let mixers = mixers_spec(song, &FluidChannels::default());
     let submixers = mixers
         .get(spec::MIXERS)
         .and_then(Data::as_list)
@@ -96,7 +95,7 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
         usize::try_from(route.channel).expect("a channel")
     };
     let song = document.song();
-    let submixers = fluid_submixers(song, &routes);
+    let submixers = fluid_channels(song, &routes).submixers;
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);
     assert_eq!(submixers[channel_of(LEFT_ALONE)], first);
