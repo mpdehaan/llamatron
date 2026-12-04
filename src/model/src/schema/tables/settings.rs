@@ -476,6 +476,10 @@ pub static INSTRUMENT: &[Setting] = &[
         file_format::InstrumentSetting::PREVIEW,
         Check::InstrumentPreview,
     ),
+    Setting::checked(
+        file_format::InstrumentSetting::PREVIEW_SCALE,
+        Check::InstrumentPreview,
+    ),
     Setting::choice(
         file_format::InstrumentSetting::ROLE,
         &[

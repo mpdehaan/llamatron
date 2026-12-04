@@ -16,7 +16,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 use super::{ask_text, change_pattern, confirm, rename, PatternTarget};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::document::settings::sorted_names;
-use crate::music::patterns::shown_pattern_name;
+use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
 use crate::page_core::app::App;
 use crate::screen::text::{cell_width, padded};
 
@@ -138,7 +138,14 @@ fn confirm_load_over(app: &mut App, name: &str, other: &str) {
 }
 
 fn load_pattern_over(app: &mut App, name: &str, other: &str) {
-    if let Err(problem) = app.document.load_over(name, other) {
+    let setlist = app.document.setlist();
+    let scales = scales_of_pattern(setlist, app.document.song(), other);
+    let is_drum = setlist.pattern(other).is_some_and(Pattern::is_drum);
+    let scale = scales.first().filter(|_| !is_drum);
+    let loaded = app
+        .document
+        .load_over(name, other, scale.map(String::as_str));
+    if let Err(problem) = loaded {
         app.refuse(&problem);
     }
     app.cursor_to(page_names::TOP);

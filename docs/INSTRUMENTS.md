@@ -92,8 +92,8 @@ used.
 By default it is a run up and down C major from middle C. For a synth made for
 chords it is the chords C, F, G and C. For a drum it is a hit on each quarter
 note, and for a kit it is a beat. Press `O` to load another pattern of the same
-kind over it. Edits are heard while Listen plays. Listen is refused when the
-Engine is Off.
+kind over it. The preview then plays in that pattern's scale. Edits are heard
+while Listen plays. Listen is refused when the Engine is Off.
 
 ## Keyswitches
 

@@ -25,6 +25,8 @@ use crate::objects::named::NamedScale;
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
 /// is ever taken for a preview.
 const PREVIEW_MARK: char = '\u{1}';
+/// What the key of an instrument's own preview scale starts with, which no name holds either.
+const PREVIEW_SCALE_MARK: char = '\u{2}';
 /// The key of the hidden chromatic scale on C a tonal preview plays under.
 pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
@@ -80,6 +82,16 @@ pub fn preview_key(instrument: &str) -> String {
 pub fn preview_instrument(key: &str) -> Option<&str> {
     key.strip_prefix(PREVIEW_MARK)
         .filter(|_| key != PREVIEW_SCALE_KEY)
+}
+
+/// The key that an instrument's own preview scale is reached by, in place of a scale's name.
+pub fn preview_scale_key(instrument: &str) -> String {
+    format!("{PREVIEW_SCALE_MARK}{instrument}")
+}
+
+/// The instrument whose own preview scale a key reaches, or None for a scale's name.
+pub fn preview_scale_instrument(key: &str) -> Option<&str> {
+    key.strip_prefix(PREVIEW_SCALE_MARK)
 }
 
 /// Whether a pattern's name is a preview's key rather than a pattern of the set's.

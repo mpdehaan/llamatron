@@ -5,7 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
-use llamatron_model::objects::instrument_previews::is_preview;
+use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
@@ -158,14 +158,27 @@ impl Document {
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
     }
 
-    pub fn load_over(&mut self, name: &str, other: &str) -> Result<(), String> {
+    /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
+    pub fn load_over(
+        &mut self,
+        name: &str,
+        other: &str,
+        scale: Option<&str>,
+    ) -> Result<(), String> {
         let Some(mut copy) = self.setlist().pattern(other).cloned() else {
             let words = [(fill::NAME, other.into())];
             return Err(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &words));
         };
-        // A preview pattern is in no group.
-        if is_preview(name) {
+        if let Some(instrument) = preview_instrument(name) {
+            let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
+            // A preview pattern is in no group.
             copy.set_group(None);
+            self.change_set(|setlist| {
+                if let Some(held) = setlist.instrument_mut(instrument) {
+                    held.set_preview(copy, scale);
+                }
+            });
+            return Ok(());
         }
         let name = name.to_string();
         self.change_set(|setlist| {

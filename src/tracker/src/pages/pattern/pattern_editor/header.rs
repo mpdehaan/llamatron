@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::MAX_GATE;
@@ -286,6 +287,9 @@ fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
         return shown::scale_heading(scale);
     }
     let notes = shown::scale_root_and_kind(&root, &kind);
+    if preview_scale_instrument(scale).is_some() {
+        return shown::scale_heading(&notes);
+    }
     let name = patterns::shown_scale_name(scale);
     let with_notes = named(
         marks::MSG_SCALE_SHOWN,
