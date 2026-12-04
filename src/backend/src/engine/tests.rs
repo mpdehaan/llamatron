@@ -641,7 +641,7 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
     use crate::parts::synth::oscillators;
     oscillators::REGISTRY
         .iter()
-        .filter(|entry| entry.plays == oscillators::Plays::Voices)
+        .filter(|entry| entry.plays.has_voices())
         .map(|entry| (entry.name, steady_spec(entry.part)))
         .collect()
 }

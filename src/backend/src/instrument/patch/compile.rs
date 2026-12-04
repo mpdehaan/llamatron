@@ -144,15 +144,20 @@ impl Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
-        let sound = match oscillators::plays_of(oscillators) {
+        let plays = oscillators::plays_of(oscillators);
+        let sound = match plays {
             oscillators::Plays::Hits => {
                 let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
                 Sound::Drums(Drums::One(Drum::compiled(oscillators, tuned_from)))
             }
             oscillators::Plays::Kit => Sound::Drums(Drums::kit(oscillators)),
-            oscillators::Plays::Voices => {
+            oscillators::Plays::Voices | oscillators::Plays::OneVoice => {
                 Sound::Modular(Box::new(modular(spec, oscillators, rate)))
             }
+        };
+        let voices = match plays {
+            oscillators::Plays::OneVoice => 1,
+            _ => (number(spec, spec::VOICES, 1.0) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
         let mut voices_read = match &sound {
@@ -168,7 +173,7 @@ impl Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
             volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
-            voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
+            voices,
             glides: is_not_off(spec, spec::GLIDES),
             glide: Glide::compiled(spec, rate),
             effects,

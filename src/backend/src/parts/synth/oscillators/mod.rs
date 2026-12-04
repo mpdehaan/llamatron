@@ -236,12 +236,21 @@ pub static ONE_OSCILLATOR: Offers = Offers {
     destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
 };
 
-/// What a type of oscillators plays: voices of its oscillators, or in their place one drum's hits or a kit's.
+/// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says or only ever one, as a
+/// monosynth with no Voices setting does, or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Plays {
     Voices,
+    OneVoice,
     Hits,
     Kit,
+}
+
+impl Plays {
+    /// Whether it plays voices of its oscillators, however many.
+    pub fn has_voices(self) -> bool {
+        matches!(self, Plays::Voices | Plays::OneVoice)
+    }
 }
 
 /// Where a type sounds best. Only an instrument of one drum offers those for drums, only a kit offers kits, and neither
@@ -306,7 +315,7 @@ pub static REGISTRY: &[Entry] = &[
         name: asheville::ASHEVILLE.name,
         part: &asheville::ASHEVILLE,
         build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
-        plays: Plays::Voices,
+        plays: Plays::OneVoice,
         range: Range::Any,
     },
     Entry {
@@ -327,7 +336,7 @@ pub static REGISTRY: &[Entry] = &[
         name: acid::ACID.name,
         part: &acid::ACID,
         build: acid::compiled,
-        plays: Plays::Voices,
+        plays: Plays::OneVoice,
         range: Range::Bass,
     },
     Entry {
