@@ -215,6 +215,30 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     assert!(loudest_echo > heard, "the echo is heard: {loudest_echo}");
 }
 
+/// An instrument plays through the song's mixers: a master turned down to nothing silences it, and mixers set again to
+/// their plain settings let it through as before.
+#[test]
+fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
+    let played = |mixers: Option<Value>| {
+        let mut engine = Engine::new(RATE, None);
+        engine.set_instrument(0, basic());
+        if let Some(spec) = mixers {
+            engine.set_mixers(Box::new(Mixers::compiled(&spec, RATE)));
+        }
+        engine.schedule(note(0, NOTE_ON, MIDDLE_C));
+        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+        engine.render(0, &mut left, &mut right);
+        left
+    };
+    let shut = Value::Map(vec![(
+        spec::MASTER.into(),
+        Value::Map(vec![(spec::VOLUME.into(), 0.0.into())]),
+    )]);
+    assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
+    assert_eq!(played(Some(Value::Nil)), played(None));
+    assert!(played(None).iter().any(|sample| *sample != 0.0));
+}
+
 #[test]
 fn a_note_begins_on_its_exact_sample() {
     let mut engine = Engine::new(RATE, None);
