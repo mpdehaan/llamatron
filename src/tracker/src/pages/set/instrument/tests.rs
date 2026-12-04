@@ -362,12 +362,16 @@ fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
 
 #[test]
 fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
-    let monosynths = [spec::ASHEVILLE, spec::SID, spec::POCKET, spec::ACID];
     let one = 1.to_string();
-    for kind in monosynths {
-        let shown =
-            voices_field_of(oscillators_of(kind, &[])).expect("Voices over the oscillators");
-        assert_eq!(shown.value(), one, "{kind} plays one voice");
+    for kind in [spec::SID, spec::POCKET, spec::ASHEVILLE, spec::ACID] {
+        let shown = voices_field_of(oscillators_of(kind, &[]));
+        let plays_only_one = [spec::ASHEVILLE, spec::ACID].contains(&kind);
+        if plays_only_one {
+            assert!(shown.is_none(), "{kind} offers no Voices");
+        } else {
+            let shown = shown.expect("Voices over the oscillators");
+            assert_eq!(shown.value(), one, "{kind} starts on one voice");
+        }
         let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
         assert_eq!(
             played.value(spec::VOICES),

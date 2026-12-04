@@ -2,7 +2,7 @@
 
 Asheville is three analog oscillators into a ladder filter, for fat basses and
 leads. The oscillators drift against each other, and the mixer growls as it is
-turned up. It plays one note by default. Raise Voices for chords.
+turned up. It plays one note at a time.
 
 ![The Oscillators tab of Asheville](../../screenshots/synth_asheville.svg)
 
@@ -38,5 +38,4 @@ Each oscillator has these settings:
 For vibrato, set Osc 3's Range to LO, turn it off, and route it to pitch in
 the Mod Matrix. For FM, route Osc 2 to Osc 1's pitch or to the cutoff.
 
-Glide and Voices are described in [Voice
-Settings](../OSCILLATORS.md#voice-settings).
+Glide is described in [Voice Settings](../OSCILLATORS.md#voice-settings).
