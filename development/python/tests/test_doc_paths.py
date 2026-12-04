@@ -14,13 +14,15 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
+SKIPPED_FOLDERS = {'synthesis', 'worktrees'}
 DOCUMENTS = [
     ROOT / 'CLAUDE.md',
     ROOT / 'README.md',
     *sorted((ROOT / 'docs').rglob('*.md')),
     *sorted((ROOT / 'development' / 'developer_docs').rglob('*.md')),
-    # The synthesis notes name files in other projects' source trees, not ours, so no path in them is held.
-    *sorted(path for path in (ROOT / '.claude').rglob('*.md') if 'synthesis' not in path.parts),
+    # The synthesis notes name files in other projects' source trees, not ours, so no path in them is held. The
+    # worktrees are whole copies of the repository that Claude Code's agents work in, holding their own documents.
+    *sorted(path for path in (ROOT / '.claude').rglob('*.md') if not SKIPPED_FOLDERS & set(path.parts)),
 ]
 # The guide, whose table of guides links every chapter in docs/.
 DOCS = ROOT / 'docs'
