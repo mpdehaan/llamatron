@@ -1144,11 +1144,11 @@ fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
-    let switched_off = Edit::Toggle(false);
-    editor.edit_write(&mut tracker.app, Write::Sound(spec::GLIDES), &switched_off);
+    let switched_on = Edit::Toggle(true);
+    editor.edit_write(&mut tracker.app, Write::Sound(spec::GLIDES), &switched_on);
     let _setlist = tracker.app.document.setlist();
     let song = tracker.app.document.song();
-    for (track, glides) in [(LEAD, false), ("echo track", false), ("other track", true)] {
+    for (track, glides) in [(LEAD, true), ("echo track", true), ("other track", false)] {
         let held = song.track_instrument(track).expect("a synth");
         assert_eq!(glides_on(&Sound::of(held)), glides, "{track}");
     }

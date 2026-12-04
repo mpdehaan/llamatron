@@ -15,7 +15,7 @@ use crate::playback::instrument_sound::{PartList, Sound};
 use crate::tables::sounds::offered_types;
 
 pub(super) fn glides_on(sound: &Sound) -> bool {
-    !matches!(sound.value(spec::GLIDES), Data::Bool(false))
+    sound.value(spec::GLIDES).is_true()
 }
 
 pub(super) fn text(value: &Data) -> String {

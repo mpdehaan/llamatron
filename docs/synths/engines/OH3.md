@@ -19,8 +19,9 @@ the [Diode filter](../FILTERS.md#diode) and a gentle
 **Accents.** A note with velocity at or above the acid gate's Accent at is
 accented. Its filter opens further, and several accents in a row climb higher.
 
-**Slides.** Turn on Glide for a step to slide into the next note. A slide
-takes 60 ms by default. Change it with Glide time on the Oscillators tab.
+**Slides.** Turn on Glide on the Oscillators tab, which is off by default.
+Then turn on Glide for a step to slide into the next note. A slide takes
+60 ms by default. Change it with Glide time on the Oscillators tab.
 
 ## Stock and Modded
 
