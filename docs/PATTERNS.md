@@ -301,7 +301,10 @@ quarter note. Ties can be put only on empty steps.
 
 ### Glide and Probability
 
-Glide does nothing before a rest or before the same pitch.
+Glide does nothing before a rest or before the same pitch. A glide step plays
+only when the track's instrument plays glides: a built-in synth or a MIDI
+instrument with its Glide on, or FluidSynth, which always plays them. Glide is
+off by default.
 
 Probability is the chance that a step plays. It is decided again on each
 repeat, for each ratchet, and each time the song plays or exports. Edits made

@@ -43,6 +43,8 @@ const FLUIDSYNTH_DRUM_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CH
 /// The most Synth adds: Mixer No., Pan and, with more than one voice, Filter; and the line a column's heading takes.
 const SYNTH_FIELDS: usize = 3;
 const HEADING_LINES: usize = 1;
+/// The line the Glide switch takes under what MIDI adds.
+const GLIDE_SWITCH: usize = 1;
 
 impl InstrumentEditor {
     /// The Engine field, which chooses what makes the instrument's sound.
@@ -93,21 +95,37 @@ impl InstrumentEditor {
                     _ => &[],
                 };
                 let sending = self.sending_fields(instrument, percussion, wiring);
-                labels
+                let mut fields: Vec<Field> = labels
                     .iter()
                     .filter_map(|label| sending.iter().find(|field| field.label == *label))
                     .cloned()
-                    .collect()
+                    .collect();
+                if engine == InstrumentKind::MIDI {
+                    fields.push(Self::glide_switch(instrument, wiring));
+                }
+                fields
             }
         };
         let heading = lookup(labels::MSG_ENGINE_HEADINGS, &engine).copied();
         let mut column = TabColumn::new(heading, fields);
-        let longest = [MIDI_LABELS.len(), FLUIDSYNTH_LABELS.len(), SYNTH_FIELDS]
-            .into_iter()
-            .max()
-            .unwrap_or(0);
+        let longest = [
+            MIDI_LABELS.len() + GLIDE_SWITCH,
+            FLUIDSYNTH_LABELS.len(),
+            SYNTH_FIELDS,
+        ]
+        .into_iter()
+        .max()
+        .unwrap_or(0);
         column.reserved_lines = HEADING_LINES + longest;
         column
+    }
+
+    /// The Glide switch of a MIDI instrument, which plays the glides of its track's steps when it is on.
+    fn glide_switch(instrument: &Instrument, wiring: &mut Wiring) -> Field {
+        wiring.connected(
+            Write::Setting(InstrumentSetting::GLIDES),
+            Field::toggle(synths::MSG_GLIDE_LABEL, instrument.glides()),
+        )
     }
 
     /// The Track field, which chooses the track whose instrument is used.

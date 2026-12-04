@@ -71,6 +71,27 @@ pub struct ClipTiming {
     /// How much earlier than its note each keyswitch is sent, in whole notes, worked out from the instrument's
     /// milliseconds at the clip's tempo, or None for at the same moment.
     pub keyswitch_lead: Option<Rational>,
+    /// Whether a glided step runs on into the next note, as it does where the track's instrument has Glide on.
+    pub glides: Glides,
+}
+
+/// Whether a track's glided steps run on into the next note.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Glides {
+    #[default]
+    Played,
+    Ignored,
+}
+
+impl Glides {
+    /// The glides of a track whose instrument has Glide on or off.
+    pub fn of(glide_on: bool) -> Glides {
+        if glide_on {
+            Glides::Played
+        } else {
+            Glides::Ignored
+        }
+    }
 }
 
 impl ClipTiming {

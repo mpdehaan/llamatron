@@ -151,6 +151,21 @@ impl Instrument {
             .whole_or(InstrumentSetting::MIXER, FIRST_SUBMIXER)
     }
 
+    /// Whether the glides of its track's steps play: a built-in synth's Glide, or a MIDI instrument's own, each off
+    /// unless it is stored on. FluidSynth has no Glide and plays the glides as written.
+    pub fn glides(&self) -> bool {
+        if self.uses_fluidsynth() {
+            return true;
+        }
+        if self.kind() != InstrumentKind::BUILT_IN {
+            return self.settings.is_true(InstrumentSetting::GLIDES);
+        }
+        let sound = self.stored_value(InstrumentSetting::SOUND);
+        sound
+            .and_then(|sound| sound.get(spec::GLIDES))
+            .is_some_and(Data::is_true)
+    }
+
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
     /// its Pan was never set, so that nothing is sent and the player's own middle stands.
     pub fn pan_control(&self) -> Option<i64> {

@@ -1,0 +1,28 @@
+version: 1.0.591
+title: Glides on and off
+description: "one pattern whose first step glides, played by a MIDI track with Glide on and by one with Glide off"
+
+scales:
+  - { name: C Major, root: C, type: major }
+
+patterns:
+  - name: rise
+    steps: 2
+    group: lead
+    degree: [1, 5]
+    glide: [true, false]
+
+songs:
+  - name: song
+    tempo: 120
+    scale: C Major
+
+    tracks:
+      - { name: lead, instrument: { device: "a synthesizer", channel: 1, glides: true } }
+      - { name: bass, instrument: { device: "a synthesizer", channel: 2 } }
+
+    scenes:
+      - name: first
+        clips:
+          - { track: lead, pattern: rise }
+          - { track: bass, pattern: rise }

@@ -179,7 +179,7 @@ impl Patch {
                 volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             },
             voices,
-            glides: is_on(spec, spec::GLIDES),
+            glides: is_on(spec, spec::GLIDES) && oscillators::offers_glide_of(oscillators),
             glide: Glide::compiled(spec, rate),
             effects,
             speed_routes,

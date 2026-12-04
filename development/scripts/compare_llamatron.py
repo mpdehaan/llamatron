@@ -12,7 +12,8 @@ Python made of the same file. The Rust side is src/target/release/llamatron-comp
 
 A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
 development/comparisons/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
-change the user asked for (.claude/rules/TESTING.md). One file there, checksums.json, holds a checksum
+change the user asked for (.claude/rules/TESTING.md). The same flag records llamatron's answer for a frozen set whose
+frozen answer that change replaced, and the set is held to that answer from then on. One file there, checksums.json, holds a checksum
 for each step of each set, and each set's rendered notes stand whole beside it; make answer-change shows where an answer held
 by its checksum changed. A saved set is held to the set's own file, as text and, where the text differs, as data. A set with no answer of either kind to be held to fails, as a
 demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
@@ -486,7 +487,7 @@ def main():
     made.add_argument('--only', help='only the sets whose path holds this text')
     made.add_argument('--differences', type=int, help='for screens, how many differing stops to show, three unless given')
     made.add_argument('--baseline', action='store_true', help='for screens, keep the stops that differ now, so that only others fail')
-    made.add_argument(RECORD_FLAG, dest=RECORD_OPTION, action=STORE_TRUE, help="record llamatron's answers as approved for the sets the frozen answers cannot hold")
+    made.add_argument(RECORD_FLAG, dest=RECORD_OPTION, action=STORE_TRUE, help="record llamatron's answers as approved for the sets the frozen answers cannot hold, or no longer hold")
     made.add_argument(PRINT_FLAG, dest=PRINT_OPTION, help="print llamatron's answer for the step on this one file, comparing nothing")
     options = made.parse_args()
     if options.printed is not None:
@@ -534,6 +535,13 @@ def main():
             waiting[port] = waiting.get(port, 0) + 1
             continue
         if not same_answer(options.step, python, port):
+            if options.record:
+                recorded[path] = port
+                continue
+            # A frozen answer that a change the user asked for replaced holds the set no longer: its approved one does.
+            approved_answer = own_answer(options.step, path)
+            if approved_answer is not None and same_answer(options.step, approved_answer, port):
+                continue
             differing += 1
             print('{}: {}'.format(path.relative_to(TOP), difference(python, port)))
     ported = len(sets) - skipped - older - sum(waiting.values()) - len(unheld) - len(recorded)

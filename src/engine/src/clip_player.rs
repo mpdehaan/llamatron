@@ -308,12 +308,17 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
             GeneratorKind::Timing => {
                 let continuation = self.continuation_of(step, key)?;
-                Generator::Timing(TimingGenerator::of(
+                let timing = TimingGenerator::of(
                     &step.settings,
                     self.pattern_step()?,
                     bar,
                     continuation.offset,
-                )?)
+                )?;
+                if self.realizer.glides_on(self.track_name) {
+                    Generator::Timing(timing)
+                } else {
+                    Generator::Timing(timing.without_glide())
+                }
             }
             // A shape works on the finished clip, a Hocket deals its notes out as the clip is finished and a drift is
             // heard by the clip's steps: none of them changes the clip as a step of its chains.

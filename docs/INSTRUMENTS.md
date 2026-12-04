@@ -59,6 +59,7 @@ device and channel.
 | Channel | The MIDI channel, from 1 to 16. |
 | Keyswitch lead | How many milliseconds before its note a keyswitch is sent, from 0 to 500. The default is 0. |
 | Latency | How many milliseconds early notes are sent, from 0 to 500, for a device that is slow to sound. The default is 0. |
+| Glide | Plays the track's glide steps, running each glided note on into the next so that a synthesizer with portamento slides. It is off by default, and the glide steps are then ignored. |
 
 If the port is not connected, a dialog says so when the set opens. The set
 remembers the port and uses it when it is connected again.

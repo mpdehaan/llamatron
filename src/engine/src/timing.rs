@@ -13,7 +13,7 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::errors;
 
-use crate::clip::FinishedClip;
+use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
@@ -183,20 +183,13 @@ fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Ve
         if notes.is_empty() {
             continue;
         }
-        let following = slots
-            .get(place + 1)
-            .map(|(_, notes)| notes.as_slice())
-            .unwrap_or(&[]);
-        let onset = clip.timing.onset_at(*slot_start);
-        let ending = |note: &NoteSound| {
-            let mut end = onset + note.length.unwrap_or(Rational::ZERO);
-            if note.glide
-                && !following.is_empty()
-                && !following.iter().any(|(midi, _)| *midi == note.midi)
-            {
-                end = end + glide_overlap();
-            }
-            end.min(clip_length)
+        let heard = SlotPlace {
+            onset: clip.timing.onset_at(*slot_start),
+            following: slots
+                .get(place + 1)
+                .map_or(&[], |(_, notes)| notes.as_slice()),
+            clip_length,
+            glides: clip.timing.glides,
         };
         if let Some(strum) = clip.timing.strum.as_ref().filter(|_| notes.len() > 1) {
             let chord = StrummedChord {
@@ -205,20 +198,13 @@ fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Ve
                 count: strummed,
                 place,
             };
-            let struck = strum.strummed(chord).into_iter();
-            let played = struck.map(|(note, delay, fading)| NoteEvent {
-                start: (onset + delay).min(clip_length),
-                end: ending(&note),
-                midi_number: note.midi,
-                velocity: faded(note.velocity.unwrap_or(MAX_VELOCITY), fading),
-            });
-            timed.extend(played.filter(|event| event.end > event.start));
+            timed.extend(strummed_events(strum, chord, &heard));
             strummed += 1;
             continue;
         }
-        let start = onset.min(clip_length);
+        let start = heard.onset.min(clip_length);
         for (midi_number, note) in notes {
-            let end = ending(note);
+            let end = heard.end_of(note);
             if end > start {
                 timed.push(NoteEvent {
                     start,
@@ -230,6 +216,55 @@ fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Ve
         }
     }
     timed
+}
+
+/// Where one slot's notes are heard: its onset, the notes of the slot after it, the clip's length and whether the
+/// clip's glides play.
+struct SlotPlace<'n> {
+    onset: Rational,
+    following: &'n [(i64, NoteSound)],
+    clip_length: Rational,
+    glides: Glides,
+}
+
+impl SlotPlace<'_> {
+    /// Where a note ends: its length after the onset, running on into the next note where it glides, held within the
+    /// clip.
+    fn end_of(&self, note: &NoteSound) -> Rational {
+        let mut end = self.onset + note.length.unwrap_or(Rational::ZERO);
+        if self.runs_on(note) {
+            end = end + glide_overlap();
+        }
+        end.min(self.clip_length)
+    }
+
+    /// Whether a note runs on into the slot after it: it glides, the clip plays glides, and a different note follows.
+    fn runs_on(&self, note: &NoteSound) -> bool {
+        let into_another = !self.following.is_empty()
+            && !self.following.iter().any(|(midi, _)| *midi == note.midi);
+        note.glide && self.glides == Glides::Played && into_another
+    }
+}
+
+/// A strummed chord's notes as they sound, each delayed and faded through the strum, leaving out any held for nothing.
+fn strummed_events(
+    strum: &StrumPlan,
+    chord: StrummedChord<'_>,
+    heard: &SlotPlace<'_>,
+) -> Vec<NoteEvent> {
+    let mut events = Vec::new();
+    for (note, delay, fading) in strum.strummed(chord) {
+        let event = NoteEvent {
+            start: (heard.onset + delay).min(heard.clip_length),
+            end: heard.end_of(&note),
+            midi_number: note.midi,
+            velocity: faded(note.velocity.unwrap_or(MAX_VELOCITY), fading),
+        };
+        if event.end > event.start {
+            events.push(event);
+        }
+    }
+    events
 }
 
 /// The notes a Hocket hands the clip, moved by the clip's onset as its own are, keeping their length, held within the

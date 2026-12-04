@@ -12,6 +12,8 @@ impl InstrumentSetting {
     pub const PAN: &'static str = "pan";
     /// The submixer a built-in instrument plays into, counted from 1.
     pub const MIXER: &'static str = "mixer";
+    /// Whether the glides of a MIDI instrument's steps play; a built-in synth keeps its Glide in its sound.
+    pub const GLIDES: &'static str = "glides";
     pub const KEYSWITCHES: &'static str = "keyswitches";
     pub const KEYSWITCH_LEAD: &'static str = "keyswitch_lead";
     pub const DEFAULT_VELOCITY: &'static str = "default_velocity";

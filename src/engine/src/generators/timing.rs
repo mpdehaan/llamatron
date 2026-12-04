@@ -112,6 +112,13 @@ impl TimingGenerator {
         Ok(TimingGenerator { rows, offset })
     }
 
+    /// The generator without its Glide row, for a track whose instrument has Glide off, where a glide plays nothing.
+    pub fn without_glide(mut self) -> TimingGenerator {
+        self.rows
+            .retain(|(_, change)| !matches!(change, Change::Glide(_)));
+        self
+    }
+
     pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut sounds = clip.resolved_sounds()?;
         for (row, change) in &self.rows {
