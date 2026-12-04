@@ -75,8 +75,7 @@ remembers the port and uses it when it is connected again.
 
 A FluidSynth instrument also has an FX tab, with the same two effect slots a
 built-in synth has (see [Effects](synths/EFFECTS.md)). Its sound plays through
-them before it reaches its submixer. In a WAV export, FluidSynth instruments
-play without them.
+them before it reaches its submixer.
 
 A song can have at most 15 unmuted Normal tracks on FluidSynth. Past that,
 Sampled (FluidSynth) is dim and cannot be chosen, and a muted track that uses

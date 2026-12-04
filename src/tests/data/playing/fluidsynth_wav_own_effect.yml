@@ -1,0 +1,19 @@
+# llamatron: a set for the WAV export's FluidSynth tests. The same FluidSynth flute and tune play into the first
+# submixer, through a Tilt EQ on the flute's own FX tab that darkens it.
+step_size: 1/4
+scales:
+  - { name: c_major, root: C, type: major }
+patterns:
+  - name: tune
+    steps: 4
+    degree: [1, 3, 5, 8]
+songs:
+  - name: song
+    tempo: 120
+    scale: c_major
+    tracks:
+      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 74, mixer: 1, sound: { effects: [{ effect: tilt_eq, tilt: -6 }] } } }
+    scenes:
+      - name: one
+        clips:
+          - { track: lead, pattern: tune }

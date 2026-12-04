@@ -382,7 +382,6 @@ pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bu
 pub const ERR_NOT_16_BIT_WAVE: &str = "{path}: expected a 16-bit PCM WAV file, got {bits}-bit samples";
 pub const ERR_WAV_NEEDS_FLUIDSYNTH: &str = "the WAV export plays the song through FluidSynth, which is not installed: run sh user_scripts/install_fluidsynth.sh";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on an instrument's Engine tab";
-pub const ERR_FLUIDSYNTH_RENDER_FAILED: &str = "FluidSynth could not write the WAV file: {problem}";
 pub const ERR_FLUIDSYNTH_DID_NOT_START: &str = "FluidSynth did not start: its MIDI port did not appear within {seconds} seconds";
 pub const ERR_FLUIDSYNTH_ENDED: &str = "FluidSynth ended as it started, with exit code {code}";
 pub const ERR_RECORDING_SONG_LOOPS: &str = "every clip loops in {scenes}, so playing the song would wait there forever: turn Loop off on one clip to record it";

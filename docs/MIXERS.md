@@ -21,5 +21,4 @@ plays into Mixer 1. The four submixers feed the Master.
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
 instruments play on their own devices and are not mixed. FluidSynth's own
-reverb and chorus join after the Master. In a WAV export, FluidSynth
-instruments play outside the mixers.
+reverb and chorus join after the Master.

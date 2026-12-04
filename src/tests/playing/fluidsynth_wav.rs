@@ -1,0 +1,70 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The WAV export plays a FluidSynth track as playing the song does: through the submixer its instrument chose and the
+//! effects on its own FX tab, so that a darkening effect in either makes the exported file darker.
+
+use std::path::PathBuf;
+
+use llamatron_engine::realizer::SongRealizer;
+use llamatron_names::spec;
+use llamatron_tests::read_set;
+use llamatron_tracker::document::Document;
+use llamatron_tracker::playback::wav::{export, fluidsynth_installed, read_wave};
+
+const SEED: i64 = 7;
+/// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
+/// it, and the same with a darkening effect on its own FX tab.
+const PLAIN: &str = "playing/fluidsynth_wav_plain.yml";
+const DARK_MIXER: &str = "playing/fluidsynth_wav_dark_mixer.yml";
+const OWN_EFFECT: &str = "playing/fluidsynth_wav_own_effect.yml";
+/// How much less bright a tilt of 6 dB down at least leaves the flute, as a share of the plain flute's brightness.
+const DARKER_BY: f64 = 0.9;
+
+/// A set's song exported to a WAV file and read back, its samples from -1 to 1, two to a frame.
+fn exported(set: &str) -> Vec<f64> {
+    let setlist = read_set(set);
+    let song = setlist.song(spec::SONG).expect("the song");
+    let grid = SongRealizer::new(&setlist, song, Some(SEED))
+        .render()
+        .expect("the song renders");
+    let document = Document::new(setlist.clone(), None);
+    let file_name = set.replace('/', "_").replace(".yml", ".wav");
+    let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));
+    export(&document, &grid, &path).expect("the WAV export");
+    let (_, samples) = read_wave(&path).expect("the WAV file reads back");
+    let _ = std::fs::remove_file(&path);
+    samples
+}
+
+/// How bright a sound is: the power of its changes from one sample to the next, as a share of its own power.
+fn brightness(samples: &[f64]) -> f64 {
+    let neighbors = 2;
+    let power: f64 = samples.iter().map(|sample| sample * sample).sum();
+    let changes: f64 = samples
+        .windows(neighbors)
+        .map(|pair| (pair[1] - pair[0]) * (pair[1] - pair[0]))
+        .sum();
+    changes / power
+}
+
+#[test]
+fn a_fluidsynth_track_plays_through_its_submixer_and_its_own_effects_in_the_wav_export() {
+    if !fluidsynth_installed() {
+        eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
+        return;
+    }
+    let plain = exported(PLAIN);
+    assert!(
+        plain.iter().any(|sample| *sample != 0.0),
+        "the flute is heard"
+    );
+    let plain_brightness = brightness(&plain);
+    for (set, through) in [(DARK_MIXER, "its submixer"), (OWN_EFFECT, "its own effect")] {
+        let darkened = brightness(&exported(set));
+        assert!(
+            darkened < plain_brightness * DARKER_BY,
+            "darkened by {through}: {darkened} against {plain_brightness}"
+        );
+    }
+}

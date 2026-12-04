@@ -10,6 +10,7 @@ mod empty_scene;
 mod every_set;
 mod every_setting;
 mod fluidsynth_tracks;
+mod fluidsynth_wav;
 mod glides;
 mod keyswitches;
 mod kits;
