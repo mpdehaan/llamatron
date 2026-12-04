@@ -1526,6 +1526,24 @@ At 48 kHz a core has 20,800 ns a sample, so the dearest row, with an
 oscillator section and an amplifier, still leaves some thirty voices a
 core.
 
+### 3.20 From the Faust libraries: a measured curve as an explicit wave-digital root
+
+A part whose curve no exponential law fits (a transistor and a diode in series, a measured tube) can sit at a wave
+digital filter's root as a canonical piecewise-linear function: it reflects
+`b = mu0 + mu1 a + sum_k eta_k |a - a_k|`, its knots mapped once from the measured current-voltage table at the root's
+port resistance. It is exact for the table, explicit (no Newton steps), and its coefficients are worked out at setup,
+since the port resistance depends only on the rate (Faust's overdrive model at vaeffects.lib 2914, MIT; after
+Giampiccolo, Polimeno, Macrì, Lenoci, Massi and Bernardini, DAFx, on explicit wave digital models from canonical
+piecewise-linear functions). The corners of the piecewise curve alias, so the junction runs at four times the rate.
+Cost: an absolute value and a multiply-add a knot, 10 to 30 knots. 3.9 has the diode's root by the Wright omega
+function with Newton steps; for the Wright omega itself, a cubic first guess refined by two steps of the fourth-order
+iteration of Fritsch, Shafer and Crowley (Communications of the ACM 16(2), 1973) reaches double precision with fewer
+steps than Newton. For SYN-118's drives, SYN-119's amps and SYN-83's measured diode maps.
+
+Faults in Faust's code to avoid, found in reading it: its four-pole diode ladder (vaeffects.lib) defines a second
+stage's gain and never uses it, weighting that stage by the third's; and its antiparallel diode pair of unequal counts
+(`wd.u_diodeAntiparallel`, wdmodels.lib) computes both counts alike, so an uneven clipper comes out even.
+
 ## 4. Oversampling
 
 A nonlinearity inside a filter loop, or a driven shaper, generates harmonics above Nyquist. Oversampling runs the
@@ -1864,6 +1882,23 @@ order two logarithms' worth and an arctangent, 30 to 50 ns; both
 estimates, to be timed. The test is section 1.8's: a 5 kHz sine at full
 push, stray energy before and after.
 
+### 5.7 From the Faust libraries: folders anti-aliased in closed form, with folds that widen
+
+Faust's `aa.triangleFold1` and `2` and `aa.sineFold1` and `2` (aanl.lib, MIT, Braun 2026) fold a triangle or a sine
+past a threshold `t`, any number of times, with a decay `r` in (0, 1]: each reflection scales the excess by `r`, so the
+k-th fold is `2t / r^k` wide (`r = 1` is the plain mirror). With `e = |x| - t`, the fold's index and place are
+`k + p = ln(1 + e (1 - r) / 2t) / -ln r`, and both the first antiderivative and the antiderivative of `x f(x)` are in
+closed form for any number of folds, the completed folds summing as an alternating geometric series in `r^-2`. That
+gives first-order anti-aliasing by the antiderivative, and second-order by the triangular kernel
+`[x (F1(x) - F1(x')) - (F2(x) - F2(x'))] / (x - x')^2` with `F2 = integral of u f(u)`, plus the mirrored term, which
+needs `integral of x f` rather than the double antiderivative. Faust falls back to the plain curve when two inputs are
+within 0.032 of each other, tuned for single precision, a band where quiet or slow input is not anti-aliased;
+llamatron's `dsp/saturation.rs` falls back at `1e-6` in double, which should be kept. Cost: about a log, an
+exponential, a sine and a dozen operations a sample for the first order, roughly twice that for the second, against
+Drive's Fold and Wrap today at eight times the rate. Whether it lets Fold drop to twice the rate at the same level of
+stray tones is SYN-143's measurement. For SYN-105's folds (and `r < 1`, a new softer fold), SYN-120's fold and
+ComplexOsc's fold.
+
 ## 6. Distortion, Bitcrushing and Their Character
 
 ### 6.1 Drive
@@ -2114,6 +2149,15 @@ How a table envelope is played:
 Cost: a table read with Hermite interpolation at the control rate, under
 one operation a sample; the tables, a few kilobytes a family, are built
 when the instrument is made.
+
+### 7.4 From the Faust libraries: a rational curve with a closed-form inverse
+
+`y = x / ((1/b - 2)(1 - x) + 1)`, with `b` in (0, 1) and `b = 0.5` straight (Faust's `adsr_bias` envelopes,
+envelopes.lib, STK-4.3). Its slope and its inverse, `x = (b - 1) y / (2 b y - b - y)`, are in closed form; `b` and
+`1 - b` give mirror images, and 0 and 1 stay fixed. An envelope inverts its present level to a place on the curve and
+steps on from there, so a retrigger or a release mid-segment continues the curve from where it is. Beside the
+exponential curve of section 7 it costs one division and no exponential, which matters for a curve on every Mod
+Matrix route each sample. For SYN-124's curve gauge, SYN-117's Curve, and SYN-75 to SYN-77.
 
 ## 8. The Low-Pass Gate and the Vactrol
 

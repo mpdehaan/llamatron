@@ -1100,6 +1100,22 @@ a Snail scatter them.
 
 ---
 
+### 4.11 From the Faust libraries: pitch shifting timed to the note's own period
+
+- **Windowed taps** (Faust's `ef.transpose_windowed`, misceffects.lib, MIT): one delay read at `P` taps sweeping a
+  window of `w` samples, their phases `1/P` apart, each weighted by a Hann window of its phase and the sum scaled by
+  `2/P`. Hann windows at a hop of `w/P` sum to `P/2` for any whole `P` of 2 or more, so the crossfade is exact.
+- **Grains that never tear** (`ef.granular`, MIT): each grain takes its start, with a seeded scatter, at its first
+  sample and keeps it, so moving the position never cuts a grain.
+- **Splices a period apart** (`ef.doppler_shift`, misceffects.lib, LGPL): a ramping read reset in step with a known
+  fundamental, the delay `(2 - phasor) * period` with the phasor at `f0 (ratio - 1)`, so each splice falls one period
+  away and no grain-rate roughness appears.
+
+4.4 names PSOLA, which must track the pitch. An effect in an instrument's FX slot already knows the note it plays,
+so its splices can be timed to the period with no tracking at all: the Pitch Shifter's Grains mode, whose Grain rate
+already offers ×½, ×1 and ×2 the playing note, is that case. Cost: two to four fractional reads and windows, 30 to 60
+operations a voice. For SYN-138, SYN-31's grains and SYN-41's Skipper.
+
 ## 5. A Tape-Replay Keyboard of the 1960s, Without Samples
 
 ### 5.1 The instrument and its sound

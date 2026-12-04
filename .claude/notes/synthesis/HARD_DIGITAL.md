@@ -656,6 +656,14 @@ The sharp corner of the warp and the reset of the resonant forms alias at high n
 wave, or a band-limited correction at the reset (`QUALITY_RESEARCH.md`, 1.2), removes it. Cost: a division-free
 piecewise map (precompute `1 / (2d)` and `1 / (2(1 - d))` at control rate) and a table read: about 8 operations.
 
+**Where the plain warp's corners are, worked from the formula.** The warped cosine changes slope at the breakpoint
+and at the cycle's start, but the cosine is flat at both places: at `phi' = 0.5` its slope is `sin(pi) = 0`, and at
+`phi' = 0` it is `sin(0) = 0`. So the plain warp's output is continuous in value and in slope; only its curvature
+jumps, from `(2 pi)^2 / (2d)^2` to `(2 pi)^2 / (2(1 - d))^2` times the cosine's value there. A curvature jump gives
+harmonics falling as `1/n^3`, 18 dB an octave, which alias little: until `d` is small (under about 0.05, where the
+first half of the cycle is very steep) the plain warp needs no correction at ordinary pitches, and a mip-mapped table
+is only needed for the sharpest settings. The square and pulse warps join flat stretches, which are flat at the
+joints too, by the same argument.
 ### 7.2 Phase-accumulator truncation
 
 A table oscillator with an `N`-bit accumulator addresses its table with only the top `M` bits; the discarded bits make

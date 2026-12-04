@@ -393,6 +393,30 @@ shift toward an "ah" with a singer's formant (a cluster near 2.5 to 3 kHz) in tr
 
 Cost: three to five SVFs and a source, 40 to 60 operations a voice.
 
+### 7.3 From the Faust libraries: formants as filters, and the glottal pulse from one control
+
+- **FOF as a filter** (Faust's `pm.fof` and `pm.fofCycle`, physmodels.lib, LGPL; after Olsen, SMC 2016). A formant's
+  grain stream is made without grains: an impulse at each glottal period drives two real one-poles in cascade,
+  `exp(-pi sw / fs)` for the rise (the skirt width) and `exp(-pi bw / fs)` for the decay (the bandwidth), which give
+  the grain's envelope; it multiplies a sine at the formant's frequency, reset by each impulse. About 10 operations a
+  formant, 50 a voice of five, against 200 to 250 for grains (`SYNTHESIS_KINDS_RESEARCH.md`, 3.3). Where grains
+  overlap (a narrow formant under a high note), one sine reset by every impulse cuts the earlier grains' phase and
+  buzzes; `fofCycle` keeps two or three filters in turn, each holding its own sine, which a voice needs.
+- **The singing-voice rules** (physmodels.lib, the same license): F1 rises to the fundamental when the note is above
+  it; for every voice but the countertenor, F2 over 1300 Hz falls by `(f0 - 200)(F2 - 1300) / 1050` once `f0` reaches
+  200 Hz, never under `30 + 2 f0`; the upper formants' gains rise as the note falls, a man's by
+  `3 + 1.1 (400 - f0) / 300`, a woman's by `0.8 + 1.05 (1000 - f0) / 1250`; and the skirt width is the bandwidth
+  times a factor moving with pitch between a smallest and a largest for each vowel and voice. For SYN-36's Choir,
+  whose Voice choice matches the tables' five voices, and SYN-113's vowels.
+- **The LF glottal pulse from one control, Rd** (Faust's `pinktrombone.lib`, MIT). From Fant's single shape
+  parameter Rd, 0.5 pressed to 2.7 breathy: `Ra = -0.01 + 0.048 Rd`, `Rk = 0.224 + 0.118 Rd`,
+  `Rg = (Rk / 4)(0.5 + 1.2 Rk) / (0.11 Rd - Ra (0.5 + 1.2 Rk))`; then `Tp = 1 / (2 Rg)`, `Te = Tp (1 + Rk)`,
+  `epsilon = 1 / Ra`, and `alpha` solved once a period so that the pulse sums to zero. The open phase is
+  `E0 e^(alpha t) sin(pi t / Tp)`, the return phase an exponential from `Te`. 7.2 names the LF model without a
+  parameterization; one gauge from breathy to pressed is a musical control a saw cannot give. The wave is continuous
+  with slope corners at `Te` and at the period's start, so a polyBLAMP at each keeps SY2. About two exponentials and
+  a sine a sample. For SYN-36's Source, SYN-37's Buzz and SYN-113's Breath.
+
 ## 8. Linear-Predictive Speech: the Talking-Toy Voice
 
 ### 8.1 Principle
@@ -503,6 +527,23 @@ resonance with the dampers up. Approaches: additive or modal banks per note with
 dependent spectra (moderate cost, controllable); waveguides with dispersion all-passes and a commuted soundboard
 (Bank, Välimäki and colleagues, 2000s, "Physics-based sound synthesis of the piano"); the Faust physical modeling
 library includes a commuted piano model (license noted per function). Cost: 40 to 200 operations a voice.
+
+### 9.6 From the Faust libraries: measured mode tables and a mallet that bounces
+
+- **Mode tables of modeled bars and bells** (Faust's marimba bar and bell models, physmodels.lib, LGPL, made from 3D
+  models by finite elements). Up to 50 modes each: their frequencies, their gains at five to seven strike places, and
+  the near pairs of a real casting, such as 259.4 and 261.9 Hz, that make a bell beat. 9.2 has four ratios for a free
+  bar and named bell partials; the tables add real gains by where the bar is struck and real splitting. Faust's own
+  decay law, `t60 (1 - f / fmax * ratio)^slope`, gives the top mode no decay at all and, for a ratio over 1, a
+  negative number to a fractional power, which is not a number; a decay law of llamatron's own replaces it. For
+  SYN-62's marimba and bells, SYN-21's mallets, bars and bowls, and SYN-113's metal shapes.
+- **A mallet as a mass on a stiff spring** (Faust's `fd.hammer`, fds.lib, LGPL; after Bilbao, *Numerical Sound
+  Synthesis*). A damped mass presses on the resonator with a force `kH (compression)^alpha`, only while touching it:
+  a harder strike compresses more and leaves sooner, so its contact is shorter and brighter, which gives every struck
+  drum velocity-to-brightness from one law, where 9.2 shapes the mallet as a raised cosine of fixed width. Faust's
+  form is explicit, with a sample's delay in the contact, and can run away for a stiff `kH`; Bilbao's
+  energy-conserving scheme is the one to use. About 10 operations a sample during the few milliseconds of contact.
+  For SYN-21's struck drums, SYN-117's resonator kick and SYN-62.
 
 ## 10. Chip Voices
 
@@ -862,6 +903,20 @@ reason that can be stated, which is what a declared range should be:
 Within its range a drum tracks the key exactly; at the edge it holds the
 edge's pitch, which is audible and honest, where transposing a model
 past its range silently is neither.
+
+### 13.5 From the Faust libraries: the bloom of cymbals and gongs from a passive nonlinear all-pass
+
+Faust's `fi.apnl` (filters.lib, STK-4.3; after Pierce and Van Duyne, "A passive nonlinear digital filter design
+which facilitates physics-based sound synthesis of highly nonlinear musical instruments", JASA 101(2), 1997) is a
+first-order all-pass written as a rotation, `v = c x - s v'`, `y = s x + c v'`, whose coefficient switches between two
+values with the sign of its state. Each half is lossless, so it can never add energy whatever it is fed; the switching
+couples modes and moves energy from low frequencies to high. A few of them in a waveguide or a small delay network
+make a hard hit spread upward over its first moments and a soft hit ring plainly: the bloom of a cymbal or a gong.
+13.3 proposes a band-energy cascade of its own for this, 300 to 800 operations a sample; four to eight switching
+all-passes cost under 50 beside the network, and meet SY5 by construction. The switching rectifies a little energy into
+a constant offset, which must stay in the loop and be taken out at the outputs by a high-pass near 5 Hz; a high-pass
+inside the loop would drain the ring at a rate set by the switching, not by the decay. Its amount can follow the
+strike's velocity. For SYN-21's metal drums, SYN-102's crash and SYN-31's metal resonances.
 
 ## 14. Drones
 

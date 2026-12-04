@@ -52,6 +52,10 @@ clicks, and with feedback the click circulates. Two clean answers, both in open 
 
 Vital (`delay.cpp`, GPLv3) smooths its delay time exponentially and ramps its parameters linearly across each block.
 
+Faust's `de.multiTapSincDelay` (delays.lib, LGPL; Carpentier, 2024) changes a delay time through `2K + 2`
+sinc-weighted taps rather than two read heads, so the change colors the sound less with the comb that two correlated
+heads make while they overlap. A candidate for MultiTap's crossfade to a new tempo, if that comb is ever heard.
+
 ## Feedback
 
 Feeding a tap's output back into the line makes repeats, each quieter by the feedback gain.

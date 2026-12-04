@@ -120,6 +120,16 @@ Cost: two lines, four reads with cubic or sinc interpolation, two filters:
 40 to 80 operations a sample for a stereo output; with the full
 bucket-brigade model, 2.3's figure.
 
+### 2.7 A widener whose wet sound is pure side
+
+Faust's stereo expander (misceffects.lib, MIT) adds its wet sound to the left and subtracts it from the right, so the
+mono sum is exactly the dry sound: a widening that vanishes in mono rather than combing. Its wet sound is the mono
+sum through a few fixed taps, each multiplied by a slow sine in quadrature with the others, so that each frequency
+becomes two sidebands a fixed fraction of a hertz to either side, with no carrier: a detune by a constant number of
+hertz rather than a ratio, so low notes chorus as much as high ones. The structure serves SYN-106's ensemble and
+SYN-48's stereo; its taps' times, the sines' rate and its levels would be llamatron's own, chosen by ear, not
+Faust's. About 30 operations a sample.
+
 ## 3. Flanger
 
 A delay of 0.1 to 10 ms mixed with the dry sound makes a comb filter with notches at odd multiples of `1/(2τ)`;
@@ -349,6 +359,10 @@ delays has to reach "beyond what the ear resolves" with far less:
   Size control scales all lengths by one factor, re-rounded to primes at
   each setting, or scaled continuously with interpolated reads where Size
   must move while sounding.
+- Faust's `de.prime_power_delays` (delays.lib, LGPL) makes line `i` a
+  power of the `i`-th prime nearest a geometric target, so the lengths
+  stay mutually prime at any Size without searching for primes; rounding
+  to the nearest primes, as above, works as well.
 
 ### 7.7 Designing a feedback delay network
 
@@ -452,7 +466,7 @@ A small machine of 16-bit words, at 20 kHz, has a sound that floating point does
 
 The cost of both sides, measured: 135 ns a sample, the filters and the resampling included.
 
-### 7.x The reverbs' level
+### 7.9 The reverbs' level
 
 A reverb set to sound as loud as its input on steady noise sounds far
 louder on short notes, because its tail goes on after each note ends: the
@@ -886,6 +900,14 @@ firm's mix 1, 0, 0. Its defaults, 100 Hz and 10 kHz at 6 dB, are the tone
 control effect it replaced. Cost: 13.3 ns a sample, both filters of both
 shelves always running so that a changed slope glides from a warm filter;
 the gentle shelves alone cost 4.3 ns.
+
+### 12.10 A matched second-order shelf
+
+Faust's vaeffects.lib (the matched designs, MIT) adds to 12.1 Vicanek's fit of a Butterworth shelf (its
+`_shelf2Matched`), matched to the analog shelf at DC, at Nyquist and at the corner as 12.1's bell is. The Shelf EQ's
+firm slope is a state-variable shelf (12.9), exact at the corner but cramped near Nyquist by the bilinear rule; the
+matched shelf is the alternative if the firm high shelf at 12 or 16 kHz is ever measured too far from the analog
+curve. Faust's recurrence that keeps only small numbers multiplying its states matters in single precision only.
 
 ## 13. Filter as an Effect
 

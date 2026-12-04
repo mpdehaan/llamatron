@@ -453,6 +453,18 @@ Cost: a few operations per oscillator per block.
 - **Slew limiters.** A maximum rate of change in each direction, the analog "lag" or "portamento" processor, turning
   steps into ramps.
 
+### 8.1 From the Faust libraries: noise of any color, and simplex noise
+
+- **Colored noise** (Faust's `fi.spectral_tilt` and `no.colored_noise`, STK-4.3; after Smith and Smith,
+  arXiv 1606.06154): white noise through a cascade of `N` first-order sections, poles at `w0 r^i` and zeros at
+  `w0 r^(i - alpha)`, `r` spacing them evenly in log frequency, each prewarped: any slope `alpha` from -1 to 1 over a
+  chosen band, from brown through pink to violet, with its level fitted so each color is as loud. Three to six
+  sections, 10 to 20 operations. The backend has no pink or colored noise today. For SYN-21's noise drums and snare
+  wires, SYN-36's Breath, Tape's hiss and SYN-56's random source.
+- **Simplex noise** (`no.simplex1`, noises.lib, MIT with an ISC notice): a bounded, smooth, seeded random function of
+  time, with no filter and no time to settle, where section 8's smooth random is filtered. For SYN-80, SYN-96's drift
+  and SYN-56.
+
 ## 9. The Modulation Matrix
 
 A list of routes, each a source, an optional scaling "via" source, a destination and an amount. Practical points for
@@ -534,4 +546,17 @@ Tests: a stepped shape at full depth on the level of a steady sine
 leaves no energy above a stated bound outside the sine's own skirt; a
 controller swept at a steady rate gives a straight line; the same
 performance at two block sizes gives the same samples.
+
+**From the Faust libraries: a smoother whose speed follows the input**
+(Faust's `fi.dynamicSmoothing`, filters.lib, MIT; after Andrew Simper's
+"Dynamic Smoothing", Cytomic). A critically damped (Q 0.5) two-pole
+trapezoidal low-pass whose cutoff each sample is
+`base + sensitivity |band| fs / 2`, held under `fs / 8`, where `band` is
+its own band-pass output, a measure of how fast the input moves. A slow
+sweep or a small jitter is smoothed hard, and a jump is followed at once,
+so one setting removes a 7-bit controller's staircase on a slow turn
+without the lag a long one-pole gives a quick gesture, in place of the
+trade-off the table above makes for each destination. Pitch stays
+unsmoothed. One state-variable filter gives both outputs (Faust runs two),
+about 8 operations and an absolute value. For SYN-92's three places.
 
