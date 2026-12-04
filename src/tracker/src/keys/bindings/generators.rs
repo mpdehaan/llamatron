@@ -44,11 +44,7 @@ pub mod ChainEditor {
     pub static CHANGE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHANGE);
     pub use crate::keys::bindings::ListPage::{COPY, DROP, MOVE};
     pub use crate::keys::bindings::Shared::REMOVE;
-    pub static RENAME: Binding = Binding::many(
-        &[keys::N, keys::F2],
-        KeyName::N_F2,
-        legends::MSG_RENAME_CHAIN_WHAT,
-    );
+    pub static RENAME: Binding = Binding::one(keys::N, KeyName::N, legends::MSG_RENAME_CHAIN_WHAT);
     pub use crate::keys::bindings::ListPage::{
         SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };

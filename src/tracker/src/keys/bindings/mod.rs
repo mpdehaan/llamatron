@@ -299,7 +299,8 @@ pub mod Shared {
         Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub static REMOVE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::REMOVE);
-    pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
+    /// N renames everywhere, and nothing else takes it.
+    pub static RENAME: Binding = Binding::one(keys::N, KeyName::N, What::RENAME);
     pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PRESS_WHAT);
     pub static TYPE_DIGITS: Binding = Binding::many(
         &[

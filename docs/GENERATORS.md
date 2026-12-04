@@ -45,7 +45,7 @@ many places use it.
 | --- | --- |
 | `A` | Adds a generator. Choose its kind. |
 | `ENTER` | Opens it |
-| `N` or `F2` | Renames it |
+| `N` | Renames it |
 | `C` | Copies it |
 | `/` | Searches |
 | `Bksp` | Deletes it, after asking, and removes it everywhere it is used |

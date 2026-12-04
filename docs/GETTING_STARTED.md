@@ -53,11 +53,11 @@ These keys work on every page.
 | `Ctrl+T` | Emergency stop. Stops playback and silences every connected MIDI device that the set uses. Use it when a note is stuck. |
 | `Ctrl+Z`, `Ctrl+Y` | Undo and redo changes to the set. |
 | `F1` | Lists every key that works on the page. |
-| `F2` | Renames what the page shows or what the cursor is on, as `N` does. |
+| `N` | Renames what the page shows or what the cursor is on. `N` does nothing else anywhere. |
 | `F3` | Shows the version, build time, location and license. |
 | `Ctrl+C` | Quits at once, without asking about unsaved changes. |
 
-On a Mac, hold `Fn` with `F1`, `F2` and `F3`, unless System Settings makes the
+On a Mac, hold `Fn` with `F1` and `F3`, unless System Settings makes the
 function keys standard keys.
 
 ## Keyboard Control
