@@ -23,7 +23,7 @@ See [Settings Pages](GETTING_STARTED.md#settings-pages) for the other keys.
 
 ## Engine
 
-Engine, the first field of the Settings tab, chooses what makes the sound. The
+Engine, at the top of the Settings tab, chooses what makes the sound. The
 settings the chosen Engine adds stand in a column to the right, under the
 Engine's name. Changing Engine keeps the settings of the others, so it can be
 changed back.

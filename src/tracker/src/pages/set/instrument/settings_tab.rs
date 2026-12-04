@@ -69,14 +69,14 @@ fn velocity_field(instrument: &Instrument) -> Field {
 }
 
 impl InstrumentEditor {
-    /// The Settings tab: the Engine and the settings every instrument has, and beside them what the Engine adds. An
-    /// instrument used from another track has only its Engine and its Track.
+    /// The Settings tab: the Engine above two columns, the settings every instrument has and beside them what the
+    /// Engine adds. An instrument used from another track has only its Engine and its Track.
     pub(super) fn settings_tab(
         instrument: &Instrument,
         engine: EngineSettings,
         wiring: &mut Wiring,
     ) -> Tab {
-        let mut settings = vec![engine.field];
+        let mut settings = Vec::new();
         if instrument.other_track().is_none() {
             let default_velocity = Write::Setting(InstrumentSetting::DEFAULT_VELOCITY);
             let accent = Write::Setting(InstrumentSetting::ACCENT);
@@ -87,9 +87,14 @@ impl InstrumentEditor {
                 wiring.connected(velocity, velocity_field(instrument)),
             ]);
         }
-        let mut own = TabColumn::new(None, settings);
-        own.reserves_widest_choice = true;
-        Tab::new(synths::MSG_SETTINGS_TAB, vec![own, engine.column])
+        let mut columns = Vec::new();
+        if !settings.is_empty() {
+            columns.push(TabColumn::new(None, settings));
+        }
+        columns.push(engine.column);
+        let mut tab = Tab::new(synths::MSG_SETTINGS_TAB, columns);
+        tab.top = vec![engine.field];
+        tab
     }
 }
 
