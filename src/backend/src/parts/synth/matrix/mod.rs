@@ -14,6 +14,7 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
+use crate::parts::effects::knobs::{knob_destination, Knob, KnobMoves};
 use crate::parts::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::parts::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::parts::synth::modulators::LFO_COUNT;
@@ -68,8 +69,8 @@ pub enum Destination {
     Interval,
     /// A Snail's weighting of a circuit, by the Snail's place and the circuit's, moved through the newest note.
     Weight(usize, usize),
-    /// The speed of an effect block's effect, by the block's place, moved through the newest note.
-    Speed(usize),
+    /// A knob of an effect block's effect, by the block's place, moved through the newest note.
+    Knob(usize, Knob),
     /// One of Asheville's oscillators alone, by its place: its pitch, its pulse width, its Detune and its Fine.
     OscPitch(usize),
     OscWidth(usize),
@@ -94,15 +95,6 @@ pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = [
     spec::LFO2_RATE,
     spec::LFO3_RATE,
     spec::LFO4_RATE,
-];
-/// How many effect blocks have a speed to move.
-pub const SPEED_COUNT: usize = 4;
-/// The destinations that move the speed of an effect block's effect, by the block's place.
-pub const SPEED_DESTINATIONS: [&str; SPEED_COUNT] = [
-    spec::FX1_SPEED,
-    spec::FX2_SPEED,
-    spec::FX3_SPEED,
-    spec::FX4_SPEED,
 ];
 /// The LFO sources, by their places.
 const LFO_SOURCES: [&str; LFO_COUNT] = [spec::LFO1, spec::LFO2, spec::LFO3, spec::LFO4];
@@ -166,11 +158,12 @@ pub struct WeightRoute {
     pub(crate) circuit: usize,
 }
 
-/// A Mod Matrix route that moves the speed of an effect block's effect.
+/// A Mod Matrix route that moves a knob of an effect block's effect.
 #[derive(Clone, Copy)]
-pub struct SpeedRoute {
+pub struct KnobRoute {
     pub(crate) route: BankRoute,
     pub(crate) block: usize,
+    pub(crate) knob: Knob,
 }
 
 /// Where a slot's destination is a Snail's weighting, the Snail's place and the circuit's.
@@ -195,12 +188,9 @@ fn reads_only_bank_sources(slot: &Value) -> bool {
         && (via == spec::NONE || bank_source(via).is_some())
 }
 
-/// Where a slot's destination is the speed of an effect block's effect, the block's place.
-fn speed_destination(slot: &Value) -> Option<usize> {
-    let destination = word(slot, spec::DESTINATION, spec::NONE);
-    SPEED_DESTINATIONS
-        .iter()
-        .position(|name| *name == destination)
+/// Where a slot's destination is a knob of an effect block's effect, the block's place and the knob.
+fn knob_of_slot(slot: &Value) -> Option<(usize, Knob)> {
+    knob_destination(word(slot, spec::DESTINATION, spec::NONE))
 }
 
 /// A slot's route, if it reads only the whole instrument's sources.
@@ -243,15 +233,15 @@ pub fn weight_routes(slots: &[Value]) -> Vec<WeightRoute> {
     routes
 }
 
-/// The matrix's routes that move the speed of an effect block's effect from the whole instrument's sources; one reading
-/// a note's source moves it through the newest note instead (ModMatrix, Destination::Speed).
-pub fn speed_routes(slots: &[Value]) -> Vec<SpeedRoute> {
+/// The matrix's routes that move a knob of an effect block's effect from the whole instrument's sources; one reading a
+/// note's source moves it through the newest note instead (ModMatrix, Destination::Knob).
+pub fn knob_routes(slots: &[Value]) -> Vec<KnobRoute> {
     let mut routes = Vec::new();
     for slot in slots {
-        let (Some(block), Some(route)) = (speed_destination(slot), bank_route(slot)) else {
+        let (Some((block, knob)), Some(route)) = (knob_of_slot(slot), bank_route(slot)) else {
             continue;
         };
-        routes.push(SpeedRoute { route, block });
+        routes.push(KnobRoute { route, block, knob });
     }
     routes
 }
@@ -801,7 +791,7 @@ pub struct Moved {
     pub of_type: [f64; type_move::COUNT],
     /// What each Snail's weightings are moved by, Slow's and Slower's.
     pub weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
-    pub speeds: [f64; SPEED_COUNT],
+    pub knobs: KnobMoves,
     pub cutoff: f64,
     pub resonance: f64,
     pub amp: f64,
@@ -843,10 +833,10 @@ impl ModMatrix {
             // A Snail's weighting read from a note's source is moved by the newest note; from the instrument's own
             // sources, by the bank (weight_routes).
             let weighting = weight_destination(slot).filter(|_| !reads_only_bank_sources(slot));
-            let speed = speed_destination(slot).filter(|_| !reads_only_bank_sources(slot));
+            let knob = knob_of_slot(slot).filter(|_| !reads_only_bank_sources(slot));
             let Some((destination, range)) = weighting
                 .map(|(place, circuit)| (Destination::Weight(place, circuit), 1.0))
-                .or_else(|| speed.map(|block| (Destination::Speed(block), 1.0)))
+                .or_else(|| knob.map(|(block, knob)| (Destination::Knob(block, knob), 1.0)))
                 .or_else(|| destination_named(word(slot, spec::DESTINATION, spec::NONE)))
             else {
                 continue;
@@ -879,11 +869,11 @@ impl ModMatrix {
             .any(|route| matches!(route.destination, Destination::Weight(..)))
     }
 
-    /// Whether any route moves an effect's speed through a note.
-    pub fn moves_speeds(&self) -> bool {
+    /// Whether any route moves an effect's knob through a note.
+    pub fn moves_knobs(&self) -> bool {
         self.routes
             .iter()
-            .any(|route| matches!(route.destination, Destination::Speed(_)))
+            .any(|route| matches!(route.destination, Destination::Knob(..)))
     }
 
     /// Whether any route reads a source, so that a voice works out only what is read.
@@ -926,7 +916,7 @@ impl ModMatrix {
                 Destination::Fine => moved.fine += value,
                 Destination::Interval => moved.interval += value,
                 Destination::Weight(slot, circuit) => moved.weights[slot][circuit] += value,
-                Destination::Speed(block) => moved.speeds[block] += value,
+                Destination::Knob(block, knob) => moved.knobs[block][knob.index()] += value,
                 Destination::OscPitch(place) => moved.osc_pitch[place] += value,
                 Destination::OscWidth(place) => moved.osc_width[place] += value,
                 Destination::OscMix(place) => moved.osc_mix[place] += value,

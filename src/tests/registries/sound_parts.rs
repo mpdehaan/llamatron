@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 
 use llamatron_backend::drums::machines::MACHINES;
 use llamatron_backend::parts::effects;
+use llamatron_backend::parts::effects::knobs::KNOB_DESTINATIONS;
 use llamatron_backend::parts::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
 };
@@ -185,7 +186,7 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
         .map(|choice| choice.name)
         .chain(matrix::RATE_DESTINATIONS.iter().copied())
         .chain(matrix::WEIGHT_DESTINATIONS.iter().flatten().copied())
-        .chain(matrix::SPEED_DESTINATIONS.iter().copied())
+        .chain(KNOB_DESTINATIONS.iter().flatten().copied())
         .collect();
     assert_eq!(destinations, registered_destinations);
 }

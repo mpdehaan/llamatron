@@ -4,6 +4,8 @@
 //! A built-in instrument's sound: its parts, each part's settings and types, and the Mod Matrix's sources and
 //! destinations.
 
+use crate::spec;
+
 pub struct SoundSetting;
 
 impl SoundSetting {
@@ -616,6 +618,26 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     "fx2_speed",
     "fx3_speed",
     "fx4_speed",
+    spec::FX1_LOW_BOOST,
+    spec::FX1_LOW_ATTEN,
+    spec::FX1_HIGH_BOOST,
+    spec::FX1_BANDWIDTH,
+    spec::FX1_HIGH_ATTEN,
+    spec::FX2_LOW_BOOST,
+    spec::FX2_LOW_ATTEN,
+    spec::FX2_HIGH_BOOST,
+    spec::FX2_BANDWIDTH,
+    spec::FX2_HIGH_ATTEN,
+    spec::FX3_LOW_BOOST,
+    spec::FX3_LOW_ATTEN,
+    spec::FX3_HIGH_BOOST,
+    spec::FX3_BANDWIDTH,
+    spec::FX3_HIGH_ATTEN,
+    spec::FX4_LOW_BOOST,
+    spec::FX4_LOW_ATTEN,
+    spec::FX4_HIGH_BOOST,
+    spec::FX4_BANDWIDTH,
+    spec::FX4_HIGH_ATTEN,
 ];
 
 pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];
