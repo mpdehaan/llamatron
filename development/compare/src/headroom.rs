@@ -14,6 +14,7 @@ use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
+use llamatron_backend::parts::synth::oscillators;
 use llamatron_engine::units;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -39,7 +40,7 @@ const DOUBLING: usize = 2;
 /// The share of blocks faster than the one the count is decided by.
 const NEARLY_SLOWEST_SHARE: f64 = 0.99;
 /// The most instruments tried, past which a sound is reported as fitting more.
-const MOST_INSTRUMENTS: usize = 64;
+const MOST_INSTRUMENTS: usize = 256;
 /// The first note's pitch and the step between the voices' pitches, so that no two voices play one note.
 const LOWEST_PITCH: f64 = 36.0;
 const PITCH_STEP: f64 = 5.0;
@@ -71,10 +72,12 @@ struct Timing {
     slowest: f64,
 }
 
-/// What a trial measured at a rate: its block times with one instrument, and how many instruments fit.
+/// What a trial measured at a rate: its block times with one instrument, how many instruments fit, and how many voices
+/// each played.
 struct Measured {
     one: Timing,
     fitting: usize,
+    voices: usize,
 }
 
 /// A map of settings.
@@ -226,8 +229,8 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
     trials
 }
 
-/// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
-fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
+/// The instrument a sound is played by, as the Instrument page makes it, or why the sound is no instrument.
+fn sound_of(sound: &Data) -> Result<Sound, String> {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(scenario::TRIED)),
         (
@@ -238,12 +241,28 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
         (InstrumentSetting::SOUND, sound.clone()),
     ]);
     let instrument = Instrument::from_data(&instrument).map_err(|problem| problem.message)?;
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
+    Ok(Sound::of(&instrument))
+}
+
+/// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
+fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
+    let spec = llamatron_tracker::playback::sound_spec::synth_spec(&sound_of(sound)?, DRUMS_FROM);
     Ok(Patch::compiled(
         &llamatron_tracker::playback::msgpack::value_of(&spec),
         rate,
     ))
+}
+
+/// How many voices a sound plays at once: its Voices, its oscillators' own where it sets none, and one for a type that
+/// plays only one.
+fn voices_of(sound: &Data) -> Result<usize, String> {
+    let played = sound_of(sound)?;
+    let kind = played.part_type(spec::OSCILLATORS);
+    if oscillators::plays(&kind) == oscillators::Plays::OneVoice {
+        return Ok(1);
+    }
+    let voices = played.value(SoundSetting::VOICES).as_i64().unwrap_or(1);
+    Ok(voices.clamp(1, MAX_VOICES) as usize)
 }
 
 /// The notes one voice of an instrument plays, on and off, up and down the scale from the voice's own pitch, each
@@ -273,10 +292,11 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Event
 fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String> {
     let mut engine = Engine::new(rate, None);
     let note_samples = (NOTE_SECONDS * rate) as i64;
+    let voices = voices_of(sound)?;
     let mut order = 0;
     for instrument in 0..instruments {
         engine.set_instrument(instrument, Box::new(patch_of(sound, rate)?));
-        for voice in 0..MAX_VOICES as usize {
+        for voice in 0..voices {
             for event in voice_events(instrument, voice, note_samples) {
                 order += 1;
                 engine.schedule(Event { order, ..event });
@@ -345,26 +365,28 @@ fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
     Ok(Measured {
         one,
         fitting: fitting.min(MOST_INSTRUMENTS),
+        voices: voices_of(sound)?,
     })
 }
 
 /// The report's line for one sound.
 fn line(name: &str, held: &Measured, rate: f64) -> String {
     let budget = BLOCK_FRAMES as f64 / rate;
-    let per_voice = held.one.mean / MAX_VOICES as f64;
+    let per_voice = held.one.mean / held.voices as f64;
     let more = if held.fitting >= MOST_INSTRUMENTS {
         "+"
     } else {
         ""
     };
     format!(
-        "  {name:<22} {:>7.1} µs a voice  {:>5.2}% of a block a voice  blocks of 8 voices: 99th {:>6.1} µs, slowest {:>6.1} µs  fits {:>3}{more} instruments ({:>4}{more} voices)",
+        "  {name:<34} {:>7.1} µs a voice  {:>5.2}% of a block a voice  blocks of {} voices: 99th {:>6.1} µs, slowest {:>6.1} µs  fits {:>3}{more} instruments ({:>4}{more} voices)",
         per_voice * MICROSECONDS,
         per_voice / budget * PERCENT,
+        held.voices,
         held.one.nearly_slowest * MICROSECONDS,
         held.one.slowest * MICROSECONDS,
         held.fitting,
-        held.fitting * MAX_VOICES as usize,
+        held.fitting * held.voices,
     )
 }
 
@@ -413,6 +435,32 @@ pub(crate) fn report(arguments: &[String]) {
         );
         let costs = component_costs(rate, breadth);
         report_worst(&costs, rate);
+        report_oscillators(&costs, rate);
+    }
+}
+
+/// Print the count of every type of oscillators that plays voices, each at its own Voices, with the costliest effect in
+/// every block: how many instruments fit as people start them, at the effects' worst.
+fn report_oscillators(costs: &[(&'static str, String, f64)], rate: f64) {
+    let effect = costliest(costs, SoundSetting::EFFECTS).unwrap_or(spec::NONE);
+    let kinds = oscillators::REGISTRY
+        .iter()
+        .filter(|entry| entry.plays.has_voices())
+        .map(|entry| entry.name);
+    for kind in kinds {
+        let pairs = [
+            (SoundSetting::ENGINE, Data::text(spec::BASIC)),
+            (
+                SoundSetting::OSCILLATORS,
+                settings(&[(spec::TYPE, Data::text(kind))]),
+            ),
+            (SoundSetting::EFFECTS, every_effect(effect)),
+        ];
+        let name = format!("oscillators: {kind}+{effect}");
+        match measured(&settings(&pairs), rate) {
+            Ok(held) => println!("{}", line(&name, &held, rate)),
+            Err(problem) => println!("  {name}: {problem}"),
+        }
     }
 }
 
