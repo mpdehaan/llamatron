@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides which keys a settings page has, and what they do.
 
-use llamatron_strings::legends::What;
-
 use super::form::{Form, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
@@ -179,9 +177,6 @@ impl<F: Form> Keyed for FieldPage<F> {
         if let Some(field) = field {
             result.extend(field.value_keys(&at));
         }
-        if self.is_on_sides(&visible) {
-            result.push(self.bind(&Keys::TOGGLE).saying(What::OPEN));
-        }
         if !visible.places_where(Field::is_name).is_empty() {
             result.push(self.bind(&Keys::RENAME));
         }
@@ -234,8 +229,6 @@ impl<F: Form> FieldPage<F> {
             self.move_along_cells(&visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_TABS) && self.is_on_sides(&visible) {
             self.step_side(app, &visible, step);
-        } else if item.is(&Keys::TOGGLE) && self.is_on_sides(&visible) {
-            self.form.open_other_side(app);
         } else if item.is(&Keys::ALONG_TABS) {
             self.step_tab(app, &visible, step);
         } else if item.is(&Keys::TO_TABS) {

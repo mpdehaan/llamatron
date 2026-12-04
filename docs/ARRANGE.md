@@ -49,6 +49,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | Where | Key | What it does |
 | --- | --- | --- |
 | The top left corner | `Space` | Plays the song from the top, or stops it |
+| The top left corner | `ENTER` | Opens the song page, where the tempo is set |
 | A scene's name | `Space` | Plays the song from this scene, or stops it |
 | A clip | `Space` | Plays this clip, or stops its track |
 | The top left corner | `L` | Loops the song: it starts again from the top each time it ends |

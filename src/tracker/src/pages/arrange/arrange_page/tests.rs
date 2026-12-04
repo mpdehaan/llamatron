@@ -16,7 +16,7 @@ use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
-    go_down_until_available, go_to, go_to_cell, go_to_line_end, press, Screen,
+    go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
 
 const PLUS: &str = "+";
@@ -43,6 +43,22 @@ fn pluses_shown(tracker: &Tracker) -> usize {
 
 fn arranged() -> Tracker {
     Scenario::TWO_BY_TWO.on_arrange()
+}
+
+#[test]
+fn enter_on_the_corner_opens_the_song_page_where_its_tempo_is() {
+    // The corner plays the song, so it is there only for a song that plays in real time, as the kits' does.
+    let mut tracker = Scenario::KITS.on_arrange();
+    go_until_available(
+        &mut tracker,
+        llamatron_names::keys::UP,
+        &Keys::SONG_SETTINGS,
+    );
+    let pages = tracker.depth();
+    press(&mut tracker, &Keys::SONG_SETTINGS);
+    tracker.process_requests();
+    assert_eq!(tracker.depth(), pages + 1);
+    assert!(Screen::of(&tracker).shows(labels::MSG_TEMPO_LABEL));
 }
 
 fn drums_first() -> Tracker {

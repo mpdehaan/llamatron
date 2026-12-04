@@ -230,6 +230,8 @@ pub mod ArrangePage {
     pub static TO_PLAYED: Binding = Binding::one(keys::W, KeyName::W, legends::MSG_TO_PLAYED_WHAT);
     pub static TO_WRITTEN: Binding =
         Binding::one(keys::W, KeyName::W, legends::MSG_TO_WRITTEN_WHAT);
+    pub static SONG_SETTINGS: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SONG_SETTINGS_WHAT);
     pub static TRACK_SETTINGS: Binding = Binding::one(
         keys::ENTER,
         KeyName::ENTER,
@@ -266,6 +268,7 @@ pub mod ArrangePage {
             &LOOP_SONG,
             &LOOP_SCENE,
             &LOOP_CLIP,
+            &SONG_SETTINGS,
             &TRACK_SETTINGS,
             &COPY_TRACK,
             &INSERT_TRACK,
