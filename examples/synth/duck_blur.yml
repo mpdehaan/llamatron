@@ -32,7 +32,7 @@ notes: |
   Run it with: llamatron examples/synth/duck_blur.yml
 
   When changing this demo:
-  - Keep every part on the built-in synths, the drums on MechaDrum.
+  - Keep every part on the built-in synths, the drums on one track of MechaDrum as a kit.
   - Keep the verse's long lines and short tags, and the chorus's hook short and shouted, its answer high.
   - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
@@ -117,48 +117,49 @@ patterns:
     degree: [1, 1, 1, 1, 1, 1, 1, 1]
     octave: [3, 4, 3, 4, 3, 4, 3, 4]
     velocity: [120, 96, 110, 96, 116, 96, 110, 100]
-  - name: kick
+  - name: intro beat
     steps: 16
-    drum: true
+    kit: true
     group: drums
     step_size: 1/16
-    degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, ~, ~]
-    velocity: [118, ~, ~, ~, ~, ~, 118, ~, 118, ~, ~, ~, ~, ~, ~, ~]
-  - name: push
+    voices:
+      - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
+  - name: verse beat
     steps: 16
-    drum: true
+    kit: true
     group: drums
     step_size: 1/16
-    degree: [C, ~, ~, C, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~]
-    velocity: [122, ~, ~, 108, ~, ~, ~, ~, 122, ~, 108, ~, ~, ~, ~, ~]
-  - name: snare
+    voices:
+      - { sound: 36, velocity: [118, ~, ~, ~, ~, ~, 118, ~, 118, ~, ~, ~, ~, ~, ~, ~] }
+      - { sound: 38, velocity: [~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~] }
+      - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
+  - name: lift beat
     steps: 16
-    drum: true
+    kit: true
     group: drums
     step_size: 1/16
-    degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
-    velocity: [~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~]
-  - name: build
+    voices:
+      - { sound: 36, velocity: [118, ~, ~, ~, ~, ~, 118, ~, 118, ~, ~, ~, ~, ~, ~, ~] }
+      - { sound: 38, velocity: [~, ~, ~, ~, 92, ~, ~, ~, 104, ~, 110, ~, 116, 119, 122, 125] }
+      - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
+  - name: busy beat
     steps: 16
-    drum: true
+    kit: true
     group: drums
     step_size: 1/16
-    degree: [~, ~, ~, ~, C, ~, ~, ~, C, ~, C, ~, C, C, C, C]
-    velocity: [~, ~, ~, ~, 92, ~, ~, ~, 104, ~, 110, ~, 116, 119, 122, 125]
-  - name: hats
+    voices:
+      - { sound: 36, velocity: [118, ~, ~, ~, ~, ~, 118, ~, 118, ~, ~, ~, ~, ~, ~, ~] }
+      - { sound: 38, velocity: [~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~] }
+      - { sound: 42, velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60] }
+  - name: chorus beat
     steps: 16
-    drum: true
+    kit: true
     group: drums
     step_size: 1/16
-    degree: [C, ~, C, ~, C, ~, C, ~, C, ~, C, ~, C, ~, C, ~]
-    velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~]
-  - name: busy hats
-    steps: 16
-    drum: true
-    group: drums
-    step_size: 1/16
-    degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
-    velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60]
+    voices:
+      - { sound: 36, velocity: [122, ~, ~, 108, ~, ~, ~, ~, 122, ~, 108, ~, ~, ~, ~, ~] }
+      - { sound: 38, velocity: [~, ~, ~, ~, 112, ~, ~, ~, ~, ~, ~, ~, 112, ~, ~, ~] }
+      - { sound: 42, velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60] }
 
 songs:
   - name: duck_blur
@@ -169,93 +170,71 @@ songs:
       - { name: chords, instrument: { kind: built_in, sound: { engine: asheville, volume: 36, oscillators: { type: asheville, osc1_range: "8", osc1_wave: square, osc1_tune: -6, osc1_mix: 7, osc2_range: "8", osc2_wave: saw, osc2_tune: 6, osc2_mix: 6, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 220, sustain: 35, release: 90 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50 } }, role: normal } }
       - { name: lead, instrument: { kind: built_in, sound: { engine: basic, volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] }, role: normal } }
       - { name: bass, instrument: { kind: built_in, sound: { engine: basic, volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [] }, role: normal } }
-      - { name: kick, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 33, oscillators: { type: drum, machine: kick } }, role: percussion } }
-      - { name: snare, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 60, oscillators: { type: drum, machine: snare } }, role: percussion } }
-      - { name: hats, drum: true, instrument: { kind: built_in, sound: { engine: drum, volume: 46, oscillators: { type: drum, machine: hats } }, role: percussion } }
+      - { name: drums, kit: true, instrument: { kind: built_in, sound: { engine: kit, volume: 60, oscillators: { type: kit, voices: [{ machine: kick, note: 36, level: 55 }, { machine: kick, kick_model: hard, note: 35, level: 92 }, { machine: snare, note: 38, level: 100 }, { machine: karplus, note: 63, level: 68 }, { machine: tom, note: 45, knobs: [36, 64, 40, 64, 40], pan: -20, level: 88 }, { machine: tom, note: 47, knobs: [60, 60, 40, 64, 40], level: 88 }, { machine: tom, note: 50, knobs: [84, 56, 40, 64, 40], pan: 20, level: 88 }, { machine: hats, note: 42, choke: 1, level: 77 }, { machine: hats, note: 46, knobs: [80, 84, 72, 64, 64], choke: 1, level: 48 }, { machine: rim, note: 37, level: 60 }, { machine: clap, note: 39, level: 68 }, { machine: cowbell, note: 56, level: 44 }] } }, role: percussion } }
 
     scenes:
       - name: intro
         clips:
           - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
           - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: hats, pattern: hats, loop: true }
+          - { track: drums, pattern: intro beat, loop: true }
       - name: verse
         clips:
           - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: lead, pattern: verse tune, loop: true }
           - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+          - { track: drums, pattern: verse beat, loop: true }
       - name: lift
         clips:
           - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
           - { track: lead, pattern: lift tune, loop: true }
           - { track: bass, pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: build, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+          - { track: drums, pattern: lift beat, loop: true }
       - name: chorus
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: kick, pattern: push, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: chorus beat, loop: true }
       - name: verse 2
         clips:
           - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
           - { track: lead, pattern: verse tune, loop: true }
           - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: busy beat, loop: true }
       - name: lift 2
         clips:
           - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
           - { track: lead, pattern: lift tune, loop: true }
           - { track: bass, pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: build, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+          - { track: drums, pattern: lift beat, loop: true }
       - name: chorus 2
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: kick, pattern: push, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: chorus beat, loop: true }
       - name: bridge
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
           - { track: lead, pattern: bridge tune, loop: true }
           - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: busy beat, loop: true }
       - name: chorus 3
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: kick, pattern: push, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: chorus beat, loop: true }
       - name: chorus out
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: kick, pattern: push, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: chorus beat, loop: true }
       - name: ending
         clips:
           - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
           - { track: lead, pattern: ending tune, loop: true }
           - { track: bass, pattern: drive, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
-          - { track: kick, pattern: push, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: busy hats, loop: true }
+          - { track: drums, pattern: chorus beat, loop: true }

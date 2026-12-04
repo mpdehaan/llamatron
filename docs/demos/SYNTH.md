@@ -32,14 +32,14 @@ the peak.
 <a id="duck_blur"></a>
 ## 8-Bit Game Theme: `duck_blur.yml`
 
-A bright, fast 8-bit game theme with a square lead, chord stabs, a triangle bass
-in octaves and MechaDrum, the drum machine. A busy verse leads to a climbing
-pre-chorus with a snare roll. The chorus is over bVI, bVII and I, and a
-stuttering bridge comes before the last two. The
+A bright, fast 8-bit game theme with a square lead, chord stabs, a triangle
+bass in octaves and MechaDrum, the drum machine, as a kit on one track. A busy
+verse leads to a climbing pre-chorus with a snare roll. The chorus is over bVI,
+bVII and I, and a stuttering bridge comes before the last two. The
 [Chords](../generators/CHORDS.md) generator moves the chords and the bass.
 
 [`examples/synth/duck_blur.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/synth/duck_blur.yml)
-· G major · 156 BPM · 1:57 · 11 scenes · 6 tracks
+· G major · 156 BPM · 1:57 · 11 scenes · 4 tracks
 
 | progressions | built-in synths |
 | :---: | :---: |
