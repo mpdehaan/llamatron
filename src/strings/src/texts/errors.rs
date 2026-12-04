@@ -115,6 +115,7 @@ pub const ERR_BAD_TEMPO_PERCENT: &str = "a percentage of a tempo must be a numbe
 pub const ERR_GENERATOR_NO_SUCH_SETTING: &str = "unknown setting ({name}), expected one of: {names}";
 pub const ERR_NOT_A_BUILT_IN: &str = "no built-in generator of kind {kind}: expected one of: {kinds}";
 pub const ERR_NOT_SETTINGS: &str = "expected settings by name, got {value!r}";
+pub const ERR_MIXERS_NOT_LIST: &str = "mixers must be a list of settings by name, got {value!r}";
 pub const ERR_NO_OFFSETS: &str = "has no offsets to change";
 pub const ERR_NO_SUCH_OFFSET: &str = "no offset step {step} in {count} steps of offsets";
 pub const ERR_NEEDS_CHECK: &str = "{kind} needs a check() method";

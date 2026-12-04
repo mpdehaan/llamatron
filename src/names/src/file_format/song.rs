@@ -18,6 +18,18 @@ impl SongSetting {
     pub const VISUALIZER: &'static str = "visualizer";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
+    /// The song's three submixers, a list of each one's settings, and the master mixer's settings.
+    pub const MIXERS: &'static str = "mixers";
+    pub const MASTER: &'static str = "master";
+}
+
+/// A mixer's own settings, as a submixer or the master holds them.
+pub struct MixerSetting;
+
+impl MixerSetting {
+    pub const VOLUME: &'static str = "volume";
+    pub const CHARACTER: &'static str = "character";
+    pub const EFFECTS: &'static str = "effects";
 }
 
 pub struct LiveResponsiveness;

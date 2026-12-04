@@ -169,6 +169,8 @@ pub enum Check {
     StepRow,
     CcNumbers,
     ResetDraws,
+    Mixer,
+    Mixers,
 }
 
 /// Every function that finds a wrong value's nearest allowed one.
@@ -834,6 +836,8 @@ pub static SONG: &[Setting] = &[
         Check::PreviewInstrument,
     ),
     Setting::checked(file_format::SongSetting::WIZARD, Check::WizardChoices),
+    Setting::checked(file_format::SongSetting::MIXERS, Check::Mixers),
+    Setting::checked(file_format::SongSetting::MASTER, Check::Mixer),
 ];
 
 pub static TRACK: &[Setting] = &[

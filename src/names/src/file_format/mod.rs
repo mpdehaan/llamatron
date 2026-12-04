@@ -59,8 +59,8 @@ pub use set::{
     OCTAVE_LABEL_OFFSETS, OPEN_GENERATOR_TYPES,
 };
 pub use song::{
-    LiveResponsiveness, SongSetting, BARS_WRITTEN, LIVE_RESPONSIVENESSES, ONE_BAR_WRITTEN,
-    STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
+    LiveResponsiveness, MixerSetting, SongSetting, BARS_WRITTEN, LIVE_RESPONSIVENESSES,
+    ONE_BAR_WRITTEN, STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
 pub use sound::{
     AcidWave, ChipDirection, ChipVoice, Curve, DrumMachine, Duty, EffectSetting, EnvelopeType,
