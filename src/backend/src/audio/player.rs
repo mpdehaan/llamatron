@@ -25,6 +25,7 @@ use crate::drums::Hit;
 use crate::engine::{Engine, Event, MidiEvent, Trash, MOST_FRAMES};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
+use crate::mixers::Mixers;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -62,6 +63,8 @@ pub enum Command {
         number: usize,
         patch: Box<Patch>,
     },
+    /// The song's mixers, compiled off the audio thread.
+    Mixers(Box<Mixers>),
     Fluid(Box<Fluid>),
     Midi {
         when: f64,
@@ -478,6 +481,7 @@ impl Callback {
                 self.engine.forget(first, last, sample);
             }
             Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
+            Command::Mixers(mixers) => self.engine.set_mixers(mixers),
             Command::Fluid(fluid) => self.engine.set_fluid(fluid),
             Command::Midi {
                 when,

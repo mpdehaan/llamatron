@@ -27,6 +27,7 @@ use crate::engine::{Engine, Event, MidiEvent};
 use crate::fluid::{Fluid, FluidProblem};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
+use crate::mixers::Mixers;
 use crate::protocol::values::as_number;
 use crate::protocol::{self, mapping, message};
 
@@ -297,6 +298,7 @@ pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i3
         match kind_of(&received) {
             wire::CLOSE => return 0,
             wire::INSTRUMENT => renderer.set_instrument(&received),
+            wire::MIXERS => renderer.set_mixers(&received),
             wire::NOTES => renderer.schedule_notes(&received),
             wire::SOUNDFONT => tell(output, &renderer.set_soundfont(&received)),
             wire::MIDI => renderer.schedule_midi(&received),
@@ -324,6 +326,13 @@ impl OfflineRenderer {
         let patch = Box::new(Patch::compiled(sound, self.rate));
         self.hits.set_instrument(number as usize, &patch);
         self.engine.set_instrument(number as usize, patch);
+    }
+
+    /// The song's mixers, compiled for this rate.
+    fn set_mixers(&mut self, received: &Value) {
+        let spec = item(received, 1).unwrap_or(&Value::Nil);
+        self.engine
+            .set_mixers(Box::new(Mixers::compiled(spec, self.rate)));
     }
 
     /// Notes timed from zero, each a drum's hit rendered where it strikes one.
