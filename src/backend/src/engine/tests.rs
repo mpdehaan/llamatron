@@ -61,6 +61,13 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
     Box::new(Patch::compiled(&spec, RATE))
 }
 
+/// A one-voice patch with Glide on, sliding into a note that overlaps the last.
+fn gliding_one_voice() -> Box<Patch> {
+    let mut patch = basic_with_voices(1);
+    patch.glides = true;
+    patch
+}
+
 fn note(sample: i64, kind: i64, pitch: f64) -> Event {
     Event {
         sample,
@@ -274,7 +281,7 @@ fn a_one_voice_instrument_slides_only_into_a_real_overlap() {
     let (start, next, low, high) = (0, 4800, 48.0, 55.0);
     let sounding_voice = |late: i64| {
         let mut engine = Engine::new(RATE, None);
-        engine.set_instrument(0, basic_with_voices(1));
+        engine.set_instrument(0, gliding_one_voice());
         engine.schedule(note(start, NOTE_ON, low));
         engine.schedule(note(next, NOTE_ON, high));
         engine.schedule(note(next + late, NOTE_OFF, low));
@@ -487,7 +494,7 @@ fn a_new_note_leaves_the_lfo_of_a_held_note_alone() {
 #[test]
 fn key_tracking_follows_a_glide() {
     let mut engine = Engine::new(RATE, None);
-    engine.set_instrument(0, basic_with_voices(1));
+    engine.set_instrument(0, gliding_one_voice());
     let (low, high, slides_at) = (48.0, 72.0, 2_400);
     engine.schedule(note(0, NOTE_ON, low));
     engine.schedule(note(slides_at, NOTE_ON, high));

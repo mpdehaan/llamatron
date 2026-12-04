@@ -761,6 +761,7 @@ fn unheard_glide_shapes() -> Vec<String> {
         let basic = sound(&[
             (spec::ENGINE, text(spec::BASIC)),
             (spec::VOICES, whole(1)),
+            (spec::GLIDES, Data::Bool(true)),
             (spec::GLIDE, whole(glide_ms)),
             (spec::GLIDE_SHAPE, text(shape)),
         ]);
@@ -1034,6 +1035,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
         let one_voice_gliding = sound(&[
             (spec::ENGINE, text(engine_name)),
             (spec::VOICES, whole(1)),
+            (spec::GLIDES, Data::Bool(true)),
             (spec::GLIDE, whole(glide_ms)),
         ]);
         let instrument = instrument(one_voice_gliding);
