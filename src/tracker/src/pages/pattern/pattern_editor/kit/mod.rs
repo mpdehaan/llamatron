@@ -22,9 +22,10 @@ const STARTING_VELOCITY: i64 = 100;
 /// their rules.
 const LINES_AROUND_VOICES: usize = 9;
 
+/// The voice under the cursor is counted from the bottom of the grid, and the first line shown from the top.
 pub(super) struct KitCursor {
     voice: usize,
-    first_voice: usize,
+    first_line: usize,
     lane: Lane,
     part: Part,
     velocity: i64,
@@ -41,7 +42,7 @@ impl Default for KitCursor {
     fn default() -> KitCursor {
         KitCursor {
             voice: 0,
-            first_voice: 0,
+            first_line: 0,
             lane: Lane::Velocity,
             part: Part::Voices,
             velocity: STARTING_VELOCITY,
@@ -52,6 +53,11 @@ impl Default for KitCursor {
 /// How many of a kit's voices fit in a height.
 fn visible_voices(height: usize) -> usize {
     height.saturating_sub(LINES_AROUND_VOICES).max(1)
+}
+
+/// The line of a voice, or the voice of a line: the first voice is on the last line.
+fn voice_line(voice: usize, count: usize) -> usize {
+    count.saturating_sub(voice + 1)
 }
 
 impl PatternEditor {
@@ -133,7 +139,9 @@ impl PatternEditor {
         }
         match self.kit.part {
             Part::Voices => {
-                self.kit.voice = stepped_place(self.kit.voice, self.voice_count(app), step);
+                let count = self.voice_count(app);
+                let line = voice_line(self.kit.voice, count);
+                self.kit.voice = voice_line(stepped_place(line, count, step), count);
             }
             Part::Lanes => {
                 let lane = self.kit.lane.index();
@@ -143,17 +151,18 @@ impl PatternEditor {
     }
 
     fn voices_window(&self, app: &App, height: usize) -> ScrollingList {
+        let count = self.voice_count(app);
         ScrollingList {
-            item_count: self.voice_count(app),
+            item_count: count,
             visible_count: visible_voices(height),
-            previous_first: self.kit.first_voice,
-            cursor: self.kit.voice,
+            previous_first: self.kit.first_line,
+            cursor: voice_line(self.kit.voice, count),
         }
     }
 
     pub(super) fn scroll_kit_to_cursor(&mut self, app: &App, width: usize, height: usize) {
         self.kit.voice = self.kit.voice.min(self.voice_count(app).saturating_sub(1));
-        self.kit.first_voice = self.voices_window(app, height).visible_items().start;
+        self.kit.first_line = self.voices_window(app, height).visible_items().start;
         let shown = self.kit_widths(app).steps_across(width);
         let (first, _) = self.window_of_steps(self.step_count(app), shown);
         self.first_step = first;

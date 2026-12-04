@@ -8,6 +8,7 @@ use llamatron_names::keys;
 use llamatron_names::scenario::SAMPLED;
 use llamatron_names::spec::DRUMS;
 use llamatron_names::test_names::BEAT;
+use llamatron_names::units::PAIR;
 use llamatron_strings::{labels, legends, marks};
 
 use super::*;
@@ -18,6 +19,9 @@ use crate::testing::screen_reader::{go_to, press, Screen};
 
 const SNARE: &str = "Snare";
 const KICK: &str = "Kick";
+const RIM: &str = "Rim";
+/// How many voices show on the smallest screen.
+const SHOWN_VOICES: usize = 8;
 /// The velocity of the beat's snare, on its second step.
 const SNARE_VELOCITY: i64 = 112;
 const SNARE_STEP: usize = 1;
@@ -60,14 +64,27 @@ fn a_hit_is_put_in_with_the_velocity_of_the_last_and_taken_out() {
     press(&mut tracker, &Keys::LESS);
     let softer = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert_eq!(softer.velocity, SNARE_VELOCITY - Lane::Velocity.stride());
-    go_to(&mut tracker, &[KICK]);
+    go_to(&mut tracker, &[RIM]);
     press(&mut tracker, &Keys::HIT);
-    let kick = hit(&tracker, GmDrum::KICK, SNARE_STEP).expect("the kick's hit");
-    assert_eq!(kick.velocity, softer.velocity);
+    let rim = hit(&tracker, GmDrum::RIM, SNARE_STEP).expect("the rim's hit");
+    assert_eq!(rim.velocity, softer.velocity);
     press(&mut tracker, &Keys::HIT);
-    assert_eq!(hit(&tracker, GmDrum::KICK, SNARE_STEP), None);
+    assert_eq!(hit(&tracker, GmDrum::RIM, SNARE_STEP), None);
     press(&mut tracker, &PageKeys::UNDO);
-    assert_eq!(hit(&tracker, GmDrum::KICK, SNARE_STEP), Some(kick));
+    assert_eq!(hit(&tracker, GmDrum::RIM, SNARE_STEP), Some(rim));
+}
+
+#[test]
+fn the_voices_go_up_from_the_kick_at_the_bottom() {
+    let tracker = beat();
+    let screen = Screen::of(&tracker);
+    assert!(screen.cursor_on(KICK));
+    let line = |name: &str| screen.place_of(name).map(|(line, _)| line);
+    let shown = &labels::MSG_KIT_VOICE_NAMES[1..SHOWN_VOICES];
+    for pair in shown.windows(PAIR) {
+        let (lower, upper) = (line(pair[0]), line(pair[1]));
+        assert!(upper.is_some() && upper < lower, "{pair:?}");
+    }
 }
 
 #[test]
@@ -109,13 +126,13 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
 
 #[test]
 fn eight_voices_show_on_the_smallest_screen() {
-    let mut tracker = on_the_snare();
-    let shown_voices = 8;
+    let mut tracker = beat();
+    press(&mut tracker, &Keys::HIT);
     // On a hit, on an empty step, and in each lane.
     let moves = [keys::RIGHT, keys::LEFT, keys::TAB, keys::DOWN, keys::DOWN];
     for key in moves {
         let screen = Screen::of(&tracker);
-        for name in &labels::MSG_KIT_VOICE_NAMES[..shown_voices] {
+        for name in &labels::MSG_KIT_VOICE_NAMES[..SHOWN_VOICES] {
             assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
         }
         tracker.press(key);

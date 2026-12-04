@@ -10,7 +10,7 @@ use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_strings::{marks, messages, named, shown};
 
 use super::lane::{Lane, LANES};
-use super::Part;
+use super::{voice_line, Part};
 use crate::music::kit_rows::KitRow;
 use crate::page_core::app::App;
 use crate::page_core::page::Drawn;
@@ -144,7 +144,8 @@ impl PatternEditor {
             GridPart::StepNumbers,
             rule(RuleKind::Heading, steps),
         ];
-        for place in self.voices_window(app, height).visible_items() {
+        for line in self.voices_window(app, height).visible_items() {
+            let place = voice_line(line, voices.len());
             let voice = &voices[place];
             let drawn = if place == self.kit.voice {
                 self.chosen_voice_row(voice, pattern, steps)
@@ -178,8 +179,8 @@ impl PatternEditor {
         let after = if is_below { marks::MSG_MORE_BELOW } else { "" };
         let words = [
             (fill::BEFORE, before.into()),
-            (fill::FIRST, (visible.start + 1).into()),
-            (fill::LAST, visible.end.into()),
+            (fill::FIRST, (window.item_count - visible.end + 1).into()),
+            (fill::LAST, (window.item_count - visible.start).into()),
             (fill::AFTER, after.into()),
         ];
         named(marks::MSG_VOICES_SHOWN, &words)

@@ -126,8 +126,9 @@ A Kit pattern is a grid of drum hits. Each row is a drum, and each column is a
 step. Several drums can hit on one step.
 
 The rows are the voices of the track's
-[MechaDrum kit](synths/engines/MECHADRUM.md#mechadrum-kit). When the track
-plays FluidSynth or a MIDI device, they are the drums of General MIDI.
+[MechaDrum kit](synths/engines/MECHADRUM.md#mechadrum-kit), from Kick at the
+bottom to Cowbell at the top. When the track plays FluidSynth or a MIDI device,
+they are the drums of General MIDI, the lowest note at the bottom.
 
 A light, medium or full block is a soft, medium or hard hit. The hit under the
 cursor shows its velocity.
