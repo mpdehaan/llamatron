@@ -64,18 +64,11 @@ impl Document {
                 ],
             )
         };
-        let (main, drum) = (
-            numbered_name(names::MSG_NEW_MAIN_TRACK_WORD),
-            numbered_name(names::MSG_NEW_DRUM_TRACK_WORD),
-        );
+        let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let main_track = Data::map_of(vec![(
             TrackSetting::INSTRUMENT,
             new_instrument(TrackKind::Normal),
         )]);
-        let drum_track = Data::map_of(vec![
-            (TrackSetting::DRUM, Data::Bool(true)),
-            (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Drum)),
-        ]);
         let scene = named(
             names::MSG_NEW_SCENE_NAME,
             &[(fill::NUMBER, FIRST_NUMBER.into())],
@@ -83,10 +76,7 @@ impl Document {
         song.push((Data::text(Section::DRAWS), Data::Map(Vec::new())));
         song.push((
             Data::text(Section::TRACKS),
-            Data::Map(vec![
-                (Data::text(&main), main_track),
-                (Data::text(&drum), drum_track),
-            ]),
+            Data::Map(vec![(Data::text(&main), main_track)]),
         ));
         song.push((
             Data::text(Section::SCENES),

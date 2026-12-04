@@ -36,7 +36,6 @@ fn first_name(template: &str, word: &str) -> String {
 
 struct NewSongNames<'a> {
     main: &'a str,
-    drum: &'a str,
     scene: &'a str,
     pattern: &'a str,
     scale: &'a str,
@@ -45,7 +44,6 @@ struct NewSongNames<'a> {
 fn new_song(song_names: &NewSongNames<'_>) -> Data {
     let NewSongNames {
         main,
-        drum,
         scene,
         pattern,
         scale,
@@ -56,17 +54,10 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
         (SongSetting::SCALE, Data::text(scale)),
         (
             Section::TRACKS,
-            Data::List(vec![
-                Data::map_of(vec![
-                    (FileLayout::NAME, Data::text(main)),
-                    (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Normal)),
-                ]),
-                Data::map_of(vec![
-                    (FileLayout::NAME, Data::text(drum)),
-                    (TrackSetting::DRUM, Data::Bool(true)),
-                    (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Drum)),
-                ]),
-            ]),
+            Data::List(vec![Data::map_of(vec![
+                (FileLayout::NAME, Data::text(main)),
+                (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Normal)),
+            ])]),
         ),
         (
             Section::SCENES,
@@ -92,10 +83,6 @@ pub fn new_set() -> Result<Setlist, String> {
         names::MSG_JOINED_NUMBERED_NAME,
         names::MSG_NEW_MAIN_TRACK_WORD,
     );
-    let drum = first_name(
-        names::MSG_JOINED_NUMBERED_NAME,
-        names::MSG_NEW_DRUM_TRACK_WORD,
-    );
     let degrees = (0..STEPS)
         .map(|step| {
             if step % STEPS_PER_BEAT == 0 {
@@ -107,7 +94,6 @@ pub fn new_set() -> Result<Setlist, String> {
         .collect();
     let song_names = NewSongNames {
         main: &main,
-        drum: &drum,
         scene: &scene,
         pattern: &pattern,
         scale: &scale,

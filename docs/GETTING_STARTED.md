@@ -263,14 +263,15 @@ Drum octave on the File/Global page. Press `ESC` twice for the main screen.
 ### 4. Tracks
 
 Press `A` for Arrange. Tracks are across the top and scenes are down the side.
-A new song has a main track, `main1`, a drum track, `drum1`, and one scene,
-`scene-1`.
+A new song has a main track, `main1`, and one scene, `scene-1`.
 
 1. Press Up onto `main1`'s name and press `ENTER`. Rename it `lead` on the
    Name field, and press `ESC`.
-2. Rename `drum1` to `drums` the same way.
+2. Press Right to the last `+` and press `ENTER`. Choose `Drum (Single Voice)`.
+   The new track is `drum1`.
+3. Rename `drum1` to `drums` the same way.
 
-To add a track, press `I` on a track's name. By default, a new Normal track
+To add another track, press `ENTER` on a `+`. By default, a new Normal track
 uses the Synth engine with the Basic oscillators. A new drum track uses the
 Synth engine with MechaDrum, the drum machine, as one drum or as a kit. Change
 the sound on the Instrument side of the track page.

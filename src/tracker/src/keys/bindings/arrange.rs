@@ -105,6 +105,8 @@ pub mod ArrangePage {
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
     pub static ADD_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CLIP_WHAT);
+    pub static ADD_TRACK: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_TRACK_WHAT);
     pub use crate::keys::bindings::Page::BACK;
     pub static BLANK_PATTERN: Binding =
         Binding::one(keys::B, KeyName::B, legends::MSG_BLANK_PATTERN_WHAT);
@@ -258,6 +260,7 @@ pub mod ArrangePage {
             &TRACK_SETTINGS,
             &COPY_TRACK,
             &INSERT_TRACK,
+            &ADD_TRACK,
             &CUT_TRACK,
             &DELETE_TRACK,
             &SCENE_SETTINGS,

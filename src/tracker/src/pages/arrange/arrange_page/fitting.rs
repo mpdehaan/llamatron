@@ -5,10 +5,12 @@
 
 use std::ops::Range;
 
-use super::{ArrangePage, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH};
+use super::{
+    ArrangePage, ADD_WIDTH, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH,
+};
 use crate::page_core::app::App;
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
-use crate::widgets::viewport::{ScrollingList, VariableSizeList};
+use crate::widgets::viewport::VariableSizeList;
 
 fn tracks_width(width: usize) -> usize {
     width.saturating_sub(SCENE_WIDTH + 1)
@@ -21,10 +23,10 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         place: usize,
     ) -> usize {
-        let Some(layout) = layout else {
-            return CELL_WIDTH;
-        };
         let Some(track) = Self::track_at(app, place) else {
+            return ADD_WIDTH;
+        };
+        let Some(layout) = layout else {
             return CELL_WIDTH;
         };
         if Self::shows_details(app) {
@@ -132,39 +134,13 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         width: usize,
     ) {
-        let total = Self::places(app).len();
-        self.left = match layout {
-            Some(_) => self.first_detailed_track(app, layout, width),
-            None => self.first_plain_track(total, Self::plain_columns(width)),
-        };
-    }
-
-    fn first_detailed_track(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        width: usize,
-    ) -> usize {
         let window = VariableSizeList {
             item_count: Self::places(app).len(),
             visible_size: tracks_width(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
-        window.fill_empty_space(window.scroll_to_cursor(self.left, self.cursor.place()))
-    }
-
-    fn first_plain_track(&self, total: usize, count: usize) -> usize {
-        let window = ScrollingList {
-            item_count: total,
-            visible_count: count,
-            previous_first: self.left,
-            cursor: self.cursor.place().unwrap_or(self.left),
-        };
-        window.visible_items().start
-    }
-
-    fn plain_columns(width: usize) -> usize {
-        (tracks_width(width) / (CELL_WIDTH + COLUMN_EXTRA)).max(1)
+        let first = window.scroll_to_cursor(self.left, self.cursor.place());
+        self.left = window.fill_empty_space(first);
     }
 
     pub(super) fn visible_tracks(
@@ -173,17 +149,12 @@ impl ArrangePage {
         layout: Option<&DetailsLayout>,
         width: usize,
     ) -> (usize, usize) {
-        let total = Self::places(app).len();
-        let left = self.left;
-        if layout.is_none() {
-            return (left, (left + Self::plain_columns(width)).min(total));
-        }
         let window = VariableSizeList {
-            item_count: total,
+            item_count: Self::places(app).len(),
             visible_size: tracks_width(width),
             size_of: &|tracks| self.columns_of_tracks(app, layout, tracks),
         };
-        let shown = window.visible_items(left);
+        let shown = window.visible_items(self.left);
         (shown.start, shown.end)
     }
 

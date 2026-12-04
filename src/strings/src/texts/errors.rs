@@ -284,7 +284,6 @@ pub const ERR_TIMING_NOT_A_POSITION: &str = "expected a Note, Chord or Rest, got
 pub const ERR_NOT_A_SCALE_TYPE: &str = "expected a ScaleType, got {value!r}";
 pub const ERR_BAD_TIME_SIGNATURE: &str = "time signature must be beats over a note value such as 6/8, with {lowest} to {highest} beats over one of: {units}, got {value!r}";
 pub const ERR_NOT_A_TIME_SIGNATURE: &str = "expected a TimeSignature, got {value!r}";
-pub const ERR_LAST_TRACK_OF_KIND_SHOWN: &str = "A song keeps at least one main track and one drum track, so the last of each cannot be deleted.";
 pub const ERR_LAST_SCENE_SHOWN: &str = "A song needs at least one scene, so the last one cannot be deleted.";
 pub const ERR_SCENE_PLAYING_SHOWN: &str = "A scene with clips cannot be deleted while the song plays. Stop it first, with Space on the corner or Ctrl+T.";
 pub const ERR_TRACK_PLAYING_SHOWN: &str = "A track with clips cannot be deleted while the song plays. Stop it first, with Space on the corner or Ctrl+T.";

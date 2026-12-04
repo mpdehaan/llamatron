@@ -21,7 +21,7 @@ use crate::page_core::app::App;
 use crate::page_core::page::clock;
 use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
-use crate::screen::drawing::{fit, fit_aligned, Align};
+use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{AboveRule, LengthBar, Piece, TextKind};
 
@@ -167,13 +167,7 @@ impl ArrangePage {
             if let Some(Place::Track(name)) = places.get(place) {
                 self.draw_track_heading(grid, lines, TrackHeading { place, name });
             } else {
-                let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
-                let width = self.track_width(app, layout, place);
-                lines[1].push(Piece::Text {
-                    column,
-                    text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
-                    kind: TextKind::Faint,
-                });
+                lines[1].push(self.add_track_mark(grid, place));
             }
         }
         if last < places.len() {
@@ -181,7 +175,12 @@ impl ArrangePage {
                 column: self.cell_column(app, layout, last),
             });
         }
-        lines[count - 1].push(self.grid_rule(grid, AboveRule::Headings));
+        let above = if self.shows_visualizer() {
+            AboveRule::HeadingsOverVisualizer
+        } else {
+            AboveRule::Headings
+        };
+        lines[count - 1].push(self.grid_rule(grid, above));
     }
 
     pub(super) fn draw_scene_heading(

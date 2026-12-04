@@ -48,6 +48,7 @@ impl TextKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AboveRule {
     Headings,
+    HeadingsOverVisualizer,
     Scene,
 }
 
@@ -229,43 +230,45 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
     else {
         return;
     };
+    let frame_style = style_of(Role::GridFrame);
     let style = match above {
-        AboveRule::Headings => style_of(Role::GridFrame),
+        AboveRule::Headings | AboveRule::HeadingsOverVisualizer => frame_style,
         AboveRule::Scene => style_of(Role::GridLine),
     };
-    let across = Arms::horizontal(Weight::Light);
-    let crossing = |weight: Weight| junction(across.with(Arms::vertical(weight)));
-    let ending = |weight: Weight| {
-        junction(Arms {
-            right: Weight::None,
-            ..across.with(Arms::vertical(weight))
-        })
+    let divider = |column: usize| {
+        if Some(column) == *drums_divider {
+            (Weight::Double, frame_style)
+        } else {
+            (Weight::Light, style)
+        }
     };
     canvas.write(0, &Frame::new(Weight::Light).run(*end), style);
-    canvas.write(
-        *scene_divider as i64,
-        crossing(Weight::Double),
-        style_of(Role::GridFrame),
-    );
+    let scene_joint =
+        junction(Arms::horizontal(Weight::Light).with(Arms::vertical(Weight::Double)));
+    canvas.write(*scene_divider as i64, scene_joint, frame_style);
     for column in track_dividers {
-        if Some(*column) == *drums_divider {
-            canvas.write(
-                *column as i64,
-                crossing(Weight::Double),
-                style_of(Role::GridFrame),
-            );
-        } else {
-            canvas.write(*column as i64, crossing(Weight::Light), style);
-        }
+        let (weight, style) = divider(*column);
+        canvas.write(*column as i64, junction(above.joint(weight)), style);
     }
-    if Some(*end) == *drums_divider {
-        canvas.write(
-            *end as i64,
-            ending(Weight::Double),
-            style_of(Role::GridFrame),
-        );
-    } else {
-        canvas.write(*end as i64, ending(Weight::Light), style);
+    let (weight, style) = divider(*end);
+    let last_joint = Arms {
+        right: Weight::None,
+        ..above.joint(weight)
+    };
+    canvas.write(*end as i64, junction(last_joint), style);
+}
+
+impl AboveRule {
+    /// The arms where a track's divider meets the rule.
+    fn joint(self, divider: Weight) -> Arms {
+        let arms = Arms::horizontal(Weight::Light).with(Arms::vertical(divider));
+        match self {
+            AboveRule::Headings | AboveRule::Scene => arms,
+            AboveRule::HeadingsOverVisualizer => Arms {
+                down: Weight::None,
+                ..arms
+            },
+        }
     }
 }
 
@@ -380,5 +383,51 @@ mod tests {
         assert!(drawn[1].contains(name));
         let first_frame = 0;
         assert_eq!(map.area_of(first_frame), Some(frames[0].area()));
+    }
+
+    fn rule_drawn(above: AboveRule) -> Vec<char> {
+        let width = 20;
+        let lines = vec![vec![Piece::Rule {
+            end: END,
+            scene_divider: SCENE,
+            track_dividers: vec![TRACK, DRUMS],
+            drums_divider: Some(DRUMS),
+            above,
+        }]];
+        let grid = ArrangeGrid {
+            lines: &lines,
+            frames: &[],
+        };
+        let drawn = grid.draw(width, &mut Map::default());
+        drawn[0].text().chars().collect()
+    }
+
+    const SCENE: usize = 4;
+    const TRACK: usize = 8;
+    const DRUMS: usize = 12;
+    const END: usize = 16;
+
+    #[test]
+    fn a_rules_joints_reach_down_only_where_the_dividers_run_on() {
+        let up = Arms {
+            up: Weight::Light,
+            ..Arms::default()
+        };
+        let light = Arms::horizontal(Weight::Light);
+        let joint = |arms: Arms| junction(arms).chars().next();
+        let over_scenes = rule_drawn(AboveRule::Headings);
+        let over_visualizer = rule_drawn(AboveRule::HeadingsOverVisualizer);
+        let crossing = light.with(Arms::vertical(Weight::Light));
+        assert_eq!(over_scenes.get(TRACK).copied(), joint(crossing));
+        assert_eq!(over_visualizer.get(TRACK).copied(), joint(light.with(up)));
+        let drums = Arms {
+            up: Weight::Double,
+            ..Arms::default()
+        };
+        assert_eq!(
+            over_visualizer.get(DRUMS).copied(),
+            joint(light.with(drums))
+        );
+        assert_eq!(over_visualizer.get(SCENE), over_scenes.get(SCENE));
     }
 }

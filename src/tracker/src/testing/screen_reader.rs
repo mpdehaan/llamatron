@@ -397,6 +397,12 @@ pub(crate) fn go_to_cell(tracker: &mut Tracker, line_of: &str, column_of: &str) 
     assert_reached(tracker, reached, &[line_of, column_of].join(SOUGHT_JOIN));
 }
 
+/// Goes to the last cell of a line of a grid.
+pub(crate) fn go_to_line_end(tracker: &mut Tracker, line_of: &str) {
+    go_to_cell(tracker, line_of, line_of);
+    press_many(tracker, keys::RIGHT);
+}
+
 pub(crate) fn go_down_to_line(tracker: &mut Tracker, text: &str) {
     let reached = can_go_down_to_line(tracker, text);
     assert_reached(tracker, reached, text);

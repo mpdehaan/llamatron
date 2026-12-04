@@ -9,14 +9,37 @@ use llamatron_names::file_format::ClipSlotSetting;
 use llamatron_names::{label_keys, scenario, test_names, units};
 
 use super::*;
-use crate::keybindings::{ChoiceDialog, Page};
+use crate::document::Document;
+use crate::keybindings::{ChoiceDialog, ConfirmDialog, Page};
 use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_until_available, go_to, go_to_cell, press, Screen};
+use crate::testing::screen_reader::{
+    go_down_until_available, go_to, go_to_cell, go_to_line_end, press, Screen,
+};
 
 const PLUS: &str = "+";
+
+/// A screen wide enough for every track of these sets.
+fn widened(mut tracker: Tracker) -> Tracker {
+    let width = 160;
+    let height = 50;
+    tracker.resize(width, height);
+    tracker.process_requests();
+    tracker
+}
+
+/// The + after the drum tracks, which is the last column.
+fn at_drum_plus(tracker: &mut Tracker) {
+    go_to_line_end(tracker, PLUS);
+}
+
+fn pluses_shown(tracker: &Tracker) -> usize {
+    let screen = Screen::of(tracker);
+    let heading = screen.row_with(PLUS).unwrap_or_default();
+    heading.matches(PLUS).count()
+}
 
 fn arranged() -> Tracker {
     Scenario::TWO_BY_TWO.on_arrange()
@@ -71,14 +94,16 @@ fn left_to_right(columns: &[usize]) -> bool {
 
 #[test]
 fn main_tracks_show_first_and_drums_after_the_double_line() {
-    let tracker = drums_first();
+    let tracker = widened(drums_first());
     let melodic_then_drums = [
         label_keys::LEAD,
         file_format::Row::BASS,
+        PLUS,
         file_format::DrumMachine::KICK,
     ];
     assert!(left_to_right(&columns(&tracker, &melodic_then_drums)));
-    assert!(!Screen::of(&tracker).shows(PLUS));
+    let one_for_each_group = 2;
+    assert_eq!(pluses_shown(&tracker), one_for_each_group);
     assert_eq!(
         file_order(&tracker),
         [
@@ -88,16 +113,17 @@ fn main_tracks_show_first_and_drums_after_the_double_line() {
         ]
     );
     let tracker = arranged();
-    let drums_plus_last = [label_keys::LEAD, file_format::Row::BASS, PLUS];
-    assert!(left_to_right(&columns(&tracker, &drums_plus_last)));
+    let pluses_last = [label_keys::LEAD, file_format::Row::BASS, PLUS];
+    assert!(left_to_right(&columns(&tracker, &pluses_last)));
+    assert_eq!(pluses_shown(&tracker), one_for_each_group);
     let tracker = drums_only();
     let melodic_plus_first = [PLUS, file_format::DrumMachine::KICK, test_names::HAT];
     assert!(left_to_right(&columns(&tracker, &melodic_plus_first)));
 }
 
 #[test]
-fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
-    let mut tracker = arranged();
+fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_last() {
+    let mut tracker = widened(arranged());
     at(&mut tracker, label_keys::LEAD, label_keys::LEAD);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let inserted = boxed(&tracker);
@@ -112,13 +138,17 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_first() {
     );
     assert!(!ArrangePage::is_drum_track(&tracker.app, &inserted));
     at(&mut tracker, PLUS, PLUS);
-    press(&mut tracker, &Keys::INSERT_TRACK);
+    press(&mut tracker, &Keys::ADD_TRACK);
+    let added = boxed(&tracker);
+    assert!(!ArrangePage::is_drum_track(&tracker.app, &added));
+    assert_eq!(ArrangePage::tracks(&tracker.app).last(), Some(&added));
+    at_drum_plus(&mut tracker);
+    press(&mut tracker, &Keys::ADD_TRACK);
     let screen = Screen::of(&tracker);
     assert!(screen.shows(labels::MSG_DRUM_KIND) && screen.shows(labels::MSG_KIT_KIND));
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let drums = boxed(&tracker);
     assert!(ArrangePage::is_drum_track(&tracker.app, &drums));
-    assert!(!Screen::of(&tracker).shows(PLUS));
     let verse = file_format::SectionKind::VERSE;
     at(&mut tracker, verse, verse);
     press(&mut tracker, &Keys::INSERT_SCENE);
@@ -160,8 +190,8 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         Some(&Data::text(file_format::OscillatorType::BASIC))
     );
     assert!(ArrangePage::real_time_on(&tracker.app));
-    at(&mut tracker, PLUS, PLUS);
-    press(&mut tracker, &Keys::INSERT_TRACK);
+    at_drum_plus(&mut tracker);
+    press(&mut tracker, &Keys::ADD_TRACK);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let drum = boxed(&tracker);
     let instrument = instrument_of(&tracker, &drum);
@@ -208,20 +238,36 @@ fn a_copied_track_plays_a_copy_of_its_instrument() {
 }
 
 #[test]
-fn a_group_emptied_keeps_its_plus() {
-    let mut tracker = drums_first();
-    for name in [label_keys::LEAD, file_format::Row::BASS] {
-        tracker
-            .app
-            .document
-            .delete_named(file_format::Section::TRACKS, name)
-            .expect("the track deletes");
+fn every_track_can_be_deleted_and_each_group_added_to_again() {
+    let mut tracker = widened(drums_first());
+    for name in file_order(&tracker) {
+        at(&mut tracker, &name, &name);
+        press(&mut tracker, &Keys::DELETE_TRACK);
+        press(&mut tracker, &ConfirmDialog::ANSWER);
+        assert!(!file_order(&tracker).contains(&name), "{name}");
     }
-    let plus_then_drums = [PLUS, file_format::DrumMachine::KICK];
-    assert!(left_to_right(&columns(&tracker, &plus_then_drums)));
+    assert!(file_order(&tracker).is_empty());
     at(&mut tracker, PLUS, PLUS);
-    press(&mut tracker, &Keys::INSERT_TRACK);
+    press(&mut tracker, &Keys::ADD_TRACK);
     assert_eq!(tracker.app.document.song().melodic_count(), 1);
+    at_drum_plus(&mut tracker);
+    press(&mut tracker, &Keys::ADD_TRACK);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    let both = 2;
+    assert_eq!(file_order(&tracker).len(), both);
+}
+
+#[test]
+fn a_new_set_and_a_new_song_have_one_main_track_and_no_drums() {
+    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let second = "second";
+    let one_main_track = |tracker: &Tracker| {
+        let song = tracker.app.document.song();
+        song.melodic_count() == 1 && song.tracks().len() == 1
+    };
+    assert!(one_main_track(&tracker));
+    tracker.app.document.add_song(second).expect("the song");
+    assert!(one_main_track(&tracker));
 }
 
 #[test]
@@ -250,21 +296,29 @@ fn a_track_pastes_only_among_its_kind_after_the_cursor() {
 }
 
 #[test]
-fn left_and_right_pass_over_a_plus_under_the_header() {
-    let (verse, kick, hat) = (
+fn left_and_right_cross_the_plus_cells_and_enter_there_adds_a_track() {
+    let (verse, kick, bass) = (
         file_format::SectionKind::VERSE,
         file_format::DrumMachine::KICK,
-        test_names::HAT,
+        file_format::Row::BASS,
     );
-    let mut tracker = drums_only();
-    at(&mut tracker, verse, kick);
-    tracker.press(llamatron_names::keys::LEFT);
-    let screen = Screen::of(&tracker);
-    assert!(screen.boxes_line_of(verse) && screen.boxes_column_of(verse));
-    at(&mut tracker, verse, hat);
+    let mut tracker = widened(drums_first());
+    at(&mut tracker, verse, bass);
     tracker.press(llamatron_names::keys::RIGHT);
     let screen = Screen::of(&tracker);
-    assert!(screen.boxes_line_of(verse) && screen.boxes_column_of(hat));
+    assert!(screen.boxes_line_of(verse) && screen.boxes_column_of(PLUS));
+    assert!(!screen.has_key(&Keys::ADD_CLIP));
+    tracker.press(llamatron_names::keys::RIGHT);
+    assert!(Screen::of(&tracker).boxes_column_of(kick));
+    tracker.press(llamatron_names::keys::LEFT);
+    press(&mut tracker, &Keys::ADD_TRACK);
+    let added = boxed(&tracker);
+    assert!(!ArrangePage::is_drum_track(&tracker.app, &added));
+    go_to_line_end(&mut tracker, verse);
+    press(&mut tracker, &Keys::ADD_TRACK);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    let added = boxed(&tracker);
+    assert!(ArrangePage::is_drum_track(&tracker.app, &added));
 }
 
 #[test]
