@@ -44,7 +44,7 @@ See [MechaDrum](engines/MECHADRUM.md).
 
 | Setting | Tab | What it does |
 | --- | --- | --- |
-| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for Asheville, SID, Pocket and Oh3, and four for Basic. Drums do not have it. |
+| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville and Oh3 always play one note at a time and do not have it, nor do drums. |
 | Glide | Engine | Slides between notes. It is on by default. |
 | Glide time | Engine | How long a slide takes |
 | Glide shape | Engine | How the pitch moves. See below. |
