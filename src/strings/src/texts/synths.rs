@@ -37,6 +37,8 @@ pub const MSG_GLIDE_LABEL: &str = "Glide";
 pub const MSG_TO_AMP_LABEL: &str = "To Amp";
 pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
+/// The instrument's submixer, shown by its number.
+pub const MSG_MIXER_LABEL: &str = "Mixer";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
 pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";

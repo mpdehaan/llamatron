@@ -426,6 +426,12 @@ pub static INSTRUMENT: &[Setting] = &[
         limits::MAX_PAN,
         errors::ERR_BAD_PAN,
     ),
+    Setting::whole(
+        file_format::InstrumentSetting::MIXER,
+        limits::FIRST_SUBMIXER,
+        limits::SUBMIXERS,
+        errors::ERR_BAD_MIXER,
+    ),
     Setting::checked(
         file_format::InstrumentSetting::KEYSWITCHES,
         Check::Keyswitches,

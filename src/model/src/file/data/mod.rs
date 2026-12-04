@@ -117,6 +117,15 @@ impl Data {
         )
     }
 
+    /// A whole or a decimal number as a decimal, or None for anything else.
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Data::Whole(whole) => Some(*whole as f64),
+            Data::Float(float) => Some(*float),
+            _ => None,
+        }
+    }
+
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
     pub fn set(&mut self, key: &str, value: Data) {
         if let Data::Map(pairs) = self {

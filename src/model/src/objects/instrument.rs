@@ -18,7 +18,7 @@ use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::named::NamedScale;
 use crate::objects::pattern::Pattern;
 use crate::schema::tables::defaults;
-use crate::schema::tables::limits::MAX_PAN;
+use crate::schema::tables::limits::{FIRST_SUBMIXER, MAX_PAN};
 use crate::schema::tables::settings::INSTRUMENT;
 use crate::schema::validation::InvalidValue;
 
@@ -143,6 +143,12 @@ impl Instrument {
     pub fn pan(&self) -> i64 {
         self.settings
             .whole_or(InstrumentSetting::PAN, defaults::DEFAULT_PAN)
+    }
+
+    /// The submixer a built-in instrument plays into, counted from 1, the first unless its Mixer says.
+    pub fn mixer(&self) -> i64 {
+        self.settings
+            .whole_or(InstrumentSetting::MIXER, FIRST_SUBMIXER)
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where

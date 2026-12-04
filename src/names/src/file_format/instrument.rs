@@ -10,6 +10,8 @@ impl InstrumentSetting {
     pub const CHANNEL: &'static str = "channel";
     pub const GM_SOUND: &'static str = "gm_sound";
     pub const PAN: &'static str = "pan";
+    /// The submixer a built-in instrument plays into, counted from 1.
+    pub const MIXER: &'static str = "mixer";
     pub const KEYSWITCHES: &'static str = "keyswitches";
     pub const KEYSWITCH_LEAD: &'static str = "keyswitch_lead";
     pub const DEFAULT_VELOCITY: &'static str = "default_velocity";

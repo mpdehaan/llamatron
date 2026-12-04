@@ -1,7 +1,7 @@
 # Effects
 
-The FX tab has four effects, applied in order to the whole instrument. Each
-has a Mix, which sets how much of the effect is heard. All are empty by
+The FX tab has two effects, applied in order to the whole instrument. Each
+has a Mix, which sets how much of the effect is heard. Both are empty by
 default.
 
 ![The FX tab](../screenshots/synth_effects.svg)

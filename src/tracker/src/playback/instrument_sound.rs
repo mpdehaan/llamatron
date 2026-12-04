@@ -4,7 +4,7 @@
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
 use llamatron_backend::parts::synth::oscillators;
-use llamatron_backend::parts::{effects, Condition, Setting};
+use llamatron_backend::parts::{Condition, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -13,6 +13,7 @@ use llamatron_names::file_format::InstrumentSetting;
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
+use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
     described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, STARTING_ENVELOPES,
@@ -70,6 +71,9 @@ fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
 pub struct Sound {
     written: Option<Data>,
     kind: TrackKind,
+    /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
+    mixer: i64,
+    pan: i64,
 }
 
 impl Sound {
@@ -86,7 +90,19 @@ impl Sound {
                 .stored_value(InstrumentSetting::SOUND)
                 .filter(|sound| !sound.is_null())
                 .cloned(),
+            mixer: instrument.mixer(),
+            pan: instrument.pan(),
         }
+    }
+
+    /// The submixer the instrument plays into, counted from 1.
+    pub fn mixer(&self) -> i64 {
+        self.mixer
+    }
+
+    /// Where the instrument stands between the speakers, 0 left to 100 right.
+    pub fn pan(&self) -> i64 {
+        self.pan
     }
 
     /// What the instrument's starting preview pattern is for.
@@ -241,24 +257,7 @@ impl Sound {
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
     /// every effect's, else every effect's default.
     pub fn effect_setting(&self, number: usize, name: &str) -> Data {
-        let stored = self
-            .value(spec::EFFECTS)
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .and_then(|item| item.get(name))
-            .cloned();
-        if let Some(stored) = stored {
-            return stored;
-        }
-        let effect = self
-            .value(spec::EFFECTS)
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .and_then(|item| item.get(spec::EFFECT))
-            .and_then(Data::as_str)
-            .map(str::to_string)
-            .unwrap_or_else(|| spec::NONE.to_string());
-        effects::default_of(&effect, name).map_or(Data::Null, |preset| preset.to_data())
+        block_setting(self.value(spec::EFFECTS).as_list(), number, name)
     }
 
     /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
@@ -439,7 +438,7 @@ impl Sound {
             if part == spec::OSCILLATORS && starting.oscillators == kind {
                 let changed = Sound {
                     written: Some(sound),
-                    kind: self.kind,
+                    ..*self
                 };
                 sound = changed.with_part_type(starting.slot, starting.envelope);
             }

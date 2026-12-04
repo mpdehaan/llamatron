@@ -798,6 +798,51 @@ fn energy_after(playing: &[f32], seconds: f64) -> f64 {
     energy_of(&playing[(seconds * RATE) as usize..])
 }
 
+/// An instrument's Mixer and Pan, as the Engine tab writes them, reach the engine: the submixer it plays into and where
+/// it stands between the speakers.
+#[test]
+fn an_instruments_mixer_and_pan_reach_the_engine() {
+    let (last_mixer, hard_left) = (3, 0);
+    let placed = |pairs: &[(&str, Data)]| {
+        let mut instrument = settings(&[
+            (file_format::FileLayout::NAME, text(scenario::TRIED)),
+            (
+                file_format::InstrumentSetting::KIND,
+                text(file_format::InstrumentKind::BUILT_IN),
+            ),
+            (
+                file_format::InstrumentSetting::ROLE,
+                text(file_format::InstrumentRole::NORMAL),
+            ),
+            (
+                file_format::InstrumentSetting::SOUND,
+                sound(&[(spec::ENGINE, text(spec::BASIC))]),
+            ),
+        ]);
+        for (key, value) in pairs {
+            instrument.set(key, value.clone());
+        }
+        let held = Instrument::from_data(&instrument).expect("the instrument is valid");
+        let spec =
+            llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&held), DRUMS_FROM);
+        let value = llamatron_tracker::playback::msgpack::value_of(&spec);
+        Patch::compiled(&value, RATE).placing
+    };
+    let plain = placed(&[]);
+    assert_eq!(plain.submixer, 0, "the first submixer by default");
+    assert_eq!(
+        plain.pan,
+        llamatron_backend::mixers::CENTER,
+        "the middle by default"
+    );
+    let moved = placed(&[
+        (file_format::InstrumentSetting::MIXER, whole(last_mixer)),
+        (file_format::InstrumentSetting::PAN, whole(hard_left)),
+    ]);
+    assert_eq!(moved.submixer, (last_mixer - 1) as usize);
+    assert_eq!(moved.pan, 0.0);
+}
+
 /// An effect heard alone at a Mix of 100 still sounds, as a person hears it on an engine's defaults: MultiTap's echoes
 /// ring on after the note, and every other effect plays the note through it.
 #[test]
