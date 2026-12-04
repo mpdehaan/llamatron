@@ -14,6 +14,7 @@ pub mod one_pole;
 pub mod oversample;
 pub mod resample;
 pub mod saturation;
+pub mod smoother;
 pub mod stereo_chorus;
 pub mod tape_transport;
 

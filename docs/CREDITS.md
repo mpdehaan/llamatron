@@ -29,6 +29,7 @@ license.
 | [VCV Fundamental](https://github.com/VCVRack/Fundamental) | VCV and Andrew Belt | GPL-3.0-or-later | The OTA's saturating stages, each stage's gain scaled by its own saturation, after its VCF (`src/backend/src/parts/synth/filters/ota/sound.rs`) |
 | [reSID](https://github.com/libsidplayfp/resid) | Dag Lem, 2010 | GPL-2.0-or-later | The SID engine's waveform converter: the uneven, unterminated resistor ladder its saw, triangle and noise go through (`src/backend/src/parts/synth/oscillators/tables.rs`) |
 | [Open303](https://sourceforge.net/p/open303/code) | Robin Schmidt, www.rs-met.com, 2009 | MIT | Oh3's saw and square, the coupling filters around the Diode filter, the Diode filter itself and its measured Env amount mapping (`src/backend/src/parts/synth/oscillators/acid/sound.rs`, `src/backend/src/dsp/one_pole.rs` and `src/backend/src/parts/synth/filters/diode/sound.rs`) |
+| [EQP-WDF-1A](https://github.com/ABSounds/EQP-WDF-1A) | Alberto Barrera | GPL-3.0 | The Program EQ's passive network: its circuit, its component values and its tree of series and parallel joins (`src/backend/src/parts/effects/program_eq/network.rs`) |
 | [model909](https://github.com/DMDaudio/model909) | DMDaudio | MIT | The times and levels of the 1983 machine's circuits that MechaDrum's Held kick, Gated snare, Even clap, Clipped rim and Triangle tom follow, from its write-up (`src/backend/src/drums/`) |
 
 ## Research Consulted
@@ -44,6 +45,9 @@ Those whose algorithms are used are in the table above.
 | [Bogaudio Modules](https://github.com/bogaudio/BogaudioModules) | GPL-3.0-or-later | Oscillators, multimode filters and the low-pass gate |
 | [Audible Instruments](https://github.com/VCVRack/AudibleInstruments) | GPL-3.0-or-later | The Ripples OTA filter emulation |
 | [Surge XT](https://github.com/surge-synthesizer/surge) | GPL-3.0-or-later | Its oscillators, including the Modern oscillator's DPW |
+| [Pult-EQ](https://github.com/consint/Pult-EQ) | GPL-3.0 | Its passive program equalizer and its knobs' ranges |
+| [faust-wdf-library](https://github.com/droosenb/faust-wdf-library) | MIT | Its wave digital filter adaptors and its passive program equalizer example |
+| [Faust libraries](https://github.com/grame-cncm/faustlibraries) | STK-4.3 | `wdmodels.lib`, its wave digital filters, and `filters.lib`'s peaking and shelving equalizers |
 | [Vital](https://github.com/mtytel/vital) | GPL-3.0-or-later | Its unison: the levels, detuning and stereo of its stacked waves |
 | [sst-waveshapers](https://github.com/surge-synthesizer/sst-waveshapers) | GPL-3.0 | Wavefolders with antiderivative anti-aliasing |
 | [Ladder models](https://github.com/ddiakopoulos/MoogLadders) | each model its own: ISC, LGPL-3.0, Unlicense, BSD | Ladder filter models, among them the improved D'Angelo and Välimäki model |

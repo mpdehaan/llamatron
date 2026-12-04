@@ -4,14 +4,16 @@
 //! The effects an instrument's blocks hold, each applied to the instrument's mix a sample at a time, keeping what it
 //! needs from one chunk to the next, and blended into what came before it by its Mix.
 //!
-//! Each effect is a module of its own: Bitcrush (`bitcrush`), Drive (`drive`), Bax (`bax`) and MultiTap (`multitap`,
-//! with its Analog mode's device in `bucket_brigade`).
+//! Each effect is a module of its own, such as Bitcrush (`bitcrush`), Drive (`drive`), Bax (`bax`), the Program EQ
+//! (`program_eq`) and MultiTap (`multitap`).
 
 pub mod bax;
 pub mod bitcrush;
 pub mod chain;
 pub mod drive;
+pub mod knobs;
 pub mod multitap;
+pub mod program_eq;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
@@ -25,7 +27,9 @@ use rmpv::Value;
 use self::bax::Bax;
 use self::bitcrush::Bitcrush;
 use self::drive::{Curve, Drive};
+use self::knobs::{Knob, KnobMoves};
 use self::multitap::MultiTap;
+use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
@@ -42,6 +46,7 @@ pub enum Kind {
     Drive(Box<Drive>),
     Bax(Box<Bax>),
     MultiTap(Box<MultiTap>),
+    ProgramEq(Box<ProgramEq>),
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
     Rotary(Box<Rotary>),
@@ -121,6 +126,10 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         part: &multitap::MULTITAP,
         build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
+    },
+    Entry {
+        part: &program_eq::PROGRAM_EQ,
+        build: |spec, rate| Kind::ProgramEq(Box::new(ProgramEq::compiled(spec, rate))),
     },
     Entry {
         part: &reverb1::REVERB1,
@@ -268,6 +277,13 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
+            Kind::ProgramEq(eq) => {
+                for sample in buffer.iter_mut() {
+                    let dry = *sample as f64;
+                    let wet = eq.process(dry);
+                    *sample = (dry + (wet - dry) * mix) as f32;
+                }
+            }
             Kind::Tape(tape) => {
                 for sample in buffer.iter_mut() {
                     let TapeSample { wet, dry } = tape.process(*sample as f64);
@@ -327,18 +343,24 @@ impl Effect {
         }
     }
 
-    /// Move its speed, if it has one, by what the blocks' speeds are moved by.
-    pub fn move_speed(&mut self, speeds: &[f64]) {
-        let moved = speeds.get(self.block).copied().unwrap_or(0.0);
-        if let Kind::Rotary(rotary) = &mut self.kind {
-            rotary.move_speed(moved);
+    /// Move the knobs it offers the Mod Matrix, by what its block's knobs are moved by.
+    pub fn move_knobs(&mut self, moves: &KnobMoves) {
+        let Some(moved) = moves.get(self.block) else {
+            return;
+        };
+        match &mut self.kind {
+            Kind::Rotary(rotary) => rotary.move_speed(moved[Knob::Speed.index()]),
+            Kind::ProgramEq(eq) => eq.move_knobs(moved),
+            _ => {}
         }
     }
 
-    /// Go on from another effect's motion, if both are of a kind that moves.
+    /// Go on from another effect's motion and settings, if both are of a kind that glides from one to the next.
     pub fn carry(&mut self, from: &Effect) {
-        if let (Kind::Rotary(rotary), Kind::Rotary(old)) = (&mut self.kind, &from.kind) {
-            rotary.carry(old);
+        match (&mut self.kind, &from.kind) {
+            (Kind::Rotary(rotary), Kind::Rotary(old)) => rotary.carry(old),
+            (Kind::ProgramEq(eq), Kind::ProgramEq(old)) => eq.carry(old),
+            _ => {}
         }
     }
 
@@ -357,6 +379,7 @@ impl Effect {
             Kind::Bitcrush(crusher) => crusher.reset(),
             Kind::Bax(bax) => bax.reset(),
             Kind::MultiTap(delay) => delay.reset(),
+            Kind::ProgramEq(eq) => eq.reset(),
             Kind::Drive(drive) => drive.reset(),
             Kind::Reverb1(reverb) => reverb.reset(),
             Kind::Reverb2(reverb) => reverb.reset(),

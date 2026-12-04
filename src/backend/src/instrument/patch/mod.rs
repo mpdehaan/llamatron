@@ -37,12 +37,13 @@ use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::Placing;
 use crate::parts::effects::chain::EffectChain;
+use crate::parts::effects::knobs::UNMOVED;
 use crate::parts::synth::amp::Opening;
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::parts::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
-use crate::parts::synth::matrix::{Moved, Sources, SpeedRoute, SPEED_COUNT};
+use crate::parts::synth::matrix::{KnobRoute, Moved, Sources};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
@@ -68,7 +69,7 @@ pub struct Patch {
     pub glides: bool,
     glide: Glide,
     pub effects: EffectChain,
-    pub(crate) speed_routes: Vec<SpeedRoute>,
+    pub(crate) knob_routes: Vec<KnobRoute>,
     pub lfos: LfoBank,
     pub buffer: Vec<f32>,
     /// What the other voices have added, while a fading voice is worked out alone.
@@ -130,7 +131,7 @@ impl Patch {
     pub fn carry_effects(&mut self, from: &Patch) {
         self.effects.carry(&from.effects);
         if let (Sound::Modular(new), Sound::Modular(old)) = (&mut self.sound, &from.sound) {
-            new.noted_speeds = old.noted_speeds;
+            new.noted_knobs = old.noted_knobs;
         }
     }
 
@@ -468,7 +469,7 @@ impl Patch {
             .choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
         let mut reach: f64 = 0.0;
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
-        let mut last_speeds = [0.0; SPEED_COUNT];
+        let mut last_knobs = UNMOVED;
         for place in 0..count {
             let sample = first + place as i64;
             let note = NoteTime {
@@ -514,7 +515,7 @@ impl Patch {
                 modular.matrix.moved(&sources)
             };
             last_weights = moved.weights;
-            last_speeds = moved.speeds;
+            last_knobs = moved.knobs;
             // The Mod Matrix's Detune and Fine and the oscillators' own tuning move the pitch, in cents.
             let mut bend =
                 moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
@@ -669,8 +670,8 @@ impl Patch {
         if is_newest && modular.matrix.moves_weights() {
             modular.noted_weights = last_weights;
         }
-        if is_newest && modular.matrix.moves_speeds() {
-            modular.noted_speeds = last_speeds;
+        if is_newest && modular.matrix.moves_knobs() {
+            modular.noted_knobs = last_knobs;
         }
         if is_newest && !modular.own_filter && count > 0 {
             modular.last_octaves = modular.shared_octaves[offset + count - 1];
@@ -684,26 +685,27 @@ impl Patch {
         self.effects.set_tempo(tempo);
     }
 
-    /// Move the speeds of the effects that have one, by the newest note's routes and by the whole instrument's.
-    fn move_speeds(&mut self) {
-        let mut speeds = [0.0; SPEED_COUNT];
-        let mut moves = !self.speed_routes.is_empty();
+    /// Move the knobs of the effects that offer the Mod Matrix some, by the newest note's routes and by the whole
+    /// instrument's.
+    fn move_knobs(&mut self) {
+        let mut knobs = UNMOVED;
+        let mut moves = !self.knob_routes.is_empty();
         if let Sound::Modular(modular) = &self.sound {
-            moves |= modular.matrix.moves_speeds();
-            speeds = modular.noted_speeds;
+            moves |= modular.matrix.moves_knobs();
+            knobs = modular.noted_knobs;
         }
         if !moves {
             return;
         }
-        for speed in &self.speed_routes {
-            speeds[speed.block] += self.lfos.moved_by(&speed.route, &self.controls);
+        for knob in &self.knob_routes {
+            knobs[knob.block][knob.knob.index()] += self.lfos.moved_by(&knob.route, &self.controls);
         }
-        self.effects.move_speeds(&speeds);
+        self.effects.move_knobs(&knobs);
     }
 
     /// Finish the chunk's buffer: the shared filter, then the effects in order.
     pub fn finish(&mut self, frames: usize) {
-        self.move_speeds();
+        self.move_knobs();
         if let Sound::Modular(modular) = &mut self.sound {
             let stereo_notes = self
                 .right

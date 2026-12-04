@@ -19,12 +19,13 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::mixers::{submixer_of, Placing, CENTER};
 use crate::parts::effects::chain::{ChainInput, EffectChain};
+use crate::parts::effects::knobs::UNMOVED;
 use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::parts::synth::filters::{FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::{self, ModMatrix, Source, SPEED_COUNT};
+use crate::parts::synth::matrix::{self, ModMatrix, Source};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::OscillatorPart;
@@ -100,7 +101,7 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         matrix_reads_env2,
         snail_reads,
         noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
-        noted_speeds: [0.0; SPEED_COUNT],
+        noted_knobs: UNMOVED,
         reads_env3: matrix.uses(Source::Env3) || gates_read(ENV3_PLACE),
         tuning_cents,
         filter,
@@ -165,9 +166,9 @@ impl Patch {
             Sound::Modular(modular) => modular.snail_reads.clone(),
             Sound::Drums(_) => Vec::new(),
         };
-        let speed_routes = matrix::speed_routes(list(spec, spec::MATRIX));
-        for speed in &speed_routes {
-            voices_read.extend(speed.route.snail_outputs_read());
+        let knob_routes = matrix::knob_routes(list(spec, spec::MATRIX));
+        for knob in &knob_routes {
+            voices_read.extend(knob.route.snail_outputs_read());
         }
         let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
         Patch {
@@ -182,7 +183,7 @@ impl Patch {
             glides: is_on(spec, spec::GLIDES) && oscillators::offers_glide_of(oscillators),
             glide: Glide::compiled(spec, rate),
             effects,
-            speed_routes,
+            knob_routes,
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)
                 .with_rate_routes(matrix::rate_routes(list(spec, spec::MATRIX)))
                 .with_weight_routes(matrix::weight_routes(list(spec, spec::MATRIX)))

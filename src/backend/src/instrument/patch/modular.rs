@@ -6,11 +6,12 @@
 
 use crate::dsp::Random;
 use crate::instrument::patch::voice::GATE_COUNT;
+use crate::parts::effects::knobs::KnobMoves;
 use crate::parts::synth::amp::AmpPart;
 use crate::parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
 use crate::parts::synth::filters::{FilterMoves, FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
-use crate::parts::synth::matrix::{ModMatrix, SPEED_COUNT};
+use crate::parts::synth::matrix::ModMatrix;
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::LFO_COUNT;
 use crate::parts::synth::oscillators::OscillatorPart;
@@ -45,8 +46,8 @@ pub struct Modular {
     /// What the newest note's routes moved each Snail's weightings by at the end of its last chunk, which the Snails
     /// take for the chunk ahead, a Snail belonging to the whole instrument.
     pub(super) noted_weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
-    /// What the newest note's routes moved each effect block's speed by at the end of its last chunk.
-    pub(super) noted_speeds: [f64; SPEED_COUNT],
+    /// What the newest note's routes moved each effect block's knobs by at the end of its last chunk.
+    pub(super) noted_knobs: KnobMoves,
     /// The oscillators' own tuning in cents, an engine of one oscillator's Detune and Fine together.
     pub(super) tuning_cents: f64,
     pub(super) reads_env3: bool,

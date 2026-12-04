@@ -6,6 +6,7 @@
 use rmpv::Value;
 
 use super::{compiled, Effect};
+use crate::parts::effects::knobs::KnobMoves;
 
 /// What the effects are given.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -95,10 +96,10 @@ impl EffectChain {
         }
     }
 
-    /// Move each block's speed, by its place.
-    pub fn move_speeds(&mut self, speeds: &[f64]) {
-        for effect in self.left.iter_mut() {
-            effect.move_speed(speeds);
+    /// Move each block's knobs, by its place.
+    pub fn move_knobs(&mut self, moves: &KnobMoves) {
+        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
+            effect.move_knobs(moves);
         }
     }
 
