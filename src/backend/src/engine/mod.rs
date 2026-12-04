@@ -27,6 +27,7 @@ use safety::OutputGuard;
 pub use self::events::{Bin, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
+use crate::mixers::Mixers;
 
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;
@@ -54,6 +55,8 @@ pub struct Counts {
 pub struct Engine {
     pub rate: f64,
     instruments: Vec<Option<Box<Patch>>>,
+    /// The song's submixers and master, which every built-in instrument plays into.
+    mixers: Box<Mixers>,
     events: BinaryHeap<Event>,
     fluid: Option<Box<Fluid>>,
     midi: BinaryHeap<MidiEvent>,
@@ -87,6 +90,7 @@ impl Engine {
         Engine {
             rate,
             instruments: (0..MOST_INSTRUMENTS).map(|_| None).collect(),
+            mixers: Box::new(Mixers::plain(rate)),
             events: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),

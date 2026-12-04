@@ -17,6 +17,7 @@ use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
+use crate::mixers::{Placing, CENTER, SUBMIXERS};
 use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
@@ -172,7 +173,11 @@ impl Patch {
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
-            volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
+            placing: Placing {
+                submixer: (number(spec, spec::MIXER, 1.0) as usize).clamp(1, SUBMIXERS) - 1,
+                pan: number(spec, spec::PAN, CENTER),
+                volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
+            },
             voices,
             glides: is_not_off(spec, spec::GLIDES),
             glide: Glide::compiled(spec, rate),

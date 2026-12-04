@@ -195,6 +195,11 @@ pub fn compiled(spec: &rmpv::Value) -> AmpPart {
 }
 
 impl AmpPart {
+    /// Whether it passes a sound held open exactly as it came: a Clean amp with no Character.
+    pub fn is_transparent(&self) -> bool {
+        self.kind == AmpKind::Clean && self.character == 0.0
+    }
+
     /// The gain Env 1's level gives, along the Response's curve from linear to exponential.
     #[inline]
     fn gain(&self, opening: f64) -> f64 {

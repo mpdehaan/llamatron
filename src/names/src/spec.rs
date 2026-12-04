@@ -225,12 +225,17 @@ pub const LOW_CUT: &str = "low_cut";
 pub const LOW_PASS: &str = "low_pass";
 pub const LOW_PASS_GATE: &str = "low_pass_gate";
 pub const MACHINE: &str = "machine";
+/// The main mixer in the mixers' spec, which the submixers feed.
+pub const MASTER: &str = "master";
 pub const MATRIX: &str = "matrix";
 pub const MEDIUM: &str = "medium";
 pub const MEMORY: &str = "memory";
 pub const METAL: &str = "metal";
 pub const MILLISECONDS: &str = "milliseconds";
 pub const MIX: &str = "mix";
+/// The submixer an instrument plays into, counted from 1, and the submixers in the mixers' spec.
+pub const MIXER: &str = "mixer";
+pub const MIXERS: &str = "mixers";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub const MONO: &str = "mono";
@@ -304,6 +309,8 @@ pub const OSCILLATORS: &str = "oscillators";
 pub const OTA: &str = "ota";
 pub const OTA_VCA: &str = "ota_vca";
 pub const OVERLAP: &str = "overlap";
+/// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
+pub const PAN: &str = "pan";
 pub const PERCENT: &str = "percent";
 pub const PERCUSSION: &str = "percussion";
 pub const PER_NOTE: &str = "per_note";

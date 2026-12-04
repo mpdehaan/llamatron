@@ -1,0 +1,255 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A song's mixers: three submixers, each the stereo sum of the instruments that play into it, and the master mixer the
+//! submixers feed, each with its Character, its effects and its Volume. Nothing in them is modulated.
+
+pub mod mixer;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
+use self::mixer::Mixer;
+use crate::protocol::values::{field, list};
+
+/// How many submixers a song has, and how many effect blocks each mixer has.
+pub const SUBMIXERS: usize = 3;
+pub const MIXER_EFFECT_BLOCKS: usize = 4;
+/// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
+/// both sides as they were.
+const BALANCE_REACH: f64 = 2.0;
+/// The middle of a pan.
+pub const CENTER: f64 = 0.5;
+
+pub struct Mixers {
+    submixers: [Mixer; SUBMIXERS],
+    master: Mixer,
+}
+
+/// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
+/// volume.
+#[derive(Clone, Copy)]
+pub struct Placing {
+    pub submixer: usize,
+    pub pan: f64,
+    pub volume: f64,
+}
+
+impl Mixers {
+    /// The mixers from their spec, a map of the submixers' list and the master's spec; a missing one changes nothing.
+    pub fn compiled(spec: &Value, rate: f64) -> Mixers {
+        let submixers = list(spec, spec::MIXERS);
+        Mixers {
+            submixers: std::array::from_fn(|place| Mixer::compiled(submixers.get(place), rate)),
+            master: Mixer::compiled(field(spec, spec::MASTER), rate),
+        }
+    }
+
+    /// Mixers that change nothing, which a song has until it says otherwise.
+    pub fn plain(rate: f64) -> Mixers {
+        Mixers::compiled(&Value::Nil, rate)
+    }
+
+    /// Empty every sum for a chunk of frames.
+    pub fn clear(&mut self, frames: usize) {
+        for mixer in &mut self.submixers {
+            mixer.clear(frames);
+        }
+    }
+
+    /// Add an instrument's two sides into its submixer, at its volume and its pan.
+    pub fn add(&mut self, sides: (&[f32], &[f32]), placing: Placing) {
+        let place = placing.submixer.min(SUBMIXERS - 1);
+        let (left, right) = balance(placing.pan);
+        let volume = placing.volume as f32;
+        self.submixers[place].add(sides, (volume * left, volume * right));
+    }
+
+    /// Run each submixer and sum them into the master, run it, and leave the chunk in the two channels.
+    pub fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
+        let frames = left.len().min(right.len());
+        let (left, right) = (&mut left[..frames], &mut right[..frames]);
+        let Mixers { submixers, master } = self;
+        for (place, submixer) in submixers.iter_mut().enumerate() {
+            submixer.finish(frames);
+            if place == 0 {
+                left.copy_from_slice(&submixer.left[..frames]);
+                right.copy_from_slice(&submixer.right[..frames]);
+                continue;
+            }
+            add_into(&submixer.left[..frames], left);
+            add_into(&submixer.right[..frames], right);
+        }
+        master.left[..frames].copy_from_slice(left);
+        master.right[..frames].copy_from_slice(right);
+        master.finish(frames);
+        left.copy_from_slice(&master.left[..frames]);
+        right.copy_from_slice(&master.right[..frames]);
+    }
+
+    /// The longest any mixer's effects keep sounding after their input ends, in samples.
+    pub fn tail_samples(&self) -> usize {
+        self.every().map(Mixer::tail_samples).max().unwrap_or(0)
+    }
+
+    pub fn reset(&mut self) {
+        for mixer in self.every_mut() {
+            mixer.reset();
+        }
+    }
+
+    pub fn set_tempo(&mut self, tempo: f64) {
+        for mixer in self.every_mut() {
+            mixer.set_tempo(tempo);
+        }
+    }
+
+    /// Seed what wanders in each mixer's effects, each mixer by its own place.
+    pub fn seed(&mut self) {
+        for (place, mixer) in self.every_mut().enumerate() {
+            mixer.seed(place as u64);
+        }
+    }
+
+    fn every(&self) -> impl Iterator<Item = &Mixer> {
+        self.submixers.iter().chain(std::iter::once(&self.master))
+    }
+
+    fn every_mut(&mut self) -> impl Iterator<Item = &mut Mixer> {
+        self.submixers
+            .iter_mut()
+            .chain(std::iter::once(&mut self.master))
+    }
+}
+
+/// Each side's level for a pan: the middle leaves both at full level, and moving to one side turns the other down.
+fn balance(pan: f64) -> (f32, f32) {
+    let pan = pan.clamp(0.0, 1.0);
+    let left = ((1.0 - pan) * BALANCE_REACH).min(1.0);
+    let right = (pan * BALANCE_REACH).min(1.0);
+    (left as f32, right as f32)
+}
+
+fn add_into(from: &[f32], into: &mut [f32]) {
+    for (sample, added) in into.iter_mut().zip(from) {
+        *sample += added;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
+
+    const NOTE: f64 = 220.0;
+    const LEVEL: f64 = 0.5;
+    /// How near two levels count as the same, beyond single-precision rounding.
+    const EXACT: f64 = 1e-5;
+    const MIDDLE: Placing = Placing {
+        submixer: 0,
+        pan: CENTER,
+        volume: 1.0,
+    };
+
+    fn tone() -> Vec<f32> {
+        (0..TENTH_SECOND)
+            .map(|place| sine(NOTE, LEVEL, place) as f32)
+            .collect()
+    }
+
+    /// The mix of one tone added at a placing, through mixers of a spec.
+    fn mixed(spec: &Value, placings: &[Placing]) -> (Vec<f32>, Vec<f32>) {
+        let mut mixers = Mixers::compiled(spec, RATE);
+        let played = tone();
+        mixers.clear(TENTH_SECOND);
+        for placing in placings {
+            mixers.add((&played, &played), *placing);
+        }
+        let (mut left, mut right) = (vec![0.0; TENTH_SECOND], vec![0.0; TENTH_SECOND]);
+        mixers.finish(&mut left, &mut right);
+        (left, right)
+    }
+
+    fn map(pairs: Vec<(&str, Value)>) -> Value {
+        Value::Map(
+            pairs
+                .into_iter()
+                .map(|(key, value)| (key.into(), value))
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn plain_mixers_pass_an_instrument_in_the_middle_untouched() {
+        let (left, right) = mixed(&Value::Nil, &[MIDDLE]);
+        assert_eq!(left, tone());
+        assert_eq!(right, tone());
+    }
+
+    #[test]
+    fn pan_turns_the_far_side_down_and_leaves_the_near_side_whole() {
+        let hard_left = Placing { pan: 0.0, ..MIDDLE };
+        let (left, right) = mixed(&Value::Nil, &[hard_left]);
+        assert_eq!(left, tone());
+        assert_eq!(rms(&right), 0.0);
+        let (three_quarters, half) = (0.75, 0.5);
+        let leaning = Placing {
+            pan: three_quarters,
+            ..MIDDLE
+        };
+        let (left, right) = mixed(&Value::Nil, &[leaning]);
+        assert!((rms(&left) / rms(&right) - half).abs() < EXACT);
+    }
+
+    #[test]
+    fn every_submixer_reaches_the_master_at_its_volume() {
+        let quiet = 0.25;
+        let submixers = (0..SUBMIXERS)
+            .map(|place| {
+                let volume = if place == 1 { quiet } else { 1.0 };
+                map(vec![(spec::VOLUME, volume.into())])
+            })
+            .collect();
+        let spec = map(vec![(spec::MIXERS, Value::Array(submixers))]);
+        let second = Placing {
+            submixer: 1,
+            ..MIDDLE
+        };
+        let (left, _) = mixed(&spec, &[second]);
+        let expected = rms(&tone()) * quiet;
+        assert!((rms(&left) - expected).abs() < EXACT, "{}", rms(&left));
+        let third = Placing {
+            submixer: SUBMIXERS - 1,
+            ..MIDDLE
+        };
+        let (both, _) = mixed(&spec, &[MIDDLE, third]);
+        let (one, _) = mixed(&spec, &[MIDDLE]);
+        assert!((rms(&both) - rms(&one) - rms(&one)).abs() < EXACT);
+    }
+
+    #[test]
+    fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
+        let curve = map(vec![
+            (
+                spec::EFFECT,
+                crate::parts::effects::drive::names::NAME.into(),
+            ),
+            (spec::AMOUNT, 1.0.into()),
+        ]);
+        let with_effect = map(vec![(spec::EFFECTS, Value::Array(vec![curve]))]);
+        let on_master = map(vec![(spec::MASTER, with_effect)]);
+        let (left, _) = mixed(&on_master, &[MIDDLE]);
+        assert_ne!(left, tone());
+        let transistor = map(vec![(
+            spec::CHARACTER,
+            map(vec![(spec::TYPE, spec::TRANSISTOR.into())]),
+        )]);
+        let on_first = map(vec![(spec::MIXERS, Value::Array(vec![transistor]))]);
+        let (left, _) = mixed(&on_first, &[MIDDLE]);
+        assert_ne!(left, tone());
+        let silent = map(vec![(spec::VOLUME, 0.0.into())]);
+        let master_shut = map(vec![(spec::MASTER, silent)]);
+        let (left, _) = mixed(&master_shut, &[MIDDLE]);
+        assert_eq!(rms(&left), 0.0);
+    }
+}

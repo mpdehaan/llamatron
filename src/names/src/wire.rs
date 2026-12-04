@@ -30,6 +30,8 @@ pub const LLAMATRON: &str = "llamatron";
 pub const LOAD: &str = "load";
 pub const LONGEST_CALLBACK_MS: &str = "longest_callback_ms";
 pub const MIDI: &str = "midi";
+/// The message that gives the song's mixers their settings.
+pub const MIXERS: &str = "mixers";
 pub const MUTED: &str = "muted";
 pub const NOTES: &str = "notes";
 pub const OPEN: &str = "open";

@@ -78,7 +78,10 @@ impl Engine {
             TEMPO_FINE => {
                 if let Some(patch) = self.instruments[instrument].as_mut() {
                     let tenths = patch.tempo_coarse * TEMPO_PART + event.velocity;
-                    patch.set_tempo(tenths / TEMPO_TENTHS);
+                    let tempo = tenths / TEMPO_TENTHS;
+                    patch.set_tempo(tempo);
+                    // The mixers' synced delays follow the song's tempo, which every instrument is told.
+                    self.mixers.set_tempo(tempo);
                 }
             }
             _ => {}

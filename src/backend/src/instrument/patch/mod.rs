@@ -35,6 +35,7 @@ use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
 use crate::instrument::patch::voice_list::VoiceList;
+use crate::mixers::Placing;
 use crate::parts::effects::chain::EffectChain;
 use crate::parts::synth::amp::Opening;
 use crate::parts::synth::envelopes::{
@@ -59,7 +60,8 @@ pub enum Sound {
 /// A compiled instrument.
 pub struct Patch {
     pub sound: Sound,
-    pub volume: f64,
+    /// Its volume, and the submixer and pan it plays into.
+    pub placing: Placing,
     pub voices: usize,
     /// Whether a one-voice instrument slides into a note that overlaps the last, as a glided step does; when off, every
     /// note is struck afresh.

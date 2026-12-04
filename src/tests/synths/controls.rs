@@ -744,7 +744,7 @@ fn unheard_voice_controls() -> Vec<String> {
         let value = llamatron_tracker::playback::msgpack::value_of(
             &llamatron_tracker::playback::sound_spec::synth_spec(&played_sound, DRUMS_FROM),
         );
-        Patch::compiled(&value, RATE).volume
+        Patch::compiled(&value, RATE).placing.volume
     };
     if volume(loud_percent) == volume(quiet_percent) {
         unwired.push("voice volume".to_string());

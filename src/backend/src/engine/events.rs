@@ -10,12 +10,14 @@ use llamatron_names::wire::event::NOTE_OFF;
 use crate::drums::Hit;
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
+use crate::mixers::Mixers;
 
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
 pub enum Trash {
     Hit(Hit),
     Patch(Box<Patch>),
     Fluid(Box<Fluid>),
+    Mixers(Box<Mixers>),
 }
 
 /// A MIDI message for FluidSynth at its sample.
