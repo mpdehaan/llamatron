@@ -15,6 +15,7 @@ use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
+use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
 use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::parts::synth::envelopes::{
@@ -182,7 +183,7 @@ impl Patch {
             tail_left: 0,
             controls: [0.0; CONTROL_COUNT],
             tempo_coarse: 0.0,
-            playing: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
+            playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: Worked::Silent,
             work_seconds: 0.0,
