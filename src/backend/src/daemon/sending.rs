@@ -23,6 +23,7 @@ use crate::daemon::{
 };
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
+use crate::mixers::Mixers;
 use crate::protocol::values::{as_number, field, list, truth, word};
 use crate::protocol::{self, message};
 use crate::sender::engine::{SenderEngine, NOTE_ON};
@@ -312,6 +313,10 @@ fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, sender: &mut O
             set_sounds(item(received, 1), sender);
             return;
         }
+        wire::MIXERS => {
+            set_mixers(item(received, 1), sender);
+            return;
+        }
         other => {
             log::warn!("a sender message of a kind the daemon does not know: {other}");
             return;
@@ -343,6 +348,15 @@ fn warm_hits(
             hits.hit(&struck, rate);
         }
     }
+}
+
+/// Give the song's mixers their settings, compiled here and handed to the player.
+fn set_mixers(given: Option<&Value>, sender: &mut OpenSender<'_>) {
+    let Some(player) = sender.player.as_mut() else {
+        return;
+    };
+    let mixers = Mixers::compiled(given.unwrap_or(&Value::Nil), sender.rate);
+    player.send(Command::Mixers(Box::new(mixers)));
 }
 
 /// Give built-in ports' channels their sounds, each (port's place, channel, spec), compiled here and handed to the player.
