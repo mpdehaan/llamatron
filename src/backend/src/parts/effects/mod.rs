@@ -179,7 +179,7 @@ pub fn effect(name: &str) -> Option<&'static Part> {
 }
 
 /// How many effect blocks an instrument has, side by side on its Effects tab.
-pub const EFFECT_BLOCKS: i64 = 4;
+pub const EFFECT_BLOCKS: i64 = 2;
 
 /// The Mod Matrix names that a block's effect gives, from their endings and the block's number.
 pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {

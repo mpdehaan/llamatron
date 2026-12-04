@@ -7,12 +7,13 @@
 
 use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_backend::parts::synth::{self, matrix, modulators};
-use llamatron_backend::parts::{effects, Part, Read};
+use llamatron_backend::parts::{effects, Part};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::file_format::MatrixSetting;
 use llamatron_names::spec;
 
+use crate::playback::effect_blocks::blocks_spec;
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
@@ -22,6 +23,8 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let mut spec = vec![
         (spec::KIND, value(spec::ENGINE)),
         (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
+        (spec::MIXER, Data::whole(sound.mixer())),
+        (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
         (spec::VOICES, value(spec::VOICES)),
         (
             spec::GLIDES,
@@ -104,38 +107,13 @@ fn lfos(sound: &Sound) -> Data {
     Data::List(lfos)
 }
 
-/// The effects in order, every setting given, shares as fractions, the empty ones left out.
+/// The instrument's effect blocks in order, as many as it has, every setting given, shares as fractions, the empty
+/// ones left out.
 fn effects(sound: &Sound) -> Data {
-    let count = sound
-        .value(spec::EFFECTS)
-        .as_list()
-        .map_or(0, <[Data]>::len);
-    let mut effects = Vec::new();
-    for number in 1..=count {
-        let settings = effects::every_setting();
-        let mut pairs: Vec<(&str, Data)> = settings
-            .iter()
-            .map(|setting| (setting.key, sound.effect_setting(number, setting.key)))
-            .collect();
-        pairs.push((spec::BLOCK, Data::whole(number as i64 - 1)));
-        let mut effect = Data::map_of(pairs);
-        if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
-            continue;
-        }
-        let fractions = settings
-            .iter()
-            .filter(|setting| setting.read == Read::Fraction)
-            .map(|setting| setting.key);
-        for name in fractions {
-            let scaled = effect
-                .get(name)
-                .map(|value| share(value, PERCENT))
-                .unwrap_or(Data::Float(0.0));
-            set(&mut effect, name, scaled);
-        }
-        effects.push(effect);
-    }
-    Data::List(effects)
+    blocks_spec(
+        sound.value(spec::EFFECTS).as_list(),
+        effects::EFFECT_BLOCKS as usize,
+    )
 }
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
@@ -175,32 +153,14 @@ fn matrix_slot(sound: &Sound, number: usize) -> Data {
     })
 }
 
-/// Put a value under a name in a mapping, replacing what it held.
-fn set(map: &mut Data, name: &str, value: Data) {
-    if let Data::Map(pairs) = map {
-        if let Some(pair) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
-            pair.1 = value;
-        }
-    }
-}
-
 /// A number as a fraction of a whole, such as a percentage of 100, always a float as the backend reads one.
 fn share(value: &Data, whole: f64) -> Data {
-    Data::Float(number(value) / whole)
+    Data::Float(value.as_f64().unwrap_or(0.0) / whole)
 }
 
 /// A value's text, or nothing where it holds none.
 fn text_of(value: &Data) -> String {
     value.as_str().unwrap_or_default().to_string()
-}
-
-/// A number, whole or not, as a float.
-fn number(value: &Data) -> f64 {
-    match value {
-        Data::Whole(whole) => *whole as f64,
-        Data::Float(float) => *float,
-        _ => 0.0,
-    }
 }
 
 /// Whether a value counts as nothing, as Python's truth does: none, false, zero or empty.
