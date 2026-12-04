@@ -7,8 +7,8 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{
-    MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
-    MIN_KEYSWITCH_LEAD, MIN_PAN,
+    FIRST_SUBMIXER, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
+    MIN_KEYSWITCH_LEAD, MIN_PAN, SUBMIXERS,
 };
 use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
@@ -73,7 +73,11 @@ impl InstrumentEditor {
             );
         }
         if engine == page_names::BUILT_IN_SYNTH {
-            fields = Self::voice_fields(sound, wiring);
+            fields = vec![
+                Self::mixer_field(instrument, wiring),
+                Self::pan_field(instrument, wiring),
+            ];
+            fields.extend(Self::voice_fields(sound, wiring));
         }
         let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
@@ -219,6 +223,21 @@ impl InstrumentEditor {
             fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
         }
         fields
+    }
+
+    /// The Mixer field, which chooses the submixer the instrument plays into, by its number.
+    pub(super) fn mixer_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
+        wiring.connected(
+            Write::Setting(InstrumentSetting::MIXER),
+            Field::number(NumberField {
+                label: synths::MSG_MIXER_LABEL,
+                number: Some(instrument.mixer()),
+                lowest: Some(FIRST_SUBMIXER),
+                highest: Some(SUBMIXERS),
+                start: FIRST_SUBMIXER,
+                ..NumberField::default()
+            }),
+        )
     }
 
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
