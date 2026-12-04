@@ -17,6 +17,7 @@ impl InstrumentEditor {
     pub(super) fn oscillators_tab(app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
         let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
         top.extend(Self::voices_field(sound, wiring));
+        top.extend(Self::glide_fields(sound, wiring));
         let mut columns = Self::kit_columns(app, sound, wiring);
         columns.extend(Self::list_columns(sound, spec::OSCILLATORS, wiring));
         if let Some(laid_out) = Self::described_columns(sound, spec::OSCILLATORS, wiring) {

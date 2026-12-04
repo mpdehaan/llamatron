@@ -16,7 +16,6 @@ use llamatron_names::pairs::lookup;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
-use super::fields::VOICE_FIELDS;
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
 use super::values::{chosen, named_choice, names_in};
@@ -41,8 +40,8 @@ const FLUIDSYNTH_LABELS: [&str; 3] = [
     synths::MSG_CHANNEL_LABEL,
 ];
 const FLUIDSYNTH_DRUM_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL];
-/// What Synth adds before its voice settings: its Mixer and its Pan; and the line a column's heading takes.
-const SYNTH_PLACING_FIELDS: usize = 2;
+/// The most Synth adds: Mixer No., Pan and, with more than one voice, Filter; and the line a column's heading takes.
+const SYNTH_FIELDS: usize = 3;
 const HEADING_LINES: usize = 1;
 
 impl InstrumentEditor {
@@ -79,7 +78,7 @@ impl InstrumentEditor {
                     Self::mixer_field(instrument, wiring),
                     Self::pan_field(instrument, wiring),
                 ];
-                fields.extend(Self::voice_fields(sound, wiring));
+                fields.extend(Self::filter_sharing_field(sound, wiring));
                 fields
             }
             InstrumentKind::OTHER_TRACK => instrument
@@ -103,14 +102,10 @@ impl InstrumentEditor {
         };
         let heading = lookup(labels::MSG_ENGINE_HEADINGS, &engine).copied();
         let mut column = TabColumn::new(heading, fields);
-        let longest = [
-            MIDI_LABELS.len(),
-            FLUIDSYNTH_LABELS.len(),
-            SYNTH_PLACING_FIELDS + VOICE_FIELDS,
-        ]
-        .into_iter()
-        .max()
-        .unwrap_or(0);
+        let longest = [MIDI_LABELS.len(), FLUIDSYNTH_LABELS.len(), SYNTH_FIELDS]
+            .into_iter()
+            .max()
+            .unwrap_or(0);
         column.reserved_lines = HEADING_LINES + longest;
         column
     }

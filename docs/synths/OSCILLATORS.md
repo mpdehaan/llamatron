@@ -47,9 +47,9 @@ See [MechaDrum](engines/MECHADRUM.md).
 | Mixer No. | Settings | Which of the four submixers the instrument plays into, from 1 to 4. The default is 1. |
 | Pan | Settings | Where the instrument is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
 | Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville and Oh3 always play one note at a time and do not have it, nor do drums. |
-| Glide | Settings | Slides between notes. It is on by default. |
-| Glide time | Settings | How long a slide takes |
-| Glide shape | Settings | How the pitch moves. See below. |
+| Glide | Oscillators | Slides between notes. It shows only when the synth plays one note at a time. It is on by default. |
+| Glide time | Oscillators | How long a slide takes |
+| Glide shape | Oscillators | How the pitch moves. See below. |
 | Filter | Settings | With more than one voice, "Per note" gives each note its own filter. "Shared" uses one filter, moved by the newest note. |
 
 | Glide shape | How the pitch moves |
