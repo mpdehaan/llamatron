@@ -280,10 +280,11 @@ the sound on the Instrument side of the track page.
 
 Each cell can hold a clip, which plays a pattern. A `+` is an empty cell.
 
-1. Move to `scene-1`'s `lead` cell and press `ENTER`. Choose `lead`. The clip
-   page opens.
+1. Move to `scene-1`'s `lead` cell and press `P`. Choose `lead`, then press
+   `ENTER` on the clip to open the clip page.
 2. Set Repeat to 4 with `]`, so the melody plays four times. Press `ESC`.
-3. Move to the `drums` cell, press `ENTER` and choose `kick`. Select Loop and
+3. Move to the `drums` cell, press `P` and choose `kick`. Press `ENTER` on the
+   clip, select Loop and
    press `Space` to turn it on, so the kick plays for the whole scene. Press
    `ESC`.
 
