@@ -19,7 +19,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-118 Better drive effects; SYN-119 Better amp models.
-- SYN-52 Bitcrush rebuilt as an 8-bit converter; SYN-53 Bitcrush's Jitter and mu-law converter.
+- SYN-52 Bitcrush rebuilt as an 8-bit converter.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - OTH-105 The testing of gauges.
