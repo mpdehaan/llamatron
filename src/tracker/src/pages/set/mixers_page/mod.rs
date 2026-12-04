@@ -49,6 +49,9 @@ fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
     let sound = mixer.sound(app);
     let mut wiring = Wiring::of_mixer(mixer);
     let mut top = vec![volume_field(&sound, &mut wiring)];
+    if let MixerRef::Submixer(_) = mixer {
+        top.push(mute_field(&sound, &mut wiring));
+    }
     top.extend(character_fields(&sound, &mut wiring));
     let label = match mixer {
         MixerRef::Submixer(index) => {
@@ -79,6 +82,15 @@ fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
     wiring.connected(
         Write::Sound(spec::VOLUME),
         gauge(synths::MSG_VOLUME_LABEL, &volume),
+    )
+}
+
+/// A submixer's Mute, which silences everything that plays into it; off by default.
+fn mute_field(sound: &Sound, wiring: &mut Wiring) -> Field {
+    let muted = sound.value(spec::MUTE).is_true();
+    wiring.connected(
+        Write::Sound(spec::MUTE),
+        Field::toggle(labels::MSG_MUTE_LABEL, muted),
     )
 }
 

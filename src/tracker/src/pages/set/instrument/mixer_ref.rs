@@ -27,8 +27,9 @@ pub(in crate::pages::set) enum MixerRef {
 }
 
 /// A mixer's sound and its own settings, paired as the sound names them and as the set file does.
-const SOUND_KEYS: [(&str, &str); 3] = [
+const SOUND_KEYS: [(&str, &str); 4] = [
     (spec::VOLUME, MixerSetting::VOLUME),
+    (spec::MUTE, MixerSetting::MUTE),
     (spec::AMP, MixerSetting::CHARACTER),
     (spec::EFFECTS, MixerSetting::EFFECTS),
 ];

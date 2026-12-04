@@ -12,8 +12,9 @@ plays into Mixer 1. The four submixers feed the Master.
 | Setting | What it does |
 | --- | --- |
 | Volume | How loud the mixer passes what reaches it, from 0% to 100%. The default is 100%. |
+| Mute | Silences everything that plays into the submixer, whatever its Volume. It is off by default. The Master has no Mute. |
 | Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
-| Drive, Character | The chosen Character's own settings: Drive for Transistor and OTA, and Character for Clean. |
+| Drive, Amount | The chosen Character's own settings: Drive for Transistor and OTA, and Amount for Clean. |
 | Plays | The tracks whose instruments play into the submixer, three by name and a count of the rest. The Master has no Plays. |
 | FX 1 to FX 4 | Four effect slots, as an instrument's FX tab has. See [Effects](synths/EFFECTS.md). |
 

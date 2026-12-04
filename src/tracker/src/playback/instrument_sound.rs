@@ -97,12 +97,13 @@ impl Sound {
         }
     }
 
-    /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, its Character in the
-    /// Amp's place, and its effects.
+    /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, whether it is muted,
+    /// its Character in the Amp's place, and its effects.
     pub fn of_mixer(mixer: Option<&Data>) -> Sound {
         let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
         let volume = stored(MixerSetting::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
         let mut parts = vec![(spec::VOLUME, volume)];
+        parts.extend(stored(MixerSetting::MUTE).map(|muted| (spec::MUTE, muted)));
         parts.extend(stored(MixerSetting::CHARACTER).map(|character| (spec::AMP, character)));
         parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (spec::EFFECTS, effects)));
         Sound {
