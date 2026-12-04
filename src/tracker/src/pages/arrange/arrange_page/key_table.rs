@@ -68,7 +68,12 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::INSERT_TRACK,
-            when: ArrangePage::on_track_heading,
+            when: ArrangePage::on_track_name,
+            action: |page, app, _| page.insert_track(app),
+        },
+        KeyEntry {
+            binding: &Keys::ADD_TRACK,
+            when: ArrangePage::on_track_plus,
             action: |page, app, _| page.insert_track(app),
         },
         KeyEntry {
@@ -277,12 +282,8 @@ impl ArrangePage {
         }
     }
 
-    fn on_track_heading(&self, _app: &App) -> bool {
-        self.on_header() && !self.on_corner()
-    }
-
     fn on_track_name(&self, app: &App) -> bool {
-        self.on_track_heading(app) && !self.on_track_plus(app)
+        self.on_header() && !self.on_corner() && !self.on_track_plus(app)
     }
 
     fn cell_has_clip(&self, app: &App) -> Option<bool> {

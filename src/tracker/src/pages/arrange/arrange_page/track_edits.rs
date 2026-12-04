@@ -131,20 +131,6 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let drum = Self::is_drum_track(app, &name);
-        if Self::tracks(app)
-            .iter()
-            .filter(|track| Self::is_drum_track(app, track) == drum)
-            .count()
-            <= 1
-        {
-            let lines = vec![errors::ERR_LAST_TRACK_OF_KIND_SHOWN.to_string()];
-            app.show_dialog(Box::new(MessageDialog::new(
-                errors::ERR_CANT_DELETE_TITLE,
-                lines,
-            )));
-            return;
-        }
         let song = app.document.song();
         let clips = song
             .scenes()

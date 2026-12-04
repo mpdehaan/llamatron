@@ -7,7 +7,7 @@ use llamatron_model::objects::song::ClipSlot;
 
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{ArrangePage, Place};
-use crate::keys::stepping::{Direction, Step};
+use crate::keys::stepping::Direction;
 use crate::page_core::app::App;
 
 impl ArrangePage {
@@ -23,15 +23,12 @@ impl ArrangePage {
     pub(super) fn places(app: &App) -> Vec<Place> {
         let melodic = app.document.song().melodic_count();
         let names = Self::tracks(app);
-        let group = |names: &[String], drum: bool| -> Vec<Place> {
-            if names.is_empty() {
-                vec![Place::Add { drum }]
-            } else {
-                names.iter().cloned().map(Place::Track).collect()
-            }
-        };
-        let mut places = group(&names[..melodic], false);
-        places.extend(group(&names[melodic..], true));
+        let (main, drums) = names.split_at(melodic);
+        let mut places = Vec::new();
+        places.extend(main.iter().cloned().map(Place::Track));
+        places.push(Place::Add { drum: false });
+        places.extend(drums.iter().cloned().map(Place::Track));
+        places.push(Place::Add { drum: true });
         places
     }
 
@@ -52,15 +49,13 @@ impl ArrangePage {
             .position(|place| *place == Place::Track(track.to_string()))
     }
 
+    /// The place after the main tracks and their +.
     pub(super) fn drum_start(app: &App) -> usize {
-        app.document.song().melodic_count().max(1)
+        app.document.song().melodic_count() + 1
     }
 
     pub(super) fn plus_under_cursor(&self, app: &App) -> Option<bool> {
-        if !self.on_header() || self.on_corner() {
-            return None;
-        }
-        match Self::places(app).into_iter().nth(self.track_place()) {
+        match Self::places(app).into_iter().nth(self.cursor.place()?) {
             Some(Place::Add { drum }) => Some(drum),
             _ => None,
         }
@@ -106,30 +101,10 @@ impl ArrangePage {
     pub(super) fn clamp(&mut self, app: &App) {
         self.cursor.row = self.cursor.row.clamped(Self::scene_count(app));
         self.cursor.column = self.cursor.column.clamped(Self::places(app).len());
-        if self.on_header() {
-            // The corner shows a button only if the song plays in real time.
-            if self.on_corner() && !Self::real_time_on(app) {
-                self.cursor.column = GridColumn::Place(0);
-            }
-            return;
+        // The corner shows a button only if the song plays in real time.
+        if self.on_corner() && !Self::real_time_on(app) {
+            self.cursor.column = GridColumn::Place(0);
         }
-        if let Some(place) = self.cursor.place() {
-            if Self::track_at(app, place).is_none() {
-                let nearest =
-                    Self::track_before(app, place).or_else(|| Self::track_after(app, place));
-                self.cursor.column = nearest.map_or(GridColumn::SceneNames, GridColumn::Place);
-            }
-        }
-    }
-
-    fn track_before(app: &App, place: usize) -> Option<usize> {
-        (0..place)
-            .rev()
-            .find(|each| Self::track_at(app, *each).is_some())
-    }
-
-    fn track_after(app: &App, place: usize) -> Option<usize> {
-        (place + 1..Self::places(app).len()).find(|each| Self::track_at(app, *each).is_some())
     }
 
     pub(super) fn move_cursor(&mut self, app: &App, direction: Direction) {
@@ -137,26 +112,9 @@ impl ArrangePage {
         if direction.is_vertical() {
             self.cursor.row = self.cursor.row.stepped(Self::scene_count(app), step);
         } else {
-            self.cursor.column = self.column_beside(app, step);
+            self.cursor.column = self.cursor.column.stepped(Self::places(app).len(), step);
         }
         self.clamp(app);
-    }
-
-    fn column_beside(&self, app: &App, step: Step) -> GridColumn {
-        let from = self.cursor.column;
-        let beside = from.stepped(Self::places(app).len(), step);
-        let GridColumn::Place(place) = beside else {
-            return beside;
-        };
-        if self.on_header() || Self::track_at(app, place).is_some() {
-            return beside;
-        }
-        match step {
-            Step::Back => {
-                Self::track_before(app, place).map_or(GridColumn::SceneNames, GridColumn::Place)
-            }
-            Step::Forward => Self::track_after(app, place).map_or(from, GridColumn::Place),
-        }
     }
 
     pub(super) fn clip<'a>(app: &'a App, index: usize, track: &str) -> Option<&'a ClipSlot> {

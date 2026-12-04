@@ -25,8 +25,12 @@ against the scene.
 
 ## Adding Tracks and Scenes
 
-Press `I` on a track's name to add a track after it. On a drum track, choose
-Drum (Single Voice) or Kit. Press `I` on a scene's row to add a scene after it.
+Press `ENTER` on the `+` after the Normal tracks to add a Normal track. Press
+`ENTER` on the `+` after the drum tracks to add a drum track, and choose Drum
+(Single Voice) or Kit. A new song has one Normal track and no drum tracks.
+
+Press `I` on a track's name to add a track of its group after it. Press `I` on a
+scene's row to add a scene after it.
 
 By default, a new Normal track uses the Synth engine with the Basic
 oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
@@ -38,8 +42,7 @@ Copying a track also copies its instrument settings. At most 15 unmuted
 Normal tracks can play through FluidSynth. A copy past that has its Engine
 set to Off until another of them is muted or changed.
 
-A song needs at least one Normal track, one drum track and one scene, so the
-last of each cannot be deleted.
+A song needs at least one scene, so the last scene cannot be deleted.
 
 ## Keys
 
@@ -49,6 +52,7 @@ last of each cannot be deleted.
 | A scene's name | `Space` | Plays the song from this scene, or stops it |
 | A clip | `Space` | Plays this clip, or stops its track |
 | A track's name | `ENTER` | Opens the track page |
+| A `+` column | `ENTER` | Adds a track there |
 | A track's name | `I` | Adds a track after it |
 | A track's name | `C` | Copies the track and its clips |
 | A track's name | `T` | Cuts the track. `P` on another track of its kind pastes it after that track, and `ESC` cancels. |

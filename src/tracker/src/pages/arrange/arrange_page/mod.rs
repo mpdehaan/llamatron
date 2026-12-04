@@ -45,7 +45,7 @@ use crate::visualizers::{self};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 
-/// A column after the scene names: a track, or the + of a group that has no tracks.
+/// A column after the scene names: a track, or the + that ends the main tracks or the drum tracks.
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum Place {
     Track(String),
@@ -54,6 +54,7 @@ enum Place {
 
 const SCENE_WIDTH: usize = 25;
 const CELL_WIDTH: usize = 13;
+const ADD_WIDTH: usize = 1;
 const SCENE_FRAME_RIGHT: usize = SCENE_WIDTH - 2;
 const SCENE_LABEL_COLUMN: usize = 1;
 const SCENE_LABEL_WIDTH: usize = SCENE_WIDTH - 3;

@@ -82,6 +82,15 @@ impl ArrangePage {
         }
     }
 
+    /// The + of a column that adds a track.
+    pub(super) fn add_track_mark(&self, grid: GridDrawing<'_>, place: usize) -> Piece {
+        Piece::Text {
+            column: self.cell_column(grid.app, grid.layout, place) + FRAME_MARGIN + 1,
+            text: marks::MSG_ADD_ROW_MARK.to_string(),
+            kind: TextKind::Faint,
+        }
+    }
+
     fn drums_column(&self, grid: GridDrawing<'_>) -> Option<usize> {
         let (first, last) = grid.window;
         let place = Self::drum_start(grid.app);
@@ -136,7 +145,12 @@ impl ArrangePage {
         lines[count - 1].push(self.grid_rule(grid, AboveRule::Scene));
         self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
-            let Place::Track(track) = held else { continue };
+            let Place::Track(track) = held else {
+                if self.on_clip_cell(index, place) {
+                    lines[1].push(self.add_track_mark(grid, place));
+                }
+                continue;
+            };
             match Self::clip(app, index, track) {
                 Some(clip) => {
                     let at = ClipCell {
