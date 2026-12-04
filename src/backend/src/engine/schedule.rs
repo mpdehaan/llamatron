@@ -8,6 +8,7 @@ use std::collections::BinaryHeap;
 use super::{Engine, Event, MidiEvent, Trash, MOST_EVENTS};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
+use crate::mixers::Mixers;
 
 impl Engine {
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
@@ -29,6 +30,13 @@ impl Engine {
         if let Some(old) = slot.replace(patch) {
             self.throw_away(Trash::Patch(old));
         }
+    }
+
+    /// Put the song's mixers in place, the old ones thrown away, every effect starting from rest.
+    pub fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
+        mixers.seed();
+        let old = std::mem::replace(&mut self.mixers, mixers);
+        self.throw_away(Trash::Mixers(old));
     }
 
     /// Put FluidSynth in place, its old self thrown away.

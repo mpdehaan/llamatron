@@ -9,12 +9,6 @@ use super::voices::is_busy;
 use super::{Engine, Trash, FEWEST_SHARED, MOST_FRAMES, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
 use crate::instrument::patch::Worked;
 
-fn add_at(volume: f32, played: &[f32], mix: &mut [f32]) {
-    for (sample, played) in mix.iter_mut().zip(played) {
-        *sample += played * volume;
-    }
-}
-
 impl Engine {
     /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, each
     /// channel made safe.
@@ -58,11 +52,9 @@ impl Engine {
         }
     }
 
-    /// The built-in instruments' mix of the chunk.
+    /// The built-in instruments' mix of the chunk, through the mixers.
     pub(super) fn render_built_in(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len();
-        left.fill(0.0);
-        right.fill(0.0);
         let end = start + frames as i64;
         while self.events.peek().is_some_and(|event| event.sample < end) {
             let Some(mut event) = self.events.pop() else {
@@ -103,7 +95,9 @@ impl Engine {
             self.light_seconds += budget;
             self.shares = self.shares && self.light_seconds < SHARED_FOR_SECONDS;
         }
-        self.mix_instruments(left, right);
+        self.mixers.clear(frames);
+        self.mix_instruments(frames);
+        self.mixers.finish(left, right);
         self.counts.voices = self.voice_count() as u64;
     }
 
@@ -136,9 +130,9 @@ impl Engine {
         self.handed = handed;
     }
 
-    /// Mix the instruments' worked-out blocks in their order, so that the mix is the same however they were worked
-    /// out: a runaway recovered, a silent one passed over, and every spent hit thrown away.
-    pub(super) fn mix_instruments(&mut self, left: &mut [f32], right: &mut [f32]) {
+    /// Mix the instruments' worked-out blocks into their submixers in their order, so that the mix is the same however
+    /// they were worked out: a runaway recovered, a silent one passed over, and every spent hit thrown away.
+    pub(super) fn mix_instruments(&mut self, frames: usize) {
         for number in 0..self.instruments.len() {
             self.throw_away_spent(number);
             let Some(patch) = self.instruments[number].as_ref() else {
@@ -148,9 +142,8 @@ impl Engine {
                 Worked::Silent => {}
                 Worked::RanAway => self.recover(number),
                 Worked::Sounded => {
-                    let volume = patch.volume as f32;
-                    add_at(volume, &patch.buffer, left);
-                    add_at(volume, patch.right_buffer(), right);
+                    let sides = (&patch.buffer[..frames], &patch.right_buffer()[..frames]);
+                    self.mixers.add(sides, patch.placing);
                 }
             }
         }
