@@ -440,6 +440,8 @@ pub const VIA: &str = "via";
 pub const VIA_CC: &str = "via_cc";
 pub const VOICES: &str = "voices";
 pub const VOLUME: &str = "volume";
+/// Whether a mixer, read as a sound by the mixers page, is silent.
+pub const MUTE: &str = "mute";
 pub const WARM: &str = "warm";
 pub const WAVE: &str = "wave";
 pub const WAVEFORM: &str = "waveform";

@@ -126,9 +126,15 @@ pub fn mixers_spec(song: &Song) -> Data {
 /// One mixer as the backend compiles it.
 fn mixer_spec(stored: Option<&Data>) -> Data {
     let own = |name: &str| stored.and_then(|mixer| mixer.get(name));
-    let volume = own(MixerSetting::VOLUME)
-        .cloned()
-        .unwrap_or_else(|| Data::whole(MAX_PERCENT));
+    // A muted submixer passes nothing, whatever its Volume says.
+    let muted = own(MixerSetting::MUTE).is_some_and(Data::is_true);
+    let volume = if muted {
+        Data::whole(0)
+    } else {
+        own(MixerSetting::VOLUME)
+            .cloned()
+            .unwrap_or_else(|| Data::whole(MAX_PERCENT))
+    };
     // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass.
     let character = own(MixerSetting::CHARACTER);
     let described = character
