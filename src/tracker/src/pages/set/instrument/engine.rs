@@ -25,7 +25,7 @@ use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::TabColumn;
 use crate::page_core::app::App;
-use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
+use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 
 /// What MIDI adds, and what FluidSynth adds before its Mixer No., for a melodic instrument alone, and after it, in the
 /// order they stand.
@@ -283,7 +283,6 @@ impl InstrumentEditor {
             number: instrument.mixer(),
             lowest: FIRST_SUBMIXER,
             highest: SUBMIXERS,
-            cells: GAUGE_CELLS,
             unit: synths::MSG_NUMBER_SHOWN,
             growth: Growth::Even,
             divisor: 1,
@@ -303,7 +302,6 @@ impl InstrumentEditor {
             number: instrument.pan(),
             lowest: MIN_PAN,
             highest: MAX_PAN,
-            cells: GAUGE_CELLS,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
             divisor: 1,

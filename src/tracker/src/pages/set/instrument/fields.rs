@@ -24,9 +24,7 @@ use crate::fields::gauges::{gauge, hertz_text, strided_gauge};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::Control;
-use crate::widgets::controls::horizontal_gauge::{
-    GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
-};
+use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge, TextGauge};
 
 /// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
 fn plays_one_note(sound: &Sound) -> bool {
@@ -49,7 +47,6 @@ pub(super) struct RateDisplay<'a> {
     pub label: &'a str,
     pub value: &'a Data,
     pub speed: &'a str,
-    pub cells: usize,
 }
 
 impl InstrumentEditor {
@@ -128,7 +125,6 @@ impl InstrumentEditor {
                         label: &label,
                         value: &value,
                         write,
-                        cells: GAUGE_CELLS,
                     };
                     let field = Self::control_field(&place, wiring);
                     field.with_label_override(setting.shown.unwrap_or(setting.label))
@@ -202,7 +198,6 @@ impl InstrumentEditor {
                     number,
                     lowest: 0,
                     highest,
-                    cells: GAUGE_CELLS,
                     unit: synths::MSG_NUMBER_SHOWN,
                     growth: Growth::Even,
                     divisor: 1,
@@ -231,7 +226,6 @@ impl InstrumentEditor {
                     label: &label,
                     value: &value,
                     speed: &speed,
-                    cells: GAUGE_CELLS,
                 };
                 wiring.connected(write, Self::rate_field(&rate))
             }
@@ -242,7 +236,6 @@ impl InstrumentEditor {
                     label: &label,
                     value: &value,
                     write,
-                    cells: GAUGE_CELLS,
                 };
                 Self::control_field(&place, wiring)
             }
@@ -255,7 +248,6 @@ impl InstrumentEditor {
             label,
             value,
             speed,
-            cells,
         } = *rate;
         let percent = value.as_i64().unwrap_or(0);
         let hertz = hertz_text(lfo_speed::hertz(speed, percent as f64));
@@ -270,7 +262,6 @@ impl InstrumentEditor {
         let worded = TextGauge {
             origin: 0.0,
             share: percent as f64 / most as f64,
-            cells,
             value: &rate_text,
             layout: GaugeLayout::Field,
         };
@@ -322,7 +313,6 @@ impl InstrumentEditor {
             number: sound.value(spec::GLIDE).as_i64().unwrap_or(0),
             lowest: 0,
             highest: MAX_GLIDE_MS,
-            cells: GAUGE_CELLS,
             unit: synths::MSG_MILLISECONDS_SHOWN,
             growth: Growth::Logarithmic,
             divisor: 1,

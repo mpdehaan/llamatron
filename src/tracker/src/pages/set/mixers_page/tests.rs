@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
+use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
@@ -14,6 +15,7 @@ use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
 use crate::main::tracker::Tracker;
 use crate::playback::sound_spec::mixers_spec;
+use crate::screen::drawing::BoxCharacters;
 use crate::testing::screen_reader::{go_to, press, turn_to_tab, Screen};
 
 /// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
@@ -88,6 +90,50 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
         submixers[0].get(spec::VOLUME).and_then(Data::as_f64),
         silent,
         "the others still play"
+    );
+}
+
+/// The two ends of a gauge's bar, as the gauge template draws them.
+const GAUGE_START: &str = "▕";
+const GAUGE_END: &str = "▏";
+
+/// Where a row's gauge stands: how far its bar starts from the edge of what holds it, the edges counted from the left,
+/// and how wide the bar is, in cells.
+fn gauge_place(row: &str, edges_before: usize) -> (usize, usize) {
+    let cells: Vec<String> = row.chars().map(String::from).collect();
+    let place_of = |wanted: &str| cells.iter().position(|cell| cell == wanted);
+    let edges: Vec<usize> = (0..cells.len())
+        .filter(|place| cells[*place] == BoxCharacters::BAR)
+        .collect();
+    let edge = edges[edges_before - 1];
+    let start = place_of(GAUGE_START).expect("a gauge");
+    let end = place_of(GAUGE_END).expect("its end");
+    (start - edge, end - start)
+}
+
+#[test]
+fn every_gauge_of_a_mixers_tab_is_one_width_and_its_values_start_alike_in_and_out_of_its_boxes() {
+    let mut tracker = on_a_new_sets_mixers();
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(1));
+    let first_slot = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
+    go_to(&mut tracker, &[&first_slot]);
+    press(&mut tracker, &FieldKeys::MORE);
+    let screen = Screen::of(&tracker);
+    let in_the_tab = screen.row_with(synths::MSG_VOLUME_LABEL).expect("Volume");
+    let bars_of_a_boxed_row = 4;
+    let in_a_box = screen
+        .lines()
+        .iter()
+        .find(|row| {
+            row.contains(GAUGE_START)
+                && row.matches(BoxCharacters::BAR).count() >= bars_of_a_boxed_row
+        })
+        .expect("a gauge of the effect's");
+    let (tab_edge, box_edge) = (1, 2);
+    assert_eq!(
+        gauge_place(in_the_tab, tab_edge),
+        gauge_place(in_a_box, box_edge),
+        "{in_the_tab}\n{in_a_box}"
     );
 }
 

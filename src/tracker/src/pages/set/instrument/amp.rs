@@ -13,7 +13,7 @@ use crate::fields::field::Field;
 use crate::fields::gauges::gauge;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::Sound;
-use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
+use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 
 impl InstrumentEditor {
     pub(super) fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
@@ -21,7 +21,6 @@ impl InstrumentEditor {
             number: sound.value(spec::VOLUME).as_i64().unwrap_or(0),
             lowest: 0,
             highest: MAX_VOLUME_PERCENT,
-            cells: GAUGE_CELLS,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
             divisor: 1,

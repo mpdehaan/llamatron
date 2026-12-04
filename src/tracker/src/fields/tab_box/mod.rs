@@ -13,6 +13,7 @@ pub(crate) use self::drawing::TAB_ROW_LINES;
 pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, BoxWindow};
 pub use self::layout::{BoxMove, TabLayout, TabPosition};
 use crate::fields::field::Field;
+use crate::screen::text::cell_width;
 use crate::widgets::panels::tab_bar::TabName;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,6 +53,11 @@ pub struct Beside {
 }
 
 impl TabColumn {
+    /// Whether it takes its tab's shared label width: a boxed column of settings, not a table.
+    pub fn shares_labels(&self) -> bool {
+        self.boxed && !self.fields.iter().all(Field::is_table_row)
+    }
+
     pub fn fields_beside(&self) -> impl Iterator<Item = &Field> {
         self.beside
             .iter()
@@ -92,6 +98,22 @@ impl Tab {
             columns,
             ..Tab::default()
         }
+    }
+
+    /// The widest label of its fields above its columns and in its boxes, which each of them takes so that their values
+    /// start alike. Columns side by side without boxes keep their own, so that they still fit beside each other.
+    pub fn widest_label(&self) -> usize {
+        let in_columns = self
+            .columns
+            .iter()
+            .filter(|column| column.shares_labels())
+            .flat_map(|column| column.fields.iter());
+        self.top
+            .iter()
+            .chain(in_columns)
+            .map(|field| cell_width(&field.display_label()))
+            .max()
+            .unwrap_or(0)
     }
 
     pub fn every_field(&self) -> Vec<&Field> {

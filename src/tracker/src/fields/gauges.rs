@@ -34,7 +34,6 @@ pub(crate) struct BoundedNumber<'a> {
     pub lowest: i64,
     pub highest: i64,
     pub value: &'a str,
-    pub cells: usize,
     pub layout: GaugeLayout,
 }
 
@@ -44,13 +43,11 @@ pub(crate) fn bounded_gauge(label: &str, bounded: &BoundedNumber<'_>) -> Field {
         lowest,
         highest,
         value,
-        cells,
         layout,
     } = *bounded;
     let gauge = TextGauge {
         origin: gauge_origin(lowest, highest),
         share: (number - lowest) as f64 / (highest - lowest).max(1) as f64,
-        cells,
         value,
         layout,
     };
