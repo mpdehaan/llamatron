@@ -17,6 +17,9 @@ pub(super) struct StageCircuit {
 }
 
 const LOAD_OHMS: f64 = 100_000.0;
+/// How many times the circuit's own movement of its bias the pentode and the triode get, which compresses loud passages
+/// for a tenth of a second or so: the glue.
+const GLUE: f64 = 3.0;
 /// Hi-fi stages are fed from low impedances, so their grids' capacitance rounds only above the band.
 const HI_FI_GRID_HERTZ: f64 = 45_000.0;
 const SMALL_PENTODE: Fit = Fit {
@@ -69,7 +72,7 @@ pub(super) static PENTODE: StageCircuit = StageCircuit {
     bias: Bias {
         supply_volts: 250.0,
         grid_volts: -0.1,
-        sag: 1.0,
+        sag: GLUE,
     },
 };
 
@@ -88,7 +91,7 @@ pub(super) static TRIODE: StageCircuit = StageCircuit {
         leak_ohms: 470_000.0,
         coupling_farads: 220e-9,
         cathode_ohms: 2_700.0,
-        cathode_seconds: 0.05,
+        cathode_seconds: 0.1,
         supply_ohms: 10_000.0,
         screen_draw: 0.0,
         conduction_volts: 0.0,
@@ -98,7 +101,7 @@ pub(super) static TRIODE: StageCircuit = StageCircuit {
     bias: Bias {
         supply_volts: 280.0,
         grid_volts: -3.0,
-        sag: 1.0,
+        sag: GLUE,
     },
 };
 
