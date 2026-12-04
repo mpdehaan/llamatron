@@ -157,7 +157,7 @@ mod tests {
     const MODES: [&str; 4] = [
         names::TRIODE,
         names::PENTODE,
-        names::OVERLOAD,
+        names::BREAKAWAY,
         names::RECTIFIER,
     ];
     const HALF: f64 = 0.5;
@@ -212,15 +212,15 @@ mod tests {
     }
 
     #[test]
-    fn overload_is_clean_until_it_gives_way_and_then_a_louder_note_is_quieter() {
+    fn breakaway_is_clean_until_it_gives_way_and_then_a_louder_note_is_quieter() {
         let (soft, loud, loudest, clean) = (0.2, 0.45, 0.9, -35.0);
-        let out = played(&mut effect(names::OVERLOAD, &MIDDLE), NOTE, soft);
+        let out = played(&mut effect(names::BREAKAWAY, &MIDDLE), NOTE, soft);
         assert!(harmonic(&out, SECOND_HARMONIC) < clean);
         let pushed = Panel {
             drive: 1.0,
             ..MIDDLE
         };
-        let heard = |level: f64| rms(&played(&mut effect(names::OVERLOAD, &pushed), NOTE, level));
+        let heard = |level: f64| rms(&played(&mut effect(names::BREAKAWAY, &pushed), NOTE, level));
         assert!(heard(loudest) < heard(loud));
     }
 

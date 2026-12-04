@@ -27,6 +27,6 @@ pub static MSG_RANGE_NAMES: &[(&str, &str)] = &[
 pub static MSG_MODE_NAMES: &[(&str, &str)] = &[
     (names::TRIODE, "Triode"),
     (names::PENTODE, "Pentode"),
-    (names::OVERLOAD, "Mode 3"),
-    (names::RECTIFIER, "Mode 4"),
+    (names::BREAKAWAY, "Breakaway"),
+    (names::RECTIFIER, "Rectifier"),
 ];

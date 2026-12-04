@@ -19,5 +19,5 @@ pub const HOT: &str = "hot";
 
 pub const TRIODE: &str = "triode";
 pub const PENTODE: &str = "pentode";
-pub const OVERLOAD: &str = "overload";
+pub const BREAKAWAY: &str = "breakaway";
 pub const RECTIFIER: &str = "rectifier";
