@@ -25,6 +25,7 @@ use llamatron_names::wire::event::{
 };
 use llamatron_names::{
     command_names, environment, file_format, fill, name_templates, page_names, playback_names, wav,
+    wire,
 };
 use llamatron_strings::{errors, named};
 
@@ -32,7 +33,7 @@ use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::msgpack::value_of;
 use crate::playback::realtime::timeline::tempo_parts;
-use crate::playback::sound_spec::synth_spec;
+use crate::playback::sound_spec::{mixers_spec, synth_spec};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -143,7 +144,8 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     if !built_in.is_empty() {
         let seconds = song_seconds(grid).map_err(refusal)? + TAIL_SECONDS;
         let rendered = scratch.folder.join("built_in.wav");
-        render_built_in(&built_in, seconds, &rendered)?;
+        let mixers = mixers_spec(document.song());
+        render_built_in(&built_in, &mixers, seconds, &rendered)?;
         parts.push(read_wave(&rendered)?);
     }
     write_mix(path, &parts)
@@ -286,7 +288,12 @@ fn render_fluidsynth(folder: &Path, midi: &[u8]) -> Result<PathBuf, String> {
 
 /// Render the built-in tracks through the backend's renderer, run here on this thread, into a WAV file of floats, as
 /// fast as it can.
-fn render_built_in(tracks: &[(Data, TimedTrack)], seconds: f64, path: &Path) -> Result<(), String> {
+fn render_built_in(
+    tracks: &[(Data, TimedTrack)],
+    mixers: &Data,
+    seconds: f64,
+    path: &Path,
+) -> Result<(), String> {
     let failed = |answer: &str| {
         named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -295,6 +302,7 @@ fn render_built_in(tracks: &[(Data, TimedTrack)], seconds: f64, path: &Path) -> 
     };
     let (to_renderer, mut inbox) = std::sync::mpsc::channel::<rmpv::Value>();
     let message = |items: Vec<Data>| value_of(&Data::List(items));
+    let _ = to_renderer.send(message(vec![Data::text(wire::MIXERS), mixers.clone()]));
     for (number, (spec, timed)) in tracks.iter().enumerate() {
         let number = Data::Whole(number as i128);
         let _ = to_renderer.send(message(vec![

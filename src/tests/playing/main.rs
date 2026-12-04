@@ -12,3 +12,4 @@ mod every_setting;
 mod fluidsynth_tracks;
 mod keyswitches;
 mod kits;
+mod mixers;
