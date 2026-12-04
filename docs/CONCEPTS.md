@@ -10,7 +10,7 @@ are received.
 
 1. On Arrange, press `ENTER` on the track's name, then `I` for its instrument
    settings.
-2. On the Engine tab, choose the Engine. Synth plays a built-in synth, Sampled
+2. On the Settings tab, choose the Engine. Synth plays a built-in synth, Sampled
    (FluidSynth) plays General MIDI sounds, and MIDI plays a connected device or
    DAW. See [Instruments](INSTRUMENTS.md) and [Synths](SYNTHS.md).
 3. On Arrange, move to the top left corner, where `▶ song` shows, and press

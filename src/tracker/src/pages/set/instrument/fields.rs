@@ -28,6 +28,9 @@ use crate::widgets::controls::horizontal_gauge::{
     GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
+/// The most voice settings there are: Glide, Glide time, Glide shape and Filter.
+pub(super) const VOICE_FIELDS: usize = 4;
+
 #[derive(Clone, Copy)]
 pub(super) struct RateDisplay<'a> {
     pub label: &'a str,
@@ -278,6 +281,8 @@ impl InstrumentEditor {
         )
     }
 
+    /// The voice settings: Glide, Glide time, Glide shape and, where more than one note sounds, Filter; VOICE_FIELDS at
+    /// the most.
     pub(super) fn voice_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
         let sharing = text(&sound.value(spec::FILTER_SHARING));
         let glide_time = HorizontalGauge {
