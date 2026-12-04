@@ -427,7 +427,7 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
         ]
     );
     let center = named(
-        synths::MSG_PAN_CENTER_SHOWN,
+        synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, DEFAULT_PAN.into())],
     );
     assert!(

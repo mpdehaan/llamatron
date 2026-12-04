@@ -72,8 +72,6 @@ pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
 pub const MSG_SOUND_GAUGE_FULL: &str = "█";
 pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
-/// A Pan in the middle of the stereo field.
-pub const MSG_PAN_CENTER_SHOWN: &str = "{number}% (center)";
 /// A lift in decibels, and a cut or none.
 pub const MSG_LIFT_DB_SHOWN: &str = "+{number} dB";
 pub const MSG_DB_SHOWN: &str = "{number} dB";

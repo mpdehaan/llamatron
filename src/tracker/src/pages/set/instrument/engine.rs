@@ -275,22 +275,16 @@ impl InstrumentEditor {
     }
 
     pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let pan = instrument.pan();
-        let unit = if pan == DEFAULT_PAN {
-            synths::MSG_PAN_CENTER_SHOWN
-        } else {
-            synths::MSG_SOUND_PERCENT_SHOWN
-        };
         let center = named(
-            synths::MSG_PAN_CENTER_SHOWN,
+            synths::MSG_SOUND_PERCENT_SHOWN,
             &[(fill::NUMBER, DEFAULT_PAN.into())],
         );
         let measured = HorizontalGauge {
-            number: pan,
+            number: instrument.pan(),
             lowest: MIN_PAN,
             highest: MAX_PAN,
             cells: GAUGE_CELLS,
-            unit,
+            unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
             divisor: 1,
         };
