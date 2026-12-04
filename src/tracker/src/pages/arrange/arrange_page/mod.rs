@@ -27,6 +27,7 @@ use llamatron_strings::{labels, marks, messages, named, names};
 pub use playing::play_through;
 
 use self::grid_cursor::GridCursor;
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
@@ -38,6 +39,7 @@ use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, DetailsLayout};
 use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
+use crate::pages::pattern::open_clip_pattern;
 use crate::screen::text::{cell_width, Text};
 use crate::screen::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -191,11 +193,27 @@ impl ArrangePage {
         let Some(clip) = self.cursor_clip(app) else {
             return;
         };
-        let name = clip.first_pattern_name();
+        let mut names = Vec::new();
+        for name in clip.pattern_names() {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
         let crumbs = self.crumbs(app);
-        app.show_page(crate::pages::pattern::open_clip_pattern(
-            &name, crumbs, &track,
-        ));
+        if let [name] = &names[..] {
+            app.show_page(open_clip_pattern(name, crumbs, &track));
+            return;
+        }
+        let first = 0;
+        let dialog = ChoiceDialog::running(
+            messages::MSG_JUMP_TO_PATTERN_TITLE,
+            Pick::names(&names),
+            first,
+            move |app: &mut App, name: &String| {
+                app.show_page(open_clip_pattern(name, crumbs.clone(), &track));
+            },
+        );
+        app.show_dialog(Box::new(dialog));
     }
 
     fn toggle_details(&mut self, app: &mut App) {

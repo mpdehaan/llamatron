@@ -66,9 +66,10 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name | `V` | Opens [Scene View](#scene-view) |
 | A scene's name | `Bksp` | Deletes the scene and its clips |
 | An empty cell | `ENTER` | Adds a clip of a pattern chosen from a list |
+| An empty cell | `P` | Adds a clip of a pattern chosen from a list, or of a new pattern, and stays on Arrange. When a clip is copied or cut, `P` pastes it. |
 | An empty cell | `B` | Makes a blank pattern, adds a clip of it and opens it |
 | A clip | `ENTER` | Opens the clip page |
-| A clip | `J` | Opens the clip's pattern |
+| A clip | `J` | Opens the clip's pattern. When the clip has several, choose one from a list. |
 | A clip | `C` | Copies the clip. `P` on another cell pastes it there. |
 | A clip | `T` | Cuts the clip. `P` on an empty cell moves it there, and `ESC` cancels. |
 | A clip | `Bksp` | Deletes the clip |
