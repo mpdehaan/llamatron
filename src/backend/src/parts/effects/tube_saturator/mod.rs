@@ -8,6 +8,7 @@ mod circuits;
 mod iron;
 pub mod names;
 mod sound;
+mod supply;
 pub mod texts;
 
 pub use self::sound::*;

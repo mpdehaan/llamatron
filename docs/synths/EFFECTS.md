@@ -161,14 +161,17 @@ These are in the TUBE column:
 
 ## Tube Saturator
 
-Transformers and tubes in a row, for warmth and weight without obvious
-distortion. Loudness stays about the same.
+Transformers and tubes in a row, for a glossy, warm sheen without obvious
+distortion. Loud passages are held down a little as they come in, which glues
+a part together. Loudness stays about the same.
 
 | Setting | What it does |
 | --- | --- |
 | Pentode | How hard the first tube is pushed, which adds odd harmonics |
 | Triode | How hard the second tube is pushed, which adds even harmonics |
-| Iron | How much the transformers thicken the bass |
+| Iron | How much the transformers thicken the bass and lift the very top |
+
+Pushing Pentode and Triode harder also holds loud passages down more.
 | Saturation | A switch and an amount. Mixes in a third tube, which is pushed harder. It is off by default. |
 | Sat. tone | What the third tube is sent. Low is the bass, Flat is everything and High is the treble. |
 | Alt tube | Uses a more aggressive third tube |
