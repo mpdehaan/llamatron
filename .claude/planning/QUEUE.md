@@ -92,4 +92,3 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
 - SYN-137 Faust's libraries studied.
-- SYN-140 Low Cut and High Cut, with Low Shelf, High Shelf and Tilt EQ (discussed first).
