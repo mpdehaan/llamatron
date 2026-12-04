@@ -4,6 +4,8 @@
 //! One tube stage: the signal through a capacitor to the grid, the tube against its load, and the three things that move
 //! its bias as it gets loud, which are the capacitor's charge, the cathode's voltage and the supply.
 
+use std::f64::consts::TAU;
+
 use super::curve::Curve;
 use crate::dsp::{flushed, HALF};
 
@@ -11,6 +13,8 @@ use crate::dsp::{flushed, HALF};
 pub struct Surroundings {
     /// What the signal comes through on its way to the grid.
     pub source_ohms: f64,
+    /// Where the grid's capacitance, against the source, rounds the top of what reaches it.
+    pub grid_hertz: f64,
     pub leak_ohms: f64,
     pub coupling_farads: f64,
     pub cathode_ohms: f64,
@@ -70,6 +74,9 @@ pub struct Stage {
     cathode_rise: f64,
     supply_drop: f64,
     last_volts: f64,
+    /// What of a sample's change reaches the grid through its capacitance, and the volts there.
+    grid_share: f64,
+    grid_volts: f64,
 }
 
 /// The plate's and the grid's currents, and the volts that the load drops.
@@ -188,6 +195,8 @@ impl Stage {
             cathode_rise: 0.0,
             supply_drop: 0.0,
             last_volts: 0.0,
+            grid_share: 1.0 - (-TAU * around.grid_hertz / rate).exp(),
+            grid_volts: 0.0,
         };
         stage.rest = stage.resting();
         stage.reset();
@@ -216,6 +225,7 @@ impl Stage {
         self.cathode_rise = 0.0;
         self.supply_drop = 0.0;
         self.last_volts = 0.0;
+        self.grid_volts = 0.0;
     }
 
     /// How many volts come out for a small volt in, at rest.
@@ -230,7 +240,9 @@ impl Stage {
     // edge is averaged over its span, as an antiderivative would average it, so that it does not alias.
     #[inline]
     pub fn process(&mut self, volts: f64) -> f64 {
-        let volts = if volts.is_finite() { volts } else { 0.0 };
+        let source = if volts.is_finite() { volts } else { 0.0 };
+        self.grid_volts = flushed(self.grid_volts + (source - self.grid_volts) * self.grid_share);
+        let volts = self.grid_volts;
         let sag = self.bias.sag;
         let risen = self.cathode_rise * self.cathode_ohms * sag;
         let sunk = self.supply_drop * self.supply_ohms * sag;

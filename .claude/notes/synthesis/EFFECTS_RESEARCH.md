@@ -1027,10 +1027,22 @@ it, so that a fixed positive bias is not leaked away.
 - **Inverted dynamics.** Blocking alone cannot make a louder note quieter,
   since the wave's tops always reach conduction to keep the charge up. A
   screen that pulls the supply down with the grid's mean current does.
-- **Loudness.** The make-up is measured when the stage is made, on three
-  tones weighed as the ear does, and bounded by the peak of a full-scale
-  tone, since a starved stage passes little of a soft sound and much of a
-  loud one.
+- **Loudness.** A make-up measured once, on three tones at an ordinary
+  level, is wrong for every other level: a loud synth flattens against the
+  tube and came out 8 to 11 dB quieter than it went in. The make-up now
+  follows the sound's own loudness, weighed as the ear does, over 0.8 s,
+  starting from the measured value. Sag's recovery and a breakaway
+  stage's quieter loud notes are faster than that and are still heard; a
+  long held note drifts back to its level.
+- **Breakup.** One stage sounds clean and then fizzy. Two in a row, the
+  second fed through its own small coupling capacitor and high grid leak,
+  round what the first clips and sputter as that capacitor fills. The
+  grid's capacitance against the source (a one-pole at 11 to 25 kHz,
+  before the tube, at the oversampled rate) and a gentle second-order
+  roll-off at 6.5 kHz with a Q of 0.6 after the stages take the fizz away.
+  How hard the first stage drives the second depends on the stage: a
+  second stage driven hard covers a pentode's odd harmonics with its own
+  even ones, and makes a breakaway stage dirty before it gives way.
 
 Wave digital forms of the same stage keep each resistor and capacitor as
 a parameter (Karjalainen and Pakarinen, "Wave digital simulation of a
