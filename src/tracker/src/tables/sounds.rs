@@ -113,15 +113,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                 Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
             ),
             (spec::EFFECTS, Preset::List(&[])),
-            (
-                spec::MATRIX,
-                Preset::List(&[Preset::Map(&[
-                    (spec::SOURCE, Preset::Text(spec::VELOCITY)),
-                    (spec::VIA, Preset::Text(spec::NONE)),
-                    (spec::DESTINATION, Preset::Text(spec::CUTOFF)),
-                    (spec::AMOUNT, Preset::Whole(15)),
-                ])]),
-            ),
+            (spec::MATRIX, Preset::List(&[])),
         ]),
     ),
     (
