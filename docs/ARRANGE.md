@@ -51,6 +51,15 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner | `Space` | Plays the song from the top, or stops it |
 | A scene's name | `Space` | Plays the song from this scene, or stops it |
 | A clip | `Space` | Plays this clip, or stops its track |
+| The top left corner | `L` | Loops the song: it starts again from the top each time it ends |
+| A scene's name | `L` | Loops this scene's clips, each on its track |
+| A clip | `L` | Loops this clip on its own |
+
+`L` (Loop) first stops whatever plays, and only one thing loops at a time. It
+is for trying changes, such as a mixer's or an instrument's settings, while
+the music keeps playing. While something loops, `Space` anywhere plays as
+usual from there. A loop is not saved, and it does not change a clip's or a
+scene's own settings.
 | A track's name | `ENTER` | Opens the track page |
 | A `+` column | `ENTER` | Adds a track there |
 | A track's name | `I` | Adds a track after it |

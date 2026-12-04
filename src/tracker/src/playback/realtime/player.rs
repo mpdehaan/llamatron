@@ -226,6 +226,9 @@ pub struct Player {
     /// Whether this player is playing, from a start in silence to a stop or to everything having played out, which the
     /// built-in instruments are told of.
     running: bool,
+    /// Whether the song starts again from its first scene the moment it ends, as Arrange's Loop plays it; held only while
+    /// it plays, never in the set.
+    loops_song: bool,
 }
 
 impl Player {
@@ -240,6 +243,7 @@ impl Player {
             play_count: 0,
             laps: Vec::new(),
             running: false,
+            loops_song: false,
         }
     }
 
@@ -307,8 +311,17 @@ impl Player {
         self.play_scene(sender, now, FIRST_SCENE)
     }
 
+    /// Play the song from its first scene, and again from it each time it ends, until anything else plays or it stops;
+    /// when it starts.
+    pub fn loop_song(&mut self, sender: &mut dyn Sender, now: f64) -> f64 {
+        let at = self.play_song(sender, now);
+        self.loops_song = true;
+        at
+    }
+
     /// Launch every clip of a scene in place of everything playing; when it starts: now, or the next bar of what plays.
     pub fn play_scene(&mut self, sender: &mut dyn Sender, now: f64, scene: usize) -> f64 {
+        self.loops_song = false;
         let at = self.next_bar(now).unwrap_or(now + self.lead);
         self.plan(Moment::of(at, MomentKind::SceneByHand, scene));
         self.tick(sender, now);
@@ -317,6 +330,7 @@ impl Player {
 
     /// Launch clips of one scene on their own; when they start.
     pub fn play_clips(&mut self, sender: &mut dyn Sender, now: f64, launch: ClipLaunch) -> f64 {
+        self.loops_song = false;
         let at = self.next_bar(now).unwrap_or(now + self.lead);
         let mut moment =
             Moment::of(at, MomentKind::ClipByHand, launch.scene).on_tracks(launch.tracks);
@@ -337,9 +351,21 @@ impl Player {
     /// Stop every clip and forget every moment to come.
     pub fn stop_all(&mut self, sender: &mut dyn Sender) {
         sender.stop_all();
+        self.loops_song = false;
         self.plays.clear();
         self.moments.clear();
         self.stop_running(sender, 0.0);
+    }
+
+    /// When the song ends: nothing is still to come, and every clip still sounding has finished its scene, the last
+    /// ending then; None while the song goes on or nothing plays.
+    fn song_end(&self) -> Option<f64> {
+        let sounding: Vec<&Play> = self.plays.iter().filter(|play| !play.cut).collect();
+        let over = self.moments.is_empty() && sounding.iter().all(|play| play.done);
+        if !over || sounding.is_empty() {
+            return None;
+        }
+        sounding.iter().map(|play| play.end).reduce(f64::max)
     }
 
     /// When the next bar starts, counted from the start of the earliest clip playing, or that clip's end if it comes
@@ -371,6 +397,13 @@ impl Player {
             }
             let moment = self.moments.remove(place);
             self.act_on(&mut out, &moment);
+        }
+        if let Some(end) = self.song_end().filter(|_| self.loops_song) {
+            self.plan(Moment::of(
+                end.max(now),
+                MomentKind::SceneByHand,
+                FIRST_SCENE,
+            ));
         }
         self.send_windows(out.sender, now);
         self.plays

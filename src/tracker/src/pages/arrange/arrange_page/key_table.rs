@@ -8,7 +8,7 @@ use llamatron_names::file_format::TrackSetting;
 use llamatron_strings::messages;
 
 use super::edits::AfterNewPattern;
-use super::playing::play_from_scene;
+use super::playing::{loop_song, play_from_scene};
 use super::ArrangePage;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
@@ -56,6 +56,21 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
             binding: &Keys::STOP_CLIP,
             when: ArrangePage::can_stop_clip,
             action: |page, app, _| page.stop_clip(app),
+        },
+        KeyEntry {
+            binding: &Keys::LOOP_SONG,
+            when: ArrangePage::can_loop_song,
+            action: |_, app, _| loop_song(app),
+        },
+        KeyEntry {
+            binding: &Keys::LOOP_SCENE,
+            when: ArrangePage::can_loop_scene,
+            action: |page, app, _| page.loop_scene(app),
+        },
+        KeyEntry {
+            binding: &Keys::LOOP_CLIP,
+            when: ArrangePage::can_loop_clip,
+            action: |page, app, _| page.loop_clip(app),
         },
         KeyEntry {
             binding: &Keys::TRACK_SETTINGS,
@@ -310,7 +325,24 @@ impl ArrangePage {
     }
 
     fn can_start_song(&self, app: &App) -> bool {
-        self.on_corner() && !app.transport.is_playing()
+        self.on_corner() && (!app.transport.is_playing() || Self::is_looping(app))
+    }
+
+    /// Whether a clip or a scene loops on its own, which Space ends by playing as usual.
+    fn is_looping(app: &App) -> bool {
+        app.transport.is_previewing()
+    }
+
+    fn can_loop_song(&self, app: &App) -> bool {
+        self.on_corner() && Self::real_time_on(app)
+    }
+
+    fn can_loop_scene(&self, app: &App) -> bool {
+        self.on_scene_name() && Self::real_time_on(app)
+    }
+
+    fn can_loop_clip(&self, app: &App) -> bool {
+        self.is_clip_under_cursor_playing(app).is_some()
     }
 
     fn is_scene_playing(&self, app: &App) -> bool {
@@ -318,14 +350,15 @@ impl ArrangePage {
     }
 
     fn can_start_scene(&self, app: &App) -> bool {
-        self.on_scene_name() && Self::real_time_on(app) && !self.is_scene_playing(app)
+        let free = !self.is_scene_playing(app) || Self::is_looping(app);
+        self.on_scene_name() && Self::real_time_on(app) && free
     }
 
     fn can_stop_playing(&self, app: &App) -> bool {
         let on_playing_corner = self.on_corner() && app.transport.is_playing();
         let on_playing_scene =
             self.on_scene_name() && Self::real_time_on(app) && self.is_scene_playing(app);
-        on_playing_corner || on_playing_scene
+        (on_playing_corner || on_playing_scene) && !Self::is_looping(app)
     }
 
     fn is_clip_under_cursor_playing(&self, app: &App) -> Option<bool> {
@@ -337,11 +370,14 @@ impl ArrangePage {
     }
 
     fn can_start_clip(&self, app: &App) -> bool {
-        self.is_clip_under_cursor_playing(app) == Some(false)
+        match self.is_clip_under_cursor_playing(app) {
+            Some(playing) => !playing || Self::is_looping(app),
+            None => false,
+        }
     }
 
     fn can_stop_clip(&self, app: &App) -> bool {
-        self.is_clip_under_cursor_playing(app) == Some(true)
+        self.is_clip_under_cursor_playing(app) == Some(true) && !Self::is_looping(app)
     }
 
     fn track_flag_under_cursor(&self, app: &App, flag: &str) -> Option<bool> {

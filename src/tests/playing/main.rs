@@ -13,4 +13,5 @@ mod fluidsynth_tracks;
 mod glides;
 mod keyswitches;
 mod kits;
+mod looping;
 mod mixers;

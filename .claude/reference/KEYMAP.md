@@ -22,9 +22,9 @@ the place. The keys that work everywhere are listed once:
 
 ## ArrangePage
 
-- **scene**: `ESC` back · `←↑↓→` move · `Space` play scene · `ENTER` scene settings · `W` scene view · `C` copy scene · `Bksp` delete scene · `I` insert scene · `X` cut scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
-- **clip**: `ESC` back · `←↑↓→` move · `Space` play clip · `ENTER` edit clip · `J` jump to pattern · `X` cut clip · `C` copy clip · `Bksp` delete clip · `M` mute · `S` solo · `I` insert scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
-- **corner**: `ESC` back · `←↑↓→` move · `Space` play song · `D` details · `Z` visualizer · `F` fracture
+- **scene**: `ESC` back · `←↑↓→` move · `Space` play scene · `L` loop scene · `ENTER` scene settings · `W` scene view · `C` copy scene · `Bksp` delete scene · `I` insert scene · `X` cut scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
+- **clip**: `ESC` back · `←↑↓→` move · `Space` play clip · `L` loop clip · `ENTER` edit clip · `J` jump to pattern · `X` cut clip · `C` copy clip · `Bksp` delete clip · `M` mute · `S` solo · `I` insert scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
+- **corner**: `ESC` back · `←↑↓→` move · `Space` play song · `L` loop song · `D` details · `Z` visualizer · `F` fracture
 - **track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 - **track**: `ESC` back · `←↑↓→` move · `ENTER` track settings · `C` copy track · `I` insert track · `X` cut track · `Bksp` delete track · `M` mute · `S` solo · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **drum track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
@@ -206,10 +206,11 @@ the place. The keys that work everywhere are listed once:
 - **Settings: Accent**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +0 · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: GM sound**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
-- **Settings: Pan**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 50% · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Settings: Mixer No.**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Preview pattern**: `ESC` back · `↑↓` move · `←→` move · `ENTER` preview · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
-- **Settings: Channel**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Settings: Pan**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 50% · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Keyswitch Map**: `ESC` back · `↑↓` move · `←→` move · `ENTER` keyswitch map · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Settings: Channel**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Oscillators: Osc Type**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Envelopes: Env 1 Type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
@@ -219,7 +220,6 @@ the place. The keys that work everywhere are listed once:
 - **Modulators: LFO 1 type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Kick 2**: `ESC` back · `↑↓` move · `←→` move · `ENTER` rename · `Bksp` Kick 2 · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Oscillators: Machine**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
-- **Settings: Mixer No.**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Envelopes: Env 1 Curve**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Envelopes: Env 3 Type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
 - **Modulators: LFO 2 type**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
