@@ -11,6 +11,7 @@ pub mod dsp;
 pub mod engine;
 pub mod fluid;
 pub mod instrument;
+pub mod mixers;
 pub mod parts;
 pub mod protocol;
 pub mod registry;
