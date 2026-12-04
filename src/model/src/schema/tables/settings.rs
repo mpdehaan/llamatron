@@ -434,6 +434,10 @@ pub static INSTRUMENT: &[Setting] = &[
         limits::SUBMIXERS,
         errors::ERR_BAD_MIXER,
     ),
+    Setting::flag(
+        file_format::InstrumentSetting::GLIDES,
+        errors::ERR_GLIDES_NOT_TRUE_OR_FALSE,
+    ),
     Setting::checked(
         file_format::InstrumentSetting::KEYSWITCHES,
         Check::Keyswitches,

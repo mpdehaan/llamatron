@@ -271,6 +271,19 @@ pub struct Entry {
     pub build: Build,
     pub plays: Plays,
     pub range: Range,
+    pub glide: GlideSupport,
+}
+
+/// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GlideSupport {
+    Offered,
+    Never,
+}
+
+/// Whether the oscillator type of a name offers Glide; a name no registry holds offers none.
+pub fn offers_glide(name: &str) -> bool {
+    registry::entry(REGISTRY, name).is_some_and(|entry| entry.glide == GlideSupport::Offered)
 }
 
 impl Registered for Entry {
@@ -297,6 +310,11 @@ pub fn range(name: &str) -> Range {
     registry::entry(REGISTRY, name).map_or(Range::Any, |entry| entry.range)
 }
 
+/// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
+pub fn offers_glide_of(spec: &Value) -> bool {
+    offers_glide(word(spec, spec::TYPE, spec::BASIC))
+}
+
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
 pub fn plays_of(spec: &Value) -> Plays {
     plays(word(spec, spec::TYPE, spec::BASIC))
@@ -310,6 +328,7 @@ pub static REGISTRY: &[Entry] = &[
         build: |spec, _rate| basic::compiled(spec),
         plays: Plays::Voices,
         range: Range::Any,
+        glide: GlideSupport::Offered,
     },
     Entry {
         name: asheville::ASHEVILLE.name,
@@ -317,6 +336,7 @@ pub static REGISTRY: &[Entry] = &[
         build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
         plays: Plays::OneVoice,
         range: Range::Any,
+        glide: GlideSupport::Offered,
     },
     Entry {
         name: sid::SID.name,
@@ -324,6 +344,7 @@ pub static REGISTRY: &[Entry] = &[
         build: sid::compiled,
         plays: Plays::Voices,
         range: Range::Any,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: pocket::POCKET.name,
@@ -331,6 +352,7 @@ pub static REGISTRY: &[Entry] = &[
         build: pocket::compiled,
         plays: Plays::Voices,
         range: Range::Any,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: acid::ACID.name,
@@ -338,6 +360,7 @@ pub static REGISTRY: &[Entry] = &[
         build: acid::compiled,
         plays: Plays::OneVoice,
         range: Range::Bass,
+        glide: GlideSupport::Offered,
     },
     Entry {
         name: drum::DRUM.name,
@@ -345,6 +368,7 @@ pub static REGISTRY: &[Entry] = &[
         build: |_spec, _rate| OscillatorPart::Silent,
         plays: Plays::Hits,
         range: Range::Drum,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: kit::KIT.name,
@@ -352,6 +376,7 @@ pub static REGISTRY: &[Entry] = &[
         build: |_spec, _rate| OscillatorPart::Silent,
         plays: Plays::Kit,
         range: Range::Kit,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: glitch_computer::GLITCH_COMPUTER.name,
@@ -359,6 +384,7 @@ pub static REGISTRY: &[Entry] = &[
         build: glitch_computer::compiled,
         plays: Plays::Voices,
         range: Range::Any,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: glitch_saw::GLITCH_SAW.name,
@@ -366,6 +392,7 @@ pub static REGISTRY: &[Entry] = &[
         build: glitch_saw::compiled,
         plays: Plays::Voices,
         range: Range::Bass,
+        glide: GlideSupport::Never,
     },
     Entry {
         name: glitch_drum::GLITCH_DRUM.name,
@@ -373,6 +400,7 @@ pub static REGISTRY: &[Entry] = &[
         build: glitch_drum::compiled,
         plays: Plays::Voices,
         range: Range::Drum,
+        glide: GlideSupport::Offered,
     },
     Entry {
         name: ultrasawrus::ULTRASAWRUS.name,
@@ -380,6 +408,7 @@ pub static REGISTRY: &[Entry] = &[
         build: ultrasawrus::compiled,
         plays: Plays::Voices,
         range: Range::Chords,
+        glide: GlideSupport::Offered,
     },
     Entry {
         name: power_cart::POWER_CART.name,
@@ -387,6 +416,7 @@ pub static REGISTRY: &[Entry] = &[
         build: power_cart::compiled,
         plays: Plays::Voices,
         range: Range::Any,
+        glide: GlideSupport::Never,
     },
 ];
 

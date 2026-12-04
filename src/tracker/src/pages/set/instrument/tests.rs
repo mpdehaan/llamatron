@@ -473,6 +473,7 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
         synths::MSG_CHANNEL_LABEL,
         synths::MSG_KEYSWITCH_LEAD_LABEL,
         synths::MSG_LATENCY_LABEL,
+        synths::MSG_GLIDE_LABEL,
     ];
     assert_eq!(labels_of(&fields), expected);
     let synth = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[])));

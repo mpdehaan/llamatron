@@ -311,9 +311,11 @@ impl InstrumentEditor {
         ))
     }
 
-    /// Glide, Glide time and Glide shape, when the synth plays one note at a time, the only time a note slides.
+    /// Glide, Glide time and Glide shape, when the synth's type offers Glide and it plays one note at a time, the only
+    /// time a note slides.
     pub(super) fn glide_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
-        if !plays_one_note(sound) {
+        let offered = oscillator_types::offers_glide(&sound.part_type(spec::OSCILLATORS));
+        if !offered || !plays_one_note(sound) {
             return Vec::new();
         }
         let glide_time = HorizontalGauge {

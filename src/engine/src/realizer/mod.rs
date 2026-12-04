@@ -18,6 +18,7 @@ use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{Scene, Song, Track};
 use llamatron_model::schema::tables::defaults;
@@ -30,7 +31,7 @@ use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
 
 use crate::chord_source::ChordSource;
-use crate::clip::{Clip, ClipTiming, FinishedClip};
+use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
 use crate::clip_player::ClipSlotPlayer;
 use crate::drift::DriftPlay;
 use crate::error::{refused, RenderError, Rendered};
@@ -586,8 +587,16 @@ impl<'a> SongRealizer<'a> {
             strum,
             handed,
             keyswitch_lead,
+            glides: Glides::of(self.glides_on(track)),
         };
         Ok(Some(FinishedClip::timed(clip, timing)))
+    }
+
+    /// Whether a track's instrument has Glide on, so that its glided steps run on into the next note.
+    pub(crate) fn glides_on(&self, track: &str) -> bool {
+        self.song
+            .track_instrument(track)
+            .is_some_and(Instrument::glides)
     }
 
     /// A track's clip in a scene after its chains, played once a render and shared by every clip that reads it.
