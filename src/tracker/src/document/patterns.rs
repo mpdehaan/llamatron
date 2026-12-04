@@ -5,6 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
+use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
@@ -158,12 +159,14 @@ impl Document {
     }
 
     pub fn load_over(&mut self, name: &str, other: &str) -> Result<(), String> {
-        let copy = self.setlist().pattern(other).cloned().ok_or_else(|| {
-            named(
-                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                &[(fill::NAME, other.into())],
-            )
-        })?;
+        let Some(mut copy) = self.setlist().pattern(other).cloned() else {
+            let words = [(fill::NAME, other.into())];
+            return Err(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &words));
+        };
+        // A preview pattern is in no group.
+        if is_preview(name) {
+            copy.set_group(None);
+        }
         let name = name.to_string();
         self.change_set(|setlist| {
             if let Some(pattern) = setlist.pattern_mut(&name) {

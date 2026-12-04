@@ -84,6 +84,11 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
             action: |page, app, _| page.ask_reconfigure(app),
         },
         KeyEntry {
+            binding: &Keys::LOAD_OVER,
+            when: |page, app| page.view(app) != View::Kit,
+            action: |page, app, _| page.ask_load_over(app),
+        },
+        KeyEntry {
             binding: &Keys::RENAME,
             when: always,
             action: |page, app, _| page.ask_rename(app),
@@ -285,6 +290,11 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
             action: |page, app, _| page.ask_size(app),
         },
         KeyEntry {
+            binding: &KitKeys::LOAD_OVER,
+            when: always,
+            action: |page, app, _| page.ask_load_over(app),
+        },
+        KeyEntry {
             binding: &KitKeys::INSTRUMENT,
             when: PatternEditor::has_kit_track,
             action: |page, app, _| page.open_kit_instrument(app),
@@ -331,6 +341,11 @@ impl PatternEditor {
     fn ask_reconfigure(&self, app: &mut App) {
         let target = self.whole_pattern_target(app);
         whole_pattern::reconfigure(app, &target);
+    }
+
+    fn ask_load_over(&self, app: &mut App) {
+        let target = self.whole_pattern_target(app);
+        whole_pattern::load_over(app, &target);
     }
 
     fn ask_rename(&self, app: &mut App) {

@@ -15,7 +15,7 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
 
 pub use self::munging::munge;
-pub use self::reconfiguring::reconfigure;
+pub use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
 use crate::document::uses::counted;

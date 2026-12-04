@@ -55,23 +55,23 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A `+` column | `ENTER` | Adds a track there |
 | A track's name | `I` | Adds a track after it |
 | A track's name | `C` | Copies the track and its clips |
-| A track's name | `T` | Cuts the track. `P` on another track of its kind pastes it after that track, and `ESC` cancels. |
+| A track's name | `X` | Cuts the track. `V` on another track of its kind pastes it after that track, and `ESC` cancels. |
 | A track's name | `Bksp` | Deletes the track and its clips |
 | A track's column | `M` | Mutes or unmutes the track. A muted track is dim and shows an amber `M`. |
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo. It shows a green `S`. |
 | A scene's name | `ENTER` | Opens the Scene page |
 | A scene's row | `I` | Adds a scene after it |
 | A scene's name | `C` | Copies the scene and its clips |
-| A scene's name | `T` | Cuts the scene. `P` on another scene's name pastes it after that scene, and `ESC` cancels. |
-| A scene's name | `V` | Opens [Scene View](#scene-view) |
+| A scene's name | `X` | Cuts the scene. `V` on another scene's name pastes it after that scene, and `ESC` cancels. |
+| A scene's name | `W` | Opens [Scene View](#scene-view) |
 | A scene's name | `Bksp` | Deletes the scene and its clips |
 | An empty cell | `ENTER` | Adds a clip of a pattern chosen from a list |
-| An empty cell | `P` | Adds a clip of a pattern chosen from a list, or of a new pattern, and stays on Arrange. When a clip is copied or cut, `P` pastes it. |
+| An empty cell | `P` | Adds a clip of a pattern chosen from a list, or of a new pattern, and stays on Arrange |
 | An empty cell | `B` | Makes a blank pattern, adds a clip of it and opens it |
 | A clip | `ENTER` | Opens the clip page |
 | A clip | `J` | Opens the clip's pattern. When the clip has several, choose one from a list. |
-| A clip | `C` | Copies the clip. `P` on another cell pastes it there. |
-| A clip | `T` | Cuts the clip. `P` on an empty cell moves it there, and `ESC` cancels. |
+| A clip | `C` | Copies the clip. `V` on another cell pastes it there. |
+| A clip | `X` | Cuts the clip. `V` on an empty cell moves it there, and `ESC` cancels. |
 | A clip | `Bksp` | Deletes the clip |
 | Anywhere | `D` | Shows or hides [details](#details-view) |
 | A track's name, a scene's name or a clip | `Tab` | Picks a line of its [details](#details-view) |
@@ -126,7 +126,7 @@ picked](screenshots/arrange_details_locked.svg)
 
 ## Scene View
 
-Press `V` on a scene's name to see all its notes on one piano roll, with each
+Press `W` on a scene's name to see all its notes on one piano roll, with each
 track in its own color. Drums are at the bottom, and the chord on each beat is
 named at the top. The chains and settings of each track are at the right.
 
@@ -135,7 +135,7 @@ Scene View opens with a purple border and shows the patterns as written.
 ![Scene View of the intro of edm_density, as
 written](screenshots/scene_view.svg)
 
-Press `V` again to see the notes as they play, after every generator, groove
+Press `W` again to see the notes as they play, after every generator, groove
 and draw. The border is then blue. Random parts show one possible take.
 
 | Key | What it does |
