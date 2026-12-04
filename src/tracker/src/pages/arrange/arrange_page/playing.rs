@@ -48,13 +48,34 @@ pub fn play_through(
     }
 }
 
+/// Loops the song: it plays from its first scene, and again each time it ends, until Space plays as usual.
+pub(super) fn loop_song(app: &mut App) {
+    let message = named(
+        messages::MSG_LOOPING,
+        &[(fill::WHAT, messages::MSG_SONG_LOOP_WHAT.into())],
+    );
+    play_through(app, messages::MSG_SONG_LOOP_WHAT, &message, |app| {
+        app.transport.loop_song(&app.document)
+    });
+}
+
+/// Loops clips of a scene on their own, again and again, after stopping whatever plays, so that one thing loops at a
+/// time; Space then plays as usual.
+fn loop_clips(app: &mut App, launch: ClipLaunch, what: &str) {
+    let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.into())]);
+    if app.transport.is_playing() {
+        app.transport.stop_all();
+    }
+    play_through(app, what, &message, |app| {
+        app.transport.play_clips(&app.document, launch)
+    });
+}
+
 impl ArrangePage {
-    pub(super) fn play_clip(&self, app: &mut App) {
-        let index = self.scene_index();
-        let Some(track) = self.cursor_track(app) else {
-            return;
-        };
-        let name = Self::clip(app, index, &track)
+    /// The clip under the cursor as a message names it, with its track.
+    fn clip_under_cursor(&self, app: &App) -> Option<(String, String)> {
+        let track = self.cursor_track(app)?;
+        let name = Self::clip(app, self.scene_index(), &track)
             .map(|clip| clip.display_name())
             .unwrap_or_default();
         let clip = named(
@@ -64,6 +85,46 @@ impl ArrangePage {
                 (fill::TRACK, track.as_str().into()),
             ],
         );
+        Some((track, clip))
+    }
+
+    /// Loops the clip under the cursor on its own until Space plays as usual.
+    pub(super) fn loop_clip(&self, app: &mut App) {
+        let Some((track, clip)) = self.clip_under_cursor(app) else {
+            return;
+        };
+        let launch = ClipLaunch {
+            scene: self.scene_index(),
+            tracks: vec![track],
+            forever: true,
+        };
+        loop_clips(app, launch, &clip);
+    }
+
+    /// Loops the clips of the scene under the cursor, each on its track, until Space plays as usual.
+    pub(super) fn loop_scene(&self, app: &mut App) {
+        let index = self.scene_index();
+        let tracks: Vec<String> = app
+            .document
+            .song()
+            .track_names()
+            .into_iter()
+            .filter(|track| Self::clip(app, index, track).is_some())
+            .map(str::to_string)
+            .collect();
+        let launch = ClipLaunch {
+            scene: index,
+            tracks,
+            forever: true,
+        };
+        loop_clips(app, launch, &shown::scene_by_number(index + 1));
+    }
+
+    pub(super) fn play_clip(&self, app: &mut App) {
+        let index = self.scene_index();
+        let Some((track, clip)) = self.clip_under_cursor(app) else {
+            return;
+        };
         let message = named(
             messages::MSG_PLAYING_CLIP,
             &[(fill::CLIP, clip.as_str().into())],

@@ -219,6 +219,10 @@ pub const MSG_PLAY_WHAT: &str = "play";
 pub const MSG_PLAY_SONG_WHAT: &str = "play song";
 pub const MSG_PLAY_SCENE_WHAT: &str = "play scene";
 pub const MSG_PLAY_CLIP_WHAT: &str = "play clip";
+/// Plays a clip, or a scene's clips, again and again until Space plays the song as usual.
+pub const MSG_LOOP_CLIP_WHAT: &str = "loop clip";
+pub const MSG_LOOP_SCENE_WHAT: &str = "loop scene";
+pub const MSG_LOOP_SONG_WHAT: &str = "loop song";
 pub const MSG_STOP_WHAT: &str = "stop";
 pub const MSG_STOP_CLIP_WHAT: &str = "stop clip";
 pub const MSG_LISTEN_WHAT: &str = "listen";

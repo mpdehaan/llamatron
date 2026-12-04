@@ -169,6 +169,21 @@ impl Transport {
         Ok(at > now + LAUNCH_LEAD_SECONDS)
     }
 
+    /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
+    /// whether it waits for the next bar.
+    pub fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
+        if self.is_playing() {
+            self.stop_all();
+        }
+        self.previewing = true;
+        let now = self.ready_on(document, routes(document))?;
+        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
+            return Err(sender_gone());
+        };
+        let at = player.loop_song(sender, now);
+        Ok(at > now + LAUNCH_LEAD_SECONDS)
+    }
+
     /// Play clips of a scene on their own, through their tracks' instruments, once as their scene would or again and again
     /// (forever), as a listening page's preview; whether they wait for the next bar.
     pub fn play_clips(&mut self, document: &Document, launch: ClipLaunch) -> Result<bool, String> {

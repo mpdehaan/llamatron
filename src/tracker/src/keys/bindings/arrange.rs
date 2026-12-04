@@ -195,6 +195,10 @@ pub mod ArrangePage {
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SCENE_WHAT);
     pub static PLAY_SONG: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SONG_WHAT);
+    pub static LOOP_CLIP: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_CLIP_WHAT);
+    pub static LOOP_SCENE: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SCENE_WHAT);
+    pub static LOOP_SONG: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SONG_WHAT);
     pub static REMOVE_CHAIN: Binding = Binding::one(
         keys::BACKSPACE,
         KeyName::BACKSPACE,
@@ -259,6 +263,9 @@ pub mod ArrangePage {
             &PLAY_CLIP,
             &STOP_PLAYING,
             &STOP_CLIP,
+            &LOOP_SONG,
+            &LOOP_SCENE,
+            &LOOP_CLIP,
             &TRACK_SETTINGS,
             &COPY_TRACK,
             &INSERT_TRACK,
