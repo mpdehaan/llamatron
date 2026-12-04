@@ -1,16 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Tube Distortion: a stage at eight times the rate, its loudness matched to the sound that went in.
-
-use std::f64::consts::TAU;
+//! The sound of Tube Distortion: a stage at four or eight times the rate, its loudness matched to the sound that went in.
 
 use llamatron_names::spec;
 use rmpv::Value;
 
 use super::modes::Mode;
 use super::names;
-use crate::dsp::ear::Ear;
+use crate::dsp::ear::{loudest, matching_level};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::StackedHalfbands;
@@ -30,15 +28,8 @@ const BRIGHT_TOP: ShelfCorners = ShelfCorners {
 const TOP_CUT_HERTZ: f64 = 7_000.0;
 const DC_HERTZ: f64 = 12.0;
 
-/// The sound the loudness is matched on: three tones at an ordinary level, once the stage has settled.
-const MATCHED_HERTZ: [f64; 3] = [110.0, 277.0, 659.0];
-const MATCHED_LEVEL: f64 = 0.15;
-const SETTLING_SECONDS: f64 = 0.1;
-const MATCHED_SECONDS: f64 = 0.1;
-const HEARD_SECONDS: f64 = 0.03;
 /// The most that full scale makes of a volt, so that a stage starved of nearly everything is not turned up for ever.
 const MOST_LEVEL: f64 = 1.0;
-const LEAST_POWER: f64 = 1e-12;
 /// The highest that full scale may come out, for a stage that passes little of an ordinary level and much of a loud one.
 const MOST_PEAK: f64 = 1.4;
 const LEAST_LOUDEST: f64 = 1e-6;
@@ -92,9 +83,7 @@ impl TubeDistortion {
             mix,
             plain: (mix < 1.0).then(StackedHalfbands::default),
         };
-        let matched = matched_level(&mut stage(mode, bias, rate), effect.gain, rate);
-        let loudest = loudest_volts(&mut stage(mode, bias, rate), effect.gain, rate);
-        effect.level = matched.min(MOST_PEAK / loudest);
+        effect.level = matched_level(&mut stage(mode, bias, rate), effect.gain, rate);
         effect
     }
 
@@ -145,37 +134,18 @@ fn stage(mode: &'static Mode, bias: Bias, rate: f64) -> Stage {
 
 /// What the plate's volts are scaled by so that the matched sound comes out as loud as it goes in.
 fn matched_level(stage: &mut Stage, gain: f64, rate: f64) -> f64 {
-    let share = 1.0 / (HEARD_SECONDS * rate);
-    let (mut before, mut after) = (Ear::new(rate), Ear::new(rate));
     let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
-    let (mut power_before, mut power_after) = (0.0, 0.0);
-    let settled = (SETTLING_SECONDS * rate) as usize;
-    for place in 0..settled + (MATCHED_SECONDS * rate) as usize {
-        let time = place as f64 / rate;
-        let tones = MATCHED_HERTZ.map(|hertz| (TAU * hertz * time).sin());
-        let input = tones.iter().sum::<f64>() * MATCHED_LEVEL;
-        before.hear(input, share);
-        after.hear(blocker.process(stage.process(input * gain)), share);
-        if place >= settled {
-            power_before += before.power;
-            power_after += after.power;
-        }
-    }
-    let level = power_before / power_after.max(LEAST_POWER);
-    level.sqrt().min(MOST_LEVEL)
-}
-
-/// The furthest the plate moves for a tone at full scale, from a stage at rest.
-fn loudest_volts(stage: &mut Stage, gain: f64, rate: f64) -> f64 {
-    let [hertz, ..] = MATCHED_HERTZ;
-    let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
-    let mut loudest = LEAST_LOUDEST;
-    for place in 0..(SETTLING_SECONDS * rate) as usize {
-        let input = (TAU * hertz * place as f64 / rate).sin();
-        let moved = blocker.process(stage.process(input * gain)).abs();
-        loudest = moved.max(loudest);
-    }
-    loudest
+    let level = matching_level(rate, &mut |input| {
+        blocker.process(stage.process(input * gain))
+    });
+    stage.reset();
+    blocker.reset();
+    let loudest = loudest(rate, &mut |input| {
+        blocker.process(stage.process(input * gain))
+    });
+    level
+        .min(MOST_LEVEL)
+        .min(MOST_PEAK / loudest.max(LEAST_LOUDEST))
 }
 
 #[cfg(test)]

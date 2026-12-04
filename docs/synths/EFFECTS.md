@@ -159,6 +159,23 @@ These are in the TUBE column:
 | Mode 3 | Clean until it overloads. It then distorts suddenly, and louder notes become quieter. |
 | Mode 4 | Very distorted. With a low Bias, notes play an octave higher. |
 
+## Tube Saturator
+
+Transformers and tubes in a row, for warmth and weight without obvious
+distortion. Loudness stays about the same.
+
+| Setting | What it does |
+| --- | --- |
+| Pentode | How hard the first tube is pushed, which adds odd harmonics |
+| Triode | How hard the second tube is pushed, which adds even harmonics |
+| Iron | How much the transformers thicken the bass |
+| Saturation | A switch and an amount. Mixes in a third tube, which is pushed harder. It is off by default. |
+| Sat. tone | What the third tube is sent. Low is the bass, Flat is everything and High is the treble. |
+| Alt tube | Uses a more aggressive third tube |
+| Air | Gently lifts the sound from 10 kHz up |
+
+Sat. tone and Alt tube are heard only when Saturation is on.
+
 ## Wow & Flutter
 
 Bends the pitch as an unsteady tape machine does.
