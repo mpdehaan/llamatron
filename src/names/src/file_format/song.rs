@@ -28,6 +28,8 @@ pub struct MixerSetting;
 
 impl MixerSetting {
     pub const VOLUME: &'static str = "volume";
+    /// Whether a submixer is silent, true or false.
+    pub const MUTE: &'static str = "mute";
     pub const CHARACTER: &'static str = "character";
     pub const EFFECTS: &'static str = "effects";
 }

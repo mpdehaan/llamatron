@@ -8,11 +8,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::file_format::{MixerSetting, SongSetting};
 use llamatron_names::{fill, keys, spec};
-use llamatron_strings::{marks, named, synths};
+use llamatron_strings::{labels, marks, named, synths};
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
 use crate::main::tracker::Tracker;
+use crate::playback::sound_spec::mixers_spec;
 use crate::testing::screen_reader::{go_to, press, turn_to_tab, Screen};
 
 /// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
@@ -58,6 +59,35 @@ fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them()
         "the next Character drives"
     );
     assert!(stored_setting(&tracker, 0, MixerSetting::VOLUME).is_none());
+}
+
+#[test]
+fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
+    let mut tracker = on_a_new_sets_mixers();
+    let third = 3;
+    let third_index = third - 1;
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(third));
+    go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
+    press(&mut tracker, &FieldKeys::TOGGLE);
+    let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
+    assert!(muted.is_some_and(|muted| muted.is_true()));
+    let sent = mixers_spec(tracker.app.document.song());
+    let submixers = sent
+        .get(spec::MIXERS)
+        .and_then(Data::as_list)
+        .expect("the submixers");
+    let silent = Some(0.0);
+    assert_eq!(
+        submixers[third_index]
+            .get(spec::VOLUME)
+            .and_then(Data::as_f64),
+        silent
+    );
+    assert_ne!(
+        submixers[0].get(spec::VOLUME).and_then(Data::as_f64),
+        silent,
+        "the others still play"
+    );
 }
 
 #[test]
