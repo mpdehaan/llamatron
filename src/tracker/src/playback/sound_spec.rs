@@ -28,10 +28,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         (spec::MIXER, Data::whole(sound.mixer())),
         (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
         (spec::VOICES, value(spec::VOICES)),
-        (
-            spec::GLIDES,
-            Data::Bool(!matches!(value(spec::GLIDES), Data::Bool(false))),
-        ),
+        (spec::GLIDES, Data::Bool(value(spec::GLIDES).is_true())),
         (spec::GLIDE, glide(sound)),
         (spec::GLIDE_SHAPE, value(spec::GLIDE_SHAPE)),
         (
