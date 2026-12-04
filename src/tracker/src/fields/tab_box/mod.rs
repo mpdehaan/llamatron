@@ -42,9 +42,6 @@ pub struct TabColumn {
     /// The fewest lines it takes, its fields' and blank ones after them, so that a column whose fields come and go
     /// keeps its height.
     pub reserved_lines: usize,
-    /// Whether it takes the width of its fields' widest choices, so that the column beside it stays put as a choice
-    /// changes.
-    pub reserves_widest_choice: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -74,7 +71,6 @@ impl TabColumn {
             boxed: false,
             joined: false,
             reserved_lines: 0,
-            reserves_widest_choice: false,
         }
     }
 }
