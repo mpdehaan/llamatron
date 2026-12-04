@@ -75,6 +75,8 @@ pub struct Field {
     pub(crate) control: Box<dyn Control>,
     pub(crate) clear: Option<String>,
     pub(crate) handlers: Handlers,
+    /// Whether a blank line stands above it in its column, setting it apart from the fields before it.
+    pub(crate) gap_above: bool,
 }
 
 impl Field {
@@ -100,6 +102,12 @@ impl Field {
 
     pub fn with_clear(mut self, what: &str) -> Field {
         self.clear = Some(what.to_string());
+        self
+    }
+
+    /// The field with a blank line above it in its column.
+    pub fn with_gap_above(mut self) -> Field {
+        self.gap_above = true;
         self
     }
 

@@ -25,12 +25,15 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
 }
 
 /// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting, its shares as
-/// fractions, and its place; an empty block left out.
+/// fractions, and its place; an empty block, and a bypassed one, whose sound flows on untouched, left out.
 pub fn blocks_spec(blocks: Option<&[Data]>, most: usize) -> Data {
     let count = blocks.map_or(0, <[Data]>::len).min(most);
     let settings = effects::every_setting();
     let mut specs = Vec::new();
     for number in 1..=count {
+        if block_setting(blocks, number, spec::BYPASS).is_true() {
+            continue;
+        }
         let mut pairs: Vec<(&str, Data)> = settings
             .iter()
             .map(|setting| (setting.key, block_setting(blocks, number, setting.key)))

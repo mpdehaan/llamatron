@@ -10,9 +10,10 @@ use llamatron_names::{fill, spec};
 use llamatron_strings::{named, synths};
 
 use super::slots::Slot;
-use super::values::{sorted_by_name, text, type_choice};
+use super::values::{flag, sorted_by_name, text, type_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
+use crate::fields::field::Field;
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::playback::instrument_sound::{PresetData, Sound};
 
@@ -63,6 +64,15 @@ impl InstrumentEditor {
                 };
                 fields.extend(own);
                 fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));
+                let bypassed = flag(&effect(number, spec::BYPASS));
+                fields.push(
+                    wiring
+                        .connected(
+                            Write::Item(spec::EFFECTS, number, spec::BYPASS),
+                            Field::toggle(synths::MSG_BYPASS_LABEL, bypassed),
+                        )
+                        .with_gap_above(),
+                );
             }
             columns.push(boxed(TabColumn::new(None, fields)));
             columns.extend(further);
