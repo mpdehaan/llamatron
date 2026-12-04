@@ -40,7 +40,7 @@ pub static MODE: Setting = Setting {
             &[
                 names::TRIODE,
                 names::PENTODE,
-                names::OVERLOAD,
+                names::BREAKAWAY,
                 names::RECTIFIER,
             ],
             texts::MSG_MODE_NAMES,

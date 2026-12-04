@@ -156,8 +156,8 @@ These are in the TUBE column:
 | --- | --- |
 | Triode | Warm, with even harmonics. It is the default. |
 | Pentode | Harder, with odd harmonics |
-| Mode 3 | Clean until it overloads. It then distorts suddenly, and louder notes become quieter. |
-| Mode 4 | Very distorted. With a low Bias, notes play an octave higher. |
+| Breakaway | Clean until it overloads. It then distorts suddenly, and louder notes become quieter. |
+| Rectifier | Very distorted. With a low Bias, notes play an octave higher. |
 
 ## Tube Saturator
 
