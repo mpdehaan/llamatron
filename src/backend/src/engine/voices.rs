@@ -15,6 +15,7 @@ use super::{
 };
 use crate::dsp::MAX_VELOCITY;
 use crate::instrument::patch::voice::{Struck, Voice};
+use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound};
 
 impl Engine {
@@ -101,7 +102,7 @@ impl Engine {
     pub(super) fn start_note(
         &mut self,
         patch: &mut Patch,
-        playing: &mut Vec<Voice>,
+        playing: &mut VoiceList,
         mut event: Event,
     ) {
         let instrument = event.instrument;
@@ -137,8 +138,7 @@ impl Engine {
                 }
             }
         }
-        let full = playing.len() >= playing.capacity();
-        if full || self.voice_count() + playing.len() >= MOST_VOICES {
+        if playing.is_full() || self.voice_count() + playing.len() >= MOST_VOICES {
             self.counts.dropped_notes += 1;
             if let Some(hit) = event.hit.take() {
                 self.throw_away(Trash::Hit(hit));
@@ -163,7 +163,7 @@ impl Engine {
                 patch.begin(&mut voice);
                 voice.restrike_from(&playing[place]);
                 patch.retune(&mut voice);
-                playing[place] = voice;
+                playing.replace(place, voice);
                 return;
             }
         }
@@ -176,8 +176,7 @@ impl Engine {
                 patch.begin(&mut voice);
                 voice.restrike_from(&playing[place]);
                 patch.retune(&mut voice);
-                playing.remove(place);
-                playing.push(voice);
+                playing.replace_as_newest(place, voice);
                 return;
             }
         }
@@ -187,7 +186,13 @@ impl Engine {
         } else {
             patch.begin(&mut voice);
         }
-        playing.push(voice);
+        // The list was not full above, so a voice is never handed back; were it, its hit would go off the audio thread.
+        if let Err(refused) = playing.push(voice) {
+            self.counts.dropped_notes += 1;
+            if let Some(hit) = refused {
+                self.throw_away(Trash::Hit(hit));
+            }
+        }
     }
 
     /// Every voice of every instrument, in the order they began, for a test to read.
@@ -213,27 +218,24 @@ impl Engine {
     }
 
     /// An instrument's sounding voices, to change; none for a place with no instrument.
-    pub(super) fn voices_of(&mut self, instrument: usize) -> std::slice::IterMut<'_, Voice> {
-        match self
-            .instruments
+    pub(super) fn voices_of(&mut self, instrument: usize) -> impl Iterator<Item = &mut Voice> {
+        self.instruments
             .get_mut(instrument)
-            .and_then(|slot| slot.as_mut())
-        {
-            Some(patch) => patch.playing.iter_mut(),
-            None => [].iter_mut(),
-        }
+            .and_then(Option::as_mut)
+            .into_iter()
+            .flat_map(|patch| patch.playing.iter_mut())
     }
 
     /// Stop every voice of an instrument at once, a drum's hits thrown away off the audio thread.
     pub(super) fn drop_voices(&mut self, number: usize) {
         loop {
-            let Some(mut voice) = self.instruments[number]
+            let Some(hit) = self.instruments[number]
                 .as_mut()
-                .and_then(|patch| patch.playing.pop())
+                .and_then(|patch| patch.playing.remove_newest())
             else {
                 return;
             };
-            if let Some(hit) = voice.hit.take() {
+            if let Some(hit) = hit {
                 self.throw_away(Trash::Hit(hit));
             }
         }
@@ -277,7 +279,7 @@ impl Engine {
     }
 
     /// Cut the struck drum's own last hit, unless its hits overlap, and every hit of its choke group, each fading out.
-    pub(super) fn cut_drums(&mut self, patch: &Patch, playing: &mut [Voice], event: &Event) {
+    pub(super) fn cut_drums(&mut self, patch: &Patch, playing: &mut VoiceList, event: &Event) {
         let Some(drums) = patch.drums() else { return };
         let Some(drum) = drums.drum(event.pitch) else {
             return;
@@ -325,7 +327,7 @@ pub(super) fn is_busy(patch: &Patch) -> bool {
 
 /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
 /// where it has a voice to spare.
-pub(super) fn oldest_busy_voice(playing: &[Voice], most: usize) -> Option<usize> {
+pub(super) fn oldest_busy_voice(playing: &VoiceList, most: usize) -> Option<usize> {
     let sounding = playing
         .iter()
         .filter(|voice| voice.cut_at.is_none())

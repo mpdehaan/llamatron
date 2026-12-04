@@ -18,15 +18,12 @@ impl Engine {
         patch.seed_unit(number);
         if let Some(old) = slot.as_mut() {
             patch.carry_effects(old);
-            // The sounding notes play on with the new instrument, as many as it has room for.
-            let room = patch.playing.capacity() - patch.playing.len();
-            let kept = old.playing.len().min(room);
-            // Taken out and given back whole, so that the audio thread allocates nothing here.
+            // The sounding notes play on with the new instrument, as many as it has room for, the audio thread making and
+            // freeing nothing.
+            let mut playing = std::mem::take(&mut patch.playing);
             let mut carried = std::mem::take(&mut old.playing);
-            for mut voice in carried.drain(..kept) {
-                patch.carry(&mut voice, old);
-                patch.playing.push(voice);
-            }
+            playing.take_over(&mut carried, &mut |voice| patch.carry(voice, old));
+            patch.playing = playing;
             old.playing = carried;
         }
         if let Some(old) = slot.replace(patch) {
