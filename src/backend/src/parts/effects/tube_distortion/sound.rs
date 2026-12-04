@@ -137,7 +137,7 @@ impl TubeDistortion {
             roll_off: Biquad::low_pass(ROLL_OFF_HERTZ, ROLL_OFF_QUALITY, rate),
             top_cut: is_on(spec, names::TOP_CUT)
                 .then(|| Biquad::low_pass(TOP_CUT_HERTZ, BUTTERWORTH_Q, rate)),
-            matched: LoudnessMatch::new(rate, starting, starting * MOST_RISE),
+            matched: LoudnessMatch::steady(rate, starting, starting * MOST_RISE),
             mix,
             plain: (mix < 1.0).then(StackedHalfbands::default),
         }
@@ -211,6 +211,8 @@ mod tests {
         names::RECTIFIER,
     ];
     const HALF: f64 = 0.5;
+    /// How long the loudness match takes to settle on a tone, as its gain moves over most of two seconds.
+    const SETTLING_SECONDS: usize = 4;
     const NOTE: f64 = 220.0;
     const SECOND_HARMONIC: usize = 2;
     const THIRD_HARMONIC: usize = 3;
@@ -240,12 +242,13 @@ mod tests {
         TubeDistortion::compiled(&spec, RATE)
     }
 
-    /// The second second of a tone.
+    /// A second of a tone, once the loudness match has settled on it.
     fn played(effect: &mut TubeDistortion, hertz: f64, level: f64) -> Vec<f32> {
-        let all: Vec<f32> = (0..SECOND + SECOND)
+        let settled = SECOND * SETTLING_SECONDS;
+        let all: Vec<f32> = (0..settled + SECOND)
             .map(|place| effect.process(sine(hertz, level, place)) as f32)
             .collect();
-        all[SECOND..].to_vec()
+        all[settled..].to_vec()
     }
 
     fn harmonic(samples: &[f32], number: usize) -> f64 {

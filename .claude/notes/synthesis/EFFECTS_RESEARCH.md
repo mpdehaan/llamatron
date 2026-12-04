@@ -1034,6 +1034,23 @@ it, so that a fixed positive bias is not leaked away.
   starting from the measured value. Sag's recovery and a breakaway
   stage's quieter loud notes are faster than that and are still heard; a
   long held note drifts back to its level.
+- **Following the loudness without undoing it.** A gain taken as the
+  square root of two exponentially averaged powers moves far faster than
+  their time constant after a step up: the loud part soon dominates both
+  averages, and the ratio settles within about a tenth of a second, which
+  undoes any compression the stage makes. Hearing the powers over 0.2 s
+  and then moving the gain itself, in decibels, over 1.2 s keeps a stage's
+  own dynamics and makes up only the level it settles at.
+- **Glue.** A class-A stage cannot compress loud passages by 2 to 4 dB
+  while it adds only 3% of harmonics: the bias shifts that move with level
+  change the wave's symmetry far more than its size, and measured here
+  they made loud notes slightly louder. The compression of a tube chain
+  comes from its shared supply sagging under the output stage's draw. The
+  draw follows the output's magnitude, sagging in 5 ms and recovering in
+  0.1 s, and the chain's gain is `1 / (1 + d draw)` between its stages,
+  with `d` from the mean of how hard the stages are pushed (4.5 at the
+  most). At the starting amounts a loud note after a quiet one is held 2.6
+  dB down within its first 50 ms, 3.5 dB with both stages all the way up.
 - **Breakup.** One stage sounds clean and then fizzy. Two in a row, the
   second fed through its own small coupling capacitor and high grid leak,
   round what the first clips and sputter as that capacitor fills. The
@@ -1099,6 +1116,10 @@ intermodulation, quiet and tied to the bass, is the "glue".
   full-scale bass note into an `ls` of 0.0007. That `ls`, with a corner of
   6 Hz, gives 40 Hz at half scale a third harmonic 19 dB under the note, and
   2 kHz none above -100 dB.
+- **The top as a sheen.** The output transformer's leakage against its
+  windings' capacitance, as a second-order low-pass at 28 kHz run at four
+  times the rate, its `Q` from 0.71 to 1.3 with the amount of iron, lifts
+  18 kHz by a few tenths of a decibel against 1 kHz before the band ends.
 - **Hysteresis.** Real iron has memory: the flux lags the current, which
   adds a little third harmonic at every level, even the smallest (a clean
   transformer is never quite clean), and makes the small-signal

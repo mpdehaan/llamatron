@@ -8,7 +8,7 @@ use rmpv::Value;
 
 use super::chain::{Amounts, Chain, Parallel, ParallelTube, Tone};
 use super::names;
-use crate::dsp::ear::matching_level;
+use crate::dsp::ear::{matching_level, LoudnessMatch};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::StackedHalfbands;
@@ -17,6 +17,8 @@ use crate::protocol::values::{is_on, number, word};
 
 const DOUBLINGS: usize = 2;
 const DC_HERTZ: f64 = 5.0;
+/// How far past its start the loudness match may turn the chain up.
+const MOST_RISE: f64 = 4.0;
 const AIR: ShelfCorners = ShelfCorners {
     zero_hertz: 10_000.0,
     pole_hertz: 16_000.0,
@@ -27,7 +29,7 @@ pub struct TubeSaturator {
     chain: Chain,
     blocker: OnePoleHighpass,
     air: Option<FirstOrderShelf>,
-    level: f64,
+    matched: LoudnessMatch,
     mix: f64,
     /// The plain sound as late as the chain's, or none if only the chain is heard.
     plain: Option<StackedHalfbands>,
@@ -39,13 +41,13 @@ impl TubeSaturator {
         let mix = number(spec, spec::MIX, 1.0);
         let mut trial = Chain::new(&amounts, rate);
         let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
-        let level = matching_level(rate, &mut |input| blocker.process(trial.process(input)));
+        let starting = matching_level(rate, &mut |input| blocker.process(trial.process(input)));
         TubeSaturator {
             halfbands: StackedHalfbands::default(),
             chain: Chain::new(&amounts, rate * OCTAVE.powi(DOUBLINGS as i32)),
             blocker: OnePoleHighpass::new(DC_HERTZ, rate),
             air: is_on(spec, names::AIR).then(|| FirstOrderShelf::new(AIR, rate)),
-            level,
+            matched: LoudnessMatch::steady(rate, starting, starting * MOST_RISE),
             mix,
             plain: (mix < 1.0).then(StackedHalfbands::default),
         }
@@ -55,6 +57,7 @@ impl TubeSaturator {
         self.halfbands = StackedHalfbands::default();
         self.chain.reset();
         self.blocker.reset();
+        self.matched.reset();
         if let Some(air) = self.air.as_mut() {
             air.reset();
         }
@@ -70,11 +73,12 @@ impl TubeSaturator {
         let colored = self
             .halfbands
             .run(DOUBLINGS, input, &mut |sample| chain.process(sample));
-        let moving = flushed(self.blocker.process(colored) * self.level);
-        let wet = match self.air.as_mut() {
+        let moving = flushed(self.blocker.process(colored));
+        let aired = match self.air.as_mut() {
             Some(air) => air.process(moving),
             None => moving,
         };
+        let wet = self.matched.process(input, aired);
         let Some(plain) = self.plain.as_mut() else {
             return wet;
         };
@@ -116,6 +120,8 @@ mod tests {
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND};
 
     const HALF: f64 = 0.5;
+    /// How long the loudness match takes to settle on a tone, as its gain moves over most of two seconds.
+    const SETTLING_SECONDS: usize = 4;
     const NOTE: f64 = 220.0;
     const SECOND_HARMONIC: usize = 2;
     const THIRD_HARMONIC: usize = 3;
@@ -139,12 +145,13 @@ mod tests {
         TubeSaturator::compiled(&Value::Map(pairs), RATE)
     }
 
-    /// The second second of a tone.
+    /// A second of a tone, once the loudness match has settled on it.
     fn played(effect: &mut TubeSaturator, hertz: f64, level: f64) -> Vec<f32> {
-        let all: Vec<f32> = (0..SECOND + SECOND)
+        let settled = SECOND * SETTLING_SECONDS;
+        let all: Vec<f32> = (0..settled + SECOND)
             .map(|place| effect.process(sine(hertz, level, place)) as f32)
             .collect();
-        all[SECOND..].to_vec()
+        all[settled..].to_vec()
     }
 
     fn harmonic(amounts: &[(&str, f64)], hertz: f64, number: usize) -> f64 {
@@ -159,6 +166,70 @@ mod tests {
         (names::IRON, 1.0),
         (names::SATURATION, 1.0),
     ];
+
+    /// The page's starting amounts.
+    const DEFAULTS: [(&str, f64); 3] = [
+        (names::PENTODE, 0.4),
+        (names::TRIODE, 0.4),
+        (names::IRON, 0.4),
+    ];
+    /// A loud part's level.
+    const LOUD: f64 = 0.7;
+
+    #[test]
+    fn the_defaults_add_warm_harmonics_that_grow_toward_all_the_way_up() {
+        let level = |amounts: &[(&str, f64)]| {
+            let out = played(&mut effect(amounts), NOTE, LOUD);
+            harmonic_decibels(&out, SECOND, NOTE as usize, SECOND_HARMONIC)
+        };
+        let (least, most, richer) = (-36.0, -26.0, -24.0);
+        let warm = level(&DEFAULTS);
+        assert!((least..most).contains(&warm), "{warm:.1} dB");
+        let triode = level(&[(names::TRIODE, 1.0)]);
+        assert!(triode > richer, "{triode:.1} dB");
+    }
+
+    #[test]
+    fn a_loud_passage_is_held_down_as_it_comes_in() {
+        // The supply sags within a few milliseconds of a loud note after a quiet one: the note's first two milliseconds
+        // against its fortieth to sixtieth.
+        let (quiet, least, most) = (0.1, 1.5, 5.0);
+        let (first, from, to) = (96, 1_920, 2_880);
+        let mut chain = effect(&DEFAULTS);
+        played(&mut chain, NOTE, quiet);
+        let burst: Vec<f32> = (0..to)
+            .map(|place| chain.process(sine(NOTE, LOUD, place)) as f32)
+            .collect();
+        let held = decibels(rms(&burst[..first]) / rms(&burst[from..to]));
+        assert!((least..most).contains(&held), "{held:.1} dB");
+        let mut clean = effect(&NO_AMOUNTS);
+        played(&mut clean, NOTE, quiet);
+        let plain: Vec<f32> = (0..to)
+            .map(|place| clean.process(sine(NOTE, LOUD, place)) as f32)
+            .collect();
+        let none = decibels(rms(&plain[..first]) / rms(&plain[from..to]));
+        assert!(none.abs() < least, "{none:.1} dB");
+    }
+
+    #[test]
+    fn iron_lifts_the_top_of_the_band() {
+        // The loudness match levels the whole, so the top is heard against a middle tone played with it.
+        let (quiet, middle, eighteenth, lift) = (0.05, 1_000, 18, 0.3);
+        let settled = SECOND * SETTLING_SECONDS;
+        let top_against_middle = |iron: f64| {
+            let mut chain = effect(&[(names::IRON, iron)]);
+            let out: Vec<f32> = (0..settled + SECOND)
+                .map(|place| {
+                    let low = sine(f64::from(middle), quiet, place);
+                    let high = sine(f64::from(middle * eighteenth), quiet, place);
+                    chain.process(low + high) as f32
+                })
+                .collect();
+            harmonic_decibels(&out, SECOND, middle as usize, eighteenth as usize)
+        };
+        let lifted = top_against_middle(1.0) - top_against_middle(0.0);
+        assert!(lifted > lift, "{lifted:.2} dB");
+    }
 
     #[test]
     fn it_is_clean_at_nothing_and_each_tube_adds_its_own_harmonics() {
@@ -194,7 +265,11 @@ mod tests {
     #[test]
     fn a_high_note_stays_clean_where_it_is_heard() {
         let (hertz, loud, heard_under, most_stray) = (5_003, 0.8, 18_000, -60.0);
-        let out = played(&mut effect(&EVERYTHING), f64::from(hertz), loud);
+        // A high note's loudness is far from the matched sound's, so its gain is given twice as long to settle, lest its
+        // last movement spread the note across the spectrum.
+        let mut chain = effect(&EVERYTHING);
+        played(&mut chain, f64::from(hertz), loud);
+        let out = played(&mut chain, f64::from(hertz), loud);
         let stray = stray_decibels_under(&out, SECOND, hertz as usize, heard_under);
         assert!(stray < most_stray, "{stray:.1} dB");
     }
