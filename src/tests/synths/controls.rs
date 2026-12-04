@@ -10,6 +10,7 @@ use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::parts::effects::rotary;
+use llamatron_backend::parts::synth::oscillators::offers_glide;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -1019,9 +1020,10 @@ fn every_kind_of_source_moves_a_rotarys_speed() {
     }
 }
 
-/// On every engine but the drums, a one-voice instrument slides into an overlapping note on the voice it was playing,
-/// its pitch moved and nothing struck again: a glided step never restarts the amp envelope or the filter's (the user's
-/// rule for every synth). The first note's voice is the one still sounding, at the second note's pitch.
+/// On every engine but the drums whose type offers Glide, a one-voice instrument with Glide on slides into an
+/// overlapping note on the voice it was playing, its pitch moved and nothing struck again: a glided step never restarts
+/// the amp envelope or the filter's. The first note's voice is the one still sounding, at the second note's pitch. A
+/// type that offers no Glide strikes the second note afresh.
 #[test]
 fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let (first, second) = (PITCH, PITCH + FIFTH);
@@ -1068,10 +1070,12 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             engine.render(start, &mut left, &mut right);
             start += CHUNK as i64;
         }
+        let slid = engine.sounding() == vec![(first_voice, second)];
+        let kind = Sound::of(&instrument).part_type(spec::OSCILLATORS);
         assert_eq!(
-            engine.sounding(),
-            vec![(first_voice, second)],
-            "{engine_name} slides on its first voice"
+            slid,
+            offers_glide(&kind),
+            "{engine_name} slides on its first voice only where its type offers Glide"
         );
     }
 }
