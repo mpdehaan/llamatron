@@ -17,7 +17,8 @@ bass plays through the [Program EQ](../synths/EFFECTS.md#program-eq), its Low
 Boost and Atten turned up together at 60 Hz for weight without mud. The synths
 play into [mixer](../MIXERS.md) 1, whose
 [Shelf EQ](../synths/EFFECTS.md#shelf-eq) lifts the treble 2 dB and lowers the
-bass 1.5 dB. The drums play into mixer 2, whose
+bass 1.5 dB, and a Program EQ's High Atten then takes about 2 dB off the upper
+midrange and the treble. The drums play into mixer 2, whose
 [Tilt EQ](../synths/EFFECTS.md#tilt-eq) of -2 dB around 500 Hz gives them a
 little more weight. The master's [Cut Filter](../synths/EFFECTS.md#cut-filter)
 takes away rumble under 20 Hz and what lies over 20 kHz.
