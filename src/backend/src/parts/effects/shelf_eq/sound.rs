@@ -21,10 +21,13 @@ use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{BUTTERWORTH_Q, DECIBEL_BASE};
 use crate::parts::effects::frequency_steps::FrequencySteps;
 use crate::parts::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
+use crate::parts::effects::sides::Side;
 use crate::protocol::values::{number, word};
 
 /// The decibels over which a gain's square root is ten times greater: forty, as a gain's own is twenty.
 const DECIBELS_A_ROOT_DECADE: f64 = 40.0;
+/// How far apart a well-matched stereo unit's two sides' corners are, as a share of the corner.
+const CORNER_SPREAD: f64 = 0.02;
 
 /// The knobs the Shelf EQ turns, which the Mod Matrix moves.
 const TURNED: [Knob; 4] = [Knob::LowFreq, Knob::LowGain, Knob::HighFreq, Knob::HighGain];
@@ -158,6 +161,7 @@ pub struct ShelfEq {
     high: Shelf,
     knobs: GlidingKnobs,
     rate: f64,
+    side: Side,
 }
 
 impl ShelfEq {
@@ -176,6 +180,7 @@ impl ShelfEq {
             high: Shelf::compiled(spec, &HIGH, rate),
             knobs: GlidingKnobs::standing(set, &TURNED, rate),
             rate,
+            side: Side::Middle,
         };
         eq.set_shelves();
         eq
@@ -220,11 +225,18 @@ impl ShelfEq {
     }
 
     fn level_of(&self, settings: &ShelfSettings) -> ShelfLevel {
+        let hertz = settings
+            .steps
+            .hertz_at(self.knobs.place(settings.frequency));
         ShelfLevel {
             decibels: decibels_at(self.knobs.place(settings.gain)),
-            hertz: settings
-                .steps
-                .hertz_at(self.knobs.place(settings.frequency)),
+            hertz: self.side.spread(hertz, CORNER_SPREAD),
         }
+    }
+
+    /// Play one side of a stereo sound, its corners spread from the page's as that side's parts are.
+    pub fn place_on(&mut self, side: Side) {
+        self.side = side;
+        self.set_shelves();
     }
 }

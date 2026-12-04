@@ -7,6 +7,7 @@ use rmpv::Value;
 
 use super::{compiled, Effect};
 use crate::parts::effects::knobs::KnobMoves;
+use crate::parts::effects::sides::Side;
 
 /// What the effects are given.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25,15 +26,25 @@ pub struct EffectChain {
 
 impl EffectChain {
     pub fn compiled(specs: &[Value], input: ChainInput, rate: f64) -> EffectChain {
-        let left = compiled(specs, rate);
+        let mut left = compiled(specs, rate);
         let stereo_from = match input {
             ChainInput::Stereo => Some(0),
             ChainInput::Mono => left.iter().position(Effect::is_stereo),
         };
-        let right = match stereo_from {
+        let mut right = match stereo_from {
             Some(_) => compiled(specs, rate),
             None => Vec::new(),
         };
+        // Once the sound is stereo, each side's copy of an effect that is not stereo itself plays that side, with that
+        // side's parts.
+        if let Some(from) = stereo_from {
+            for (index, (effect, other)) in left.iter_mut().zip(right.iter_mut()).enumerate() {
+                if index >= from && !effect.is_stereo() {
+                    effect.place_on(Side::Left);
+                    other.place_on(Side::Right);
+                }
+            }
+        }
         EffectChain {
             left,
             right,
@@ -110,5 +121,135 @@ impl EffectChain {
             .map(Effect::tail_samples)
             .max()
             .unwrap_or(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_names::spec;
+
+    use super::*;
+    use crate::dsp::testing::{sine, HALF_SECOND, RATE};
+    use crate::parts::effects::{bitcrush, multitap, new_effect_spec, shelf_eq, tape};
+
+    const SEED: u64 = 3;
+    const TONE_HERTZ: f64 = 3_000.0;
+    const LEVEL: f64 = 0.5;
+
+    fn spec_of(pairs: &[(&str, Value)]) -> Value {
+        Value::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (Value::from(*key), value.clone()))
+                .collect(),
+        )
+    }
+
+    /// The analog effects, each set so that its parts or its noise are heard: a worn, hissing tape, MultiTap's
+    /// Analog mode with its chip noise, Bitcrush with dither, and a Shelf EQ lifting its treble.
+    fn analog_effects() -> Vec<Value> {
+        let crushed_bits = 8.0;
+        let lift = 12;
+        vec![
+            spec_of(&[
+                (spec::EFFECT, tape::names::NAME.into()),
+                (tape::names::HISS, 1.0.into()),
+                (tape::names::WEAR, 1.0.into()),
+            ]),
+            analog_multitap(),
+            spec_of(&[
+                (spec::EFFECT, bitcrush::names::NAME.into()),
+                (bitcrush::names::BITS, crushed_bits.into()),
+                (bitcrush::names::DITHER, true.into()),
+            ]),
+            spec_of(&[
+                (spec::EFFECT, shelf_eq::names::NAME.into()),
+                (shelf_eq::names::HIGH_GAIN, lift.into()),
+            ]),
+        ]
+    }
+
+    /// A new MultiTap in its Analog mode, its chip noise turned all the way up.
+    fn analog_multitap() -> Value {
+        let new = new_effect_spec(&multitap::MULTITAP, spec::MODE, spec::ANALOG);
+        let mut pairs = new.as_map().cloned().unwrap_or_default();
+        pairs.push((spec::EFFECT.into(), multitap::names::NAME.into()));
+        pairs.push((spec::NOISE.into(), 1.0.into()));
+        Value::Map(pairs)
+    }
+
+    /// Half a second of a tone played into both sides of a chain, as each side came out.
+    fn played_stereo(chain: &mut EffectChain) -> (Vec<f32>, Vec<f32>) {
+        let mut left: Vec<f32> = (0..HALF_SECOND)
+            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
+            .collect();
+        let mut right = left.clone();
+        chain.apply_stereo(&mut left, &mut right, ChainInput::Stereo);
+        (left, right)
+    }
+
+    /// Once the sound reaching an analog effect is stereo, each side plays with parts and noises of its own, so the
+    /// two sides of one tone come out apart; a mono sound plays the page's parts alone, as the effect itself does.
+    #[test]
+    fn an_analog_effect_reached_by_stereo_plays_each_side_with_its_own_parts() {
+        for effect in analog_effects() {
+            let name = effect
+                .as_map()
+                .map(|pairs| pairs[0].1.to_string())
+                .unwrap_or_default();
+            let mut stereo =
+                EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE);
+            stereo.seed(SEED);
+            let (left, right) = played_stereo(&mut stereo);
+            let apart = left
+                .iter()
+                .zip(&right)
+                .map(|(one, other)| (one - other).abs())
+                .fold(0.0f32, f32::max);
+            assert!(apart > 0.0, "{name}: both sides alike");
+            let mut mono =
+                EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Mono, RATE);
+            mono.seed(SEED);
+            let mut alone = compiled(std::slice::from_ref(&effect), RATE);
+            alone[0].seed(SEED);
+            let mut through_chain: Vec<f32> = (0..HALF_SECOND)
+                .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
+                .collect();
+            let mut through_effect = through_chain.clone();
+            mono.apply_mono(&mut through_chain);
+            alone[0].apply(&mut through_effect);
+            assert_eq!(
+                through_chain, through_effect,
+                "{name}: a mono sound plays the page's parts"
+            );
+        }
+    }
+
+    /// A Shelf EQ's two sides differ only by a well-matched unit's tolerance: their lifts at a tone in the treble are
+    /// apart, by less than half a decibel, and their average is the page's.
+    #[test]
+    fn a_shelf_eqs_two_sides_differ_by_a_matched_units_tolerance() {
+        let lift = 24;
+        let effect = spec_of(&[
+            (spec::EFFECT, shelf_eq::names::NAME.into()),
+            (shelf_eq::names::HIGH_GAIN, lift.into()),
+        ]);
+        let mut stereo =
+            EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE);
+        let (left, right) = played_stereo(&mut stereo);
+        let mut alone = compiled(std::slice::from_ref(&effect), RATE);
+        let mut middle: Vec<f32> = (0..HALF_SECOND)
+            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
+            .collect();
+        alone[0].apply(&mut middle);
+        let level = |sound: &[f32]| crate::dsp::testing::rms(&sound[HALF_SECOND / 2..]);
+        let decibels = |one: f64, other: f64| crate::dsp::testing::decibels(one / other);
+        let (left, right, middle) = (level(&left), level(&right), level(&middle));
+        let (least, most) = (0.001, 0.5);
+        let apart = decibels(left, right).abs();
+        assert!(apart > least && apart < most, "{apart} dB apart");
+        let averaged = decibels((left + right) / 2.0, middle).abs();
+        let near = 0.01;
+        assert!(averaged < near, "{averaged} dB from the page's");
     }
 }

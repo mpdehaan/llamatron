@@ -10,10 +10,10 @@ use super::names;
 use super::side::{TapeSample, TapeSide};
 use crate::dsp::resample::Sides;
 use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
-use crate::protocol::values::number;
+use crate::parts::effects::sides::Side;
+use crate::protocol::values::{is_on, number};
 
 const SETTING_TOP: f64 = 10.0;
-const RIGHT_SIDE: u64 = 1;
 /// How long the movement's delay is heard after the sound.
 const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 
@@ -48,16 +48,22 @@ impl Tape {
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
         let hisses = of(names::HISS) > 0.0;
-        let noisy = hisses || of(names::ASPERITY) > 0.0;
+        let sides = if is_on(spec, names::STEREO) {
+            TapeSides::Two
+        } else {
+            TapeSides::One
+        };
+        let mut left = TapeSide::compiled(spec, rate);
+        let mut right = TapeSide::compiled(spec, rate);
+        if sides == TapeSides::Two {
+            left.place_on(Side::Left);
+            right.place_on(Side::Right);
+        }
         Tape {
-            left: TapeSide::compiled(spec, rate),
-            right: TapeSide::compiled(spec, rate),
+            left,
+            right,
             transports: moves.then(|| Transports::new(&STUDIO_REEL, &movement, rate)),
-            sides: if noisy {
-                TapeSides::Two
-            } else {
-                TapeSides::One
-            },
+            sides,
             tail_seconds: if hisses {
                 TAIL_SECONDS
             } else {
@@ -75,15 +81,20 @@ impl Tape {
         (self.tail_seconds * self.rate) as usize
     }
 
+    /// Each track's noises are its own; the tape's wow and flutter are the one tape's, which both tracks share.
     pub fn seed(&mut self, number: u64) {
-        self.left.seed(number, 0);
-        self.right.seed(number, RIGHT_SIDE);
+        self.left.seed(number);
+        self.right.seed(number);
         if let Some(transports) = self.transports.as_mut() {
-            let sway = match self.sides {
-                TapeSides::One => Sway::Alike,
-                TapeSides::Two => Sway::Apart,
-            };
-            transports.seed(number, sway);
+            transports.seed(number, Sway::Alike);
+        }
+    }
+
+    /// Play one side of a stereo sound, as a tape whose Stereo is off does after a stereo effect: its one track's
+    /// parts and noises are that side's.
+    pub fn place_on(&mut self, side: Side) {
+        if self.sides == TapeSides::One {
+            self.left.place_on(side);
         }
     }
 
@@ -208,6 +219,7 @@ mod tests {
         let spec = Value::Map(vec![
             (names::ASPERITY.into(), 1.0.into()),
             (names::HISS.into(), 1.0.into()),
+            (names::STEREO.into(), true.into()),
         ]);
         let mut tape = Tape::compiled(&spec, RATE);
         tape.seed(0);
@@ -228,6 +240,21 @@ mod tests {
         quiet.seed(0);
         let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
         assert!(rms(&silence) < silent);
+    }
+
+    /// Its Stereo switch alone makes a tape stereo: hiss and asperity on a mono tape sit in the middle.
+    #[test]
+    fn a_tape_is_stereo_only_with_its_stereo_switch() {
+        let noisy = |stereo: bool| {
+            let spec = Value::Map(vec![
+                (names::ASPERITY.into(), 1.0.into()),
+                (names::HISS.into(), 1.0.into()),
+                (names::STEREO.into(), stereo.into()),
+            ]);
+            Tape::compiled(&spec, RATE).is_stereo()
+        };
+        assert!(!noisy(false));
+        assert!(noisy(true));
     }
 
     #[test]

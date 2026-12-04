@@ -20,6 +20,7 @@ use super::bucket_brigade::{BucketBrigade, Design};
 use super::DELAY_DIVISIONS;
 use crate::dsp::{flushed, HIGHEST_SHARE, MILLISECONDS_A_SECOND, SECONDS_A_MINUTE};
 use crate::engine::FIRST_TEMPO;
+use crate::parts::effects::sides::Side;
 use crate::protocol::values::{number, truth, word};
 
 /// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's
@@ -417,6 +418,14 @@ impl MultiTap {
     }
 
     /// Back to rest: the line and the loop's filters silent.
+    /// Play one side of a stereo sound: in the Analog mode, the device's parts are that side's; the Digital mode has
+    /// no parts to differ.
+    pub fn place_on(&mut self, side: Side) {
+        if let Some(device) = &mut self.analog {
+            device.place_on(side);
+        }
+    }
+
     pub fn reset(&mut self) {
         self.line.fill(0.0);
         self.looped = 0.0;

@@ -19,6 +19,7 @@ use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
+use crate::parts::effects::sides::Side;
 use crate::protocol::values::{number, word};
 
 const LEAST_DRIVE_DECIBELS: f64 = -4.0;
@@ -38,6 +39,12 @@ const ASPERITY_SEED: u64 = 7_919;
 /// What a quarter of the setting is, as the machine's own noise.
 const ASPERITY_REACH: f64 = 4.0;
 const SEED_STEP: u64 = 1_009;
+/// How far apart two tracks of a well-matched machine are: their saturation and top loss as shares, their
+/// sensitivity in decibels, and the azimuth between their heads in seconds.
+const SATURATION_SPREAD: f64 = 0.03;
+const TOP_SPREAD: f64 = 0.03;
+const SENSITIVITY_SPREAD_DECIBELS: f64 = 0.3;
+const AZIMUTH_SECONDS: f64 = 3e-6;
 
 /// What a tape's speed decides.
 pub(super) struct Machine {
@@ -98,6 +105,15 @@ pub(super) struct TapeSide {
     hiss: Hiss,
     /// The plain sound that Mix needs, or none if only the tape is heard.
     plain: Option<Plain>,
+    /// The track's own parts: the drive and top the page sets, from which a side's are spread, its sensitivity as a
+    /// gain, and its head's azimuth as a share of a sample by which it is late, with the sample before.
+    set_drive: f64,
+    top_hertz: f64,
+    sensitivity: f64,
+    azimuth: f64,
+    before: f64,
+    side: Side,
+    rate: f64,
 }
 
 /// What came out, and what went in as late as it.
@@ -156,14 +172,36 @@ impl TapeSide {
             ),
             hiss: Hiss::new(number(spec, names::HISS, 0.0).clamp(0.0, 1.0), rate),
             plain: (number(spec, spec::MIX, 1.0) < 1.0).then(Plain::default),
+            set_drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
+            top_hertz: machine.top_hertz,
+            sensitivity: 1.0,
+            azimuth: 0.0,
+            before: 0.0,
+            side: Side::Middle,
+            rate,
         }
     }
 
-    /// Wear is the tape's, so it is seeded alike on both sides; the noises are each side's own.
-    pub(super) fn seed(&mut self, number: u64, side: u64) {
+    /// Play one track of a stereo tape: its saturation, top loss and sensitivity spread from the page's as that
+    /// track's parts are, and the left head's azimuth a few microseconds late.
+    pub(super) fn place_on(&mut self, side: Side) {
+        self.side = side;
+        self.drive = side.spread(self.set_drive, SATURATION_SPREAD);
+        let top = side.spread(self.top_hertz, TOP_SPREAD);
+        self.top_share = 1.0 - (-TAU * top / self.rate).exp();
+        self.sensitivity = side.spread_level(SENSITIVITY_SPREAD_DECIBELS);
+        self.azimuth = match side {
+            Side::Left => AZIMUTH_SECONDS * self.rate,
+            Side::Middle | Side::Right => 0.0,
+        };
+    }
+
+    /// The noises and the wear's wavering are each track's own, by its side; the dropouts are the tape's.
+    pub(super) fn seed(&mut self, number: u64) {
+        let side = self.side.seed_offset();
         self.asperity.state = ASPERITY_SEED + number * SEED_STEP + side;
         self.hiss.seed(number * SEED_STEP + side);
-        self.wear.seed(number);
+        self.wear.seed(number, side);
     }
 
     pub(super) fn reset(&mut self) {
@@ -185,6 +223,7 @@ impl TapeSide {
         self.top = 0.0;
         self.wear.reset();
         self.hiss.reset();
+        self.before = 0.0;
     }
 
     #[inline]
@@ -198,8 +237,11 @@ impl TapeSide {
         let level = self.matched.process(input, self.top);
         let rough = self.asperity.process(level);
         let worn = self.wear.process(rough);
+        let heard = (worn + self.hiss.process(input)) * self.sensitivity;
+        let late = heard + (self.before - heard) * self.azimuth;
+        self.before = heard;
         TapeSample {
-            wet: worn + self.hiss.process(input),
+            wet: late,
             dry: match self.plain.as_mut() {
                 Some(plain) => plain.process(input),
                 None => input,

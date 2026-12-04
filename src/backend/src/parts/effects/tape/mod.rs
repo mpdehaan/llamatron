@@ -38,6 +38,11 @@ pub static BUMP: Setting = Setting {
     shown: Some(texts::MSG_BUMP_SHOWN),
     ..Setting::percent(names::BUMP, texts::MSG_BUMP_LABEL, 50)
 };
+/// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.
+pub static STEREO: Setting = Setting {
+    shown: Some(texts::MSG_STEREO_SHOWN),
+    ..Setting::off(names::STEREO, texts::MSG_STEREO_LABEL)
+};
 
 const fn amount(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
     Setting {
@@ -80,7 +85,7 @@ pub static TAPE: Part = Part {
     name: names::NAME,
     shown_name: texts::MSG_NAME_SHOWN,
     settings: &[
-        &DRIVE, &SPEED, &BUMP, &WOW, &FLUTTER, &ASPERITY, &HISS, &WEAR, &DROPOUTS,
+        &DRIVE, &SPEED, &BUMP, &STEREO, &WOW, &FLUTTER, &ASPERITY, &HISS, &WEAR, &DROPOUTS,
     ],
     layout: Layout::Columns(&[
         Column {
@@ -89,6 +94,7 @@ pub static TAPE: Part = Part {
                 LayoutItem::Setting(&DRIVE),
                 LayoutItem::Setting(&SPEED),
                 LayoutItem::Setting(&BUMP),
+                LayoutItem::Setting(&STEREO),
             ],
         },
         Column {

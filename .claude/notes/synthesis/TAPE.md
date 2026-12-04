@@ -693,6 +693,23 @@ delayed as the curve's is, as Drive's does. Every gain and coefficient is smooth
 blocker and detector, the bias clamped, and the output level matched, as Drive's is, so that a sine at the reference
 level keeps its loudness.
 
+### 13.9 Two Tracks, and Every Analog Effect in Stereo
+
+A stereo machine records two tracks side by side on one tape. They share the tape's motion, so wow, flutter and
+dropouts are the same on both; each has its own head gap, its own electronics and its own patch of oxide, so their
+noises and their small errors differ. llamatron's Tape, with Stereo on, draws each track's parts once from the
+instrument's seed, as a well-matched machine's: the heads' azimuth 3 µs apart (the left track late by 3 µs, a small
+loss of the top when the two are summed), the sensitivity 0.3 dB, the saturation and the top loss 3%; hiss, asperity
+and the wear's wavering each track's own. The left track takes half the spread above the page's setting and the right
+half below, so their average is the sound the page describes; with Stereo off, a mono tape plays the page's parts
+exactly and its noises sit in the middle.
+
+The same holds for every analog effect once the sound reaching it is stereo, after a stereo effect or on a mixer: each
+side's copy has its own parts. The Shelf EQ's corners are 2% apart; MultiTap's Analog mode has each side's chip noise
+its own and its compander 0.3 dB apart, its clock shared; Bitcrush crushes both sides alike, each side's dither its own
+noise. Level spreads never pass 0.3 dB. Drive, MultiTap's Digital mode, the reverbs, Rotary and Wow & Flutter have no
+parts to differ.
+
 ## 14. Open Projects Consulted
 
 | Project | License | What it models (verified by reading its source) |
