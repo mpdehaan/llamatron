@@ -39,7 +39,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-42 Settings pages by field.
 - UX-1 New names without a dash.
 - SYN-26 The table oscillators' level and bands; SYN-27 SID closer to its chip; SYN-28 Pocket closer to its chip.
-- UX-15 Space on an empty drum Note step.
 - DEM-1 Engines and effects under each synth demo.
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
