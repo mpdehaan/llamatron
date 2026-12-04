@@ -15,6 +15,7 @@ pub const ASPERITY: &str = "reel_asperity";
 pub const HISS: &str = "reel_hiss";
 pub const WEAR: &str = "reel_wear";
 pub const DROPOUTS: &str = "reel_dropouts";
+pub const STEREO: &str = "reel_stereo";
 pub const IPS_7: &str = "7.5";
 pub const IPS_15: &str = "15";
 pub const IPS_30: &str = "30";

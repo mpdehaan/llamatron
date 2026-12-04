@@ -12,6 +12,7 @@
 use std::f64::consts::TAU;
 
 use crate::dsp::{flushed, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
+use crate::parts::effects::sides::Side;
 
 /// The most and fewest stages, at Darkness 0% and 100%; and the most clock ticks a host sample may hold at the stages
 /// chosen, so that a short delay never costs more than this.
@@ -43,6 +44,11 @@ const WANDER_HERTZ: f64 = 0.3;
 /// The hiss inside the device at Noise 1% and 100%, in decibels under full scale.
 const QUIETEST_HISS_DECIBELS: f64 = -80.0;
 const LOUDEST_HISS_DECIBELS: f64 = -50.0;
+/// Where the chip noise's draws start, and how far apart the two sides' start; how far apart the two sides'
+/// companders are in level, in decibels, as a well-matched stereo unit's are.
+const HISS_SEED: u64 = 6_007;
+const HISS_SEED_STEP: u64 = 7_919;
+const COMPANDER_SPREAD_DECIBELS: f64 = 0.3;
 /// The compander's envelope time, in seconds, and the quietest level it divides by, so that silence is never boosted
 /// past 40 dB.
 const COMPANDER_SECONDS: f64 = 0.01;
@@ -308,7 +314,9 @@ pub struct BucketBrigade {
     lean: f64,
     lean_offset: f64,
     hiss: f64,
+    /// The clock's wander, which both sides of a stereo unit share, and each side's own chip noise.
     random: Random,
+    hiss_random: Random,
     wow_depth: f64,
     flutter_depth: f64,
     wow_phase: f64,
@@ -382,6 +390,7 @@ impl BucketBrigade {
             lean_offset: lean.tanh(),
             hiss,
             random: Random::new(count as u64),
+            hiss_random: Random::new(HISS_SEED + count as u64),
             wow_depth: design.wow.clamp(0.0, 1.0) * MOST_WOW_PITCH / (TAU * WOW_HERTZ),
             flutter_depth: design.flutter.clamp(0.0, 1.0) * MOST_FLUTTER_PITCH
                 / (TAU * FLUTTER_HERTZ),
@@ -454,7 +463,7 @@ impl BucketBrigade {
         }
         let saturated = ((self.push * filtered + self.lean).tanh() - self.lean_offset) / self.push;
         let hiss = if self.hiss > 0.0 {
-            self.hiss * self.random.normal()
+            self.hiss * self.hiss_random.normal()
         } else {
             0.0
         };
@@ -528,6 +537,14 @@ impl BucketBrigade {
         let fed = fed * self.fed_expander.follow(fed) / restored;
         self.dc_state = flushed(self.dc_state + (wet - self.dc_state) * self.dc_share);
         (wet - self.dc_state, fed)
+    }
+
+    /// Play one side of a stereo sound: the side's own chip noise, and its compander's level spread as that side's
+    /// parts are; the clock stays the one both sides share.
+    pub fn place_on(&mut self, side: Side) {
+        self.hiss_random =
+            Random::new(HISS_SEED + self.count as u64 + side.seed_offset() * HISS_SEED_STEP);
+        self.gain *= side.spread_level(COMPANDER_SPREAD_DECIBELS);
     }
 
     /// Back to rest: the chain, the filters and the compander silent.

@@ -22,6 +22,7 @@ const SHALLOWEST: f64 = 0.45;
 const DROPOUT_LEVEL: f64 = 0.7;
 const DROPOUT_OCTAVES: f64 = 4.0;
 const SEED: u64 = 2_711;
+const DROPOUT_SEED: u64 = 3_119;
 const SEED_STEP: u64 = 7_907;
 const CONTROL_SAMPLES: usize = 16;
 
@@ -29,7 +30,9 @@ pub(super) struct Wear {
     amount: f64,
     /// The share of control steps that a dropout begins at.
     chance: f64,
+    /// The wavering's draws, the track's own, and the dropouts', the tape's.
     random: Random,
+    dropout_random: Random,
     waver: f64,
     waver_target: f64,
     until_waver: f64,
@@ -68,6 +71,7 @@ impl Wear {
             amount,
             chance: dropouts * MOST_DROPOUTS_A_SECOND * step,
             random: Random::new(SEED),
+            dropout_random: Random::new(DROPOUT_SEED),
             waver: 0.0,
             waver_target: 0.0,
             until_waver: 0.0,
@@ -81,8 +85,10 @@ impl Wear {
         }
     }
 
-    pub(super) fn seed(&mut self, number: u64) {
-        self.random = Random::new(SEED + number * SEED_STEP);
+    /// The wavering is each track's own, seeded by its side; the dropouts are the tape's, which both tracks share.
+    pub(super) fn seed(&mut self, number: u64, side: u64) {
+        self.random = Random::new(SEED + number * SEED_STEP + side);
+        self.dropout_random = Random::new(DROPOUT_SEED + number * SEED_STEP);
     }
 
     pub(super) fn reset(&mut self) {
@@ -133,11 +139,13 @@ impl Wear {
         if self.dropout.seconds < self.dropout.length {
             return;
         }
-        if self.random.uniform() < self.chance {
+        if self.dropout_random.uniform() < self.chance {
             self.dropout = Dropout {
                 seconds: 0.0,
-                length: self.random.between(SHORTEST_DROPOUT, LONGEST_DROPOUT),
-                depth: self.random.between(SHALLOWEST, 1.0),
+                length: self
+                    .dropout_random
+                    .between(SHORTEST_DROPOUT, LONGEST_DROPOUT),
+                depth: self.dropout_random.between(SHALLOWEST, 1.0),
             };
         }
     }

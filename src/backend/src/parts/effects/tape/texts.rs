@@ -25,6 +25,8 @@ pub const MSG_DROPOUTS_SHOWN: &str = "Dropouts";
 pub const MSG_DRIVE_SHOWN: &str = "Drive";
 pub const MSG_SPEED_SHOWN: &str = "Speed";
 pub const MSG_BUMP_SHOWN: &str = "Bump";
+pub const MSG_STEREO_LABEL: &str = "FX {number} stereo";
+pub const MSG_STEREO_SHOWN: &str = "Stereo";
 pub static MSG_SPEED_NAMES: &[(&str, &str)] = &[
     (names::IPS_7, "7.5 IPS"),
     (names::IPS_15, "15 IPS"),

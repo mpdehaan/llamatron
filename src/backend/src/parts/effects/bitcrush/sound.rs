@@ -9,6 +9,7 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
+use crate::parts::effects::sides::Side;
 use crate::protocol::values::{number, truth};
 /// From this many bits on, Bitcrush leaves the level alone.
 const MOST_CRUSHED_BITS: f64 = 16.0;
@@ -124,5 +125,10 @@ impl Bitcrush {
         self.held = 0.0;
         self.previous = 0.0;
         self.next = 0.0;
+    }
+
+    /// Play one side of a stereo sound: both sides are crushed alike, but each side's dither is its own noise.
+    pub fn place_on(&mut self, side: Side) {
+        self.noise = DITHER_SEED.wrapping_add(side.seed_offset());
     }
 }

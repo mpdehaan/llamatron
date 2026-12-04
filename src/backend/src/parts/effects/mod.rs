@@ -19,6 +19,7 @@ pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
 pub mod shelf_eq;
+pub mod sides;
 pub mod tape;
 pub mod texts;
 pub mod tilt_eq;
@@ -37,6 +38,7 @@ use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
 use self::shelf_eq::ShelfEq;
+use self::sides::Side;
 use self::tape::{Tape, TapeSample};
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
@@ -413,6 +415,18 @@ impl Effect {
             (Kind::ShelfEq(eq), Kind::ShelfEq(old)) => eq.carry(old),
             (Kind::TiltEq(eq), Kind::TiltEq(old)) => eq.carry(old),
             (Kind::CutFilter(filter), Kind::CutFilter(old)) => filter.carry(old),
+            _ => {}
+        }
+    }
+
+    /// Play one side of a stereo sound, as an effect that is not stereo itself does once the sound has become stereo:
+    /// an analog effect's parts and noises become that side's own.
+    pub fn place_on(&mut self, side: Side) {
+        match &mut self.kind {
+            Kind::Bitcrush(crusher) => crusher.place_on(side),
+            Kind::MultiTap(delay) => delay.place_on(side),
+            Kind::ShelfEq(eq) => eq.place_on(side),
+            Kind::Tape(tape) => tape.place_on(side),
             _ => {}
         }
     }
