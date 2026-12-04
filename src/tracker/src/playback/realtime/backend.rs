@@ -14,12 +14,13 @@ use std::time::{Duration, Instant};
 
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::Output;
+use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{PartSetting, RampPart};
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::wire::{self, RECORDS_VERSION};
-use llamatron_names::{command_names, file_format, label_keys, playback_names};
+use llamatron_names::{command_names, environment, file_format, label_keys, playback_names};
 use llamatron_strings::errors;
 use rmpv::Value;
 
@@ -33,7 +34,6 @@ const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const WAIT_STEP: Duration = Duration::from_millis(10);
 /// FluidSynth's library, which the sender loads to play FluidSynth itself, by its names and where it is looked for, and
 /// how loud FluidSynth plays.
-const LIBRARY_VARIABLE: &str = "LLAMATRON_FLUIDSYNTH_LIBRARY";
 const LIBRARY_NAMES: [&str; 4] = [
     "libfluidsynth.dylib",
     "libfluidsynth.3.dylib",
@@ -75,9 +75,10 @@ pub fn output_port_names() -> Vec<String> {
 }
 
 /// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else beside the fluidsynth program, else in the system's
-/// folders, or None.
+/// folders, else by its bare name wherever the system's loader finds it (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on
+/// macOS, and the loader's own list), or None.
 pub fn fluidsynth_library() -> Option<PathBuf> {
-    if let Ok(given) = std::env::var(LIBRARY_VARIABLE) {
+    if let Ok(given) = std::env::var(environment::LLAMATRON_FLUIDSYNTH_LIBRARY) {
         let given = PathBuf::from(given);
         return given.is_file().then_some(given);
     }
@@ -88,10 +89,11 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
         }
     }
     folders.extend(SYSTEM_LIBRARY_FOLDERS.iter().map(PathBuf::from));
-    folders
+    let in_folders = folders
         .iter()
         .flat_map(|folder| LIBRARY_NAMES.iter().map(move |name| folder.join(name)))
-        .find(|path| path.is_file())
+        .find(|path| path.is_file());
+    in_folders.or_else(|| loadable_library(&LIBRARY_NAMES).map(PathBuf::from))
 }
 
 /// A port as the daemon opens it: its name, its kind and, for a built-in port, its group of sixteen instruments.
