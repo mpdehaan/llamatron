@@ -14,7 +14,7 @@ use super::programs::{
 };
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::resample::{Resampler, Sides};
-use crate::dsp::{flushed, Biquad, MILLISECONDS_A_SECOND};
+use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
 use crate::protocol::values::{number, word};
 
 const INNER_RATE: f64 = 40_000.0;
@@ -95,6 +95,8 @@ struct Tank {
     diffuse_left: [AllPass; DIFFUSERS],
     diffuse_right: [AllPass; DIFFUSERS],
     lines: [Line; LINES],
+    /// What its program's wet sound is turned by, as a gain.
+    heard: f64,
 }
 
 struct AllPass {
@@ -250,6 +252,7 @@ impl Tank {
         let all_passes = |lengths: [usize; DIFFUSERS]| lengths.map(AllPass::new);
         let lines = std::array::from_fn(|index| Line::new(&tuning, index));
         Tank {
+            heard: DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE),
             band_left: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
             band_right: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
             pre_left: DelayLine::new(longest),
@@ -298,8 +301,8 @@ impl Tank {
         let early = self.early();
         let late = self.late();
         let program = self.tuning.program;
-        let early_level = self.tuning.early * program.early_level;
-        let late_level = self.tuning.late * program.late_level;
+        let early_level = self.tuning.early * program.early_level * self.heard;
+        let late_level = self.tuning.late * program.late_level * self.heard;
         Sides {
             left: (early.left * early_level + late.left * late_level) / HEADROOM,
             right: (early.right * early_level + late.right * late_level) / HEADROOM,
@@ -456,8 +459,9 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::signed_draw;
-    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::parts::effects::reverb2::REVERB2;
+    use crate::parts::effects::{new_effect_spec, REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     /// A tone in the band whose decay is the one set.
     const MIDDLE_HERTZ: f64 = 1_000.0;
@@ -523,26 +527,16 @@ mod tests {
         }
     }
 
+    /// Every program, as a new Reverb 2 stands with it chosen, plays short plucked notes at the reverbs' one level, so
+    /// that a Mix means the same amount of reverb whichever program is chosen.
     #[test]
-    fn every_program_is_about_as_loud_as_its_sound() {
-        let (decay, seed, quietest, loudest) = (2.0, 7, -4.0, 4.0);
+    fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in PROGRAMS {
-            let mut reverb = reverb(program, decay);
-            let mut state = seed;
-            let (mut dry, mut wet, mut soft) = (Vec::new(), Vec::new(), 0.0);
-            let share = 0.3;
-            for _ in 0..SECOND {
-                soft += (signed_draw(&mut state, seed) - soft) * share;
-                let out = reverb.process(Sides {
-                    left: soft,
-                    right: soft,
-                });
-                dry.push(soft as f32);
-                wet.push(out.left as f32);
-            }
-            let level = decibels(rms(&wet[SECOND / SIDES..]) / rms(&dry));
+            let spec = new_effect_spec(&REVERB2, names::PROGRAM, program);
+            let mut reverb = Reverb2::compiled(&spec, RATE);
+            let level = plucked_level(|sides| reverb.process(sides));
             assert!(
-                (quietest..loudest).contains(&level),
+                (level - REVERB_NOTES_DECIBELS).abs() < REVERB_NOTES_NEAR,
                 "{program}: {level:.1} dB"
             );
         }

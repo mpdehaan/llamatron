@@ -452,6 +452,24 @@ A small machine of 16-bit words, at 20 kHz, has a sound that floating point does
 
 The cost of both sides, measured: 135 ns a sample, the filters and the resampling included.
 
+### 7.x The reverbs' level
+
+A reverb set to sound as loud as its input on steady noise sounds far
+louder on short notes, because its tail goes on after each note ends: the
+wet energy of plucked notes (a 220 Hz tone dying over 150 ms, twice a
+second) measured from +0.4 to +10.4 dB over the notes across Reverb 1's
+programs at their defaults, and -6.8 to -0.6 dB across Reverb 2's. With
+Mix blending in a straight line, a Mix of 15% then already gave a
+well-mixed tail on Reverb 1, and the programs differed by 11 dB.
+
+Each program now carries its own `heard_decibels`, measured, not worked
+out, so that every program of both reverbs at its defaults plays those
+notes 8 dB under the notes themselves; a test holds each within 2 dB. At
+that level a Mix of about 40% gives the tail that 15% gave Reverb 1
+before, and changing programs no longer jumps in loudness. A longer decay
+still makes a louder tail, as a real room does. The Chorus program of
+Reverb 1 is left at its own level.
+
 ## 8. Spring Reverb
 
 ### 8.1 What it is

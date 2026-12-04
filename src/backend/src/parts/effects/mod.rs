@@ -452,6 +452,31 @@ impl Effect {
     }
 }
 
+/// The level every reverb program, as a new one stands, plays short plucked notes at, in decibels against the notes,
+/// and how near it holds to it: 8 dB under, so that a Mix of about 40% gives an even, well-mixed tail.
+#[cfg(test)]
+pub(crate) const REVERB_NOTES_DECIBELS: f64 = -8.0;
+#[cfg(test)]
+pub(crate) const REVERB_NOTES_NEAR: f64 = 2.0;
+
+/// An effect's spec as a new one of it stands, each setting at its default as the backend reads it, with one setting
+/// chosen, such as a reverb's program.
+#[cfg(test)]
+pub(crate) fn new_effect_spec(part: &Part, chosen_key: &str, chosen: &str) -> Value {
+    let mut pairs = Vec::new();
+    for setting in part.settings {
+        let value = match setting.default {
+            Preset::Text(_) if setting.key == chosen_key => Value::from(chosen),
+            Preset::Text(text) => Value::from(text),
+            Preset::Flag(on) => Value::from(on),
+            Preset::Whole(_) => Value::from(setting.default_read().unwrap_or(0.0)),
+            _ => continue,
+        };
+        pairs.push((Value::from(setting.key), value));
+    }
+    Value::Map(pairs)
+}
+
 #[cfg(test)]
 mod tests {
     use llamatron_names::units::PAIR;

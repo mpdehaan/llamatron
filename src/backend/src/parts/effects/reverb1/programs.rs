@@ -35,6 +35,9 @@ pub(super) struct Program {
     /// Where each side hears the first delays from, near, and the second delays, far, as shares of their lengths.
     pub(super) near: [f64; TAPS],
     pub(super) far: [f64; TAPS],
+    /// What the program's wet sound is turned by, in decibels, so that every program of both reverbs, at its
+    /// defaults, plays short plucked notes 8 dB under the notes themselves; measured, not worked out.
+    pub(super) heard_decibels: f64,
 }
 
 const fn half(
@@ -54,6 +57,7 @@ const fn half(
 pub(super) static PROGRAMS: [Program; 8] = [
     Program {
         name: names::SMALL_HALL,
+        heard_decibels: -13.2,
         input: Input::Stereo,
         diffusers: [[97, 173, 251], [103, 163, 269]],
         halves: [half(457, 1709, 811, 1493), half(491, 1777, 769, 1427)],
@@ -64,6 +68,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::VOCAL_PLATE,
+        heard_decibels: -11.1,
         input: Input::Averaged,
         diffusers: [[67, 109, 181], [71, 127, 167]],
         halves: [half(389, 967, 683, 1291), half(421, 1031, 641, 1229)],
@@ -74,6 +79,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::LARGE_HALL,
+        heard_decibels: -8.4,
         input: Input::Stereo,
         diffusers: [[127, 211, 313], [139, 199, 331]],
         halves: [half(557, 2203, 953, 1759), half(601, 2111, 907, 1811)],
@@ -84,6 +90,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::CHAMBER,
+        heard_decibels: -9.3,
         input: Input::Averaged,
         diffusers: [[83, 149, 227], [89, 137, 239]],
         halves: [half(433, 1301, 719, 1153), half(409, 1259, 743, 1213)],
@@ -94,6 +101,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::PERCUSSION_PLATE,
+        heard_decibels: -12.1,
         input: Input::Averaged,
         diffusers: [[41, 79, 113], [43, 73, 131]],
         halves: [half(311, 1087, 547, 1373), half(337, 1063, 569, 1409)],
@@ -104,6 +112,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::SMALL_HALL_2,
+        heard_decibels: -11.0,
         input: Input::Stereo,
         diffusers: [[113, 157, 283], [107, 179, 263]],
         halves: [half(523, 1607, 673, 1663), half(499, 1559, 701, 1733)],
@@ -114,6 +123,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::ROOM,
+        heard_decibels: -18.4,
         input: Input::Stereo,
         diffusers: [[53, 101, 151], [59, 97, 157]],
         halves: [half(293, 1117, 487, 1409), half(307, 1151, 467, 1361)],
@@ -124,6 +134,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
     },
     Program {
         name: names::CONSTANT_PLATE,
+        heard_decibels: -12.9,
         input: Input::Averaged,
         diffusers: [[61, 131, 193], [73, 137, 179]],
         halves: [half(613, 1013, 1009, 1087), half(587, 977, 1051, 1123)],

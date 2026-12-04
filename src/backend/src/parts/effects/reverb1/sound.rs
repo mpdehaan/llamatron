@@ -15,12 +15,13 @@ use super::tank::Tank;
 use super::{names, INNER_RATE};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, Sides};
+use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::protocol::values::word;
 
 /// The sample the converter's top stands for.
 const FULL_SCALE: f64 = 2.0;
-/// What makes up for the tank's own level.
-const MAKE_UP: f64 = 1.0;
+/// What the Chorus program's sound is turned by: nothing, since it is heard as loud as the sound it takes.
+const CHORUS_HEARD: f64 = 1.0;
 
 enum Machine {
     Reverb(Box<Tank>),
@@ -40,6 +41,8 @@ pub struct Reverb1 {
     output: [SideFilters; HALVES],
     tail_seconds: f64,
     rate: f64,
+    /// What its program's wet sound is turned by, as a gain.
+    heard: f64,
 }
 
 impl SideFilters {
@@ -75,17 +78,20 @@ fn program_of(name: &str) -> Option<&'static Program> {
 impl Reverb1 {
     pub fn compiled(spec: &Value, rate: f64) -> Reverb1 {
         let settings = Settings::compiled(spec);
-        let (machine, tail_seconds) =
-            match program_of(word(spec, names::PROGRAM, names::SMALL_HALL)) {
-                Some(program) => (
-                    Machine::Reverb(Box::new(Tank::new(program, &settings))),
-                    settings.longest_seconds(),
-                ),
-                None => (
-                    Machine::Chorus(Box::new(Chorus::new(&settings))),
-                    CHORUS_TAIL_SECONDS,
-                ),
-            };
+        let program = program_of(word(spec, names::PROGRAM, names::SMALL_HALL));
+        let heard = program.map_or(CHORUS_HEARD, |program| {
+            DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE)
+        });
+        let (machine, tail_seconds) = match program {
+            Some(program) => (
+                Machine::Reverb(Box::new(Tank::new(program, &settings))),
+                settings.longest_seconds(),
+            ),
+            None => (
+                Machine::Chorus(Box::new(Chorus::new(&settings))),
+                CHORUS_TAIL_SECONDS,
+            ),
+        };
         Reverb1 {
             resampler: Resampler::new(INNER_RATE, rate),
             machine,
@@ -93,6 +99,7 @@ impl Reverb1 {
             output: std::array::from_fn(|_| SideFilters::new(EMPHASIS.turned_round(), rate)),
             tail_seconds,
             rate,
+            heard,
         }
     }
 
@@ -124,8 +131,8 @@ impl Reverb1 {
             .process(filtered, |sides| machine.process(sides));
         let [left, right] = &mut self.output;
         Sides {
-            left: left.process(heard.left) * MAKE_UP,
-            right: right.process(heard.right) * MAKE_UP,
+            left: left.process(heard.left) * self.heard,
+            right: right.process(heard.right) * self.heard,
         }
     }
 }
@@ -153,8 +160,9 @@ impl Machine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::signed_draw;
-    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::parts::effects::reverb1::REVERB1;
+    use crate::parts::effects::{new_effect_spec, REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     const TONE_HERTZ: f64 = 1_000.0;
     const TENTHS: f64 = 10.0;
@@ -221,27 +229,17 @@ mod tests {
         }
     }
 
+    /// Every program, as a new Reverb 1 stands with it chosen, plays short plucked notes at the reverbs' one level, so
+    /// that a Mix means the same amount of reverb whichever program is chosen.
     #[test]
-    fn every_program_is_about_as_loud_as_its_sound() {
-        let (decay, seed, quietest, loudest) = (2.0, 7, -4.0, 4.0);
+    fn every_program_plays_plucked_notes_at_the_reverbs_one_level() {
         for program in &PROGRAMS {
-            let mut reverb = reverb(program.name, decay);
-            let mut state = seed;
-            let (mut dry, mut wet, mut soft) = (Vec::new(), Vec::new(), 0.0);
-            let share = 0.3;
-            for _ in 0..SECOND {
-                soft += (signed_draw(&mut state, seed) - soft) * share;
-                let out = reverb.process(Sides {
-                    left: soft,
-                    right: soft,
-                });
-                dry.push(soft as f32);
-                wet.push(out.left as f32);
-            }
-            let level = decibels(rms(&wet[SECOND / HALVES..]) / rms(&dry));
+            let spec = new_effect_spec(&REVERB1, names::PROGRAM, program.name);
+            let mut reverb = Reverb1::compiled(&spec, RATE);
+            let level = plucked_level(|sides| reverb.process(sides));
             let name = program.name;
             assert!(
-                (quietest..loudest).contains(&level),
+                (level - REVERB_NOTES_DECIBELS).abs() < REVERB_NOTES_NEAR,
                 "{name}: {level:.1} dB"
             );
         }

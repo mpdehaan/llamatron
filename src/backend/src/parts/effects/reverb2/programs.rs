@@ -31,6 +31,9 @@ pub(super) struct Program {
     pub(super) early_crossing: f64,
     pub(super) early_level: f64,
     pub(super) late_level: f64,
+    /// What the program's wet sound is turned by, in decibels, so that every program of both reverbs, at its
+    /// defaults, plays short plucked notes 8 dB under the notes themselves; measured, not worked out.
+    pub(super) heard_decibels: f64,
 }
 
 pub(super) static STEREO_ROOM: Program = Program {
@@ -62,6 +65,7 @@ pub(super) static STEREO_ROOM: Program = Program {
     early_crossing: 0.35,
     early_level: 0.34,
     late_level: 0.37,
+    heard_decibels: -5.4,
 };
 
 pub(super) static ROOM: Program = Program {
@@ -93,6 +97,7 @@ pub(super) static ROOM: Program = Program {
     early_crossing: 0.0,
     early_level: 0.25,
     late_level: 0.28,
+    heard_decibels: -6.7,
 };
 
 const NO_EARLY: [Tap; EARLY_TAPS] = [
@@ -117,6 +122,7 @@ pub(super) static PLATE: Program = Program {
     early_crossing: 0.0,
     early_level: 0.0,
     late_level: 0.17,
+    heard_decibels: -1.2,
 };
 
 pub(super) static DENSE_PLATE: Program = Program {
@@ -130,4 +136,5 @@ pub(super) static DENSE_PLATE: Program = Program {
     early_crossing: 0.0,
     early_level: 0.0,
     late_level: 0.27,
+    heard_decibels: -7.4,
 };
