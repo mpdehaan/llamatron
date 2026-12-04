@@ -17,6 +17,7 @@ FluidSynth](screenshots/instrument_editor.svg)
 | `P` | Opens the preview pattern, for trying out the sound |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
+| `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, Modulators, FX and Mod Matrix, resets the one envelope, modulator, effect or route. On a MechaDrum kit, resets one voice. |
 
 See [Settings Pages](GETTING_STARTED.md#settings-pages) for the other keys.
 

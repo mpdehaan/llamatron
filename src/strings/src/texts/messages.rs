@@ -38,6 +38,7 @@ pub const MSG_FRACTURED: &str = "fractured: {count} patterns copied";
 pub const MSG_NOTHING_TO_FRACTURE: &str = "every clip already has its own pattern";
 pub const MSG_ADD_GENERATOR_TITLE: &str = "Add a generator";
 pub const MSG_DELETE_QUESTION: &str = "Delete {what}?";
+pub const MSG_RESET_QUESTION: &str = "Reset {what}?";
 pub const MSG_TAKEN_OUT_OF: &str = "It is taken out of:";
 pub const MSG_ALSO_DELETES_CLIPS: &str = "This also deletes its {count} clip(s).";
 pub const MSG_SONG_SCALE_TITLE: &str = "Song scale";

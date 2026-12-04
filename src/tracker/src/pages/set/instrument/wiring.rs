@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use llamatron_backend::parts::Setting;
 
+use super::reset::ResetTarget;
 use super::{pickers, InstrumentEditor};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
@@ -39,6 +40,7 @@ pub(super) enum Write {
 
 pub(super) struct Wiring {
     editor: InstrumentEditor,
+    pub(super) is_kit: bool,
     #[cfg(test)]
     pub(super) connected: Vec<(Write, Field)>,
 }
@@ -47,6 +49,7 @@ impl Wiring {
     pub(super) fn of(editor: &InstrumentEditor) -> Wiring {
         Wiring {
             editor: editor.clone(),
+            is_kit: false,
             #[cfg(test)]
             connected: Vec::new(),
         }
@@ -54,9 +57,19 @@ impl Wiring {
 
     pub(super) fn connected(&mut self, write: Write, field: Field) -> Field {
         let field = self.editor.handled(field, write);
+        let field = self.with_reset(write, field);
         #[cfg(test)]
         self.connected.push((write, field.clone()));
         field
+    }
+
+    /// The field, resetting what it writes to if that is a part of the sound.
+    pub(super) fn with_reset(&self, write: Write, field: Field) -> Field {
+        let Some(target) = ResetTarget::of(write, self.is_kit) else {
+            return field;
+        };
+        let editor = self.editor.clone();
+        field.on_reset(move |app| editor.ask_reset(app, target))
     }
 }
 

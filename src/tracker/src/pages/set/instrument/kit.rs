@@ -41,13 +41,24 @@ fn one_of_list(sound: &Sound) -> Option<OneOfList> {
     }
 }
 
+pub(super) fn is_kit(sound: &Sound) -> bool {
+    one_of_list(sound).is_some()
+}
+
+/// What a kit's voice is called, by its number from 1.
+pub(super) fn voice_name(sound: &Sound, number: usize) -> String {
+    let Some(layout) = one_of_list(sound) else {
+        return String::new();
+    };
+    let list = part_list(sound, spec::OSCILLATORS);
+    let given = list.and_then(|list| sound.list_item_name(&list, number, layout.name_key));
+    let starting = layout.names.get(number - 1).copied();
+    given.unwrap_or_else(|| starting.unwrap_or_default().to_string())
+}
+
 impl ChosenVoice<'_> {
     fn name(&self, number: usize) -> String {
-        let starting = self.layout.names.get(number - 1).copied();
-        let given = self
-            .sound
-            .list_item_name(&self.list, number, self.layout.name_key);
-        given.unwrap_or_else(|| starting.unwrap_or_default().to_string())
+        voice_name(self.sound, number)
     }
 
     fn setting_named(&self, key: &str) -> Option<&'static Setting> {
