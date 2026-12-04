@@ -130,7 +130,9 @@ impl InstrumentEditor {
                 caption,
                 remark: Some(remark.clone()),
             };
-            rows.push(Field::row_of_cells(&label, lane));
+            let source = Write::Item(spec::MATRIX, number, spec::SOURCE);
+            let row = Field::row_of_cells(&label, lane);
+            rows.push(wiring.with_reset(source, row));
             if let Some(cells) = Self::cc_cells(sound, number, wiring) {
                 let cc_row = TableRowControl {
                     cells,
@@ -138,7 +140,8 @@ impl InstrumentEditor {
                     caption: None,
                     remark: Some(remark),
                 };
-                rows.push(Field::row_of_cells("", cc_row));
+                let row = Field::row_of_cells("", cc_row);
+                rows.push(wiring.with_reset(source, row));
             }
         }
         Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])

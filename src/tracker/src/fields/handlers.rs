@@ -37,6 +37,7 @@ pub(crate) struct Handlers {
     pub(crate) step: Option<OnStep>,
     /// Called each time a key moves the cursor to the field.
     pub(crate) focus: Option<OnEvent>,
+    pub(crate) reset: Option<OnEvent>,
 }
 
 impl fmt::Debug for Handlers {
@@ -50,6 +51,7 @@ impl fmt::Debug for Handlers {
             self.question.is_some(),
             self.step.is_some(),
             self.focus.is_some(),
+            self.reset.is_some(),
         ];
         formatter.debug_list().entries(present).finish()
     }

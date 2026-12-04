@@ -9,7 +9,7 @@ use llamatron_names::keys;
 use llamatron_names::spec::{self, DRUMS};
 use llamatron_names::test_names::FOO;
 
-use crate::keybindings::{KitGrid, ValueField};
+use crate::keybindings::{ConfirmDialog, InstrumentEditor as Keys, KitGrid, ValueField};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to, go_right_to, go_up_to, press, Screen};
@@ -93,6 +93,22 @@ fn a_voice_is_renamed_and_its_row_in_the_pattern_with_it() {
     assert_eq!(name, Some(Data::text(FOO)));
     press(&mut tracker, &ValueField::CLEAR);
     assert!(Screen::of(&tracker).shows(SNARE));
+}
+
+#[test]
+fn reset_puts_back_the_voice_under_the_cursor() {
+    let mut tracker = kit();
+    assert!(Screen::of(&tracker).cursor_on(KICK));
+    go_down_to(&mut tracker, SNARE);
+    tracker.press(keys::RIGHT);
+    go_up_to(&mut tracker, MODEL);
+    press(&mut tracker, &ValueField::MORE);
+    press(&mut tracker, &Keys::RESET);
+    let title = Screen::of(&tracker).dialog_title();
+    assert!(title.is_some_and(|title| title.contains(SNARE)));
+    press(&mut tracker, &ConfirmDialog::ANSWER);
+    assert_eq!(snare_setting(&tracker, spec::SNARE_MODEL), None);
+    assert!(!Screen::of(&tracker).shows(GATED));
 }
 
 #[test]

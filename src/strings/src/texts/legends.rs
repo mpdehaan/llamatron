@@ -264,6 +264,7 @@ pub const MSG_HEAR_VOICE_WHAT: &str = "hear voice";
 pub const MSG_OPEN_INSTRUMENT_WHAT: &str = "instrument";
 pub const MSG_TO_EDITOR_WHAT:&str = "to editor";
 pub const MSG_RECONFIGURE_WHAT: &str = "reconfigure";
+pub const MSG_RESET_WHAT: &str = "reset";
 pub const MSG_TYPE_OCTAVE_WHAT: &str = "type octave";
 pub const MSG_NOTE_WHAT: &str = "note";
 pub const MSG_DEGREE_WHAT: &str = "degree";

@@ -382,15 +382,53 @@ impl Sound {
         sound
     }
 
+    /// A part as it starts on a type.
+    fn starting_part(&self, part: &str, kind: &str) -> Data {
+        let preset = self.preset_part(part);
+        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
+            return preset;
+        }
+        Data::map_of(vec![(spec::TYPE, Data::text(kind))])
+    }
+
+    /// The sound with a part as its type starts.
+    pub fn with_part_reset(&self, part: &str) -> Data {
+        self.with_part(part, self.starting_part(part, &self.part_type(part)))
+    }
+
+    /// The sound with an item of a part's list as it starts, by its number from 1.
+    pub fn with_list_item_reset(&self, list: &PartList, number: usize) -> Data {
+        let index = number - 1;
+        let default = type_default(&self.part_type(list.part), list.key).map(Preset::to_data);
+        let starting = default.as_ref().and_then(Data::as_list);
+        let Some(starting) = starting.and_then(|items| items.get(index)) else {
+            return self.written_or_empty();
+        };
+        let items = self.part_value(list.part, list.key);
+        let mut items = items.as_list().map_or(Vec::new(), <[Data]>::to_vec);
+        if let Some(item) = items.get_mut(index) {
+            *item = starting.clone();
+        }
+        self.with_part_value(list.part, list.key, Data::List(items))
+    }
+
+    /// The sound with an item of one of its lists as its type starts, by its number from 1 and the key of its type.
+    pub fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
+        let items = self.value(list);
+        let mut items = items.as_list().map_or(Vec::new(), <[Data]>::to_vec);
+        if let Some(item) = items.get_mut(number - 1) {
+            let kind = item.get(type_key).cloned();
+            *item = Data::Map(Vec::new());
+            if let Some(kind) = kind {
+                put(item, type_key, kind);
+            }
+        }
+        self.with_value(list, Data::List(items))
+    }
+
     /// The sound with a part swapped for a type: its engine's preset's part where that is the type, else the type alone.
     pub fn with_part_type(&self, part: &str, kind: &str) -> Data {
-        let preset = self.preset_part(part);
-        let value = if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
-            preset
-        } else {
-            Data::Map(vec![(Data::text(spec::TYPE), Data::text(kind))])
-        };
-        let mut sound = self.with_part(part, value);
+        let mut sound = self.with_part(part, self.starting_part(part, kind));
         // A new Type of oscillators plays as that Type does, its Voices back at the Type's own.
         if part == spec::OSCILLATORS {
             if let Data::Map(pairs) = &mut sound {
