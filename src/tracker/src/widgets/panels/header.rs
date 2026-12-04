@@ -32,11 +32,11 @@ pub struct Header<'a> {
     pub stripe: Option<Stripe<'a>>,
 }
 
+/// One line of the header: what stands at its left, the name in its middle, and the mark at its right.
 struct HeaderLine<'a> {
     left: &'a str,
     names: &'a str,
     mark: &'a str,
-    center: Option<&'a str>,
 }
 
 impl HeaderLine<'_> {
@@ -44,18 +44,7 @@ impl HeaderLine<'_> {
         let mut characters = vec![characters::SPACE; width];
         let mark_length = cell_width(self.mark);
         let mark_start = width.saturating_sub(mark_length + 1);
-        let mut left_end = names_start as i64 - HEADER_GAP.len() as i64;
-        let center_text = self.center.unwrap_or("");
-        let center_length = cell_width(center_text);
-        let center_start = width.saturating_sub(center_length) / 2;
-        let left_length = cell_width(self.left);
-        if self.center.is_some_and(|text| !text.is_empty())
-            && left_length + HEADER_GAP.len() <= center_start
-            && center_start + center_length + HEADER_GAP.len() <= names_start
-        {
-            write_text(&mut characters, center_start, center_text);
-            left_end = left_end.min(center_start as i64 - 1);
-        }
+        let left_end = names_start as i64 - HEADER_GAP.len() as i64;
         if !self.left.is_empty() {
             let line = fit(self.left, (left_end - 1).max(1) as usize);
             write_text(&mut characters, 1, line.trim_end());
@@ -85,22 +74,18 @@ impl Header<'_> {
 
     pub fn lines(&self, size: Size) -> Vec<Text> {
         let width = size.width;
-        let marks_width = cell_width(self.save_mark).max(cell_width(self.length));
+        // The set and the song start in one column, the two of them centered as a block.
         let names_width = cell_width(self.set).max(cell_width(self.song));
-        let names_start =
-            (width as i64 - 1 - marks_width as i64 - HEADER_GAP.len() as i64 - names_width as i64)
-                .max(1) as usize;
+        let names_start = width.saturating_sub(names_width) / 2;
         let first = HeaderLine {
-            left: "",
+            left: file_format::OctaveLabels::LLAMATRON,
             names: self.set,
             mark: self.save_mark,
-            center: Some(file_format::OctaveLabels::LLAMATRON),
         };
         let second = HeaderLine {
             left: "",
             names: self.song,
             mark: self.length,
-            center: None,
         };
         let mut lines = vec![
             first.line(width, names_start),
@@ -157,6 +142,10 @@ mod tests {
         let unthemed = false;
         assert_eq!(lines.len(), Header::height(unthemed, size.height));
         assert!(lines.iter().all(|line| line.cell_len() <= size.width));
+        assert!(lines[0]
+            .text()
+            .trim_start()
+            .starts_with(file_format::OctaveLabels::LLAMATRON));
         assert!(lines[0].text().contains(header.set));
         assert!(lines[0].text().contains(header.save_mark));
         assert!(lines[1].text().contains(header.song));

@@ -26,11 +26,12 @@ build, is on YouTube.
 
 From top to bottom, every screen has:
 
-- **The header.** The left shows the current page, such as `PATTERNS › lead`.
-  The right shows the open set and whether it is saved. `● unsaved` means the
-  set has no file yet. `● unsaved changes` means it changed since it was
-  saved. `○ saved` means it is up to date. Under the set is the current song,
-  and how long the song, scene, clip or pattern on the page lasts.
+- **The header.** The middle shows the open set and, under it, the current
+  song. The right shows whether the set is saved. `● unsaved` means the set
+  has no file yet. `● unsaved changes` means it changed since it was saved.
+  `○ saved` means it is up to date. Under that is how long the song, scene,
+  clip or pattern on the page lasts. A colored strip under the header names
+  the current page.
 - **The page.** A blue `❯` marks the cursor's row. Move it with the arrow
   keys, and press `ENTER` to open or edit that row. Arrange marks its cell with
   a double-lined box, the main screen with a box, and the pattern editor with

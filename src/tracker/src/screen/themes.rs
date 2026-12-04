@@ -10,7 +10,7 @@ use crate::screen::style::Style;
 pub type Color = (u8, u8, u8);
 
 pub const SONGS: Color = (0, 90, 255);
-pub const PATTERNS: Color = (0, 200, 0);
+pub const PATTERNS: Color = (220, 0, 0);
 pub const GENERATORS: Color = (220, 0, 220);
 pub const SCALES: Color = (0, 170, 170);
 pub const GROOVES: Color = (255, 128, 0);
@@ -18,7 +18,7 @@ pub const MIXERS: Color = (230, 60, 110);
 pub const INSTRUMENTS: Color = (230, 200, 0);
 pub const DRAWS: Color = (190, 90, 255);
 pub const SET_FILE: Color = (128, 128, 128);
-pub const MAIN_SCREEN: Color = (255, 255, 255);
+pub const MAIN_SCREEN: Color = (0, 200, 0);
 pub const FROM_ARRANGE: Color = (0, 200, 230);
 pub const WIZARD: Color = (0, 255, 255);
 
