@@ -1,0 +1,356 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of Tube Distortion: a stage at eight times the rate, its loudness matched to the sound that went in.
+
+use std::f64::consts::TAU;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
+use super::modes::Mode;
+use super::names;
+use crate::dsp::ear::Ear;
+use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
+use crate::dsp::one_pole::OnePoleHighpass;
+use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::tube::stage::{Bias, Stage};
+use crate::dsp::{Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE};
+use crate::protocol::values::{is_on, number, word};
+
+/// The volts that full scale reaches the grid with at no Drive, and what Drive and Range add.
+const LEAST_VOLTS: f64 = 1.0;
+const DRIVE_DECIBELS: f64 = 36.0;
+const BRIGHT_DECIBELS: f64 = 10.0;
+const HOT_DECIBELS: f64 = 28.0;
+const BRIGHT_TOP: ShelfCorners = ShelfCorners {
+    zero_hertz: 1_500.0,
+    pole_hertz: 4_500.0,
+};
+const TOP_CUT_HERTZ: f64 = 7_000.0;
+const DC_HERTZ: f64 = 12.0;
+
+/// The sound the loudness is matched on: three tones at an ordinary level, once the stage has settled.
+const MATCHED_HERTZ: [f64; 3] = [110.0, 277.0, 659.0];
+const MATCHED_LEVEL: f64 = 0.15;
+const SETTLING_SECONDS: f64 = 0.1;
+const MATCHED_SECONDS: f64 = 0.1;
+const HEARD_SECONDS: f64 = 0.03;
+/// The most that full scale makes of a volt, so that a stage starved of nearly everything is not turned up for ever.
+const MOST_LEVEL: f64 = 1.0;
+const LEAST_POWER: f64 = 1e-12;
+/// The highest that full scale may come out, for a stage that passes little of an ordinary level and much of a loud one.
+const MOST_PEAK: f64 = 1.4;
+const LEAST_LOUDEST: f64 = 1e-6;
+/// How many times the rate is doubled, and how many for the steepest edges.
+const DOUBLINGS: usize = 2;
+const MOST_DOUBLINGS: usize = 3;
+
+pub struct TubeDistortion {
+    gain: f64,
+    /// What lifts the treble on the way in, on the Bright range.
+    bright: Option<FirstOrderShelf>,
+    doublings: usize,
+    halfbands: StackedHalfbands,
+    stage: Stage,
+    blocker: OnePoleHighpass,
+    top_cut: Option<Biquad>,
+    level: f64,
+    mix: f64,
+    /// The plain sound as late as the stage's, or none if only the stage is heard.
+    plain: Option<StackedHalfbands>,
+}
+
+impl TubeDistortion {
+    pub fn compiled(spec: &Value, rate: f64) -> TubeDistortion {
+        let share = |key: &str| number(spec, key, 0.0).clamp(0.0, 1.0);
+        let mode = Mode::named(word(spec, names::MODE, names::TRIODE));
+        let range = word(spec, names::RANGE, names::NORMAL);
+        let range_decibels = match range {
+            names::BRIGHT => BRIGHT_DECIBELS,
+            names::HOT => HOT_DECIBELS,
+            _ => 0.0,
+        };
+        let decibels = DRIVE_DECIBELS * share(names::DRIVE) + range_decibels;
+        let bias = mode.bias(share(names::BIAS), share(names::SAG));
+        let mix = number(spec, spec::MIX, 1.0);
+        let doublings = if range == names::HOT || mode.has_sharp_folds() {
+            MOST_DOUBLINGS
+        } else {
+            DOUBLINGS
+        };
+        let mut effect = TubeDistortion {
+            gain: LEAST_VOLTS * DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
+            bright: (range == names::BRIGHT).then(|| FirstOrderShelf::new(BRIGHT_TOP, rate)),
+            doublings,
+            halfbands: StackedHalfbands::default(),
+            stage: stage(mode, bias, rate * OCTAVE.powi(doublings as i32)),
+            blocker: OnePoleHighpass::new(DC_HERTZ, rate),
+            top_cut: is_on(spec, names::TOP_CUT)
+                .then(|| Biquad::low_pass(TOP_CUT_HERTZ, BUTTERWORTH_Q, rate)),
+            level: 1.0,
+            mix,
+            plain: (mix < 1.0).then(StackedHalfbands::default),
+        };
+        let matched = matched_level(&mut stage(mode, bias, rate), effect.gain, rate);
+        let loudest = loudest_volts(&mut stage(mode, bias, rate), effect.gain, rate);
+        effect.level = matched.min(MOST_PEAK / loudest);
+        effect
+    }
+
+    pub fn reset(&mut self) {
+        if let Some(bright) = self.bright.as_mut() {
+            bright.reset();
+        }
+        self.halfbands = StackedHalfbands::default();
+        self.stage.reset();
+        self.blocker.reset();
+        if let Some(top_cut) = self.top_cut.as_mut() {
+            top_cut.reset();
+        }
+        if let Some(plain) = self.plain.as_mut() {
+            *plain = StackedHalfbands::default();
+        }
+    }
+
+    /// One sample, blended by Mix with the sound that went in, as late as it.
+    #[inline]
+    pub fn process(&mut self, input: f64) -> f64 {
+        let lifted = match self.bright.as_mut() {
+            Some(bright) => bright.process(input),
+            None => input,
+        };
+        let stage = &mut self.stage;
+        let plate = self
+            .halfbands
+            .run(self.doublings, lifted * self.gain, &mut |volts| {
+                stage.process(volts)
+            });
+        let moving = self.blocker.process(plate) * self.level;
+        let wet = match self.top_cut.as_mut() {
+            Some(top_cut) => top_cut.process(moving),
+            None => moving,
+        };
+        let Some(plain) = self.plain.as_mut() else {
+            return wet;
+        };
+        let dry = plain.run(self.doublings, input, &mut |sample| sample);
+        dry + (wet - dry) * self.mix
+    }
+}
+
+fn stage(mode: &'static Mode, bias: Bias, rate: f64) -> Stage {
+    Stage::new(mode.curve(), &mode.around, bias, rate)
+}
+
+/// What the plate's volts are scaled by so that the matched sound comes out as loud as it goes in.
+fn matched_level(stage: &mut Stage, gain: f64, rate: f64) -> f64 {
+    let share = 1.0 / (HEARD_SECONDS * rate);
+    let (mut before, mut after) = (Ear::new(rate), Ear::new(rate));
+    let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
+    let (mut power_before, mut power_after) = (0.0, 0.0);
+    let settled = (SETTLING_SECONDS * rate) as usize;
+    for place in 0..settled + (MATCHED_SECONDS * rate) as usize {
+        let time = place as f64 / rate;
+        let tones = MATCHED_HERTZ.map(|hertz| (TAU * hertz * time).sin());
+        let input = tones.iter().sum::<f64>() * MATCHED_LEVEL;
+        before.hear(input, share);
+        after.hear(blocker.process(stage.process(input * gain)), share);
+        if place >= settled {
+            power_before += before.power;
+            power_after += after.power;
+        }
+    }
+    let level = power_before / power_after.max(LEAST_POWER);
+    level.sqrt().min(MOST_LEVEL)
+}
+
+/// The furthest the plate moves for a tone at full scale, from a stage at rest.
+fn loudest_volts(stage: &mut Stage, gain: f64, rate: f64) -> f64 {
+    let [hertz, ..] = MATCHED_HERTZ;
+    let mut blocker = OnePoleHighpass::new(DC_HERTZ, rate);
+    let mut loudest = LEAST_LOUDEST;
+    for place in 0..(SETTLING_SECONDS * rate) as usize {
+        let input = (TAU * hertz * place as f64 / rate).sin();
+        let moved = blocker.process(stage.process(input * gain)).abs();
+        loudest = moved.max(loudest);
+    }
+    loudest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::spectrum::{harmonic_decibels, stray_decibels_under};
+    use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+
+    const MODES: [&str; 4] = [
+        names::TRIODE,
+        names::PENTODE,
+        names::OVERLOAD,
+        names::RECTIFIER,
+    ];
+    const HALF: f64 = 0.5;
+    const NOTE: f64 = 220.0;
+    const SECOND_HARMONIC: usize = 2;
+    const THIRD_HARMONIC: usize = 3;
+
+    struct Panel {
+        drive: f64,
+        bias: f64,
+        sag: f64,
+        range: &'static str,
+    }
+
+    const MIDDLE: Panel = Panel {
+        drive: HALF,
+        bias: HALF,
+        sag: HALF,
+        range: names::NORMAL,
+    };
+
+    fn effect(mode: &str, panel: &Panel) -> TubeDistortion {
+        let spec = Value::Map(vec![
+            (names::MODE.into(), mode.into()),
+            (names::DRIVE.into(), panel.drive.into()),
+            (names::BIAS.into(), panel.bias.into()),
+            (names::SAG.into(), panel.sag.into()),
+            (names::RANGE.into(), panel.range.into()),
+        ]);
+        TubeDistortion::compiled(&spec, RATE)
+    }
+
+    /// The second second of a tone.
+    fn played(effect: &mut TubeDistortion, hertz: f64, level: f64) -> Vec<f32> {
+        let all: Vec<f32> = (0..SECOND + SECOND)
+            .map(|place| effect.process(sine(hertz, level, place)) as f32)
+            .collect();
+        all[SECOND..].to_vec()
+    }
+
+    fn harmonic(samples: &[f32], number: usize) -> f64 {
+        harmonic_decibels(samples, SECOND, NOTE as usize, number)
+    }
+
+    #[test]
+    fn a_triode_leads_with_even_harmonics_and_a_pentode_with_odd() {
+        let (soft, loud) = (0.2, 0.45);
+        let triode = played(&mut effect(names::TRIODE, &MIDDLE), NOTE, soft);
+        assert!(harmonic(&triode, SECOND_HARMONIC) > harmonic(&triode, THIRD_HARMONIC));
+        let pentode = played(&mut effect(names::PENTODE, &MIDDLE), NOTE, loud);
+        assert!(harmonic(&pentode, THIRD_HARMONIC) > harmonic(&pentode, SECOND_HARMONIC));
+    }
+
+    #[test]
+    fn overload_is_clean_until_it_gives_way_and_then_a_louder_note_is_quieter() {
+        let (soft, loud, loudest, clean) = (0.2, 0.45, 0.9, -35.0);
+        let out = played(&mut effect(names::OVERLOAD, &MIDDLE), NOTE, soft);
+        assert!(harmonic(&out, SECOND_HARMONIC) < clean);
+        let pushed = Panel {
+            drive: 1.0,
+            ..MIDDLE
+        };
+        let heard = |level: f64| rms(&played(&mut effect(names::OVERLOAD, &pushed), NOTE, level));
+        assert!(heard(loudest) < heard(loud));
+    }
+
+    #[test]
+    fn a_starved_rectifier_doubles_the_pitch() {
+        let soft = 0.2;
+        let starved = Panel {
+            bias: 0.0,
+            ..MIDDLE
+        };
+        let out = played(&mut effect(names::RECTIFIER, &starved), NOTE, soft);
+        let second = harmonic(&out, SECOND_HARMONIC);
+        assert!(second > 0.0, "{second:.1} dB over the note itself");
+    }
+
+    #[test]
+    fn the_loudness_is_matched_at_every_drive() {
+        let (level, near) = (0.2, 5.0);
+        let full = std::f64::consts::FRAC_1_SQRT_2 * level;
+        for mode in MODES {
+            for drive in [0.0, HALF, 1.0] {
+                // A rectifier at rest passes little of a soft sound, and its peaks bound how far that is made up.
+                if mode == names::RECTIFIER && drive == 0.0 {
+                    continue;
+                }
+                let panel = Panel { drive, ..MIDDLE };
+                let moved = decibels(rms(&played(&mut effect(mode, &panel), NOTE, level)) / full);
+                assert!(moved.abs() < near, "{mode} at {drive}: {moved:.1} dB");
+            }
+        }
+    }
+
+    #[test]
+    fn sag_recovers_after_a_loud_passage() {
+        let (soft, loud) = (0.1, 0.9);
+        let after = |sag: f64| {
+            let mut tube = effect(names::TRIODE, &Panel { sag, ..MIDDLE });
+            played(&mut tube, NOTE, loud);
+            let out = played(&mut tube, NOTE, soft);
+            let mut again = effect(names::TRIODE, &Panel { sag, ..MIDDLE });
+            played(&mut again, NOTE, loud);
+            let straight: Vec<f32> = (0..TENTH_SECOND)
+                .map(|place| again.process(sine(NOTE, soft, place)) as f32)
+                .collect();
+            decibels(rms(&straight) / rms(&out))
+        };
+        let (steady, moved) = (0.1, 0.5);
+        assert!(after(0.0).abs() < steady, "{}", after(0.0));
+        assert!(after(1.0).abs() > moved, "{}", after(1.0));
+    }
+
+    #[test]
+    fn a_high_note_stays_clean_where_it_is_heard() {
+        let (hertz, loud, heard_under, most_stray) = (5_003, 0.8, 18_000, -40.0);
+        for mode in MODES {
+            let panel = Panel {
+                drive: 1.0,
+                ..MIDDLE
+            };
+            let out = played(&mut effect(mode, &panel), f64::from(hertz), loud);
+            let stray = stray_decibels_under(&out, SECOND, hertz as usize, heard_under);
+            assert!(stray < most_stray, "{mode}: {stray:.1} dB");
+        }
+    }
+
+    #[test]
+    fn a_sample_that_is_no_number_is_survived() {
+        let soft = 0.2;
+        for mode in MODES {
+            let mut tube = effect(mode, &MIDDLE);
+            tube.process(f64::NAN);
+            tube.process(f64::INFINITY);
+            tube.reset();
+            let out = played(&mut tube, NOTE, soft);
+            assert!(out.iter().all(|sample| sample.is_finite()), "{mode}");
+        }
+    }
+
+    #[test]
+    fn silence_stays_silent_and_full_scale_stays_bounded() {
+        let most = 2.0;
+        for mode in MODES {
+            for bias in [0.0, HALF, 1.0] {
+                for range in [names::NORMAL, names::BRIGHT, names::HOT] {
+                    let mut tube = effect(
+                        mode,
+                        &Panel {
+                            bias,
+                            range,
+                            ..MIDDLE
+                        },
+                    );
+                    assert!((0..SECOND).all(|_| tube.process(0.0) == 0.0));
+                    let loud = played(&mut tube, NOTE, 1.0);
+                    let peak = loud
+                        .iter()
+                        .fold(0.0f32, |most, sample| most.max(sample.abs()));
+                    assert!(f64::from(peak) < most, "{mode} {bias} {range}: {peak}");
+                }
+            }
+        }
+    }
+}
