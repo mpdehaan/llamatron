@@ -72,7 +72,7 @@ fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> 
     })
 }
 
-fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
+pub(super) fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
     match edit {
         Edit::Number(number) => Some(Some(Data::whole(number))),
         Edit::Toggle(on) => Some(Some(Data::Bool(on))),
@@ -88,7 +88,7 @@ fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data
     }
 }
 
-fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
+pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
     let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
     match write {
         Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),

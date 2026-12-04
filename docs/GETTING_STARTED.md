@@ -126,6 +126,7 @@ Press a letter to open a page, or move the box with the arrows and press
 | `G` | Generators | Building generators and chains that change how patterns play |
 | `D` | Draws | Editing AD to HD, eight lists of numbers that pattern steps can use |
 | `V` | Grooves | Editing swing and other timing feels |
+| `M` | Mixers | Setting the [mixers](MIXERS.md) the built-in synths play through |
 | `F` | File/Global | Editing the set's title, notes and defaults |
 | `O`, `X`, `L` | Open, Export, Load MIDI | Opening, exporting and importing |
 | `Q` | Quit | Leaving llamatron |
@@ -148,6 +149,7 @@ flowchart TD
     FilePage["File/Global"]
     GeneratorsPage["Generators"]
     GroovesPage["Grooves"]
+    MixersPage["Mixers"]
     OpenPage["Open"]
     PatternsPage["Patterns"]
     ScalesPage["Scales"]
@@ -175,6 +177,7 @@ flowchart TD
     MainPage -- "F" --> FilePage
     MainPage -- "G" --> GeneratorsPage
     MainPage -- "V" --> GroovesPage
+    MainPage -- "M" --> MixersPage
     MainPage -- "Ctrl+O" --> OpenPage
     MainPage -- "P" --> PatternsPage
     MainPage -- "Z" --> ScalesPage

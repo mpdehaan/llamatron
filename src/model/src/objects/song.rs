@@ -1086,6 +1086,16 @@ impl Song {
         found
     }
 
+    /// The tracks whose instruments play into a submixer, counted from 1: the built-in synths that chose it, in the
+    /// song's order.
+    pub fn tracks_in_submixer(&self, submixer: i64) -> Vec<&str> {
+        self.sounding_instruments()
+            .into_iter()
+            .filter(|(_, instrument)| instrument.plays_into(submixer))
+            .map(|(name, _)| name)
+            .collect()
+    }
+
     /// A track's own instrument, by the track's name, to change.
     pub fn own_instrument_mut(&mut self, track: &str) -> Option<&mut Instrument> {
         let tracks = self.tracks.as_mut()?;

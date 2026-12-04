@@ -145,6 +145,11 @@ impl Instrument {
             .whole_or(InstrumentSetting::PAN, defaults::DEFAULT_PAN)
     }
 
+    /// Whether it plays into a submixer, counted from 1: a built-in synth that chose it.
+    pub fn plays_into(&self, submixer: i64) -> bool {
+        self.kind() == InstrumentKind::BUILT_IN && self.mixer() == submixer
+    }
+
     /// The submixer a built-in instrument plays into, counted from 1, the first unless its Mixer says.
     pub fn mixer(&self) -> i64 {
         self.settings

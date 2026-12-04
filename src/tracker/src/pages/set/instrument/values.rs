@@ -44,7 +44,9 @@ pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, Strin
 }
 
 /// Types in the order of their names, after any that is not a name, such as (none).
-pub(super) fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static str, String)> {
+pub(in crate::pages::set) fn sorted_by_name(
+    types: Vec<(&'static str, &str)>,
+) -> Vec<(&'static str, String)> {
     let mut sorted: Vec<(&'static str, String)> = types
         .into_iter()
         .map(|(kind, name)| (kind, name.to_string()))
@@ -54,7 +56,11 @@ pub(super) fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static 
 }
 
 /// A field that chooses one of a list of types.
-pub(super) fn type_choice(label: &str, types: Vec<(&'static str, String)>, current: &str) -> Field {
+pub(in crate::pages::set) fn type_choice(
+    label: &str,
+    types: Vec<(&'static str, String)>,
+    current: &str,
+) -> Field {
     let (kinds, names): (Vec<&str>, Vec<String>) = types.into_iter().unzip();
     chosen(label, &kinds, &names, current)
 }

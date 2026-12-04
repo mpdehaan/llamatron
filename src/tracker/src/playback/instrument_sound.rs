@@ -9,7 +9,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_names::file_format::InstrumentSetting;
+use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
+use llamatron_names::file_format::{InstrumentSetting, MixerSetting};
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
@@ -92,6 +94,22 @@ impl Sound {
                 .cloned(),
             mixer: instrument.mixer(),
             pan: instrument.pan(),
+        }
+    }
+
+    /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, its Character in the
+    /// Amp's place, and its effects.
+    pub fn of_mixer(mixer: Option<&Data>) -> Sound {
+        let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
+        let volume = stored(MixerSetting::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
+        let mut parts = vec![(spec::VOLUME, volume)];
+        parts.extend(stored(MixerSetting::CHARACTER).map(|character| (spec::AMP, character)));
+        parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (spec::EFFECTS, effects)));
+        Sound {
+            written: Some(Data::map_of(parts)),
+            kind: TrackKind::Normal,
+            mixer: FIRST_SUBMIXER,
+            pan: DEFAULT_PAN,
         }
     }
 

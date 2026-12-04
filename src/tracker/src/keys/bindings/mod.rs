@@ -40,8 +40,8 @@ pub use pattern::{
     RegisterRow, SectionRow, SlideRow, StatementRow, StepEditor, TensionRow, TieRow, ToggleRow,
 };
 pub use set::{
-    DrawsPage, FilePage, GrooveEditor, GroovesPage, InstrumentEditor, NotesPage, OpenPage,
-    ScalePage, ScalesPage, SongPage, SongsPage,
+    DrawsPage, FilePage, GrooveEditor, GroovesPage, InstrumentEditor, MixersPage, NotesPage,
+    OpenPage, ScalePage, ScalesPage, SongPage, SongsPage,
 };
 
 #[derive(Debug, PartialEq)]

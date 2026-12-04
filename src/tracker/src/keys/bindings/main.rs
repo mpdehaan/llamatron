@@ -21,6 +21,7 @@ pub mod MainPage {
     pub static GENERATORS: Binding = Binding::one(keys::G, KeyName::G, PageName::GENERATORS);
     pub static GROOVES: Binding = Binding::one(keys::V, KeyName::V, PageName::GROOVES);
     pub static IMPORT_HERE: Binding = Binding::one(keys::L, KeyName::L, What::IMPORT_MIDI);
+    pub static MIXERS: Binding = Binding::one(keys::M, KeyName::M, PageName::MIXERS);
     pub use crate::keys::bindings::Shared::OPEN;
     pub static OPEN_SET_HERE: Binding = Binding::one(keys::O, KeyName::O, What::OPEN_SET);
     pub static PATTERNS: Binding = Binding::one(keys::P, KeyName::P, PageName::PATTERNS);
@@ -39,6 +40,7 @@ pub mod MainPage {
             &GENERATORS,
             &SCALES,
             &GROOVES,
+            &MIXERS,
             &DRAWS,
             &ARRANGE,
             &OPEN_SET_HERE,
@@ -58,6 +60,7 @@ pub mod MainPage {
             &GENERATORS,
             &SCALES,
             &GROOVES,
+            &MIXERS,
             &DRAWS,
             &ARRANGE,
             &OPEN_SET_HERE,

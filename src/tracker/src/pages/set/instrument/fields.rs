@@ -179,7 +179,7 @@ impl InstrumentEditor {
             .collect()
     }
 
-    fn part_fields(
+    pub(in crate::pages::set) fn part_fields(
         setting: &Setting,
         sound: &Sound,
         part: &'static str,

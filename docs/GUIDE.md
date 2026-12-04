@@ -105,6 +105,7 @@ Press `F1` on any page of the tracker for its keys.
 | Scenes | `A`, then a scene's name | [Scenes](SCENES.md) |
 | Tracks | `A`, then a track's name | [Tracks](TRACKS.md) |
 | Instruments | `A`, then a track's name, then `I` | [Instruments](INSTRUMENTS.md) |
+| Mixers | `M` | [Mixers](MIXERS.md) |
 | The arrangement | `A` | [Arrange](ARRANGE.md) |
 | Clips | `A`, then a clip | [Clips](CLIPS.md) |
 | Scales | `Z` | [Scales](SCALES.md) |

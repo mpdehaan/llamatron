@@ -127,6 +127,15 @@ pub mod FilePage {
     };
 }
 
+pub mod MixersPage {
+    use crate::keys::bindings::KeyClass;
+    pub static CLASS: KeyClass = KeyClass {
+        name: "MixersPage",
+        keys: crate::keys::bindings::FieldPage::CLASS.keys,
+        help_only: &[],
+    };
+}
+
 pub mod SongPage {
     pub use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
