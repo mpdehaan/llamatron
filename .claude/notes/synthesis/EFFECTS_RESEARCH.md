@@ -821,6 +821,19 @@ classic steps do not follow one law (2.2 uF at 20 Hz, then about 33 uF Hz
 over the hertz). A swept high boost from 8 kHz to 9 kHz puts its peak at
 9 kHz, louder there than at either step beside it.
 
+**Two sides of a stereo unit.** A stereo program equalizer is two mono
+networks built from parts that each sit somewhere within their tolerance, so
+its two channels never measure quite alike. On a stereo sound, each side's
+network takes its own parts: every pot, capacitor and inductor is spread 2%
+(the left half of that above the page's value and the right half below),
+and the make-up stage's gain 0.3 dB. Spreading a tank's capacitor and
+inductor together moves its peak by the same 2%, and the shelf's corner and
+the low section's corner move with their capacitors. With the high boost at
+0.6, a 3 kHz tone comes out 0.43 dB apart between the sides, and their
+average is within 0.003 dB of the page's. The spread is worked out when the
+network is set, so it costs nothing a sample. A mono sound plays the page's
+values exactly.
+
 **Open sources read**, each under a license compatible with GPL-3.0:
 EQP-WDF-1A (GPL-3.0), its circuit and values; Pult-EQ (GPL-3.0), whose
 knob ranges are narrower; faust-wdf-library (MIT), whose passive equalizer

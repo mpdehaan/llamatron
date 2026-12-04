@@ -17,6 +17,7 @@ use crate::dsp::oversample::Halfband;
 use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE};
 use crate::parts::effects::frequency_steps::FrequencySteps;
 use crate::parts::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
+use crate::parts::effects::sides::Side;
 use crate::protocol::values::{number, word};
 
 /// The pots' full resistances, in ohms: the high boost's divider, the high cut's divider, the low boost's and the low
@@ -44,6 +45,10 @@ const COLOR_OFFSET: f64 = 0.2;
 const TANH_OF_COLOR_OFFSET: f64 = 0.197_375_320_224_904;
 /// Where the high-pass after the color takes out the offset its bend leaves, in hertz.
 const COLOR_DC_HERTZ: f64 = 3.0;
+/// How far the two sides of a stereo sound differ, as two halves of a real stereo unit do by their parts' tolerances:
+/// every pot, capacitor and inductor by 2%, and the make-up stage's gain by 0.3 dB.
+const PART_SPREAD: f64 = 0.02;
+const MAKE_UP_SPREAD_DECIBELS: f64 = 0.3;
 
 /// One of the knobs the Program EQ turns: which of the Mod Matrix's knobs it is, its key in the spec, and the place
 /// from 0 to 1 it starts on.
@@ -169,6 +174,7 @@ pub struct ProgramEq {
     make_up: f64,
     color: Halfband,
     color_dc: OnePoleHighpass,
+    side: Side,
 }
 
 impl ProgramEq {
@@ -189,6 +195,7 @@ impl ProgramEq {
             make_up: make_up_gain(),
             color: Halfband::default(),
             color_dc: OnePoleHighpass::new(COLOR_DC_HERTZ, rate),
+            side: Side::Middle,
         };
         eq.set_network();
         eq
@@ -224,6 +231,14 @@ impl ProgramEq {
         self.set_network();
     }
 
+    /// Play one side of a stereo sound, its network's parts and its make-up gain spread from the page's as that side's
+    /// parts are.
+    pub fn place_on(&mut self, side: Side) {
+        self.side = side;
+        self.make_up = make_up_gain() * side.spread_level(MAKE_UP_SPREAD_DECIBELS);
+        self.set_network();
+    }
+
     /// Back to rest.
     pub fn reset(&mut self) {
         self.network.reset();
@@ -246,27 +261,37 @@ impl ProgramEq {
         self.network.set(&circuit, self.rate);
     }
 
-    /// The network's parts from where the knobs and frequencies stand.
+    /// One of the network's parts as this side's unit has it: spread from its value by the parts' tolerance.
+    fn part(&self, value: f64) -> f64 {
+        self.side.spread(value, PART_SPREAD)
+    }
+
+    /// The network's parts from where the knobs and frequencies stand, as this side's unit has them.
     fn circuit(&self) -> Circuit {
-        let (boost_top, boost_bottom) =
-            divided(high_taper(self.knob(Knob::HighBoost)), HIGH_BOOST_OHMS);
-        let (cut_top, cut_bottom) = divided(high_taper(self.knob(Knob::HighAtten)), HIGH_CUT_OHMS);
-        let low_boost_capacitor = low_capacitor_at(self.hertz_of(Knob::LowFreq, &LOW_STEPS));
+        let boost_turn = high_taper(self.knob(Knob::HighBoost));
+        let (boost_top, boost_bottom) = divided(boost_turn, self.part(HIGH_BOOST_OHMS));
+        let cut_turn = high_taper(self.knob(Knob::HighAtten));
+        let (cut_top, cut_bottom) = divided(cut_turn, self.part(HIGH_CUT_OHMS));
+        let low_boost_capacitor =
+            self.part(low_capacitor_at(self.hertz_of(Knob::LowFreq, &LOW_STEPS)));
         let tank_hertz = prewarped(self.hertz_of(Knob::HighFreq, &HIGH_STEPS), self.rate);
         let tank_impedance = TANK_L_OVER_C.sqrt();
         let shelf_hertz = prewarped(self.hertz_of(Knob::Shelf, &SHELF_STEPS), self.rate);
+        let bandwidth = BANDWIDTH_FIXED_OHMS + self.knob(Knob::Bandwidth) * BANDWIDTH_OHMS;
+        let low_cut = audio_taper(self.knob(Knob::LowAtten)) * self.part(LOW_CUT_OHMS);
+        let low_boost = audio_taper(self.knob(Knob::LowBoost)) * self.part(LOW_BOOST_OHMS);
         Circuit {
             boost_top,
             boost_bottom,
-            bandwidth: BANDWIDTH_FIXED_OHMS + self.knob(Knob::Bandwidth) * BANDWIDTH_OHMS,
-            tank_capacitor: 1.0 / (TAU * tank_hertz * tank_impedance),
-            tank_inductor: tank_impedance / (TAU * tank_hertz),
+            bandwidth: self.part(bandwidth),
+            tank_capacitor: self.part(1.0 / (TAU * tank_hertz * tank_impedance)),
+            tank_inductor: self.part(tank_impedance / (TAU * tank_hertz)),
             cut_top,
             cut_bottom,
-            shelf_capacitor: SHELF_FARAD_HERTZ / shelf_hertz,
-            low_cut: (audio_taper(self.knob(Knob::LowAtten)) * LOW_CUT_OHMS).max(LEAST_OHMS),
+            shelf_capacitor: self.part(SHELF_FARAD_HERTZ / shelf_hertz),
+            low_cut: low_cut.max(LEAST_OHMS),
             low_cut_capacitor: low_boost_capacitor * LOW_CUT_CAPACITOR_SHARE,
-            low_boost: (audio_taper(self.knob(Knob::LowBoost)) * LOW_BOOST_OHMS).max(LEAST_OHMS),
+            low_boost: low_boost.max(LEAST_OHMS),
             low_boost_capacitor,
         }
     }

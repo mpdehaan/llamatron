@@ -425,6 +425,7 @@ impl Effect {
         match &mut self.kind {
             Kind::Bitcrush(crusher) => crusher.place_on(side),
             Kind::MultiTap(delay) => delay.place_on(side),
+            Kind::ProgramEq(eq) => eq.place_on(side),
             Kind::ShelfEq(eq) => eq.place_on(side),
             Kind::Tape(tape) => tape.place_on(side),
             _ => {}

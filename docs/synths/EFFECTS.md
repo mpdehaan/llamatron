@@ -208,9 +208,9 @@ machine have. Wow, flutter and dropouts are the tape's, so both tracks share
 them.
 
 On a sound that is already stereo, such as after a reverb or on a mixer,
-Tape, Bitcrush, the Shelf EQ and MultiTap's Analog mode play each side with
-slightly different parts and noises of their own, as two halves of a real
-stereo unit do. On a mono sound they play exactly as set.
+Tape, Bitcrush, the Shelf EQ, the Program EQ and MultiTap's Analog mode play
+each side with slightly different parts and noises of their own, as two
+halves of a real stereo unit do. On a mono sound they play exactly as set.
 
 ## Wow & Flutter
 
