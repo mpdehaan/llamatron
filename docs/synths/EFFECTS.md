@@ -133,52 +133,6 @@ These are in the SERVICE column, and do nothing at 0:
 
 Asperity and Hiss make the instrument stereo.
 
-## Tube Distortion
-
-One tube pushed until it breaks up. Loud passages change how it distorts, and
-it recovers after them. Loudness stays about the same.
-
-| Setting | What it does |
-| --- | --- |
-| Drive | How hard the tube is pushed |
-| Range | Normal, Bright for more top and 10 dB more drive, or Hot for 28 dB more drive |
-| Top cut | Takes out the sound over 7 kHz |
-
-These are in the TUBE column:
-
-| Setting | What it does |
-| --- | --- |
-| Mode | See below |
-| Bias | From starved, which is thin and sputters, at 0%, to overfed, which is fat, at 100%. The default is 50%. |
-| Sag | How far loud passages pull the tube down. At 0% they do not. The default is 50%. |
-
-| Mode | What it is |
-| --- | --- |
-| Triode | Warm, with even harmonics. It is the default. |
-| Pentode | Harder, with odd harmonics |
-| Breakaway | Clean until it overloads. It then distorts suddenly, and louder notes become quieter. |
-| Rectifier | Very distorted. With a low Bias, notes play an octave higher. |
-
-## Tube Saturator
-
-Transformers and tubes in a row, for a glossy, warm sheen without obvious
-distortion. Loud passages are held down a little as they come in, which glues
-a part together. Loudness stays about the same.
-
-| Setting | What it does |
-| --- | --- |
-| Pentode | How hard the first tube is pushed, which adds odd harmonics |
-| Triode | How hard the second tube is pushed, which adds even harmonics |
-| Iron | How much the transformers thicken the bass and lift the very top |
-
-Pushing Pentode and Triode harder also holds loud passages down more.
-| Saturation | A switch and an amount. Mixes in a third tube, which is pushed harder. It is off by default. |
-| Sat. tone | What the third tube is sent. Low is the bass, Flat is everything and High is the treble. |
-| Alt tube | Uses a more aggressive third tube |
-| Air | Gently lifts the sound from 10 kHz up |
-
-Sat. tone and Alt tube are heard only when Saturation is on.
-
 ## Wow & Flutter
 
 Bends the pitch as an unsteady tape machine does.
