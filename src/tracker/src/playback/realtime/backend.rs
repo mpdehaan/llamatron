@@ -48,7 +48,7 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
     "/usr/lib64",
     "/usr/lib",
 ];
-const GAIN: f64 = 0.55;
+pub const FLUIDSYNTH_GAIN: f64 = 0.55;
 
 /// The computer's MIDI output ports by their shown names; none in a screen tour, which lists no ports.
 #[cfg(target_os = "macos")]
@@ -327,7 +327,7 @@ impl BackendSender {
             Some(library) => Value::Array(vec![
                 library.display().to_string().into(),
                 soundfont_path().display().to_string().into(),
-                GAIN.into(),
+                FLUIDSYNTH_GAIN.into(),
             ]),
             None => Value::Nil,
         };
