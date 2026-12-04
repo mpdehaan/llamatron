@@ -135,7 +135,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{sine, HALF_SECOND, RATE};
-    use crate::parts::effects::{bitcrush, multitap, new_effect_spec, shelf_eq, tape};
+    use crate::parts::effects::{bitcrush, multitap, new_effect_spec, program_eq, shelf_eq, tape};
 
     const SEED: u64 = 3;
     const TONE_HERTZ: f64 = 3_000.0;
@@ -155,6 +155,7 @@ mod tests {
     fn analog_effects() -> Vec<Value> {
         let crushed_bits = 8.0;
         let lift = 12;
+        let boost_turned = 0.6;
         vec![
             spec_of(&[
                 (spec::EFFECT, tape::names::NAME.into()),
@@ -170,6 +171,10 @@ mod tests {
             spec_of(&[
                 (spec::EFFECT, shelf_eq::names::NAME.into()),
                 (shelf_eq::names::HIGH_GAIN, lift.into()),
+            ]),
+            spec_of(&[
+                (spec::EFFECT, program_eq::names::NAME.into()),
+                (program_eq::names::LOW_BOOST, boost_turned.into()),
             ]),
         ]
     }
@@ -230,6 +235,31 @@ mod tests {
         }
     }
 
+    /// How far apart an effect's two sides play a tone, in decibels, and how far their average is from the page's own
+    /// sound, the tone through the effect alone.
+    struct SidesApart {
+        apart: f64,
+        from_the_page: f64,
+    }
+
+    fn sides_apart(effect: &Value) -> SidesApart {
+        let mut stereo =
+            EffectChain::compiled(std::slice::from_ref(effect), ChainInput::Stereo, RATE);
+        let (left, right) = played_stereo(&mut stereo);
+        let mut alone = compiled(std::slice::from_ref(effect), RATE);
+        let mut middle: Vec<f32> = (0..HALF_SECOND)
+            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
+            .collect();
+        alone[0].apply(&mut middle);
+        let level = |sound: &[f32]| crate::dsp::testing::rms(&sound[HALF_SECOND / 2..]);
+        let decibels = |one: f64, other: f64| crate::dsp::testing::decibels(one / other);
+        let (left, right, middle) = (level(&left), level(&right), level(&middle));
+        SidesApart {
+            apart: decibels(left, right).abs(),
+            from_the_page: decibels((left + right) / 2.0, middle).abs(),
+        }
+    }
+
     /// A Shelf EQ's two sides differ only by a well-matched unit's tolerance: their lifts at a tone in the treble are
     /// apart, by less than half a decibel, and their average is the page's.
     #[test]
@@ -239,22 +269,36 @@ mod tests {
             (spec::EFFECT, shelf_eq::names::NAME.into()),
             (shelf_eq::names::HIGH_GAIN, lift.into()),
         ]);
-        let mut stereo =
-            EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE);
-        let (left, right) = played_stereo(&mut stereo);
-        let mut alone = compiled(std::slice::from_ref(&effect), RATE);
-        let mut middle: Vec<f32> = (0..HALF_SECOND)
-            .map(|place| sine(TONE_HERTZ, LEVEL, place) as f32)
-            .collect();
-        alone[0].apply(&mut middle);
-        let level = |sound: &[f32]| crate::dsp::testing::rms(&sound[HALF_SECOND / 2..]);
-        let decibels = |one: f64, other: f64| crate::dsp::testing::decibels(one / other);
-        let (left, right, middle) = (level(&left), level(&right), level(&middle));
+        let sides = sides_apart(&effect);
         let (least, most) = (0.001, 0.5);
-        let apart = decibels(left, right).abs();
+        let apart = sides.apart;
         assert!(apart > least && apart < most, "{apart} dB apart");
-        let averaged = decibels((left + right) / 2.0, middle).abs();
         let near = 0.01;
-        assert!(averaged < near, "{averaged} dB from the page's");
+        assert!(
+            sides.from_the_page < near,
+            "{} dB from the page's",
+            sides.from_the_page
+        );
+    }
+
+    /// A Program EQ's two sides differ only by a well-matched unit's tolerance: with its high boost turned up, they
+    /// play a tone apart, by less than half a decibel, and their average is the page's.
+    #[test]
+    fn a_program_eqs_two_sides_differ_by_a_matched_units_tolerance() {
+        let boost_turned = 0.6;
+        let effect = spec_of(&[
+            (spec::EFFECT, program_eq::names::NAME.into()),
+            (program_eq::names::HIGH_BOOST, boost_turned.into()),
+        ]);
+        let sides = sides_apart(&effect);
+        let (least, most) = (0.001, 0.5);
+        let apart = sides.apart;
+        assert!(apart > least && apart < most, "{apart} dB apart");
+        let near = 0.01;
+        assert!(
+            sides.from_the_page < near,
+            "{} dB from the page's",
+            sides.from_the_page
+        );
     }
 }
