@@ -4,15 +4,21 @@
 //! Tests the Instrument side of a kit.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{InstrumentSetting, KitVoiceSetting, SectionKind};
+use llamatron_model::objects::kit_hits::KitHits;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::file_format::{DrumMachine, InstrumentSetting, KitVoiceSetting, SectionKind};
 use llamatron_names::keys;
 use llamatron_names::spec::{self, DRUMS};
-use llamatron_names::test_names::FOO;
+use llamatron_names::test_names::{BEAT, FOO};
 
-use crate::keybindings::{ConfirmDialog, InstrumentEditor as Keys, KitGrid, ValueField};
+use crate::keybindings::{
+    ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
+};
 use crate::main::tracker::Tracker;
+use crate::page_core::app::TrackSide;
+use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_to, go_right_to, go_up_to, press, Screen};
+use crate::testing::screen_reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
 
 const SNARE: &str = "Snare";
 const KICK: &str = "Kick";
@@ -109,6 +115,52 @@ fn reset_puts_back_the_voice_under_the_cursor() {
     press(&mut tracker, &ConfirmDialog::ANSWER);
     assert_eq!(snare_setting(&tracker, spec::SNARE_MODEL), None);
     assert!(!Screen::of(&tracker).shows(GATED));
+}
+
+/// The hits of the kit's preview pattern.
+fn preview_hits(tracker: &Tracker) -> KitHits {
+    let song = tracker.app.document.song();
+    let track = song.track(DRUMS).expect("the track");
+    let preview = track.own_instrument().preview();
+    preview.expect("the preview pattern").hits().clone()
+}
+
+#[test]
+fn a_kit_pattern_is_loaded_over_the_preview_pattern() {
+    let mut tracker = kit();
+    press(&mut tracker, &Keys::PREVIEW_PATTERN);
+    tracker.process_requests();
+    let screen = Screen::of(&tracker);
+    assert!(screen.has_key(&KitGrid::HEAR_VOICE));
+    press(&mut tracker, &PatternEditor::LOAD_OVER);
+    go_to(&mut tracker, &[BEAT]);
+    press(&mut tracker, &ChoiceDialog::CHOOSE);
+    press(&mut tracker, &ConfirmDialog::ANSWER);
+    let beat = tracker.app.document.setlist().pattern(BEAT);
+    let beat = beat.expect("the beat").hits().clone();
+    assert_eq!(preview_hits(&tracker), beat);
+    let saved = tracker.app.document.setlist().to_data();
+    assert!(Setlist::from_data(&saved).is_ok());
+}
+
+#[test]
+fn only_patterns_of_the_instruments_kind_are_loaded_over_its_preview() {
+    let mut tracker = Scenario::DRUMS_FIRST.on_arrange();
+    let kick = DrumMachine::KICK;
+    let page = track_page(
+        &tracker.app,
+        kick,
+        TrackSide::Instrument,
+        SideCursor::InSide,
+    );
+    tracker.app.show_page(page);
+    tracker.process_requests();
+    press(&mut tracker, &Keys::PREVIEW_PATTERN);
+    tracker.process_requests();
+    press(&mut tracker, &PatternEditor::LOAD_OVER);
+    let picker = Screen::of(&tracker);
+    assert!(picker.shows(BEAT), "{:#?}", picker.lines());
+    assert!(!picker.shows(spec::TUNE));
 }
 
 #[test]

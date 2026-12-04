@@ -144,7 +144,7 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::ADD_PATTERN,
-            when: |page, app| page.on_empty_cell(app) && !page.can_paste(app),
+            when: ArrangePage::on_empty_cell,
             action: |page, app, _| page.add_clip(app, AfterNewPattern::Arrange),
         },
         KeyEntry {

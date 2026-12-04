@@ -373,12 +373,12 @@ const SHOTS: &[ShotEntry] = &[
     shot(
         command_names::SCENE_VIEW,
         DENSITY_SET,
-        &[Leg::Keys(&[keys::A, screen_names::P])],
+        &[Leg::Keys(&[keys::A, keys::W])],
     ),
     shot(
         screen_names::SCENE_VIEW_PLAYED,
         DENSITY_SET,
-        &[Leg::Keys(&[keys::A, screen_names::P, screen_names::V])],
+        &[Leg::Keys(&[keys::A, keys::W, keys::W])],
     ),
     shot(
         problem_keys::SCENE,
