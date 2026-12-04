@@ -8,6 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
+- SYN-121 Tube Distortion; SYN-122 Tube Saturator.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
@@ -15,8 +16,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
-- SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-121 Tube Distortion; SYN-122 Tube Saturator;
-  SYN-118 Better drive effects; SYN-119 Better amp models.
+- SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-118 Better drive effects; SYN-119 Better amp models.
 - SYN-52 Bitcrush rebuilt as an 8-bit converter; SYN-53 Bitcrush's Jitter and mu-law converter.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
@@ -78,10 +78,9 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-9 Waveguide, scanned, formant and granular synthesis discussed.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
 - OTH-6 The documents' third concise pass, last of all.
-- SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-82 The Diode decimated
-  cleanly; SYN-83 The Diode's nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback; SYN-86 The OTA and
-  Sallen-Key solved; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982 chip's
-  Ring and synced triangle; SYN-91 Coefficients every sample; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
+- SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-83 The Diode's
+  nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982
+  chip's Ring and synced triangle; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
   driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
   character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
