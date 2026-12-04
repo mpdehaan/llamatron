@@ -135,7 +135,7 @@ right-hand column.
 | The user says | Say |
 | --- | --- |
 | accumulators, draws | Draws (`AD` to `HD`, the rows `Note+=`, `Vel+=` and `Reset`) |
-| the setlist, the file | the set, named by its file in the crumbs |
+| the setlist, the file | the set, named by its file in the header |
 | render | export, always; render is only the code's word for playing a song into clips |
 | the rows, the editor, the grid | the pattern editor's rows view |
 | a branch of the wizard | a wizard panel, never "branch", which reads as a git branch |

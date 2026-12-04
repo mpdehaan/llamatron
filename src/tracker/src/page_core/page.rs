@@ -387,14 +387,12 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
     let set = named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]);
     let song = named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]);
     let identity = page.identity();
-    let crumbs = identity.crumbs(app).join(marks::MSG_CRUMB_SEPARATOR);
     let caption = identity.caption_text(app);
     let stripe = identity.theme().map(|theme| Stripe {
         theme,
         caption: &caption,
     });
     let shown = Header {
-        crumbs: &crumbs,
         set: &set,
         song: &song,
         save_mark: save_mark(app),
