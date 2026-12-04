@@ -8,7 +8,9 @@ use llamatron_strings::{labels, messages};
 
 use crate::document::settings::named_in;
 use crate::fields::settings_target::CurrentSong;
-use crate::fields::{field, ButtonLayout, FieldLayout, NameLayout, PageLayout, SettingsPage};
+use crate::fields::{
+    field, ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout,
+};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
 use crate::page_core::app::App;
@@ -64,19 +66,32 @@ impl SettingsPage for SongPage {
             name: app.document.current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
-        let fields = vec![
-            FieldLayout::new(SongSetting::TEMPO),
-            FieldLayout::new(SongSetting::TIME_SIGNATURE),
-            FieldLayout::new(SongSetting::ENTRY_SIZE),
-            FieldLayout::new(SongSetting::SCALE),
-            FieldLayout::new(SongSetting::GROOVE),
-            FieldLayout::new(SongSetting::GENRE),
-            FieldLayout::new(SongSetting::SUBGENRE),
-            FieldLayout::new(SongSetting::VARIANT),
-            FieldLayout::new(SongSetting::LIVE_RESPONSIVENESS),
-            FieldLayout::new(SongSetting::PREVIEW_INSTRUMENT),
-            FieldLayout::new(SongSetting::VISUALIZER),
-        ];
+        // The settings that change the music stand apart from those that describe it.
+        let musical = ColumnLayout {
+            heading: None,
+            fields: vec![
+                FieldLayout::new(SongSetting::TEMPO),
+                FieldLayout::new(SongSetting::TIME_SIGNATURE),
+                FieldLayout::new(SongSetting::ENTRY_SIZE),
+                FieldLayout::new(SongSetting::SCALE),
+                FieldLayout::new(SongSetting::GROOVE),
+                FieldLayout::new(SongSetting::LIVE_RESPONSIVENESS),
+                FieldLayout::new(SongSetting::PREVIEW_INSTRUMENT),
+                FieldLayout::new(SongSetting::VISUALIZER),
+            ],
+        };
+        let descriptive = ColumnLayout {
+            heading: None,
+            fields: vec![
+                FieldLayout::new(SongSetting::GENRE),
+                FieldLayout::new(SongSetting::SUBGENRE),
+                FieldLayout::new(SongSetting::VARIANT),
+            ],
+        };
+        let song = TabLayout::Columns {
+            label: labels::MSG_SONG_TAB,
+            columns: vec![musical, descriptive],
+        };
         let export_button = ButtonLayout {
             face: field::Field::button(
                 labels::PageName::EXPORT,
@@ -87,7 +102,7 @@ impl SettingsPage for SongPage {
         };
         PageLayout {
             name: Some(name),
-            fields,
+            tabs: vec![song],
             buttons: vec![export_button],
             ..PageLayout::default()
         }

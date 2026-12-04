@@ -77,7 +77,9 @@ Arrange edit and `Ctrl+X` exports.
 
 ### Song Page
 
-Press `ENTER` on a song.
+Press `ENTER` on a song, or on the top left corner of Arrange. The settings
+that change the music stand in the left column, and Genre, Subgenre and
+Variant, which describe it, in the right.
 
 ![The Song page](screenshots/song.svg)
 

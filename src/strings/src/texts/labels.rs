@@ -186,6 +186,7 @@ pub const MSG_SETS_VISUALIZER_CHOICE: &str = "from set";
 pub const MSG_NEW_SET_BUTTON: &str = "New";
 pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
 pub const MSG_FILE_TAB: &str = "File";
+pub const MSG_SONG_TAB: &str = "Song";
 pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_HIDE_VISUALIZERS_LABEL: &str = "Hide Visualizers";
