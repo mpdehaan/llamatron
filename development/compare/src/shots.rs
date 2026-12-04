@@ -388,7 +388,11 @@ const SHOTS: &[ShotEntry] = &[
     shot(
         problem_keys::CLIP,
         SHOT_SET,
-        &[Leg::Keys(&[keys::A, keys::RIGHT, keys::ENTER])],
+        &[
+            Leg::Keys(&[keys::A]),
+            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
+            Leg::Keys(&[keys::ENTER]),
+        ],
     ),
     // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
     shot(
@@ -548,21 +552,18 @@ const SHOTS: &[ShotEntry] = &[
         screen_names::TIMING_EDITOR,
         GLIDE_SET,
         &[
-            Leg::Keys(&[keys::A, keys::DOWN]),
-            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
-            Leg::Keys(&[keys::ENTER, keys::TAB]),
-            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
+            Leg::Keys(&[keys::A, keys::DOWN, keys::RIGHT, keys::ENTER, keys::TAB]),
+            Leg::Repeat(keys::RIGHT, SIX_TIMES),
+            Leg::Keys(&[keys::RIGHT]),
         ],
     ),
     shot(
         screen_names::CHAIN_LIST,
-        PROGRESSION_SET,
+        ARP_SET,
         &[
-            Leg::Keys(&[keys::A]),
-            Leg::Repeat(keys::DOWN, FIVE_TIMES),
-            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
-            Leg::Keys(&[keys::ENTER, keys::TAB]),
-            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
+            Leg::Keys(&[keys::A, keys::DOWN, keys::RIGHT, keys::ENTER, keys::TAB]),
+            Leg::Repeat(keys::RIGHT, SIX_TIMES),
+            Leg::Keys(&[keys::RIGHT, keys::RIGHT, keys::RIGHT]),
         ],
     ),
 ];
