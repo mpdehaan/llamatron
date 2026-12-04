@@ -1,0 +1,21 @@
+# Mixers
+
+A song's built-in synths play through four submixers into a master mixer.
+Grouping instruments lets one setting color them together, such as drums
+sharing a reverb or a bass and a lead driven through the same Character.
+
+Press `M` on the main screen for the Mixers page. It has a tab for each
+submixer, Mixer 1 to Mixer 4, and one for the Master. Each instrument chooses
+its submixer with Mixer No. on its Settings tab. By default, every instrument
+plays into Mixer 1. The four submixers feed the Master.
+
+| Setting | What it does |
+| --- | --- |
+| Volume | How loud the mixer passes what reaches it, from 0% to 100%. The default is 100%. |
+| Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
+| Drive, Character | The chosen Character's own settings: Drive for Transistor and OTA, and Character for Clean. |
+| Plays | The tracks whose instruments play into the submixer, three by name and a count of the rest. The Master has no Plays. |
+| FX 1 to FX 4 | Four effect slots, as an instrument's FX tab has. See [Effects](synths/EFFECTS.md). |
+
+Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
+instruments play on their own devices and are not mixed.

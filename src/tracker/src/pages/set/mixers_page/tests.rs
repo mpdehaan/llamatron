@@ -1,0 +1,71 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Tests the mixers page as a person uses it, read from the drawn screen.
+
+use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::limits::MAX_PERCENT;
+use llamatron_names::file_format::{MixerSetting, SongSetting};
+use llamatron_names::{fill, keys, spec};
+use llamatron_strings::{marks, named, synths};
+
+use crate::document::Document;
+use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
+use crate::main::tracker::Tracker;
+use crate::testing::screen_reader::{go_to, press, turn_to_tab, Screen};
+
+/// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
+fn on_a_new_sets_mixers() -> Tracker {
+    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    press(&mut tracker, &MainKeys::MIXERS);
+    tracker
+}
+
+fn mixer_tab(number: usize) -> String {
+    named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, number.into())])
+}
+
+/// A setting of a submixer, counted from 0, as the song stores it.
+fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
+    let song = tracker.app.document.song();
+    let mixers = song.stored_value(SongSetting::MIXERS)?.as_list()?;
+    mixers.get(index)?.get(setting).cloned()
+}
+
+#[test]
+fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them() {
+    let mut tracker = on_a_new_sets_mixers();
+    let second = 2;
+    let second_index = second - 1;
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(second));
+    go_to(&mut tracker, &[synths::MSG_VOLUME_LABEL]);
+    press(&mut tracker, &FieldKeys::LESS);
+    let stepped_down = MAX_PERCENT - 1;
+    let volume = stored_setting(&tracker, second_index, MixerSetting::VOLUME);
+    assert_eq!(
+        volume.and_then(|volume| volume.as_i64()),
+        Some(stepped_down)
+    );
+    assert!(!Screen::of(&tracker).shows(MSG_DRIVE), "Clean has no Drive");
+    go_to(&mut tracker, &[synths::MSG_CHARACTER_LABEL]);
+    press(&mut tracker, &FieldKeys::MORE);
+    let character = stored_setting(&tracker, second_index, MixerSetting::CHARACTER);
+    let kind = character.and_then(|character| character.get(spec::TYPE).cloned());
+    assert!(kind.is_some_and(|kind| kind.as_str() != Some(spec::CLEAN)));
+    assert!(
+        Screen::of(&tracker).shows(MSG_DRIVE),
+        "the next Character drives"
+    );
+    assert!(stored_setting(&tracker, 0, MixerSetting::VOLUME).is_none());
+}
+
+#[test]
+fn a_submixer_that_nothing_chose_plays_none() {
+    let mut tracker = on_a_new_sets_mixers();
+    let last = llamatron_backend::mixers::SUBMIXERS;
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(last));
+    let plays = Screen::of(&tracker);
+    let row = plays.row_with(synths::MSG_PLAYS_LABEL).unwrap_or_default();
+    assert!(row.contains(marks::MSG_NONE_SHOWN), "{row}");
+}

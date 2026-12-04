@@ -125,6 +125,14 @@ pub struct Entry {
     pub name: &'static str,
     pub part: &'static Part,
     pub kind: AmpKind,
+    pub mixers: InMixers,
+}
+
+/// Whether an Amp type is offered as a mixer's Character, which holds it open over everything the mixer plays.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum InMixers {
+    Offered,
+    Never,
 }
 
 impl Registered for Entry {
@@ -147,16 +155,19 @@ pub static REGISTRY: &[Entry] = &[
         name: clean::CLEAN.name,
         part: &clean::CLEAN,
         kind: AmpKind::Clean,
+        mixers: InMixers::Offered,
     },
     Entry {
         name: transistor::TRANSISTOR.name,
         part: &transistor::TRANSISTOR,
         kind: AmpKind::Transistor,
+        mixers: InMixers::Offered,
     },
     Entry {
         name: ota_vca::OTA.name,
         part: &ota_vca::OTA,
         kind: AmpKind::Ota,
+        mixers: InMixers::Offered,
     },
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
     // clean beside it.
@@ -164,8 +175,31 @@ pub static REGISTRY: &[Entry] = &[
         name: low_pass_gate::IN_AMP.name,
         part: &low_pass_gate::IN_AMP,
         kind: AmpKind::Clean,
+        mixers: InMixers::Never,
     },
 ];
+
+/// The Amp types a mixer's Character offers, each its name and its name on the picker.
+pub fn character_types() -> Vec<(&'static str, &'static str)> {
+    REGISTRY
+        .iter()
+        .filter(|entry| entry.mixers == InMixers::Offered)
+        .map(|entry| (entry.name, entry.part.shown_name))
+        .collect()
+}
+
+/// The settings of an Amp type that act on a mixer, which holds the Amp open: all but its Response, which shapes how a
+/// note opens it.
+pub fn held_open_settings(name: &str) -> Vec<&'static Setting> {
+    let Some(part) = amp_type(name) else {
+        return Vec::new();
+    };
+    part.settings
+        .iter()
+        .copied()
+        .filter(|setting| !std::ptr::eq(*setting, &RESPONSE))
+        .collect()
+}
 
 /// Every Amp type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
