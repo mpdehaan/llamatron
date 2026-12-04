@@ -179,21 +179,30 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
 }
 
 #[test]
-fn the_filter_sharing_shows_only_with_more_than_one_voice() {
-    let shows = |voices: i64| {
-        let instrument = instrument_of(&built_in_fish(sound_of(
+fn glide_shows_on_the_oscillators_with_one_voice_and_filter_sharing_on_the_settings_with_more() {
+    let labels_with = |voices: i64| {
+        let app = engine_app(built_in_fish(sound_of(
             spec::BASIC,
             &[(spec::VOICES, Data::Whole(voices.into()))],
         )));
-        let sound = Sound::of(&instrument);
-        let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-        InstrumentEditor::voice_fields(&sound, &mut wiring)
-            .iter()
-            .any(|field| field.label == synths::MSG_FILTER_SHARING_LABEL)
+        let oscillators = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
+        let (_, settings) = engine_tabs(&app);
+        let mut shown = labels_of(&oscillators.top);
+        shown.extend(labels_of(&settings));
+        shown
+            .into_iter()
+            .map(str::to_string)
+            .collect::<Vec<String>>()
     };
+    let has = |labels: &[String], label: &str| labels.iter().any(|shown| shown == label);
     let (one, several) = (1, 4);
-    assert!(!shows(one));
-    assert!(shows(several));
+    let mono = labels_with(one);
+    assert!(has(&mono, synths::MSG_GLIDE_LABEL));
+    assert!(has(&mono, synths::MSG_GLIDE_TIME_LABEL));
+    assert!(!has(&mono, synths::MSG_FILTER_SHARING_LABEL));
+    let poly = labels_with(several);
+    assert!(!has(&poly, synths::MSG_GLIDE_LABEL));
+    assert!(has(&poly, synths::MSG_FILTER_SHARING_LABEL));
 }
 
 #[test]

@@ -28,8 +28,21 @@ use crate::widgets::controls::horizontal_gauge::{
     GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
 };
 
-/// The most voice settings there are: Glide, Glide time, Glide shape and Filter.
-pub(super) const VOICE_FIELDS: usize = 4;
+/// Whether the synth plays one note at a time: a one-voice type, or a type of voices set to one.
+fn plays_one_note(sound: &Sound) -> bool {
+    let voices = sound.value(spec::VOICES).as_i64().unwrap_or(0);
+    match oscillator_types::plays(&sound.part_type(spec::OSCILLATORS)) {
+        oscillator_types::Plays::OneVoice => true,
+        oscillator_types::Plays::Voices => voices <= 1,
+        oscillator_types::Plays::Hits | oscillator_types::Plays::Kit => false,
+    }
+}
+
+/// Whether the synth plays voices, more than one at a time.
+fn plays_chords(sound: &Sound) -> bool {
+    let kind = sound.part_type(spec::OSCILLATORS);
+    oscillator_types::plays(&kind).has_voices() && !plays_one_note(sound)
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct RateDisplay<'a> {
@@ -281,10 +294,28 @@ impl InstrumentEditor {
         )
     }
 
-    /// The voice settings: Glide, Glide time, Glide shape and, where more than one note sounds, Filter; VOICE_FIELDS at
-    /// the most.
-    pub(super) fn voice_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
+    /// The Filter setting, which chooses whether the notes share one filter, when more than one note sounds at a time.
+    pub(super) fn filter_sharing_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
+        if !plays_chords(sound) {
+            return None;
+        }
         let sharing = text(&sound.value(spec::FILTER_SHARING));
+        Some(wiring.connected(
+            Write::Sound(spec::FILTER_SHARING),
+            chosen(
+                synths::MSG_FILTER_SHARING_LABEL,
+                FILTER_SHARINGS,
+                &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
+                &sharing,
+            ),
+        ))
+    }
+
+    /// Glide, Glide time and Glide shape, when the synth plays one note at a time, the only time a note slides.
+    pub(super) fn glide_fields(sound: &Sound, wiring: &mut Wiring) -> Vec<Field> {
+        if !plays_one_note(sound) {
+            return Vec::new();
+        }
         let glide_time = HorizontalGauge {
             number: sound.value(spec::GLIDE).as_i64().unwrap_or(0),
             lowest: 0,
@@ -294,7 +325,7 @@ impl InstrumentEditor {
             growth: Growth::Logarithmic,
             divisor: 1,
         };
-        let mut fields = vec![
+        vec![
             wiring.connected(
                 Write::Sound(spec::GLIDES),
                 Field::toggle(synths::MSG_GLIDE_LABEL, glides_on(sound)),
@@ -307,21 +338,7 @@ impl InstrumentEditor {
                 Write::Sound(spec::GLIDE_SHAPE),
                 Self::glide_shape_field(sound),
             ),
-            wiring.connected(
-                Write::Sound(spec::FILTER_SHARING),
-                chosen(
-                    synths::MSG_FILTER_SHARING_LABEL,
-                    FILTER_SHARINGS,
-                    &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
-                    &sharing,
-                ),
-            ),
-        ];
-        if sound.value(spec::VOICES).as_i64().unwrap_or(0) <= 1 {
-            // Sharing a filter makes no difference if only one note sounds at a time.
-            fields.retain(|field| field.label != synths::MSG_FILTER_SHARING_LABEL);
-        }
-        fields
+        ]
     }
 
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
