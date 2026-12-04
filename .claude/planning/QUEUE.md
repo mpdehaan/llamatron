@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-133 Analog effects in stereo.
 - SYN-144 FluidSynth instruments' own effects.
 - SYN-132 A leveling amplifier.
 - SYN-128 SyncDrum.
