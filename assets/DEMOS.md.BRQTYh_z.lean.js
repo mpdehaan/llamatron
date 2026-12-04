@@ -1,0 +1,1 @@
+import{_ as e,o as a,c as r,a2 as o}from"./chunks/framework.hw3Av5Vn.js";const p=JSON.parse('{"title":"About Demos","description":"","frontmatter":{},"headers":[],"relativePath":"DEMOS.md","filePath":"DEMOS.md"}'),d={name:"DEMOS.md"};function s(i,t,n,l,h,c){return a(),r("div",null,[...t[0]||(t[0]=[o("",25)])])}const g=e(d,[["render",s]]);export{p as __pageData,g as default};

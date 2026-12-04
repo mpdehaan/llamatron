@@ -1,0 +1,1 @@
+import{_ as t,o as a,c as s,a2 as d}from"./chunks/framework.hw3Av5Vn.js";const p=JSON.parse('{"title":"Backend","description":"","frontmatter":{},"headers":[],"relativePath":"BACKEND.md","filePath":"BACKEND.md"}'),o={name:"BACKEND.md"};function n(r,e,i,h,c,l){return a(),s("div",null,[...e[0]||(e[0]=[d("",37)])])}const m=t(o,[["render",n]]);export{p as __pageData,m as default};

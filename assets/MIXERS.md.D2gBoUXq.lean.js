@@ -1,0 +1,1 @@
+import{_ as e,o as r,c as s,a2 as a}from"./chunks/framework.hw3Av5Vn.js";const c=JSON.parse('{"title":"Mixers","description":"","frontmatter":{},"headers":[],"relativePath":"MIXERS.md","filePath":"MIXERS.md"}'),n={name:"MIXERS.md"};function i(o,t,h,d,u,m){return r(),s("div",null,[...t[0]||(t[0]=[a("",5)])])}const f=e(n,[["render",i]]);export{c as __pageData,f as default};
