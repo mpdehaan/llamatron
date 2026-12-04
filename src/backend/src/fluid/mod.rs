@@ -4,9 +4,10 @@
 //! FluidSynth as an engine of the daemon: the General MIDI sampler that plays every demo with no synthesizer, rendered in
 //! the daemon's own audio callback, so that it and the built-in synths share one stream and one clock, sample for sample.
 //!
-//! The library is loaded at run time, from the path the tracker gives (beside the installed `fluidsynth` program), never
-//! linked at build time, so that building the daemon never needs FluidSynth; without it the tracker plays FluidSynth as a
-//! process of its own, as before. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the
+//! The library is loaded at run time, from the path the tracker gives, never linked at build time, so that building the
+//! daemon never needs FluidSynth; without it, FluidSynth's tracks are silent as the song plays, and only the WAV export
+//! plays them, through the installed `fluidsynth` program. Each MIDI channel renders into a stereo pair of its own, which
+//! the engine adds to the submixer its instrument chose. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the
 //! audio thread, the only thread that touches it afterwards, which is why FluidSynth's own locking is turned off.
 
 #![expect(
@@ -135,6 +136,14 @@ fn calls_of(library: &Library) -> Result<Calls, FluidProblem> {
         delete_synth: call(library, fluid_calls::DELETE_FLUID_SYNTH)?,
         delete_settings: call(library, fluid_calls::DELETE_FLUID_SETTINGS)?,
     })
+}
+
+/// The first of a library's bare names that the system's loader finds, searching its own folders and those its
+/// environment adds (LD_LIBRARY_PATH on Linux, DYLD_LIBRARY_PATH on macOS); the library is let go again at once.
+pub fn loadable_library<'a>(names: &[&'a str]) -> Option<&'a str> {
+    // SAFETY: loading a library runs its initializers; FluidSynth's do nothing but set up its own tables.
+    let loads = |name: &str| unsafe { Library::new(name) }.is_ok();
+    names.iter().copied().find(|name| loads(name))
 }
 
 fn text(value: &str) -> CString {
