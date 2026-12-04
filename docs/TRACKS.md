@@ -15,8 +15,9 @@ On Arrange, press `ENTER` on a track's name. The page has two sides:
 | Track | Routing, notes, MIDI CCs and generators, described on this page |
 | Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
 
-Press `I` to change sides. `ESC` moves up to the two sides, and `ESC` again
-goes back to Arrange. Arrange opens the side that was used last.
+Press `I` to change sides. `ESC` moves up to the two sides, where `Space` or
+`ENTER` also changes sides. `ESC` again goes back to Arrange. Arrange opens
+the side that was used last.
 
 The Track side is divided into tabs. See
 [Settings Pages](GETTING_STARTED.md#settings-pages) for the keys.

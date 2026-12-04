@@ -70,6 +70,21 @@ fn i_swaps_the_sides_and_esc_goes_up_to_them_and_then_off_the_page() {
 }
 
 #[test]
+fn enter_and_space_on_the_row_of_sides_open_the_other_side() {
+    let sides = [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE];
+    for key in [keys::ENTER, keys::SPACE] {
+        let mut tracker = on_a_track_with_an_instrument(LEAD);
+        go_to(&mut tracker, &sides);
+        tracker.press(key);
+        assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
+        tracker.press(keys::DOWN);
+        go_to(&mut tracker, &sides);
+        tracker.press(key);
+        assert!(Screen::of(&tracker).shows(labels::MSG_TRANSPOSE_LABEL));
+    }
+}
+
+#[test]
 fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     let mut tracker = on_its_engine(OWN_SYNTH_TRACK);
     let label = synths::MSG_ENGINE_LABEL;
