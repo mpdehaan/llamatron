@@ -184,14 +184,12 @@ pub(crate) fn percent_and_tempo(percent: &str, tempo: Rational) -> String {
 
 fn scene_tempo_text(app: &App, percent: Option<Rational>) -> String {
     let song = song_tempo(app);
+    // A scene with no tempo of its own plays the song's, which is its percent as written; shown as a set one is, so
+    // that the number ENTER opens on is the one shown. A percentage of the song's tempo needs no mark that it comes from
+    // the song.
     let Some(percent) = percent else {
-        let words = [(fill::TEMPO, tempo_text(song).as_str().into())];
-        let tempo = named(marks::MSG_TEMPO_SHOWN, &words);
-        let from_song = FromAbove {
-            value: &tempo,
-            above: Above::Song,
-        };
-        return from_song.shown();
+        let as_written = percent_text(Rational::whole(AS_WRITTEN.into()));
+        return percent_and_tempo(&as_written, song);
     };
     percent_and_tempo(&percent_text(percent), percent_of(song, percent))
 }

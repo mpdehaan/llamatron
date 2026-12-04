@@ -29,7 +29,7 @@ On Arrange, press `ENTER` on a scene's name. See
 | Launch together | Starts every clip of the scene together in live playback. It is on by default. When it is off, each clip starts only when the clip above it passes on a start, and Arrange shows `┆` after the scene's name. See [Playing Live](PLAYING_LIVE.md). |
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |
 | Groove | A groove for this scene, in place of the song's. `off` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
-| Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
+| Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
 
 **Other tabs**
 

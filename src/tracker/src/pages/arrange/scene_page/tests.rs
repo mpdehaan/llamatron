@@ -4,10 +4,12 @@
 //! Tests the scene page.
 
 use llamatron_names::{label_keys, test_names};
-use llamatron_strings::legends;
+use llamatron_strings::shown::percent;
+use llamatron_strings::{legends, marks};
 
 use super::*;
 use crate::fields::field_page::FieldPage;
+use crate::fields::pickers::AS_WRITTEN;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys,
     PromptDialog as PromptKeys, ValueField as ValueKeys,
@@ -36,6 +38,17 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
         .iter()
         .map(Scene::name)
         .collect()
+}
+
+#[test]
+fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does() {
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
+    go_to(&mut tracker, &[labels::MSG_TEMPO_LABEL]);
+    let shown = Screen::of(&tracker)
+        .value_at_cursor(labels::MSG_TEMPO_LABEL)
+        .unwrap_or_default();
+    assert!(shown.starts_with(&percent(AS_WRITTEN)), "{shown}");
+    assert!(!shown.ends_with(marks::MSG_FROM_SONG_SHOWN), "{shown}");
 }
 
 #[test]
