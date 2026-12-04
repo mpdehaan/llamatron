@@ -120,7 +120,7 @@ static FIVE: Mode = Mode {
 
 // The unbypassed cathode keeps the stage clean until the grid conducts. The screen then pulls the supply down, so that a
 // louder sound comes out smaller.
-static OVERLOAD: Mode = Mode {
+static BREAKAWAY: Mode = Mode {
     circuit: Circuit {
         tube: Tube::Triode(TRIODE_FIT),
         load_ohms: LOAD_OHMS,
@@ -196,7 +196,7 @@ impl Mode {
     pub(super) fn named(name: &str) -> &'static Mode {
         match name {
             names::PENTODE => &FIVE,
-            names::OVERLOAD => &OVERLOAD,
+            names::BREAKAWAY => &BREAKAWAY,
             names::RECTIFIER => &RECTIFIER,
             _ => &TRIODE,
         }
