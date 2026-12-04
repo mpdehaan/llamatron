@@ -21,6 +21,7 @@ use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_keys::HoldingTrack;
+use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{
     generator_setting_table, Chain, GeneratorSettings, Groove, NamedScale,
 };
@@ -501,6 +502,9 @@ impl Setlist {
     pub fn named_scale(&self, name: &str) -> Option<&NamedScale> {
         if name == crate::objects::instrument_previews::PREVIEW_SCALE_KEY {
             return crate::objects::instrument_previews::preview_scale();
+        }
+        if let Some(instrument) = preview_scale_instrument(name) {
+            return self.instrument(instrument)?.preview_scale();
         }
         match self.item(Section::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
