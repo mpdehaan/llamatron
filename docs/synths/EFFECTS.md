@@ -133,6 +133,32 @@ These are in the SERVICE column, and do nothing at 0:
 
 Asperity and Hiss make the instrument stereo.
 
+## Tube Distortion
+
+One tube pushed until it breaks up. Loud passages change how it distorts, and
+it recovers after them. Loudness stays about the same.
+
+| Setting | What it does |
+| --- | --- |
+| Drive | How hard the tube is pushed |
+| Range | Normal, Bright for more top and 10 dB more drive, or Hot for 28 dB more drive |
+| Top cut | Takes out the sound over 7 kHz |
+
+These are in the TUBE column:
+
+| Setting | What it does |
+| --- | --- |
+| Mode | See below |
+| Bias | From starved, which is thin and sputters, at 0%, to overfed, which is fat, at 100%. The default is 50%. |
+| Sag | How far loud passages pull the tube down. At 0% they do not. The default is 50%. |
+
+| Mode | What it is |
+| --- | --- |
+| Triode | Warm, with even harmonics. It is the default. |
+| Pentode | Harder, with odd harmonics |
+| Mode 3 | Clean until it overloads. It then distorts suddenly, and louder notes become quieter. |
+| Mode 4 | Very distorted. With a low Bias, notes play an octave higher. |
+
 ## Wow & Flutter
 
 Bends the pitch as an unsteady tape machine does.

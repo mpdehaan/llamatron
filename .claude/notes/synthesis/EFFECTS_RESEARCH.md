@@ -996,6 +996,42 @@ each stage. Tabulated in two dimensions with bilinear reads, a fifth of
 that, at 100 to 200 KB for a table shared by every instance. A stage on
 every track of a large song is then a few percent of a core.
 
+**A cheaper exact form.** The grid is solved in closed form and only the
+tube's own current is tabulated. With `v` the grid's voltage over the
+cathode, `E` the source's open voltage over it and `k = Rs / (2 Rgi)`, a
+rounded grid current `Ig = (v + sqrt(v^2 + c^2)) / (2 Rgi)` makes the
+node's equation a quadratic whose root is
+
+```
+v = ( E (1 + k) - k sqrt( E^2 + (1 + 2k) c^2 ) ) / (1 + 2k)
+```
+
+which is `E` far below conduction and `E / (1 + 2k)` far above. The
+current solved against its load is then a table of the grid's voltage (384
+points, a cubic) and the supply's (12 rows, a line, since it moves slowly),
+37 KB, shared. Only current past the corner may charge the capacitor, or a
+resting stage drifts; and the resting grid's own conduction is taken from
+it, so that a fixed positive bias is not leaked away.
+
+- **Edges.** A pushed stage crosses its few working volts between two
+  samples. Averaging the curve over the line between them, which is what
+  first-order antiderivative anti-aliasing computes, lowered the stray tones
+  of a 5 kHz note with 60 dB of drive from -34 to -61 dB at eight times the
+  rate. Outside the working volts the curves are straight lines, so one
+  point stands for each side and the rest are spent between.
+- **The fold.** Past conduction the grid's current lifts the cathode and the
+  plate with it, and never over the supply: a drop `D` across the load
+  becomes `D^2 / (D + F)`, with `F` the grid current's lift. A stage starved
+  until its plate rests at its bottom then rises both ways from rest and
+  doubles the pitch.
+- **Inverted dynamics.** Blocking alone cannot make a louder note quieter,
+  since the wave's tops always reach conduction to keep the charge up. A
+  screen that pulls the supply down with the grid's mean current does.
+- **Loudness.** The make-up is measured when the stage is made, on three
+  tones weighed as the ear does, and bounded by the peak of a full-scale
+  tone, since a starved stage passes little of a soft sound and much of a
+  loud one.
+
 Wave digital forms of the same stage keep each resistor and capacitor as
 a parameter (Karjalainen and Pakarinen, "Wave digital simulation of a
 vacuum-tube amplifier", ICASSP 2006; Pakarinen and Yeh, "A review of
