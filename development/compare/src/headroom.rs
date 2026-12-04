@@ -27,6 +27,8 @@ use llamatron_names::{generator_names, scenario, spec};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
+use crate::screen_names::{EFFECTS_TABLE, OSCILLATORS_TABLE};
+
 /// The rates tried: CD audio's and the usual sound card's.
 const RATES: [f64; 2] = [44_100.0, 48_000.0];
 /// The frames of one block, as the audio thread asks for them.
@@ -41,6 +43,10 @@ const DOUBLING: usize = 2;
 const NEARLY_SLOWEST_SHARE: f64 = 0.99;
 /// The most instruments tried, past which a sound is reported as fitting more.
 const MOST_INSTRUMENTS: usize = 256;
+/// How many runs a cost is the middle of, and how many come first, untimed, while the processor speeds up.
+const REPEATS: usize = 5;
+const WARMING_RUNS: usize = 20;
+const NANOSECONDS: f64 = 1_000_000_000.0;
 /// The first note's pitch and the step between the voices' pitches, so that no two voices play one note.
 const LOWEST_PITCH: f64 = 36.0;
 const PITCH_STEP: f64 = 5.0;
@@ -427,6 +433,23 @@ pub(crate) fn report(arguments: &[String]) {
     } else {
         asked
     };
+    let is_asked = |word: &str| arguments.iter().any(|argument| argument == word);
+    if is_asked(EFFECTS_TABLE) || is_asked(OSCILLATORS_TABLE) {
+        for rate in rates {
+            println!(
+                "at {} Hz, a block of {BLOCK_FRAMES} frames lasts {:.2} ms",
+                rate,
+                BLOCK_FRAMES as f64 / rate * MILLISECONDS_A_SECOND
+            );
+            if is_asked(EFFECTS_TABLE) {
+                report_effect_costs(rate);
+            }
+            if is_asked(OSCILLATORS_TABLE) {
+                report_oscillator_costs(rate);
+            }
+        }
+        return;
+    }
     for rate in rates {
         println!(
             "at {} Hz, a block of {BLOCK_FRAMES} frames lasts {:.2} ms",
@@ -437,6 +460,142 @@ pub(crate) fn report(arguments: &[String]) {
         report_worst(&costs, rate);
         report_oscillators(&costs, rate);
     }
+}
+
+/// One instrument's mean block time, the middle of several runs, so that one run's interruptions do not decide it.
+fn steady_mean(sound: &Data, rate: f64) -> Result<f64, String> {
+    let mut means = Vec::with_capacity(REPEATS);
+    for _ in 0..REPEATS {
+        means.push(played(sound, 1, rate)?.mean);
+    }
+    means.sort_by(f64::total_cmp);
+    Ok(means[REPEATS / DOUBLING])
+}
+
+/// How much longer one sound's block takes than another's: the middle of the differences of runs taken in turn, so that
+/// the processor's speed, which rises as it warms and falls as it tires, weighs on both alike.
+fn steady_difference(base: &Data, with: &Data, rate: f64) -> Result<f64, String> {
+    let mut differences = Vec::with_capacity(REPEATS);
+    for _ in 0..REPEATS {
+        let without = played(base, 1, rate)?.mean;
+        differences.push(played(with, 1, rate)?.mean - without);
+    }
+    differences.sort_by(f64::total_cmp);
+    Ok(differences[REPEATS / DOUBLING])
+}
+
+/// Run a sound long enough for the processor to reach its working speed before anything is timed.
+fn warm_up(sound: &Data, rate: f64) -> Result<(), String> {
+    for _ in 0..WARMING_RUNS {
+        played(sound, 1, rate)?;
+    }
+    Ok(())
+}
+
+/// One line of a cost table: a sound's own cost of a block, a sample's share of it, the block's share, and how many
+/// such costs one core works out in a block.
+fn cost_line(name: &str, seconds: f64, rate: f64) -> String {
+    let budget = BLOCK_FRAMES as f64 / rate;
+    let on_one_core = if seconds > 0.0 {
+        (budget / seconds) as usize
+    } else {
+        0
+    };
+    format!(
+        "  {name:<30} {:>8.1} µs a block {:>8.1} ns a sample {:>6.2}% of a block  {:>5} on one core",
+        seconds * MICROSECONDS,
+        seconds / BLOCK_FRAMES as f64 * NANOSECONDS,
+        seconds / budget * PERCENT,
+        on_one_core,
+    )
+}
+
+/// Print every effect's own cost, alone in one block of a one-voice Basic instrument, less the instrument without it,
+/// costliest first: how effects compare and how many may stack.
+fn report_effect_costs(rate: f64) {
+    let plain_voice = vec![
+        (SoundSetting::ENGINE, Data::text(spec::BASIC)),
+        (SoundSetting::VOICES, Data::Whole(1)),
+        (
+            SoundSetting::FILTER,
+            settings(&[(spec::TYPE, Data::text(spec::NONE))]),
+        ),
+    ];
+    let base_sound = settings(&plain_voice);
+    let base = warm_up(&base_sound, rate).and_then(|()| steady_mean(&base_sound, rate));
+    match base {
+        Ok(base) => println!("{}", cost_line("(Basic, one voice, no filter)", base, rate)),
+        Err(problem) => {
+            println!("  {problem}");
+            return;
+        }
+    }
+    let mut costs = Vec::new();
+    for entry in llamatron_backend::parts::effects::REGISTRY {
+        let mut pairs = plain_voice.clone();
+        let block = settings(&[(spec::EFFECT, Data::text(entry.part.name))]);
+        pairs.push((SoundSetting::EFFECTS, Data::List(vec![block])));
+        match steady_difference(&base_sound, &settings(&pairs), rate) {
+            Ok(cost) => costs.push((entry.part.name, cost)),
+            Err(problem) => println!("  {}: {problem}", entry.part.name),
+        }
+    }
+    print_costs(
+        costs,
+        llamatron_backend::parts::effects::reverb1::names::NAME,
+        rate,
+    );
+}
+
+/// Print a table of costs, costliest first, each also as a multiple of a reference's, which holds far better from run
+/// to run than the times themselves, since the processor's speed moves them all together.
+fn print_costs(mut costs: Vec<(&str, f64)>, reference: &str, rate: f64) {
+    costs.sort_by(|one, other| other.1.total_cmp(&one.1));
+    let measure = costs
+        .iter()
+        .find(|(name, _)| *name == reference)
+        .map_or(0.0, |(_, cost)| *cost);
+    for (name, cost) in &costs {
+        let times = if measure > 0.0 { cost / measure } else { 0.0 };
+        println!(
+            "{}  {times:>5.2} × {reference}",
+            cost_line(name, *cost, rate)
+        );
+    }
+}
+
+/// Print every type of oscillators' cost at one voice, with no filter and no effect, costliest first: a voice's whole
+/// cost, its envelopes and Amp included, which is mostly its oscillators.
+fn report_oscillator_costs(rate: f64) {
+    let warming = settings(&[(SoundSetting::ENGINE, Data::text(spec::BASIC))]);
+    if let Err(problem) = warm_up(&warming, rate) {
+        println!("  {problem}");
+        return;
+    }
+    let mut costs = Vec::new();
+    let kinds = oscillators::REGISTRY
+        .iter()
+        .filter(|entry| entry.plays.has_voices())
+        .map(|entry| entry.name);
+    for kind in kinds {
+        let pairs = [
+            (SoundSetting::ENGINE, Data::text(spec::BASIC)),
+            (
+                SoundSetting::OSCILLATORS,
+                settings(&[(spec::TYPE, Data::text(kind))]),
+            ),
+            (SoundSetting::VOICES, Data::Whole(1)),
+            (
+                SoundSetting::FILTER,
+                settings(&[(spec::TYPE, Data::text(spec::NONE))]),
+            ),
+        ];
+        match steady_mean(&settings(&pairs), rate) {
+            Ok(mean) => costs.push((kind, mean)),
+            Err(problem) => println!("  {kind}: {problem}"),
+        }
+    }
+    print_costs(costs, spec::BASIC, rate);
 }
 
 /// Print the count of every type of oscillators that plays voices, each at its own Voices, with the costliest effect in
