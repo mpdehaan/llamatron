@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-131 The tube effects reworked.
 - SYN-132 A leveling amplifier.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
