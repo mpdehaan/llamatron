@@ -20,6 +20,7 @@ use crate::keybindings::{
 };
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
+use crate::screen::drawing::{BoxCharacters, SPACE};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
@@ -81,6 +82,21 @@ fn enter_and_space_on_the_row_of_sides_open_the_other_side() {
         go_to(&mut tracker, &sides);
         tracker.press(key);
         assert!(Screen::of(&tracker).shows(labels::MSG_TRANSPOSE_LABEL));
+    }
+}
+
+#[test]
+fn the_cursor_on_the_row_of_sides_is_beside_the_open_side() {
+    let mut tracker = on_a_track_with_an_instrument(LEAD);
+    press(&mut tracker, &FieldKeys::BACK);
+    let sides = [
+        (keys::LEFT, labels::MSG_TRACK_SIDE),
+        (keys::RIGHT, labels::MSG_INSTRUMENT_SIDE),
+    ];
+    for (key, side) in sides {
+        tracker.press(key);
+        let marked = format!("{}{SPACE}{side}", BoxCharacters::DOUBLE_BAR);
+        assert!(Screen::of(&tracker).cursor_on(&marked), "{marked}");
     }
 }
 

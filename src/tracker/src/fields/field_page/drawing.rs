@@ -20,6 +20,7 @@ use crate::widgets::viewport::ScrollingList;
 
 /// The line of the row of sides that holds their names, between the edges of its boxes.
 const SIDE_NAME_LINE: usize = 1;
+const SIDE_LINES: usize = 3;
 
 #[derive(Default)]
 struct FormLines {
@@ -157,13 +158,16 @@ impl<F: Form> FieldPage<F> {
         let Some(sides) = drawing.visible.sides else {
             return;
         };
-        form.lines.clear();
-        let row = ButtonRow::named(&sides.names, Some(sides.open));
         let has_cursor = drawing.cursor == FieldPlace::Sides;
-        for (index, line) in row.boxed_lines().into_iter().enumerate() {
-            let mut marked = cursor_text(has_cursor && index == SIDE_NAME_LINE);
-            marked.append_text(&line);
-            form.lines.push(marked);
+        form.lines = vec![Text::default(); SIDE_LINES];
+        for (index, name) in sides.names.iter().enumerate() {
+            let is_open = index == sides.open;
+            let button = ButtonRow::named(&[*name], is_open.then_some(0));
+            for (line, boxed) in button.boxed_lines().iter().enumerate() {
+                let has_mark = has_cursor && is_open && line == SIDE_NAME_LINE;
+                form.lines[line].append_text(&cursor_text(has_mark));
+                form.lines[line].append_text(boxed);
+            }
         }
     }
 
