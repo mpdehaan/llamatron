@@ -675,6 +675,119 @@ formants on it. Design points:
 Cost: three state-variable filters, about 35 operations a sample, once
 for the instrument since the bank follows the sum of its voices.
 
+### 12.5 The passive program equalizer (the Program EQ)
+
+The 1950s passive program equalizer is a network of resistors, two
+capacitors' worth of low section, an inductor-capacitor tank and a shelf
+capacitor, which only takes level away (about 24 dB), followed by an
+amplifier that makes the level back up. Its curves come from the network,
+and two of its knobs, the low boost and the low cut, act at one frequency
+at once, which no pair of separate filters reproduces. llamatron models the
+network itself as a wave digital filter, after EQP-WDF-1A by Alberto
+Barrera (GPL-3.0), whose values were tuned against a circuit simulation.
+
+**The network.** One loop from the input voltage to ground:
+
+```
+loop       = series(upper, low boost)
+upper      = series(high boost, middle)
+high boost = series(boost top, parallel(tank, boost bottom))
+tank       = series(series(C_t, L_t), R_bw)
+middle     = parallel(high cut, low cut and load)
+high cut   = series(cut top, parallel(cut bottom, series(C_s, 91 ohm)))
+low cut and load = series(parallel(C_1, R_lc), series(1k, 10k))
+low boost  = parallel(R_lb, C_2)
+output     = V(10k) - V(low boost)
+```
+
+- **Low boost:** R_lb, 0 to 8.2k, across C_2 in the ground return. At 0
+  it shorts C_2. Turned up, C_2's rising impedance under the step lifts the
+  voltage the output sees.
+- **Low cut:** R_lc, 0 to 110k, across C_1 = C_2 / 30 in series with the
+  load. At 0 it shorts C_1. Turned up, C_1 blocks the lows. C_1 being thirty
+  times smaller puts the cut's corner above the boost's, so both together
+  give a bump under the step and a dip above it.
+- **High boost:** a 12k pot as a divider, its lower leg shunted by the
+  tank. The tank's low impedance at resonance raises the loop's current
+  there, a peak. The bandwidth knob is the tank's resistor, R_bw = 390 +
+  3.9k turn: more resistance lowers the tank's Q and broadens the peak.
+- **High cut:** a 1k pot as a divider beside the load, its lower leg
+  shunted by C_s in series with 91 ohm: a first-order shelf that draws the
+  highs away from the load.
+
+**Values.**
+
+| Part | Value |
+| --- | --- |
+| C_2 at 20, 30, 60, 100 Hz | 2.2, 1.1, 0.56, 0.33 uF |
+| C_2 at the steps between, 45, 80, 150 Hz | 33 uF Hz / f: 0.74, 0.42, 0.22 uF |
+| Tank | sqrt(L/C) = sqrt(12e6) = 3464 ohm; C = 1/(2 pi f 3464), L = 3464/(2 pi f) |
+| C_s | 1.35e-3 F Hz / f: 270 nF at 5 kHz, 68 nF at 20 kHz |
+
+**Discretization.** Voltage waves, a = v + R i and b = v - R i. A
+capacitor's port resistance is T/(2C) and it sends back the wave it took
+a sample ago; an inductor's is 2L/T and it sends that wave back reversed
+(the bilinear rule). A series join of children R1 and R2 has R = R1 + R2,
+sends up -(b1 + b2), and sends down b_k - (R_k / R)(b1 + b2 + a). A parallel
+join has R = R1 R2 / (R1 + R2), sends up (G1 b1 + G2 b2) / (G1 + G2), and
+sends down a + b_up - b_k. The ideal voltage source at the root sends down
+2 V_in - b_up. With every port resistance positive the network stays passive
+when its resistances move each sample, so a modulated knob cannot make it
+run away.
+
+**Prewarping.** The bilinear rule pulls a 16 kHz resonance down to about
+12.4 kHz at 48 kHz. Rather than oversampling, the tank and the shelf
+capacitor are tuned to the analog frequency f_a = (fs / pi) tan(pi f / fs),
+the step held under 0.45 fs, which lands each where its step says; with L/C
+kept, the tank's impedance and Q stay as designed.
+
+**Tapers, measured.** The research suggested audio tapers, (10^(2x) - 1) /
+99, on both boosts and the low cut, and a reverse audio taper on the high
+cut. Measured through the network, the audio taper suits the low knobs
+(halfway gives 5 dB of a 16 dB boost and 5.4 dB of a 20 dB cut), but leaves
+the high boost silent until the last fifth of its turn (0.3 dB at halfway
+of 13 dB), and the reverse taper spends a quarter of the high cut in the
+first tenth. A square-root taper on both high knobs spreads them evenly:
+halfway gives 6.3 dB of 13 and 7.2 dB of 16.
+
+**Measured curves, at 48 kHz, knobs at full:**
+
+| Setting | 20 Hz | 60 Hz | 200 Hz | 500 Hz | 1 kHz | 8 kHz | 16 kHz |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Low boost, 60 Hz | +15.8 | +13.3 | +6.2 | +1.9 | +0.6 | 0.0 | 0.0 |
+| Low cut, 60 Hz | -19.9 | -18.1 | -11.6 | -5.3 | -2.1 | 0.0 | 0.0 |
+| Both | +15.0 | +12.3 | +3.3 | -6.3 | -3.4 | 0.0 | 0.0 |
+| High boost, 8 kHz, sharp | | | | | +0.7 | +20.0 | +4.4 |
+| High boost, 8 kHz, broad | | | | | +1.0 | +10.0 | +5.0 |
+| High cut, shelf at 5 kHz | | | -0.4 | -2.0 | -5.2 | -18.2 | -19.8 |
+
+**Make-up and color.** The gain at rest is worked out from the resistors
+with every pot's leg at its rest: the middle's 1k parallel with the 11k
+load against the 12k upper leg, times the load's 10/11. The color is
+tanh(0.35 x + 0.2) - tanh(0.2), divided by its slope at zero, so a quiet
+sound passes at its own level and a loud one bends a little more on one
+side, adding a little second harmonic. It runs at twice the rate behind the
+halfband (section 17's anti-aliasing): averaging the curve by its
+antiderivative instead acts as a half-sample average, cos(pi f / fs), which
+took 6 dB off at 16 kHz and 11.7 dB at 20 kHz even at rest. A 3 Hz
+high-pass takes out the offset its bend leaves; at 10 Hz it took 0.44 dB
+off at 30 Hz.
+
+**Gliding.** Each knob's turn and each frequency (in its logarithm) glides
+to its target with a one-pole of 10 ms, and the joins are set again each
+sample only while one is moving. A knob moved all the way at once bends a
+low tone no more sharply than the tone does steady.
+
+**Cost**, measured alone in one block of a one-voice instrument: about 50 ns
+a sample at rest, 0.24% of a 128-frame block at 48 kHz, 0.39 of Reverb 1.
+
+**Open sources read**, each under a license compatible with GPL-3.0:
+EQP-WDF-1A (GPL-3.0), its circuit and values; Pult-EQ (GPL-3.0), whose
+knob ranges are narrower; faust-wdf-library (MIT), whose passive equalizer
+example has its 8 kHz step built as 6 kHz and its 16 kHz step resonating
+at 9.4 kHz, so its frequency tables are not used; Faust's `wdmodels.lib`
+and `filters.lib` (STK-4.3).
+
 ## 13. Filter as an Effect
 
 Any voice filter (`QUALITY_RESEARCH.md`, section 3) placed after the voices, with its cutoff moved by an LFO, a

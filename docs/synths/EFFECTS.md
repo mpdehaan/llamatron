@@ -38,6 +38,39 @@ Changes the bass and treble.
 
 Both are 0 dB by default, and `Bksp` goes back to it.
 
+## Program EQ
+
+A passive program equalizer, for broad and musical tone shaping of a bass,
+a drum mixer or a whole mix. Its knobs run from 0.0 to 10.0. By default
+every Boost and Atten is 0, so the sound does not change. A make-up stage
+after the equalizer adds a gentle color. Boosting makes the sound louder, and
+cutting makes it quieter.
+
+The LOW column shapes the bass:
+
+| Setting | What it does |
+| --- | --- |
+| Freq | 20, 30, 45, 60, 80, 100 or 150 Hz. It is 60 Hz by default. |
+| Boost | Lifts the bass under Freq, by up to about 16 dB |
+| Atten | Cuts the bass under Freq, by up to about 20 dB |
+
+Boost and Atten work at once. Turned up together, they lift the deep bass and
+dip the sound just above it, a classic way to add weight without mud.
+
+The HIGH column shapes the treble:
+
+| Setting | What it does |
+| --- | --- |
+| Freq | From 2 kHz to 20 kHz, where Boost peaks. It is 8 kHz by default. |
+| Boost | Lifts a band around Freq, by up to about 13 dB |
+| Bandwidth | How wide the boost is, from sharp at 0.0 to broad at 10.0. It is 5.0 by default. |
+| Atten | Cuts the treble over Shelf |
+| Shelf | 5, 7.5, 10, 15 or 20 kHz, where Atten starts. It is 20 kHz by default. |
+
+Boosting at one frequency and cutting from a higher Shelf adds air without
+harshness. A [Mod Matrix](MOD_MATRIX.md) route can move every Boost, Atten and
+Bandwidth smoothly.
+
 ## MultiTap
 
 A delay with four echoes, or taps, each with its own time and level. By
