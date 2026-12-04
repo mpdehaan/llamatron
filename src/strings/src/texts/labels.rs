@@ -391,6 +391,8 @@ pub static MSG_GM_SOUNDS: &[&str] = &["Acoustic Grand Piano", "Bright Acoustic P
 pub static MSG_GM_FAMILIES: &[&str] = &["Piano", "Chromatic Percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass", "Reed", "Pipe", "Synth Lead", "Synth Pad", "Synth Effects", "Ethnic", "Percussive", "Sound Effects"];
 /// The engines an instrument may be played by, as the Engine tab shows them.
 pub static MSG_ENGINE_KIND_NAMES: &[(&str, &str)] = &[(file_format::InstrumentKind::OFF, "Off"), (file_format::InstrumentKind::MIDI, "MIDI"), (page_names::FLUIDSYNTH, "Sampled (FluidSynth)"), (page_names::BUILT_IN_SYNTH, "Synth"), (file_format::InstrumentKind::OTHER_TRACK, "Use from other track")];
+/// The heading over the Settings tab's column of what an instrument's Engine adds; Off adds nothing and has none.
+pub static MSG_ENGINE_HEADINGS: &[(&str, &str)] = &[(file_format::InstrumentKind::MIDI, "MIDI"), (page_names::FLUIDSYNTH, "FLUIDSYNTH"), (page_names::BUILT_IN_SYNTH, "SYNTH"), (file_format::InstrumentKind::OTHER_TRACK, "OTHER TRACK")];
 pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";

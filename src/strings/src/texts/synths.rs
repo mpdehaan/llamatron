@@ -11,7 +11,6 @@ pub const MSG_PREVIEW_PATTERN_LABEL: &str = "Preview pattern";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
-pub const MSG_ENGINE_TAB: &str = "Engine";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";
 pub const MSG_ENVELOPES_TAB: &str = "Envelopes";
 pub const MSG_LFOS_TAB: &str = "Modulators";
@@ -38,7 +37,7 @@ pub const MSG_TO_AMP_LABEL: &str = "To Amp";
 pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 /// The instrument's submixer, shown by its number.
-pub const MSG_MIXER_LABEL: &str = "Mixer";
+pub const MSG_MIXER_LABEL: &str = "Mixer No.";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
 pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";

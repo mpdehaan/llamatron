@@ -7,7 +7,7 @@ ladder filter, or a chip sound through a low-pass gate.
 ## Choosing a Synth
 
 On Arrange, press `ENTER` on a track's name, then `I` for its instrument. Set
-Engine to Synth on the Engine tab. On the Oscillators tab, choose a synth with
+Engine to Synth on the Settings tab. On the Oscillators tab, choose a synth with
 Type.
 
 ![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)

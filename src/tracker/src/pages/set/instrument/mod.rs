@@ -39,6 +39,7 @@ use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, messages, named, synths};
 
 use self::kit::is_kit;
+use self::settings_tab::EngineSettings;
 use self::wiring::Wiring;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
@@ -81,18 +82,15 @@ impl InstrumentEditor {
         wiring.is_kit = is_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let mut tabs = Vec::new();
-        if !uses_another {
-            tabs.push(Self::settings_tab(instrument, &mut wiring));
-        }
-        tabs.push(self.engine_tab(
-            app,
-            &InstrumentView {
-                instrument,
-                sound: &sound,
-            },
-            &mut wiring,
-        ));
+        let view = InstrumentView {
+            instrument,
+            sound: &sound,
+        };
+        let engine = EngineSettings {
+            field: self.engine_field(app, instrument, &mut wiring),
+            column: self.engine_column(app, &view, &mut wiring),
+        };
+        let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
         if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
             tabs.extend([
                 Self::oscillators_tab(app, &sound, &mut wiring),

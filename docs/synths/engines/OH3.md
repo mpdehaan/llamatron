@@ -20,7 +20,7 @@ the [Diode filter](../FILTERS.md#diode) and a gentle
 accented. Its filter opens further, and several accents in a row climb higher.
 
 **Slides.** Turn on Glide for a step to slide into the next note. A slide
-takes 60 ms by default. Change it with Glide time on the Engine tab.
+takes 60 ms by default. Change it with Glide time on the Settings tab.
 
 ## Stock and Modded
 

@@ -45,7 +45,6 @@ fn on_its_engine(track: &str) -> Tracker {
     let mut tracker = on_a_track_with_an_instrument(track);
     press(&mut tracker, &Keys::INSTRUMENT_SIDE);
     press(&mut tracker, &InstrumentKeys::INTO_TAB);
-    press_until_visible(&mut tracker, keys::PAGEDOWN, synths::MSG_MIXER_LABEL);
     go_to(&mut tracker, &[synths::MSG_ENGINE_LABEL]);
     tracker
 }

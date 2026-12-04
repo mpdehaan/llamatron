@@ -5,6 +5,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_GM_SOUND, MAX_INTERVAL};
 use llamatron_names::file_format::{
     InstrumentKind, InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
@@ -297,7 +298,22 @@ impl InstrumentEditor {
             let kit = Data::map_of(vec![(spec::ENGINE, Data::text(KIT_ENGINE))]);
             written.push((InstrumentSetting::SOUND, Some(kit)));
         }
+        if engine == page_names::FLUIDSYNTH && self.lacks_gm_sound(app) {
+            let piano = Data::Whole(STARTING_GM_SOUND.into());
+            written.push((InstrumentSetting::GM_SOUND, Some(piano)));
+        }
         self.target().write_all(app, written);
+    }
+
+    /// Whether the instrument is melodic and has no General MIDI sound, so that FluidSynth would play nothing for it.
+    /// A drum instrument plays the drum channel and takes no sound.
+    fn lacks_gm_sound(&self, app: &App) -> bool {
+        self.instrument(app).is_some_and(|instrument| {
+            let has_sound = instrument
+                .stored_value(InstrumentSetting::GM_SOUND)
+                .is_some();
+            !has_sound && self.role(app, instrument) != spec::PERCUSSION
+        })
     }
 
     /// Whether the instrument is a kit track's and has no sound, so that the built-in engine would not be a kit.

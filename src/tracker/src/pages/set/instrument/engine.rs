@@ -12,9 +12,11 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::file_format::{InstrumentKind, InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::midi::{MAX_CHANNEL, MIN_CHANNEL};
+use llamatron_names::pairs::lookup;
 use llamatron_names::{fill, page_names, spec};
 use llamatron_strings::{labels, marks, messages, named, synths};
 
+use super::fields::VOICE_FIELDS;
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
 use super::values::{chosen, named_choice, names_in};
@@ -22,66 +24,95 @@ use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::gauge;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::TabColumn;
 use crate::page_core::app::App;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
 
+/// What MIDI adds, what FluidSynth adds for a melodic instrument and for a drum's, in the order they stand.
+const MIDI_LABELS: [&str; 4] = [
+    synths::MSG_DEVICE_LABEL,
+    synths::MSG_CHANNEL_LABEL,
+    synths::MSG_KEYSWITCH_LEAD_LABEL,
+    synths::MSG_LATENCY_LABEL,
+];
+const FLUIDSYNTH_LABELS: [&str; 3] = [
+    synths::MSG_GM_SOUND_LABEL,
+    synths::MSG_PAN_LABEL,
+    synths::MSG_CHANNEL_LABEL,
+];
+const FLUIDSYNTH_DRUM_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL];
+/// What Synth adds before its voice settings: its Mixer and its Pan; and the line a column's heading takes.
+const SYNTH_PLACING_FIELDS: usize = 2;
+const HEADING_LINES: usize = 1;
+
 impl InstrumentEditor {
-    pub(super) fn engine_tab(
+    /// The Engine field, which chooses what makes the instrument's sound.
+    pub(super) fn engine_field(
         &self,
         app: &App,
-        shown: &InstrumentView<'_>,
+        instrument: &Instrument,
         wiring: &mut Wiring,
-    ) -> Tab {
-        let InstrumentView { instrument, sound } = *shown;
+    ) -> Field {
         let engine = Self::engine_of(instrument);
-        let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let engine_names = names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES);
         let engines = ChoiceField {
             unavailable: self.unavailable_engines(app),
             ..named_choice(synths::MSG_ENGINE_LABEL, ENGINES, &engine_names, engine)
         };
-        let mut top = vec![wiring.connected(Write::Engine, Field::choice(engines))];
-        if let Some(other) = instrument.other_track() {
-            top.push(self.other_track_field(app, other, wiring));
-        }
-        let sending = self.sending_fields(instrument, percussion, wiring);
-        let visible_labels: &[&str] = match engine {
-            InstrumentKind::MIDI => &[
-                synths::MSG_DEVICE_LABEL,
-                synths::MSG_CHANNEL_LABEL,
-                synths::MSG_KEYSWITCH_LEAD_LABEL,
-                synths::MSG_LATENCY_LABEL,
-            ],
-            page_names::FLUIDSYNTH if percussion => {
-                &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL]
+        wiring.connected(Write::Engine, Field::choice(engines))
+    }
+
+    /// The column of what the instrument's Engine adds, under the Engine's heading, keeping the lines of the longest
+    /// such column so that changing the Engine never changes the tab's height.
+    pub(super) fn engine_column(
+        &self,
+        app: &App,
+        shown: &InstrumentView<'_>,
+        wiring: &mut Wiring,
+    ) -> TabColumn {
+        let InstrumentView { instrument, sound } = *shown;
+        let engine = Self::engine_of(instrument);
+        let percussion = self.role(app, instrument) == spec::PERCUSSION;
+        let fields = match engine {
+            page_names::BUILT_IN_SYNTH => {
+                let mut fields = vec![
+                    Self::mixer_field(instrument, wiring),
+                    Self::pan_field(instrument, wiring),
+                ];
+                fields.extend(Self::voice_fields(sound, wiring));
+                fields
             }
-            page_names::FLUIDSYNTH => &[
-                synths::MSG_GM_SOUND_LABEL,
-                synths::MSG_PAN_LABEL,
-                synths::MSG_CHANNEL_LABEL,
-            ],
-            _ => &[],
-        };
-        let mut fields: Vec<Field> = Vec::new();
-        for label in visible_labels {
-            fields.extend(
-                sending
+            InstrumentKind::OTHER_TRACK => instrument
+                .other_track()
+                .map(|other| vec![self.other_track_field(app, other, wiring)])
+                .unwrap_or_default(),
+            _ => {
+                let labels: &[&str] = match engine {
+                    InstrumentKind::MIDI => &MIDI_LABELS,
+                    page_names::FLUIDSYNTH if percussion => &FLUIDSYNTH_DRUM_LABELS,
+                    page_names::FLUIDSYNTH => &FLUIDSYNTH_LABELS,
+                    _ => &[],
+                };
+                let sending = self.sending_fields(instrument, percussion, wiring);
+                labels
                     .iter()
-                    .filter(|field| field.label == *label)
-                    .cloned(),
-            );
-        }
-        if engine == page_names::BUILT_IN_SYNTH {
-            fields = vec![
-                Self::mixer_field(instrument, wiring),
-                Self::pan_field(instrument, wiring),
-            ];
-            fields.extend(Self::voice_fields(sound, wiring));
-        }
-        let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
-        tab.top = top;
-        tab
+                    .filter_map(|label| sending.iter().find(|field| field.label == *label))
+                    .cloned()
+                    .collect()
+            }
+        };
+        let heading = lookup(labels::MSG_ENGINE_HEADINGS, &engine).copied();
+        let mut column = TabColumn::new(heading, fields);
+        let longest = [
+            MIDI_LABELS.len(),
+            FLUIDSYNTH_LABELS.len(),
+            SYNTH_PLACING_FIELDS + VOICE_FIELDS,
+        ]
+        .into_iter()
+        .max()
+        .unwrap_or(0);
+        column.reserved_lines = HEADING_LINES + longest;
+        column
     }
 
     /// The Track field, which chooses the track whose instrument is used.
