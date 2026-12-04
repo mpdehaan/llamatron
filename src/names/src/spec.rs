@@ -32,7 +32,6 @@ pub const BEND_TIME: &str = "bend_time";
 pub const BENT: &str = "bent";
 pub const BIPOLAR: &str = "bipolar";
 pub const BITS: &str = "bits";
-pub const BLEED: &str = "bleed";
 pub const BLOCK: &str = "block";
 pub const BLOCK_SPEED: &str = "_speed";
 pub const BLUR: &str = "blur";

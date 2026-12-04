@@ -4,7 +4,7 @@
 //! The Amp, the last part of a voice before its instrument's effects: Env 1 always opens it, and its type sets how. Clean
 //! is a perfect VCA, today's amp, its Character rounding off and gently saturating the loudest moments as warmer VCAs do,
 //! from none at zero. Transistor is the discrete VCA of the classic monosynths: it warms and squashes the
-//! loudest notes and leaks a little when shut, part of their drone. OTA is the chip VCA of the polysynths and modulars,
+//! loudest notes. OTA is the chip VCA of the polysynths and modulars,
 //! opening exponentially and saturating rounder. Each one's Response sets how Env 1 opens it, from linear to exponential.
 //! (The low-pass gate, the fourth type, is the filters' gate standing in the Amp's place.)
 
@@ -38,17 +38,14 @@ pub struct AmpPart {
     response: f64,
     /// How hard the loudest notes saturate, 0 to 1.
     drive: f64,
-    /// What leaks through when it is shut, 0 to 1 of BLEED_MOST.
-    bleed: f64,
     /// A Clean amp's warmth, 0 perfectly clean to 1 a gentle saturation of its loudest moments.
     character: f64,
 }
 
 /// How steep the exponential response is: the curve exp(k x) - 1 over exp(k) - 1.
 const EXPONENTIAL_STEEPNESS: f64 = 5.0;
-/// How much harder full Drive pushes the saturation, and the most a shut Transistor amp leaks, -40 dB.
+/// How much harder full Drive pushes the saturation.
 const MOST_DRIVE: f64 = 4.0;
-const BLEED_MOST: f64 = 0.01;
 /// Each saturating circuit's push at no Drive: enough that the loudest notes warm, none that a quiet one changes.
 const TRANSISTOR_PUSH: f64 = 1.2;
 const OTA_PUSH: f64 = 1.0;
@@ -115,7 +112,6 @@ impl Default for AmpPart {
             kind: AmpKind::Clean,
             response: 0.0,
             drive: 0.0,
-            bleed: 0.0,
             character: 0.0,
         }
     }
@@ -189,7 +185,6 @@ pub fn compiled(spec: &rmpv::Value) -> AmpPart {
         kind,
         response: number(spec, spec::RESPONSE, 0.0).clamp(0.0, 1.0),
         drive: number(spec, spec::DRIVE, 0.0).clamp(0.0, 1.0),
-        bleed: number(spec, spec::BLEED, 0.0).clamp(0.0, 1.0),
         character: number(spec, spec::AMP_CHARACTER, 0.0).clamp(0.0, 1.0),
     }
 }
@@ -234,7 +229,7 @@ impl AmpPart {
                     push: TRANSISTOR_PUSH + drive,
                     wet: 1.0,
                 };
-                state.shaped(&shape, gained) + signal * self.bleed * BLEED_MOST
+                state.shaped(&shape, gained)
             }
             AmpKind::Ota => {
                 let shape = Shape {
@@ -254,12 +249,11 @@ mod tests {
     use crate::dsp::spectrum::stray_decibels_under;
     use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS};
 
-    fn amp(kind: &str, response: f64, drive: f64, bleed: f64) -> AmpPart {
+    fn amp(kind: &str, response: f64, drive: f64) -> AmpPart {
         compiled(&rmpv::Value::Map(vec![
             (spec::TYPE.into(), kind.into()),
             (spec::RESPONSE.into(), response.into()),
             (spec::DRIVE.into(), drive.into()),
-            (spec::BLEED.into(), bleed.into()),
         ]))
     }
 
@@ -303,18 +297,18 @@ mod tests {
             moved: 1.0,
         };
         let mut state = AmpState::default();
-        let linear = amp(spec::CLEAN, 0.0, 0.0, 0.0);
+        let linear = amp(spec::CLEAN, 0.0, 0.0);
         assert_eq!(linear.process(&mut state, signal, opening), signal * half);
-        let exponential = amp(spec::CLEAN, 1.0, 0.0, 0.0);
+        let exponential = amp(spec::CLEAN, 1.0, 0.0);
         assert!(exponential.process(&mut state, signal, opening) < signal * half);
     }
 
-    /// A Transistor amp squashes a loud note harder than a quiet one and leaks a little when shut; an OTA saturates too.
+    /// A Transistor amp squashes a loud note harder than a quiet one and is silent when shut; an OTA saturates too.
     #[test]
-    fn a_transistor_amp_warms_loud_notes_and_bleeds_when_shut() {
-        let (drive, full_bleed) = (0.5, 1.0);
+    fn a_transistor_amp_warms_loud_notes_and_is_silent_when_shut() {
+        let drive = 0.5;
         let (quiet, loud, open, shut) = (0.05, 1.0, 1.0, 0.0);
-        let transistor = amp(spec::TRANSISTOR, 0.0, drive, full_bleed);
+        let transistor = amp(spec::TRANSISTOR, 0.0, drive);
         let quiet_gain = loudest(&transistor, quiet, open) / quiet;
         let loud_gain = loudest(&transistor, loud, open) / loud;
         let squashed = 0.9;
@@ -322,8 +316,12 @@ mod tests {
             loud_gain < quiet_gain * squashed,
             "{loud_gain} against {quiet_gain}"
         );
-        assert!(loudest(&transistor, loud, shut) > 0.0, "it leaks when shut");
-        let ota = amp(spec::OTA_VCA, 0.0, drive, 0.0);
+        assert_eq!(
+            loudest(&transistor, loud, shut),
+            0.0,
+            "nothing leaks when shut"
+        );
+        let ota = amp(spec::OTA_VCA, 0.0, drive);
         assert!(loudest(&ota, loud, open) / loud < loudest(&ota, quiet, open) / quiet);
     }
 
@@ -333,7 +331,7 @@ mod tests {
         let (clean, driven) = (-75.0, -65.0);
         for kind in [spec::TRANSISTOR, spec::OTA_VCA] {
             for (drive, most_stray) in [(middle, clean), (1.0, driven)] {
-                let amp = amp(kind, 0.0, drive, 0.0);
+                let amp = amp(kind, 0.0, drive);
                 let mut state = AmpState::default();
                 let opening = Opening {
                     level: 1.0,
