@@ -265,15 +265,25 @@ fn column_lines(
         least_label,
     };
     let label_width = fields.label_width();
-    let mut lines = Vec::new();
+    let drawn = fields.drawn(options);
+    let heading_before = drawn
+        .starts
+        .get(column.fields_above_heading)
+        .copied()
+        .unwrap_or(drawn.lines.len());
+    let placed = |line: usize| column.line_of_field_line(line, heading_before);
+    let mut cursor_line = drawn.cursor_line.map(placed);
+    let starts: Vec<usize> = drawn.starts.iter().map(|start| placed(*start)).collect();
+    let mut lines: Vec<Text> = (0..column.blank_lines_above)
+        .map(|_| Text::default())
+        .collect();
+    let mut field_lines = drawn.lines;
+    let below_heading = field_lines.split_off(heading_before.min(field_lines.len()));
+    lines.extend(field_lines);
     if let Some(heading) = &column.heading {
         lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));
     }
-    let above = lines.len();
-    let drawn = fields.drawn(options);
-    let mut cursor_line = drawn.cursor_line.map(|line| above + line);
-    let starts: Vec<usize> = drawn.starts.iter().map(|start| above + start).collect();
-    lines.extend(drawn.lines);
+    lines.extend(below_heading);
     if !column.beside.is_empty() {
         let beside_cursor = cursor.and_then(|index| index.checked_sub(column.fields.len()));
         let drawn = ColumnLines {

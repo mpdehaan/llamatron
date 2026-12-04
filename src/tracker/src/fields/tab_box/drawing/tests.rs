@@ -156,6 +156,53 @@ fn a_joined_column_stands_inside_the_box_before_it() {
     assert!(!between.contains(Box::BAR), "{row}");
 }
 
+/// A heading may stand after a column's first fields, as an effect's first column's heading stands under its choice of
+/// effect: the joined column lowered by a line puts its own heading beside it, the fields under the two headings stand
+/// side by side, and the cursor, drawn or moved by line, lands on the field it is on.
+#[test]
+fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading() {
+    let (choice, low, high, low_field, high_field, wide) =
+        ("FX 1", "LOW", "HIGH", "Low A", "High A", 160);
+    let off = false;
+    let mut first = TabColumn::new(
+        Some(low),
+        vec![Field::toggle(choice, off), Field::toggle(low_field, off)],
+    );
+    first.boxed = true;
+    first.fields_above_heading = 1;
+    let mut joined = TabColumn::new(Some(high), vec![Field::toggle(high_field, off)]);
+    joined.boxed = true;
+    joined.joined = true;
+    joined.blank_lines_above = 1;
+    let tab = Tab::new("FX", vec![first, joined]);
+    let tab_box = TabBox {
+        label: tab.label.clone(),
+        tabs: vec![tab.clone()],
+    };
+    let options = DrawOptions {
+        cell: 0,
+        open: &|_| false,
+    };
+    let low_field_index = 1;
+    let view = BoxView {
+        chosen: 0,
+        cursor: Some(BoxCursor::Field(low_field_index)),
+        width: wide,
+        window: None,
+    };
+    let drawn = draw_tab_box(&options, &tab_box, &view);
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    let line_of = |text: &str| lines.iter().position(|line| line.contains(text));
+    let heading_line = line_of(low).expect("LOW");
+    assert!(lines[heading_line].contains(high), "{lines:#?}");
+    assert_eq!(line_of(choice), Some(heading_line - 1), "{lines:#?}");
+    assert!(lines[heading_line + 1].contains(high_field), "{lines:#?}");
+    assert_eq!(drawn.cursor_line, line_of(low_field));
+    let positions = field_positions(&options, &tab, wide);
+    let (low_place, high_place) = (positions[low_field_index], positions[low_field_index + 1]);
+    assert_eq!(low_place.line, high_place.line);
+}
+
 #[test]
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);

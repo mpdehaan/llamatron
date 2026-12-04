@@ -43,6 +43,11 @@ pub struct TabColumn {
     /// The fewest lines it takes, its fields' and blank ones after them, so that a column whose fields come and go
     /// keeps its height.
     pub reserved_lines: usize,
+    /// How many of its fields stand above its heading, which otherwise stands at its top, such as an effect's choice
+    /// above the heading of the effect's first column of settings.
+    pub fields_above_heading: usize,
+    /// Blank lines at its top, so that its heading stands beside a heading lower in the column before it.
+    pub blank_lines_above: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -77,7 +82,16 @@ impl TabColumn {
             boxed: false,
             joined: false,
             reserved_lines: 0,
+            fields_above_heading: 0,
+            blank_lines_above: 0,
         }
+    }
+
+    /// The line of the drawn column each line of its fields takes, after the blank lines above and the heading, which
+    /// stands before the field that starts at a line of the fields.
+    pub fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {
+        let past_heading = self.heading.is_some() && line >= heading_before;
+        self.blank_lines_above + line + usize::from(past_heading)
     }
 }
 

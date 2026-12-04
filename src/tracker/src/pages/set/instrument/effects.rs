@@ -49,14 +49,18 @@ impl InstrumentEditor {
                 value: Sound::effect_setting,
             };
             let mut further = Vec::new();
+            let mut first_heading = None;
             if let Some(part) = effects::effect(&chosen_effect) {
                 let own = match part.layout {
                     Layout::Items(items) => Self::layout_fields(items, sound, slot, wiring),
                     Layout::InOrder => Self::described_fields(part, sound, slot, wiring),
                     Layout::Columns([first, rest @ ..]) => {
+                        first_heading = first.heading;
+                        let lowered = usize::from(first_heading.is_some());
                         further = rest
                             .iter()
                             .map(|column| Self::further_column(column, sound, slot, wiring))
+                            .map(|column| lowered_by(column, lowered))
                             .collect();
                         Self::layout_fields(first.items, sound, slot, wiring)
                     }
@@ -74,7 +78,10 @@ impl InstrumentEditor {
                         .with_gap_above(),
                 );
             }
-            columns.push(boxed(TabColumn::new(None, fields)));
+            let mut first = boxed(TabColumn::new(first_heading, fields));
+            // The effect's choice stands above the heading of its first column of settings.
+            first.fields_above_heading = 1;
+            columns.push(first);
             columns.extend(further);
         }
         columns
@@ -95,6 +102,12 @@ impl InstrumentEditor {
 
 fn boxed(mut column: TabColumn) -> TabColumn {
     column.boxed = true;
+    column
+}
+
+/// A column started some blank lines lower, so that its heading stands beside the first column's.
+fn lowered_by(mut column: TabColumn, lines: usize) -> TabColumn {
+    column.blank_lines_above = lines;
     column
 }
 

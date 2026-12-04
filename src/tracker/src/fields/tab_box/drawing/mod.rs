@@ -233,14 +233,17 @@ fn column_positions(
     position: ColumnPosition,
 ) -> Vec<TabPosition> {
     let mut positions = Vec::new();
-    let mut line = usize::from(column.boxed) + usize::from(column.heading.is_some());
+    let mut line = usize::from(column.boxed) + column.blank_lines_above;
     let mut lines = Vec::new();
     let place = RowDrawing {
         is_selected: false,
         label_width: 0,
         width: inner,
     };
-    for field in &column.fields {
+    for (index, field) in column.fields.iter().enumerate() {
+        if column.heading.is_some() && index == column.fields_above_heading {
+            line += 1;
+        }
         lines.push(line);
         positions.push(TabPosition {
             band: position.band,

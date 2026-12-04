@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
+use llamatron_backend::parts::effects::program_eq::texts as program_eq;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
@@ -16,7 +17,7 @@ use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
 use crate::main::tracker::Tracker;
 use crate::playback::sound_spec::mixers_spec;
 use crate::screen::drawing::BoxCharacters;
-use crate::testing::screen_reader::{go_to, press, turn_to_tab, Screen};
+use crate::testing::screen_reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 
 /// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
 fn on_a_new_sets_mixers() -> Tracker {
@@ -134,6 +135,41 @@ fn every_gauge_of_a_mixers_tab_is_one_width_and_its_values_start_alike_in_and_ou
         gauge_place(in_the_tab, tab_edge),
         gauge_place(in_a_box, box_edge),
         "{in_the_tab}\n{in_a_box}"
+    );
+}
+
+/// The Program EQ's box: its LOW and HIGH headings side by side on the line under its choice, and each column's Freq
+/// beside the other's on the line under them.
+#[test]
+fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
+    let mut tracker = on_a_new_sets_mixers();
+    let (width, height) = (100, 40);
+    tracker.resize(width, height);
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(1));
+    let first_slot = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
+    go_to(&mut tracker, &[&first_slot]);
+    press_until_visible(
+        &mut tracker,
+        keys::RIGHT_BRACKET,
+        program_eq::MSG_NAME_SHOWN,
+    );
+    let screen = Screen::of(&tracker);
+    let (choice_line, _) = screen
+        .place_of(program_eq::MSG_NAME_SHOWN)
+        .expect("the choice");
+    let headings = screen.row_with(program_eq::MSG_LOW_HEADING).expect("LOW");
+    assert!(
+        headings.contains(program_eq::MSG_HIGH_HEADING),
+        "{headings}"
+    );
+    let (heading_line, _) = screen.place_of(program_eq::MSG_LOW_HEADING).expect("LOW");
+    assert_eq!(heading_line, choice_line + 1);
+    let freqs = &screen.lines()[heading_line + 1];
+    let low_and_high = 2;
+    assert_eq!(
+        freqs.matches(program_eq::MSG_FREQ_SHOWN).count(),
+        low_and_high,
+        "{freqs}"
     );
 }
 
