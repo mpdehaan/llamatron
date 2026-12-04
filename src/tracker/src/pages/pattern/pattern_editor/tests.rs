@@ -3,12 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the pattern editor.
 
-use llamatron_names::file_format::Row;
+use llamatron_model::file::data::Data;
+use llamatron_names::file_format::{DrumMachine, Row, SectionKind};
+use llamatron_names::test_names::BEAT;
 use llamatron_names::{keys, label_keys, test_names};
 
 use super::*;
 use crate::document::settings::named_in;
-use crate::keybindings::{Page as PageKeys, PatternEditor as EditorKeys};
+use crate::keybindings::{DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};
@@ -44,6 +46,21 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
         .expect("the cursor is reported");
     assert_eq!(after.top, before.top);
     assert!(after.left > before.left, "{before:?} then {after:?}");
+}
+
+#[test]
+fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
+    let (verse, kick) = (SectionKind::VERSE, DrumMachine::KICK);
+    for key in [keys::C, keys::SPACE, keys::ENTER] {
+        let mut tracker = Scenario::DRUMS_FIRST.on_clip_pattern(verse, kick);
+        assert!(Screen::of(&tracker).has_key(&DegreeRow::PLACE));
+        tracker.press(key);
+        let beat = tracker.app.document.setlist().pattern(BEAT);
+        let notes = beat.and_then(|beat| beat.row(Row::DEGREE));
+        let first = notes.and_then(|notes| notes.first().cloned());
+        assert_eq!(first, Some(Data::text(&keys::C.to_uppercase())), "{key}");
+        assert!(!Screen::of(&tracker).has_key(&DegreeRow::PLACE));
+    }
 }
 
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
