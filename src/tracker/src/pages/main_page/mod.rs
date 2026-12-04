@@ -61,7 +61,7 @@ fn rows() -> Grid {
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE].map(Some),
         [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS].map(Some),
         [&Keys::SCALES, &Keys::GENERATORS, &Keys::DRAWS].map(Some),
-        [Some(&Keys::GROOVES), None, Some(&Keys::MIXERS)],
+        [Some(&Keys::GROOVES), Some(&Keys::MIXERS), None],
         [&Keys::OPEN_SET_HERE, &Keys::IMPORT_HERE, &Keys::FILE].map(Some),
         [&PageKeys::SAVE, &Keys::EXPORT_HERE, &Keys::QUIT].map(Some),
     ]
@@ -94,7 +94,7 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         (&Keys::GENERATORS, themes::GENERATORS),
         (&Keys::SCALES, themes::SCALES),
         (&Keys::GROOVES, themes::GROOVES),
-        (&Keys::MIXERS, themes::SONGS),
+        (&Keys::MIXERS, themes::MIXERS),
         (&Keys::DRAWS, themes::DRAWS),
         (&Keys::FILE, themes::SET_FILE),
     ];
