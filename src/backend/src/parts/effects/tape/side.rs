@@ -14,6 +14,7 @@ use super::hiss::Hiss;
 use super::magnetic::Magnetic;
 use super::names;
 use super::wear::Wear;
+use crate::dsp::ear::Ear;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
@@ -39,11 +40,6 @@ const ASPERITY_SEED: u64 = 7_919;
 /// What a quarter of the setting is, as the machine's own noise.
 const ASPERITY_REACH: f64 = 4.0;
 const SEED_STEP: u64 = 1_009;
-const EAR_TREBLE: ShelfCorners = ShelfCorners {
-    zero_hertz: 1_000.0,
-    pole_hertz: 1_600.0,
-};
-const EAR_BASS_HERTZ: f64 = 90.0;
 
 /// What a tape's speed decides.
 pub(super) struct Machine {
@@ -126,13 +122,6 @@ struct Matched {
     before: Ear,
     after: Ear,
     gain: f64,
-}
-
-/// A power as the ear weighs it: the bass less, the treble more.
-struct Ear {
-    treble: FirstOrderShelf,
-    bass: OnePoleHighpass,
-    power: f64,
 }
 
 struct Asperity {
@@ -277,22 +266,6 @@ impl Matched {
             self.gain = wanted.min(MOST_MATCH);
         }
         after * self.gain
-    }
-}
-
-impl Ear {
-    fn new(rate: f64) -> Ear {
-        Ear {
-            treble: FirstOrderShelf::new(EAR_TREBLE, rate),
-            bass: OnePoleHighpass::new(EAR_BASS_HERTZ, rate),
-            power: 0.0,
-        }
-    }
-
-    #[inline]
-    fn hear(&mut self, sample: f64, share: f64) {
-        let weighted = self.bass.process(self.treble.process(sample));
-        self.power = flushed(self.power + (weighted * weighted - self.power) * share);
     }
 }
 

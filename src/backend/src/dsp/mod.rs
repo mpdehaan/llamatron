@@ -7,6 +7,7 @@
 pub mod blep;
 pub mod cutoff;
 pub mod delay_line;
+pub mod ear;
 pub mod first_order_shelf;
 pub mod four_stages;
 pub mod one_pole;
@@ -15,6 +16,7 @@ pub mod resample;
 pub mod saturation;
 pub mod stereo_chorus;
 pub mod tape_transport;
+pub mod tube;
 
 #[cfg(test)]
 pub mod spectrum;

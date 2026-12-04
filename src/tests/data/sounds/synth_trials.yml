@@ -403,6 +403,75 @@ trials:
     engine: basic
     effects:
     - {effect: bax, treble: -12}
+- name: effect tube distortion
+  before: {engine: basic}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+- name: effect tube distortion drive
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_drive: 100}
+- name: effect tube distortion range
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_range: hot}
+- name: effect tube distortion top cut
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_top_cut: true}
+- name: effect tube distortion mode
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_mode: rectifier}
+- name: effect tube distortion bias
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_bias: 0}
+- name: effect tube distortion sag
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_sag: 0}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, tube_sag: 100}
+- name: effect tube distortion mix
+  before:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, mix: 100}
+  after:
+    engine: basic
+    effects:
+    - {effect: tube_distortion, mix: 20}
 - name: effect multitap
   before: {engine: asheville}
   after:

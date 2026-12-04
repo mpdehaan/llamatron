@@ -29,6 +29,11 @@ impl OnePoleHighpass {
         }
     }
 
+    pub fn reset(&mut self) {
+        self.last_in = 0.0;
+        self.last_out = 0.0;
+    }
+
     #[inline]
     pub fn process(&mut self, input: f64) -> f64 {
         let out = self.gain * (input - self.last_in) + self.pole * self.last_out;
