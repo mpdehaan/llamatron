@@ -80,6 +80,7 @@ impl PageName {
     pub const GENERATORS: &'static str = "Generators";
     pub const SCALES: &'static str = "Scales";
     pub const GROOVES: &'static str = "Grooves";
+    pub const MIXERS: &'static str = "Mixers";
     pub const DRAWS: &'static str = "Draws";
     pub const ARRANGE: &'static str = "Arrange";
     pub const SAVE: &'static str = "Save";
@@ -112,6 +113,7 @@ impl Crumb {
     pub const OFFSETS: &'static str = "OFFSETS";
     pub const SCALES: &'static str = "SCALES";
     pub const GROOVES: &'static str = "GROOVES";
+    pub const MIXERS: &'static str = "MIXERS";
     pub const DRAWS: &'static str = "DRAWS";
     pub const ARRANGE: &'static str = "ARRANGE";
     pub const EXPORT: &'static str = "EXPORT";

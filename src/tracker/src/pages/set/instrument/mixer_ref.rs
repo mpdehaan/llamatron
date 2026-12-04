@@ -1,0 +1,98 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! One of a song's mixers as the mixers page edits it: its settings read as a sound, so that the instrument page's
+//! FX and Amp settings edit it, and written back into the song.
+
+use std::rc::Rc;
+
+use llamatron_backend::mixers::SUBMIXERS;
+use llamatron_model::file::data::Data;
+use llamatron_names::file_format::{MixerSetting, SongSetting};
+use llamatron_names::spec;
+
+use super::wiring::Write;
+use super::writing::{change_sound, value_to_write};
+use crate::fields::field::{Edit, Field};
+use crate::fields::handlers::with_edit_handlers;
+use crate::fields::settings_target::{CurrentSong, SettingsTarget};
+use crate::page_core::app::App;
+use crate::playback::instrument_sound::Sound;
+
+/// Which of a song's mixers: a submixer, counted from 0, or the master.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::pages::set) enum MixerRef {
+    Submixer(usize),
+    Master,
+}
+
+/// A mixer's sound and its own settings, paired as the sound names them and as the set file does.
+const SOUND_KEYS: [(&str, &str); 3] = [
+    (spec::VOLUME, MixerSetting::VOLUME),
+    (spec::AMP, MixerSetting::CHARACTER),
+    (spec::EFFECTS, MixerSetting::EFFECTS),
+];
+
+impl MixerRef {
+    /// The mixer's settings as the song holds them, or None for a mixer it leaves out, which plays plain.
+    pub(in crate::pages::set) fn stored(self, app: &App) -> Option<Data> {
+        let song = app.document.song();
+        match self {
+            MixerRef::Submixer(index) => song
+                .stored_value(SongSetting::MIXERS)
+                .and_then(Data::as_list)
+                .and_then(|mixers| mixers.get(index))
+                .cloned(),
+            MixerRef::Master => song.stored_value(SongSetting::MASTER).cloned(),
+        }
+    }
+
+    /// The mixer read as a sound, for the FX and Character settings.
+    pub(in crate::pages::set) fn sound(self, app: &App) -> Sound {
+        Sound::of_mixer(self.stored(app).as_ref())
+    }
+
+    /// A field that writes what it edits into the mixer.
+    pub(in crate::pages::set) fn handled(self, field: Field, write: Write) -> Field {
+        with_edit_handlers(
+            field,
+            Rc::new(move |app: &mut App, edit: &Edit| self.edit_write(app, write, edit)),
+        )
+    }
+
+    fn edit_write(self, app: &mut App, write: Write, edit: &Edit) {
+        let no_gm_sound = 0;
+        let Some(value) = value_to_write(edit.clone(), write, no_gm_sound) else {
+            return;
+        };
+        let Some(changed) = change_sound(&self.sound(app), write, value) else {
+            return;
+        };
+        self.store(app, mixer_of(&changed));
+    }
+
+    /// Stores the mixer's settings in the song, keeping the other submixers as they are.
+    fn store(self, app: &mut App, mixer: Data) {
+        match self {
+            MixerRef::Submixer(index) => {
+                let stored = app.document.song().stored_value(SongSetting::MIXERS);
+                let mut mixers = stored.and_then(Data::as_list).unwrap_or(&[]).to_vec();
+                mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
+                mixers[index] = mixer;
+                CurrentSong.write(app, SongSetting::MIXERS, Some(Data::List(mixers)));
+            }
+            MixerRef::Master => CurrentSong.write(app, SongSetting::MASTER, Some(mixer)),
+        }
+    }
+}
+
+/// A mixer's settings from its sound, each as the set file names it, leaving out what the sound does not hold.
+fn mixer_of(sound: &Data) -> Data {
+    let mut settings = Vec::new();
+    for (sound_key, mixer_key) in SOUND_KEYS {
+        if let Some(value) = sound.get(sound_key).filter(|value| !value.is_null()) {
+            settings.push((mixer_key, value.clone()));
+        }
+    }
+    Data::map_of(settings)
+}

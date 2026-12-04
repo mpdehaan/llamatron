@@ -18,6 +18,7 @@ mod kit_tests;
 mod lfos;
 mod listening;
 mod matrix;
+pub(in crate::pages::set) mod mixer_ref;
 mod oscillators;
 mod pickers;
 mod plays;
@@ -28,8 +29,8 @@ mod settings_tab;
 mod slots;
 #[cfg(test)]
 mod tests;
-mod values;
-mod wiring;
+pub(in crate::pages::set) mod values;
+pub(in crate::pages::set) mod wiring;
 mod writing;
 
 use llamatron_model::objects::instrument::Instrument;

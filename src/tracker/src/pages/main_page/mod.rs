@@ -23,6 +23,7 @@ use crate::pages::pattern::patterns_page::PatternsPage;
 use crate::pages::set::draws_page::DrawsPage;
 use crate::pages::set::file_page::FilePage;
 use crate::pages::set::grooves_page::GroovesPage;
+use crate::pages::set::mixers_page::MixersPage;
 use crate::pages::set::open_page::OpenPage;
 use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
@@ -60,7 +61,7 @@ fn rows() -> Grid {
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE].map(Some),
         [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS].map(Some),
         [&Keys::SCALES, &Keys::GENERATORS, &Keys::DRAWS].map(Some),
-        [Some(&Keys::GROOVES), None, None],
+        [Some(&Keys::GROOVES), None, Some(&Keys::MIXERS)],
         [&Keys::OPEN_SET_HERE, &Keys::IMPORT_HERE, &Keys::FILE].map(Some),
         [&PageKeys::SAVE, &Keys::EXPORT_HERE, &Keys::QUIT].map(Some),
     ]
@@ -93,6 +94,7 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         (&Keys::GENERATORS, themes::GENERATORS),
         (&Keys::SCALES, themes::SCALES),
         (&Keys::GROOVES, themes::GROOVES),
+        (&Keys::MIXERS, themes::SONGS),
         (&Keys::DRAWS, themes::DRAWS),
         (&Keys::FILE, themes::SET_FILE),
     ];
@@ -139,6 +141,11 @@ static KEYS: KeyTable<MainPage> = KeyTable {
             binding: &Keys::GROOVES,
             when: always,
             action: |_, app, _| open_grooves(app),
+        },
+        KeyEntry {
+            binding: &Keys::MIXERS,
+            when: always,
+            action: |_, app, _| open_mixers(app),
         },
         KeyEntry {
             binding: &Keys::DRAWS,
@@ -195,6 +202,10 @@ fn never_offered(_page: &MainPage, _app: &App) -> bool {
 
 fn open_file(app: &mut App) {
     app.show_page(Box::new(FieldPage::new(FilePage)));
+}
+
+fn open_mixers(app: &mut App) {
+    app.show_page(Box::new(FieldPage::new(MixersPage)));
 }
 
 fn open_songs(app: &mut App) {

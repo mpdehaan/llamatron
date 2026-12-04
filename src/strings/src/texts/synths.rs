@@ -38,6 +38,15 @@ pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 /// The instrument's submixer, shown by its number.
 pub const MSG_MIXER_LABEL: &str = "Mixer No.";
+/// The mixers page's tabs: a submixer by its number, and the master mixer.
+pub const MSG_MIXER_TAB: &str = "Mixer {number}";
+pub const MSG_MASTER_TAB: &str = "Master";
+/// A mixer's Amp type, which colors everything that plays through it.
+pub const MSG_CHARACTER_LABEL: &str = "Character";
+/// The instruments a submixer plays, by their tracks' names, cut short with the count of the rest.
+pub const MSG_PLAYS_LABEL: &str = "Plays";
+pub const MSG_PLAYS_MORE: &str = "{names}, ... ({count} more)";
+pub const MSG_PLAYS_SEPARATOR: &str = ", ";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
 pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";

@@ -18,9 +18,22 @@ use crate::playback::instrument_sound::{PresetData, Sound};
 
 impl InstrumentEditor {
     pub(super) fn effects_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+        let blocks = EFFECT_BLOCKS as usize;
+        Tab::new(
+            synths::MSG_FX_TAB,
+            Self::effect_columns(sound, wiring, blocks),
+        )
+    }
+
+    /// The boxes of a sound's effect slots, one for each, each with the columns of its effect inside it.
+    pub(in crate::pages::set) fn effect_columns(
+        sound: &Sound,
+        wiring: &mut Wiring,
+        blocks: usize,
+    ) -> Vec<TabColumn> {
         let effect = |number: usize, name: &str| sound.effect_setting(number, name);
         let mut columns = Vec::new();
-        for number in 1..=EFFECT_BLOCKS as usize {
+        for number in 1..=blocks {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
             let chosen_effect = text(&effect(number, spec::EFFECT));
             let label = numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL);
@@ -54,7 +67,7 @@ impl InstrumentEditor {
             columns.push(boxed(TabColumn::new(None, fields)));
             columns.extend(further);
         }
-        Tab::new(synths::MSG_FX_TAB, columns)
+        columns
     }
 
     fn further_column(
