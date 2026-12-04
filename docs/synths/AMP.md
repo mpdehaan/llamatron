@@ -16,7 +16,7 @@ Adds no color by default.
 | Setting | Range | What it does |
 | --- | --- | --- |
 | Response | 0 to 100% | Described above |
-| Character | 0 to 100% | Warms the loudest moments |
+| Amount | 0 to 100% | Warms the loudest moments |
 
 ## Transistor
 
