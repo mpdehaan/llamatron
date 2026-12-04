@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A song's mixers: three submixers, each the stereo sum of the instruments that play into it, and the master mixer the
+//! A song's mixers: four submixers, each the stereo sum of the instruments that play into it, and the master mixer the
 //! submixers feed, each with its Character, its effects and its Volume. Nothing in them is modulated.
 
 pub mod mixer;
@@ -13,7 +13,7 @@ use self::mixer::Mixer;
 use crate::protocol::values::{field, list};
 
 /// How many submixers a song has, and how many effect blocks each mixer has.
-pub const SUBMIXERS: usize = 3;
+pub const SUBMIXERS: usize = 4;
 pub const MIXER_EFFECT_BLOCKS: usize = 4;
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.

@@ -225,18 +225,21 @@ impl InstrumentEditor {
         fields
     }
 
-    /// The Mixer field, which chooses the submixer the instrument plays into, by its number.
+    /// The Mixer field, a gauge that chooses the submixer the instrument plays into, by its number, so that every
+    /// submixer it may choose shows.
     pub(super) fn mixer_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
+        let measured = HorizontalGauge {
+            number: instrument.mixer(),
+            lowest: FIRST_SUBMIXER,
+            highest: SUBMIXERS,
+            cells: GAUGE_CELLS,
+            unit: synths::MSG_NUMBER_SHOWN,
+            growth: Growth::Even,
+            divisor: 1,
+        };
         wiring.connected(
             Write::Setting(InstrumentSetting::MIXER),
-            Field::number(NumberField {
-                label: synths::MSG_MIXER_LABEL,
-                number: Some(instrument.mixer()),
-                lowest: Some(FIRST_SUBMIXER),
-                highest: Some(SUBMIXERS),
-                start: FIRST_SUBMIXER,
-                ..NumberField::default()
-            }),
+            gauge(synths::MSG_MIXER_LABEL, &measured),
         )
     }
 
