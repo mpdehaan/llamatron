@@ -30,6 +30,34 @@ both settings.
 
 FluidSynth plays to the computer's default audio output.
 
+On Linux, install FluidSynth and a General MIDI SoundFont with the
+distribution's package manager, such as `fluidsynth` and `fluid-soundfont-gm`
+on Debian and Ubuntu.
+
+## Where llamatron Finds FluidSynth
+
+llamatron plays FluidSynth through its library, which it looks for each time
+a song starts. It looks in this order:
+
+1. The file that `LLAMATRON_FLUIDSYNTH_LIBRARY` names, if it is set. Nothing
+   else is tried.
+2. The `lib` folder beside the folder that holds the `fluidsynth` program.
+3. `/opt/homebrew/lib`, `/usr/local/lib`, `/usr/lib/x86_64-linux-gnu`,
+   `/usr/lib/aarch64-linux-gnu`, `/usr/lib64` and `/usr/lib`.
+4. Wherever the system finds the library by its name. On Linux that includes
+   the folders in `LD_LIBRARY_PATH`, and on a Mac the folders in
+   `DYLD_LIBRARY_PATH`.
+
+Without the library, tracks on FluidSynth are silent as the song plays. The
+WAV export still plays them through the `fluidsynth` program.
+
+The SoundFont is `~/soundfonts/GeneralUser-GS.sf2` by default. Set
+`LLAMATRON_SOUNDFONT` to use another, such as the one a Linux package installs:
+
+```
+LLAMATRON_SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2 ./llamatron.sh
+```
+
 ## Turning FluidSynth Off
 
 Start llamatron with `NO_FLUIDSYNTH=1` to play without FluidSynth, even when
@@ -45,7 +73,7 @@ NO_FLUIDSYNTH=1 ./llamatron.sh
 | --- | --- |
 | A dialog says FluidSynth is not installed. | Run the install script above. |
 | A message says `NO_FLUIDSYNTH=1` turns FluidSynth off. | Start llamatron without it. |
-| FluidSynth is installed, but llamatron does not find it. | llamatron looks in `/opt/homebrew`, then `/usr/local`, then the folders on the PATH. It looks for the SoundFont in `~/soundfonts`. Run the install script to put both in place. |
+| FluidSynth is installed, but llamatron does not find it. | See [Where llamatron Finds FluidSynth](#where-llamatron-finds-fluidsynth). Set `LLAMATRON_FLUIDSYNTH_LIBRARY` to the library's file and `LLAMATRON_SOUNDFONT` to the SoundFont's file, or run the install script to put both in place. |
 | The script installs a second Homebrew on an Apple Silicon Mac. | FluidSynth has to be an Apple Silicon build, so the script uses the Homebrew in `/opt/homebrew`. An Intel Homebrew in `/usr/local` is left alone. |
 
 ## WAV Files

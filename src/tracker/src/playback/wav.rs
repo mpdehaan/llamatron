@@ -6,6 +6,7 @@
 //! the tracks on built-in instruments, read back in seconds and rendered by the backend's renderer here, mixed into one 16-bit file,
 //! then normalized, its loudest moment 1 dB below full scale, as the demos' WAV files are.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -73,12 +74,20 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-/// Where FluidSynth's SoundFont is.
+/// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
 pub fn soundfont_path() -> PathBuf {
-    let home = std::env::var_os(environment::HOME)
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    home.join(SOUNDFONT)
+    chosen_soundfont(
+        std::env::var_os(environment::LLAMATRON_SOUNDFONT),
+        std::env::var_os(environment::HOME),
+    )
+}
+
+/// The SoundFont a given one names, else the one in the soundfonts folder of a home folder.
+fn chosen_soundfont(given: Option<OsString>, home: Option<OsString>) -> PathBuf {
+    match given {
+        Some(given) => PathBuf::from(given),
+        None => home.map(PathBuf::from).unwrap_or_default().join(SOUNDFONT),
+    }
 }
 
 /// Whether FluidSynth and its SoundFont are both installed and FluidSynth is not turned off.
@@ -509,6 +518,16 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_soundfont_variable_names_the_soundfont_and_the_home_folder_holds_it_otherwise() {
+        let given = "/usr/share/sounds/sf2/FluidR3_GM.sf2";
+        let home = "/home/someone";
+        let chosen = chosen_soundfont(Some(given.into()), Some(home.into()));
+        assert_eq!(chosen, PathBuf::from(given));
+        let otherwise = chosen_soundfont(None, Some(home.into()));
+        assert_eq!(otherwise, PathBuf::from(home).join(SOUNDFONT));
+    }
 
     #[test]
     fn built_in_tracks_export_without_fluidsynth_and_its_tracks_stay_silent() {
