@@ -121,6 +121,11 @@ llamatron-compare headroom                       # the built-in synths timed aga
                                                  #   then the worst combination, then every type of oscillators at its own Voices
                                                  #   with the costliest effect in every block; each one's share of a block a voice
                                                  #   and how many instruments fit, up to 256; about two minutes, in the release build
+llamatron-compare headroom effects [RATE]        # each effect's own cost alone in one block of a one-voice Basic instrument with no
+                                                 #   filter, less that instrument, costliest first, each also as a multiple of Reverb 1's;
+                                                 #   the multiples hold from run to run far better than the times
+llamatron-compare headroom oscillators [RATE]    # each type of oscillators' cost at one voice with no filter and no effect, costliest
+                                                 #   first, each also as a multiple of Basic's; both words may be given together
 llamatron-compare shot-changes BEFORE AFTER      # each screenshot in AFTER that differs from BEFORE, its lines a person sees printed before and after
 llamatron-compare wav SET OUT.wav                # the current song exported to a WAV file, as Ctrl+X does
 llamatron-compare play SET SECONDS               # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole
