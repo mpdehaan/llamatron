@@ -93,3 +93,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-125 A noise synth of two oscillators that write each other's tune; SYN-126 A noise synth of bent reading.
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
+- SYN-137 Faust's libraries studied.
