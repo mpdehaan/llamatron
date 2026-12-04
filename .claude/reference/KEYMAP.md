@@ -200,7 +200,7 @@ the place. The keys that work everywhere are listed once:
 ## InstrumentEditor
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `P` preview · `K` keyswitch map · `L` listen · `I` track
-- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` open · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Default velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 127 · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Engine: Engine**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Accent**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +0 · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
@@ -447,7 +447,7 @@ the place. The keys that work everywhere are listed once:
 ## TrackEditor
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `I` instrument
-- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `F2` rename · `I` instrument
+- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` open · `Tab` to tabs · `F2` rename · `I` instrument
 - **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
 - **MIDI CCs: CC 1**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Settings: Kind**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
