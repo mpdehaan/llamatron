@@ -18,6 +18,7 @@ pub mod rotary;
 pub mod tape;
 pub mod texts;
 pub mod tube_distortion;
+pub mod tube_saturator;
 pub mod wow_flutter;
 
 use llamatron_names::spec;
@@ -32,6 +33,7 @@ use self::reverb2::Reverb2;
 use self::rotary::Rotary;
 use self::tape::{Tape, TapeSample};
 use self::tube_distortion::TubeDistortion;
+use self::tube_saturator::TubeSaturator;
 use self::wow_flutter::WowFlutter;
 use crate::dsp::resample::Sides;
 use crate::parts::{Control, Part, Preset, Setting};
@@ -49,6 +51,7 @@ pub enum Kind {
     Rotary(Box<Rotary>),
     Tape(Box<Tape>),
     TubeDistortion(Box<TubeDistortion>),
+    TubeSaturator(Box<TubeSaturator>),
     WowFlutter(Box<WowFlutter>),
 }
 
@@ -144,6 +147,10 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         part: &tube_distortion::TUBE_DISTORTION,
         build: |spec, rate| Kind::TubeDistortion(Box::new(TubeDistortion::compiled(spec, rate))),
+    },
+    Entry {
+        part: &tube_saturator::TUBE_SATURATOR,
+        build: |spec, rate| Kind::TubeSaturator(Box::new(TubeSaturator::compiled(spec, rate))),
     },
     Entry {
         part: &wow_flutter::WOW_FLUTTER,
@@ -286,6 +293,11 @@ impl Effect {
                     *sample = tube.process(*sample as f64) as f32;
                 }
             }
+            Kind::TubeSaturator(tubes) => {
+                for sample in buffer.iter_mut() {
+                    *sample = tubes.process(*sample as f64) as f32;
+                }
+            }
             Kind::WowFlutter(tape) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
@@ -375,6 +387,7 @@ impl Effect {
             Kind::Rotary(rotary) => rotary.reset(),
             Kind::Tape(tape) => tape.reset(),
             Kind::TubeDistortion(tube) => tube.reset(),
+            Kind::TubeSaturator(tubes) => tubes.reset(),
             Kind::WowFlutter(tape) => tape.reset(),
         }
     }
