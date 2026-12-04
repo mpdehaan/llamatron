@@ -14,6 +14,7 @@ use crate::keybindings::{ChoiceDialog, ConfirmDialog, Page};
 use crate::keys::shown::step_key;
 use crate::keys::stepping::Step;
 use crate::main::tracker::Tracker;
+use crate::playback::instrument_sound::Sound;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
@@ -184,6 +185,23 @@ fn instrument_of(tracker: &Tracker, track: &str) -> Data {
     let song = tracker.app.document.song();
     let held = song.track(track).map(Track::own_instrument);
     held.expect("an instrument of its own").to_data()
+}
+
+#[test]
+fn a_new_tracks_instrument_starts_with_an_empty_mod_matrix() {
+    let mut tracker = arranged();
+    let bass = file_format::Row::BASS;
+    at(&mut tracker, bass, bass);
+    press(&mut tracker, &Keys::INSERT_TRACK);
+    let melodic = boxed(&tracker);
+    let song = tracker.app.document.song();
+    let instrument = song.track(&melodic).map(Track::own_instrument);
+    let sound = Sound::of(instrument.expect("an instrument of its own"));
+    let routes = sound.value(llamatron_names::spec::MATRIX);
+    assert!(
+        routes.as_list().is_none_or(<[Data]>::is_empty),
+        "{routes:?}"
+    );
 }
 
 #[test]
