@@ -45,7 +45,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
 - SYN-21 The drum instruments (mockup)
-- SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
+- SYN-55 Spectral; SYN-56 Variance.
 - SYN-33 A riser synth; SYN-102 MechaDrum's crash.
 - SYN-41 The agreed engines' designs, each with its demo from DEMO_IDEAS (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
@@ -77,7 +77,6 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - UX-64 Drum engines first for a drum instrument.
 - SYN-23 Asheville's later-version features; SYN-24 Asheville-Poly.
 - SYN-72 The Mod Matrix names each destination by its block.
-- SYN-9 Waveguide, scanned, formant and granular synthesis discussed.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
 - OTH-6 The documents' third concise pass, last of all.
 - SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-83 The Diode's
@@ -89,8 +88,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - OTH-31 The development tools in Rust.
 - UX-68 The play head in a preview pattern.
 - SYN-71 New filter characters.
-- SYN-123 A gradient-noise LFO shape.
-- SYN-125 A noise synth of two oscillators that write each other's tune; SYN-126 A noise synth of bent reading.
+- SYN-125 A noise synth of two oscillators that write each other's tune.
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
 - SYN-137 Faust's libraries studied.
