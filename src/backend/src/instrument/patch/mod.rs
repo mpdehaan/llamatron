@@ -23,6 +23,7 @@ pub(crate) mod kit;
 pub(crate) mod modular;
 pub(crate) mod right;
 pub mod voice;
+pub mod voice_list;
 
 use crate::drums::Hit;
 use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
@@ -33,6 +34,7 @@ use crate::instrument::patch::kit::{Drums, Sides};
 use crate::instrument::patch::modular::Modular;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
+use crate::instrument::patch::voice_list::VoiceList;
 use crate::parts::effects::chain::EffectChain;
 use crate::parts::synth::amp::Opening;
 use crate::parts::synth::envelopes::{
@@ -79,7 +81,7 @@ pub struct Patch {
     pub tempo_coarse: f64,
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
-    pub playing: Vec<Voice>,
+    pub playing: VoiceList,
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
     pub spent: Vec<Hit>,
@@ -790,10 +792,9 @@ impl Patch {
                 continue;
             }
             // Order matters for taking the oldest, so the voices after it move up.
-            let mut voice = playing.remove(place);
+            let hit = playing.remove(place);
             // The room for spent hits is as large as the room for voices, so a hit always fits.
-            if let (Some(hit), true) = (voice.hit.take(), self.spent.len() < self.spent.capacity())
-            {
+            if let (Some(hit), true) = (hit, self.spent.len() < self.spent.capacity()) {
                 self.spent.push(hit);
             }
         }
