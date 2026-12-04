@@ -20,12 +20,11 @@ pub mod workers;
 
 use std::collections::BinaryHeap;
 
-use llamatron_names::wav::STEREO;
 use llamatron_names::wire;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, Event, MidiEvent, Trash};
-use crate::fluid::Fluid;
+use crate::fluid::{Fluid, FluidBlock};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
@@ -60,7 +59,8 @@ pub struct Engine {
     events: BinaryHeap<Event>,
     fluid: Option<Box<Fluid>>,
     midi: BinaryHeap<MidiEvent>,
-    fluid_scratch: Vec<f32>,
+    /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer, and its own effects'.
+    fluid_block: FluidBlock,
     pub right_guard: OutputGuard,
     order: u64,
     next_voice: u64,
@@ -94,7 +94,7 @@ impl Engine {
             events: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
-            fluid_scratch: vec![0.0; STEREO * MOST_FRAMES],
+            fluid_block: FluidBlock::new(MOST_FRAMES),
             right_guard: OutputGuard::new(rate),
             order: 0,
             next_voice: 0,

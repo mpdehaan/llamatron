@@ -144,7 +144,8 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     if !built_in.is_empty() {
         let seconds = song_seconds(grid).map_err(refusal)? + TAIL_SECONDS;
         let rendered = scratch.folder.join("built_in.wav");
-        let mixers = mixers_spec(document.song());
+        let no_fluid_channels = [];
+        let mixers = mixers_spec(document.song(), &no_fluid_channels);
         render_built_in(&built_in, &mixers, seconds, &rendered)?;
         parts.push(read_wave(&rendered)?);
     }

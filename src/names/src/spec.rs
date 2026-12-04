@@ -442,6 +442,8 @@ pub const VOICES: &str = "voices";
 pub const VOLUME: &str = "volume";
 /// Whether a mixer, read as a sound by the mixers page, is silent.
 pub const MUTE: &str = "mute";
+/// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
+pub const FLUID_SUBMIXERS: &str = "fluid_submixers";
 pub const WARM: &str = "warm";
 pub const WAVE: &str = "wave";
 pub const WAVEFORM: &str = "waveform";
