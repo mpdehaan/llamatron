@@ -6,15 +6,17 @@
 //! in seconds and its shares as fractions.
 
 use llamatron_backend::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_backend::parts::synth::{self, matrix, modulators};
+use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
+use llamatron_backend::parts::synth::{self, amp, matrix, modulators};
 use llamatron_backend::parts::{effects, Part};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::file_format::MatrixSetting;
+use llamatron_model::objects::song::Song;
+use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
+use llamatron_names::file_format::{MatrixSetting, MixerSetting, SongSetting};
 use llamatron_names::spec;
 
 use crate::playback::effect_blocks::blocks_spec;
-use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::playback::instrument_sound::{PresetData, Sound, ENVELOPE_PARTS};
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
@@ -105,6 +107,58 @@ fn lfos(sound: &Sound) -> Data {
         lfos.push(described_settings(described, &setting));
     }
     Data::List(lfos)
+}
+
+/// A song's mixers as the backend compiles them: the three submixers' list and the master, each its Volume as a
+/// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing.
+pub fn mixers_spec(song: &Song) -> Data {
+    let stored = song
+        .stored_value(SongSetting::MIXERS)
+        .and_then(Data::as_list)
+        .unwrap_or_default();
+    let master = song.stored_value(SongSetting::MASTER);
+    let submixers = (0..SUBMIXERS)
+        .map(|place| mixer_spec(stored.get(place)))
+        .collect();
+    Data::map_of(vec![
+        (spec::MIXERS, Data::List(submixers)),
+        (spec::MASTER, mixer_spec(master)),
+    ])
+}
+
+/// One mixer as the backend compiles it.
+fn mixer_spec(stored: Option<&Data>) -> Data {
+    let own = |name: &str| stored.and_then(|mixer| mixer.get(name));
+    let volume = own(MixerSetting::VOLUME)
+        .cloned()
+        .unwrap_or_else(|| Data::whole(MAX_PERCENT));
+    // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass.
+    let character = own(MixerSetting::CHARACTER);
+    let described = character
+        .and_then(|held| held.get(spec::TYPE))
+        .and_then(Data::as_str)
+        .and_then(amp::amp_type);
+    let character_spec = match described {
+        Some(described) => described_settings(described, &|key| {
+            character
+                .and_then(|held| held.get(key))
+                .cloned()
+                .or_else(|| described.default_of(key).map(PresetData::to_data))
+                .unwrap_or(Data::Null)
+        }),
+        None => Data::Map(Vec::new()),
+    };
+    Data::map_of(vec![
+        (spec::VOLUME, share(&volume, PERCENT)),
+        (spec::CHARACTER, character_spec),
+        (
+            spec::EFFECTS,
+            blocks_spec(
+                own(MixerSetting::EFFECTS).and_then(Data::as_list),
+                MIXER_EFFECT_BLOCKS,
+            ),
+        ),
+    ])
 }
 
 /// The instrument's effect blocks in order, as many as it has, every setting given, shares as fractions, the empty

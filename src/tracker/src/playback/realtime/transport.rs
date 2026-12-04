@@ -38,7 +38,7 @@ use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
 use crate::playback::realtime::score::Score;
 use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
-use crate::playback::sound_spec::synth_spec;
+use crate::playback::sound_spec::{mixers_spec, synth_spec};
 use crate::playback::wav::fluidsynth_installed;
 use crate::visualizers::FrameInput;
 
@@ -340,6 +340,7 @@ impl Transport {
             return None;
         };
         sender.set_sounds(&sounds(document, &new_routes));
+        sender.set_mixers(&mixers_spec(document.song()));
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
@@ -626,6 +627,7 @@ impl Transport {
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
+        sender.set_mixers(&mixers_spec(song));
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(Following {

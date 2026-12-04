@@ -114,6 +114,8 @@ pub struct BackendSender {
     places: HashMap<String, u8>,
     tags: HashMap<ClipTag, u32>,
     sounds: HashMap<(String, i64), Data>,
+    /// The mixers last sent, so that only a change is sent again.
+    mixers: Option<Data>,
     started: Instant,
     /// The synths' latest load report, kept by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
@@ -206,6 +208,7 @@ impl BackendSender {
                 .collect(),
             tags: HashMap::new(),
             sounds: HashMap::new(),
+            mixers: None,
             started: Instant::now(),
             load: Arc::new(SynthLoad::default()),
         };
@@ -261,6 +264,15 @@ impl BackendSender {
                 Value::Array(changed),
             ]));
         }
+    }
+
+    /// Give the song's mixers their settings, sending them only where they changed.
+    pub fn set_mixers(&mut self, mixers: &Data) {
+        if self.mixers.as_ref() == Some(mixers) {
+            return;
+        }
+        self.mixers = Some(mixers.clone());
+        self.send(Value::Array(vec![wire::MIXERS.into(), value_of(mixers)]));
     }
 
     /// Note offs, all notes off and all sound off on each port and channel given.

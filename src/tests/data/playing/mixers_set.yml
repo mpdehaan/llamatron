@@ -1,0 +1,9 @@
+songs:
+  - name: song
+    tracks:
+      - { name: lead, instrument: { kind: built_in, mixer: 2, pan: 25, sound: { engine: basic } } }
+    scenes: [{ name: one }]
+    mixers:
+      - { volume: 100 }
+      - { volume: 60, character: { type: transistor, drive: 40 }, effects: [{ effect: reverb2, mix: 30 }] }
+    master: { volume: 80 }

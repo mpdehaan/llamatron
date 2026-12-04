@@ -530,13 +530,22 @@ fn checked(
             errors::ERR_GENERATOR_BAD_OFFSETS,
             named_as(problem_keys::PROBLEM),
         ),
-        Check::Sound | Check::BuiltIns | Check::MusicianBySection | Check::InstrumentPreview => {
-            refused_unless(
-                matches!(value, Data::Map(_)),
-                errors::ERR_NOT_SETTINGS,
-                as_value,
-            )
-        }
+        Check::Mixers => refused_unless(
+            value
+                .as_list()
+                .is_some_and(|mixers| mixers.iter().all(|mixer| mixer.as_map().is_some())),
+            errors::ERR_MIXERS_NOT_LIST,
+            as_value,
+        ),
+        Check::Sound
+        | Check::BuiltIns
+        | Check::MusicianBySection
+        | Check::InstrumentPreview
+        | Check::Mixer => refused_unless(
+            matches!(value, Data::Map(_)),
+            errors::ERR_NOT_SETTINGS,
+            as_value,
+        ),
         Check::Keyswitches => keyswitches(value),
         Check::GrooveCells => groove_cells(value),
         Check::ScaleRoot => scale_root(value),
