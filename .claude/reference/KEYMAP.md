@@ -22,11 +22,11 @@ the place. The keys that work everywhere are listed once:
 
 ## ArrangePage
 
-- **scene**: `ESC` back · `←↑↓→` move · `Space` play scene · `ENTER` scene settings · `V` scene view · `C` copy scene · `Bksp` delete scene · `I` insert scene · `T` cut scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
-- **clip**: `ESC` back · `←↑↓→` move · `Space` play clip · `ENTER` edit clip · `J` jump to pattern · `T` cut clip · `C` copy clip · `Bksp` delete clip · `M` mute · `S` solo · `I` insert scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
+- **scene**: `ESC` back · `←↑↓→` move · `Space` play scene · `ENTER` scene settings · `W` scene view · `C` copy scene · `Bksp` delete scene · `I` insert scene · `X` cut scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
+- **clip**: `ESC` back · `←↑↓→` move · `Space` play clip · `ENTER` edit clip · `J` jump to pattern · `X` cut clip · `C` copy clip · `Bksp` delete clip · `M` mute · `S` solo · `I` insert scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **corner**: `ESC` back · `←↑↓→` move · `Space` play song · `D` details · `Z` visualizer · `F` fracture
 - **track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
-- **track**: `ESC` back · `←↑↓→` move · `ENTER` track settings · `C` copy track · `I` insert track · `T` cut track · `Bksp` delete track · `M` mute · `S` solo · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
+- **track**: `ESC` back · `←↑↓→` move · `ENTER` track settings · `C` copy track · `I` insert track · `X` cut track · `Bksp` delete track · `M` mute · `S` solo · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **drum track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 - **empty**: `ESC` back · `←↑↓→` move · `ENTER` add clip · `P` add pattern · `B` blank pattern · `M` mute · `S` solo · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 
@@ -340,7 +340,7 @@ the place. The keys that work everywhere are listed once:
 
 ## PatternEditor
 
-- **anywhere**: `ESC` back · `←↑↓→` move · `Home/End` ends · `Tab` to editor · `S` size · `M` munge · `R` reconfigure · `L` listen · `F2` rename · `Space/ENTER` note · `H` chord · `K` keyswitch · `[` shrink · `]` stretch · `X` split · `.` #/b · `Bksp` erase · `G` grab · `E` entry size
+- **anywhere**: `ESC` back · `←↑↓→` move · `Home/End` ends · `Tab` to editor · `S` size · `M` munge · `R` reconfigure · `O` load over · `L` listen · `F2` rename · `Space/ENTER` note · `H` chord · `K` keyswitch · `[` shrink · `]` stretch · `X` split · `.` #/b · `Bksp` erase · `G` grab · `E` entry size
 
 
 ## PatternsPage

@@ -140,10 +140,10 @@ cursor shows its velocity.
 | `[`, `]` | Make the hit softer or harder, by 5 |
 | `Bksp` | Removes the hit |
 | `Tab` | Moves between the drums and the lanes |
-| `O` | Plays the drum under the cursor |
+| `H` | Plays the drum under the cursor |
 | `I` | Opens the kit's instrument settings at that drum |
 
-`S`, `R` and `L` also work here. See [Editor Keys](#editor-keys).
+`S`, `R`, `O` and `L` also work here. See [Editor Keys](#editor-keys).
 
 ### Kit Lanes
 
@@ -169,6 +169,7 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | `D` | Removes the cursor's step. On the Note row of a Drum (Single Voice) pattern, `D` types the note D, so move to another row first. |
 | `S` | Sets the number of steps, from 1 to 4096 |
 | `R` | [Reconfigures](#reconfigure) the pattern |
+| `O` | Loads another pattern of the same kind over this one |
 | `M` | [Munges](#munge) a Normal pattern |
 | `L` | [Listens](#listen) to the pattern |
 | `Space` on Degree | Adds or removes a note |

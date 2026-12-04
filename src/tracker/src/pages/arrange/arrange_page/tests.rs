@@ -369,6 +369,23 @@ fn jumping_to_a_clips_pattern_asks_which_if_it_has_several() {
 }
 
 #[test]
+fn only_patterns_of_the_tracks_kind_are_offered_for_an_empty_cell() {
+    let (tune, beat) = (llamatron_names::spec::TUNE, test_names::BEAT);
+    let offered = [
+        (file_format::Row::BASS, tune, beat),
+        (file_format::DrumMachine::KICK, beat, tune),
+    ];
+    for (track, of_its_kind, of_another) in offered {
+        let mut tracker = widened(drums_first());
+        at(&mut tracker, file_format::SectionKind::CHORUS, track);
+        press(&mut tracker, &Keys::ADD_PATTERN);
+        let picker = Screen::of(&tracker);
+        assert!(picker.dialog_shows(of_its_kind), "{track}");
+        assert!(!picker.dialog_shows(of_another), "{track}");
+    }
+}
+
+#[test]
 fn adding_a_pattern_to_an_empty_cell_stays_on_arrange() {
     let (chorus, bass) = (file_format::SectionKind::CHORUS, file_format::Row::BASS);
     let in_chorus = 1;

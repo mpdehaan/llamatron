@@ -205,6 +205,10 @@ impl Screen {
         line.chars().skip(area.left).take(area.size.width).collect()
     }
 
+    pub(crate) fn dialog_shows(&self, text: &str) -> bool {
+        self.in_dialog_with(text).is_some()
+    }
+
     fn in_dialog_with(&self, text: &str) -> Option<&str> {
         let area = self.regions.dialog?;
         self.lines_of(Some(area))

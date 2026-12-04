@@ -74,6 +74,7 @@ pub mod PatternEditor {
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::LISTEN;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static LOAD_OVER: Binding = Binding::one(keys::O, KeyName::O, legends::MSG_LOAD_OVER_WHAT);
     pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, What::MUNGE);
     pub static RECONFIGURE: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_RECONFIGURE_WHAT);
@@ -92,11 +93,12 @@ pub mod PatternEditor {
             &RESIZE,
             &MUNGE,
             &RECONFIGURE,
+            &LOAD_OVER,
             &LISTEN,
             &STOP_LISTENING,
             &RENAME,
         ],
-        help_only: &[&RENAME],
+        help_only: &[&LOAD_OVER, &RENAME],
     };
 }
 
@@ -167,7 +169,7 @@ pub mod KitGrid {
     pub use crate::keys::bindings::ValueField::{CLEAR, LESS, MORE, TOGGLE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
     pub static HEAR_VOICE: Binding =
-        Binding::one(keys::O, KeyName::O, legends::MSG_HEAR_VOICE_WHAT);
+        Binding::one(keys::H, KeyName::H, legends::MSG_HEAR_VOICE_WHAT);
     pub static HIT: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
         KeyName::SPACE_ENTER,
@@ -175,7 +177,7 @@ pub mod KitGrid {
     );
     pub static INSTRUMENT: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_OPEN_INSTRUMENT_WHAT);
-    pub use crate::keys::bindings::PatternEditor::RESIZE;
+    pub use crate::keys::bindings::PatternEditor::{LOAD_OVER, RESIZE};
     pub static TO_LANES: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_LANES_WHAT);
     pub static TO_VOICES: Binding =
@@ -197,8 +199,9 @@ pub mod KitGrid {
             &HEAR_VOICE,
             &INSTRUMENT,
             &RESIZE,
+            &LOAD_OVER,
         ],
-        help_only: &[&ENDS, &RESIZE],
+        help_only: &[&ENDS, &RESIZE, &LOAD_OVER],
     };
 }
 

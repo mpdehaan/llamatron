@@ -10,7 +10,7 @@ use llamatron_names::{keys, label_keys, test_names};
 
 use super::*;
 use crate::document::settings::named_in;
-use crate::keybindings::{DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
+use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_down_to_line, press, Screen};
@@ -60,6 +60,19 @@ fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
         let first = notes.and_then(|notes| notes.first().cloned());
         assert_eq!(first, Some(Data::text(&keys::C.to_uppercase())), "{key}");
         assert!(!Screen::of(&tracker).has_key(&DegreeRow::PLACE));
+    }
+}
+
+#[test]
+fn load_over_is_offered_in_both_views_of_a_pattern() {
+    let other = "other";
+    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+    let views = 2;
+    for _ in 0..views {
+        press(&mut tracker, &EditorKeys::LOAD_OVER);
+        assert!(Screen::of(&tracker).dialog_shows(other));
+        press(&mut tracker, &ChoiceDialog::CANCEL);
+        tracker.press(keys::TAB);
     }
 }
 

@@ -177,9 +177,9 @@ pub mod ArrangePage {
     pub static INTO_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_DETAILS_WHAT);
     pub use crate::keys::bindings::GridPicker::MOVE;
-    pub static CUT_CLIP: Binding = Binding::one(keys::T, KeyName::T, What::CUT_CLIP);
-    pub static CUT_SCENE: Binding = Binding::one(keys::T, KeyName::T, What::CUT_SCENE);
-    pub static CUT_TRACK: Binding = Binding::one(keys::T, KeyName::T, What::CUT_TRACK);
+    pub static CUT_CLIP: Binding = Binding::one(keys::X, KeyName::X, What::CUT_CLIP);
+    pub static CUT_SCENE: Binding = Binding::one(keys::X, KeyName::X, What::CUT_SCENE);
+    pub static CUT_TRACK: Binding = Binding::one(keys::X, KeyName::X, What::CUT_TRACK);
     pub use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
     pub static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
@@ -187,7 +187,7 @@ pub mod ArrangePage {
     pub static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::UNMUTE);
     pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::SOLO);
     pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::UNSOLO);
-    pub static PASTE: Binding = Binding::one(keys::P, KeyName::P, What::PASTE);
+    pub static PASTE: Binding = Binding::one(keys::V, KeyName::V, What::PASTE);
     pub use crate::keys::bindings::Picker::MOVE as PICK_DETAIL;
     pub static PLAY_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_CLIP_WHAT);
@@ -206,7 +206,7 @@ pub mod ArrangePage {
         legends::MSG_SCENE_SETTINGS_WHAT,
     );
     pub static SCENE_VIEW: Binding =
-        Binding::one(keys::V, KeyName::V, legends::MSG_SCENE_VIEW_WHAT);
+        Binding::one(keys::W, KeyName::W, legends::MSG_SCENE_VIEW_WHAT);
     pub static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
     pub static STEP_VISUALIZER: Binding = Binding {
@@ -223,9 +223,9 @@ pub mod ArrangePage {
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_WHAT);
     pub static TO_CLIPS: Binding =
         Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_TO_CLIPS_WHAT);
-    pub static TO_PLAYED: Binding = Binding::one(keys::V, KeyName::V, legends::MSG_TO_PLAYED_WHAT);
+    pub static TO_PLAYED: Binding = Binding::one(keys::W, KeyName::W, legends::MSG_TO_PLAYED_WHAT);
     pub static TO_WRITTEN: Binding =
-        Binding::one(keys::V, KeyName::V, legends::MSG_TO_WRITTEN_WHAT);
+        Binding::one(keys::W, KeyName::W, legends::MSG_TO_WRITTEN_WHAT);
     pub static TRACK_SETTINGS: Binding = Binding::one(
         keys::ENTER,
         KeyName::ENTER,

@@ -89,7 +89,8 @@ fn has_notes(app: &App, name: &str) -> bool {
         .is_some_and(Pattern::has_note_steps)
 }
 
-fn load_over(app: &mut App, target: &PatternTarget) {
+/// Asks which pattern of the same kind to load over a pattern.
+pub fn load_over(app: &mut App, target: &PatternTarget) {
     let mut others = other_pattern_names(app, &target.name);
     let setlist = app.document.setlist();
     let is_of_kind = |name: &str| {
@@ -113,33 +114,34 @@ fn load_over(app: &mut App, target: &PatternTarget) {
         &title,
         picks,
         first,
-        move |app: &mut App, other: &String| {
-            let other = other.clone();
-            let name = name.clone();
-            let load = {
-                let (name, other) = (name.clone(), other.clone());
-                move |app: &mut App| {
-                    if let Err(problem) = app.document.load_over(&name, &other) {
-                        app.refuse(&problem);
-                    }
-                    app.cursor_to(page_names::TOP);
-                }
-            };
-            if has_notes(app, &name) {
-                let question = named(
-                    messages::MSG_LOAD_OVER_QUESTION,
-                    &[
-                        (fill::NAME, name.as_str().into()),
-                        (fill::OTHER, other.as_str().into()),
-                    ],
-                );
-                confirm(app, &question, Vec::new(), load);
-            } else {
-                load(app);
-            }
-        },
+        move |app: &mut App, other: &String| confirm_load_over(app, &name, other),
     );
     app.show_dialog(Box::new(dialog));
+}
+
+/// Loads a pattern over another, after asking if the other has notes.
+fn confirm_load_over(app: &mut App, name: &str, other: &str) {
+    if !has_notes(app, name) {
+        load_pattern_over(app, name, other);
+        return;
+    }
+    let shown = shown_pattern_name(name);
+    let words = [
+        (fill::NAME, shown.as_str().into()),
+        (fill::OTHER, other.into()),
+    ];
+    let question = named(messages::MSG_LOAD_OVER_QUESTION, &words);
+    let (name, other) = (name.to_string(), other.to_string());
+    confirm(app, &question, Vec::new(), move |app| {
+        load_pattern_over(app, &name, &other);
+    });
+}
+
+fn load_pattern_over(app: &mut App, name: &str, other: &str) {
+    if let Err(problem) = app.document.load_over(name, other) {
+        app.refuse(&problem);
+    }
+    app.cursor_to(page_names::TOP);
 }
 
 #[derive(Clone, Copy)]
