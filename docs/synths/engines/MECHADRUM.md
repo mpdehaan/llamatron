@@ -26,8 +26,8 @@ The Oscillators tab lists the kit's twelve voices. Move along the list to see a
 voice's settings beside it. `ENTER` renames the voice, and `Bksp` gives it back
 its own name. The names are the rows of a [Kit pattern](../../PATTERNS.md#kit-grid).
 
-By default, the voices are Kick, Snare, Clap, Closed hat, Open hat, Rim, Low
-tom, Mid tom, High tom, Cowbell, Karplus and Kick 2. Any voice can be changed to
+By default, the voices are Kick, Kick 2, Snare, Karplus, Low tom, Mid tom, High
+tom, Closed hat, Open hat, Rim, Clap and Cowbell. Any voice can be changed to
 any machine.
 
 Each voice has the Machine, the Model and the five gauges above, and these:

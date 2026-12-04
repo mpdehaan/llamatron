@@ -37,15 +37,15 @@ pub const HIGHEST_GM_DRUM: i64 = 81;
 /// The sound each of MechaDrum's twelve voices plays, in the voices' order.
 pub static MECHADRUM_SOUNDS: &[i64] = &[
     GmDrum::KICK,
+    GmDrum::KICK_2,
     GmDrum::SNARE,
-    GmDrum::CLAP,
-    GmDrum::CLOSED_HAT,
-    GmDrum::OPEN_HAT,
-    GmDrum::RIM,
+    GmDrum::HIGH_CONGA,
     GmDrum::LOW_TOM,
     GmDrum::MID_TOM,
     GmDrum::HIGH_TOM,
+    GmDrum::CLOSED_HAT,
+    GmDrum::OPEN_HAT,
+    GmDrum::RIM,
+    GmDrum::CLAP,
     GmDrum::COWBELL,
-    GmDrum::HIGH_CONGA,
-    GmDrum::KICK_2,
 ];
