@@ -19,6 +19,7 @@ impl InstrumentSetting {
     pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
     pub const PREVIEW: &'static str = "preview";
+    pub const PREVIEW_SCALE: &'static str = "preview_scale";
     pub const ROLE: &'static str = "role";
     pub const TRACK: &'static str = "track";
 }

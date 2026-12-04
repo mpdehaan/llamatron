@@ -15,6 +15,7 @@ use llamatron_strings::{errors, named};
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
+use crate::objects::named::NamedScale;
 use crate::objects::pattern::Pattern;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::MAX_PAN;
@@ -26,7 +27,12 @@ use crate::schema::validation::InvalidValue;
 pub struct Instrument {
     settings: Holder,
     preview: Option<Pattern>,
+    /// The scale that the preview plays in, if it is not the hidden chromatic one.
+    preview_scale: Option<NamedScale>,
 }
+
+/// The settings that are objects of their own.
+const HELD_APART: [&str; 2] = [InstrumentSetting::PREVIEW, InstrumentSetting::PREVIEW_SCALE];
 
 impl Instrument {
     pub fn from_data(data: &Data) -> Result<Instrument, InvalidValue> {
@@ -37,15 +43,21 @@ impl Instrument {
             )));
         }
         let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
-        let settings = Holder::read(INSTRUMENT, &data, None, &[InstrumentSetting::PREVIEW])?;
-        let preview = match data
-            .get(InstrumentSetting::PREVIEW)
-            .filter(|preview| !preview.is_null())
-        {
+        let settings = Holder::read(INSTRUMENT, &data, None, &HELD_APART)?;
+        let written = |name: &str| data.get(name).filter(|value| !value.is_null());
+        let preview = match written(InstrumentSetting::PREVIEW) {
             Some(preview) => Some(Pattern::from_data(preview)?),
             None => None,
         };
-        Ok(Instrument { settings, preview })
+        let preview_scale = match written(InstrumentSetting::PREVIEW_SCALE) {
+            Some(scale) => Some(NamedScale::from_data(scale)?),
+            None => None,
+        };
+        Ok(Instrument {
+            settings,
+            preview,
+            preview_scale,
+        })
     }
 
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
@@ -58,6 +70,7 @@ impl Instrument {
         Instrument {
             settings,
             preview: None,
+            preview_scale: None,
         }
     }
 
@@ -79,6 +92,16 @@ impl Instrument {
         self.preview.as_mut()
     }
 
+    pub fn preview_scale(&self) -> Option<&NamedScale> {
+        self.preview_scale.as_ref()
+    }
+
+    /// Replace the preview pattern with another and the scale it plays in, or None for the hidden chromatic scale.
+    pub fn set_preview(&mut self, pattern: Pattern, scale: Option<NamedScale>) {
+        self.preview = Some(pattern);
+        self.preview_scale = scale;
+    }
+
     /// Give the instrument its starting preview pattern, unless it has one.
     pub fn make_preview(&mut self, kind: PreviewKind) {
         if self.preview.is_none() {
@@ -88,16 +111,16 @@ impl Instrument {
         }
     }
 
-    /// The settings the file writes, and the preview pattern's data under preview where it has one, last.
+    /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
-        let mut pairs: Vec<(Data, Data)> = self
-            .settings
-            .written()
-            .into_iter()
-            .filter(|(key, _)| key.as_str() != Some(InstrumentSetting::PREVIEW))
-            .collect();
+        let mut pairs: Vec<(Data, Data)> = self.settings.written();
+        pairs.retain(|(key, _)| !key.as_str().is_some_and(|key| HELD_APART.contains(&key)));
         if let Some(preview) = &self.preview {
             pairs.push((Data::text(InstrumentSetting::PREVIEW), preview.to_data()));
+        }
+        if let Some(scale) = &self.preview_scale {
+            let key = Data::text(InstrumentSetting::PREVIEW_SCALE);
+            pairs.push((key, scale.to_data()));
         }
         Data::Map(pairs)
     }

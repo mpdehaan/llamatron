@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::instrument_label;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::pattern::Pattern;
@@ -148,13 +149,22 @@ pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
     names
 }
 
+/// The scale an instrument's preview plays in: its own, or the hidden chromatic scale on C, or none for drums.
+fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
+    let held = setlist.instrument(instrument);
+    let preview = held.and_then(Instrument::preview);
+    if preview.is_some_and(Pattern::is_drum) {
+        return Vec::new();
+    }
+    if held.and_then(Instrument::preview_scale).is_some() {
+        return vec![instrument_previews::preview_scale_key(instrument)];
+    }
+    vec![instrument_previews::PREVIEW_SCALE_KEY.to_string()]
+}
+
 pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
-    if instrument_previews::is_preview(name) {
-        // A tonal preview plays in the hidden chromatic scale on C. A drum preview has no scale.
-        if setlist.pattern(name).is_some_and(Pattern::is_drum) {
-            return Vec::new();
-        }
-        return vec![instrument_previews::PREVIEW_SCALE_KEY.to_string()];
+    if let Some(instrument) = instrument_previews::preview_instrument(name) {
+        return scales_of_preview(setlist, instrument);
     }
     let names = if clip_slots_naming(setlist, Section::PATTERNS, name).is_empty() {
         song.scale_name().into_iter().collect()
