@@ -60,19 +60,19 @@ fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
     go_to_cell(&mut tracker, verse, label_keys::LEAD);
     press(&mut tracker, &ArrangeKeys::EDIT_CLIP);
     tracker.process_requests();
-    let crumb = named(
-        labels::MSG_CLIP_CRUMB,
+    let caption = named(
+        labels::MSG_CLIP_CAPTION_NAME,
         &[
             (fill::SCENE, verse.into()),
             (fill::TRACK, label_keys::LEAD.into()),
         ],
     );
     let header = Screen::of(&tracker).header();
-    assert!(header.contains(&crumb), "{header}");
+    assert!(header.contains(&caption), "{header}");
     for step in [&Page::UNDO, &Page::REDO] {
         press(&mut tracker, step);
         let header = Screen::of(&tracker).header();
-        assert!(header.contains(&crumb), "{header}");
+        assert!(header.contains(&caption), "{header}");
     }
 }
 

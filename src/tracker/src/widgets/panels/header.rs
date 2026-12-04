@@ -25,7 +25,6 @@ pub struct Stripe<'a> {
 }
 
 pub struct Header<'a> {
-    pub crumbs: &'a str,
     pub set: &'a str,
     pub song: &'a str,
     pub save_mark: &'a str,
@@ -92,7 +91,7 @@ impl Header<'_> {
             (width as i64 - 1 - marks_width as i64 - HEADER_GAP.len() as i64 - names_width as i64)
                 .max(1) as usize;
         let first = HeaderLine {
-            left: self.crumbs,
+            left: "",
             names: self.set,
             mark: self.save_mark,
             center: Some(file_format::OctaveLabels::LLAMATRON),
@@ -142,13 +141,12 @@ mod tests {
     use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
     #[test]
-    fn a_header_holds_its_crumbs_names_and_marks_within_the_screen() {
+    fn a_header_holds_its_names_and_marks_within_the_screen() {
         let size = Size {
             width: SMALL_WIDTH,
             height: SMALL_HEIGHT,
         };
         let header = Header {
-            crumbs: "PATTERNS",
             set: "set: first.yml",
             song: "song: verse",
             save_mark: "● unsaved",
@@ -159,7 +157,7 @@ mod tests {
         let unthemed = false;
         assert_eq!(lines.len(), Header::height(unthemed, size.height));
         assert!(lines.iter().all(|line| line.cell_len() <= size.width));
-        assert!(lines[0].text().contains(header.crumbs));
+        assert!(lines[0].text().contains(header.set));
         assert!(lines[0].text().contains(header.save_mark));
         assert!(lines[1].text().contains(header.song));
     }

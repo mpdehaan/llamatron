@@ -35,7 +35,7 @@ and drawing is in `.claude/rules/UX_DRAWING.md`, which Claude MUST read before a
 | G3 | Reverse video | Reverse video MUST be used only for things that act: key labels and buttons. An edited or chosen value MUST be marked only with the cursor's `❯`. Where lists stand side by side, as on the Chord dialog, each list's chosen value MUST be marked `•` while the cursor is in another list. The mark and the value's text MUST be in the cursor's azure wherever the cursor is. |
 | G4 | Capitals | OK, YES, NO, CANCEL, ENTER and ESC MUST be written in capitals everywhere: buttons, legends, help, messages, documents. |
 | G5 | Marks | An on toggle MUST be `▣` and an off toggle `□`. A step grid's off cell MUST be blank. A mark that only reports (`● unsaved`) MUST NOT look like a toggle. `■` MUST be the stop mark and `▶` the play mark; neither MAY be the cursor's mark. A cell that cannot take a value MUST show a light `/`. Bars MUST be drawn with block characters. |
-| G6 | Crumbs | The crumbs MUST say where ESC goes back to. A page reached two ways MUST show two trails (`PATTERNS › tune`, `ARRANGE › pattern: tune`). A page that jumps elsewhere MUST give the opened page its crumbs. |
+| G6 | The page's name | A page's colored strip MUST name the page, in a color that reads against the strip's. The header's first line MUST NOT repeat the page's name. |
 
 ## Lists and Move mode
 
