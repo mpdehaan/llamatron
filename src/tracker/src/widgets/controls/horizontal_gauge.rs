@@ -42,11 +42,23 @@ pub(crate) fn gauge_origin(lowest: i64, highest: i64) -> f64 {
     }
 }
 
+/// Where a gauge stands, which decides its width: a field's gauge is always GAUGE_CELLS wide, so that every gauge of a
+/// page lines up; a gauge in a row of cells, and a bare gauge, as wide as the row gives it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GaugeLayout {
     Field,
-    InARow,
-    Bare,
+    InARow(usize),
+    Bare(usize),
+}
+
+impl GaugeLayout {
+    /// How many cells the gauge's bar takes.
+    pub fn cells(self) -> usize {
+        match self {
+            GaugeLayout::Field => GAUGE_CELLS,
+            GaugeLayout::InARow(cells) | GaugeLayout::Bare(cells) => cells,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,18 +66,17 @@ pub struct TextGauge<'a> {
     /// Where the bar fills from.
     pub origin: f64,
     pub share: f64,
-    pub cells: usize,
     pub value: &'a str,
     pub layout: GaugeLayout,
 }
 
 impl TextGauge<'_> {
     pub fn shown(&self) -> String {
-        let bar = gauge_bar(self.origin, self.share, self.cells);
+        let bar = gauge_bar(self.origin, self.share, self.layout.cells());
         let template = match self.layout {
             GaugeLayout::Field => synths::MSG_SOUND_GAUGE,
-            GaugeLayout::InARow => synths::MSG_NARROW_GAUGE,
-            GaugeLayout::Bare => synths::MSG_BARE_GAUGE,
+            GaugeLayout::InARow(_) => synths::MSG_NARROW_GAUGE,
+            GaugeLayout::Bare(_) => synths::MSG_BARE_GAUGE,
         };
         named(
             template,
@@ -92,7 +103,6 @@ pub struct HorizontalGauge<'a> {
     pub number: i64,
     pub lowest: i64,
     pub highest: i64,
-    pub cells: usize,
     pub unit: &'a str,
     pub growth: Growth,
     pub divisor: i64,
@@ -121,7 +131,6 @@ impl HorizontalGauge<'_> {
         let text_gauge = TextGauge {
             origin: gauge_origin(self.lowest, self.highest),
             share: self.share(),
-            cells: self.cells,
             value: &value,
             layout: GaugeLayout::Field,
         };
@@ -156,7 +165,6 @@ mod tests {
                 number,
                 lowest: -ends,
                 highest: ends,
-                cells: GAUGE_CELLS,
                 unit: synths::MSG_SOUND_PERCENT_SHOWN,
                 growth: Growth::Even,
                 divisor: 1,
@@ -172,15 +180,14 @@ mod tests {
 
     #[test]
     fn a_gauge_fills_as_far_as_its_number_is_between_its_ends() {
-        let cells = 10;
+        let cells = GAUGE_CELLS;
         let highest = 100;
         let middle = 50;
-        let half = 5;
+        let half = GAUGE_CELLS / 2;
         let gauge = HorizontalGauge {
             number: middle,
             lowest: 0,
             highest,
-            cells,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
             divisor: 1,
@@ -201,14 +208,12 @@ mod tests {
 
     #[test]
     fn a_logarithmic_gauge_fills_faster_at_first() {
-        let cells = 12;
         let highest = 2000;
         let early = 200;
         let even = HorizontalGauge {
             number: early,
             lowest: 0,
             highest,
-            cells,
             unit: synths::MSG_MILLISECONDS_SHOWN,
             growth: Growth::Even,
             divisor: 1,

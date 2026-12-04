@@ -13,6 +13,8 @@ pub struct FieldColumn<'a> {
     pub gap: &'a str,
     pub cursor: Option<usize>,
     pub width: usize,
+    /// The fewest cells its labels take, so that it lines up with the columns of the same tab.
+    pub least_label: usize,
 }
 
 pub struct DrawnFields {
@@ -22,6 +24,8 @@ pub struct DrawnFields {
 }
 
 impl FieldColumn<'_> {
+    /// The room its labels take with the gap after them: its widest label's, or the least it shares with the columns
+    /// beside it, so that their values start alike.
     pub fn label_width(&self) -> usize {
         let widest = self
             .fields
@@ -29,7 +33,7 @@ impl FieldColumn<'_> {
             .map(|field| cell_width(&field.display_label()))
             .max()
             .unwrap_or(0);
-        widest + cell_width(self.gap)
+        widest.max(self.least_label) + cell_width(self.gap)
     }
 
     pub fn drawn(&self, options: &DrawOptions<'_>) -> DrawnFields {
@@ -81,6 +85,7 @@ mod tests {
             gap: SPACE,
             cursor: Some(1),
             width,
+            least_label: 0,
         };
         let drawn = column.drawn(&options);
         let label_width = column.label_width();

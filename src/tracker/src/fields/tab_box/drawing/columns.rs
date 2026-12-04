@@ -115,12 +115,16 @@ pub(super) fn draw_columns(
 ) -> Vec<(Vec<Text>, Option<usize>)> {
     let mut drawn = Vec::new();
     let mut first = 0;
+    let room = ColumnRoom {
+        inner,
+        least_label: tab.widest_label(),
+    };
     for column in &tab.columns {
         let count = column.field_count();
         let column_cursor = cursor
             .filter(|index| first <= *index && *index < first + count)
             .map(|index| index - first);
-        drawn.push(column_lines(options, column, inner, column_cursor));
+        drawn.push(column_lines(options, column, room, column_cursor));
         first += count;
     }
     let boxed: Vec<usize> = (0..tab.columns.len())
@@ -228,10 +232,18 @@ pub(super) fn column_bands(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize
     bands
 }
 
+/// The room a tab gives each of its columns: the box's inside width, and the fewest cells their labels take so that
+/// their values start alike.
+#[derive(Clone, Copy)]
+struct ColumnRoom {
+    inner: usize,
+    least_label: usize,
+}
+
 fn column_lines(
     options: &DrawOptions<'_>,
     column: &TabColumn,
-    inner: usize,
+    room: ColumnRoom,
     cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>) {
     // Cells in a table have no padding, so the gap after the labels is smaller too.
@@ -240,11 +252,17 @@ fn column_lines(
     } else {
         COLUMN_GAP
     };
+    let least_label = if column.shares_labels() {
+        room.least_label
+    } else {
+        0
+    };
     let fields = FieldColumn {
         fields: &column.fields,
         gap,
         cursor,
-        width: inner,
+        width: room.inner,
+        least_label,
     };
     let label_width = fields.label_width();
     let mut lines = Vec::new();

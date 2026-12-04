@@ -22,10 +22,9 @@ use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
-    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge, GAUGE_CELLS,
+    gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
 };
 
-pub(super) const BLOCK_CELLS: usize = 8;
 const MAX_PERCENT: i64 = 100;
 const TENTHS: i64 = 10;
 
@@ -35,7 +34,6 @@ pub(super) struct ControlContext<'a> {
     pub label: &'a str,
     pub value: &'a Data,
     pub write: Write,
-    pub cells: usize,
 }
 
 impl InstrumentEditor {
@@ -95,7 +93,6 @@ impl InstrumentEditor {
                     lowest: 0,
                     highest: most,
                     value: &shown,
-                    cells: GAUGE_CELLS,
                     layout: GaugeLayout::Field,
                 };
                 wiring.connected(write, bounded_gauge(label, &rate))
@@ -120,7 +117,6 @@ impl InstrumentEditor {
                     lowest: 0,
                     highest,
                     value: &named(shown, &[(fill::NUMBER, number.into())]),
-                    cells: GAUGE_CELLS,
                     layout: GaugeLayout::Field,
                 };
                 wiring.connected(write, bounded_gauge(label, &zoned))
@@ -147,7 +143,6 @@ impl InstrumentEditor {
             lowest,
             highest,
             value: &bounded_text(number, unit, zero),
-            cells: GAUGE_CELLS,
             layout: GaugeLayout::Field,
         };
         bounded_gauge(label, &bounded)
@@ -192,7 +187,6 @@ impl InstrumentEditor {
             number,
             lowest,
             highest,
-            cells: place.cells,
             unit,
             growth: Growth::Even,
             divisor,
@@ -214,12 +208,7 @@ impl InstrumentEditor {
     }
 
     fn time_or_off_field(place: &ControlContext<'_>) -> Field {
-        let ControlContext {
-            label,
-            value,
-            cells,
-            ..
-        } = *place;
+        let ControlContext { label, value, .. } = *place;
         let Control::TimeOrOff { highest, off } = place.setting.control else {
             return Field::number(NumberField {
                 label,
@@ -232,7 +221,6 @@ impl InstrumentEditor {
                 number: milliseconds,
                 lowest: 0,
                 highest,
-                cells,
                 unit: synths::MSG_MILLISECONDS_SHOWN,
                 growth: Growth::Logarithmic,
                 divisor: 1,
@@ -242,7 +230,6 @@ impl InstrumentEditor {
         let none = TextGauge {
             origin: 0.0,
             share: 0.0,
-            cells,
             value: off,
             layout: GaugeLayout::Field,
         };
@@ -271,7 +258,6 @@ impl InstrumentEditor {
         let shelf = TextGauge {
             origin: gauge_origin(-most, most),
             share,
-            cells: BLOCK_CELLS,
             value: &level,
             layout: GaugeLayout::Field,
         };
@@ -343,7 +329,6 @@ impl InstrumentEditor {
             label,
             value,
             write,
-            cells,
             ..
         } = *place;
         let number = value.as_i64().unwrap_or(0);
@@ -356,9 +341,8 @@ impl InstrumentEditor {
                 let narrow = TextGauge {
                     origin: 0.0,
                     share: number as f64 / MAX_PERCENT as f64,
-                    cells,
                     value: &percent,
-                    layout: GaugeLayout::InARow,
+                    layout: GaugeLayout::InARow(cells),
                 };
                 let shown = narrow.shown();
                 wiring.connected(
@@ -383,7 +367,6 @@ impl InstrumentEditor {
                     number,
                     lowest,
                     highest,
-                    cells,
                     unit: shown.template,
                     growth: shown.growth,
                     divisor: shown.divisor,

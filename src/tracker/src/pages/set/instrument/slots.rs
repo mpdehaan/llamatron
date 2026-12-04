@@ -8,7 +8,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::fill;
 use llamatron_strings::named;
 
-use super::controls::{ControlContext, BLOCK_CELLS};
+use super::controls::ControlContext;
 use super::fields::RateDisplay;
 use super::values::text;
 use super::wiring::{Wiring, Write};
@@ -154,7 +154,6 @@ impl InstrumentEditor {
                 label,
                 value: &value,
                 speed: &speed,
-                cells: BLOCK_CELLS,
             };
             return wiring.connected(write, Self::rate_field(&rate));
         }
@@ -163,7 +162,6 @@ impl InstrumentEditor {
             label,
             value: &value,
             write,
-            cells: BLOCK_CELLS,
         };
         Self::control_field(&place, wiring)
     }

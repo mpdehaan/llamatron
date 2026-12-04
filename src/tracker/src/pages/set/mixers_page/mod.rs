@@ -26,7 +26,7 @@ use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::screen::themes::{self, Color};
-use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge, GAUGE_CELLS};
+use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
@@ -74,7 +74,6 @@ fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
         number: sound.value(spec::VOLUME).as_i64().unwrap_or(MAX_PERCENT),
         lowest: 0,
         highest: MAX_PERCENT,
-        cells: GAUGE_CELLS,
         unit: synths::MSG_SOUND_PERCENT_SHOWN,
         growth: Growth::Even,
         divisor: 1,

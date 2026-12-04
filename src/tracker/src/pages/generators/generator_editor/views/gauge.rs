@@ -24,9 +24,8 @@ impl View for GaugeView {
         let gauge = TextGauge {
             origin: gauge_origin(self.lowest, self.highest),
             share: (number - self.lowest) as f64 / steps.max(1) as f64,
-            cells: steps.max(0) as usize,
             value: &place,
-            layout: GaugeLayout::Bare,
+            layout: GaugeLayout::Bare(steps.max(0) as usize),
         };
         let field = Field::number(NumberField {
             label: self.label,

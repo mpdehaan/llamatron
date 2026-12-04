@@ -312,6 +312,7 @@ fn tab_contents(
         gap: COLUMN_GAP,
         cursor,
         width: inner,
+        least_label: tab.widest_label(),
     }
     .drawn(options);
     let mut cursor_line = top.cursor_line.map(|line| lines.len() + line);

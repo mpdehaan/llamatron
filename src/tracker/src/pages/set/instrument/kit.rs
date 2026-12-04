@@ -11,7 +11,7 @@ use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::{fill, spec};
 use llamatron_strings::{messages, named, shown};
 
-use super::controls::{bounded_text, ControlContext, BLOCK_CELLS};
+use super::controls::{bounded_text, ControlContext};
 use super::values::part_list;
 use super::wiring::{ItemEntry, Wiring, Write};
 use super::InstrumentEditor;
@@ -22,6 +22,9 @@ use crate::music::keyswitches::note_text;
 use crate::page_core::app::App;
 use crate::playback::instrument_sound::{condition_holds, PartList, Sound};
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
+
+/// A kit voice's gauges are narrow, so that its settings fit beside the list of voices at 80 columns.
+const KIT_GAUGE_CELLS: usize = 8;
 
 /// The voice of a kit whose settings are shown, by its number from 1.
 struct ChosenVoice<'a> {
@@ -152,8 +155,7 @@ impl ChosenVoice<'_> {
             lowest: 0,
             highest,
             value: &number.to_string(),
-            cells: BLOCK_CELLS,
-            layout: GaugeLayout::InARow,
+            layout: GaugeLayout::InARow(KIT_GAUGE_CELLS),
         };
         bounded_gauge(label, &knob)
     }
@@ -190,7 +192,6 @@ impl ChosenVoice<'_> {
                     label: setting.label,
                     value: &value,
                     write: self.write(setting),
-                    cells: BLOCK_CELLS,
                 };
                 return InstrumentEditor::control_field(&place, wiring);
             }
@@ -200,8 +201,7 @@ impl ChosenVoice<'_> {
             lowest,
             highest,
             value: &shown,
-            cells: BLOCK_CELLS,
-            layout: GaugeLayout::InARow,
+            layout: GaugeLayout::InARow(KIT_GAUGE_CELLS),
         };
         let field = bounded_gauge(setting.label, &bounded);
         wiring.connected(self.write(setting), field)
