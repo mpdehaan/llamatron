@@ -87,6 +87,7 @@ pub const MSG_REMOVE_CHAIN_WHAT: &str = "remove chain";
 pub const MSG_DELETE_SCENE_WHAT: &str = "delete scene";
 pub const MSG_ADD_TRACK_WHAT: &str = "add track";
 pub const MSG_TRACK_SETTINGS_WHAT: &str = "track settings";
+pub const MSG_SONG_SETTINGS_WHAT: &str = "song settings";
 pub const MSG_TRACK_SIDE_WHAT: &str = "track";
 pub const MSG_INSTRUMENT_SIDE_WHAT: &str = "instrument";
 pub const MSG_COPY_TRACK_WHAT: &str = "copy track";

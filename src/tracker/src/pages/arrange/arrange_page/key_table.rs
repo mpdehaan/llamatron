@@ -18,6 +18,7 @@ use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::pages::arrange::details::{Target, ADD_CHAIN};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
+use crate::pages::set::song_page::SongPage;
 
 pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
     class: &Keys::CLASS,
@@ -71,6 +72,11 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
             binding: &Keys::LOOP_CLIP,
             when: ArrangePage::can_loop_clip,
             action: |page, app, _| page.loop_clip(app),
+        },
+        KeyEntry {
+            binding: &Keys::SONG_SETTINGS,
+            when: |page, _| page.on_corner(),
+            action: |_, app, _| app.show_page(Box::new(FieldPage::new(SongPage))),
         },
         KeyEntry {
             binding: &Keys::TRACK_SETTINGS,

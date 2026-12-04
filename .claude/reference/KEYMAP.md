@@ -24,7 +24,7 @@ the place. The keys that work everywhere are listed once:
 
 - **scene**: `ESC` back · `←↑↓→` move · `Space` play scene · `L` loop scene · `ENTER` scene settings · `W` scene view · `C` copy scene · `Bksp` delete scene · `I` insert scene · `X` cut scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **clip**: `ESC` back · `←↑↓→` move · `Space` play clip · `L` loop clip · `ENTER` edit clip · `J` jump to pattern · `X` cut clip · `C` copy clip · `Bksp` delete clip · `M` mute · `S` solo · `I` insert scene · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
-- **corner**: `ESC` back · `←↑↓→` move · `Space` play song · `L` loop song · `D` details · `Z` visualizer · `F` fracture
+- **corner**: `ESC` back · `←↑↓→` move · `Space` play song · `L` loop song · `ENTER` song settings · `D` details · `Z` visualizer · `F` fracture
 - **track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
 - **track**: `ESC` back · `←↑↓→` move · `ENTER` track settings · `C` copy track · `I` insert track · `X` cut track · `Bksp` delete track · `M` mute · `S` solo · `D` details · `Tab` cell details · `Z` visualizer · `F` fracture
 - **drum track plus**: `ESC` back · `←↑↓→` move · `ENTER` add track · `I` insert scene · `D` details · `Z` visualizer · `F` fracture
@@ -200,7 +200,7 @@ the place. The keys that work everywhere are listed once:
 ## InstrumentEditor
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `Tab` into tab · `P` preview · `K` keyswitch map · `L` listen · `I` track
-- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` open · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Engine**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 127 · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Settings: Accent**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +0 · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
@@ -491,7 +491,7 @@ the place. The keys that work everywhere are listed once:
 ## TrackEditor
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `I` instrument
-- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` open · `Tab` to tabs · `F2` rename · `I` instrument
+- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `F2` rename · `I` instrument
 - **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
 - **MIDI CCs: CC 1**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Settings: Kind**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument

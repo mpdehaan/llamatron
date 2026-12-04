@@ -70,17 +70,20 @@ fn i_swaps_the_sides_and_esc_goes_up_to_them_and_then_off_the_page() {
 }
 
 #[test]
-fn enter_and_space_on_the_row_of_sides_open_the_other_side() {
+fn enter_and_space_on_the_row_of_sides_leave_the_side_open_and_the_arrows_change_it() {
     let sides = [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE];
     for key in [keys::ENTER, keys::SPACE] {
         let mut tracker = on_a_track_with_an_instrument(LEAD);
         go_to(&mut tracker, &sides);
         tracker.press(key);
+        let screen = Screen::of(&tracker);
+        assert!(
+            screen.shows(labels::MSG_TRANSPOSE_LABEL),
+            "the Track side stays"
+        );
+        assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
+        tracker.press(keys::RIGHT);
         assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
-        tracker.press(keys::DOWN);
-        go_to(&mut tracker, &sides);
-        tracker.press(key);
-        assert!(Screen::of(&tracker).shows(labels::MSG_TRANSPOSE_LABEL));
     }
 }
 

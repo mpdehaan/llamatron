@@ -349,12 +349,12 @@ fn press_until(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Tracker) -> boo
     holds(tracker)
 }
 
-fn can_go_down_until_available(tracker: &mut Tracker, binding: &Binding) -> bool {
+fn can_go_until_available(tracker: &mut Tracker, key: &str, binding: &Binding) -> bool {
     for _ in 0..MAX_PRESSES {
         if Screen::of(tracker).has_key(binding) {
             return true;
         }
-        tracker.press(keys::DOWN);
+        tracker.press(key);
     }
     Screen::of(tracker).has_key(binding)
 }
@@ -425,6 +425,11 @@ pub(crate) fn press_until_visible(tracker: &mut Tracker, key: &str, text: &str) 
 }
 
 pub(crate) fn go_down_until_available(tracker: &mut Tracker, binding: &Binding) {
-    let reached = can_go_down_until_available(tracker, binding);
+    go_until_available(tracker, keys::DOWN, binding);
+}
+
+/// Press an arrow until the page offers a key, which only some places do.
+pub(crate) fn go_until_available(tracker: &mut Tracker, key: &str, binding: &Binding) {
+    let reached = can_go_until_available(tracker, key, binding);
     assert_reached(tracker, reached, binding.name);
 }
