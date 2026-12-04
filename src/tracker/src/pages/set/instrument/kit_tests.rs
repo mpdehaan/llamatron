@@ -12,7 +12,7 @@ use llamatron_names::test_names::FOO;
 use crate::keybindings::{KitGrid, ValueField};
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
-use crate::testing::screen_reader::{go_down_to, go_right_to, press, Screen};
+use crate::testing::screen_reader::{go_down_to, go_right_to, go_up_to, press, Screen};
 
 const SNARE: &str = "Snare";
 const KICK: &str = "Kick";
@@ -24,7 +24,7 @@ const TYPE: &str = "Type";
 const KIT: &str = "MechaDrum (Kit)";
 const ONE_DRUM: &str = "MechaDrum (Voice)";
 /// The place of the snare among the kit's voices.
-const SNARE_VOICE: usize = 1;
+const SNARE_VOICE: usize = 2;
 
 /// The Oscillators tab of the drums track's kit, with the cursor on its first voice.
 fn kit() -> Tracker {
@@ -66,7 +66,7 @@ fn a_voices_settings_are_changed_in_the_columns_beside_it() {
     let mut tracker = kit();
     go_down_to(&mut tracker, SNARE);
     tracker.press(keys::RIGHT);
-    go_down_to(&mut tracker, MODEL);
+    go_up_to(&mut tracker, MODEL);
     press(&mut tracker, &ValueField::MORE);
     assert!(Screen::of(&tracker).shows(GATED));
     let model = snare_setting(&tracker, spec::SNARE_MODEL);

@@ -26,8 +26,8 @@ const CHUNKS: usize = 12;
 const VELOCITY: f64 = 100.0;
 /// The voices the tests change, by their numbers.
 const KICK: usize = 1;
-const SNARE: usize = 2;
-const OPEN_HAT: usize = 5;
+const SNARE: usize = 3;
+const OPEN_HAT: usize = 9;
 /// When the notes of a tune start, in seconds, close enough that a drum still rings as the next starts.
 const FIRST: f64 = 0.0;
 const SECOND: f64 = 0.08;
