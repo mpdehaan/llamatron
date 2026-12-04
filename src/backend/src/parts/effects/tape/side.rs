@@ -14,7 +14,7 @@ use super::hiss::Hiss;
 use super::magnetic::Magnetic;
 use super::names;
 use super::wear::Wear;
-use crate::dsp::ear::Ear;
+use crate::dsp::ear::LoudnessMatch;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
@@ -29,9 +29,7 @@ const BASS: ShelfCorners = ShelfCorners {
     zero_hertz: 190.0,
     pole_hertz: 110.0,
 };
-/// How fast the loudness is matched, and the power under which it waits.
-const MATCH_SECONDS: f64 = 0.8;
-const LEAST_POWER: f64 = 1e-7;
+/// The most the loudness match may turn the tape up.
 const MOST_MATCH: f64 = 8.0;
 /// The noise that rides on the sound, and the band that it is in.
 const ASPERITY_HERTZ: f64 = 1_800.0;
@@ -91,7 +89,7 @@ pub(super) struct TapeSide {
     magnetic: Magnetic,
     outer: Halfband,
     earlier: Halfband,
-    matched: Matched,
+    matched: LoudnessMatch,
     bump: Bump,
     top_share: f64,
     top: f64,
@@ -114,14 +112,6 @@ pub struct TapeSample {
 struct Plain {
     outer: Halfband,
     earlier: Halfband,
-}
-
-/// What keeps the sound as loud as it went in, by the ear's weighting.
-struct Matched {
-    share: f64,
-    before: Ear,
-    after: Ear,
-    gain: f64,
 }
 
 struct Asperity {
@@ -150,12 +140,7 @@ impl TapeSide {
             magnetic: Magnetic::new(),
             outer: Halfband::default(),
             earlier: Halfband::default(),
-            matched: Matched {
-                share: 1.0 - (-1.0 / (MATCH_SECONDS * rate)).exp(),
-                before: Ear::new(rate),
-                after: Ear::new(rate),
-                gain: 1.0,
-            },
+            matched: LoudnessMatch::new(rate, 1.0, MOST_MATCH),
             bump: Bump::new(machine.bump_hertz, bump, rate),
             top_share: 1.0 - (-TAU * machine.top_hertz / rate).exp(),
             top: 0.0,
@@ -253,19 +238,6 @@ impl Plain {
     fn pair(&mut self, input: f64) -> f64 {
         let (first, second) = self.earlier.up(input);
         self.earlier.down(first, second)
-    }
-}
-
-impl Matched {
-    #[inline]
-    fn process(&mut self, before: f64, after: f64) -> f64 {
-        self.before.hear(before, self.share);
-        self.after.hear(after, self.share);
-        if self.before.power > LEAST_POWER && self.after.power > LEAST_POWER {
-            let wanted = (self.before.power / self.after.power).sqrt();
-            self.gain = wanted.min(MOST_MATCH);
-        }
-        after * self.gain
     }
 }
 

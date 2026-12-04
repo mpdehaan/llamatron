@@ -60,6 +60,53 @@ pub fn loudest(rate: f64, part: &mut dyn FnMut(f64) -> f64) -> f64 {
     furthest
 }
 
+/// How fast a loudness match follows the sound, and the power under which it waits.
+const FOLLOWING_SECONDS: f64 = 0.8;
+const LEAST_FOLLOWED_POWER: f64 = 1e-7;
+
+/// What keeps a part's output as loud as its input, by the ear's weighting, following the sound slowly enough that the
+/// part's own quick changes of level are still heard.
+pub struct LoudnessMatch {
+    share: f64,
+    before: Ear,
+    after: Ear,
+    starting_gain: f64,
+    most_gain: f64,
+    gain: f64,
+}
+
+impl LoudnessMatch {
+    /// A match that starts at a gain and never goes past another.
+    pub fn new(rate: f64, starting_gain: f64, most_gain: f64) -> LoudnessMatch {
+        LoudnessMatch {
+            share: 1.0 - (-1.0 / (FOLLOWING_SECONDS * rate)).exp(),
+            before: Ear::new(rate),
+            after: Ear::new(rate),
+            starting_gain,
+            most_gain,
+            gain: starting_gain,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.before.power = 0.0;
+        self.after.power = 0.0;
+        self.gain = self.starting_gain;
+    }
+
+    /// The part's output scaled to the input's loudness.
+    #[inline]
+    pub fn process(&mut self, before: f64, after: f64) -> f64 {
+        self.before.hear(before, self.share);
+        self.after.hear(after, self.share);
+        if self.before.power > LEAST_FOLLOWED_POWER && self.after.power > LEAST_FOLLOWED_POWER {
+            let wanted = (self.before.power / self.after.power).sqrt();
+            self.gain = wanted.min(self.most_gain);
+        }
+        after * self.gain
+    }
+}
+
 impl Ear {
     pub fn new(rate: f64) -> Ear {
         Ear {
