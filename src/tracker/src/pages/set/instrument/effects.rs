@@ -67,7 +67,9 @@ impl InstrumentEditor {
                     Layout::Columns([]) | Layout::List(_) | Layout::OneOfList(_) => Vec::new(),
                 };
                 fields.extend(own);
-                fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));
+                if effects::has_mix(&chosen_effect) {
+                    fields.push(Self::labeled_field(&effects::MIX, sound, slot, wiring));
+                }
                 let bypassed = flag(&effect(number, spec::BYPASS));
                 fields.push(
                     wiring

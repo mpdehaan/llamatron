@@ -68,9 +68,19 @@ impl InstrumentEditor {
             Control::SidTime { times, .. } => {
                 wiring.connected(write, Self::sid_time_field(times, label, value))
             }
-            Control::Shelf { most } => wiring.connected(
+            Control::Shelf {
+                most,
+                steps_a_decibel,
+            } => wiring.connected(
                 write,
-                Self::shelf_field(label, value.as_i64().unwrap_or(0), most),
+                Self::shelf_field(
+                    label,
+                    value.as_i64().unwrap_or(0),
+                    ShelfRange {
+                        most,
+                        steps_a_decibel,
+                    },
+                ),
             ),
             Control::Toggle => wiring.connected(write, Field::toggle(label, flag(value))),
             Control::Choice { choices, names } => {
@@ -244,33 +254,26 @@ impl InstrumentEditor {
         })
     }
 
-    pub(super) fn shelf_field(label: &str, decibels: i64, most: i64) -> Field {
-        let shown = |decibels: i64| {
-            let template = if decibels > 0 {
-                synths::MSG_LIFT_DB_SHOWN
-            } else {
-                synths::MSG_DB_SHOWN
-            };
-            named(template, &[(fill::NUMBER, decibels.into())])
-        };
-        let share = (decibels + most) as f64 / (most + most) as f64;
-        let level = shown(decibels);
+    pub(super) fn shelf_field(label: &str, steps: i64, range: ShelfRange) -> Field {
+        let most = range.most * range.steps_a_decibel;
+        let level = range.shown(steps);
         let shelf = TextGauge {
             origin: gauge_origin(-most, most),
-            share,
+            share: (steps + most) as f64 / (most + most) as f64,
             value: &level,
             layout: GaugeLayout::Field,
         };
         let value = shelf.shown();
         Field::number(NumberField {
             label,
-            number: Some(decibels),
+            number: Some(steps),
             lowest: Some(-most),
             highest: Some(most),
             shown: Some(value),
+            divisor: (range.steps_a_decibel != 1).then_some(range.steps_a_decibel),
             ..NumberField::default()
         })
-        .with_clear(&shown(0))
+        .with_clear(&range.shown(0))
     }
 
     pub(super) fn number_field(place: &ControlContext<'_>, wiring: &mut Wiring) -> Field {
@@ -445,6 +448,36 @@ pub(super) fn gauge_strides(unit: Unit) -> Strides {
         Unit::Milliseconds => TIME_STRIDES,
         Unit::Hertz => HERTZ_STRIDES,
         _ => STEPS_OF_ONE,
+    }
+}
+
+/// A lift or cut's range: the most decibels either way, and how many of its written steps make a decibel.
+#[derive(Clone, Copy)]
+pub(super) struct ShelfRange {
+    pub most: i64,
+    pub steps_a_decibel: i64,
+}
+
+impl ShelfRange {
+    /// A number of steps as the decibels they make, with a plus for a lift, and to a tenth where a decibel has more
+    /// than one step.
+    fn shown(self, steps: i64) -> String {
+        let is_lift = steps > 0;
+        if self.steps_a_decibel == 1 {
+            let template = if is_lift {
+                synths::MSG_LIFT_DB_SHOWN
+            } else {
+                synths::MSG_DB_SHOWN
+            };
+            return named(template, &[(fill::NUMBER, steps.into())]);
+        }
+        let template = if is_lift {
+            synths::MSG_LIFT_TENTHS_DB_SHOWN
+        } else {
+            synths::MSG_TENTHS_DB_SHOWN
+        };
+        let decibels = steps as f64 / self.steps_a_decibel as f64;
+        named(template, &[(fill::NUMBER, decibels.into())])
     }
 }
 

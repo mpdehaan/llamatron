@@ -4,28 +4,31 @@
 //! The effects an instrument's blocks hold, each applied to the instrument's mix a sample at a time, keeping what it
 //! needs from one chunk to the next, and blended into what came before it by its Mix.
 //!
-//! Each effect is a module of its own, such as Bitcrush (`bitcrush`), Drive (`drive`), Bax (`bax`), the Program EQ
-//! (`program_eq`) and MultiTap (`multitap`).
+//! Each effect is a module of its own, such as Bitcrush (`bitcrush`), Drive (`drive`), the equalizers (`cut_filter`,
+//! `program_eq`, `shelf_eq` and `tilt_eq`) and MultiTap (`multitap`).
 
-pub mod bax;
 pub mod bitcrush;
 pub mod chain;
+pub mod cut_filter;
 pub mod drive;
+pub mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
 pub mod program_eq;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
+pub mod shelf_eq;
 pub mod tape;
 pub mod texts;
+pub mod tilt_eq;
 pub mod wow_flutter;
 
 use llamatron_names::spec;
 use rmpv::Value;
 
-use self::bax::Bax;
 use self::bitcrush::Bitcrush;
+use self::cut_filter::CutFilter;
 use self::drive::{Curve, Drive};
 use self::knobs::{Knob, KnobMoves};
 use self::multitap::MultiTap;
@@ -33,7 +36,9 @@ use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
 use self::rotary::Rotary;
+use self::shelf_eq::ShelfEq;
 use self::tape::{Tape, TapeSample};
+use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::dsp::resample::Sides;
 use crate::parts::{Control, Part, Preset, Setting};
@@ -43,14 +48,16 @@ use crate::registry::{self, Registered};
 /// What an effect is, as its entry builds it.
 pub enum Kind {
     Bitcrush(Box<Bitcrush>),
+    CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
-    Bax(Box<Bax>),
     MultiTap(Box<MultiTap>),
     ProgramEq(Box<ProgramEq>),
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
     Rotary(Box<Rotary>),
+    ShelfEq(Box<ShelfEq>),
     Tape(Box<Tape>),
+    TiltEq(Box<TiltEq>),
     WowFlutter(Box<WowFlutter>),
 }
 
@@ -65,10 +72,13 @@ pub struct Effect {
 pub fn compiled(specs: &[Value], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
     for spec in specs {
-        let mix = number(spec, spec::MIX, 1.0);
         // An empty block, or a name no registry holds, adds no effect.
         let Some(entry) = entry(word(spec, spec::EFFECT, EMPTY)) else {
             continue;
+        };
+        let mix = match entry.mixed {
+            Mixed::ByMix => number(spec, spec::MIX, 1.0),
+            Mixed::Whole => 1.0,
         };
         effects.push(Effect {
             kind: (entry.build)(spec, rate),
@@ -85,11 +95,25 @@ pub type Build = fn(&Value, f64) -> Kind;
 /// An effect block's name when it holds none.
 pub const EMPTY: &str = spec::NONE;
 
-/// One effect as the program knows it: its description, which names the folder of its own that holds it, and how its
-/// sound is built.
+/// One effect as the program knows it: its description, which names the folder of its own that holds it, how its
+/// sound is built, and whether a Mix blends it with the sound it takes.
 pub struct Entry {
     pub part: &'static Part,
     pub build: Build,
+    pub mixed: Mixed,
+}
+
+/// Whether an effect is blended with the sound it takes by a Mix, or is always heard whole, as an equalizer is, whose
+/// blend with the dry sound would only partly undo it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mixed {
+    ByMix,
+    Whole,
+}
+
+/// Whether the effect of a name has a Mix: every registered effect but those always heard whole.
+pub fn has_mix(name: &str) -> bool {
+    entry(name).is_some_and(|entry| entry.mixed == Mixed::ByMix)
 }
 
 impl Registered for Entry {
@@ -111,6 +135,12 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         part: &bitcrush::BITCRUSH,
         build: |spec, rate| Kind::Bitcrush(Box::new(Bitcrush::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
+    },
+    Entry {
+        part: &cut_filter::CUT_FILTER,
+        build: |spec, rate| Kind::CutFilter(Box::new(CutFilter::compiled(spec, rate))),
+        mixed: Mixed::Whole,
     },
     Entry {
         part: &drive::DRIVE,
@@ -118,38 +148,52 @@ pub static REGISTRY: &[Entry] = &[
             let curve = Curve::named(word(spec, spec::CURVE, spec::SOFT));
             Kind::Drive(Box::new(Drive::new(curve, number(spec, spec::AMOUNT, 0.0))))
         },
-    },
-    Entry {
-        part: &bax::BAX,
-        build: |spec, rate| Kind::Bax(Box::new(Bax::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
     Entry {
         part: &multitap::MULTITAP,
         build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
     Entry {
         part: &program_eq::PROGRAM_EQ,
         build: |spec, rate| Kind::ProgramEq(Box::new(ProgramEq::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
     Entry {
         part: &reverb1::REVERB1,
         build: |spec, rate| Kind::Reverb1(Box::new(Reverb1::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
     Entry {
         part: &reverb2::REVERB2,
         build: |spec, rate| Kind::Reverb2(Box::new(Reverb2::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
     Entry {
         part: &rotary::ROTARY,
         build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
+    },
+    Entry {
+        part: &shelf_eq::SHELF_EQ,
+        build: |spec, rate| Kind::ShelfEq(Box::new(ShelfEq::compiled(spec, rate))),
+        mixed: Mixed::Whole,
     },
     Entry {
         part: &tape::TAPE,
         build: |spec, rate| Kind::Tape(Box::new(Tape::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
+    },
+    Entry {
+        part: &tilt_eq::TILT_EQ,
+        build: |spec, rate| Kind::TiltEq(Box::new(TiltEq::compiled(spec, rate))),
+        mixed: Mixed::Whole,
     },
     Entry {
         part: &wow_flutter::WOW_FLUTTER,
         build: |spec, rate| Kind::WowFlutter(Box::new(WowFlutter::compiled(spec, rate))),
+        mixed: Mixed::ByMix,
     },
 ];
 
@@ -227,6 +271,14 @@ pub fn default_of(effect_name: &str, key: &str) -> Option<Preset> {
         .map(|setting| setting.default)
 }
 
+/// A chunk through an effect heard whole, with no Mix.
+#[inline]
+fn heard_whole(buffer: &mut [f32], mut process: impl FnMut(f64) -> f64) {
+    for sample in buffer.iter_mut() {
+        *sample = process(*sample as f64) as f32;
+    }
+}
+
 /// What an effect with no memory of its own keeps sounding after its input falls silent: its oversampler's and filters'
 /// settling, in samples.
 const SHORT_TAIL_SAMPLES: usize = 4096;
@@ -270,13 +322,9 @@ impl Effect {
                     *sample = (dry + wet * mix) as f32;
                 }
             }
-            Kind::Bax(bax) => {
-                for sample in buffer.iter_mut() {
-                    let dry = *sample as f64;
-                    let wet = bax.process(dry);
-                    *sample = (dry + (wet - dry) * mix) as f32;
-                }
-            }
+            Kind::CutFilter(filter) => heard_whole(buffer, |sample| filter.process(sample)),
+            Kind::ShelfEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
+            Kind::TiltEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
             Kind::ProgramEq(eq) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
@@ -351,6 +399,8 @@ impl Effect {
         match &mut self.kind {
             Kind::Rotary(rotary) => rotary.move_speed(moved[Knob::Speed.index()]),
             Kind::ProgramEq(eq) => eq.move_knobs(moved),
+            Kind::ShelfEq(eq) => eq.move_knobs(moved),
+            Kind::TiltEq(eq) => eq.move_knobs(moved),
             _ => {}
         }
     }
@@ -360,6 +410,9 @@ impl Effect {
         match (&mut self.kind, &from.kind) {
             (Kind::Rotary(rotary), Kind::Rotary(old)) => rotary.carry(old),
             (Kind::ProgramEq(eq), Kind::ProgramEq(old)) => eq.carry(old),
+            (Kind::ShelfEq(eq), Kind::ShelfEq(old)) => eq.carry(old),
+            (Kind::TiltEq(eq), Kind::TiltEq(old)) => eq.carry(old),
+            (Kind::CutFilter(filter), Kind::CutFilter(old)) => filter.carry(old),
             _ => {}
         }
     }
@@ -377,9 +430,11 @@ impl Effect {
     pub fn reset(&mut self) {
         match &mut self.kind {
             Kind::Bitcrush(crusher) => crusher.reset(),
-            Kind::Bax(bax) => bax.reset(),
+            Kind::CutFilter(filter) => filter.reset(),
             Kind::MultiTap(delay) => delay.reset(),
             Kind::ProgramEq(eq) => eq.reset(),
+            Kind::ShelfEq(eq) => eq.reset(),
+            Kind::TiltEq(eq) => eq.reset(),
             Kind::Drive(drive) => drive.reset(),
             Kind::Reverb1(reverb) => reverb.reset(),
             Kind::Reverb2(reverb) => reverb.reset(),

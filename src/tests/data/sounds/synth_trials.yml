@@ -385,24 +385,96 @@ trials:
     engine: basic
     effects:
     - {effect: bitcrush, bits: 16, rate: 4000}
-- name: effect bax bass
+- name: effect shelf eq low gain
   before:
     engine: basic
     effects:
-    - {effect: bax}
+    - {effect: shelf_eq}
   after:
     engine: basic
     effects:
-    - {effect: bax, bass: 12}
-- name: effect bax treble
+    - {effect: shelf_eq, shelf_low_gain: 24}
+- name: effect shelf eq high gain
   before:
     engine: basic
     effects:
-    - {effect: bax}
+    - {effect: shelf_eq}
   after:
     engine: basic
     effects:
-    - {effect: bax, treble: -12}
+    - {effect: shelf_eq, shelf_high_gain: -24}
+- name: effect shelf eq firm slope
+  before:
+    engine: basic
+    effects:
+    - {effect: shelf_eq, shelf_low_gain: 24}
+  after:
+    engine: basic
+    effects:
+    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_slope: 12db}
+- name: effect shelf eq low freq
+  before:
+    engine: basic
+    effects:
+    - {effect: shelf_eq, shelf_low_gain: 24}
+  after:
+    engine: basic
+    effects:
+    - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_freq: 300hz}
+- name: effect program eq low boost and atten
+  before:
+    engine: basic
+    effects:
+    - {effect: program_eq}
+  after:
+    engine: basic
+    effects:
+    - {effect: program_eq, eq_low_boost: 100, eq_low_atten: 100}
+- name: effect program eq high boost
+  before:
+    engine: basic
+    effects:
+    - {effect: program_eq}
+  after:
+    engine: basic
+    effects:
+    - {effect: program_eq, eq_high_boost: 100, eq_high_freq: 4khz}
+- name: effect program eq high atten
+  before:
+    engine: basic
+    effects:
+    - {effect: program_eq}
+  after:
+    engine: basic
+    effects:
+    - {effect: program_eq, eq_high_atten: 100, eq_shelf: 5khz}
+- name: effect cut filter low cut
+  before:
+    engine: basic
+    effects:
+    - {effect: cut_filter}
+  after:
+    engine: basic
+    effects:
+    - {effect: cut_filter, cut_low_freq: 120hz}
+- name: effect cut filter high cut
+  before:
+    engine: basic
+    effects:
+    - {effect: cut_filter}
+  after:
+    engine: basic
+    effects:
+    - {effect: cut_filter, cut_high_freq: 10khz, cut_high_slope: 24db}
+- name: effect tilt eq
+  before:
+    engine: basic
+    effects:
+    - {effect: tilt_eq}
+  after:
+    engine: basic
+    effects:
+    - {effect: tilt_eq, tilt: 12, pivot: 250hz}
 - name: effect multitap
   before: {engine: asheville}
   after:

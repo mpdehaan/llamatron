@@ -11,12 +11,12 @@ use rmpv::Value;
 
 use super::names;
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
-use super::steps::{self, HIGH_START, HIGH_STEPS, SHELF_START, SHELF_STEPS};
+use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::smoother::Smoother;
 use crate::dsp::{DECIBEL_BASE, HIGHEST_SHARE};
-use crate::parts::effects::knobs::{Knob, KNOB_COUNT};
+use crate::parts::effects::frequency_steps::FrequencySteps;
+use crate::parts::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 use crate::protocol::values::{number, word};
 
 /// The pots' full resistances, in ohms: the high boost's divider, the high cut's divider, the low boost's and the low
@@ -35,8 +35,6 @@ const LOW_CUT_CAPACITOR_SHARE: f64 = 1.0 / 30.0;
 const TANK_L_OVER_C: f64 = 12e6;
 /// The shelf's capacitance times its step's hertz, in farad-hertz: 270 nF at 5 kHz.
 const SHELF_FARAD_HERTZ: f64 = 1.35e-3;
-/// How long a knob or a frequency takes to glide to a new place, in seconds.
-const GLIDE_SECONDS: f64 = 0.01;
 /// An audio taper's span: it rises from 0 to 1 as 10 to the power of twice the turn.
 const AUDIO_TAPER_SPAN: f64 = 100.0;
 /// The color's push into its curve, and its curve's offset, which bends one side more than the other; tanh of the
@@ -125,18 +123,49 @@ fn make_up_gain() -> f64 {
     1.0 / passed
 }
 
+/// One of the Program EQ's frequencies: which of the Mod Matrix's knobs sweeps it, its key in the spec, and its steps.
+struct EqFrequency {
+    knob: Knob,
+    key: &'static str,
+    steps: FrequencySteps,
+}
+
+const EQ_FREQUENCIES: [EqFrequency; 3] = [
+    EqFrequency {
+        knob: Knob::LowFreq,
+        key: names::LOW_FREQ,
+        steps: LOW_STEPS,
+    },
+    EqFrequency {
+        knob: Knob::HighFreq,
+        key: names::HIGH_FREQ,
+        steps: HIGH_STEPS,
+    },
+    EqFrequency {
+        knob: Knob::Shelf,
+        key: names::SHELF,
+        steps: SHELF_STEPS,
+    },
+];
+
+/// Every knob the Program EQ turns, which the Mod Matrix moves.
+const TURNED: [Knob; 8] = [
+    Knob::LowFreq,
+    Knob::LowBoost,
+    Knob::LowAtten,
+    Knob::HighFreq,
+    Knob::HighBoost,
+    Knob::Bandwidth,
+    Knob::HighAtten,
+    Knob::Shelf,
+];
+
 /// The Program EQ: its network, its knobs and frequencies gliding, and its color.
 pub struct ProgramEq {
     network: Network,
     rate: f64,
-    /// Each knob's place as set, by its place among the Mod Matrix's knobs.
-    set: [f64; KNOB_COUNT],
-    knobs: [Smoother; KNOB_COUNT],
-    /// The low boost's capacitance and the high and shelf frequencies, each as its natural log, so that a step glides
-    /// evenly in pitch.
-    low_capacitor: Smoother,
-    high_hertz: Smoother,
-    shelf_hertz: Smoother,
+    /// Every knob's place, its frequencies' among their steps evenly in pitch.
+    knobs: GlidingKnobs,
     make_up: f64,
     color: Halfband,
     color_dc: OnePoleHighpass,
@@ -149,25 +178,14 @@ impl ProgramEq {
         for each in &EQ_KNOBS {
             set[each.knob.index()] = number(spec, each.key, each.start).clamp(0.0, 1.0);
         }
-        let low = steps::low_step(word(spec, names::LOW_FREQ, steps::LOW_START));
-        let high = steps::hertz_of(
-            &HIGH_STEPS,
-            word(spec, names::HIGH_FREQ, HIGH_START),
-            HIGH_START,
-        );
-        let shelf = steps::hertz_of(
-            &SHELF_STEPS,
-            word(spec, names::SHELF, SHELF_START),
-            SHELF_START,
-        );
+        for each in &EQ_FREQUENCIES {
+            let hertz = each.steps.hertz_of(word(spec, each.key, each.steps.start));
+            set[each.knob.index()] = hertz.map_or(0.0, |hertz| each.steps.place_of(hertz));
+        }
         let mut eq = ProgramEq {
             network: Network::default(),
             rate,
-            set,
-            knobs: set.map(|place| Smoother::at(place, GLIDE_SECONDS, rate)),
-            low_capacitor: Smoother::at(low.capacitor.ln(), GLIDE_SECONDS, rate),
-            high_hertz: Smoother::at(high.ln(), GLIDE_SECONDS, rate),
-            shelf_hertz: Smoother::at(shelf.ln(), GLIDE_SECONDS, rate),
+            knobs: GlidingKnobs::standing(set, &TURNED, rate),
             make_up: make_up_gain(),
             color: Halfband::default(),
             color_dc: OnePoleHighpass::new(COLOR_DC_HERTZ, rate),
@@ -179,8 +197,8 @@ impl ProgramEq {
     /// One sample through the network and the color.
     #[inline]
     pub fn process(&mut self, input: f64) -> f64 {
-        if self.is_gliding() {
-            self.glide();
+        if self.knobs.is_gliding() {
+            self.knobs.glide();
             self.set_network();
         }
         let passed = self.network.process(input) * self.make_up;
@@ -193,23 +211,14 @@ impl ProgramEq {
 
     /// Move each knob by what the Mod Matrix moves it by, a share of its whole turn, from where it is set.
     pub fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
-        for each in &EQ_KNOBS {
-            let index = each.knob.index();
-            let target = (self.set[index] + moved[index]).clamp(0.0, 1.0);
-            self.knobs[index].set_target(target);
-        }
+        self.knobs.move_by(moved);
     }
 
     /// Go on from the Program EQ an edit replaces: its network's memory, and its knobs and frequencies gliding from
     /// where they stood to where this one sets them.
     pub fn carry(&mut self, from: &ProgramEq) {
         self.network = from.network;
-        for (knob, old) in self.knobs.iter_mut().zip(&from.knobs) {
-            knob.carry(old);
-        }
-        self.low_capacitor.carry(&from.low_capacitor);
-        self.high_hertz.carry(&from.high_hertz);
-        self.shelf_hertz.carry(&from.shelf_hertz);
+        self.knobs.carry(&from.knobs);
         self.color = from.color;
         self.color_dc = from.color_dc;
         self.set_network();
@@ -222,24 +231,13 @@ impl ProgramEq {
         self.color_dc.reset();
     }
 
-    fn is_gliding(&self) -> bool {
-        self.knobs.iter().any(Smoother::is_moving)
-            || self.low_capacitor.is_moving()
-            || self.high_hertz.is_moving()
-            || self.shelf_hertz.is_moving()
-    }
-
-    fn glide(&mut self) {
-        for knob in &mut self.knobs {
-            knob.advance();
-        }
-        self.low_capacitor.advance();
-        self.high_hertz.advance();
-        self.shelf_hertz.advance();
-    }
-
     fn knob(&self, knob: Knob) -> f64 {
-        self.knobs[knob.index()].value()
+        self.knobs.place(knob)
+    }
+
+    /// The hertz one of its frequencies stands at, swept evenly in pitch across its steps.
+    fn hertz_of(&self, knob: Knob, steps: &FrequencySteps) -> f64 {
+        steps.hertz_at(self.knob(knob))
     }
 
     /// Set the network's parts from where the knobs and frequencies stand.
@@ -253,10 +251,10 @@ impl ProgramEq {
         let (boost_top, boost_bottom) =
             divided(high_taper(self.knob(Knob::HighBoost)), HIGH_BOOST_OHMS);
         let (cut_top, cut_bottom) = divided(high_taper(self.knob(Knob::HighAtten)), HIGH_CUT_OHMS);
-        let low_boost_capacitor = self.low_capacitor.value().exp();
-        let tank_hertz = prewarped(self.high_hertz.value().exp(), self.rate);
+        let low_boost_capacitor = low_capacitor_at(self.hertz_of(Knob::LowFreq, &LOW_STEPS));
+        let tank_hertz = prewarped(self.hertz_of(Knob::HighFreq, &HIGH_STEPS), self.rate);
         let tank_impedance = TANK_L_OVER_C.sqrt();
-        let shelf_hertz = prewarped(self.shelf_hertz.value().exp(), self.rate);
+        let shelf_hertz = prewarped(self.hertz_of(Knob::Shelf, &SHELF_STEPS), self.rate);
         Circuit {
             boost_top,
             boost_bottom,

@@ -73,8 +73,9 @@ pub enum Control {
         highest: i64,
         unit: Unit,
     },
-    /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle.
-    Shelf { most: i64 },
+    /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle, written in steps of
+    /// which a number make a decibel, such as two for half decibels.
+    Shelf { most: i64, steps_a_decibel: i64 },
     /// On or off.
     Toggle,
     /// One of a list of choices, each shown by the name at its place.
