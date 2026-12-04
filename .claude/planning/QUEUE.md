@@ -10,6 +10,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 - SYN-42 The submixers; SYN-47 FluidSynth through the effects.
 - SYN-133 Analog effects in stereo.
+- SYN-144 FluidSynth instruments' own effects.
 - SYN-132 A leveling amplifier.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
@@ -91,5 +92,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-125 A noise synth of two oscillators that write each other's tune.
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
-- SYN-137 Faust's libraries studied.
 - SYN-143 Drive's Fold anti-aliased in closed form.
