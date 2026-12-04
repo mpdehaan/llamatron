@@ -6,6 +6,8 @@
 
 use std::f64::consts::TAU;
 
+use super::resample::Sides;
+
 /// The sample rate the tests play at, in hertz, and a second, half, a quarter, an eighth and a tenth of one of its
 /// samples.
 pub const RATE: f64 = 48000.0;
@@ -32,6 +34,31 @@ pub fn rms(samples: &[f32]) -> f64 {
 
 pub fn decibels(amplitude: f64) -> f64 {
     super::DECIBELS_A_DECADE * amplitude.log10()
+}
+
+/// Short plucked notes, as a synth often plays them: a 220 Hz tone at half scale dying away over 150 ms, struck twice
+/// a second, at a sample of the tests' rate.
+pub fn plucked(place: usize) -> f64 {
+    let (hertz, level, fall_seconds) = (220.0, 0.5, 0.15);
+    let age = (place % HALF_SECOND) as f64 / RATE;
+    sine(hertz, level, place) * (-age / fall_seconds).exp()
+}
+
+/// The level in decibels of what a stereo effect plays on its left against three seconds of plucked notes played into
+/// both its sides, counting the tails the notes leave.
+pub fn plucked_level(mut process: impl FnMut(Sides) -> Sides) -> f64 {
+    let seconds = 3;
+    let (mut dry, mut wet) = (0.0, 0.0);
+    for place in 0..seconds * SECOND {
+        let note = plucked(place);
+        let heard = process(Sides {
+            left: note,
+            right: note,
+        });
+        dry += note * note;
+        wet += heard.left * heard.left;
+    }
+    super::DECIBELS_A_POWER_DECADE * (wet / dry).log10()
 }
 
 /// A naive saw at a frequency and a level, at a sample of the tests' rate, rich in harmonics for a filter to work on.
