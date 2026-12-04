@@ -171,6 +171,7 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | `M` | [Munges](#munge) a Normal pattern |
 | `L` | [Listens](#listen) to the pattern |
 | `Space` on Degree | Adds or removes a note |
+| `Space` or `ENTER` on an empty step of Note | Writes a C, as typing `C` does |
 | `Bksp` on Degree | Clears the step |
 
 ### Listen

@@ -8,7 +8,7 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format::{
     Row, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
-use llamatron_names::fill;
+use llamatron_names::{fill, keys};
 use llamatron_strings::{legends, named};
 
 use super::edits::{chord_prompt, type_number, RowEdit};
@@ -84,11 +84,17 @@ const fn clear_value(binding: &'static bindings::Binding) -> RowsViewKeyEntry {
     }
 }
 
-static DEGREE_KEYS: [RowsViewKeyEntry; 6] = [
+static DEGREE_KEYS: [RowsViewKeyEntry; 7] = [
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::NOTE,
         when: |rows, _| rows.is_drum(),
         action: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
+        shown: as_bound,
+    },
+    RowsViewKeyEntry {
+        binding: &bindings::DegreeRow::PLACE,
+        when: |rows, place| rows.is_drum() && !rows.is_note(place.step),
+        action: |rows, place, _| rows.drum_note(place.step, keys::C),
         shown: as_bound,
     },
     RowsViewKeyEntry {
