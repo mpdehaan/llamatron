@@ -60,7 +60,7 @@ pub const MIN_PAN: i64 = 0;
 pub const MAX_PAN: i64 = 100;
 /// The submixers an instrument may play into, counted from 1.
 pub const FIRST_SUBMIXER: i64 = 1;
-pub const SUBMIXERS: i64 = 3;
+pub const SUBMIXERS: i64 = 4;
 pub const MAX_PERCENT: i64 = 100;
 pub const MAX_VOLUME_PERCENT: i64 = 150;
 pub const MAX_VOICES: i64 = 8;

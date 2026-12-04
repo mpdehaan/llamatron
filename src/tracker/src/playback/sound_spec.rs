@@ -109,7 +109,7 @@ fn lfos(sound: &Sound) -> Data {
     Data::List(lfos)
 }
 
-/// A song's mixers as the backend compiles them: the three submixers' list and the master, each its Volume as a
+/// A song's mixers as the backend compiles them: the four submixers' list and the master, each its Volume as a
 /// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing.
 pub fn mixers_spec(song: &Song) -> Data {
     let stored = song

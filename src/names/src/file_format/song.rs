@@ -18,7 +18,7 @@ impl SongSetting {
     pub const VISUALIZER: &'static str = "visualizer";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
-    /// The song's three submixers, a list of each one's settings, and the master mixer's settings.
+    /// The song's four submixers, a list of each one's settings, and the master mixer's settings.
     pub const MIXERS: &'static str = "mixers";
     pub const MASTER: &'static str = "master";
 }
