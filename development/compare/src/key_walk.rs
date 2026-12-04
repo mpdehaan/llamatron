@@ -223,7 +223,7 @@ fn path_with(path: &[String], key: &str) -> Vec<String> {
 }
 
 /// The keys that work on every page, which a page's own table leaves to the tracker.
-const EVERYWHERE_KEYS: [&str; 9] = [
+const EVERYWHERE_KEYS: [&str; 8] = [
     keys::CTRL_S,
     keys::CTRL_O,
     keys::CTRL_X,
@@ -231,7 +231,6 @@ const EVERYWHERE_KEYS: [&str; 9] = [
     keys::CTRL_Z,
     keys::CTRL_Y,
     keys::F1,
-    keys::F2,
     keys::F3,
 ];
 /// The keys whose job ends at an edge or a limit: the arrows that move, the keys that step a value, and Bksp, which

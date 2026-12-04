@@ -33,8 +33,8 @@ the place. The keys that work everywhere are listed once:
 
 ## ChainEditor
 
-- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` change · `C` copy · `Bksp` remove · `M` move · `N/F2` rename chain · `/` search
-- **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `N/F2` rename chain · `/` search
+- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` change · `C` copy · `Bksp` remove · `M` move · `N` rename chain · `/` search
+- **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `N` rename chain · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 
 
@@ -55,34 +55,34 @@ the place. The keys that work everywhere are listed once:
 
 ## ClipPage
 
-- **Patterns**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` remove · `Tab` to tabs · `F2` rename · `A` add pattern · `M` move pattern · `J` jump to pattern · `L` listen
-- **anywhere**: `ESC` back · `↑↓` move · `ENTER` add · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `Bksp` from pattern · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Patterns**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` remove · `Tab` to tabs · `N` rename · `A` add pattern · `M` move pattern · `J` jump to pattern · `L` listen
+- **anywhere**: `ESC` back · `↑↓` move · `ENTER` add · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `Bksp` from pattern · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Pattern order**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Pattern order**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity in start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Density start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Step direction**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from pattern · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Scale**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` from scene · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Step direction**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from pattern · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Scale**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` from scene · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity in end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity out start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Density end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Articulate start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Repeat**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Grab track**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Repeat**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Grab track**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity in over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity out end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Density over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (whole) · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Articulate end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Loop**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Loop**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity out over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Articulate over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (whole) · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Follow action**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Follow action**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Settings: Morph to**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `A` add pattern · `J` jump to pattern · `L` listen
+- **Settings: Morph to**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 
 
 ## ConfirmDialog
@@ -130,24 +130,24 @@ the place. The keys that work everywhere are listed once:
 
 ## GeneratorEditor
 
-- **arp Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **arp Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **arp Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `F2` rename
-- **arp Order**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **arp Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 1 · `F2` rename
-- **arp Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **arp Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `F2` rename
-- **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **chords Every**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` 1 bar · `F2` rename
-- **chords Chords**: `ESC` back · `↑↓` move · `ENTER` edit · `F2` rename
-- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 2 · `F2` rename
-- **chords Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 4 · `F2` rename
-- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `F2` rename
-- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **arp Name**: `ESC` back · `↑↓` move · `ENTER` rename · `N` rename
+- **arp Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
+- **arp Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `N` rename
+- **arp Order**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **arp Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 1 · `N` rename
+- **arp Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **arp Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `N` rename
+- **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `N` rename
+- **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
+- **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **chords Every**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` 1 bar · `N` rename
+- **chords Chords**: `ESC` back · `↑↓` move · `ENTER` edit · `N` rename
+- **chords Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
+- **chords Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 2 · `N` rename
+- **chords Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 4 · `N` rename
+- **chords Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
+- **chords Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
 
 
 ## GeneratorListPage
@@ -158,10 +158,10 @@ the place. The keys that work everywhere are listed once:
 
 ## GeneratorsPage
 
-- **generator arp**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N/F2` rename · `C` copy · `Bksp` delete · `/` search
-- **generator chain**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N/F2` rename · `C` copy · `Bksp` delete · `/` search
+- **generator arp**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
+- **generator chain**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
-- **generator chords**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N/F2` rename · `C` copy · `Bksp` delete · `/` search
+- **generator chords**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
 
 
@@ -172,7 +172,7 @@ the place. The keys that work everywhere are listed once:
 
 ## GrooveEditor
 
-- **anywhere**: `ESC` back · `←→` move · `[` dec · `]` inc · `0-9` type · `I` insert cell · `D` remove cell · `S` cell length · `N/F2` rename
+- **anywhere**: `ESC` back · `←→` move · `[` dec · `]` inc · `0-9` type · `I` insert cell · `D` remove cell · `S` cell length · `N` rename
 
 
 ## GroovesPage
@@ -300,7 +300,7 @@ the place. The keys that work everywhere are listed once:
 
 ## KeyswitchMapDialog
 
-- **anywhere**: `ESC` CANCEL · `↑↓` move · `→` note · `N/F2` rename · `ENTER` note · `Bksp` clear
+- **anywhere**: `ESC` CANCEL · `↑↓` move · `→` note · `N` rename · `ENTER` note · `Bksp` clear
 
 
 ## MainPage
@@ -384,13 +384,13 @@ the place. The keys that work everywhere are listed once:
 
 ## PatternEditor
 
-- **anywhere**: `ESC` back · `←↑↓→` move · `Home/End` ends · `Tab` to editor · `S` size · `M` munge · `R` reconfigure · `O` load over · `L` listen · `F2` rename · `Space/ENTER` note · `H` chord · `K` keyswitch · `[` shrink · `]` stretch · `X` split · `.` #/b · `Bksp` erase · `G` grab · `E` entry size
+- **anywhere**: `ESC` back · `←↑↓→` move · `Home/End` ends · `Tab` to editor · `S` size · `M` munge · `R` reconfigure · `O` load over · `L` listen · `N` rename · `Space/ENTER` note · `H` chord · `K` keyswitch · `[` shrink · `]` stretch · `X` split · `.` #/b · `Bksp` erase · `G` grab · `E` entry size
 
 
 ## PatternsPage
 
-- **pattern**: `ESC` back · `↑↓` move · `ENTER` edit · `G` group · `A` add · `N/F2` rename · `C` copy · `Bksp` delete · `L` listen · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
-- **tabs**: `ESC` back · `↑↓` move · `←→` move · `A` add · `N/F2` rename · `C` copy · `Bksp` ungroup · `Tab` into tab · `PgUp/PgDn` next tab · `/` search
+- **pattern**: `ESC` back · `↑↓` move · `ENTER` edit · `G` group · `A` add · `N` rename · `C` copy · `Bksp` delete · `L` listen · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
+- **tabs**: `ESC` back · `↑↓` move · `←→` move · `A` add · `N` rename · `C` copy · `Bksp` ungroup · `Tab` into tab · `PgUp/PgDn` next tab · `/` search
 - **new group**: `ESC` back · `↑↓` move · `ENTER` new group · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 - **plus**: `ESC` back · `↑↓` move · `ENTER` new pattern · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
@@ -408,73 +408,74 @@ the place. The keys that work everywhere are listed once:
 
 ## ScalePage
 
-- **Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **Root**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **Kind**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
+- **Name**: `ESC` back · `↑↓` move · `ENTER` rename · `N` rename
+- **Root**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
+- **Kind**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `N` rename
 
 
 ## ScalesPage
 
-- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N/F2` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
+- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 
 
 ## ScenePage
 
-- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename
-- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `N` rename
+- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Velocity: Velocity**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Section**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Section**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Velocity: Velocity in start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo in start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% (120 BPM) · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Repeat**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Repeat**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Velocity: Velocity in end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Velocity: Velocity out start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo in end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% (120 BPM) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo out start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% (120 BPM) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Density start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Launch together**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Launch together**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Velocity: Velocity in over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Velocity: Velocity out end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo in over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo out end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% (120 BPM) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Density end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Articulate start**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Scale**: `ESC` back · `↑↓` move · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Scale**: `ESC` back · `↑↓` move · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Velocity: Velocity out over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Tempo Ramps: Tempo out over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Density over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (whole) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Articulate end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Groove**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Groove**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Shapes: Articulate over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (whole) · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Settings: Tempo**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename
+- **Settings: Tempo**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 
 
 ## SongPage
 
-- **Name**: `ESC` back · `↑↓` move · `ENTER` rename · `F2` rename
-- **Tempo**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `F2` rename
-- **Time signature**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `F2` rename
-- **Entry size**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (one step) · `F2` rename
-- **Scale**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `F2` rename
-- **Groove**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **Genre**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `F2` rename
-- **Subgenre**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `F2` rename
-- **Variant**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `F2` rename
-- **Live response**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **Default Preview Instrument**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (Basic) · `F2` rename
-- **Visualizer**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `F2` rename
-- **Export**: `ESC` back · `↑↓` move · `←→` move · `ENTER` EXPORT · `F2` rename
+- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `Tab` into tab · `N` rename
+- **Song: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `Tab` to tabs · `N` rename
+- **Song: Tempo**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Tab` to tabs · `N` rename
+- **Song: Time signature**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Tab` to tabs · `N` rename
+- **Song: Genre**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `Tab` to tabs · `N` rename
+- **Song: Entry size**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (one step) · `Tab` to tabs · `N` rename
+- **Song: Subgenre**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `Tab` to tabs · `N` rename
+- **Song: Scale**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `Tab` to tabs · `N` rename
+- **Song: Variant**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (none) · `Tab` to tabs · `N` rename
+- **Song: Groove**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs · `N` rename
+- **Export**: `ESC` back · `↑↓` move · `←→` move · `ENTER` EXPORT · `Tab` to tabs · `N` rename
+- **Song: Live response**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs · `N` rename
+- **Song: Visualizer**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs · `N` rename
+- **Song: Default Preview Instrument**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (Basic) · `Tab` to tabs · `N` rename
 
 
 ## SongsPage
 
-- **current row**: `ESC` back · `↑↓` move · `A` add · `ENTER` settings · `N/F2` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
+- **current row**: `ESC` back · `↑↓` move · `A` add · `ENTER` settings · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
-- **row**: `ESC` back · `↑↓` move · `A` add · `Space` make current · `ENTER` settings · `N/F2` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
+- **row**: `ESC` back · `↑↓` move · `A` add · `Space` make current · `ENTER` settings · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 
 
@@ -490,28 +491,28 @@ the place. The keys that work everywhere are listed once:
 
 ## TrackEditor
 
-- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `F2` rename · `I` instrument
-- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `F2` rename · `I` instrument
-- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `N` rename · `I` instrument
+- **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `N` rename · `I` instrument
+- **Settings: Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 1**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Kind**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Kind**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 2**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Voice leading**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Mute**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
-- **Settings: Transpose**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 0 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Mute**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
+- **Settings: Transpose**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 0 · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 3**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Lowest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 2 · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Step**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Groove**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
-- **Settings: Lowest octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` -2 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Groove**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` from song · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
+- **Settings: Lowest octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` -2 · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **MIDI CCs: CC 4**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Highest octave**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 4 · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Order**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Guitarify: Shape chords**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Highest octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 8 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Highest octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 8 · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Guitarify: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 1 · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -519,7 +520,7 @@ the place. The keys that work everywhere are listed once:
 - **Guitarify: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Guitarify: Play strokes**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Restart**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from instrument · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` from instrument · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Timing: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -528,7 +529,7 @@ the place. The keys that work everywhere are listed once:
 - **Guitarify: Restart**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Rush step**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Phrasing: Line**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Accent**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +15 · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Accent**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` +15 · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Phrasing: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Guitarify: Capo**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -537,7 +538,7 @@ the place. The keys that work everywhere are listed once:
 - **Timing: Drag step**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` (from pattern) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Phrasing: Breath**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **More Generators: Generators**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` (none) · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Settings: Velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `F2` rename · `I` instrument
+- **Settings: Velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 100% · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Arp: Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Guitarify: Strings**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 6 · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Guitarify: Spread**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` 8 ms · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument

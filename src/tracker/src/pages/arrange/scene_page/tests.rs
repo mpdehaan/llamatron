@@ -81,7 +81,7 @@ fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
             Some(file_format::SectionKind::VERSE.to_string())
         ]
     );
-    tracker.press(llamatron_names::keys::F2);
+    press(&mut tracker, &FieldKeys::RENAME);
     type_name(
         &mut tracker,
         test_names::DAWN,

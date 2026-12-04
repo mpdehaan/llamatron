@@ -348,7 +348,7 @@ fn track_names(tracker: &Tracker) -> Vec<String> {
 #[test]
 fn the_track_editor_renames_its_track() {
     let mut tracker = on_the_bass_track();
-    tracker.press(keys::F2);
+    press(&mut tracker, &FieldKeys::RENAME);
     type_name(&mut tracker, file_format::Row::BASS, label_keys::LEAD);
     assert_eq!(
         track_names(&tracker),

@@ -76,6 +76,19 @@ fn load_over_is_offered_in_both_views_of_a_pattern() {
     }
 }
 
+#[test]
+fn n_renames_the_pattern_from_either_view() {
+    let mut tracker = Scenario::REPEATING_CLIP.on_clip_pattern(test_names::ONE, label_keys::LEAD);
+    let views = 2;
+    for _ in 0..views {
+        press(&mut tracker, &EditorKeys::RENAME);
+        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
+        assert!(title.contains(spec::TUNE), "{title}");
+        tracker.press(keys::ESCAPE);
+        tracker.press(keys::TAB);
+    }
+}
+
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
     let pattern = tracker.app.document.setlist().pattern(spec::TUNE)?;
     pattern.row(Row::VELOCITY)?.first()?.as_i64()

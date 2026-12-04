@@ -20,9 +20,7 @@ impl KeyName {
     pub const CTRL_Z: &'static str = "Ctrl+Z";
     pub const CTRL_Y: &'static str = "Ctrl+Y";
     pub const F1: &'static str = "F1";
-    pub const F2: &'static str = "F2";
     pub const F3: &'static str = "F3";
-    pub const N_F2: &'static str = "N/F2";
     pub const A: &'static str = "A";
     pub const B: &'static str = "B";
     pub const C: &'static str = "C";

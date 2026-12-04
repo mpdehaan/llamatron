@@ -30,11 +30,11 @@ pub mod ListPage {
     );
     pub use crate::keys::bindings::ValueField::ENTER as EDIT;
     pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
-    pub static RENAME: Binding = Binding::many(&[keys::N, keys::F2], KeyName::N_F2, What::RENAME);
     pub use crate::keys::bindings::ListCursor::{
         CANCEL as SEARCH_CANCEL, COMPLETE as SEARCH_COMPLETE, ERASE as SEARCH_ERASE,
         KEEP as SEARCH_KEEP, MOVE as SELECT, START as SEARCH, TYPE as SEARCH_TYPE,
     };
+    pub use crate::keys::bindings::Shared::RENAME;
     pub static SORT: Binding = Binding::one(keys::S, KeyName::S, What::SORT);
     pub static CLASS: KeyClass = KeyClass {
         name: "ListPage",
@@ -131,16 +131,16 @@ pub mod WizardPage {
     );
     pub static INTO_FIELDS: Binding =
         Binding::many(&[keys::ENTER, keys::RIGHT], KeyName::ENTER, What::EDIT);
-    pub use crate::keys::bindings::FieldPage::{INTO_TAB, LESS, MORE};
+    pub use crate::keys::bindings::FieldPage::{
+        INTO_TAB, LESS, MORE, RENAME, RENAME as RENAME_RIFF, SECTION, SELECT, TAB_PAGES, TOGGLE,
+        TO_TABS,
+    };
     pub use crate::keys::bindings::ListPage::MOVE;
     pub use crate::keys::bindings::Shared::LISTEN;
     pub static NEXT: Binding = Binding::one(keys::PAGEDOWN, KeyName::PAGE_DOWN, What::NEXT);
     pub use crate::keys::bindings::Shared::PRESS;
     pub static REGENERATE: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_REGENERATE_WHAT);
-    pub use crate::keys::bindings::FieldPage::RENAME;
-    pub static RENAME_RIFF: Binding = Binding::one(keys::N, KeyName::N, What::RENAME);
-    pub use crate::keys::bindings::FieldPage::{SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS};
     pub use crate::keys::bindings::Shared::STOP_LISTENING;
     pub static TO_TREE: Binding = Binding::many(
         &[keys::ESCAPE, keys::LEFT],

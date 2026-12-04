@@ -78,7 +78,7 @@ pub mod PatternEditor {
     pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, What::MUNGE);
     pub static RECONFIGURE: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_RECONFIGURE_WHAT);
-    pub use crate::keys::bindings::Shared::RENAME;
+    pub use crate::keys::bindings::ListPage::RENAME;
     pub static RESIZE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SIZE_WHAT);
     pub use crate::keys::bindings::Shared::STOP_LISTENING;
     pub static TO_EDITOR: Binding =

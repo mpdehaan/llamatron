@@ -34,7 +34,6 @@ pub const EQUALS: &str = "=";
 pub const ESCAPE: &str = "escape";
 pub const F: &str = "f";
 pub const F1: &str = "f1";
-pub const F2: &str = "f2";
 pub const F3: &str = "f3";
 pub const G: &str = "g";
 pub const H: &str = "h";

@@ -13,7 +13,7 @@ use llamatron_names::{file_format, fill, page_names};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
-use super::{ask_text, change_pattern, confirm, rename, PatternTarget};
+use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::dialogs::{typed_length, ChoiceDialog, Pick};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
@@ -26,7 +26,6 @@ enum Reconfiguration {
     StepSize,
     TimeSignature,
     Direction,
-    Rename,
     ScaleLength,
 }
 
@@ -39,7 +38,6 @@ pub fn reconfigure(app: &mut App, target: &PatternTarget) {
             legends::MSG_TIME_SIGNATURE_WHAT,
         ),
         (Reconfiguration::Direction, legends::MSG_DIRECTION_WHAT),
-        (Reconfiguration::Rename, legends::What::RENAME),
     ];
     if !target.kind.is_drum() {
         actions.push((Reconfiguration::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
@@ -65,7 +63,6 @@ fn apply_reconfiguration(app: &mut App, target: &PatternTarget, action: Reconfig
         Reconfiguration::StepSize => ask_step_size(app, &target.name),
         Reconfiguration::TimeSignature => ask_time_signature(app, &target.name),
         Reconfiguration::Direction => pick_direction(app, &target.name),
-        Reconfiguration::Rename => rename(app, &target.name),
         Reconfiguration::ScaleLength => pick_scale_length(app, &target.name),
     }
 }

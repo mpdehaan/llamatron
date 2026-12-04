@@ -114,7 +114,7 @@ Press `K` on the Instrument side.
 | --- | --- |
 | Up, Down | Move between slots, and to the OK and CANCEL buttons |
 | Left, Right | Move between the slot's name and its note |
-| `N` or `F2` | Names the slot |
+| `N` | Names the slot |
 | `ENTER` | Edits the name or note, or presses a button |
 | `Bksp` | Empties the slot |
 | `O` | Accepts the changes |
