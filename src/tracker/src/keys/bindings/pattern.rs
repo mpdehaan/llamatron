@@ -245,10 +245,11 @@ pub mod DegreeRow {
         KeyName::NOTE_LETTERS,
         legends::MSG_PLACE_NOTE_WHAT,
     );
+    pub use crate::keys::bindings::PianoRoll::PLACE;
     pub use crate::keys::bindings::PickMany::FLIP as TOGGLE_NOTE;
     pub static CLASS: KeyClass = KeyClass {
         name: "DegreeRow",
-        keys: &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR],
+        keys: &[&NOTE, &PLACE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR],
         help_only: &[],
     };
 }
