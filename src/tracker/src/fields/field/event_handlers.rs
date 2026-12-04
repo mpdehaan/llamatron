@@ -42,6 +42,21 @@ impl Field {
         }
     }
 
+    pub(crate) fn on_reset(mut self, handler: impl Fn(&mut App) + 'static) -> Field {
+        self.handlers.reset = Some(Rc::new(handler));
+        self
+    }
+
+    pub(crate) fn can_reset(&self) -> bool {
+        self.handlers.reset.is_some()
+    }
+
+    pub(crate) fn reset(&self, app: &mut App) {
+        if let Some(handler) = &self.handlers.reset {
+            handler(app);
+        }
+    }
+
     pub(crate) fn with_question(mut self, question: impl Fn(&App) -> Question + 'static) -> Field {
         self.handlers.question = Some(Rc::new(move |app| Ok(question(app))));
         self

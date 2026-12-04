@@ -21,6 +21,9 @@ mod matrix;
 mod oscillators;
 mod pickers;
 mod plays;
+mod reset;
+#[cfg(test)]
+mod reset_tests;
 mod settings_tab;
 mod slots;
 #[cfg(test)]
@@ -35,6 +38,7 @@ use llamatron_names::file_format::{Section, TrackSetting};
 use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, messages, named, synths};
 
+use self::kit::is_kit;
 use self::wiring::Wiring;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
@@ -74,6 +78,7 @@ impl InstrumentEditor {
         let stored = Sound::of(instrument);
         let sound = stored.for_track(self.track_kind(app, instrument));
         let mut wiring = Wiring::of(self);
+        wiring.is_kit = is_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
         let mut tabs = Vec::new();
@@ -237,6 +242,15 @@ static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
         binding: &Keys::KEYSWITCH_MAP,
         when: |page, app, _| page.has_a_sound(app),
         action: |page, app, _| page.open_keyswitch_map(app),
+    },
+    FormKeyEntry {
+        binding: &Keys::RESET,
+        when: |_, _, row| row.is_some_and(Field::can_reset),
+        action: |_, app, press| {
+            if let Some(field) = press.row {
+                field.reset(app);
+            }
+        },
     },
     FormKeyEntry {
         binding: &Keys::TRACK_SIDE,
