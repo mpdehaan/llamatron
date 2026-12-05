@@ -55,8 +55,101 @@ impl DelayLine {
         let turn = (older - newer) / 2.0 + (near - far) * NEAR_TURN;
         near + share * (slope + share * (bend + share * turn))
     }
+
+    /// What was pushed a number of samples ago, at least three, by a seventh-order Lagrange polynomial through the
+    /// eight samples around it: far truer than the cubic for high tones read at a moving delay (a 9 kHz tone at 48 kHz
+    /// read 53 dB true against the cubic's 30), at about four times its cost. Each point's weight is the product of
+    /// the read's distances to the other points, over its divisor, worked out by running products from either end.
+    #[inline]
+    pub fn read_fine(&self, delay: f64) -> f64 {
+        let delay = delay.max(FINE_NEAREST);
+        let whole = delay as usize;
+        let share = delay - whole as f64;
+        let distances: [f64; FINE_POINTS] =
+            std::array::from_fn(|index| share + FINE_BEFORE as f64 - index as f64);
+        let mut from_newer = [1.0; FINE_POINTS];
+        for index in 1..FINE_POINTS {
+            from_newer[index] = from_newer[index - 1] * distances[index - 1];
+        }
+        let mut from_older = 1.0;
+        let mut sum = 0.0;
+        for index in (0..FINE_POINTS).rev() {
+            let weight = from_newer[index] * from_older * FINE_RECIPROCALS[index];
+            sum += weight * self.at(whole + index - FINE_BEFORE);
+            from_older *= distances[index];
+        }
+        sum
+    }
 }
+
+/// The fine read's eight points: three newer than the sample it falls on, that one, and four older; the nearest delay
+/// it reads; and one over each point's Lagrange divisor, the product of its distances to the others.
+const FINE_POINTS: usize = 8;
+const FINE_BEFORE: usize = 3;
+const FINE_NEAREST: f64 = 3.0;
+const FINE_RECIPROCALS: [f64; FINE_POINTS] = [
+    -1.0 / 5040.0,
+    1.0 / 720.0,
+    -1.0 / 240.0,
+    1.0 / 144.0,
+    -1.0 / 144.0,
+    1.0 / 240.0,
+    -1.0 / 720.0,
+    1.0 / 5040.0,
+];
 
 /// The cubic Hermite's weights.
 const NEAR_BEND: f64 = 2.5;
 const NEAR_TURN: f64 = 1.5;
+
+#[cfg(test)]
+mod tests {
+    use std::f64::consts::TAU;
+
+    use super::*;
+    use crate::dsp::testing::{RATE, TENTH_SECOND, TWO_SECONDS};
+    use crate::dsp::DECIBELS_A_POWER_DECADE;
+
+    /// How a read is made between the samples.
+    enum Reading {
+        Cubic,
+        Fine,
+    }
+
+    /// How far a read strays from a tone read at a delay that swings as a fast horn's does, in decibels against the
+    /// tone.
+    fn read_error(hertz: f64, reading: &Reading) -> f64 {
+        let (middle, swing, turns) = (12.0, 6.5, 7.0);
+        let longest = 64;
+        let mut line = DelayLine::new(longest);
+        let (mut error, mut tone) = (0.0, 0.0);
+        for place in 0..TWO_SECONDS {
+            let time = place as f64 / RATE;
+            line.push((TAU * hertz * time).sin());
+            let delay = middle + swing * (TAU * turns * time).sin();
+            let exact = (TAU * hertz * (time - delay / RATE)).sin();
+            let read = match reading {
+                Reading::Cubic => line.read(delay),
+                Reading::Fine => line.read_fine(delay),
+            };
+            if place > TENTH_SECOND {
+                error += (read - exact) * (read - exact);
+                tone += exact * exact;
+            }
+        }
+        DECIBELS_A_POWER_DECADE * (error / tone).log10()
+    }
+
+    /// The fine read follows a high tone at a moving delay far more truly than the cubic: a 5 kHz tone within -90 dB,
+    /// where the cubic strays to -47 dB, and a 9 kHz tone within -50 dB, where the cubic strays to -30 dB.
+    #[test]
+    fn the_fine_read_follows_high_tones_at_a_moving_delay() {
+        let (high, higher) = (5_000.0, 9_000.0);
+        let (high_most, higher_most) = (-90.0, -50.0);
+        let (cubic_high_least, cubic_higher_least) = (-50.0, -35.0);
+        assert!(read_error(high, &Reading::Fine) < high_most);
+        assert!(read_error(higher, &Reading::Fine) < higher_most);
+        assert!(read_error(high, &Reading::Cubic) > cubic_high_least);
+        assert!(read_error(higher, &Reading::Cubic) > cubic_higher_least);
+    }
+}

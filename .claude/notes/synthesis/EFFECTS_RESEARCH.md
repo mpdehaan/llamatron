@@ -348,7 +348,21 @@ it held still), the breathing asked for. Two notes a fifth apart, 220 and 330 Hz
 that is more than 10 dB louder against the lower note at full Drive than at 10%. The sag's state and the
 transformer's are carried across an edit with the rotors'.
 
-### 6.9 Cost
+### 6.9 The horn's direct sound read finely
+
+The cubic Hermite through four samples reads a delay that swings as the fast horn's does (12 samples, swinging 6.5,
+seven times a second) truly at low tones but not high ones: against the exact delayed tone it strays by -73.4 dB at
+2 kHz, -47.5 dB at 5 kHz and -29.6 dB at 9 kHz. The horn's two direct paths are therefore read by a seventh-order
+Lagrange polynomial through eight samples, three newer than the one the read falls on and four older. Each point's
+weight is the product of the read's distances to the other seven points over that point's divisor (the product of
+its own distances to them: -5040, 720, -240, 144, -144, 240, -720, 5040 for the points from newest to oldest), worked
+out by a running product from the newer end and another from the older, about 50 operations a read. It strays by
+-155.3, -92.3 and -53.4 dB at the same three tones; at 9 kHz the horn's own fall above 6 kHz, about 14 dB there, brings
+it near -67 dB of the band the horn passes. A six-point read reached only -71.5 dB at 5 kHz and -42.1 dB at 9 kHz.
+The reflections and the drum keep the cubic: the reflections are darkened by their one-poles, and the drum carries
+nothing above about 1 kHz. The shortest path is three samples, so the fine read always has its three newer ones.
+
+### 6.10 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;
 crossover and directivity filters; the drive. About 60 to 150 operations a sample for a stereo output, more with
