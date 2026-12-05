@@ -57,6 +57,7 @@ the Amount.
 | `FX 1 / Low Freq`, `FX 1 / High Freq` | The Program EQ's and the Shelf EQ's frequencies, swept between their steps |
 | `FX 1 / Low Gain`, `FX 1 / High Gain` | The Shelf EQ's gains |
 | `FX 1 / Tilt`, `FX 1 / Pivot` | The Tilt EQ's tilt and pivot |
+| `FX 1 / Vowel` | The Pitch Shifter's vowel in Vocalize, morphing smoothly between vowels |
 
 Asheville's oscillators have their own, such as `Osc 2 / Pitch`. Two slots
 that move the same setting add together.
