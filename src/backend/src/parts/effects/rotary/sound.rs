@@ -83,6 +83,9 @@ struct RotorSpec {
     /// The radius its Doppler moves by: the horn's mouth's own, a drum's a quarter of its own, since a drum's sound
     /// leaves the whole port and barely bends in pitch.
     doppler_radius: f64,
+    /// How its direct sound is read from its delay: the horn's finely, since its high tones move fast; the drum's by
+    /// the cubic, which is true enough for its low ones.
+    direct_read: DirectRead,
     /// Which way it turns.
     turn: f64,
     /// The reflections' extra delays, in samples at the rate they were measured at.
@@ -130,6 +133,7 @@ const HORN: RotorSpec = RotorSpec {
     coast_seconds: 1.2,
     radius: 0.192,
     doppler_radius: 0.192,
+    direct_read: DirectRead::Fine,
     turn: 1.0,
     reflections: [12.0, 53.0, 106.0, 116.0],
     reflection_levels: [0.4, 0.3, 0.25, 0.2],
@@ -143,6 +147,7 @@ const DRUM: RotorSpec = RotorSpec {
     coast_seconds: 5.0,
     radius: 0.22,
     doppler_radius: 0.055,
+    direct_read: DirectRead::Cubic,
     turn: -1.0,
     reflections: [36.0, 79.0, 116.0, 123.0],
     reflection_levels: [0.2; REFLECTIONS],
@@ -231,8 +236,8 @@ const TRANSFORMER_RISE: f64 = 1.0;
 const SLOW_FROM: f64 = 1.0 / 3.0;
 const FAST_FROM: f64 = 2.0 / 3.0;
 const LONGEST_SECONDS: f64 = 0.02;
-/// The shortest path, in samples, which leaves room to read between samples.
-const LEAST_DELAY: f64 = 2.0;
+/// The shortest path, in samples, which leaves room for the fine read's three newer samples.
+const LEAST_DELAY: f64 = 3.0;
 /// How many samples the geometry is worked out once for.
 const CONTROL_SAMPLES: usize = 8;
 
@@ -241,6 +246,13 @@ enum Speed {
     Stop,
     Slow,
     Fast,
+}
+
+/// How a rotor's direct sound is read between the delay's samples.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum DirectRead {
+    Fine,
+    Cubic,
 }
 
 /// What the drum's speed does: the horn's, slow whatever the horn does, or stopped.
@@ -439,6 +451,7 @@ struct Path {
 struct Hearing {
     angle: f64,
     direct: Path,
+    direct_read: DirectRead,
     /// How bright the direct sound is, from dull to whole.
     brightness: f64,
     reflected: [Path; REFLECTIONS],
@@ -770,8 +783,8 @@ impl Rotor {
             wander: 0.0,
             random: Random::new(0),
             until_worked_out: 0,
-            left: Hearing::new(-microphones.angle),
-            right: Hearing::new(microphones.angle),
+            left: Hearing::new(-microphones.angle, spec.direct_read),
+            right: Hearing::new(microphones.angle, spec.direct_read),
             shades: Shades {
                 dull: one_pole_share(aim.away_hertz, rate),
                 dark: REFLECTION_HERTZ.map(|hertz| one_pole_share(hertz, rate)),
@@ -983,10 +996,11 @@ impl Scene {
 }
 
 impl Hearing {
-    fn new(angle: f64) -> Hearing {
+    fn new(angle: f64, direct_read: DirectRead) -> Hearing {
         Hearing {
             angle,
             direct: Path::default(),
+            direct_read,
             brightness: 1.0,
             reflected: [Path::default(); REFLECTIONS],
             dull: 0.0,
@@ -1022,7 +1036,10 @@ impl Hearing {
 
     #[inline]
     fn hear(&mut self, line: &DelayLine, shades: &Shades) -> f64 {
-        let direct = self.direct.read(line);
+        let direct = match self.direct_read {
+            DirectRead::Fine => self.direct.read_fine(line),
+            DirectRead::Cubic => self.direct.read(line),
+        };
         self.dull += (direct - self.dull) * shades.dull;
         let aimed = self.dull + (direct - self.dull) * self.brightness;
         let mut reflected = 0.0;
@@ -1053,6 +1070,14 @@ impl Path {
         self.delay += self.delay_step;
         self.level += self.level_step;
         line.read(self.delay) * self.level
+    }
+
+    /// The path read by the fine read, for a direct sound whose high tones move fast.
+    #[inline]
+    fn read_fine(&mut self, line: &DelayLine) -> f64 {
+        self.delay += self.delay_step;
+        self.level += self.level_step;
+        line.read_fine(self.delay) * self.level
     }
 }
 
