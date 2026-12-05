@@ -45,7 +45,7 @@ sound, it plays through FluidSynth.
 | Velocity | How loud the clip is, and fading it in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 | Shapes | Density and Articulate over the clip. A shape set here replaces the scene's. |
 | Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
-| Chords, Arp, Guitarify, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` when its generator is on. One that is on replaces the track's of the same kind. |
+| Chords, Arp, Guitarify, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` when its generator is on. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Guitarify or Phrasing tab, and a kit's no Arp. |
 | More Generators | Other generators and chains. See [Clip Chains](#clip-chains). |
 
 ## Clip Chains

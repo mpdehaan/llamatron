@@ -339,10 +339,20 @@ pub fn built_in_kinds(track: TrackKind) -> Vec<&'static str> {
     kinds.into_iter().map(|(_, name)| name).collect()
 }
 
-/// Whether a kind of generator is offered on a kind of track: a kit has no pitches for chords or an arp to work on.
+/// Whether a kind of generator is offered on a kind of track: a drum track, a kit or a single drum, has no chords,
+/// strumming or melodic phrasing for Chords, Guitarify and Phrasing to work on, and a kit no pitches for an arp.
 pub fn suits(generator: &str, track: TrackKind) -> bool {
-    let needs_pitch = [generator_names::CHORDS, generator_names::ARP].contains(&generator);
-    track != TrackKind::Kit || !needs_pitch
+    let melodic = [
+        generator_names::CHORDS,
+        generator_names::GUITARIFY,
+        generator_names::PHRASING,
+    ];
+    let pitched = [generator_names::ARP];
+    match track {
+        TrackKind::Normal => true,
+        TrackKind::Drum => !melodic.contains(&generator),
+        TrackKind::Kit => !melodic.contains(&generator) && !pitched.contains(&generator),
+    }
 }
 
 pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
