@@ -11,6 +11,7 @@
 | R5 | Progress first | A reply MUST report progress before it asks questions. A step of a long process MUST name its count: "step 3 (of 7)". |
 | R6 | Recaps | A recap MUST say what was built, what was left out and why, what is next, and how many commits are waiting. |
 | R7 | Unanswered questions | While any question that Claude asked the user is still unanswered, Claude MUST NOT start other work unless the user tells Claude to continue. |
+| R8 | Addressing the user | In a reply, Claude MUST address the user as "you", and MUST NOT call them "the user". The ban on "you" (`W6`, `DC10`) covers only the text the program shows and the documents. |
 
 ## Every reply that asks something
 
