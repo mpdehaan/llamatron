@@ -13,7 +13,7 @@ pub use self::sound::*;
 use super::grain::GRAIN;
 use crate::parts::{
     Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unhook,
-    Unit, Zone, KNOB_TOP,
+    Unit, Zone, FULL_PERCENT,
 };
 
 pub const MOST_BEND: i64 = 72;
@@ -41,24 +41,24 @@ pub static SOURCE: Setting = Setting::new(
     ),
     Preset::Text(spec::WAVES),
 );
-pub static HARMONICS: Setting = Setting::knob(spec::HARMONICS, texts::MSG_HARMONICS, 1);
-pub static SPREAD: Setting = Setting::knob(spec::SPREAD, texts::MSG_SPREAD, 0);
-pub static MORPH: Setting = Setting::knob(spec::MORPH, texts::MSG_MORPH, 0);
-pub static FOLD: Setting = Setting::knob(spec::FOLD, texts::MSG_FOLD, 1);
+pub static HARMONICS: Setting = Setting::percent(spec::HARMONICS, texts::MSG_HARMONICS, 10);
+pub static SPREAD: Setting = Setting::percent(spec::SPREAD, texts::MSG_SPREAD, 0);
+pub static MORPH: Setting = Setting::percent(spec::MORPH, texts::MSG_MORPH, 0);
+pub static FOLD: Setting = Setting::percent(spec::FOLD, texts::MSG_FOLD, 10);
 pub static ATTACK: Setting = Setting {
-    read: Read::Tenths,
+    read: Read::Fraction,
     ..Setting::new(
         spec::ATTACK,
         texts::MSG_ATTACK,
         Control::Zoned {
-            highest: KNOB_TOP,
+            highest: FULL_PERCENT,
             zones: &[
                 Zone::from(0, texts::MSG_NOISE),
-                Zone::from(4, texts::MSG_POP),
-                Zone::from(7, texts::MSG_SLOW),
+                Zone::from(40, texts::MSG_POP),
+                Zone::from(70, texts::MSG_SLOW),
             ],
         },
-        Preset::Whole(5),
+        Preset::Whole(50),
     )
 };
 pub static HOLD: Setting = milliseconds(
@@ -79,7 +79,7 @@ pub static DECAY: Setting = milliseconds(
     },
     420,
 );
-pub static CURVE: Setting = Setting::knob(spec::CURVE, texts::MSG_CURVE, 6);
+pub static CURVE: Setting = Setting::percent(spec::CURVE, texts::MSG_CURVE, 60);
 pub static BEND: Setting = Setting::new(
     spec::BEND,
     texts::MSG_BEND,

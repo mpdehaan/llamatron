@@ -13,7 +13,6 @@ use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
 use crate::parts::effects::sides::Side;
 use crate::protocol::values::{is_on, number};
 
-const SETTING_TOP: f64 = 10.0;
 /// How long the movement's delay is heard after the sound.
 const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 
@@ -42,8 +41,8 @@ impl Tape {
     pub fn compiled(spec: &Value, rate: f64) -> Tape {
         let of = |key: &str| number(spec, key, 0.0);
         let movement = Movement {
-            wow: (of(names::WOW) / SETTING_TOP).clamp(0.0, 1.0),
-            flutter: (of(names::FLUTTER) / SETTING_TOP).clamp(0.0, 1.0),
+            wow: of(names::WOW).clamp(0.0, 1.0),
+            flutter: of(names::FLUTTER).clamp(0.0, 1.0),
             ..Movement::default()
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;

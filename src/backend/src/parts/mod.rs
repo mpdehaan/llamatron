@@ -8,7 +8,6 @@
 //! spec from the descriptions, and the engine plays each part's sound.
 
 use llamatron_names::pairs::lookup;
-use llamatron_strings::synths;
 
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
@@ -219,19 +218,17 @@ pub struct Change {
     pub sets: &'static [(&'static str, Preset)],
 }
 
-/// How the backend reads a setting: as it is written, a percentage as a fraction, milliseconds or tenths of one as
-/// seconds, or a panel's knob of 0 to 10 as a fraction.
+/// How the backend reads a setting: as it is written, a percentage as a fraction, or milliseconds or tenths of one
+/// as seconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Read {
     AsWritten,
     Fraction,
     Seconds,
     SecondsFromTenths,
-    Tenths,
 }
 
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
-const PANEL_TOP: f64 = 10.0;
 
 impl Read {
     /// What the written number is divided by for the backend, where it is read as a number of another unit.
@@ -241,15 +238,13 @@ impl Read {
             Read::Fraction => Some(PERCENT),
             Read::Seconds => Some(MILLISECONDS_A_SECOND),
             Read::SecondsFromTenths => Some(TENTHS_OF_MILLISECONDS),
-            Read::Tenths => Some(PANEL_TOP),
         }
     }
 }
 
-/// The most a percent holds, the longest time a time's gauge reaches, in milliseconds, and the top of a panel's knob.
-const FULL_PERCENT: i64 = 100;
+/// The most a percent holds, and the longest time a time's gauge reaches, in milliseconds.
+pub const FULL_PERCENT: i64 = 100;
 const LONGEST_TIME_MS: i64 = 10_000;
-pub const KNOB_TOP: i64 = 10;
 
 impl Control {
     /// A number between its ends drawn as a gauge, shown in its unit.
@@ -340,19 +335,6 @@ impl Setting {
                 key,
                 label,
                 Control::gauge(0, LONGEST_TIME_MS, Unit::Milliseconds),
-                Preset::Whole(default),
-            )
-        }
-    }
-
-    /// A panel's knob, from 0 to 10, read as a fraction.
-    pub const fn knob(key: &'static str, label: &'static str, default: i64) -> Setting {
-        Setting {
-            read: Read::Tenths,
-            ..Setting::new(
-                key,
-                label,
-                Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
                 Preset::Whole(default),
             )
         }

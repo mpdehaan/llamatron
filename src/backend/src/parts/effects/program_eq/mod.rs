@@ -15,18 +15,18 @@ mod tests;
 pub mod texts;
 
 use llamatron_names::spec;
+use llamatron_strings::synths;
 
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::parts::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 
-/// A knob's steps, a tenth of a mark each from 0 to 10, and the place the bandwidth starts on, its middle.
+/// A knob's steps, in percent, and the place the bandwidth starts on, its middle.
 const KNOB_STEPS: i64 = 100;
-const KNOB_DIVISOR: i64 = 10;
 const BANDWIDTH_MIDDLE: i64 = KNOB_STEPS / 2;
 const BANDWIDTH_START: f64 = BANDWIDTH_MIDDLE as f64 / KNOB_STEPS as f64;
 
-/// A knob from 0.0 to 10.0, in tenths, which the sound reads as a place from 0 to 1.
+/// A knob from 0 to 100 percent, which the sound reads as a place from 0 to 1.
 const fn knob(key: &'static str, label: &'static str, shown: &'static str, start: i64) -> Setting {
     Setting {
         shown: Some(shown),
@@ -37,8 +37,8 @@ const fn knob(key: &'static str, label: &'static str, shown: &'static str, start
             Control::Scaled {
                 lowest: 0,
                 highest: KNOB_STEPS,
-                unit: texts::MSG_KNOB_SHOWN,
-                divisor: KNOB_DIVISOR,
+                unit: synths::MSG_SOUND_PERCENT_SHOWN,
+                divisor: 1,
             },
             Preset::Whole(start),
         )

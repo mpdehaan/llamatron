@@ -8,10 +8,10 @@ mod sound;
 pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::{marks, synths};
+use llamatron_strings::synths;
 
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Offers, Part, Preset, Setting, Zone, KNOB_TOP};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Zone, FULL_PERCENT};
 
 pub static SPEED: Setting = Setting {
     shown: Some(texts::MSG_SPEED_SHOWN),
@@ -31,37 +31,27 @@ pub static SPEED: Setting = Setting {
 };
 pub static VOLUME: Setting = Setting {
     shown: Some(texts::MSG_VOLUME_SHOWN),
-    ..Setting::new(
-        names::VOLUME,
-        texts::MSG_VOLUME_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(2),
-    )
+    ..Setting::percent(names::VOLUME, texts::MSG_VOLUME_LABEL, 20)
 };
 pub static DISTANCE: Setting = Setting {
     shown: Some(texts::MSG_DISTANCE_SHOWN),
-    ..Setting::new(
-        names::DISTANCE,
-        texts::MSG_DISTANCE_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(4),
-    )
+    ..Setting::percent(names::DISTANCE, texts::MSG_DISTANCE_LABEL, 40)
 };
 pub static WIDTH: Setting = Setting {
     shown: Some(texts::MSG_WIDTH_SHOWN),
-    ..Setting::new(
-        names::WIDTH,
-        texts::MSG_WIDTH_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(7),
-    )
+    ..Setting::percent(names::WIDTH, texts::MSG_WIDTH_LABEL, 70)
 };
 pub static BALANCE: Setting = Setting {
     shown: Some(texts::MSG_BALANCE_SHOWN),
+    read: Read::Fraction,
     ..Setting::new(
         names::BALANCE,
         texts::MSG_BALANCE_LABEL,
-        Control::bounded(-KNOB_TOP, KNOB_TOP, marks::MSG_SIGNED_NUMBER_SHOWN),
+        Control::bounded(
+            -FULL_PERCENT,
+            FULL_PERCENT,
+            synths::MSG_SIGNED_PERCENT_SHOWN,
+        ),
         Preset::Whole(0),
     )
 };

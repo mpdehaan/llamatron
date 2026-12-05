@@ -7,10 +7,8 @@ pub mod names;
 mod sound;
 pub mod texts;
 
-use llamatron_strings::synths;
-
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Offers, Part, Preset, Setting, KNOB_TOP};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Setting};
 
 pub static MACHINE: Setting = Setting {
     shown: Some(texts::MSG_MACHINE_SHOWN),
@@ -31,57 +29,27 @@ pub static MACHINE: Setting = Setting {
 };
 pub static WOW: Setting = Setting {
     shown: Some(texts::MSG_WOW_SHOWN),
-    ..Setting::new(
-        names::WOW,
-        texts::MSG_WOW_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(5),
-    )
+    ..Setting::percent(names::WOW, texts::MSG_WOW_LABEL, 50)
 };
 pub static FLUTTER: Setting = Setting {
     shown: Some(texts::MSG_FLUTTER_SHOWN),
-    ..Setting::new(
-        names::FLUTTER,
-        texts::MSG_FLUTTER_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(3),
-    )
+    ..Setting::percent(names::FLUTTER, texts::MSG_FLUTTER_LABEL, 30)
 };
 pub static UNEVEN: Setting = Setting {
     shown: Some(texts::MSG_UNEVEN_SHOWN),
-    ..Setting::new(
-        names::UNEVEN,
-        texts::MSG_UNEVEN_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(5),
-    )
+    ..Setting::percent(names::UNEVEN, texts::MSG_UNEVEN_LABEL, 50)
 };
 pub static DRIFT: Setting = Setting {
     shown: Some(texts::MSG_DRIFT_SHOWN),
-    ..Setting::new(
-        names::DRIFT,
-        texts::MSG_DRIFT_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(3),
-    )
+    ..Setting::percent(names::DRIFT, texts::MSG_DRIFT_LABEL, 30)
 };
 pub static SCRAPE: Setting = Setting {
     shown: Some(texts::MSG_SCRAPE_SHOWN),
-    ..Setting::new(
-        names::SCRAPE,
-        texts::MSG_SCRAPE_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(3),
-    )
+    ..Setting::percent(names::SCRAPE, texts::MSG_SCRAPE_LABEL, 30)
 };
 pub static CATCHES: Setting = Setting {
     shown: Some(texts::MSG_CATCHES_SHOWN),
-    ..Setting::new(
-        names::CATCHES,
-        texts::MSG_CATCHES_LABEL,
-        Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-        Preset::Whole(3),
-    )
+    ..Setting::percent(names::CATCHES, texts::MSG_CATCHES_LABEL, 30)
 };
 pub static STEREO: Setting = Setting {
     shown: Some(texts::MSG_STEREO_SHOWN),

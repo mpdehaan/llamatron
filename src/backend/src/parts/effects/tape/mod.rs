@@ -12,11 +12,9 @@ mod sound;
 pub mod texts;
 mod wear;
 
-use llamatron_strings::synths;
-
 pub use self::side::TapeSample;
 pub use self::sound::*;
-use crate::parts::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting, KNOB_TOP};
+use crate::parts::{Column, Control, Layout, LayoutItem, Offers, Part, Preset, Setting};
 
 pub static DRIVE: Setting = Setting {
     shown: Some(texts::MSG_DRIVE_SHOWN),
@@ -54,12 +52,7 @@ const fn amount(key: &'static str, label: &'static str, shown: &'static str) -> 
 const fn movement(key: &'static str, label: &'static str, shown: &'static str) -> Setting {
     Setting {
         shown: Some(shown),
-        ..Setting::new(
-            key,
-            label,
-            Control::bounded(0, KNOB_TOP, synths::MSG_NUMBER_SHOWN),
-            Preset::Whole(0),
-        )
+        ..Setting::percent(key, label, 0)
     }
 }
 

@@ -76,7 +76,7 @@ Freqs, smoothly. A moved Freq or Pivot sweeps between its steps.
 ## Program EQ
 
 A passive program equalizer, for broad and musical tone shaping of a bass,
-a drum mixer or a whole mix. Its knobs run from 0.0 to 10.0. By default
+a drum mixer or a whole mix. Its knobs run from 0% to 100%. By default
 every Boost and Atten is 0, so the sound does not change. A make-up stage
 after the equalizer adds a gentle color. Boosting makes the sound louder, and
 cutting makes it quieter.
@@ -98,7 +98,7 @@ The HIGH column shapes the treble:
 | --- | --- |
 | Freq | From 2 kHz to 20 kHz, where Boost peaks. It is 8 kHz by default. |
 | Boost | Lifts a band around Freq, by up to about 13 dB |
-| Bandwidth | How wide the boost is, from sharp at 0.0 to broad at 10.0. It is 5.0 by default. |
+| Bandwidth | How wide the boost is, from sharp at 0% to broad at 100%. It is 50% by default. |
 | Atten | Cuts the treble over Shelf |
 | Shelf | 5, 7.5, 10, 15 or 20 kHz, where Atten starts. It is 20 kHz by default. |
 
