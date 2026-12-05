@@ -9,6 +9,7 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 use llamatron_names::file_format::GENERATOR_ENABLED;
 use llamatron_names::generator_names;
 
+use super::views::choice::ChoiceOrder;
 use super::views::view_behavior;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
@@ -130,7 +131,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         let view = self.view;
         let mode = self.mode();
         if let Some(mode_view) = view.mode {
-            top.extend(self.fields_of(mode_view));
+            top.extend(self.mode_fields(mode_view));
         }
         let mut columns = Vec::new();
         for column in view.columns {
@@ -177,8 +178,22 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     pub(super) fn fields_of(&mut self, setting: &'static SettingView) -> Vec<Field> {
+        let fields = view_behavior(setting).fields(self);
+        self.handled(setting, fields)
+    }
+
+    /// The field of the setting that chooses the generator's mode, its choices sorted by name.
+    fn mode_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
+        let SettingView::Choice(choice) = setting else {
+            return self.fields_of(setting);
+        };
+        let field = choice.choice_field(self, ChoiceOrder::ByName);
+        self.handled(setting, vec![field])
+    }
+
+    /// A setting's fields, the first answering keys through the generator it belongs to.
+    fn handled(&self, setting: &'static SettingView, fields: Vec<Field>) -> Vec<Field> {
         let view = view_behavior(setting);
-        let fields = view.fields(self);
         let Some(generator_ref) = self.generator_ref.clone() else {
             return fields;
         };

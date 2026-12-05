@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What each kind of setting view does on a generator's page.
 
-mod choice;
+pub(crate) mod choice;
 mod drift_values;
 mod gauge;
 mod guitar_bar;

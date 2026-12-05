@@ -29,7 +29,7 @@ Claude MUST read this file before a mockup or a page's design. The conventions t
 
 | Id | Rule | |
 | --- | --- | --- |
-| PK1 | Order | A picker MUST sort its entries by name, ignoring case, and stepping a field MUST go in the same order. Entries that are not names (`(none)`, `off`) MUST come first, in a fixed order. A fixed set with its own order (step sizes, directions, export kinds) MUST keep that order. |
+| PK1 | Order | A picker MUST sort its entries by name, ignoring case, and stepping a field MUST go in the same order. Entries that are not names (`(none)`, `off`) MUST come first, in a fixed order. A fixed set with its own order (step sizes, directions, export kinds) MUST keep that order. Every Mode field, a generator's or a synth part's, MUST list its choices by shown name: a generator's page MUST sort its Mode itself, and a test MUST hold every part's Mode in that order. |
 | PK2 | Headings | A list's first heading MUST say what choosing picks, and MUST NOT be `NAME`: `SELECT PATTERN`, `SELECT CHAIN`, `SELECT FILE`. |
 | PK3 | Opening | A picker MUST open on the current choice. A picker MUST leave out a choice that would mean nothing (the pattern itself in Load over). |
 | PK4 | Search | A picker MUST search as a person types, showing `search: ba`. Bksp MUST erase; Tab MUST complete as far as all matches agree; ENTER MUST pick; ESC MUST cancel. |

@@ -51,7 +51,7 @@ pub const TAPS: i128 = 4;
 
 /// MultiTap's modes, a clean digital delay or a bucket-brigade device's darker echoes on one clock; how a changed time
 /// is reached; the taps it may feed back from, the last by default; and the shortest tap time in milliseconds.
-const MODES: [&str; 2] = [spec::DIGITAL, spec::ANALOG];
+const MODES: [&str; 2] = [spec::ANALOG, spec::DIGITAL];
 const TIME_CHANGES: [&str; 2] = [names::FADE, spec::GLIDE];
 const LAST_TAP: &str = "4";
 const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", LAST_TAP];

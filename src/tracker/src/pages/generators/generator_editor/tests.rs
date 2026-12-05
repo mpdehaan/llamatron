@@ -4,6 +4,7 @@
 //! Tests what the keys store on a generator's page.
 
 use llamatron_names::{file_format, generator_names, keys, test_names};
+use llamatron_strings::generator_texts::chords;
 use llamatron_strings::{labels, marks, shown};
 
 use super::*;
@@ -11,6 +12,7 @@ use crate::document::settings::named_in;
 use crate::keybindings::{GeneratorsPage as ListKeys, TreeView as TreeKeys};
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
+use crate::tables::generator_views::VIEWS;
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 
@@ -142,4 +144,29 @@ fn a_drifts_cells_step_and_empty() {
     go_to(&mut tracker, &[&scale]);
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, test_names::C_MAJOR));
+}
+
+#[test]
+fn every_generators_mode_lists_its_choices_by_name() {
+    let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
+    let nothing_stored = Data::Null;
+    let mode_place = 1;
+    for (kind, _) in VIEWS.iter().filter(|(_, view)| view.mode.is_some()) {
+        let editor = GeneratorEditor {
+            kind,
+            name: kind.to_string(),
+        };
+        let generator_ref = editor.generator_ref();
+        let mut builder =
+            GeneratorFieldBuilder::of(&tracker.app, kind, &nothing_stored, &generator_ref)
+                .expect("a generator's view");
+        let tab = builder.tab(kind);
+        let shown = tab.top[mode_place].choice_labels();
+        let mut by_name = shown.clone();
+        by_name.sort_by_key(|name| name.to_lowercase());
+        assert_eq!(shown, by_name, "{kind}");
+        if *kind == generator_names::CHORDS {
+            assert_eq!(shown[0], chords::MSG_AUTO_CHORD_MODE);
+        }
+    }
 }
