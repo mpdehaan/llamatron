@@ -50,11 +50,13 @@ const FIFTH_LETTERS: usize = 4;
 const SIXTH_LETTERS: usize = 5;
 const SEVENTH_LETTERS: usize = 6;
 
+/// The chord heard on a beat: when the beat starts, the chord's name, its Roman numeral, and its root's pitch class.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BeatChord {
     pub start: Rational,
     pub name: String,
     pub numeral: String,
+    pub root: i64,
 }
 
 /// Times are in whole notes.
@@ -504,6 +506,7 @@ pub fn beat_chords(
                 start,
                 name,
                 numeral,
+                root,
             });
         }
         start = end;

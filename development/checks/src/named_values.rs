@@ -76,11 +76,13 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-const DEFINING_PLACES: [&str; 11] = [
+const DEFINING_PLACES: [&str; 13] = [
     "src/names/",
     "development/checks/src/rust_names.rs",
     "development/compare/src/screen_names.rs",
     "development/compare/src/workspace.rs",
+    "development/chains/src/names.rs",
+    "development/chains/src/texts.rs",
     "src/strings/src/texts/",
     "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",

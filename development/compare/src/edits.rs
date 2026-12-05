@@ -4,6 +4,7 @@
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
 use llamatron_engine::units::MAJOR_THIRD;
+use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{PatternSetting, Row, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_names::units::{HALF_STEPS_PER_OCTAVE, HALVES};
@@ -11,7 +12,6 @@ use llamatron_names::{
     command_names, edit_names, file_format, fill, keys, problem_keys, style_names,
 };
 
-use super::json::json;
 use super::tour::{
     DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE, RENAMED,
     TONES_OCTAVE,

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key tour: the frozen screens' stops replayed, the keys pressed between them, and each stop's screen.
 
+use llamatron_model::file::data::json::json_written;
 use llamatron_model::file::data::Data;
 use llamatron_names::{characters, file_format, generator_names};
 
-use super::json::json_written;
 use super::UNIT_SEPARATOR;
 
 pub(super) fn folder_of(path: &str) -> std::path::PathBuf {
