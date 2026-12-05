@@ -93,7 +93,7 @@ impl InstrumentEditor {
             columns.push(TabColumn::new(None, settings));
         }
         columns.push(engine.column);
-        let mut tab = Tab::new(synths::MSG_SETTINGS_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_INSTRUMENT_SETTINGS_TAB, columns);
         tab.top = vec![engine.field];
         tab
     }

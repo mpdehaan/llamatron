@@ -96,10 +96,10 @@ impl InstrumentEditor {
             tabs.extend([
                 Self::oscillators_tab(app, &sound, &mut wiring),
                 Self::envelopes_tab(&sound, &mut wiring),
-                Self::lfos_tab(&sound, &mut wiring),
                 Self::filter_tab(&sound, &mut wiring),
                 Self::amp_tab(&sound, &mut wiring),
                 Self::effects_tab(&sound, &mut wiring),
+                Self::lfos_tab(&sound, &mut wiring),
                 Self::matrix_tab(&sound, &mut wiring),
             ]);
         }
