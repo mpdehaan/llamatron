@@ -10,8 +10,9 @@ use rmpv::Value;
 
 use super::names;
 use crate::dsp::delay_line::DelayLine;
+use crate::dsp::oversample::Halfband;
 use crate::dsp::resample::Sides;
-use crate::dsp::saturation::SmoothTanh;
+use crate::dsp::saturation::{Averaged, SmoothTanh, SOFT_LIMIT};
 use crate::dsp::{Biquad, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::protocol::values::{number, word};
 
@@ -212,6 +213,21 @@ const DRUM_WIDTH_SHARE: f64 = 1.0 / 3.0;
 const MOST_DRIVE: f64 = 14.0;
 const LEAST_DRIVE: f64 = 0.4;
 const LEAN: f64 = 0.18;
+/// The share of the drive, as a power, the preamp takes; the push-pull stage takes the rest.
+const PREAMP_SHARE: f64 = 0.7;
+/// The amplifier's curves run at this many times the rate, so that their harmonics fold back far less.
+const OVERSAMPLING: f64 = 2.0;
+/// The tilt between the stages: a coupling capacitor's gentle loss of the lows, a share of them under this.
+const TILT_HERTZ: f64 = 300.0;
+const TILT_DEPTH: f64 = 0.2;
+/// The supply's sag: it loads in this time as the output stays loud and recovers in this one, lowering the push-pull
+/// stage's headroom by up to 2 dB (one less ten to the minus a tenth).
+const SAG_RISE_SECONDS: f64 = 0.03;
+const SAG_FALL_SECONDS: f64 = 0.1;
+const SAG_DEPTH: f64 = 0.205_671_8;
+/// The output transformer's low cut, which rises by up to this share of itself when the supply is loaded.
+const TRANSFORMER_HERTZ: f64 = 40.0;
+const TRANSFORMER_RISE: f64 = 1.0;
 const SLOW_FROM: f64 = 1.0 / 3.0;
 const FAST_FROM: f64 = 2.0 / 3.0;
 const LONGEST_SECONDS: f64 = 0.02;
@@ -379,9 +395,26 @@ impl Resonance {
     }
 }
 
+/// The cabinet's tube amplifier, in stages, its two curves at twice the rate: a preamp leaning one way for even
+/// harmonics, a tilt between the stages, a push-pull stage clipping both ways alike for odd ones, whose headroom sags
+/// under sustained load, and an output transformer whose low cut rises when driven hard.
 struct Amplifier {
-    drive: f64,
-    saturation: SmoothTanh,
+    preamp_drive: f64,
+    power_drive: f64,
+    /// What brings a quiet sound out as loud as it went in.
+    make_up: f64,
+    halfband: Halfband,
+    preamp: SmoothTanh,
+    power: Averaged,
+    tilt_low: f64,
+    tilt_share: f64,
+    /// How loaded the supply is, from 0 to 1, and the push-pull stage's headroom it leaves.
+    sag: f64,
+    headroom: f64,
+    sag_rise_share: f64,
+    sag_fall_share: f64,
+    transformer_low: f64,
+    transformer_share: f64,
 }
 
 /// Where a microphone stands, as an angle from straight ahead.
@@ -564,10 +597,7 @@ impl Rotary {
             speed,
             drum_speed,
             set_place,
-            amplifier: Amplifier {
-                drive: LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * volume * volume,
-                saturation: SmoothTanh::default(),
-            },
+            amplifier: Amplifier::new(volume, rate),
             crossover: Split::new(CROSSOVER_HERTZ, rate),
             horn_voice: Voicing::horn(rate),
             woofer_voice: Voicing::woofer(rate),
@@ -592,6 +622,7 @@ impl Rotary {
     pub fn carry(&mut self, from: &Rotary) {
         self.horn.carry(&from.horn);
         self.drum.carry(&from.drum);
+        self.amplifier.carry(&from.amplifier);
     }
 
     /// How many samples the rotors take to reach their speed, so that they go on changing speed in silence.
@@ -612,6 +643,7 @@ impl Rotary {
     }
 
     pub fn reset(&mut self) {
+        self.amplifier.reset();
         self.crossover.reset();
         self.horn_voice.reset();
         self.woofer_voice.reset();
@@ -647,10 +679,75 @@ impl Rotary {
 }
 
 impl Amplifier {
+    /// The amplifier at a Volume from 0 to 1: the drive rises with its square, the preamp taking most of it.
+    fn new(volume: f64, rate: f64) -> Amplifier {
+        let drive = LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * volume * volume;
+        let inner_rate = rate * OVERSAMPLING;
+        Amplifier {
+            preamp_drive: drive.powf(PREAMP_SHARE),
+            power_drive: drive.powf(1.0 - PREAMP_SHARE),
+            make_up: (1.0 + drive * drive).sqrt() / drive,
+            halfband: Halfband::default(),
+            preamp: SmoothTanh::default(),
+            power: Averaged::default(),
+            tilt_low: 0.0,
+            tilt_share: one_pole_share(TILT_HERTZ, inner_rate),
+            sag: 0.0,
+            headroom: 1.0,
+            sag_rise_share: time_share(SAG_RISE_SECONDS, rate),
+            sag_fall_share: time_share(SAG_FALL_SECONDS, rate),
+            transformer_low: 0.0,
+            transformer_share: one_pole_share(TRANSFORMER_HERTZ, rate),
+        }
+    }
+
+    fn reset(&mut self) {
+        self.halfband = Halfband::default();
+        self.preamp = SmoothTanh::default();
+        self.power = Averaged::default();
+        self.tilt_low = 0.0;
+        self.sag = 0.0;
+        self.headroom = 1.0;
+        self.transformer_low = 0.0;
+    }
+
+    /// Go on from another's supply and transformer, as an edit swaps an instrument's sound, so the swap is not heard.
+    fn carry(&mut self, from: &Amplifier) {
+        self.sag = from.sag;
+        self.headroom = from.headroom;
+        self.transformer_low = from.transformer_low;
+    }
+
+    /// One sample at twice the rate through the preamp, the tilt and the push-pull stage.
+    #[inline]
+    fn stage(&mut self, input: f64) -> f64 {
+        let preamped = self.preamp.process(input * self.preamp_drive + LEAN) - LEAN.tanh();
+        self.tilt_low += (preamped - self.tilt_low) * self.tilt_share;
+        let tilted = preamped - TILT_DEPTH * self.tilt_low;
+        let headroom = self.headroom;
+        headroom
+            * self
+                .power
+                .process(&SOFT_LIMIT, tilted * self.power_drive / headroom)
+    }
+
     #[inline]
     fn process(&mut self, input: f64) -> f64 {
-        let pushed = self.saturation.process(input * self.drive + LEAN) - LEAN.tanh();
-        pushed * (1.0 + self.drive * self.drive).sqrt() / self.drive
+        let (first, second) = self.halfband.up(input);
+        let first = self.stage(first);
+        let second = self.stage(second);
+        let out = self.halfband.down(first, second);
+        let load = out.abs().min(1.0);
+        let share = if load > self.sag {
+            self.sag_rise_share
+        } else {
+            self.sag_fall_share
+        };
+        self.sag += (load - self.sag) * share;
+        self.headroom = 1.0 - SAG_DEPTH * self.sag;
+        let corner_share = self.transformer_share * (1.0 + TRANSFORMER_RISE * self.sag);
+        self.transformer_low += (out - self.transformer_low) * corner_share;
+        (out - self.transformer_low) * self.make_up
     }
 }
 
@@ -963,9 +1060,15 @@ fn one_pole_share(hertz: f64, rate: f64) -> f64 {
     1.0 - (-TAU * hertz / rate).exp()
 }
 
+/// A one-pole's share that reaches about two thirds of the way in a time.
+fn time_share(seconds: f64, rate: f64) -> f64 {
+    1.0 - (-1.0 / (seconds * rate)).exp()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
 
     const TONE_HERTZ: f64 = 2_000.0;
@@ -1240,6 +1343,79 @@ mod tests {
             })
             .collect();
         decibels(rms(&left[SECOND / 2..]))
+    }
+
+    /// Two seconds of a sound through the amplifier at a Volume.
+    fn amplified(volume: f64, sound: impl Fn(usize) -> f64) -> Vec<f32> {
+        let mut amplifier = Amplifier::new(volume, RATE);
+        (0..2 * SECOND)
+            .map(|place| amplifier.process(sound(place)) as f32)
+            .collect()
+    }
+
+    /// The amplifier's curves run at twice the rate, so that a high note pushed hard folds back far less: a 5 kHz tone
+    /// at full Volume keeps its stray tones more than 45 dB under its harmonics, where one curve at the rate let them
+    /// up to 20 dB under.
+    #[test]
+    fn the_amplifier_pushed_hard_stays_clean_of_folded_tones() {
+        let (hertz, half, full) = (5_000, 0.5, 1.0);
+        let out = amplified(full, |place| sine(f64::from(hertz), half, place));
+        let stray = stray_decibels(&out, SECOND, hertz as usize);
+        let most = -45.0;
+        assert!(stray < most, "{stray:.1} dB");
+    }
+
+    /// The amplifier growls on chords: two notes a fifth apart make a difference tone an octave under the lower, and
+    /// it grows as Volume rises.
+    #[test]
+    fn the_amplifiers_difference_tones_grow_with_volume() {
+        let (difference, half) = (110_usize, 0.4);
+        let (lower_harmonic, upper_harmonic) = (2, 3);
+        let lower = (lower_harmonic * difference) as f64;
+        let upper = (upper_harmonic * difference) as f64;
+        let chord = |place: usize| sine(lower, half, place) + sine(upper, half, place);
+        let difference_level = |volume: f64| {
+            -harmonic_decibels(
+                &amplified(volume, chord),
+                SECOND,
+                difference,
+                lower_harmonic,
+            )
+        };
+        let (gentle, full) = (0.1, 1.0);
+        let more = 10.0;
+        assert!(
+            difference_level(full) > difference_level(gentle) + more,
+            "{:.1} dB against {:.1} dB",
+            difference_level(full),
+            difference_level(gentle)
+        );
+    }
+
+    /// The supply sags under a loud held chord: its level dips over the first moments and comes back after a rest.
+    #[test]
+    fn the_amplifiers_supply_sags_and_recovers() {
+        let (hertz, loud, full) = (220.0, 0.8, 1.0);
+        let mut amplifier = Amplifier::new(full, RATE);
+        let silent = 0.0;
+        let mut level_of = |seconds: f64, level: f64| {
+            let out: Vec<f32> = (0..(seconds * RATE) as usize)
+                .map(|place| amplifier.process(sine(hertz, level, place)) as f32)
+                .collect();
+            decibels(rms(&out))
+        };
+        let (moment, held, rest) = (0.02, 0.3, 0.6);
+        let onset = level_of(moment, loud);
+        let _ = level_of(held, loud);
+        let sagged = level_of(moment, loud);
+        let _ = level_of(rest, silent);
+        let recovered = level_of(moment, loud);
+        let (dip, near) = (0.5, 0.3);
+        assert!(sagged < onset - dip, "{sagged:.2} dB against {onset:.2} dB");
+        assert!(
+            (recovered - onset).abs() < near,
+            "{recovered:.2} dB against {onset:.2} dB"
+        );
     }
 
     /// How loud a held tone comes out of the cabinet's diffuse box alone, on its left side, settled, in decibels
