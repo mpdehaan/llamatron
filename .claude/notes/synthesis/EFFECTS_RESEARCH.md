@@ -250,7 +250,27 @@ than a tenth of the time. Against a stopped cabinet the turning average falls by
 two copies that add in phase at rest add by power when they turn: that is physics, not a lost tone. The woofer's top
 fell from second to fourth order at 1 kHz to keep the drum from crossing the horn's dips at 1.2 kHz.
 
-### 6.5 Cost
+### 6.5 llamatron's directivity, drum and leak
+
+The measured horn's angle-dependent weight is nearly flat round the back and rises within about 40 degrees of the
+axis to about three times the level off it (Smith et al., Figure 8): a bump once a turn on a floor, which carries
+harmonics of the rotation rate where a raised cosine carries one. llamatron raises its facing, `(1 + cos)/2`, to a
+power: the horn's level is `0.4 + 0.6 f^2` and its brightness, a crossfade from a copy dulled by a one-pole at
+2.5 kHz, follows `f^4`, so that its highs fall away faster than its lows as it turns, the beam narrowing with pitch;
+the horn heard alone swings more than 6 dB further at 5 kHz than at 1 kHz. A first try dulling from 1.8 kHz kept 2 kHz
+deep for too long a share of the turn.
+
+The drum is a port too large for bass to aim or bend: its level `0.55 + 0.45 f`, a wide throb, dulled from 400 Hz as
+it turns away, and its Doppler moved by a quarter of its radius, 0.055 m, so that at the fast speed it bends a note
+by under 15 cents where the full radius bent it by about 41, which reads as out of tune on bass.
+
+A tenth of the horn's band leaks from the driver straight out, unturned, about 20 dB down, as the measured responses'
+part that does not depend on angle shows; it keeps something steady in the image while the horn faces away.
+
+The test that no tone is cancelled compares, at each moment, the two rotors together against each heard alone, their
+powers added: a horn turned away is quiet in its highs by its narrow beam, which is directivity, not cancellation.
+
+### 6.6 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;
 crossover and directivity filters; the drive. About 60 to 150 operations a sample for a stereo output, more with
