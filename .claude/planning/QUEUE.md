@@ -8,9 +8,9 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-164 The lo-fi
-  delay research discussed; SYN-165 The Shimmer research discussed; SYN-166 The chorus and ensemble research discussed;
-  SYN-167 The Gravastar research discussed; SYN-168 The fuzz research discussed.
+- SYN-165 The Shimmer research discussed; SYN-166 The chorus and ensemble research discussed; SYN-167 The Gravastar
+  research discussed; SYN-168 The fuzz research discussed.
+- SYN-170 Bitcrush rounding before its hold.
 - SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
 - SYN-157 The reverbs closer to their units.
