@@ -315,7 +315,7 @@ impl PatternPreview {
                 Some(Previewing::Instrument(name)) => match instrument_copy(document, &name) {
                     Ok(OneClip { copy, track, .. }) => {
                         let route = instrument_route(&copy, &name, &track);
-                        self.transport.follow(&copy, revision, vec![(track, route)])
+                        self.follow_route(&copy, revision, vec![(track, route)])
                     }
                     Err(_) => {
                         self.stop();
@@ -346,9 +346,35 @@ impl PatternPreview {
         };
         self.scale = scale;
         let route = pattern_route(&copy, &instrument, &track);
-        let said = self.transport.follow(&copy, revision, vec![(track, route)]);
+        let said = self.follow_route(&copy, revision, vec![(track, route)]);
         self.pattern_set = Some(copy);
         said
+    }
+
+    /// Hear an edit through a track's route: on the next pass where the preview's sender is open on the route's port;
+    /// otherwise, as when the instrument's Engine changes between FluidSynth and a built-in synth, by launching the copy
+    /// again at once on the new route, which opens its port, so that Listen goes on without being stopped. What the
+    /// status line says, if anything.
+    fn follow_route(
+        &mut self,
+        copy: &Document,
+        revision: u64,
+        routes: Vec<(String, Route)>,
+    ) -> Option<String> {
+        if self.transport.is_open_for(&routes) {
+            return self.transport.follow(copy, revision, routes);
+        }
+        let launch = ClipLaunch {
+            scene: PREVIEW_SCENE,
+            tracks: routes.iter().map(|(track, _)| track.clone()).collect(),
+            forever: true,
+        };
+        if let Err(problem) = self.transport.play_routed(copy, launch, routes) {
+            self.stop();
+            return Some(problem);
+        }
+        self.transport.follows_revision(revision);
+        None
     }
 
     /// The step of a pattern that sounds in the pattern's Listen, for the pattern editor's read head, or None.
