@@ -182,8 +182,13 @@ impl SettingsPage for TrackEditor {
             columns: vec![routing_column(), notes_column()],
         };
         let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
-        for kind in built_in_kinds(track.kind()) {
-            tabs.extend(self.built_in_tab(app, kind).map(layout::TabLayout::Custom));
+        // The generators after a gap from the track's own settings.
+        let generator_tabs = built_in_kinds(track.kind())
+            .into_iter()
+            .filter_map(|kind| self.built_in_tab(app, kind));
+        for (place, tab) in generator_tabs.enumerate() {
+            let tab = if place == 0 { tab.after_gap() } else { tab };
+            tabs.push(layout::TabLayout::Custom(tab));
         }
         let holder = GeneratorHolder::Track(self.target());
         let crumbs = self.crumbs(app);

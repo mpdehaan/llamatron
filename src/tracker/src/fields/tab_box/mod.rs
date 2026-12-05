@@ -103,6 +103,8 @@ pub struct Tab {
     pub on: Option<bool>,
     pub remarks: Vec<String>,
     pub not_ready: bool,
+    /// Whether the tab starts a group of unlike tabs, drawn with a gap before it.
+    pub starts_group: bool,
 }
 
 impl Tab {
@@ -112,6 +114,12 @@ impl Tab {
             columns,
             ..Tab::default()
         }
+    }
+
+    /// The tab, drawn after a gap that sets it and the tabs after it apart from those before.
+    pub fn after_gap(mut self) -> Tab {
+        self.starts_group = true;
+        self
     }
 
     /// The widest label of its fields above its columns and in its boxes, which each of them takes so that their values
@@ -152,6 +160,7 @@ impl Tab {
         TabName {
             name: self.shown_name(),
             dim: self.is_dim(),
+            starts_group: self.starts_group,
         }
     }
 
