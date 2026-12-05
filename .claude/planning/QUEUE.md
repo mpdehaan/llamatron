@@ -8,12 +8,12 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-154 The tape research discussed.
 - SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
 - SYN-157 The reverbs closer to their units.
 - SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-158 MultiTap's Analog mode closer to the device.
+- SYN-159 Tape as glue.
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
@@ -54,6 +54,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-33 A riser synth; SYN-102 MechaDrum's crash.
 - SYN-41 The agreed engines' designs, each with its demo from DEMO_IDEAS (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
+- SYN-160 A gentle bus compressor (designed with the user first).
 - OTH-11 Drum-kit sequencing, at the end of all synth work.
 
 When a question waits on the user, do synth work that needs no mockup, or the song wizard.
