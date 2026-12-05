@@ -47,6 +47,20 @@ pub(crate) fn strided_bounded_gauge(
     bounded: &BoundedNumber<'_>,
     strides: Strides,
 ) -> Field {
+    Field::number(NumberField {
+        label,
+        number: Some(bounded.number),
+        lowest: Some(bounded.lowest),
+        highest: Some(bounded.highest),
+        start: bounded.lowest,
+        shown: Some(bounded_gauge_text(bounded)),
+        strides: Some(strides),
+        ..NumberField::default()
+    })
+}
+
+/// A bounded number drawn as its gauge with its value beside it, for a field that builds the rest itself.
+pub(crate) fn bounded_gauge_text(bounded: &BoundedNumber<'_>) -> String {
     let BoundedNumber {
         number,
         lowest,
@@ -60,16 +74,7 @@ pub(crate) fn strided_bounded_gauge(
         value,
         layout,
     };
-    Field::number(NumberField {
-        label,
-        number: Some(number),
-        lowest: Some(lowest),
-        highest: Some(highest),
-        start: lowest,
-        shown: Some(gauge.shown()),
-        strides: Some(strides),
-        ..NumberField::default()
-    })
+    gauge.shown()
 }
 
 pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
