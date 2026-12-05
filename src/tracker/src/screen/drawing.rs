@@ -65,7 +65,9 @@ impl Style {
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DELETE_TITLE: &'static str = "bold color(1)";
     pub const DETAILS_DIVIDER: &'static str = style_names::BLUE;
-    pub const GRID_FRAME: &'static str = style_names::GREEN;
+    /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
+    /// lines between its cells, so that the double and single lines meet in one color.
+    pub const GRID_FRAME: &'static str = style_names::BLUE;
     pub const DETAILS_LOCKED: &'static str = style_names::GREEN;
     pub const DETAILS_STOCK: &'static str = style_names::RED;
     pub const KEY: &'static str = "bold reverse";
