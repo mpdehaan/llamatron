@@ -51,6 +51,7 @@ summary of any of it written for people.
 | `ARRANGING_ADVICE.md` | energy, joins, bridges, solos, players, each genre's tell |
 | `PLAYER_STYLE.md` | what separates skilled players, and when a rule is broken |
 | `MUSICIANSHIP_MAP.md` | the bodies of musical knowledge, how they depend on each other, where the code holds them |
+| `SONG_ANALYSIS.md` | reading a score into an analysis and Markov chains: keys, chords, non-chord tones, figures, realizations, sections |
 | `genres/` | a file for each genre and its subgenres, and for kinds of music not yet a genre of the wizard |
 
 ## Measuring, and Weighting
