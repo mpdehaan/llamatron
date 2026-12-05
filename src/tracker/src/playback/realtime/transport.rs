@@ -332,13 +332,11 @@ impl Transport {
         revision: u64,
         new_routes: Vec<(String, Route)>,
     ) -> Option<String> {
+        let is_open = self.is_open_for(&new_routes);
         let following = self.following.as_mut()?;
         following.revision = revision;
         following.seen = revision;
-        if new_routes
-            .iter()
-            .any(|(_, route)| !self.ports.iter().any(|port| port.name == route.port))
-        {
+        if !is_open {
             return Some(messages::MSG_LIVE_EDIT_NEEDS_A_DEVICE.to_string());
         }
         let song = document.song();
@@ -407,6 +405,14 @@ impl Transport {
     /// The song playing's name, or none.
     pub fn song_name(&self) -> &str {
         &self.song_name
+    }
+
+    /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
+    /// without launching again.
+    pub fn is_open_for(&self, routes: &[(String, Route)]) -> bool {
+        routes
+            .iter()
+            .all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
     /// Whether a listening page's preview plays.
@@ -997,6 +1003,8 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::scenario::LEAD;
+
     use super::*;
     use crate::testing::sets::read_set;
 
@@ -1013,6 +1021,31 @@ mod tests {
         };
         assert_ne!(owners_place, users_place);
         assert_eq!(owners_sound, users_sound);
+    }
+
+    /// An edit can be heard through a route only when the sender is open on its port: a preview opened on a built-in
+    /// synth's port is open for that instrument's route, and not for the same instrument once its Engine is FluidSynth,
+    /// which the preview then launches again on.
+    #[test]
+    fn a_transport_is_open_only_for_routes_through_its_ports() {
+        let track = LEAD.to_string();
+        let first_synth = 0;
+        let built_in = built_in_route(LEAD, first_synth);
+        let fluid = Route {
+            port: fluidsynth_port(),
+            channel: built_in.channel,
+            program: None,
+            pan: None,
+            keyswitches: false,
+            sound: None,
+            early: 0.0,
+        };
+        let transport = Transport {
+            ports: vec![opened_port(&built_in.port)],
+            ..Transport::default()
+        };
+        assert!(transport.is_open_for(&[(track.clone(), built_in)]));
+        assert!(!transport.is_open_for(&[(track, fluid)]));
     }
 
     /// The sounding step follows the clip's time through its direction's order, and a direction chosen as it goes has none.
