@@ -74,6 +74,9 @@ struct RotorSpec {
     speed_up_seconds: f64,
     slow_down_seconds: f64,
     radius: f64,
+    /// The radius its Doppler moves by: the horn's mouth's own, a drum's a quarter of its own, since a drum's sound
+    /// leaves the whole port and barely bends in pitch.
+    doppler_radius: f64,
     /// Which way it turns.
     turn: f64,
     /// The reflections' extra delays, in samples at the rate they were measured at.
@@ -100,6 +103,7 @@ const HORN: RotorSpec = RotorSpec {
     speed_up_seconds: 0.161,
     slow_down_seconds: 0.321,
     radius: 0.192,
+    doppler_radius: 0.192,
     turn: 1.0,
     reflections: [12.0, 53.0, 106.0, 116.0],
 };
@@ -109,6 +113,7 @@ const DRUM: RotorSpec = RotorSpec {
     speed_up_seconds: 4.127,
     slow_down_seconds: 1.371,
     radius: 0.22,
+    doppler_radius: 0.055,
     turn: -1.0,
     reflections: [36.0, 79.0, 116.0, 123.0],
 };
@@ -119,18 +124,31 @@ const REFLECTION_ANGLES: [f64; REFLECTIONS] = [FRAC_PI_2, PI, -FRAC_PI_2, PI];
 const REFLECTION_HERTZ: f64 = 3_500.0;
 
 /// How a rotor's sound changes as it turns away: its level, and how dull it is.
+/// The level is its floor plus the rest by how squarely it faces, raised to a power, so that a horn's level is a bump
+/// once a turn on a quiet floor, as the measured horn's is (Smith et al., DAFx 2002, Figure 8), not a sine; its
+/// brightness narrows by a higher power, so that its highs fall away faster than its lows as it turns, as its beam
+/// narrows with pitch. A drum, too large a mouth for its wavelengths, throbs: a wide lobe, darker as it turns away.
 struct Aim {
     away_level: f64,
+    level_power: i32,
     away_hertz: f64,
+    brightness_power: i32,
 }
 const HORN_AIM: Aim = Aim {
-    away_level: 0.36,
+    away_level: 0.4,
+    level_power: 2,
     away_hertz: 2_500.0,
+    brightness_power: 4,
 };
 const DRUM_AIM: Aim = Aim {
-    away_level: 0.5,
-    away_hertz: 900.0,
+    away_level: 0.55,
+    level_power: 1,
+    away_hertz: 400.0,
+    brightness_power: 1,
 };
+/// The share of the horn's sound that leaks from its driver straight out, turned with nothing, about 20 dB down, which
+/// keeps something steady in the image while the horn faces away.
+const HORN_LEAK: f64 = 0.1;
 
 const NEAREST_METERS: f64 = 0.35;
 const FARTHEST_METERS: f64 = 3.5;
@@ -403,9 +421,10 @@ impl Rotary {
         let horn_sound = self.horn_voice.process(halves.high);
         let horn = self.horn.process(horn_sound, self.speed);
         let drum = self.drum.process(bass.high, self.speed);
+        let leak = horn_sound * HORN_LEAK;
         Sides {
-            left: horn.left * self.horn_level + (drum.left + around) * self.drum_level,
-            right: horn.right * self.horn_level + (drum.right + around) * self.drum_level,
+            left: (horn.left + leak) * self.horn_level + (drum.left + around) * self.drum_level,
+            right: (horn.right + leak) * self.horn_level + (drum.right + around) * self.drum_level,
         }
     }
 }
@@ -536,11 +555,16 @@ struct Scene {
 }
 
 impl Scene {
-    /// How far the rotor's mouth is from a microphone at an angle.
-    fn distance_to(&self, angle: f64) -> f64 {
-        let (distance, radius) = (self.distance, self.spec.radius);
+    /// How far a point at a radius on the rotor is from a microphone at an angle.
+    fn distance_at(&self, angle: f64, radius: f64) -> f64 {
+        let distance = self.distance;
         let apart = 2.0 * distance * radius * (self.angle - angle).cos();
         (distance * distance + radius * radius - apart).sqrt()
+    }
+
+    /// How far the rotor's mouth is from a microphone at an angle.
+    fn distance_to(&self, angle: f64) -> f64 {
+        self.distance_at(angle, self.spec.radius)
     }
 
     /// How squarely the mouth faces a microphone at an angle, from 0 to 1.
@@ -548,16 +572,25 @@ impl Scene {
         (1.0 + (self.angle - angle).cos()) / 2.0
     }
 
-    /// The delay to a microphone, in samples, without what is the same all the way round.
+    /// The delay to a microphone, in samples, without what is the same all the way round, moved by the rotor's Doppler
+    /// radius.
     fn delay_to(&self, angle: f64) -> f64 {
-        let nearest = self.distance - self.spec.radius;
-        (self.distance_to(angle) - nearest) / SPEED_OF_SOUND * self.rate + LEAST_DELAY
+        let radius = self.spec.doppler_radius;
+        let nearest = self.distance - radius;
+        (self.distance_at(angle, radius) - nearest) / SPEED_OF_SOUND * self.rate + LEAST_DELAY
     }
 
-    /// The level at a microphone, against one at the cabinet's middle.
+    /// The level at a microphone, against one at the cabinet's middle: a bump once a turn for a horn, a wide throb
+    /// for a drum.
     fn level_at(&self, angle: f64) -> f64 {
-        let aimed = self.aim.away_level + (1.0 - self.aim.away_level) * self.facing(angle);
+        let lobe = self.facing(angle).powi(self.aim.level_power);
+        let aimed = self.aim.away_level + (1.0 - self.aim.away_level) * lobe;
         aimed * self.distance / self.distance_to(angle)
+    }
+
+    /// How bright the sound at a microphone is, from dull to whole, narrower than the level's lobe.
+    fn brightness_at(&self, angle: f64) -> f64 {
+        self.facing(angle).powi(self.aim.brightness_power)
     }
 }
 
@@ -576,7 +609,7 @@ impl Hearing {
     fn work_out(&mut self, scene: &Scene) {
         self.direct
             .head_for(scene.delay_to(self.angle), scene.level_at(self.angle));
-        self.brightness = scene.facing(self.angle);
+        self.brightness = scene.brightness_at(self.angle);
         for (index, path) in self.reflected.iter_mut().enumerate() {
             let angle = self.angle + REFLECTION_ANGLES[index];
             let extra = scene.spec.reflections[index] * scene.rate / REFLECTION_RATE;
@@ -759,33 +792,81 @@ mod tests {
         DECIBELS_A_DECADE / 2.0 * mean.log10()
     }
 
-    /// As the rotors turn, a tone may dip where its copies from the two rotors and the reflections meet, as in the
-    /// cabinet, but none is lost: on average the two rotors together are not much quieter than each heard alone with
-    /// their powers added, and the tone stays deep under its own average for no more than a tenth of the time.
+    /// The horn's beam narrows with pitch: as it turns, a high tone's level swings much further than a low one's.
     #[test]
-    fn no_tone_is_lost_as_the_rotors_turn() {
+    fn the_horns_beam_narrows_with_pitch() {
+        let (low, high) = (1_000.0, 5_000.0);
+        let further = 6.0;
+        let swing = |hertz: f64| {
+            let levels = levels_of_tone(hertz, Heard::HornAlone);
+            let (least, most) = levels
+                .iter()
+                .fold((f64::MAX, f64::MIN), |(l, m), v| (l.min(*v), m.max(*v)));
+            most - least
+        };
+        let (low_swing, high_swing) = (swing(low), swing(high));
+        assert!(
+            high_swing > low_swing + further,
+            "{high_swing:.1} dB against {low_swing:.1} dB"
+        );
+    }
+
+    /// The drum mostly throbs: its mouth is too large for bass to bend much, so at the fast speed it bends a note by
+    /// less than a sixth of a half step.
+    #[test]
+    fn the_drum_barely_bends_the_bass() {
+        let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
+        let settled_seconds = 6;
+        for _ in 0..settled_seconds * SECOND {
+            let _ = rotary.process(Sides::default());
+        }
+        let mut most_bent: f64 = 0.0;
+        for _ in 0..SECOND {
+            let _ = rotary.process(Sides::default());
+            most_bent = most_bent.max(rotary.drum.left.direct.delay_step.abs());
+        }
+        let cents_an_octave = 1_200.0;
+        let cents = cents_an_octave * (1.0 + most_bent).log2();
+        let most_cents = 15.0;
+        assert!(cents < most_cents, "{cents:.1} cents");
+    }
+
+    /// Two levels in decibels added by power.
+    fn power_sum(one: f64, other: f64) -> f64 {
+        let power = |level: f64| DECIBEL_BASE.powf(level / (DECIBELS_A_DECADE / 2.0));
+        DECIBELS_A_DECADE / 2.0 * (power(one) + power(other)).log10()
+    }
+
+    /// As the rotors turn, a tone may dip where its copies from the two rotors and the reflections meet, as in the
+    /// cabinet, but none is cancelled: against each rotor heard alone at the same moment, their powers added, the two
+    /// together are not more than 3 dB quieter on average, and not more than 12 dB quieter for more than a tenth of the
+    /// time. A horn turned away is quiet in its highs by its narrow beam, which is not a cancellation.
+    #[test]
+    fn no_tone_is_cancelled_as_the_rotors_turn() {
         let (average_reach, deep, longest_share) = (3.0, 12.0, 0.1);
         for hertz in TONES {
-            let levels = levels_of_tone(hertz, Heard::Both);
-            let average = average_power(&levels);
-            let rotors: f64 = 2.0;
-            let apart = average_power(&[
-                average_power(&levels_of_tone(hertz, Heard::HornAlone)),
-                average_power(&levels_of_tone(hertz, Heard::DrumAlone)),
-            ]) + DECIBELS_A_DECADE / 2.0 * rotors.log10();
-            let fall = apart - average;
+            let together = levels_of_tone(hertz, Heard::Both);
+            let horn = levels_of_tone(hertz, Heard::HornAlone);
+            let drum = levels_of_tone(hertz, Heard::DrumAlone);
+            let apart: Vec<f64> = horn
+                .iter()
+                .zip(&drum)
+                .map(|(one, other)| power_sum(*one, *other))
+                .collect();
+            let fall = average_power(&apart) - average_power(&together);
             assert!(
                 fall < average_reach,
                 "{hertz} Hz falls {fall:.1} dB on average"
             );
-            let deep_share = levels
+            let deep_share = together
                 .iter()
-                .filter(|level| **level < average - deep)
+                .zip(&apart)
+                .filter(|(both, alone)| **alone - **both > deep)
                 .count() as f64
-                / levels.len() as f64;
+                / together.len() as f64;
             assert!(
                 deep_share <= longest_share,
-                "{hertz} Hz deep {deep_share:.2} of the time"
+                "{hertz} Hz cancelled {deep_share:.2} of the time"
             );
         }
     }
