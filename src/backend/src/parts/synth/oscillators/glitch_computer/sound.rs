@@ -324,6 +324,22 @@ mod tests {
         }
     }
 
+    /// No tone falls silent when another, or itself, drives it: the level left once the pattern's offset is taken out
+    /// stays near the plain tone's.
+    #[test]
+    fn every_tone_sounds_whichever_tone_drives_it() {
+        let quietest = -20.0;
+        for tone in LETTERS {
+            for driver in &DRIVERS[1..] {
+                let samples = played(tone, driver, PITCH);
+                let offset = samples.iter().sum::<f32>() / samples.len() as f32;
+                let varying: Vec<f32> = samples.iter().map(|sample| sample - offset).collect();
+                let level = decibels(rms(&varying));
+                assert!(level > quietest, "{tone} driven by {driver}: {level:.1} dB");
+            }
+        }
+    }
+
     #[test]
     fn a_driver_changes_every_tone() {
         for tone in LETTERS {
