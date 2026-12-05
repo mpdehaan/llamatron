@@ -93,3 +93,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
 - SYN-143 Drive's Fold anti-aliased in closed form.
+- OTH-107 Each component's strings its own.
