@@ -22,6 +22,8 @@ pub fn inner_width(width: usize) -> usize {
 pub struct TabName {
     pub name: String,
     pub dim: bool,
+    /// Whether a gap stands before the tab, setting it and the tabs after it apart as a group.
+    pub starts_group: bool,
 }
 
 impl TabName {
@@ -29,8 +31,60 @@ impl TabName {
         TabName {
             name: name.to_string(),
             dim: false,
+            starts_group: false,
         }
     }
+
+    fn width(&self) -> usize {
+        cell_width(&padded(&self.name))
+    }
+}
+
+/// Where each tab's left and right edges stand in the row, a gap of one cell before a tab that starts a group.
+struct TabEdges {
+    left: Vec<usize>,
+    right: Vec<usize>,
+}
+
+impl TabEdges {
+    fn of(names: &[TabName]) -> TabEdges {
+        let mut edges = TabEdges {
+            left: Vec::with_capacity(names.len()),
+            right: Vec::with_capacity(names.len()),
+        };
+        for tab in names {
+            let left = match edges.right.last() {
+                None => 0,
+                Some(right) if tab.starts_group => right + GAP_CELLS + 1,
+                Some(right) => *right,
+            };
+            edges.left.push(left);
+            edges.right.push(left + tab.width() + 1);
+        }
+        edges
+    }
+
+    /// The column just past the row's last edge, its width.
+    fn row_width(&self) -> usize {
+        self.right.last().map_or(1, |right| right + 1)
+    }
+}
+
+/// The cells of the gap before a tab that starts a group.
+const GAP_CELLS: usize = 1;
+
+/// The tabs split where each group starts, every tab after the first that starts a group beginning a new one.
+fn groups(names: &[TabName]) -> Vec<&[TabName]> {
+    let mut groups = Vec::new();
+    let mut from = 0;
+    for (index, tab) in names.iter().enumerate().skip(1) {
+        if tab.starts_group {
+            groups.push(&names[from..index]);
+            from = index;
+        }
+    }
+    groups.push(&names[from..]);
+    groups
 }
 
 #[derive(Clone, Copy)]
@@ -66,51 +120,59 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
         has_cursor,
     } = bar;
     let (names, chosen_index) = visible_tabs(tabs, chosen, width);
-    let widths: Vec<usize> = names
-        .iter()
-        .map(|tab| cell_width(&padded(&tab.name)))
-        .collect();
     let frame = Frame::new(Weight::Light);
-    let tops = frame.rule(Edge::Top, &widths);
-    let mut middle = Text::plain(frame.bar());
+    let gap = SPACE.repeat(GAP_CELLS);
+    let tops: Vec<String> = groups(&names)
+        .iter()
+        .map(|group| {
+            let widths: Vec<usize> = group.iter().map(TabName::width).collect();
+            frame.rule(Edge::Top, &widths)
+        })
+        .collect();
+    let mut middle = Text::default();
     for (index, tab) in names.iter().enumerate() {
-        let mut style = Style::PLAIN.to_string();
-        if index == chosen_index {
-            style = if has_cursor {
-                Style::REVERSE
-            } else {
-                Style::BOLD
+        if index == 0 || tab.starts_group {
+            if index > 0 {
+                middle.append(&gap, Style::PLAIN);
             }
-            .to_string();
+            middle.append(frame.bar(), Style::PLAIN);
         }
-        if tab.dim {
-            style = format!("{style} {}", Style::DIM).trim().to_string();
-        }
-        middle.append(&padded(&tab.name), &style);
+        middle.append(
+            &padded(&tab.name),
+            &tab_style(tab, index == chosen_index, has_cursor),
+        );
         middle.append(frame.bar(), Style::PLAIN);
     }
     vec![
-        Text::plain(&tops),
+        Text::plain(&tops.join(&gap)),
         middle,
-        Text::plain(&top_edge(&widths, chosen_index, width)),
+        Text::plain(&top_edge(&TabEdges::of(&names), chosen_index, width)),
     ]
 }
 
-fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
-    let mut edges = vec![0];
-    for each in widths {
-        edges.push(edges[edges.len() - 1] + each + 1);
+/// How a tab's name is drawn: reversed where the cursor is on it, bold where it is the chosen tab, dim where it is off.
+fn tab_style(tab: &TabName, is_chosen: bool, has_cursor: bool) -> String {
+    let style = match (is_chosen, has_cursor) {
+        (true, true) => Style::REVERSE,
+        (true, false) => Style::BOLD,
+        (false, true) | (false, false) => Style::PLAIN,
+    };
+    if tab.dim {
+        return format!("{style} {}", Style::DIM).trim().to_string();
     }
-    let right_edge = edges[edges.len() - 1];
-    let last = width.max(right_edge + 1) - 1;
+    style.to_string()
+}
+
+fn top_edge(edges: &TabEdges, chosen: usize, width: usize) -> String {
+    let last = width.max(edges.row_width()) - 1;
     let mut line = ArmLine::new(last + 1);
-    line.add_run(0, edges[chosen], Weight::Light);
-    line.add_run(edges[chosen + 1], last, Weight::Light);
+    line.add_run(0, edges.left[chosen], Weight::Light);
+    line.add_run(edges.right[chosen], last, Weight::Light);
     let up = Arms {
         up: Weight::Light,
         ..Arms::default()
     };
-    for column in &edges {
+    for column in edges.left.iter().chain(&edges.right) {
         line.add(*column, up);
     }
     let down = Arms {
@@ -124,10 +186,16 @@ fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
 
 fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
     let row_width = |first: usize, last: usize| {
-        let mut total = 1 + names[first..=last]
+        let gaps = names[first + 1..=last]
             .iter()
-            .map(|tab| cell_width(&padded(&tab.name)) + 1)
-            .sum::<usize>();
+            .filter(|tab| tab.starts_group)
+            .count();
+        let mut total = 1
+            + gaps * GAP_CELLS
+            + names[first..=last]
+                .iter()
+                .map(|tab| tab.width() + 1)
+                .sum::<usize>();
         if first > 0 {
             total += cell_width(&padded(marks::MSG_TABS_HIDDEN_BEFORE)) + 1;
         }
@@ -152,6 +220,7 @@ fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>
         }
     }
     let mut shown: Vec<TabName> = names[first..=last].to_vec();
+    shown[0].starts_group = false;
     let mut chosen_index = chosen - first;
     if first > 0 {
         shown.insert(0, TabName::plain(marks::MSG_TABS_HIDDEN_BEFORE));
@@ -161,4 +230,45 @@ fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>
         shown.push(TabName::plain(marks::MSG_TABS_HIDDEN_AFTER));
     }
     (shown, chosen_index)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::screen::drawing::BoxCharacters;
+
+    /// A tab that starts a group stands one cell after the group before: the tabs' top and names break there, each
+    /// group closed by its own corners and sides, and the box's top edge runs on under the gap with no arm up.
+    #[test]
+    fn a_gap_before_a_group_breaks_the_tabs_and_leaves_the_box_edge_whole() {
+        let width = 40;
+        let mut later = TabName::plain("Later");
+        later.starts_group = true;
+        let names = [TabName::plain("First"), TabName::plain("Second"), later];
+        let bar = TabBar {
+            tabs: &names,
+            chosen: 0,
+            has_cursor: false,
+        };
+        let lines: Vec<String> = tab_row(bar, width).iter().map(Text::text).collect();
+        let cells = |line: &str| line.chars().collect::<Vec<char>>();
+        let (top_line, edge_line) = (0, 2);
+        let top = cells(&lines[top_line]);
+        let middle = cells(&lines[NAME_LINE]);
+        let edge = cells(&lines[edge_line]);
+        assert_eq!(top.len(), middle.len());
+        let edges = TabEdges::of(&names);
+        let (second, later_place) = (1, 2);
+        let before = edges.right[second];
+        let gap = before + GAP_CELLS;
+        let after = edges.left[later_place];
+        let char_of = |text: &str| text.chars().next().unwrap_or_default();
+        assert_eq!(top[before], char_of(BoxCharacters::TOP_RIGHT));
+        assert_eq!(top[gap], char_of(SPACE));
+        assert_eq!(top[after], char_of(BoxCharacters::TOP_LEFT));
+        assert_eq!(middle[gap], char_of(SPACE));
+        assert_eq!(edge[gap], char_of(BoxCharacters::RULE));
+        assert_eq!(edge[before], char_of(BoxCharacters::BOTTOM_TEE));
+        assert_eq!(edge[after], char_of(BoxCharacters::BOTTOM_TEE));
+    }
 }
