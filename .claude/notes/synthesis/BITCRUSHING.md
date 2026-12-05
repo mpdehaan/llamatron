@@ -263,6 +263,13 @@ white up to the clock and falls with the hold's own droop above it, as a
 converter's does. Nothing is added to the cost: the rounding moves from
 every sample to every tick.
 
+**Measured in llamatron's Bitcrush.** A 1003 Hz sine at 0.9 of full scale,
+held at 7000 Hz and rounded to 4 bits: rounding after the hold left stray
+tones at +23.8 dB in the measure of `dsp/spectrum.rs`, rounding at the
+tick at -13.1 dB, some 37 dB less aliasing for the same staircase. The
+test `bitcrush_rounds_at_the_tick_and_keeps_its_smoothed_steps` holds the
+order: at 4 bits with a Rate, some output samples lie between the codes.
+
 **With no rate reduction** there is no tick, and rounding every host
 sample is a staircase curve run at the host's rate (section 9, fifth
 row). Its exact band-limit over one sample is the antiderivative form.

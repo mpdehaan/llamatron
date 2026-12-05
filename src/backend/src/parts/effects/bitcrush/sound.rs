@@ -79,44 +79,50 @@ impl Bitcrush {
         }
     }
 
-    /// One sample crushed.
+    /// One sample crushed. With a Rate, the converter rounds the sample it takes at its clock's tick, before the
+    /// hold's step is smoothed, as `BITCRUSHING.md` 3.5 says: rounded after the hold, the smoothing's in-between values
+    /// would snap back onto the codes and the aliasing return at low Bits. With no Rate, each sample is rounded.
     #[inline]
     pub fn process(&mut self, dry: f64) -> f64 {
-        let mut wet = dry;
-        if self.step > 0.0 {
-            // The hold falls where its rate puts it, between samples, taking the input as it was at that
-            // moment, and its step is smoothed over this sample and the next, so that any Rate stays in tune.
-            // After Plaits' SampleRateReducer (plaits/dsp/fx/sample_rate_reducer.h, Emilie Gillet, MIT); our
-            // own implementation.
-            let mut this = self.next;
-            self.next = 0.0;
-            self.phase += self.step;
-            if self.phase >= 1.0 {
-                self.phase -= 1.0;
-                let after = self.phase / self.step;
-                let fresh = self.previous + (dry - self.previous) * (1.0 - after);
-                let jump = fresh - self.held;
-                this += jump * blep::this_sample(after);
-                self.next += jump * blep::next_sample(after);
-                self.held = fresh;
-            }
-            self.next += self.held;
-            self.previous = dry;
-            wet = this;
+        if self.step <= 0.0 {
+            return self.rounded(dry);
         }
-        if self.levels > 0.0 {
-            // A converter of n bits has 2^n codes, two's complement, from -2^(n-1) to 2^(n-1) - 1, so that
-            // silence stays silent and one bit gives two levels.
-            // Dither adds triangular noise of one code each way before the rounding, so that a quiet sound
-            // sinks into a soft hiss rather than into silence or a buzz that follows it.
-            let shaken = if self.dither {
-                wet * self.levels + dither_noise(&mut self.noise)
-            } else {
-                wet * self.levels
-            };
-            wet = shaken.round().clamp(-self.levels, self.levels - 1.0) / self.levels;
+        // The hold falls where its rate puts it, between samples, taking the input as it was at that moment, and its
+        // step is smoothed over this sample and the next, so that any Rate stays in tune. After Plaits'
+        // SampleRateReducer (plaits/dsp/fx/sample_rate_reducer.h, Emilie Gillet, MIT); our own implementation.
+        let mut this = self.next;
+        self.next = 0.0;
+        self.phase += self.step;
+        if self.phase >= 1.0 {
+            self.phase -= 1.0;
+            let after = self.phase / self.step;
+            let taken = self.previous + (dry - self.previous) * (1.0 - after);
+            let fresh = self.rounded(taken);
+            let jump = fresh - self.held;
+            this += jump * blep::this_sample(after);
+            self.next += jump * blep::next_sample(after);
+            self.held = fresh;
         }
-        wet
+        self.next += self.held;
+        self.previous = dry;
+        this
+    }
+
+    /// A sample rounded to the converter's codes, or as it is with no Bits set. A converter of n bits has 2^n codes,
+    /// two's complement, from -2^(n-1) to 2^(n-1) - 1, so that silence stays silent and one bit gives two levels.
+    /// Dither adds triangular noise of one code each way before the rounding, so that a quiet sound sinks into a soft
+    /// hiss rather than into silence or a buzz that follows it.
+    #[inline]
+    fn rounded(&mut self, sample: f64) -> f64 {
+        if self.levels <= 0.0 {
+            return sample;
+        }
+        let shaken = if self.dither {
+            sample * self.levels + dither_noise(&mut self.noise)
+        } else {
+            sample * self.levels
+        };
+        shaken.round().clamp(-self.levels, self.levels - 1.0) / self.levels
     }
 
     /// Back to rest.
