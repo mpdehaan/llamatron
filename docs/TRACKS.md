@@ -26,7 +26,7 @@ The Track side is divided into tabs. See
 | --- | --- |
 | Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Guitarify, Timing, Phrasing | Generators built into the track |
+| Chords, Arp, Guitarify, Timing, Phrasing | Generators built into the track. A drum track has no Chords, Guitarify or Phrasing tab, and a kit no Arp. |
 | More Generators | Other generators and chains, which run last |
 
 A generator built into the track plays on every clip that does not use its own

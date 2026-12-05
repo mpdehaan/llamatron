@@ -205,6 +205,37 @@ fn on_the_bass_track() -> Tracker {
     Scenario::TWO_TRACKS.on_track(file_format::Row::BASS)
 }
 
+/// A drum track, a kit or a single drum, offers no generator that works on chords, strumming or melodic phrasing,
+/// and a kit no arpeggiator; a melodic track offers them all.
+#[test]
+fn a_drum_tracks_page_offers_no_chords_guitarify_or_phrasing() {
+    use crate::pages::arrange::arrange_tabs::suits;
+    use llamatron_model::objects::track_kind::TrackKind;
+    use llamatron_strings::generator_texts::{chords, guitarify, phrasing};
+    let kit_track = "drums";
+    let tracker = Scenario::KITS.on_track(kit_track);
+    let shown = Screen::of(&tracker).lines().join("\n");
+    for melodic in [
+        chords::MSG_TAB_LABEL,
+        guitarify::MSG_TAB_LABEL,
+        phrasing::MSG_TAB_LABEL,
+    ] {
+        assert!(!shown.contains(melodic), "a kit's page shows {melodic}");
+    }
+    let melodic = [
+        generator_names::CHORDS,
+        generator_names::GUITARIFY,
+        generator_names::PHRASING,
+    ];
+    for generator in melodic {
+        assert!(suits(generator, TrackKind::Normal), "{generator}");
+        assert!(!suits(generator, TrackKind::Drum), "{generator}");
+        assert!(!suits(generator, TrackKind::Kit), "{generator}");
+    }
+    assert!(suits(generator_names::ARP, TrackKind::Drum));
+    assert!(!suits(generator_names::ARP, TrackKind::Kit));
+}
+
 #[test]
 fn groove_steps_through_from_above_off_and_the_grooves() {
     let mut tracker = on_the_bass_track();
