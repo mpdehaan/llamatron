@@ -20,7 +20,6 @@ pub mod drum;
 pub mod drum_voice;
 pub mod glitch_computer;
 pub mod glitch_drum;
-pub mod glitch_saw;
 pub mod grain;
 pub mod kit;
 pub mod names;
@@ -134,7 +133,6 @@ pub struct OscillatorState {
     pub jitter: [f64; OWN_OSCILLATORS],
     pub jitter_noise: u64,
     pub glitch_computer: glitch_computer::GlitchComputerState,
-    pub glitch_saw: glitch_saw::GlitchSawState,
     pub glitch_drum: glitch_drum::GlitchDrumState,
     pub ultrasawrus: ultrasawrus::UltrasawrusState,
     pub power_cart: power_cart::PowerCartState,
@@ -183,7 +181,6 @@ pub enum OscillatorPart {
         rate: f64,
     },
     GlitchComputer(Box<glitch_computer::GlitchComputer>),
-    GlitchSaw(Box<glitch_saw::GlitchSaw>),
     GlitchDrum(Box<glitch_drum::GlitchDrum>),
     Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
     PowerCart(Box<power_cart::PowerCart>),
@@ -387,14 +384,6 @@ pub static REGISTRY: &[Entry] = &[
         glide: GlideSupport::Never,
     },
     Entry {
-        name: glitch_saw::GLITCH_SAW.name,
-        part: &glitch_saw::GLITCH_SAW,
-        build: glitch_saw::compiled,
-        plays: Plays::Voices,
-        range: Range::Bass,
-        glide: GlideSupport::Never,
-    },
-    Entry {
         name: glitch_drum::GLITCH_DRUM.name,
         part: &glitch_drum::GLITCH_DRUM,
         build: glitch_drum::compiled,
@@ -513,7 +502,6 @@ impl OscillatorPart {
         match self {
             OscillatorPart::Asheville(asheville) => asheville.seed(seed),
             OscillatorPart::GlitchComputer(computer) => computer.seed(seed),
-            OscillatorPart::GlitchSaw(saw) => saw.seed(seed),
             _ => {}
         }
     }
@@ -523,9 +511,6 @@ impl OscillatorPart {
         *state = OscillatorState::default();
         if let OscillatorPart::GlitchComputer(computer) = self {
             computer.begin(state, pitch);
-        }
-        if let OscillatorPart::GlitchSaw(saw) = self {
-            saw.begin(state, pitch);
         }
         if let OscillatorPart::Acid { rate, .. } = self {
             state.coupling = Some(OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate));
@@ -555,20 +540,14 @@ impl OscillatorPart {
 
     /// Fires a type's own envelope.
     fn strike(&self, state: &mut OscillatorState) {
-        match self {
-            OscillatorPart::GlitchSaw(saw) => saw.strike(state),
-            OscillatorPart::GlitchDrum(drum) => drum.strike(state),
-            _ => {}
+        if let OscillatorPart::GlitchDrum(drum) = self {
+            drum.strike(state);
         }
     }
 
     /// Whether a note rings past its end, by an envelope of the oscillator's own.
     pub fn rings_out(&self) -> bool {
-        match self {
-            OscillatorPart::GlitchSaw(saw) => saw.rings_out(),
-            OscillatorPart::GlitchDrum(_) => true,
-            _ => false,
-        }
+        matches!(self, OscillatorPart::GlitchDrum(_))
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.
@@ -597,7 +576,6 @@ impl OscillatorPart {
             OscillatorPart::GlitchComputer(computer) => {
                 computer.free_run(state, free_phase(random, 0));
             }
-            OscillatorPart::GlitchSaw(saw) => saw.free_run(state, random),
             OscillatorPart::Ultrasawrus(stack) => stack.free_run(state, random),
             OscillatorPart::PowerCart(cart) => cart.free_run(state, random),
             _ => {}
@@ -665,9 +643,6 @@ impl OscillatorPart {
             }
             OscillatorPart::GlitchComputer(computer) => {
                 OscillatorSample::mono(computer.sample(state, pitch, moves))
-            }
-            OscillatorPart::GlitchSaw(saw) => {
-                OscillatorSample::ending(saw.sample(state, pitch, moves))
             }
             OscillatorPart::GlitchDrum(drum) => {
                 OscillatorSample::ending(drum.sample(state, pitch, moves))

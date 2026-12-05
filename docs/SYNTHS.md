@@ -25,7 +25,7 @@ These play notes, for leads, basses, pads and chords.
 | Analog Mono | [Oh3](synths/engines/OH3.md), an acid bass, and [Asheville](synths/engines/ASHEVILLE.md), three oscillators and a ladder filter |
 | Analog Poly | [Ultrasawrus](synths/engines/ULTRASAWRUS.md), stacked saws |
 | Chip | [SID](synths/engines/SID.md), [Pocket](synths/engines/POCKET.md) and [PowerCart](synths/engines/POWERCART.md) |
-| Noise and Glitch | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) and [Glitch Saw](synths/engines/GLITCH_SAW.md) |
+| Noise and Glitch | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) |
 
 These play drums. One whose name ends in (Voice) plays one drum on a Drum
 (Single Voice) track, and the note tunes it. One whose name ends in (Kit) plays

@@ -200,7 +200,6 @@ llamatron's built-in synths.
 | Page | What it covers |
 | --- | --- |
 | [Glitch Computer](synths/engines/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
-| [Glitch Saw](synths/engines/GLITCH_SAW.md) | Six saws, or other waves, for aggressive basses. |
 
 ### Drum Engines
 
