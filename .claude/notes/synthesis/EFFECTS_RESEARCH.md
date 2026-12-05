@@ -292,7 +292,38 @@ The drum's microphones stand at a third of the horn's angle, as engineers place 
 closer in, so that at full Width the bass stays near the middle while the treble spreads: a 300 Hz tone's two sides
 never differ by more than 3 dB as the drum turns.
 
-### 6.7 Cost
+### 6.7 llamatron's reflections and the cabinet's diffuse box
+
+The many copies of the horn, each reaching the microphones by its own path with its own Doppler phase, are where the
+cabinet's chorus comes from (Smith et al., DAFx 2002), so the reflections are loud: the horn's four at 0.4, 0.3, 0.25
+and 0.2 of the direct sound (-8 to -14 dB). Each sees the rotor from a wall fixed in the cabinet, at the uneven angles
+70, 155, 205 and 290 degrees from the front, so that their pitch movements spread apart; a wall belongs to the
+cabinet, so both microphones hear the same walls, and an image in a wall stands farther off than the rotor and swings
+only 0.7 of the direct path's Doppler. Each microphone reaches each wall by a fixed path of its own (the measured
+delays, mirrored for the left microphone), so microphones standing together at no Width hear the reflections alike.
+Each reflection passes a one-pole of its own, at 4, 3, 2.4 and 1.8 kHz, darker for the longer paths. The drum's
+reflections all sit at the quiet end, 0.2: at the bass's long wavelengths a reflection adds no chorus and only pulls
+the two sides apart. Measured at full Width, a 300 Hz tone's sides stand on average 2.6 dB apart and a 3 kHz tone's
+8.9 dB.
+
+Loud reflections notch a single held tone for moments as the horn turns: through the horn alone, a 1 kHz tone's level
+spans 22 dB from its deepest notch to its peak, 13.5 dB between its tenth and ninetieth percentiles. These notches are
+held by the test that no tone is cancelled (none deeper than 12 dB for more than a tenth of the time, against the
+rotors heard apart); the horn's beam is measured on its direct sound alone, where a 5 kHz tone still swings more than
+6 dB further than a 1 kHz tone.
+
+Behind the reflections stands the cabinet's own small diffuse box, fed by what both rotors send after their Doppler,
+so that its tail is made of pitch-shifted sound: four lines of 2.3, 3.7, 5.9 and 8.3 ms, mixed by a Hadamard matrix
+scaled by a half to be lossless, each scaled to fall 60 dB in 0.09 s and darkened in its loop by a one-pole at 5 kHz.
+Each line takes the feed scaled by the square root of one less its loop gain squared, so that its echoes add up to the
+feed's own power, and each side's two lines are summed at the square root of a half; over 1 to 4.75 kHz the box adds
+no level on average. The feed is darkened by the same one-pole and has its bass taken out by two first-order steps at
+400 Hz, since a box this small holds no diffuse bass: at 100 Hz the box is more than 22 dB down. Distance sets how much
+of the reflections and of the box the microphones hear, the reflections from 0.6 to 1.2 of their levels and the box
+from 0.15 to 0.6, so that near is dry and throbbing and far is wide and calm. A first build, whose box took its feed
+whole and summed its lines plainly, gained up to 9 dB in the bass and pulled a 300 Hz tone's sides 10 dB apart.
+
+### 6.8 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;
 crossover and directivity filters; the drive. About 60 to 150 operations a sample for a stereo output, more with

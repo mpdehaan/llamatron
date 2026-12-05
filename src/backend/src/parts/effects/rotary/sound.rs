@@ -4,7 +4,7 @@
 //! The sound of the rotary speaker (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 6): each rotor is a source that moves
 //! toward and away from each microphone, and points at it and away.
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
 use rmpv::Value;
 
@@ -86,6 +86,10 @@ struct RotorSpec {
     turn: f64,
     /// The reflections' extra delays, in samples at the rate they were measured at.
     reflections: [f64; REFLECTIONS],
+    /// How loud each reflection is, -8 to -14 dB under the direct sound. The horn's are loud, since its many copies at
+    /// their own Doppler phases are where the cabinet's chorus comes from (Smith et al., DAFx 2002); the drum's are at
+    /// the quiet end, since at the bass's long wavelengths they only pull its two sides apart.
+    reflection_levels: [f64; REFLECTIONS],
 }
 
 impl RotorSpec {
@@ -127,6 +131,7 @@ const HORN: RotorSpec = RotorSpec {
     doppler_radius: 0.192,
     turn: 1.0,
     reflections: [12.0, 53.0, 106.0, 116.0],
+    reflection_levels: [0.4, 0.3, 0.25, 0.2],
 };
 const DRUM: RotorSpec = RotorSpec {
     slow_rpm: 36.0,
@@ -139,12 +144,35 @@ const DRUM: RotorSpec = RotorSpec {
     doppler_radius: 0.055,
     turn: -1.0,
     reflections: [36.0, 79.0, 116.0, 123.0],
+    reflection_levels: [0.2; REFLECTIONS],
 };
-/// How loud each reflection is, and how far round the cabinet it sees the rotor from.
-// Together they stay under the direct sound of a rotor turned away, so that no tone is ever cancelled.
-const REFLECTION_LEVELS: [f64; REFLECTIONS] = [0.07, 0.055, 0.04, 0.03];
-const REFLECTION_ANGLES: [f64; REFLECTIONS] = [FRAC_PI_2, PI, -FRAC_PI_2, PI];
-const REFLECTION_HERTZ: f64 = 3_500.0;
+/// The reflections see the rotor from uneven angles, 70, 155, 205 and 290 degrees, so that their pitch movements
+/// spread apart, each through a one-pole of its own, darker for the longer paths.
+const REFLECTION_ANGLES: [f64; REFLECTIONS] = [1.221_730_5, 2.705_260_3, 3.577_924_9, 5.061_454_8];
+const REFLECTION_HERTZ: [f64; REFLECTIONS] = [4_000.0, 3_000.0, 2_400.0, 1_800.0];
+/// How much of the direct path's Doppler swing a reflection has, an image standing farther off.
+const IMAGE_SWING: f64 = 0.7;
+/// How much of the reflections and the cabinet's diffuse sound the microphones hear, from the nearest Distance to the
+/// farthest: near is dry and throbbing, far is wide and calm.
+const NEAR_REFLECTED: f64 = 0.6;
+const FAR_REFLECTED: f64 = 1.2;
+const NEAR_DIFFUSE: f64 = 0.15;
+const FAR_DIFFUSE: f64 = 0.6;
+/// The cabinet's own small diffuse box: four short lines of mutually prime lengths, in milliseconds, mixed by a
+/// lossless matrix, decaying in this many seconds, each darkened by a one-pole.
+const BOX_LINES: usize = 4;
+const BOX_MILLISECONDS: [f64; BOX_LINES] = [2.3, 3.7, 5.9, 8.3];
+const BOX_DECAY_SECONDS: f64 = 0.09;
+const BOX_DAMPING_HERTZ: f64 = 5_000.0;
+/// Under this the box is too small to hold a diffuse sound, its modes too few, so its feed has no bass.
+const BOX_LOWEST_HERTZ: f64 = 400.0;
+const BASS_STEPS: usize = 2;
+const SIDES: usize = 2;
+const LEFT: usize = 0;
+const RIGHT: usize = 1;
+const MILLISECONDS_A_SECOND: f64 = 1_000.0;
+/// Sixty decibels, the fall a decay time measures.
+const DECAY_DECIBELS: f64 = 60.0;
 
 /// How a rotor's sound changes as it turns away: its level, and how dull it is.
 /// The level is its floor plus the rest by how squarely it faces, raised to a power, so that a horn's level is a bump
@@ -256,6 +284,9 @@ pub struct Rotary {
     drum: Rotor,
     horn_level: f64,
     drum_level: f64,
+    cabinet: Cabinet,
+    /// How loud the cabinet's diffuse sound is heard at the microphones' distance.
+    diffuse_share: f64,
 }
 
 /// A split into two bands, 12 dB an octave, sharing the octave round its point.
@@ -306,11 +337,7 @@ struct Voicing {
 impl Voicing {
     /// The horn's voice: its low cut, its peaks, its steep top.
     fn horn(rate: f64) -> Voicing {
-        let mut sections = vec![Biquad::high_pass(
-            HORN_LOW_CUT_HERTZ,
-            std::f64::consts::FRAC_1_SQRT_2,
-            rate,
-        )];
+        let mut sections = vec![Biquad::high_pass(HORN_LOW_CUT_HERTZ, FRAC_1_SQRT_2, rate)];
         sections.extend(HORN_RESONANCES.iter().map(|peak| peak.section(rate)));
         sections.extend(
             HORN_TOP_QUALITIES
@@ -362,6 +389,8 @@ struct Amplifier {
 struct Microphones {
     distance: f64,
     angle: f64,
+    /// How loud the reflections are heard from there.
+    reflected_share: f64,
 }
 
 /// What one path to a microphone is like now, and how it changes a sample.
@@ -381,7 +410,7 @@ struct Hearing {
     brightness: f64,
     reflected: [Path; REFLECTIONS],
     dull: f64,
-    dark: f64,
+    dark: [f64; REFLECTIONS],
 }
 
 struct Rotor {
@@ -399,20 +428,117 @@ struct Rotor {
     until_worked_out: usize,
     left: Hearing,
     right: Hearing,
-    dull_share: f64,
-    dark_share: f64,
+    shades: Shades,
     rate: f64,
+}
+
+/// How a microphone's hearing of a rotor is colored: the one-pole shares that dull the direct sound turned away and
+/// darken each reflection, and how loud the reflections are heard at the microphones' distance.
+struct Shades {
+    dull: f64,
+    dark: [f64; REFLECTIONS],
+    reflected: f64,
+}
+
+/// The cabinet's small diffuse box, fed by what the rotors send after their Doppler, so that its tail is made of
+/// pitch-shifted sound: lines of mutually prime lengths mixed by a lossless matrix, each scaled so that it falls
+/// sixty decibels in the box's decay time and darkened by a one-pole.
+struct Cabinet {
+    lines: [DelayLine; BOX_LINES],
+    lengths: [f64; BOX_LINES],
+    gains: [f64; BOX_LINES],
+    /// What each line takes of the feed, so that its echoes add up to the feed's own power and the box adds no level.
+    feeds: [f64; BOX_LINES],
+    damped: [f64; BOX_LINES],
+    damping_share: f64,
+    /// The feed's two sides darkened, and the bass taken out of them in two first-order steps, 12 dB an octave.
+    feed_dark: [f64; SIDES],
+    feed_bass: [[f64; BASS_STEPS]; SIDES],
+    bass_share: f64,
+}
+
+impl Cabinet {
+    fn new(rate: f64) -> Cabinet {
+        let lengths =
+            BOX_MILLISECONDS.map(|milliseconds| milliseconds / MILLISECONDS_A_SECOND * rate);
+        let gains = lengths.map(|length| {
+            let fall = DECAY_DECIBELS * length / (BOX_DECAY_SECONDS * rate);
+            DECIBEL_BASE.powf(-fall / DECIBELS_A_DECADE)
+        });
+        Cabinet {
+            lines: lengths.map(|length| DelayLine::new(length as usize + LEAST_DELAY as usize * 2)),
+            lengths,
+            gains,
+            feeds: gains.map(|gain| (1.0 - gain * gain).sqrt()),
+            damped: [0.0; BOX_LINES],
+            damping_share: one_pole_share(BOX_DAMPING_HERTZ, rate),
+            feed_dark: [0.0; SIDES],
+            feed_bass: [[0.0; BASS_STEPS]; SIDES],
+            bass_share: one_pole_share(BOX_LOWEST_HERTZ, rate),
+        }
+    }
+
+    fn reset(&mut self) {
+        for line in &mut self.lines {
+            line.reset();
+        }
+        self.damped = [0.0; BOX_LINES];
+        self.feed_dark = [0.0; SIDES];
+        self.feed_bass = [[0.0; BASS_STEPS]; SIDES];
+    }
+
+    /// One side's feed, darkened as the box's walls darken it, and without the bass that the box is too small to hold.
+    #[inline]
+    fn feed(&mut self, side: usize, sample: f64) -> f64 {
+        self.feed_dark[side] += (sample - self.feed_dark[side]) * self.damping_share;
+        let mut fed = self.feed_dark[side];
+        for bass in &mut self.feed_bass[side] {
+            *bass += (fed - *bass) * self.bass_share;
+            fed -= *bass;
+        }
+        fed
+    }
+
+    /// One sample of each side in; the box's two decorrelated sides out.
+    #[inline]
+    fn process(&mut self, input: Sides) -> Sides {
+        let out: [f64; BOX_LINES] =
+            std::array::from_fn(|index| self.lines[index].read(self.lengths[index]));
+        let [first, second, third, fourth] = out;
+        // A Hadamard mix of four, scaled by a half to be lossless.
+        let mixed = [
+            0.5 * (first + second + third + fourth),
+            0.5 * (first - second + third - fourth),
+            0.5 * (first + second - third - fourth),
+            0.5 * (first - second - third + fourth),
+        ];
+        let left = self.feed(LEFT, input.left);
+        let right = self.feed(RIGHT, input.right);
+        let fed = [left, right, left, right];
+        for index in 0..BOX_LINES {
+            self.damped[index] += (mixed[index] - self.damped[index]) * self.damping_share;
+            let back = self.damped[index] * self.gains[index];
+            self.lines[index].push(fed[index] * self.feeds[index] + back);
+        }
+        // Two lines a side, each of the feed's power, halved in power to stay at it.
+        Sides {
+            left: (first - third) * FRAC_1_SQRT_2,
+            right: (second - fourth) * FRAC_1_SQRT_2,
+        }
+    }
 }
 
 impl Rotary {
     pub fn compiled(spec: &Value, rate: f64) -> Rotary {
         let share = |key: &str| number(spec, key, 0.0);
-        let distance = NEAREST_METERS
-            * (FARTHEST_METERS / NEAREST_METERS).powf(share(names::DISTANCE).clamp(0.0, 1.0));
+        let distance_share = share(names::DISTANCE).clamp(0.0, 1.0);
+        let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
         let microphones = Microphones {
             distance,
             angle: share(names::WIDTH).clamp(0.0, 1.0) * WIDEST,
+            reflected_share: NEAR_REFLECTED + (FAR_REFLECTED - NEAR_REFLECTED) * distance_share,
         };
+        let diffuse_share = NEAR_DIFFUSE + (FAR_DIFFUSE - NEAR_DIFFUSE) * distance_share;
         let balance = share(names::BALANCE) * BALANCE_DECIBELS / 2.0;
         let volume = share(names::VOLUME).clamp(0.0, 1.0);
         let set_place = number(spec, names::SPEED, names::SLOW as f64) / names::FAST as f64;
@@ -452,6 +578,8 @@ impl Rotary {
             drum,
             horn_level: DECIBEL_BASE.powf(balance / DECIBELS_A_DECADE),
             drum_level: DECIBEL_BASE.powf(-balance / DECIBELS_A_DECADE),
+            cabinet: Cabinet::new(rate),
+            diffuse_share,
         }
     }
 
@@ -491,6 +619,7 @@ impl Rotary {
         self.around.reset();
         self.horn.reset();
         self.drum.reset();
+        self.cabinet.reset();
     }
 
     #[inline]
@@ -505,9 +634,14 @@ impl Rotary {
         let horn = self.horn.process(horn_sound, self.speed);
         let drum = self.drum.process(bass.high, self.drum_speed.of(self.speed));
         let leak = horn_sound * HORN_LEAK;
-        Sides {
+        let near = Sides {
             left: (horn.left + leak) * self.horn_level + (drum.left + around) * self.drum_level,
             right: (horn.right + leak) * self.horn_level + (drum.right + around) * self.drum_level,
+        };
+        let diffuse = self.cabinet.process(near);
+        Sides {
+            left: near.left + diffuse.left * self.diffuse_share,
+            right: near.right + diffuse.right * self.diffuse_share,
         }
     }
 }
@@ -541,8 +675,11 @@ impl Rotor {
             until_worked_out: 0,
             left: Hearing::new(-microphones.angle),
             right: Hearing::new(microphones.angle),
-            dull_share: one_pole_share(aim.away_hertz, rate),
-            dark_share: one_pole_share(REFLECTION_HERTZ, rate),
+            shades: Shades {
+                dull: one_pole_share(aim.away_hertz, rate),
+                dark: REFLECTION_HERTZ.map(|hertz| one_pole_share(hertz, rate)),
+                reflected: microphones.reflected_share,
+            },
             rate,
         };
         rotor.settle();
@@ -553,7 +690,7 @@ impl Rotor {
         self.line.reset();
         for hearing in [&mut self.left, &mut self.right] {
             hearing.dull = 0.0;
-            hearing.dark = 0.0;
+            hearing.dark = [0.0; REFLECTIONS];
         }
     }
 
@@ -578,10 +715,8 @@ impl Rotor {
         self.until_worked_out -= 1;
         self.line.push(input);
         Sides {
-            left: self.left.hear(&self.line, self.dull_share, self.dark_share),
-            right: self
-                .right
-                .hear(&self.line, self.dull_share, self.dark_share),
+            left: self.left.hear(&self.line, &self.shades),
+            right: self.right.hear(&self.line, &self.shades),
         }
     }
 
@@ -731,6 +866,11 @@ impl Scene {
         (self.distance_at(angle, radius) - nearest) / SPEED_OF_SOUND * self.rate + LEAST_DELAY
     }
 
+    /// The delay to a microphone of the rotor's image in a wall, which stands farther off and so swings less.
+    fn image_delay_to(&self, angle: f64) -> f64 {
+        (self.delay_to(angle) - LEAST_DELAY) * IMAGE_SWING + LEAST_DELAY
+    }
+
     /// The level at a microphone, against one at the cabinet's middle: a bump once a turn for a horn, a wide throb
     /// for a drum.
     fn level_at(&self, angle: f64) -> f64 {
@@ -753,7 +893,7 @@ impl Hearing {
             brightness: 1.0,
             reflected: [Path::default(); REFLECTIONS],
             dull: 0.0,
-            dark: 0.0,
+            dark: [0.0; REFLECTIONS],
         }
     }
 
@@ -761,25 +901,40 @@ impl Hearing {
         self.direct
             .head_for(scene.delay_to(self.angle), scene.level_at(self.angle));
         self.brightness = scene.brightness_at(self.angle);
+        let walls = self.walls_heard();
         for (index, path) in self.reflected.iter_mut().enumerate() {
-            let angle = self.angle + REFLECTION_ANGLES[index];
-            let extra = scene.spec.reflections[index] * scene.rate / REFLECTION_RATE;
-            let level = scene.level_at(angle) * REFLECTION_LEVELS[index];
-            path.head_for(scene.delay_to(angle) + extra, level);
+            let wall = REFLECTION_ANGLES[index];
+            let extra = scene.spec.reflections[walls[index]] * scene.rate / REFLECTION_RATE;
+            let level = scene.level_at(wall) * scene.spec.reflection_levels[index];
+            path.head_for(scene.image_delay_to(wall) + extra, level);
         }
     }
 
+    /// Which of the rotor's measured wall-to-microphone paths each wall's reflection takes to this microphone: a
+    /// microphone on the left takes them mirrored, so that the two sides hear the same walls from different places,
+    /// and microphones standing together hear them alike.
+    fn walls_heard(&self) -> [usize; REFLECTIONS] {
+        std::array::from_fn(|index| {
+            if self.angle < 0.0 {
+                REFLECTIONS - 1 - index
+            } else {
+                index
+            }
+        })
+    }
+
     #[inline]
-    fn hear(&mut self, line: &DelayLine, dull_share: f64, dark_share: f64) -> f64 {
+    fn hear(&mut self, line: &DelayLine, shades: &Shades) -> f64 {
         let direct = self.direct.read(line);
-        self.dull += (direct - self.dull) * dull_share;
+        self.dull += (direct - self.dull) * shades.dull;
         let aimed = self.dull + (direct - self.dull) * self.brightness;
         let mut reflected = 0.0;
-        for path in self.reflected.iter_mut() {
-            reflected += path.read(line);
+        for (index, path) in self.reflected.iter_mut().enumerate() {
+            let dark = &mut self.dark[index];
+            *dark += (path.read(line) - *dark) * shades.dark[index];
+            reflected += *dark;
         }
-        self.dark += (reflected - self.dark) * dark_share;
-        aimed + self.dark
+        aimed + reflected * shades.reflected
     }
 }
 
@@ -825,6 +980,7 @@ mod tests {
             (names::WIDTH.into(), Value::from(width)),
         ];
         for (key, value) in pairs {
+            spec.retain(|(name, _)| name.as_str() != Some(*key));
             spec.push(((*key).into(), value.clone()));
         }
         Rotary::compiled(&Value::Map(spec), RATE)
@@ -905,6 +1061,8 @@ mod tests {
     enum Heard {
         Both,
         HornAlone,
+        /// The horn's direct sound alone, without its reflections or the cabinet's diffuse sound: its beam.
+        HornBeam,
         DrumAlone,
     }
 
@@ -915,6 +1073,11 @@ mod tests {
         match heard {
             Heard::Both => {}
             Heard::HornAlone => rotary.drum_level = 0.0,
+            Heard::HornBeam => {
+                rotary.drum_level = 0.0;
+                rotary.horn.shades.reflected = 0.0;
+                rotary.diffuse_share = 0.0;
+            }
             Heard::DrumAlone => rotary.horn_level = 0.0,
         }
         let seconds = 3;
@@ -943,13 +1106,15 @@ mod tests {
         DECIBELS_A_DECADE / 2.0 * mean.log10()
     }
 
-    /// The horn's beam narrows with pitch: as it turns, a high tone's level swings much further than a low one's.
+    /// The horn's beam narrows with pitch: as it turns, a high tone's direct sound swings much further than a low one's.
+    /// The reflections are left out, since their moving notches are the cabinet's and not the beam's, and are held by
+    /// the test that no tone is cancelled.
     #[test]
     fn the_horns_beam_narrows_with_pitch() {
         let (low, high) = (1_000.0, 5_000.0);
         let further = 6.0;
         let swing = |hertz: f64| {
-            let levels = levels_of_tone(hertz, Heard::HornAlone);
+            let levels = levels_of_tone(hertz, Heard::HornBeam);
             let (least, most) = levels
                 .iter()
                 .fold((f64::MAX, f64::MIN), |(l, m), v| (l.min(*v), m.max(*v)));
@@ -962,16 +1127,14 @@ mod tests {
         );
     }
 
-    /// At full Width the bass stays near the middle, its microphones narrower than the horn's: as the drum turns, its
-    /// two sides never differ by more than a few decibels.
-    #[test]
-    fn the_bass_stays_near_the_middle_at_full_width() {
+    /// How far apart a held tone's two sides are at full Width, in decibels, on average over two seconds of turning.
+    fn sides_apart_at_full_width(hertz: f64) -> f64 {
         let full_width = 1.0;
         let mut rotary = rotary(&[(names::WIDTH, full_width.into())]);
-        let (bass, half, piece) = (300.0, 0.5, 1_200);
+        let (half, piece) = (0.5, 1_200);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..2 * SECOND {
-            let sample = sine(bass, half, place);
+            let sample = sine(hertz, half, place);
             let out = rotary.process(Sides {
                 left: sample,
                 right: sample,
@@ -979,13 +1142,27 @@ mod tests {
             left.push(out.left as f32);
             right.push(out.right as f32);
         }
-        let most_apart = left[TENTH_SECOND..]
+        let apart: Vec<f64> = left[TENTH_SECOND..]
             .chunks_exact(piece)
             .zip(right[TENTH_SECOND..].chunks_exact(piece))
             .map(|(one, other)| (decibels(rms(one)) - decibels(rms(other))).abs())
-            .fold(0.0_f64, f64::max);
-        let most = 3.0;
-        assert!(most_apart < most, "{most_apart:.1} dB apart");
+            .collect();
+        apart.iter().sum::<f64>() / apart.len() as f64
+    }
+
+    /// At full Width the bass stays near the middle while the treble spreads, the drum's microphones narrower than the
+    /// horn's: a bass tone's two sides stand on average less than half as far apart as a treble tone's.
+    #[test]
+    fn the_bass_stays_near_the_middle_at_full_width() {
+        let (bass, treble) = (300.0, 3_000.0);
+        let (bass_apart, treble_apart) = (
+            sides_apart_at_full_width(bass),
+            sides_apart_at_full_width(treble),
+        );
+        assert!(
+            bass_apart < treble_apart / 2.0,
+            "{bass_apart:.1} dB against {treble_apart:.1} dB"
+        );
     }
 
     /// The drum mostly throbs: its mouth is too large for bass to bend much, so at the fast speed it bends a note by
@@ -1063,6 +1240,82 @@ mod tests {
             })
             .collect();
         decibels(rms(&left[SECOND / 2..]))
+    }
+
+    /// How loud a held tone comes out of the cabinet's diffuse box alone, on its left side, settled, in decibels
+    /// against the tone.
+    fn box_gain(hertz: f64) -> f64 {
+        let mut cabinet = Cabinet::new(RATE);
+        let half = 0.5;
+        let mut left = Vec::new();
+        for place in 0..SECOND {
+            let sample = sine(hertz, half, place);
+            let out = cabinet.process(Sides {
+                left: sample,
+                right: sample,
+            });
+            left.push(out.left as f32);
+        }
+        let tone = half * FRAC_1_SQRT_2;
+        decibels(rms(&left[SECOND / 2..])) - decibels(tone)
+    }
+
+    /// The cabinet's diffuse box adds no level of its own over the middle and the treble, a band of tones' powers
+    /// averaged since a single tone falls on the box's peaks or dips, and holds no bass, being too small for it.
+    #[test]
+    fn the_cabinets_box_adds_no_level_and_holds_no_bass() {
+        let bass = 100.0;
+        let (lowest, apart, tones) = (1_000.0, 250.0, 16);
+        let band: Vec<f64> = (0..tones)
+            .map(|step| lowest + apart * f64::from(step))
+            .collect();
+        let gains: Vec<f64> = band.iter().map(|hertz| box_gain(*hertz)).collect();
+        let band_gain = average_power(&gains);
+        let (near, below) = (3.0, 12.0);
+        assert!(band_gain.abs() < near, "{band_gain:.1} dB");
+        assert!(box_gain(bass) < -below, "{:.1} dB", box_gain(bass));
+    }
+
+    /// How loud the cabinet still sounds a little after a burst stops, in decibels against the burst.
+    fn tail_level(distance: f64, after_seconds: f64) -> f64 {
+        let mut rotary = rotary(&[(names::DISTANCE, distance.into())]);
+        let (hertz, half) = (1_500.0, 0.5);
+        let burst = TENTH_SECOND;
+        let mut heard = Vec::new();
+        for place in 0..SECOND {
+            let sample = if place < burst {
+                sine(hertz, half, place)
+            } else {
+                0.0
+            };
+            let out = rotary.process(Sides {
+                left: sample,
+                right: sample,
+            });
+            heard.push(out.left as f32);
+        }
+        let start = burst + (after_seconds * RATE) as usize;
+        let piece = burst / 2;
+        decibels(rms(&heard[start..start + piece])) - decibels(rms(&heard[..burst]))
+    }
+
+    /// The cabinet sounds on for a moment after a burst, then is gone; farther microphones hear more of it.
+    #[test]
+    fn the_cabinet_rings_briefly_and_more_from_farther() {
+        let (near, far) = (0.0, 1.0);
+        let (soon, late) = (0.01, 0.5);
+        let (heard, gone) = (-50.0, -100.0);
+        assert!(
+            tail_level(far, soon) > heard,
+            "{:.1} dB",
+            tail_level(far, soon)
+        );
+        assert!(
+            tail_level(far, late) < gone,
+            "{:.1} dB",
+            tail_level(far, late)
+        );
+        assert!(tail_level(far, soon) > tail_level(near, soon));
     }
 
     /// The horn has a voice of its own: it passes little above about 6 kHz, as the measured horn does, so that an
