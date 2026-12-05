@@ -270,7 +270,25 @@ part that does not depend on angle shows; it keeps something steady in the image
 The test that no tone is cancelled compares, at each moment, the two rotors together against each heard alone, their
 powers added: a horn turned away is quiet in its highs by its narrow beam, which is directivity, not cancellation.
 
-### 6.6 Cost
+### 6.6 llamatron's rotors as machines
+
+The first-order approach to a speed with separate constants up and down (setBfree's) is the start. A belt slips under
+the motor's full torque, so a speed-up first climbs at a bounded rate, a straight ramp, before it eases in: llamatron
+caps each step's change at a torque, 20 turns a second a second for the horn and 0.9 for the drum, so that the horn
+reaches fast in about half a second and the drum in several. A rotor told to stop coasts on friction alone (1.2 s for
+the horn, 5 s for the drum, against slow-downs of 0.32 s and 1.37 s where the slow motor brakes), then creeps at a
+quarter turn a second, the way it turns, to rest facing forward between the microphones, as a braked cabinet's horn
+does, so that a stop never leaves the sound dull; its last step is no longer than a creeping step, so nothing jumps.
+
+Each instrument's cabinet is a unit of its own, seeded by the instrument: each rotor's speeds up to 2% off the book's,
+a slow wander of its speed (a random walk of 0.05% a control step pulled back by 0.2% of itself, about half a
+percent) and a once-a-turn ripple of 1% of its speed, a belt's seam or a rotor out of balance, doubling while it changes
+speed; a rotor that does not start stopped starts at a seeded angle. Nothing draws from the clock, so every export
+repeats. Acceleration scales every time and the torque by a power of 4 from its middle: four times quicker at its top,
+four times slower at its bottom. Drum speed keeps the drum with the horn, slow whatever the horn does, or stopped, the
+well-loved registration of a horn changing speed over a still or slow drum.
+
+### 6.7 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;
 crossover and directivity filters; the drive. About 60 to 150 operations a sample for a stereo output, more with
