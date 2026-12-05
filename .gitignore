@@ -26,4 +26,7 @@ examples/**/*.wav
 .sample_profiles/
 # What cargo builds from the workspace's source.
 src/target/
+# Research reports, papers, manuals and scratch scripts, kept on this computer only, since they name makers and
+# products and hold others' documents.
+.claude/notes/research/
 
