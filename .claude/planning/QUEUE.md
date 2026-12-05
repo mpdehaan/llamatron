@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
 - SYN-157 The reverbs closer to their units.
 - SYN-129 Ultrasawrus evolved into a wavetable synth.
