@@ -304,39 +304,15 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             ),
             (
                 spec::ENV1,
-                Preset::Map(&[
-                    (spec::TYPE, Preset::Text(spec::ADSR)),
-                    (spec::ATTACK, Preset::Whole(0)),
-                    (spec::HOLD, Preset::Whole(0)),
-                    (spec::DECAY, Preset::Whole(10)),
-                    (spec::SNAP, Preset::Whole(0)),
-                    (spec::SUSTAIN, Preset::Whole(0)),
-                    (spec::RELEASE, Preset::Whole(10)),
-                ]),
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
             ),
             (
                 spec::ENV2,
-                Preset::Map(&[
-                    (spec::TYPE, Preset::Text(spec::ADSR)),
-                    (spec::ATTACK, Preset::Whole(0)),
-                    (spec::HOLD, Preset::Whole(0)),
-                    (spec::DECAY, Preset::Whole(10)),
-                    (spec::SNAP, Preset::Whole(0)),
-                    (spec::SUSTAIN, Preset::Whole(0)),
-                    (spec::RELEASE, Preset::Whole(10)),
-                ]),
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
             ),
             (
                 spec::ENV3,
-                Preset::Map(&[
-                    (spec::TYPE, Preset::Text(spec::ADSR)),
-                    (spec::ATTACK, Preset::Whole(0)),
-                    (spec::HOLD, Preset::Whole(0)),
-                    (spec::DECAY, Preset::Whole(10)),
-                    (spec::SNAP, Preset::Whole(0)),
-                    (spec::SUSTAIN, Preset::Whole(0)),
-                    (spec::RELEASE, Preset::Whole(10)),
-                ]),
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
             ),
             (
                 spec::FILTER,
@@ -364,7 +340,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             ),
             (
                 spec::ENV1,
-                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ADSR))]),
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
             ),
             (
                 spec::ENV2,

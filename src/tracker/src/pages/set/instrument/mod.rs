@@ -94,9 +94,12 @@ impl InstrumentEditor {
         let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
         if Self::engine_of(instrument) == page_names::BUILT_IN_SYNTH {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
+            tabs.push(Self::oscillators_tab(app, &sound, &mut wiring).after_gap());
+            // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
+            if !wiring.is_kit {
+                tabs.push(Self::envelopes_tab(&sound, &mut wiring));
+            }
             tabs.extend([
-                Self::oscillators_tab(app, &sound, &mut wiring).after_gap(),
-                Self::envelopes_tab(&sound, &mut wiring),
                 Self::filter_tab(&sound, &mut wiring),
                 Self::amp_tab(&sound, &mut wiring),
                 Self::effects_tab(&sound, &mut wiring),

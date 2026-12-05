@@ -225,6 +225,86 @@ fn a_closed_hat_stops_an_open_one_and_leaves_the_kick() {
     assert!(left_of_open_hat(&ringing) > SILENT);
 }
 
+/// How bright a played sound is: the power of its change from sample to sample against its own power, which a low-pass
+/// filter lowers.
+fn brightness(samples: &[f32]) -> f64 {
+    let power: f64 = samples
+        .iter()
+        .map(|sample| f64::from(sample * sample))
+        .sum();
+    let neighbors = 2;
+    let change: f64 = samples
+        .windows(neighbors)
+        .map(|pair| {
+            let step = pair[1] - pair[0];
+            f64::from(step * step)
+        })
+        .sum();
+    change / power.max(f64::MIN_POSITIVE)
+}
+
+/// A sound of an engine, with a low-pass filter far down its range in the Filter slot where asked.
+fn drums_of(engine: &str, filter: Option<&str>) -> Data {
+    let dark_cutoff = 300;
+    let mut pairs = vec![(spec::ENGINE, Data::text(engine))];
+    if let Some(kind) = filter {
+        let filtered = settings(&[
+            (spec::TYPE, Data::text(kind)),
+            (spec::CUTOFF, Data::Whole(dark_cutoff)),
+        ]);
+        pairs.push((spec::FILTER, filtered));
+    }
+    settings(&pairs)
+}
+
+/// A kit's filter acts on the whole kit, and a single drum's on each of its hits: with a low cutoff each is darker than
+/// with no filter, which is how both start.
+#[test]
+fn a_kits_and_a_drums_filter_darken_their_hits() {
+    for engine in [spec::KIT, spec::DRUM] {
+        let open = heard(&drums_of(engine, None), &[(FIRST, GmDrum::SNARE)]);
+        let filtered = heard(
+            &drums_of(engine, Some(spec::LADDER)),
+            &[(FIRST, GmDrum::SNARE)],
+        );
+        assert!(loudest(&open.left) > SILENT, "{engine} sounds");
+        let (bright, dark) = (brightness(&open.left), brightness(&filtered.left));
+        let darker = 0.5;
+        assert!(dark < darker * bright, "{engine}: {dark} against {bright}");
+    }
+}
+
+/// A single drum's Env 1, placed in its slot, shapes each hit's level on top of the hit's own decay: a short envelope
+/// cuts its tail.
+#[test]
+fn a_drums_first_envelope_cuts_its_hit_short() {
+    let short_ms = 10;
+    let envelope = settings(&[
+        (spec::TYPE, Data::text(spec::ADSR)),
+        (spec::ATTACK, Data::Whole(0)),
+        (spec::DECAY, Data::Whole(short_ms)),
+        (spec::SUSTAIN, Data::Whole(0)),
+        (spec::RELEASE, Data::Whole(short_ms)),
+    ]);
+    let none = settings(&[(spec::TYPE, Data::text(spec::NONE))]);
+    let plain = drums_of(spec::DRUM, None);
+    let enveloped = [
+        (spec::ENGINE, Data::text(spec::DRUM)),
+        (
+            spec::ENVELOPES,
+            Data::List(vec![envelope, none.clone(), none]),
+        ),
+    ];
+    let whole = heard(&plain, &[(FIRST, GmDrum::KICK)]);
+    let cut = heard(&settings(&enveloped), &[(FIRST, GmDrum::KICK)]);
+    let tail = (SECOND * RATE) as usize;
+    assert!(
+        loudest(&whole.left[tail..]) > SILENT,
+        "the hit rings on its own"
+    );
+    assert!(loudest(&cut.left[tail..]) < loudest(&whole.left[tail..]) / 2.0);
+}
+
 #[test]
 fn a_voice_panned_to_a_side_is_heard_there_alone() {
     let hard_left = -50;

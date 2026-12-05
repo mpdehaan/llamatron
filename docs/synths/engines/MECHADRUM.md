@@ -40,8 +40,16 @@ Each voice has the Machine, the Model and the five gauges above, and these:
 | Overlap | Lets a hit ring over the next one of the same voice |
 | Note | The MIDI note that plays the voice. By default it is General MIDI's note for the drum. Exports use it. |
 
-The effects play on the whole kit, and Volume on the Amp tab sets how loud the
-whole kit is. The envelopes and the filter do nothing on a kit.
+A kit plays through one filter, the Amp and the effects, all acting on the
+whole kit. By default the Filter slot is empty. Choose a filter on the Filter
+tab to darken or sweep every drum at once, moved by a modulator or the Mod
+Matrix. Volume on the Amp tab sets how loud the whole kit is, and the Amp's
+character colors it. A kit has no envelopes.
+
+A single drum plays each hit through its own envelopes and filter, as a synth
+voice does. Env 1 shapes the hit's level on top of its own decay, and Env 2
+sweeps the filter through Env amount. By default the envelope slots and the
+Filter slot are empty, so a hit plays exactly as its machine makes it.
 
 ## Machines
 
