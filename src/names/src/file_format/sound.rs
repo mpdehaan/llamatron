@@ -336,9 +336,7 @@ impl FilterType {
     pub const NONE: &'static str = "none";
     pub const LADDER: &'static str = "ladder";
     pub const MULTIMODE: &'static str = "multimode";
-    pub const SALLEN_KEY: &'static str = "sallen_key";
     pub const DIODE: &'static str = "diode";
-    pub const OTA: &'static str = "ota";
     pub const LOW_PASS_GATE: &'static str = "low_pass_gate";
 }
 
@@ -409,15 +407,7 @@ pub static LFO_TYPES: &[&str] = &["lfo", "snail"];
 
 pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
 
-pub static FILTER_TYPES: &[&str] = &[
-    "none",
-    "ladder",
-    "multimode",
-    "sallen_key",
-    "diode",
-    "ota",
-    "low_pass_gate",
-];
+pub static FILTER_TYPES: &[&str] = &["none", "ladder", "multimode", "diode", "low_pass_gate"];
 
 pub static AMP_TYPES: &[&str] = &["clean", "transistor", "ota_vca", "low_pass_gate_amp"];
 
@@ -669,7 +659,5 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
 ];
 
 pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];
-
-pub static SALLEN_KEY_MODES: &[&str] = &["low", "high"];
 
 pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];

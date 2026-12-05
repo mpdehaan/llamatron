@@ -9,10 +9,7 @@
 //!   rises, as the transistor ladder does; a slope of one to four poles taps an earlier stage, the feedback still from the last.
 //! - Diode: the acid bass's ladder, its feedback weaker so that it stops short of oscillating and keeps its bass, driven
 //!   harder before and soft-clipped after, its floor lowered a little by its Env amount as that circuit's is.
-//! - OTA: four transconductance stages, which round fast edges and pass loud bass clean.
 //! - Multimode: a state-variable filter whose damping grows with its peak, low, band, high or notch, its Q from the resonance.
-//! - Sallen-Key: the resonant two-pole circuit (`sallen_key/`), low or high pass, two poles with a high-pass in its loop, Drive
-//!   pushing the sound into it, its loop saturating harder near full resonance, stopping short of self-oscillation.
 //!
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix, and each
 //! filter's coefficients are worked out at every sample.
@@ -20,8 +17,6 @@
 pub mod diode;
 pub mod ladder;
 pub mod multimode;
-pub mod ota;
-pub mod sallen_key;
 pub mod texts;
 
 use llamatron_names::spec;
@@ -31,8 +26,6 @@ use rmpv::Value;
 use self::diode::AcidFilterState;
 use self::ladder::{LadderSettings, LadderState};
 use self::multimode::{MultimodeSettings, MultimodeState};
-use self::ota::{OtaSettings, OtaState};
-use self::sallen_key::{SallenKeySettings, SallenKeyState};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
@@ -141,25 +134,13 @@ pub static REGISTRY: &[Entry] = &[
         part: Some(&multimode::MULTIMODE),
         build: Slot::Filter(FilterKind::Multimode),
     },
-    Entry {
-        name: ota::OTA.name,
-        part: Some(&ota::OTA),
-        build: Slot::Filter(FilterKind::Ota),
-    },
-    Entry {
-        name: sallen_key::SALLEN_KEY.name,
-        part: Some(&sallen_key::SALLEN_KEY),
-        build: Slot::Filter(FilterKind::SallenKey),
-    },
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FilterKind {
     Ladder,
     Diode,
-    Ota,
     Multimode,
-    SallenKey,
 }
 
 impl FilterKind {
@@ -168,9 +149,7 @@ impl FilterKind {
         match self {
             FilterKind::Ladder => &ladder::RULES,
             FilterKind::Diode => &diode::RULES,
-            FilterKind::Ota => &ota::RULES,
             FilterKind::Multimode => &multimode::RULES,
-            FilterKind::SallenKey => &sallen_key::RULES,
         }
     }
 }
@@ -237,7 +216,6 @@ pub struct FilterPart {
     pub push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub ladder: LadderSettings,
-    pub ota: OtaSettings,
     pub poles: usize,
     /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
     pub fm: f64,
@@ -249,9 +227,7 @@ pub struct FilterPart {
 pub struct FilterState {
     /// The Diode filter's own circuit, the acid bass's (`diode/`), made the first time it plays.
     acid: Option<AcidFilterState>,
-    sallen_key: SallenKeyState,
     multimode: MultimodeState,
-    ota: OtaState,
     ladder: LadderState,
 }
 
@@ -323,7 +299,6 @@ impl FilterPart {
     /// its parts.
     pub fn seed_unit(&mut self, seed: u64) {
         self.ladder.unit = StageUnit::seeded(seed, &ladder::SPREAD);
-        self.ota.unit = StageUnit::seeded(seed, &ota::SPREAD);
     }
 
     /// The filter a spec describes, or None for none or the low-pass gate.
@@ -354,7 +329,6 @@ impl FilterPart {
             key_track: number(spec, spec::KEY_TRACK, 0.0),
             push: (1.0 + drive * MOST_DRIVE) * rules.push,
             ladder: LadderSettings::new(drive, own.bass_compensation, own.poles),
-            ota: OtaSettings::new(drive),
             poles: own.poles,
             fm: own.fm,
             rate,
@@ -380,23 +354,12 @@ impl FilterPart {
                 acid.prepare(tuned.cutoff, tuned.resonance, rate);
                 acid.process(input, self.push)
             }
-            FilterKind::Ota => state.ota.process(&self.ota, tuned, sample),
             FilterKind::Multimode => {
                 let settings = MultimodeSettings {
                     mode: self.mode,
                     push: self.push,
                 };
                 state.multimode.process(settings, tuned, sample)
-            }
-            FilterKind::SallenKey => {
-                let settings = SallenKeySettings {
-                    form: match self.mode {
-                        FilterMode::High => sallen_key::Form::High,
-                        _ => sallen_key::Form::Low,
-                    },
-                    push: self.push,
-                };
-                state.sallen_key.process(settings, tuned, sample)
             }
         }
     }
@@ -545,25 +508,6 @@ mod tests {
     }
 
     #[test]
-    fn an_undriven_ota_passes_a_loud_bass_note_clean() {
-        use crate::dsp::spectrum::harmonic_decibels;
-        let (hertz, open, clean, gritty) = (100, 4_000.0, -60.0, -35.0);
-        let third = |drive: f64| {
-            let filter = part_at(spec::OTA, 0.0, drive, open);
-            let mut state = FilterState::default();
-            let out: Vec<f32> = (0..TWO_SECONDS)
-                .map(|place| {
-                    let input = sine(hertz as f64, 1.0, place);
-                    filter.process(&mut state, input, FilterMoves::default()) as f32
-                })
-                .collect();
-            harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
-        };
-        assert!(third(0.0) < clean, "{:.1} dB", third(0.0));
-        assert!(third(1.0) > gritty, "{:.1} dB", third(1.0));
-    }
-
-    #[test]
     fn every_filter_stays_finite_under_a_wild_sweep() {
         let (sweep_octaves, sweep_samples, input_step, bound) = (8.0, 300.0, 0.37, 16.0);
         for kind in REGISTRY
@@ -647,9 +591,7 @@ mod tests {
         let (clean, diode) = (-40.0, -30.0);
         for (kind, most_stray) in [
             (spec::LADDER, clean),
-            (spec::OTA, clean),
             (spec::MULTIMODE, clean),
-            (spec::SALLEN_KEY, clean),
             (spec::DIODE, diode),
         ] {
             let filter = part_at(kind, resonance, 1.0, open);
@@ -695,15 +637,6 @@ mod tests {
                 assert!(lost < most_lost, "{kind} at {resonance}: {lost:.1} dB");
             }
         }
-    }
-
-    #[test]
-    fn a_driven_sallen_key_keeps_its_peak() {
-        let (resonance, quiet_peak) = (0.9, 2.0);
-        let driven = part_at(spec::SALLEN_KEY, resonance, 1.0, TRIED_CUTOFF);
-        let bass = 100.0;
-        let peak = loudness(&driven, TRIED_CUTOFF) / loudness(&driven, bass);
-        assert!(peak > 1.0 / quiet_peak, "{peak:.2}");
     }
 
     /// A Ladder's level in decibels for a quiet sine at a frequency, at a Resonance and a Bass compensation.

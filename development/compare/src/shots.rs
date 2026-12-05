@@ -501,13 +501,7 @@ const SHOTS: &[ShotEntry] = &[
         "filter multimode",
         FILTER_FIELD,
     ),
-    synth(
-        screen_names::FILTER_SALLEN_KEY,
-        "filter sallen key",
-        FILTER_FIELD,
-    ),
     synth(screen_names::FILTER_DIODE, "filter diode", FILTER_FIELD),
-    synth(screen_names::FILTER_OTA, "filter ota", FILTER_FIELD),
     synth(
         screen_names::FILTER_LOW_PASS_GATE,
         "filter low pass gate",

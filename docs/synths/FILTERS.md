@@ -37,13 +37,6 @@ Removes high sounds, low sounds, both, or a narrow band, chosen with Mode: a
 low-pass, high-pass, band-pass or notch. Its resonance stays round and in
 tune.
 
-## Sallen-Key
-
-![The Sallen-Key filter](../screenshots/filter_sallen_key.svg)
-
-The aggressive filter of early semi-modular synths, as a low-pass or a
-high-pass. Its resonance is hard and thin, and becomes a snarl near the top.
-
 ## Diode
 
 ![The Diode filter](../screenshots/filter_diode.svg)
@@ -55,13 +48,6 @@ and makes the peak sing. A higher Env amount sweeps further and starts lower.
 | --- | --- |
 | Circuit | "Stock" is the original. "Modded" adds Filter FM. |
 | Filter FM | Moves the cutoff with the oscillator, for growl |
-
-## OTA
-
-![The OTA filter](../screenshots/filter_ota.svg)
-
-A smooth, round filter. Loud, quick sounds are softened, and loud bass stays
-clean. Drive adds grit. Each instrument's OTA sounds slightly different.
 
 ## Low-pass Gate
 

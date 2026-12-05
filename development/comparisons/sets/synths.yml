@@ -24,9 +24,7 @@ songs:
       - { name: env chip steps, instrument: { kind: built_in, role: normal, sound: { engine: basic, envelopes: [{ type: chip_steps }] } } }
       - { name: filter ladder, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: ladder } } } }
       - { name: filter multimode, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: multimode } } } }
-      - { name: filter sallen key, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: sallen_key } } } }
       - { name: filter diode, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: diode } } } }
-      - { name: filter ota, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: ota } } } }
       - { name: filter low pass gate, instrument: { kind: built_in, role: normal, sound: { engine: basic, filter: { type: none }, amp: { type: low_pass_gate_amp, trigger: env1, response: 0 } } } }
 
     scenes:
