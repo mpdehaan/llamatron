@@ -37,6 +37,20 @@ fn stride(strides: Strides, number: i64) -> i64 {
         .map_or(longest, |(_, stride)| *stride)
 }
 
+/// A number moved some steps of a stride, landing on the stride's multiples: one between them goes to the next
+/// multiple in the direction moved, such as 37 to 40 up or to 35 down by fives, and a multiple moves by whole strides.
+fn stepped_on_grid(from: i64, offset: i64, stride: i64) -> i64 {
+    let below = from.div_euclid(stride) * stride;
+    if from == below || offset == 0 {
+        return from + offset * stride;
+    }
+    if offset > 0 {
+        below + offset * stride
+    } else {
+        below + (offset + 1) * stride
+    }
+}
+
 pub fn clamp_number(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
     let number = lowest.map_or(number, |low| number.max(low));
     highest.map_or(number, |high| number.min(high))
@@ -71,7 +85,7 @@ impl Number {
         let step = self.number.map_or(1, |number| stride(self.strides, number));
         let from = self.number.unwrap_or(self.start);
         Edit::Number(clamp_number(
-            from + offset * step,
+            stepped_on_grid(from, offset, step),
             self.lowest,
             self.highest,
         ))
@@ -167,6 +181,44 @@ mod tests {
     use super::*;
 
     const GROWING: Strides = (&[(10, 1), (100, 5)], 50);
+    const FIVES: Strides = (&[], 5);
+
+    #[test]
+    fn a_number_between_its_strides_steps_to_the_next_one_and_a_stored_number_stays() {
+        let between = 37;
+        let (lowest, highest) = (-100, 100);
+        let number = Number {
+            number: Some(between),
+            lowest: Some(0),
+            highest: Some(highest),
+            start: 0,
+            strides: FIVES,
+            prompt: None,
+            typed_with: TypedWith::Enter,
+            divisor: None,
+        };
+        let (up, down) = (1, -1);
+        let (next_up, next_down) = (40, 35);
+        assert_eq!(number.step(up), Edit::Number(next_up));
+        assert_eq!(number.step(down), Edit::Number(next_down));
+        assert_eq!(number.shown(), between.to_string());
+        let on_the_grid = Number {
+            number: Some(next_up),
+            ..number.clone()
+        };
+        let (fives_up, fives_down) = (45, 35);
+        assert_eq!(on_the_grid.step(up), Edit::Number(fives_up));
+        assert_eq!(on_the_grid.step(down), Edit::Number(fives_down));
+        let below_zero = -7;
+        let bipolar = Number {
+            number: Some(below_zero),
+            lowest: Some(lowest),
+            ..number
+        };
+        let (bipolar_up, bipolar_down) = (-5, -10);
+        assert_eq!(bipolar.step(up), Edit::Number(bipolar_up));
+        assert_eq!(bipolar.step(down), Edit::Number(bipolar_down));
+    }
 
     #[test]
     fn a_number_steps_by_its_stride_and_stops_at_its_ends() {
