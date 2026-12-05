@@ -21,16 +21,30 @@ pub enum Growth {
     Logarithmic,
 }
 
-/// Filled from the origin to the share, both of them shares of the bar.
+/// Filled from the origin to the share, both of them shares of the bar. A gauge that goes both ways marks its middle
+/// with a thin line in the empty cells either side of it, so that a value at the middle, which fills nothing, still
+/// shows where it stands.
 fn gauge_bar(origin: f64, share: f64, cells: usize) -> String {
     let cell_at = |share: f64| ((share * cells as f64).round_ties_even() as usize).min(cells);
     let (start, end) = (cell_at(origin.min(share)), cell_at(origin.max(share)));
-    format!(
-        "{}{}{}",
-        synths::MSG_SOUND_GAUGE_EMPTY.repeat(start),
-        synths::MSG_SOUND_GAUGE_FULL.repeat(end - start),
-        synths::MSG_SOUND_GAUGE_EMPTY.repeat(cells - end)
-    )
+    let mut bar: Vec<&str> = (0..cells)
+        .map(|cell| {
+            if (start..end).contains(&cell) {
+                synths::MSG_SOUND_GAUGE_FULL
+            } else {
+                synths::MSG_SOUND_GAUGE_EMPTY
+            }
+        })
+        .collect();
+    let middle = cell_at(origin);
+    let is_two_way = origin > 0.0 && middle > 0 && middle < cells;
+    if is_two_way && start == middle {
+        bar[middle - 1] = synths::MSG_SOUND_GAUGE_MIDDLE_BEFORE;
+    }
+    if is_two_way && end == middle {
+        bar[middle] = synths::MSG_SOUND_GAUGE_MIDDLE_AFTER;
+    }
+    bar.concat()
 }
 
 /// Where zero is on a gauge, as a share of it. A gauge that does not go both ways starts at its lowest.
@@ -176,6 +190,30 @@ mod tests {
         assert_eq!(full_cells(&shown_at(ends)), half);
         assert_eq!(full_cells(&shown_at(-ends)), half);
         assert_ne!(shown_at(ends), shown_at(-ends));
+    }
+
+    #[test]
+    fn a_gauge_that_goes_both_ways_marks_its_middle_and_one_way_does_not() {
+        let ends = 100;
+        let half = GAUGE_CELLS / 2;
+        let bar_at = |number: i64, lowest: i64| {
+            let origin = gauge_origin(lowest, ends);
+            let share = (number - lowest) as f64 / (ends - lowest) as f64;
+            gauge_bar(origin, share, GAUGE_CELLS)
+        };
+        let cell = |bar: &str, place: usize| bar.chars().nth(place).map(String::from);
+        let before = synths::MSG_SOUND_GAUGE_MIDDLE_BEFORE.to_string();
+        let after = synths::MSG_SOUND_GAUGE_MIDDLE_AFTER.to_string();
+        let at_middle = bar_at(0, -ends);
+        assert_eq!(cell(&at_middle, half - 1), Some(before.clone()));
+        assert_eq!(cell(&at_middle, half), Some(after.clone()));
+        let raised = bar_at(ends, -ends);
+        assert_eq!(cell(&raised, half - 1), Some(before));
+        let lowered = bar_at(-ends, -ends);
+        assert_eq!(cell(&lowered, half), Some(after));
+        let one_way = bar_at(0, 0);
+        assert!(!one_way.contains(synths::MSG_SOUND_GAUGE_MIDDLE_BEFORE));
+        assert!(!one_way.contains(synths::MSG_SOUND_GAUGE_MIDDLE_AFTER));
     }
 
     #[test]

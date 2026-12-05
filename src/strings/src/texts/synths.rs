@@ -83,6 +83,9 @@ pub const MSG_NARROW_GAUGE: &str = "▕{gauge}▏{value:>5}";
 pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
 pub const MSG_SOUND_GAUGE_FULL: &str = "█";
 pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
+/// The halves of the line that marks a two-way gauge's middle, in the empty cells either side of it.
+pub const MSG_SOUND_GAUGE_MIDDLE_BEFORE: &str = "▐";
+pub const MSG_SOUND_GAUGE_MIDDLE_AFTER: &str = "▌";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
 /// A lift in decibels, and a cut or none.
 pub const MSG_LIFT_DB_SHOWN: &str = "+{number} dB";
