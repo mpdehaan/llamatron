@@ -407,9 +407,10 @@ impl Effect {
         }
     }
 
-    /// Go on from another effect's motion and settings, if both are of a kind that glides from one to the next.
-    pub fn carry(&mut self, from: &Effect) {
-        match (&mut self.kind, &from.kind) {
+    /// Go on from another effect's motion and settings, if both are of a kind that glides from one to the next; the other
+    /// is thrown away after, so a kind may take its sound over whole.
+    pub fn carry(&mut self, from: &mut Effect) {
+        match (&mut self.kind, &mut from.kind) {
             (Kind::Rotary(rotary), Kind::Rotary(old)) => rotary.carry(old),
             (Kind::ProgramEq(eq), Kind::ProgramEq(old)) => eq.carry(old),
             (Kind::ShelfEq(eq), Kind::ShelfEq(old)) => eq.carry(old),
