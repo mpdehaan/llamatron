@@ -7,7 +7,6 @@ pub const ACCENT: &str = "accent";
 pub const ACCENT_DECAY: &str = "accent_decay";
 pub const ACCENT_SWEEP: &str = "accent_sweep";
 pub const ACCENT_THRESHOLD: &str = "accent_threshold";
-pub const ACID: &str = "acid";
 pub const ACID_GATE: &str = "acid_gate";
 pub const ACID_WAVE: &str = "acid_wave";
 pub const ACOUSTIC_TOM: &str = "acoustic_tom";

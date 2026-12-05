@@ -380,9 +380,9 @@ fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
 #[test]
 fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     let one = 1.to_string();
-    for kind in [spec::SID, spec::POCKET, spec::ASHEVILLE, spec::ACID] {
+    for kind in [spec::SID, spec::POCKET, spec::ASHEVILLE, spec::OH3] {
         let shown = voices_field_of(oscillators_of(kind, &[]));
-        let plays_only_one = [spec::ASHEVILLE, spec::ACID].contains(&kind);
+        let plays_only_one = [spec::ASHEVILLE, spec::OH3].contains(&kind);
         if plays_only_one {
             assert!(shown.is_none(), "{kind} offers no Voices");
         } else {

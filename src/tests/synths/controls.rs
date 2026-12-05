@@ -724,7 +724,7 @@ fn unheard_voice_controls() -> Vec<String> {
             (spec::ENGINE, text(spec::OH3)),
             (spec::GLIDES, Data::Bool(glides)),
             (spec::GLIDE, whole(glide)),
-            (spec::OSCILLATORS, typed(spec::ACID)),
+            (spec::OSCILLATORS, typed(spec::OH3)),
         ]);
         slid(&instrument(acid), PITCH, PITCH + a_fifth)
     };

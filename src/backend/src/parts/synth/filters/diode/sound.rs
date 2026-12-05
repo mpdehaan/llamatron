@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Diode filter, the acid bass's own circuit, after Open303 by Robin Schmidt; Oh3's oscillator, which feeds it, is in
-//! `oscillators/acid.rs`.
+//! `oscillators/oh3/`.
 //!
 //! Open303 (Copyright (c) 2009 Robin Schmidt, www.rs-met.com, released under the MIT license, which is compatible with
 //! this program's GPL) is an open emulation of the acid bass machine, its constants measured from the circuit. This module

@@ -13,7 +13,6 @@
 //! Tables are read with linear interpolation between samples, so that a slow note is smooth. Everything a part needs is
 //! made when it is compiled; a sample is plain arithmetic.
 
-pub mod acid;
 pub mod asheville;
 pub mod basic;
 pub mod drum;
@@ -23,6 +22,7 @@ pub mod glitch_drum;
 pub mod grain;
 pub mod kit;
 pub mod names;
+pub mod oh3;
 pub mod pocket;
 pub mod power_cart;
 pub mod sid;
@@ -352,9 +352,9 @@ pub static REGISTRY: &[Entry] = &[
         glide: GlideSupport::Never,
     },
     Entry {
-        name: acid::ACID.name,
-        part: &acid::ACID,
-        build: acid::compiled,
+        name: oh3::ACID.name,
+        part: &oh3::ACID,
+        build: oh3::compiled,
         plays: Plays::OneVoice,
         range: Range::Bass,
         glide: GlideSupport::Offered,
@@ -513,7 +513,7 @@ impl OscillatorPart {
             computer.begin(state, pitch);
         }
         if let OscillatorPart::Acid { rate, .. } = self {
-            state.coupling = Some(OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate));
+            state.coupling = Some(OnePoleHighpass::new(oh3::COUPLING_HIGHPASS_HZ, *rate));
         }
         self.retune(state, pitch, Sweep::Restarts);
     }
@@ -636,7 +636,7 @@ impl OscillatorPart {
             }
             OscillatorPart::Acid { tables, tuning, .. } => {
                 let sounded = pitch + tuning + moves.pitch;
-                OscillatorSample::mono(acid::acid_sample(tables, state, sounded, rate))
+                OscillatorSample::mono(oh3::acid_sample(tables, state, sounded, rate))
             }
             OscillatorPart::Asheville(asheville) => {
                 OscillatorSample::mono(asheville.sample(state, pitch, seconds, moves, rate))
@@ -735,7 +735,7 @@ mod tests {
     /// FM does not fold harmonics back down; a note bent nowhere reads its own pitch's table.
     #[test]
     fn a_note_bent_up_reads_the_table_of_its_highest_pitch() {
-        let spec = Value::Map(vec![(spec::TYPE.into(), spec::ACID.into())]);
+        let spec = Value::Map(vec![(spec::TYPE.into(), spec::OH3.into())]);
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
         let (pitch, two_octaves) = (60.0, 24.0);
@@ -876,7 +876,7 @@ mod tests {
         for wave in [spec::SAW, spec::SQUARE] {
             let samples = played(
                 vec![
-                    (spec::TYPE, spec::ACID.into()),
+                    (spec::TYPE, spec::OH3.into()),
                     (spec::ACID_WAVE, wave.into()),
                 ],
                 pitch,
