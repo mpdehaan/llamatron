@@ -6,11 +6,16 @@
 
 pub mod mixer;
 
+use llamatron_names::midi::{
+    ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF, NOTE_ON,
+};
 use llamatron_names::spec;
+use llamatron_names::wire::control;
 use rmpv::Value;
 
 use self::mixer::Mixer;
 use crate::fluid::FLUID_CHANNELS;
+use crate::instrument::clip_scale::{ClipScale, WAITING_PARTS};
 use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::protocol::values::{as_number, field, list};
 
@@ -32,6 +37,8 @@ pub struct Mixers {
     /// plays, which shape its two sides before they reach the submixer.
     fluid_submixers: [usize; FLUID_CHANNELS],
     fluid_effects: Vec<EffectChain>,
+    /// The first two parts of each FluidSynth channel's clip's scale being sent, waiting for the last.
+    fluid_scale_parts: [[u8; WAITING_PARTS]; FLUID_CHANNELS],
 }
 
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
@@ -56,6 +63,33 @@ impl Mixers {
             fluid_effects: (0..FLUID_CHANNELS)
                 .map(|channel| fluid_chain(fluid_effects.get(channel), rate))
                 .collect(),
+            fluid_scale_parts: [[0; WAITING_PARTS]; FLUID_CHANNELS],
+        }
+    }
+
+    /// Tell a FluidSynth channel's effects what they follow of a MIDI message played to it: the notes struck and let
+    /// go, every note let go, and its clip's scale in three parts, set by the last.
+    pub fn follow_fluid(&mut self, status: u8, first: u8, second: u8) {
+        let channel = usize::from(status & CHANNEL_MASK);
+        let Some(chain) = self.fluid_effects.get_mut(channel) else {
+            return;
+        };
+        let pitch = i64::from(first);
+        match status & KIND_MASK {
+            NOTE_ON if second > 0 => chain.note_on(pitch),
+            NOTE_ON | NOTE_OFF => chain.note_off(pitch),
+            CONTROL_CHANGE if first == ALL_NOTES_OFF || first == ALL_SOUND_OFF => chain.notes_off(),
+            CONTROL_CHANGE if first == control::SCALE_ROOT => {
+                self.fluid_scale_parts[channel][0] = second;
+            }
+            CONTROL_CHANGE if first == control::SCALE_LOWER => {
+                self.fluid_scale_parts[channel][1] = second;
+            }
+            CONTROL_CHANGE if first == control::SCALE_UPPER => {
+                let [root, lower] = self.fluid_scale_parts[channel];
+                chain.set_scale(ClipScale::from_parts(root, lower, second));
+            }
+            _ => {}
         }
     }
 
@@ -181,12 +215,13 @@ fn balance(pan: f64) -> (f32, f32) {
     (left as f32, right as f32)
 }
 
-/// A FluidSynth channel's effect blocks, from its instrument's list of them; none where the spec gives none.
+/// A FluidSynth channel's effect blocks, from its instrument's list of them, following the channel's notes and clip's
+/// scale; none where the spec gives none.
 fn fluid_chain(blocks: Option<&Value>, rate: f64) -> EffectChain {
     let specs = blocks
         .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice);
-    EffectChain::compiled(specs, ChainInput::Stereo, rate)
+    EffectChain::compiled(specs, ChainInput::Stereo, rate).hear_notes()
 }
 
 /// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.

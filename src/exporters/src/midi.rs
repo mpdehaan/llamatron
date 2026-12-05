@@ -14,6 +14,7 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
+use llamatron_model::values::scale::Scale;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::midi::{
     ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
@@ -349,13 +350,24 @@ fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
 
 /// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
 /// player plays leaves the keyswitch notes out, since it would sound each as a note.
-fn clip_events(clip: &FinishedClip, start: i128, keyswitches: bool) -> Rendered<Vec<MidiEvent>> {
+/// Whether a file writes the keyswitches that choose a sample library's articulation, or leaves them out, as a file
+/// for General MIDI sounds and what a track sounds do.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Keyswitches {
+    Written,
+    LeftOut,
+}
+
+fn clip_events(
+    clip: &FinishedClip,
+    start: i128,
+    keyswitches: Keyswitches,
+) -> Rendered<Vec<MidiEvent>> {
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     let mut events = Vec::new();
-    let switches = if keyswitches {
-        keyswitch_events(clip, clip_length)
-    } else {
-        Vec::new()
+    let switches = match keyswitches {
+        Keyswitches::Written => keyswitch_events(clip, clip_length),
+        Keyswitches::LeftOut => Vec::new(),
     };
     for note in switches {
         let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
@@ -476,8 +488,7 @@ fn clip_file(
             events.push(tempo_event(ticks(time), tempo));
         }
     }
-    let keyswitches = true;
-    events.extend(clip_events(clip, 0, keyswitches)?);
+    events.extend(clip_events(clip, 0, Keyswitches::Written)?);
     let track = Track::of(
         filename.trim_end_matches(".mid"),
         events,
@@ -542,7 +553,7 @@ fn track_events(
     grid: &Grid,
     column: &GridColumn,
     starts: &[Rational],
-    keyswitches: bool,
+    keyswitches: Keyswitches,
 ) -> Rendered<Vec<MidiEvent>> {
     let mut events = Vec::new();
     for (row, start) in grid.rows.iter().zip(starts) {
@@ -581,6 +592,10 @@ pub fn song_file_of(
     kept: &dyn Fn(&GridColumn) -> bool,
 ) -> Rendered<MidiExport> {
     let general_midi = kind == SongFileKind::GeneralMidi;
+    let keyswitches = match kind {
+        SongFileKind::Plain => Keyswitches::Written,
+        SongFileKind::GeneralMidi => Keyswitches::LeftOut,
+    };
     let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks = vec![Track::of(
@@ -613,7 +628,7 @@ pub fn song_file_of(
         let opening = Opening { program, pan };
         tracks.push(Track::of(
             &column.name,
-            track_events(grid, column, &starts, !general_midi)?,
+            track_events(grid, column, &starts, keyswitches)?,
             end,
             channel,
             opening,
@@ -637,7 +652,6 @@ pub fn song_file_of(
 /// bar.
 pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
     let starts = file_row_starts(grid)?;
-    let keyswitches = true;
     let end = ticks(starts[starts.len() - 1]);
     let mut files = Vec::new();
     for (number, column) in sounding(grid).into_iter().enumerate() {
@@ -660,7 +674,7 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
             )
         };
         let mut events = conductor_events(grid, &starts);
-        events.extend(track_events(grid, column, &starts, keyswitches)?);
+        events.extend(track_events(grid, column, &starts, Keyswitches::Written)?);
         files.push((
             filename,
             midi_file(
@@ -683,6 +697,8 @@ pub struct TimedTrack {
     pub controls: Vec<(f64, i64, i64)>,
     /// The song's tempo from its start and at each change: seconds, and quarter notes a minute.
     pub tempos: Vec<(f64, f64)>,
+    /// Each of its clips' scales from the moment the clip starts, for an instrument's effects that follow it.
+    pub scales: Vec<(f64, Scale)>,
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
@@ -698,8 +714,7 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
     let starts = file_row_starts(grid)?;
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
     // What a track sounds leaves out its keyswitches, which sound nothing.
-    let keyswitches = false;
-    let mut events = track_events(grid, column, &starts, keyswitches)?;
+    let mut events = track_events(grid, column, &starts, Keyswitches::LeftOut)?;
     events.sort();
     let mut timed = TimedTrack {
         notes: Vec::new(),
@@ -707,11 +722,17 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
         endings: Vec::new(),
         controls: Vec::new(),
         tempos: tempo_map.tempos(),
+        scales: Vec::new(),
     };
     for (row, start) in grid.rows.iter().zip(&starts) {
-        if row.clip_of(&column.name).is_some() {
-            timed.scene_starts.push(tempo_map.seconds(ticks(*start)));
-        }
+        let Some(clip) = row.clip_of(&column.name) else {
+            continue;
+        };
+        let seconds = tempo_map.seconds(ticks(*start));
+        timed.scene_starts.push(seconds);
+        timed
+            .scales
+            .extend(clip.scale.map(|scale| (seconds, scale)));
     }
     for event in &events {
         let now = tempo_map.seconds(event.tick);

@@ -9,6 +9,7 @@ use rmpv::Value;
 use crate::dsp::stereo_chorus::StereoChorus;
 use crate::dsp::{Random, MIDDLE_C, TENTHS_A_CENT};
 use crate::engine::MOST_FRAMES;
+use crate::instrument::clip_scale::WAITING_PARTS;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
@@ -170,7 +171,8 @@ impl Patch {
         for knob in &knob_routes {
             voices_read.extend(knob.route.snail_outputs_read());
         }
-        let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate);
+        let effects = EffectChain::compiled(list(spec, spec::EFFECTS), chain_input(&sound), rate)
+            .hear_notes();
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
@@ -194,6 +196,7 @@ impl Patch {
             tail_left: 0,
             controls: [0.0; CONTROL_COUNT],
             tempo_coarse: 0.0,
+            scale_parts: [0; WAITING_PARTS],
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: Worked::Silent,

@@ -746,6 +746,7 @@ fn fluid_route(channel: i64, program: Option<i64>) -> Route {
         keyswitches: false,
         sound: None,
         early: 0.0,
+        follows_scale: true,
     }
 }
 
@@ -759,6 +760,7 @@ fn device_route(device: String, channel: Option<i128>) -> Route {
         keyswitches: true,
         sound: None,
         early: 0.0,
+        follows_scale: false,
     }
 }
 

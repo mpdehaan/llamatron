@@ -37,6 +37,7 @@ pub(super) fn made_up_routes(
                 } else {
                     0.0
                 },
+                follows_scale: false,
             };
             (name.to_string(), route)
         })

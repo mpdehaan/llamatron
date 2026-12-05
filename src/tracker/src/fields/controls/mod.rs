@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kinds of rows on a settings page, and the trait they share.
 
+pub(crate) mod blocked;
 pub(crate) mod button;
 pub(crate) mod cells;
 pub mod choice;

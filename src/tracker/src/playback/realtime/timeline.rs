@@ -7,12 +7,14 @@
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one
 //! clip's events can be dropped or stopped.
 
+use llamatron_backend::instrument::clip_scale::ClipScale;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
+use llamatron_model::values::scale::Scale;
 use llamatron_names::midi;
 use llamatron_names::wire::{self, control, TEMPO_PART};
 
@@ -31,8 +33,19 @@ pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
 pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
 pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
 pub const PLAY_STOPPED: i64 = control::PLAY_STOPPED as i64;
+/// The controllers that carry a clip's scale, in the order its parts go.
+pub const SCALE_CONTROLS: [i64; 3] = [
+    control::SCALE_ROOT as i64,
+    control::SCALE_LOWER as i64,
+    control::SCALE_UPPER as i64,
+];
 const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 const MOST_TEMPO_TENTHS: i64 = TEMPO_PART * TEMPO_PART - 1;
+
+/// A clip's scale as an instrument's effects follow it: its root's pitch class and the half steps above it it holds.
+pub fn clip_scale_of(scale: &Scale) -> ClipScale {
+    ClipScale::new(scale.root().midi_number(), scale.scale_type().shape())
+}
 
 /// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
 pub fn tempo_parts(tempo: f64) -> (i64, i64) {
@@ -54,6 +67,9 @@ pub struct Route {
     pub keyswitches: bool,
     pub sound: Option<String>,
     pub early: f64,
+    /// Whether its instrument is told each clip's scale as the clip starts, as a built-in or FluidSynth instrument's
+    /// effects follow it; a MIDI device is sent no such controllers.
+    pub follows_scale: bool,
 }
 
 /// Which clip an event belongs to: the scene's place in the song from 0, the track's name, and which play of the clip.
@@ -184,6 +200,12 @@ pub fn clip_timeline(
             i64::from(midi::PAN_CONTROL),
             pan,
         ));
+    }
+    if let Some(scale) = clip.scale.as_ref().filter(|_| route.follows_scale) {
+        let parts = clip_scale_of(scale).parts();
+        for (number, part) in SCALE_CONTROLS.into_iter().zip(parts) {
+            events.push(at(Rational::ZERO, CONTROL_CHANGE, number, i64::from(part)));
+        }
     }
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     if route.sound.is_some() {

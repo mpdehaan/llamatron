@@ -176,6 +176,9 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
         CONTROL_CHANGE if number == control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value as f64),
         CONTROL_CHANGE if number == control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
         CONTROL_CHANGE if number == control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
+        CONTROL_CHANGE if number == control::SCALE_ROOT => (event::SCALE_ROOT, 0.0, value as f64),
+        CONTROL_CHANGE if number == control::SCALE_LOWER => (event::SCALE_LOWER, 0.0, value as f64),
+        CONTROL_CHANGE if number == control::SCALE_UPPER => (event::SCALE_UPPER, 0.0, value as f64),
         // Any other CC is a value the Mod Matrix's CC sources may read.
         CONTROL_CHANGE => (event::CONTROL, number as f64, value as f64),
         _ => return,

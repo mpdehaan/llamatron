@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
+use llamatron_backend::parts::effects::pitch_shifter::names::DIGITIZE;
+use llamatron_backend::parts::effects::pitch_shifter::texts as pitch_shifter;
 use llamatron_backend::parts::effects::program_eq::texts as program_eq;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_backend::parts::effects::tilt_eq::texts as tilt_eq;
@@ -10,6 +12,8 @@ use llamatron_backend::parts::synth::amp::texts::MSG_DRIVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::file_format::{MixerSetting, SongSetting};
+use llamatron_names::frequency_words::HZ_75;
+use llamatron_names::pairs::lookup;
 use llamatron_names::{fill, keys, spec};
 use llamatron_strings::{labels, marks, named, synths};
 
@@ -140,6 +144,47 @@ fn every_gauge_of_a_mixers_tab_is_one_width_and_its_values_start_alike_in_and_ou
 
 /// The Program EQ's box: its LOW and HIGH headings side by side on the line under its choice, and each column's Freq
 /// beside the other's on the line under them.
+/// A mixer hears no notes and no single scale, so its Pitch Shifter shows Steps and Chord empty, leaves out Climb and
+/// Digitize, and starts its grains at 75 Hz.
+#[test]
+fn a_mixers_pitch_shifter_offers_only_what_needs_no_notes() {
+    let mut tracker = on_a_new_sets_mixers();
+    let (width, height) = (100, 40);
+    tracker.resize(width, height);
+    turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(1));
+    let first_slot = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
+    go_to(&mut tracker, &[&first_slot]);
+    press_until_visible(
+        &mut tracker,
+        keys::RIGHT_BRACKET,
+        pitch_shifter::MSG_NAME_SHOWN,
+    );
+    let screen = Screen::of(&tracker);
+    for empty in [
+        pitch_shifter::MSG_STEPS_SHOWN,
+        pitch_shifter::MSG_CHORD_SHOWN,
+    ] {
+        let row = screen.row_with(empty).expect("the setting's row");
+        assert!(row.contains(marks::MSG_BLOCKED_CELL), "{row}");
+    }
+    let grain_rate = screen
+        .row_with(pitch_shifter::MSG_GRAIN_RATE_SHOWN)
+        .expect("Grain rate");
+    let unfollowed = lookup(pitch_shifter::MSG_GRAIN_RATE_NAMES, &HZ_75).expect("75 Hz's name");
+    assert!(grain_rate.contains(unfollowed), "{grain_rate}");
+    assert!(!screen.shows(pitch_shifter::MSG_CLIMB_SHOWN));
+    go_to(&mut tracker, &[pitch_shifter::MSG_MODE_SHOWN]);
+    let modes = pitch_shifter::MSG_MODE_NAMES.len();
+    let digitize = lookup(pitch_shifter::MSG_MODE_NAMES, &DIGITIZE).expect("Digitize's name");
+    for _ in 0..modes {
+        press(&mut tracker, &FieldKeys::MORE);
+        assert!(
+            !Screen::of(&tracker).shows(digitize),
+            "Digitize is left out"
+        );
+    }
+}
+
 #[test]
 fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
     let mut tracker = on_a_new_sets_mixers();

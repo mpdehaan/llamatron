@@ -76,6 +76,9 @@ pub enum Control {
     /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle, written in steps of
     /// which a number make a decibel, such as two for half decibels.
     Shelf { most: i64, steps_a_decibel: i64 },
+    /// A move along a scale, up to a most of its steps either way, shown by the interval it makes in a scale of seven
+    /// notes ("3rd up") and as a count of steps in any other ("2 steps up").
+    ScaleSteps { most: i64 },
     /// On or off.
     Toggle,
     /// One of a list of choices, each shown by the name at its place.
