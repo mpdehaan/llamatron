@@ -606,6 +606,33 @@ mod tests {
         assert!((kept - 1.0).abs() < near, "the sine comes through: {kept}");
     }
 
+    /// Bitcrush rounds at its clock's tick, before the hold's step is smoothed: at 4 bits with a Rate, the smoothed steps
+    /// keep values between the codes, which a rounding after the hold would snap back onto them, bringing the aliasing
+    /// back at low Bits.
+    #[test]
+    fn bitcrush_rounds_at_the_tick_and_keeps_its_smoothed_steps() {
+        let (bits, hold_rate) = (4.0, 7_000.0);
+        let codes_each_way = 8.0;
+        let mut crush = effect(&[
+            (spec::EFFECT, bitcrush::names::NAME.into()),
+            (bitcrush::names::BITS, bits.into()),
+            (spec::RATE, hold_rate.into()),
+        ]);
+        let mut buffer = sine(1.0);
+        crush.apply(&mut buffer);
+        let off_the_codes = buffer
+            .iter()
+            .filter(|sample| {
+                let code = f64::from(**sample) * codes_each_way;
+                (code - code.round()).abs() > EXACT
+            })
+            .count();
+        assert!(
+            off_the_codes > 0,
+            "the smoothing is snapped back onto the codes"
+        );
+    }
+
     /// Bitcrush's Rate holds at its own rate even where it does not divide the sample rate: a ramp held at 7000 Hz
     /// changes very nearly 7000 times a second, its holds evenly spread, not jumping between whole samples.
     #[test]
