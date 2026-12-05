@@ -57,12 +57,9 @@ impl InstrumentEditor {
                     Layout::Columns([first, rest @ ..]) => {
                         first_heading = first.heading;
                         let lowered = usize::from(first_heading.is_some());
-                        // A column whose every setting stands hidden, as a mode's own column under another mode, is
-                        // left out, heading and all.
                         further = rest
                             .iter()
                             .map(|column| Self::further_column(column, sound, slot, wiring))
-                            .filter(|column| !column.fields.is_empty())
                             .map(|column| lowered_by(column, lowered))
                             .collect();
                         Self::layout_fields(first.items, sound, slot, wiring)

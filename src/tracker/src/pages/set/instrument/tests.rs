@@ -9,7 +9,7 @@ use llamatron_backend::parts::effects::multitap::texts::{
 };
 use llamatron_backend::parts::effects::multitap::MULTITAP;
 use llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL;
-use llamatron_backend::parts::effects::{self, pitch_shifter, tilt_eq, REGISTRY};
+use llamatron_backend::parts::effects::{self, tilt_eq, REGISTRY};
 use llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF;
 use llamatron_backend::parts::synth::matrix::texts::{MSG_DESTINATION, MSG_SOURCE};
 use llamatron_backend::parts::synth::speeds as lfo_speed;
@@ -641,42 +641,6 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
         Data::text(tilt),
         "a saved set keeps it"
     );
-}
-
-/// On an instrument, a new Pitch Shifter shows its Pitch as the interval it moves along the scale, an octave up, and
-/// offers Climb, which follows the held notes.
-#[test]
-fn an_instruments_pitch_shifter_shows_its_pitch_as_an_interval_and_offers_climb() {
-    let shifter = map(&[(spec::EFFECT, Data::text(pitch_shifter::names::NAME))]);
-    let app = engine_app(built_in_fish(sound_of(
-        spec::ASHEVILLE,
-        &[(spec::EFFECTS, Data::List(vec![shifter]))],
-    )));
-    let instrument = app
-        .document
-        .setlist()
-        .instrument(&fish_key())
-        .expect("the instrument")
-        .clone();
-    let sound = Sound::of(&instrument);
-    let mut wiring = Wiring::of(&InstrumentEditor { name: fish_key() });
-    let tab = InstrumentEditor::effects_tab(&sound, &mut wiring);
-    let fields: Vec<&Field> = tab
-        .columns
-        .iter()
-        .flat_map(|column| &column.fields)
-        .collect();
-    let octave = synths::MSG_INTERVAL_NAMES[pitch_shifter::MOST_STEPS as usize / 2];
-    let octave_up = named(synths::MSG_INTERVAL_UP, &[(fill::INTERVAL, octave.into())]);
-    let pitch = fields
-        .iter()
-        .find(|field| field.display_label() == pitch_shifter::texts::MSG_PITCH_SHOWN)
-        .expect("the Pitch field");
-    assert_eq!(pitch.value(), octave_up);
-    let climbs = fields
-        .iter()
-        .any(|field| field.display_label() == pitch_shifter::texts::MSG_CLIMB_SHOWN);
-    assert!(climbs, "Climb is offered on an instrument");
 }
 
 #[test]

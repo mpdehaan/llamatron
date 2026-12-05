@@ -5,8 +5,7 @@ have a Mix, which sets how much of the effect is heard. Both are empty by
 default. Each also has Bypass, at the foot of its box. When Bypass is on, the
 sound passes through to the next effect unchanged. It is off by default. The
 [mixers](../MIXERS.md) and FluidSynth instruments have the same effects and
-Bypass. A mixer offers less of the Pitch Shifter, as
-[On a Mixer](#on-a-mixer) says.
+Bypass.
 
 ![The FX tab](../screenshots/synth_effects.svg)
 
@@ -106,71 +105,6 @@ The HIGH column shapes the treble:
 Boosting at one frequency and cutting from a higher Shelf adds air without
 harshness. A [Mod Matrix](MOD_MATRIX.md) route can move every knob and
 frequency smoothly. A moved frequency sweeps between its steps.
-
-## Pitch Shifter
-
-Moves the sound in pitch, from a clean octave to a mangled, buzzing smear, a
-talking throat or a robot. On an instrument it follows the notes being played
-and the clip's scale, so its shifts and chords stay in key when a scene
-changes scale. By default it adds the sound an octave up, half mixed in.
-
-| Setting | What it does |
-| --- | --- |
-| Mode | Granulate, Vocalize or Digitize, described below. It is Granulate by default. |
-| Pitch | How far the sound moves. With Steps on scale steps, it moves along the clip's scale, up to two octaves either way, and shows the interval, such as "3rd up" or "octave down". In a scale that does not have seven notes it shows steps, such as "2 steps up". With Steps on semitones, it moves -24 to +24 half steps. It is an octave up by default. |
-| Steps | Scale steps or semitones. It is scale steps by default. |
-| Swarm | Adds copies of the shifted sound, up to six, spread in pitch and time as it rises, from a slight doubling to a thick, metallic cloud. It is 0% by default. |
-| Chord | Stacks notes of the clip's scale above the shifted note: off, 3rd, 5th, 3rd and 5th, or 3rd 5th and 7th. It is off by default. |
-| Mix | How much of the shifted sound is heard. It is 50% by default. |
-
-In a scale, a 3rd up is a major 3rd on some notes and a minor 3rd on others,
-which is what keeps parallel harmony in key. A note outside the scale moves
-with the scale note below it.
-
-### Granulate
-
-Cuts the sound into short overlapping grains, each played back faster or
-slower.
-
-| Setting | What it does |
-| --- | --- |
-| Grain rate | How often grains start: 8 to 150 Hz; a note value from 1/32 to 1/4, which follows the tempo; or ×½ note, ×1 note or ×2 note, which follow the note being played. It is ×1 note by default. |
-| Grit | Hardens the grains' edges and throws them apart, from smooth at 0% to rough at 100%. It is 0% by default. |
-| Climb | Plays each new grain on the next note of the Chord, going up, so a held note becomes an arpeggio of itself. With Chord off it climbs the octave. It is off by default. |
-
-At the ×note rates the grains follow the note, so the shift is clean. Turning
-Grain rate to a value in hertz, or raising Grit, brings in a buzz that mangles
-the sound. Climb is heard as an arpeggio at note values such as 1/16. At
-faster rates the climbing notes blend into one bright tone.
-
-### Vocalize
-
-Passes the shifted sound through a throat that shapes it into a vowel, so a
-synth talks.
-
-| Setting | What it does |
-| --- | --- |
-| Size | The throat's size, from small at -12 st to big at +12 st. A big throat sounds deeper. It is 0 st by default. |
-| Vowel | Moves smoothly through A, E, I, O and U. It is A by default. A [Mod Matrix](MOD_MATRIX.md) route can move it, so an LFO makes the sound say "aaa-eee-ooo". |
-
-### Digitize
-
-A robotic vocoder. The held notes, shifted by Pitch, play a carrier, and the
-instrument's own sound shapes it in sixteen bands. A held chord comes out as a
-chord.
-
-| Setting | What it does |
-| --- | --- |
-| Carrier | What the held notes play: saw, pulse or noise. It is saw by default. |
-| Hold | Freezes the sound's shape while it is on, so the robot holds the last vowel. It is off by default. |
-
-### On a Mixer
-
-A [mixer](../MIXERS.md) hears many instruments at once, so it cannot follow
-their notes or their clips' scales. On a mixer, Pitch always moves in
-semitones, and Steps and Chord show a light `/`. Digitize, Climb and the
-×note grain rates are not offered. Grain rate is 75 Hz by default, which adds
-a light buzz.
 
 ## MultiTap
 

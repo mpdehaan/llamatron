@@ -302,7 +302,6 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
             let steps = most * steps_a_decibel;
             vec![Data::Whole(-(steps as i128)), Data::whole(steps)]
         }
-        Control::ScaleSteps { most } => vec![Data::whole(-most), Data::whole(most)],
         Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),
         Control::Division { divisions, .. } => {

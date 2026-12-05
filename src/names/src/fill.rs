@@ -75,7 +75,6 @@ pub const MORE: &str = "more";
 pub const MOST: &str = "most";
 pub const NAME: &str = "name";
 pub const NAMES: &str = "names";
-pub const INTERVAL: &str = "interval";
 pub const NOTE: &str = "note";
 pub const NOTES: &str = "notes";
 pub const NUMBER: &str = "number";

@@ -9,8 +9,8 @@ use llamatron_names::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 
 /// A knob of an effect block's effect that the Mod Matrix moves: Rotary's Speed, the Program EQ's Boosts, Attens,
-/// Bandwidth and frequencies, the Shelf EQ's Gains and frequencies, the Tilt EQ's Tilt and Pivot, and the Pitch
-/// Shifter's Vowel. The Program EQ and the Shelf EQ share Low Freq and High Freq.
+/// Bandwidth and frequencies, the Shelf EQ's Gains and frequencies, and the Tilt EQ's Tilt and Pivot. The Program EQ
+/// and the Shelf EQ share Low Freq and High Freq.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Knob {
     Speed,
@@ -26,11 +26,10 @@ pub enum Knob {
     HighGain,
     Tilt,
     Pivot,
-    Vowel,
 }
 
 /// How many knobs a block's effect may offer the Mod Matrix, and how many effect blocks have knobs to move.
-pub const KNOB_COUNT: usize = 14;
+pub const KNOB_COUNT: usize = 13;
 pub const BLOCK_COUNT: usize = 4;
 
 /// What every block's knobs are moved by, by block and knob, each a share of the knob's whole turn.
@@ -55,7 +54,6 @@ impl Knob {
         Knob::HighGain,
         Knob::Tilt,
         Knob::Pivot,
-        Knob::Vowel,
     ];
 
     /// The knob's place among a block's knobs.
@@ -80,7 +78,6 @@ pub const KNOB_DESTINATIONS: [[&str; KNOB_COUNT]; BLOCK_COUNT] = [
         spec::FX1_HIGH_GAIN,
         spec::FX1_TILT,
         spec::FX1_PIVOT,
-        spec::FX1_VOWEL,
     ],
     [
         spec::FX2_SPEED,
@@ -96,7 +93,6 @@ pub const KNOB_DESTINATIONS: [[&str; KNOB_COUNT]; BLOCK_COUNT] = [
         spec::FX2_HIGH_GAIN,
         spec::FX2_TILT,
         spec::FX2_PIVOT,
-        spec::FX2_VOWEL,
     ],
     [
         spec::FX3_SPEED,
@@ -112,7 +108,6 @@ pub const KNOB_DESTINATIONS: [[&str; KNOB_COUNT]; BLOCK_COUNT] = [
         spec::FX3_HIGH_GAIN,
         spec::FX3_TILT,
         spec::FX3_PIVOT,
-        spec::FX3_VOWEL,
     ],
     [
         spec::FX4_SPEED,
@@ -128,7 +123,6 @@ pub const KNOB_DESTINATIONS: [[&str; KNOB_COUNT]; BLOCK_COUNT] = [
         spec::FX4_HIGH_GAIN,
         spec::FX4_TILT,
         spec::FX4_PIVOT,
-        spec::FX4_VOWEL,
     ],
 ];
 

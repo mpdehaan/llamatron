@@ -7,7 +7,6 @@ use llamatron_names::characters;
 use llamatron_strings::{labels, marks};
 
 use super::Field;
-use crate::fields::controls::blocked::BlockedControl;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
 use crate::fields::controls::choice::Choice;
@@ -78,11 +77,6 @@ pub(super) fn center_text(name: &str, width: usize) -> String {
 impl Field {
     pub fn fixed(label: &str, value: &str) -> Field {
         Field::of_control(label, value, PlainControl::fixed())
-    }
-
-    /// A setting that cannot take a value where it stands, shown as a light `/`.
-    pub fn blocked(label: &str) -> Field {
-        Field::of_control(label, marks::MSG_BLOCKED_CELL, BlockedControl)
     }
 
     pub fn opener(label: &str, value: &str) -> Field {

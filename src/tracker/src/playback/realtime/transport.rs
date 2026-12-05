@@ -840,7 +840,6 @@ fn device_route(held: &Instrument, device: String, early: f64) -> Route {
         keyswitches: true,
         sound: None,
         early,
-        follows_scale: false,
     }
 }
 
@@ -863,7 +862,6 @@ fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> 
         keyswitches: false,
         sound: None,
         early,
-        follows_scale: true,
     }
 }
 
@@ -878,7 +876,6 @@ pub fn built_in_route(name: &str, number: usize) -> Route {
         keyswitches: false,
         sound: Some(name.to_string()),
         early: 0.0,
-        follows_scale: true,
     }
 }
 
