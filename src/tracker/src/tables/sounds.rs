@@ -234,7 +234,7 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (
                 spec::OSCILLATORS,
                 Preset::Map(&[
-                    (spec::TYPE, Preset::Text(spec::ACID)),
+                    (spec::TYPE, Preset::Text(spec::OH3)),
                     (spec::ACID_WAVE, Preset::Text(spec::SAW)),
                 ]),
             ),

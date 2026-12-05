@@ -98,7 +98,7 @@ impl OscillatorType {
     pub const ASHEVILLE: &'static str = "asheville";
     pub const SID: &'static str = "sid";
     pub const POCKET: &'static str = "pocket";
-    pub const ACID: &'static str = "acid";
+    pub const OH3: &'static str = "oh3";
     pub const DRUM: &'static str = "drum";
 }
 
@@ -411,7 +411,7 @@ pub static FILTER_TYPES: &[&str] = &["none", "ladder", "multimode", "diode", "lo
 
 pub static AMP_TYPES: &[&str] = &["clean", "transistor", "ota_vca", "low_pass_gate_amp"];
 
-pub static OSCILLATOR_TYPES: &[&str] = &["basic", "asheville", "sid", "pocket", "acid", "drum"];
+pub static OSCILLATOR_TYPES: &[&str] = &["basic", "asheville", "sid", "pocket", "oh3", "drum"];
 
 pub static ENVELOPE_TYPES: &[&str] = &[
     "none",

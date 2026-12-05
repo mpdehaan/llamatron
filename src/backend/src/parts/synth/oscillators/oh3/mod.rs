@@ -26,7 +26,7 @@ pub static TUNING: Setting = Setting::new(
 );
 
 pub static ACID: Part = Part {
-    name: spec::ACID,
+    name: spec::OH3,
     shown_name: texts::MSG_ACID_NAME,
     settings: &[&ACID_WAVE, &TUNING, &DETUNE, &FINE],
     layout: Layout::InOrder,
