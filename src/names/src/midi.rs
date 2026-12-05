@@ -35,7 +35,9 @@ pub const MIDDLE_C: i64 = 60;
 pub const DRUM_CHANNEL: u8 = 9;
 pub const MELODIC_CHANNELS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
 pub const PAN_CONTROL: u8 = 10;
-pub const ALL_NOTES_OFF_CONTROL: u8 = 123;
+/// The controllers that end every note of a channel, and that silence it at once.
+pub const ALL_NOTES_OFF: u8 = 123;
+pub const ALL_SOUND_OFF: u8 = 120;
 
 /// The system exclusive message and its escape, which a file holds with a length.
 pub const SYSTEM_EXCLUSIVE: u8 = 0xF0;

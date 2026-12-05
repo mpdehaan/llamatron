@@ -16,13 +16,14 @@
 
 use std::sync::{Arc, Mutex};
 
-use llamatron_names::midi::{CHANNEL_MASK, KIND_MASK};
+use llamatron_names::midi::{
+    ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF, NOTE_ON,
+};
 use llamatron_names::wire::{control, event, INSTRUMENTS_PER_PORT};
 
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
 use crate::daemon::{HitStore, Struck};
-use crate::sender::engine::{ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 
 const MIDI_BYTES: usize = 3;
 
