@@ -231,7 +231,26 @@ band read from a sinc-interpolated delay with a base of 1.8 ms scaled by a Doppl
 distances from a quadrature LFO, horn tremolo of `(1 - a) + a dot` with `a = 0.6 tremolo`, the drum band amplitude
 modulated, no inertia model (speed changes are smoothed only).
 
-### 6.4 Cost
+### 6.4 llamatron's voicing and crossover
+
+The horn's own voice is not flat: the measured average response (Smith et al., Figure 12) has little below about
+500 Hz, a band of narrow peaks from 1 to 4 kHz, and a steep fall above about 6 to 7 kHz, which also keeps an overdriven
+amplifier's top harmonics from fizzing. llamatron's figures are its own, after that shape: a second-order high pass at
+500 Hz, peaks of +4, +3 and +2 dB at 1.2, 2.4 and 3.6 kHz (Q 2, 2.5 and 3, the bilinear peaking section), and a
+fourth-order Butterworth low pass at 6 kHz; through a stopped cabinet 12 kHz comes out more than 24 dB under 4 kHz. The
+woofer's voice is a fourth-order low pass at 1 kHz and a +2.5 dB box resonance at 100 Hz (Q 1.5).
+
+The crossover is a second-order Linkwitz-Riley pair at 800 Hz (each half Q 0.5, the high half's polarity reversed), so
+that the two halves sum flat. Two second-order Butterworth halves summed in phase dig a notch at the crossover, and an
+eighth-order split, steep "so that the rotors share few tones", removes the octave round 800 Hz that both rotors carry
+at once in the cabinet, each turning its own way. With the shared octave, a tone there dips where the two rotors'
+copies meet, as in the cabinet; the measure that no tone is lost is that, over the turns, the two together are not more
+than 3 dB under each heard alone with their powers added, and that no tone stays 12 dB under its own average for more
+than a tenth of the time. Against a stopped cabinet the turning average falls by up to 3 dB at the shared octave, since
+two copies that add in phase at rest add by power when they turn: that is physics, not a lost tone. The woofer's top
+fell from second to fourth order at 1 kHz to keep the drum from crossing the horn's dips at 1.2 kHz.
+
+### 6.5 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;
 crossover and directivity filters; the drive. About 60 to 150 operations a sample for a stereo output, more with
