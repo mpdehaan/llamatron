@@ -6,14 +6,15 @@
 use std::collections::BinaryHeap;
 
 use llamatron_names::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
-    TEMPO_FINE,
+    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCALE_LOWER, SCALE_ROOT,
+    SCALE_UPPER, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
 
 use super::{
     Engine, Event, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
 };
 use crate::dsp::MAX_VELOCITY;
+use crate::instrument::clip_scale::ClipScale;
 use crate::instrument::patch::voice::{Struck, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{Patch, Sound};
@@ -27,6 +28,7 @@ impl Engine {
             }
             return;
         }
+        self.tell_effects(&event);
         match event.kind {
             NOTE_ON => self.note_on(event),
             NOTE_OFF => {
@@ -83,6 +85,29 @@ impl Engine {
                     // The mixers' synced delays follow the song's tempo, which every instrument is told.
                     self.mixers.set_tempo(tempo);
                 }
+            }
+            _ => {}
+        }
+    }
+
+    /// Tell an instrument's effects what they follow of an event: the notes struck and let go, and the clip's scale,
+    /// which comes in three parts and is set by the last.
+    fn tell_effects(&mut self, event: &Event) {
+        let Some(patch) = self.instruments[event.instrument].as_mut() else {
+            return;
+        };
+        let part = event.velocity as u8;
+        match event.kind {
+            NOTE_ON => patch.effects.note_on(event.pitch as i64),
+            NOTE_OFF => patch.effects.note_off(event.pitch as i64),
+            ALL_OFF => patch.effects.notes_off(),
+            SCALE_ROOT => patch.scale_parts[0] = part,
+            SCALE_LOWER => patch.scale_parts[1] = part,
+            SCALE_UPPER => {
+                let [root, lower] = patch.scale_parts;
+                patch
+                    .effects
+                    .set_scale(ClipScale::from_parts(root, lower, part));
             }
             _ => {}
         }

@@ -22,7 +22,8 @@ use llamatron_names::midi::{
 };
 use llamatron_names::wav::STEREO;
 use llamatron_names::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
+    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCALE_LOWER, SCALE_ROOT, SCALE_UPPER,
+    SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
 use llamatron_names::{
     command_names, environment, file_format, fill, name_templates, page_names, playback_names, wav,
@@ -34,7 +35,7 @@ use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::msgpack::value_of;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::playback::realtime::timeline::{tempo_parts, Route};
+use crate::playback::realtime::timeline::{clip_scale_of, tempo_parts, Route, SCALE_CONTROLS};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
 use crate::playback::sound_spec::{mixers_spec, synth_spec};
 
@@ -47,6 +48,8 @@ const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: &str = "1";
 /// The rate the WAV export renders at.
 const SAMPLE_RATE: u32 = 44100;
+/// The events that carry a clip's scale to a built-in instrument, in the order its parts go.
+const SCALE_PARTS: [i64; 3] = [SCALE_ROOT, SCALE_LOWER, SCALE_UPPER];
 /// How long the built-in tracks ring on after the song's end.
 const TAIL_SECONDS: f64 = 3.0;
 
@@ -462,6 +465,12 @@ fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
     for (seconds, number, value) in &timed.controls {
         midi.push(at(*seconds, CONTROL_CHANGE, *number, *value));
     }
+    for (seconds, scale) in &timed.scales {
+        let parts = clip_scale_of(scale).parts();
+        for (number, part) in SCALE_CONTROLS.into_iter().zip(parts) {
+            midi.push(at(*seconds, CONTROL_CHANGE, number, i64::from(part)));
+        }
+    }
     let all_notes_off = i64::from(ALL_NOTES_OFF);
     for seconds in &timed.endings {
         midi.push(at(*seconds, CONTROL_CHANGE, all_notes_off, 0));
@@ -488,6 +497,12 @@ fn offline_notes(number: &Data, timed: &TimedTrack) -> Vec<Data> {
             .iter()
             .map(|when| note(*when, SCENE_STARTED, 0, 0)),
     );
+    for (when, scale) in &timed.scales {
+        let parts = clip_scale_of(scale).parts();
+        for (kind, part) in SCALE_PARTS.into_iter().zip(parts) {
+            notes.push(note(*when, kind, 0, i64::from(part)));
+        }
+    }
     for (when, pitch, velocity) in &timed.notes {
         let kind = if *velocity == 0 { NOTE_OFF } else { NOTE_ON };
         notes.push(note(*when, kind, *pitch, *velocity));

@@ -3,18 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Builds the fields of an effect block or a Modulators slot.
 
+use llamatron_backend::parts::effects::{self, MixerLimits};
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 use llamatron_model::file::data::Data;
-use llamatron_names::fill;
+use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 
-use super::controls::ControlContext;
+use super::controls::{ControlContext, ScaleStepsRange};
 use super::fields::RateDisplay;
-use super::values::text;
+use super::values::{chosen, names_in, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
-use crate::playback::instrument_sound::{condition_holds, Sound};
+use crate::playback::instrument_sound::{condition_holds, Sound, SoundPlace};
 
 #[derive(Clone, Copy)]
 struct SlotSetting<'a> {
@@ -38,6 +39,24 @@ impl Slot {
     pub(super) fn holds(&self, condition: &Condition, sound: &Sound) -> bool {
         condition_holds(condition, &|key| self.value(sound, key))
     }
+
+    /// What a mixer does not offer of the effect in this slot: nothing unless the slot is a mixer's effect block.
+    pub(super) fn mixer_limits(&self, sound: &Sound) -> &'static MixerLimits {
+        if sound.place() != SoundPlace::Mixer || self.list != spec::EFFECTS {
+            return &effects::NO_LIMITS;
+        }
+        effects::mixer_limits(&text(&self.value(sound, spec::EFFECT)))
+    }
+
+    /// The choices of a setting that a mixer leaves out of its picker.
+    pub(super) fn left_out(&self, sound: &Sound, key: &str) -> Vec<&'static str> {
+        let limits = self.mixer_limits(sound);
+        let left_out = limits
+            .left_out
+            .iter()
+            .filter(|(setting, _)| *setting == key);
+        left_out.map(|(_, choice)| *choice).collect()
+    }
 }
 
 impl InstrumentEditor {
@@ -59,21 +78,50 @@ impl InstrumentEditor {
         slot: Slot,
         wiring: &mut Wiring,
     ) -> Vec<Field> {
+        let limits = slot.mixer_limits(sound);
         let mut fields = Vec::new();
         for item in items {
             match item {
                 LayoutItem::Setting(setting) => {
-                    fields.push(Self::labeled_field(setting, sound, slot, wiring));
+                    fields.extend(Self::limited_field(setting, sound, slot, wiring));
                 }
                 LayoutItem::When(condition, setting) => {
-                    if slot.holds(condition, sound) {
-                        fields.push(Self::labeled_field(setting, sound, slot, wiring));
+                    if slot.holds(condition, sound) && !limits.hidden.contains(&setting.key) {
+                        fields.extend(Self::limited_field(setting, sound, slot, wiring));
                     }
                 }
                 LayoutItem::Row(row) => fields.push(Self::row_field(row, sound, slot, wiring)),
             }
         }
         fields
+    }
+
+    /// A setting's field as a mixer limits it: none where the mixer leaves it out, a light `/` where it cannot take a
+    /// value, or the field of the setting shown in its place; as it is anywhere else.
+    fn limited_field(
+        setting: &Setting,
+        sound: &Sound,
+        slot: Slot,
+        wiring: &mut Wiring,
+    ) -> Option<Field> {
+        let limits = slot.mixer_limits(sound);
+        if limits.hidden.contains(&setting.key) {
+            return None;
+        }
+        if limits.blocked.contains(&setting.key) {
+            let label = named(setting.label, &[(fill::NUMBER, slot.number.into())]);
+            let field = Field::blocked(&label);
+            return Some(match setting.shown {
+                Some(shown) => field.with_label_override(shown),
+                None => field,
+            });
+        }
+        let instead = limits
+            .shown_instead
+            .iter()
+            .find(|(key, _)| *key == setting.key);
+        let shown = instead.map_or(setting, |(_, instead)| *instead);
+        Some(Self::labeled_field(shown, sound, slot, wiring))
     }
 
     pub(super) fn labeled_field(
@@ -157,6 +205,19 @@ impl InstrumentEditor {
             };
             return wiring.connected(write, Self::rate_field(&rate));
         }
+        let left_out = slot.left_out(sound, setting.key);
+        if !left_out.is_empty() {
+            let field = offered_choice(label, setting.control, &left_out, &text(&value));
+            return wiring.connected(write, field);
+        }
+        if let Control::ScaleSteps { most } = setting.control {
+            let steps = ScaleStepsRange {
+                most,
+                notes: sound.scale_notes(),
+            };
+            let field = Self::scale_steps_field(label, value.as_i64().unwrap_or(0), steps);
+            return wiring.connected(write, field);
+        }
         let place = ControlContext {
             setting,
             label,
@@ -165,4 +226,17 @@ impl InstrumentEditor {
         };
         Self::control_field(&place, wiring)
     }
+}
+
+/// A picker of a named setting's choices, those left out where it stands passed over.
+fn offered_choice(label: &str, control: Control, left_out: &[&str], current: &str) -> Field {
+    let Control::Named { choices, shown } = control else {
+        return chosen(label, &[], &[], current);
+    };
+    let offered: Vec<&str> = choices
+        .iter()
+        .copied()
+        .filter(|choice| !left_out.contains(choice))
+        .collect();
+    chosen(label, &offered, &names_in(shown, &offered), current)
 }

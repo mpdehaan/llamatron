@@ -83,6 +83,32 @@ pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
 pub const MSG_SOUND_GAUGE_FULL: &str = "█";
 pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
+/// A move along a scale: no move, the interval it makes in a scale of seven notes, by how many steps it is, up or
+/// down, and a count of steps in any other scale.
+pub const MSG_UNISON: &str = "unison";
+pub const MSG_INTERVAL_NAMES: [&str; 15] = [
+    MSG_UNISON,
+    "2nd",
+    "3rd",
+    "4th",
+    "5th",
+    "6th",
+    "7th",
+    "octave",
+    "9th",
+    "10th",
+    "11th",
+    "12th",
+    "13th",
+    "14th",
+    "2 octaves",
+];
+pub const MSG_INTERVAL_UP: &str = "{interval} up";
+pub const MSG_INTERVAL_DOWN: &str = "{interval} down";
+pub const MSG_STEPS_UP: &str = "{number} steps up";
+pub const MSG_STEPS_DOWN: &str = "{number} steps down";
+pub const MSG_STEP_UP: &str = "1 step up";
+pub const MSG_STEP_DOWN: &str = "1 step down";
 /// A lift in decibels, and a cut or none.
 pub const MSG_LIFT_DB_SHOWN: &str = "+{number} dB";
 pub const MSG_DB_SHOWN: &str = "{number} dB";

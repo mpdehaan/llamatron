@@ -109,6 +109,7 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         keyswitches: true,
         sound: None,
         early: 0.0,
+        follows_scale: false,
     };
     let taking_none = Route {
         keyswitches: false,

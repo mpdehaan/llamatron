@@ -44,6 +44,8 @@ impl Engine {
             fluid.render(&mut self.fluid_block, done, place);
             done = done.max(place);
             fluid.play(event.status, event.first, event.second);
+            self.mixers
+                .follow_fluid(event.status, event.first, event.second);
         }
         fluid.render(&mut self.fluid_block, done, frames);
     }

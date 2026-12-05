@@ -33,9 +33,11 @@ pub(in crate::pages::set) mod values;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
+use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
-use llamatron_names::file_format::{Section, TrackSetting};
+use llamatron_model::objects::named::NamedScale;
+use llamatron_names::file_format::{Section, SongSetting, TrackSetting};
 use llamatron_names::{page_names, spec};
 use llamatron_strings::{labels, messages, named, synths};
 
@@ -53,7 +55,7 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::{App, TrackSide};
 use crate::page_core::page::{follow_name, Identity, Named};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
-use crate::playback::instrument_sound::Sound;
+use crate::playback::instrument_sound::{Sound, SEVEN_NOTES};
 use crate::screen::themes::{self, Color};
 
 #[derive(Clone)]
@@ -78,7 +80,9 @@ impl InstrumentEditor {
             return (Vec::new(), Wiring::of(self));
         };
         let stored = Sound::of(instrument);
-        let sound = stored.for_track(self.track_kind(app, instrument));
+        let sound = stored
+            .for_track(self.track_kind(app, instrument))
+            .in_scale_of(song_scale_notes(app));
         let mut wiring = Wiring::of(self);
         wiring.is_kit = is_kit(&sound);
         let mut nodes = Vec::new();
@@ -273,3 +277,17 @@ static OWN_KEYS: &[FormKeyEntry<InstrumentEditor>] = &[
         action: |page, app, _| page.listen_or_stop(app),
     },
 ];
+
+/// How many notes an octave of the current song's scale holds, by which a move along it is shown; seven where the
+/// song names no scale the set holds.
+fn song_scale_notes(app: &App) -> usize {
+    let document = &app.document;
+    let name = document
+        .song()
+        .stored_value(SongSetting::SCALE)
+        .and_then(Data::as_str);
+    let scale_type = name
+        .and_then(|name| document.setlist().named_scale(name))
+        .and_then(NamedScale::scale_type);
+    scale_type.map_or(SEVEN_NOTES, |kind| kind.shape().len())
+}
