@@ -47,8 +47,11 @@ const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: &str = "1";
 /// The rate the WAV export renders at.
 const SAMPLE_RATE: u32 = 44100;
-/// How long the built-in tracks ring on after the song's end.
-const TAIL_SECONDS: f64 = 3.0;
+/// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
+/// never ends in a click; it is cut sooner, right after the last sample still heard.
+const TAIL_SECONDS: f64 = 10.0;
+/// Quieter than this, a 16-bit file's last step below a half, a sample of the tail is no longer heard.
+const HEARD_LEVEL: f64 = 1.0 / 65536.0;
 
 /// A 16-bit sample's most, and the level a normalized file peaks at, 1 dB below full scale.
 const HIGHEST_SAMPLE: f64 = 32767.0;
@@ -147,16 +150,44 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     } else {
         None
     };
+    let song_seconds = song_seconds(grid).map_err(refusal)?;
     let song = OfflineSong {
         built_in,
         fluid,
         mixers: mixers_spec(document.song(), &fluid_channels(document.song(), &routes)),
-        seconds: song_seconds(grid).map_err(refusal)? + TAIL_SECONDS,
+        seconds: song_seconds + TAIL_SECONDS,
     };
     let scratch = Scratch::new()?;
     let rendered = scratch.folder.join("song.wav");
     render_offline(&song, &rendered)?;
-    write_mix(path, &[read_wave(&rendered)?])
+    let (rate, mut samples) = read_wave(&rendered)?;
+    end_tail_gently(&mut samples, rate, song_seconds);
+    write_mix(path, &[(rate, samples)])
+}
+
+/// Fade what rings on after the song's end smoothly to nothing over the tail's longest time, and cut the samples right
+/// after the last one still heard, so that a tail runs only as long as there is sound, never past its longest, and
+/// never ends in a click. Samples are a stereo file's, left and right in turn.
+pub(crate) fn end_tail_gently(samples: &mut Vec<f64>, rate: u32, song_seconds: f64) {
+    let song_end = (song_seconds * f64::from(rate)).round() as usize * STEREO;
+    let tail = (TAIL_SECONDS * f64::from(rate)) as usize * STEREO;
+    let last_heard = samples.len().min(song_end + tail);
+    for (place, sample) in samples
+        .iter_mut()
+        .enumerate()
+        .take(last_heard)
+        .skip(song_end)
+    {
+        let gone = (place - song_end) as f64 / tail as f64;
+        *sample *= 0.5 * (1.0 + (std::f64::consts::PI * gone).cos());
+    }
+    let heard_until = samples[..last_heard]
+        .iter()
+        .rposition(|sample| sample.abs() >= HEARD_LEVEL)
+        .map_or(0, |place| place + 1);
+    let kept = heard_until.max(song_end.min(last_heard));
+    let whole_frames = kept.div_ceil(STEREO) * STEREO;
+    samples.truncate(whole_frames.min(last_heard));
 }
 
 /// A track's instrument in the current song, or None for a track with none.
@@ -678,5 +709,43 @@ mod tests {
             no_instrument_sounds,
             Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
         );
+    }
+
+    /// A stereo sound at full level for a song of some seconds, ringing on for some seconds more.
+    fn ringing(rate: u32, song_seconds: f64, rings_for: f64) -> Vec<f64> {
+        let frames = ((song_seconds + rings_for) * f64::from(rate)) as usize;
+        vec![1.0; frames * STEREO]
+    }
+
+    /// What rings on after the song is faded to nothing over the tail's longest time and cut by then; a sound that stops
+    /// sooner is cut where it stops; the song itself is never touched.
+    #[test]
+    fn a_tail_fades_to_nothing_within_its_longest_and_ends_where_its_sound_does() {
+        let rate = 1000;
+        let song_seconds = 1.0;
+        let song_end = (song_seconds * f64::from(rate)) as usize * STEREO;
+        let mut long = ringing(rate, song_seconds, 2.0 * TAIL_SECONDS);
+        end_tail_gently(&mut long, rate, song_seconds);
+        let longest = song_end + (TAIL_SECONDS * f64::from(rate)) as usize * STEREO;
+        assert!(long.len() <= longest, "{} against {longest}", long.len());
+        assert!(long[..song_end].iter().all(|sample| *sample == 1.0));
+        let last = long.last().copied().unwrap_or_default();
+        assert!(last.abs() < HEARD_LEVEL * 2.0, "it ends at {last}");
+        let halfway = song_end + (longest - song_end) / 2;
+        let (near, half_level) = (0.01, 0.5);
+        assert!(
+            (long[halfway] - half_level).abs() < near,
+            "{}",
+            long[halfway]
+        );
+        let rings_for = 2.0;
+        let mut short = ringing(rate, song_seconds, rings_for);
+        let stops = short.len();
+        short.extend(vec![
+            0.0;
+            (TAIL_SECONDS * f64::from(rate)) as usize * STEREO
+        ]);
+        end_tail_gently(&mut short, rate, song_seconds);
+        assert_eq!(short.len(), stops, "cut where the sound stops");
     }
 }
