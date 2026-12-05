@@ -13,6 +13,7 @@ use crate::dsp::delay_line::DelayLine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::resample::Sides;
 use crate::dsp::saturation::{Averaged, SmoothTanh, SOFT_LIMIT};
+use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::{Biquad, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::protocol::values::{number, word};
 
@@ -238,6 +239,9 @@ const FAST_FROM: f64 = 2.0 / 3.0;
 const LONGEST_SECONDS: f64 = 0.02;
 /// The shortest path, in samples, which leaves room for the fine read's three newer samples.
 const LEAST_DELAY: f64 = 3.0;
+/// How long the microphones take to glide to a new Distance or Width, longer than a level's glide, so that the paths'
+/// delays change slowly enough that a moved setting bends no pitch.
+const GEOMETRY_GLIDE_SECONDS: f64 = 0.05;
 /// How many samples the geometry is worked out once for.
 const CONTROL_SAMPLES: usize = 8;
 
@@ -310,11 +314,12 @@ pub struct Rotary {
     around_delay: f64,
     horn: Rotor,
     drum: Rotor,
-    horn_level: f64,
-    drum_level: f64,
+    /// The horn's and the drum's levels, by Balance, gliding when it moves.
+    horn_level: Smoother,
+    drum_level: Smoother,
     cabinet: Cabinet,
-    /// How loud the cabinet's diffuse sound is heard at the microphones' distance.
-    diffuse_share: f64,
+    /// How loud the cabinet's diffuse sound is heard at the microphones' distance, gliding when Distance moves.
+    diffuse_share: Smoother,
 }
 
 /// A split into two bands, 12 dB an octave, sharing the octave round its point.
@@ -411,10 +416,10 @@ impl Resonance {
 /// harmonics, a tilt between the stages, a push-pull stage clipping both ways alike for odd ones, whose headroom sags
 /// under sustained load, and an output transformer whose low cut rises when driven hard.
 struct Amplifier {
-    preamp_drive: f64,
-    power_drive: f64,
-    /// What brings a quiet sound out as loud as it went in.
-    make_up: f64,
+    /// The two stages' gains, and what brings a quiet sound out as loud as it went in, each gliding when Drive moves.
+    preamp_drive: Smoother,
+    power_drive: Smoother,
+    make_up: Smoother,
     halfband: Halfband,
     preamp: SmoothTanh,
     power: Averaged,
@@ -449,7 +454,9 @@ struct Path {
 
 /// A microphone's hearing of one rotor.
 struct Hearing {
-    angle: f64,
+    /// The microphone's angle, gliding at the control rate when Width moves, and which way round it hears the walls.
+    angle: Smoother,
+    side: WallOrder,
     direct: Path,
     direct_read: DirectRead,
     /// How bright the direct sound is, from dull to whole.
@@ -462,7 +469,8 @@ struct Hearing {
 struct Rotor {
     spec: &'static RotorSpec,
     aim: &'static Aim,
-    distance: f64,
+    /// How far away the microphones are, gliding at the control rate when Distance moves.
+    distance: Smoother,
     line: DelayLine,
     angle: f64,
     turns_a_second: f64,
@@ -483,7 +491,7 @@ struct Rotor {
 struct Shades {
     dull: f64,
     dark: [f64; REFLECTIONS],
-    reflected: f64,
+    reflected: Smoother,
 }
 
 /// The cabinet's small diffuse box, fed by what the rotors send after their Doppler, so that its tail is made of
@@ -619,10 +627,18 @@ impl Rotary {
             around_delay: DRUM.radius / SPEED_OF_SOUND * rate + LEAST_DELAY,
             horn,
             drum,
-            horn_level: DECIBEL_BASE.powf(balance / DECIBELS_A_DECADE),
-            drum_level: DECIBEL_BASE.powf(-balance / DECIBELS_A_DECADE),
+            horn_level: Smoother::at(
+                DECIBEL_BASE.powf(balance / DECIBELS_A_DECADE),
+                GLIDE_SECONDS,
+                rate,
+            ),
+            drum_level: Smoother::at(
+                DECIBEL_BASE.powf(-balance / DECIBELS_A_DECADE),
+                GLIDE_SECONDS,
+                rate,
+            ),
             cabinet: Cabinet::new(rate),
-            diffuse_share,
+            diffuse_share: Smoother::at(diffuse_share, GLIDE_SECONDS, rate),
         }
     }
 
@@ -631,11 +647,23 @@ impl Rotary {
         self.speed = Speed::at(self.set_place + moved);
     }
 
-    /// Go on turning from where another's rotors are, as an edit swaps an instrument's sound.
-    pub fn carry(&mut self, from: &Rotary) {
-        self.horn.carry(&from.horn);
-        self.drum.carry(&from.drum);
-        self.amplifier.carry(&from.amplifier);
+    /// Go on from where the Rotary an edit replaces is, so that a setting moved while it sounds makes no click: its rotors'
+    /// turns, its delays' and filters' contents and its cabinet's taken over whole, since the old one is thrown away
+    /// after, so that nothing is made or copied; and every value a setting moves gliding from the old one's place to its
+    /// own.
+    pub fn carry(&mut self, from: &mut Rotary) {
+        std::mem::swap(&mut self.crossover, &mut from.crossover);
+        std::mem::swap(&mut self.horn_voice, &mut from.horn_voice);
+        std::mem::swap(&mut self.woofer_voice, &mut from.woofer_voice);
+        std::mem::swap(&mut self.aimed, &mut from.aimed);
+        std::mem::swap(&mut self.around, &mut from.around);
+        std::mem::swap(&mut self.cabinet, &mut from.cabinet);
+        self.horn.carry(&mut from.horn);
+        self.drum.carry(&mut from.drum);
+        self.amplifier.carry(&mut from.amplifier);
+        self.horn_level.carry(&from.horn_level);
+        self.drum_level.carry(&from.drum_level);
+        self.diffuse_share.carry(&from.diffuse_share);
     }
 
     /// How many samples the rotors take to reach their speed, so that they go on changing speed in silence.
@@ -679,14 +707,19 @@ impl Rotary {
         let horn = self.horn.process(horn_sound, self.speed);
         let drum = self.drum.process(bass.high, self.drum_speed.of(self.speed));
         let leak = horn_sound * HORN_LEAK;
+        self.horn_level.advance();
+        self.drum_level.advance();
+        self.diffuse_share.advance();
+        let (horn_level, drum_level) = (self.horn_level.value(), self.drum_level.value());
         let near = Sides {
-            left: (horn.left + leak) * self.horn_level + (drum.left + around) * self.drum_level,
-            right: (horn.right + leak) * self.horn_level + (drum.right + around) * self.drum_level,
+            left: (horn.left + leak) * horn_level + (drum.left + around) * drum_level,
+            right: (horn.right + leak) * horn_level + (drum.right + around) * drum_level,
         };
         let diffuse = self.cabinet.process(near);
+        let diffuse_share = self.diffuse_share.value();
         Sides {
-            left: near.left + diffuse.left * self.diffuse_share,
-            right: near.right + diffuse.right * self.diffuse_share,
+            left: near.left + diffuse.left * diffuse_share,
+            right: near.right + diffuse.right * diffuse_share,
         }
     }
 }
@@ -697,9 +730,9 @@ impl Amplifier {
         let drive = LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * setting * setting;
         let inner_rate = rate * OVERSAMPLING;
         Amplifier {
-            preamp_drive: drive.powf(PREAMP_SHARE),
-            power_drive: drive.powf(1.0 - PREAMP_SHARE),
-            make_up: (1.0 + drive * drive).sqrt() / drive,
+            preamp_drive: Smoother::at(drive.powf(PREAMP_SHARE), GLIDE_SECONDS, rate),
+            power_drive: Smoother::at(drive.powf(1.0 - PREAMP_SHARE), GLIDE_SECONDS, rate),
+            make_up: Smoother::at((1.0 + drive * drive).sqrt() / drive, GLIDE_SECONDS, rate),
             halfband: Halfband::default(),
             preamp: SmoothTanh::default(),
             power: Averaged::default(),
@@ -724,28 +757,38 @@ impl Amplifier {
         self.transformer_low = 0.0;
     }
 
-    /// Go on from another's supply and transformer, as an edit swaps an instrument's sound, so the swap is not heard.
-    fn carry(&mut self, from: &Amplifier) {
+    /// Go on from another's stages, supply and transformer, as an edit swaps an instrument's sound, its gains gliding
+    /// from the other's to its own, so the swap is not heard.
+    fn carry(&mut self, from: &mut Amplifier) {
+        std::mem::swap(&mut self.halfband, &mut from.halfband);
+        self.preamp = from.preamp;
+        self.power = from.power;
+        self.tilt_low = from.tilt_low;
         self.sag = from.sag;
         self.headroom = from.headroom;
         self.transformer_low = from.transformer_low;
+        self.preamp_drive.carry(&from.preamp_drive);
+        self.power_drive.carry(&from.power_drive);
+        self.make_up.carry(&from.make_up);
     }
 
     /// One sample at twice the rate through the preamp, the tilt and the push-pull stage.
     #[inline]
     fn stage(&mut self, input: f64) -> f64 {
-        let preamped = self.preamp.process(input * self.preamp_drive + LEAN) - LEAN.tanh();
+        let preamp_drive = self.preamp_drive.value();
+        let preamped = self.preamp.process(input * preamp_drive + LEAN) - LEAN.tanh();
         self.tilt_low += (preamped - self.tilt_low) * self.tilt_share;
         let tilted = preamped - TILT_DEPTH * self.tilt_low;
         let headroom = self.headroom;
-        headroom
-            * self
-                .power
-                .process(&SOFT_LIMIT, tilted * self.power_drive / headroom)
+        let pushed = tilted * self.power_drive.value() / headroom;
+        headroom * self.power.process(&SOFT_LIMIT, pushed)
     }
 
     #[inline]
     fn process(&mut self, input: f64) -> f64 {
+        self.preamp_drive.advance();
+        self.power_drive.advance();
+        self.make_up.advance();
         let (first, second) = self.halfband.up(input);
         let first = self.stage(first);
         let second = self.stage(second);
@@ -760,7 +803,7 @@ impl Amplifier {
         self.headroom = 1.0 - SAG_DEPTH * self.sag;
         let corner_share = self.transformer_share * (1.0 + TRANSFORMER_RISE * self.sag);
         self.transformer_low += (out - self.transformer_low) * corner_share;
-        (out - self.transformer_low) * self.make_up
+        (out - self.transformer_low) * self.make_up.value()
     }
 }
 
@@ -771,10 +814,11 @@ impl Rotor {
         microphones: Microphones,
         rate: f64,
     ) -> Rotor {
+        let control_rate = rate / CONTROL_SAMPLES as f64;
         let mut rotor = Rotor {
             spec,
             aim,
-            distance: microphones.distance,
+            distance: Smoother::at(microphones.distance, GEOMETRY_GLIDE_SECONDS, control_rate),
             line: DelayLine::new((LONGEST_SECONDS * rate) as usize),
             angle: REST_ANGLE,
             turns_a_second: spec.slow_rpm / SECONDS_A_MINUTE,
@@ -783,12 +827,24 @@ impl Rotor {
             wander: 0.0,
             random: Random::new(0),
             until_worked_out: 0,
-            left: Hearing::new(-microphones.angle, spec.direct_read),
-            right: Hearing::new(microphones.angle, spec.direct_read),
+            left: Hearing::new(
+                Smoother::at(-microphones.angle, GEOMETRY_GLIDE_SECONDS, control_rate),
+                WallOrder::Mirrored,
+                spec.direct_read,
+            ),
+            right: Hearing::new(
+                Smoother::at(microphones.angle, GEOMETRY_GLIDE_SECONDS, control_rate),
+                WallOrder::AsMeasured,
+                spec.direct_read,
+            ),
             shades: Shades {
                 dull: one_pole_share(aim.away_hertz, rate),
                 dark: REFLECTION_HERTZ.map(|hertz| one_pole_share(hertz, rate)),
-                reflected: microphones.reflected_share,
+                reflected: Smoother::at(
+                    microphones.reflected_share,
+                    GEOMETRY_GLIDE_SECONDS,
+                    control_rate,
+                ),
             },
             rate,
         };
@@ -819,6 +875,7 @@ impl Rotor {
     fn process(&mut self, input: f64, speed: Speed) -> Sides {
         if self.until_worked_out == 0 {
             self.turn(speed);
+            self.glide_microphones();
             self.work_out();
             self.until_worked_out = CONTROL_SAMPLES;
         }
@@ -882,11 +939,26 @@ impl Rotor {
         }
     }
 
-    fn carry(&mut self, from: &Rotor) {
+    /// Go on from the rotor an edit replaces: its turn, its line's sound taken over whole, its paths where they stand,
+    /// and its microphones gliding from where the other's stood to this one's places.
+    fn carry(&mut self, from: &mut Rotor) {
         self.angle = from.angle;
         self.turns_a_second = from.turns_a_second;
         self.wander = from.wander;
-        self.settle();
+        self.until_worked_out = from.until_worked_out;
+        std::mem::swap(&mut self.line, &mut from.line);
+        self.distance.carry(&from.distance);
+        self.shades.reflected.carry(&from.shades.reflected);
+        self.left.carry(&from.left);
+        self.right.carry(&from.right);
+    }
+
+    /// One control step of the microphones' glide toward where the settings put them.
+    fn glide_microphones(&mut self) {
+        self.distance.advance();
+        self.shades.reflected.advance();
+        self.left.angle.advance();
+        self.right.angle.advance();
     }
 
     /// Turn the rotor, which takes its time to change speed: no faster than its torque allows, then easing in; its
@@ -932,7 +1004,7 @@ impl Rotor {
         let scene = Scene {
             spec: self.spec,
             aim: self.aim,
-            distance: self.distance,
+            distance: self.distance.value(),
             angle: self.angle,
             rate: self.rate,
         };
@@ -996,9 +1068,10 @@ impl Scene {
 }
 
 impl Hearing {
-    fn new(angle: f64, direct_read: DirectRead) -> Hearing {
+    fn new(angle: Smoother, side: WallOrder, direct_read: DirectRead) -> Hearing {
         Hearing {
             angle,
+            side,
             direct: Path::default(),
             direct_read,
             brightness: 1.0,
@@ -1009,29 +1082,29 @@ impl Hearing {
     }
 
     fn work_out(&mut self, scene: &Scene) {
+        let angle = self.angle.value();
         self.direct
-            .head_for(scene.delay_to(self.angle), scene.level_at(self.angle));
-        self.brightness = scene.brightness_at(self.angle);
-        let walls = self.walls_heard();
+            .head_for(scene.delay_to(angle), scene.level_at(angle));
+        self.brightness = scene.brightness_at(angle);
+        let spread = (angle.abs() / WIDEST).min(1.0);
         for (index, path) in self.reflected.iter_mut().enumerate() {
             let wall = REFLECTION_ANGLES[index];
-            let extra = scene.spec.reflections[walls[index]] * scene.rate / REFLECTION_RATE;
+            let extra =
+                self.side.wall_path(scene.spec, index, spread) * scene.rate / REFLECTION_RATE;
             let level = scene.level_at(wall) * scene.spec.reflection_levels[index];
             path.head_for(scene.image_delay_to(wall) + extra, level);
         }
     }
 
-    /// Which of the rotor's measured wall-to-microphone paths each wall's reflection takes to this microphone: a
-    /// microphone on the left takes them mirrored, so that the two sides hear the same walls from different places,
-    /// and microphones standing together hear them alike.
-    fn walls_heard(&self) -> [usize; REFLECTIONS] {
-        std::array::from_fn(|index| {
-            if self.angle < 0.0 {
-                REFLECTIONS - 1 - index
-            } else {
-                index
-            }
-        })
+    /// Go on from the hearing an edit replaces: its paths where they stand, its filters' states, and its angle gliding
+    /// from the other's.
+    fn carry(&mut self, from: &Hearing) {
+        self.angle.carry(&from.angle);
+        self.direct = from.direct;
+        self.reflected = from.reflected;
+        self.brightness = from.brightness;
+        self.dull = from.dull;
+        self.dark = from.dark;
     }
 
     #[inline]
@@ -1048,7 +1121,31 @@ impl Hearing {
             *dark += (path.read(line) - *dark) * shades.dark[index];
             reflected += *dark;
         }
-        aimed + reflected * shades.reflected
+        aimed + reflected * shades.reflected.value()
+    }
+}
+
+/// Which way round a microphone takes the rotor's measured wall-to-microphone paths: the right as measured, the left
+/// mirrored, so that the two sides hear the same walls from different places.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum WallOrder {
+    AsMeasured,
+    Mirrored,
+}
+
+impl WallOrder {
+    /// A wall's path to the microphone, in samples at the rate it was measured at: its own way round at full Width, and
+    /// the middle of the two ways at no Width, where the microphones stand together and hear the walls alike, moving
+    /// smoothly between as Width glides.
+    fn wall_path(self, spec: &RotorSpec, index: usize, spread: f64) -> f64 {
+        let measured = spec.reflections[index];
+        let mirrored = spec.reflections[REFLECTIONS - 1 - index];
+        let own = match self {
+            WallOrder::AsMeasured => measured,
+            WallOrder::Mirrored => mirrored,
+        };
+        let middle = (measured + mirrored) / 2.0;
+        middle + (own - middle) * spread
     }
 }
 
@@ -1095,6 +1192,8 @@ mod tests {
     use super::*;
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::parts::effects::rotary::ROTARY;
+    use crate::parts::{Control, Setting};
 
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
@@ -1145,9 +1244,9 @@ mod tests {
 
     #[test]
     fn rotors_stopped_while_turning_coast_to_rest_within_the_tail() {
-        let turning = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut turning = rotary(&[(names::SPEED, names::FAST.into())]);
         let mut stopped = rotary(&[(names::SPEED, names::STOP.into())]);
-        stopped.carry(&turning);
+        stopped.carry(&mut turning);
         assert!(stopped.drum.turns_a_second > 1.0);
         let tail = stopped.tail_samples();
         for _ in 0..tail + SECOND {
@@ -1160,9 +1259,9 @@ mod tests {
 
     #[test]
     fn the_horn_takes_less_time_to_speed_up_than_the_drum() {
-        let slow = rotary(&[]);
+        let mut slow = rotary(&[]);
         let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
-        rotary.carry(&slow);
+        rotary.carry(&mut slow);
         let _ = played(&mut rotary, 1);
         let reached = |rotor: &Rotor| rotor.turns_a_second * SECONDS_A_MINUTE / rotor.spec.fast_rpm;
         let (nearly_there, not_yet) = (0.95, 0.5);
@@ -1198,15 +1297,16 @@ mod tests {
     /// both rotors or one alone.
     fn levels_of_tone(hertz: f64, heard: Heard) -> Vec<f64> {
         let mut rotary = rotary(&[]);
+        let silent = || Smoother::at(0.0, GLIDE_SECONDS, RATE);
         match heard {
             Heard::Both => {}
-            Heard::HornAlone => rotary.drum_level = 0.0,
+            Heard::HornAlone => rotary.drum_level = silent(),
             Heard::HornBeam => {
-                rotary.drum_level = 0.0;
-                rotary.horn.shades.reflected = 0.0;
-                rotary.diffuse_share = 0.0;
+                rotary.drum_level = silent();
+                rotary.horn.shades.reflected = silent();
+                rotary.diffuse_share = silent();
             }
-            Heard::DrumAlone => rotary.horn_level = 0.0,
+            Heard::DrumAlone => rotary.horn_level = silent(),
         }
         let seconds = 3;
         let piece = 1_200;
@@ -1534,6 +1634,89 @@ mod tests {
         assert!(left.iter().all(|sample| sample.abs() < loudest));
     }
 
+    /// The value a setting takes one step from its default, as `]` moves it, or `[` at its top: the next choice, the
+    /// next speed, or a gauge's next 5%, as the sound reads it.
+    fn stepped(setting: &Setting) -> Value {
+        let gauge_step = 5;
+        match setting.control {
+            Control::Named { choices, .. } => {
+                let place = choices
+                    .iter()
+                    .position(|choice| Some(*choice) == setting.default.text())
+                    .unwrap_or(0);
+                Value::from(choices[(place + 1) % choices.len()])
+            }
+            Control::Zoned { highest, .. } => {
+                let at = setting.default.whole().unwrap_or(0);
+                Value::from(if at < highest { at + 1 } else { at - 1 })
+            }
+            _ => {
+                let at = setting.default.whole().unwrap_or(0);
+                let divisor = setting.read.divisor().unwrap_or(1.0);
+                Value::from((at + gauge_step) as f64 / divisor)
+            }
+        }
+    }
+
+    /// The sharpest bend between samples, a click's mark, over some samples of one side.
+    fn sharpest_bend(samples: &[f64]) -> f64 {
+        let span = 3;
+        samples
+            .windows(span)
+            .map(|three| {
+                let [earlier, middle, later] = [three[0], three[1], three[span - 1]];
+                (earlier - 2.0 * middle + later).abs()
+            })
+            .fold(0.0, f64::max)
+    }
+
+    /// Half a second of a held tone's left side through a Rotary whose setting is moved a step, by the edit that builds
+    /// it anew, some samples before the end.
+    fn held_tone_through_an_edit(setting: &Setting, after: usize) -> Vec<f64> {
+        let (hertz, half) = (220.0, 0.5);
+        let mut playing = rotary(&[]);
+        let mut moved = rotary(&[(setting.key, stepped(setting))]);
+        let edit = SECOND / 2 - after;
+        let mut left = Vec::new();
+        for place in 0..SECOND / 2 {
+            if place == edit {
+                moved.carry(&mut playing);
+            }
+            let sample = sine(hertz, half, place);
+            let sides = Sides {
+                left: sample,
+                right: sample,
+            };
+            let out = if place < edit {
+                playing.process(sides)
+            } else {
+                moved.process(sides)
+            };
+            left.push(out.left);
+        }
+        left
+    }
+
+    /// Moving any setting while the Rotary sounds makes no click: an edit builds the Rotary anew, and the new one goes
+    /// on from the old, so that a held tone bends no more sharply in the moment after the edit than it did before.
+    #[test]
+    fn moving_any_setting_while_it_sounds_makes_no_click() {
+        let (before, after) = (TENTH_SECOND * 2, TENTH_SECOND / 2);
+        let leeway = 1.5;
+        for setting in ROTARY.settings {
+            let left = held_tone_through_an_edit(setting, after);
+            let edit = left.len() - after;
+            let bend_before = sharpest_bend(&left[edit - before..edit]);
+            let across_the_edit = 2;
+            let bend_after = sharpest_bend(&left[edit - across_the_edit..]);
+            assert!(
+                bend_after < bend_before * leeway,
+                "{}: {bend_after:.5} after against {bend_before:.5} before",
+                setting.key
+            );
+        }
+    }
+
     /// Run silence through a Rotary for some seconds, turning its rotors.
     fn run(rotary: &mut Rotary, seconds: f64) {
         for _ in 0..(seconds * RATE) as usize {
@@ -1544,9 +1727,9 @@ mod tests {
     /// A speed-up starts as a straight ramp, its motor's torque against its inertia, no steeper than that.
     #[test]
     fn a_speed_up_starts_no_steeper_than_its_torque() {
-        let slow = rotary(&[]);
+        let mut slow = rotary(&[]);
         let mut rotary = rotary(&[(names::SPEED, names::FAST.into())]);
-        rotary.carry(&slow);
+        rotary.carry(&mut slow);
         let began = rotary.horn.turns_a_second;
         let first_tenth = 0.1;
         run(&mut rotary, first_tenth);
@@ -1561,11 +1744,11 @@ mod tests {
     /// pointing away.
     #[test]
     fn a_stopped_horn_comes_to_rest_facing_forward() {
-        let turning = rotary(&[(names::SPEED, names::FAST.into())]);
+        let mut turning = rotary(&[(names::SPEED, names::FAST.into())]);
         let mut stopped = rotary(&[(names::SPEED, names::STOP.into())]);
         let instrument = 7;
         stopped.seed(instrument);
-        stopped.carry(&turning);
+        stopped.carry(&mut turning);
         let tail = stopped.tail_samples() as f64 / RATE;
         let past = 1.0;
         run(&mut stopped, tail + past);
@@ -1598,12 +1781,12 @@ mod tests {
     #[test]
     fn acceleration_scales_how_quickly_the_rotors_change_speed() {
         let reached = |acceleration: f64| {
-            let slow = rotary(&[]);
+            let mut slow = rotary(&[]);
             let mut rotary = rotary(&[
                 (names::SPEED, names::FAST.into()),
                 (names::ACCELERATION, acceleration.into()),
             ]);
-            rotary.carry(&slow);
+            rotary.carry(&mut slow);
             run(&mut rotary, 1.0);
             rotary.drum.turns_a_second
         };

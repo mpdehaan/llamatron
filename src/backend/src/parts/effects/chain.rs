@@ -94,8 +94,8 @@ impl EffectChain {
     }
 
     /// Go on from the motion of the effects an edit replaces, each from the one in its place.
-    pub fn carry(&mut self, from: &EffectChain) {
-        for (effect, old) in self.left.iter_mut().zip(&from.left) {
+    pub fn carry(&mut self, from: &mut EffectChain) {
+        for (effect, old) in self.left.iter_mut().zip(&mut from.left) {
             effect.carry(old);
         }
     }

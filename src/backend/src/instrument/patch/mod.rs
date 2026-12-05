@@ -141,9 +141,9 @@ impl Patch {
         modular.oscillator.seed_unit(seed);
     }
 
-    /// Go on from the motion of the effects of the sound an edit replaces.
-    pub fn carry_effects(&mut self, from: &Patch) {
-        self.effects.carry(&from.effects);
+    /// Go on from the motion of the effects of the sound an edit replaces, which is thrown away after.
+    pub fn carry_effects(&mut self, from: &mut Patch) {
+        self.effects.carry(&mut from.effects);
         self.sound.modular_mut().noted_knobs = from.sound.modular().noted_knobs;
     }
 
