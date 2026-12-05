@@ -264,12 +264,14 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
         .iter()
         .find(|field| field.is_cells())
         .expect("a tap row");
-    assert_eq!(
-        first.cells()[1].value().trim_end(),
-        named(
-            synths::MSG_MILLISECONDS_SHOWN,
-            &[(fill::NUMBER, first_tap_milliseconds.into())]
-        )
+    let first_time = first.cells()[1].value();
+    let milliseconds = named(
+        synths::MSG_MILLISECONDS_SHOWN,
+        &[(fill::NUMBER, first_tap_milliseconds.into())],
+    );
+    assert!(
+        first_time.trim_end().ends_with(&milliseconds),
+        "{first_time}"
     );
     let second_off = fields_of(&[(TAP2_ON, Data::Bool(false))]);
     let switches: Vec<bool> = second_off

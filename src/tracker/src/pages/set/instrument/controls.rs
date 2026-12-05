@@ -290,23 +290,16 @@ impl InstrumentEditor {
         let number = value.as_i64().unwrap_or(0);
         match control {
             Control::Milliseconds { lowest, highest } => {
-                let shown = named(
-                    synths::MSG_MILLISECONDS_SHOWN,
-                    &[(fill::NUMBER, number.into())],
-                );
-                wiring.connected(
-                    write,
-                    Field::number(NumberField {
-                        label,
-                        number: Some(number),
-                        lowest: Some(lowest),
-                        highest: Some(highest),
-                        start: lowest,
-                        shown: Some(shown),
-                        strides: Some(TIME_STRIDES),
-                        ..NumberField::default()
-                    }),
-                )
+                let shown = unit_display(Unit::Milliseconds);
+                let time = HorizontalGauge {
+                    number,
+                    lowest,
+                    highest,
+                    unit: shown.template,
+                    growth: shown.growth,
+                    divisor: shown.divisor,
+                };
+                wiring.connected(write, strided_gauge(label, &time, TIME_STRIDES))
             }
             Control::Number { lowest, highest } => {
                 let plain = HorizontalGauge {
