@@ -7,7 +7,7 @@
 use crate::dsp::Random;
 use crate::instrument::patch::voice::GATE_COUNT;
 use crate::parts::effects::knobs::KnobMoves;
-use crate::parts::synth::amp::AmpPart;
+use crate::parts::synth::amp::{AmpPart, AmpState, Opening};
 use crate::parts::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
 use crate::parts::synth::filters::{FilterMoves, FilterPart, FilterState};
 use crate::parts::synth::low_pass_gate::GatePart;
@@ -28,6 +28,11 @@ pub struct Modular {
     pub(super) gate_memory: [EnvelopeMemory; GATE_COUNT],
     /// The Amp the voice ends in, which Env 1 opens (amp.rs), unless a low-pass gate stands in its place.
     pub(super) amp: AmpPart,
+    /// Whether the Amp acts once on everything the notes summed, after the shared filter, as a kit's does, each note
+    /// then only scaled by its level; and the Amp's memory on each side there.
+    pub(super) amp_on_whole: bool,
+    pub(super) whole_amp: AmpState,
+    pub(super) right_whole_amp: AmpState,
     pub(super) own_filter: bool,
     pub(super) shared: FilterState,
     pub(super) shared_octaves: Vec<f64>,
@@ -69,6 +74,29 @@ impl Modular {
             };
             let out = filter.process(state, *sample as f64, moves);
             *sample = out as f32;
+        }
+    }
+
+    /// A note through its Amp: on a kit, scaled only by its opening, the Amp's own sound acting on the whole kit.
+    #[inline]
+    pub(super) fn voice_amp(&self, state: &mut AmpState, wave: f64, opening: Opening) -> f64 {
+        if self.amp_on_whole {
+            return wave * opening.level * opening.moved;
+        }
+        self.amp.process(state, wave, opening)
+    }
+
+    /// A chunk every note was summed into through the Amp, where the Amp acts on the whole sound, fully open.
+    pub(super) fn amp_whole(&self, state: &mut AmpState, buffer: &mut [f32]) {
+        if !self.amp_on_whole {
+            return;
+        }
+        let open = Opening {
+            level: 1.0,
+            moved: 1.0,
+        };
+        for sample in buffer.iter_mut() {
+            *sample = self.amp.process(state, f64::from(*sample), open) as f32;
         }
     }
 

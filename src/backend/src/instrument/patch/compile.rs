@@ -20,6 +20,7 @@ use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_
 use crate::mixers::{submixer_of, Placing, CENTER};
 use crate::parts::effects::chain::{ChainInput, EffectChain};
 use crate::parts::effects::knobs::UNMOVED;
+use crate::parts::synth::amp::AmpState;
 use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -108,6 +109,9 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         gates,
         gate_memory: [EnvelopeMemory::default(); GATE_COUNT],
         amp: amp::compiled(amp_spec),
+        amp_on_whole: false,
+        whole_amp: AmpState::default(),
+        right_whole_amp: AmpState::default(),
         shared: FilterState::default(),
         shared_octaves: vec![0.0; MOST_FRAMES],
         shared_resonance: vec![0.0; MOST_FRAMES],
@@ -135,6 +139,7 @@ fn drum_voice(spec: &Value, oscillators: &Value, rate: f64, path: DrumPath) -> M
     if path == DrumPath::WholeKit {
         voice.envelopes = std::array::from_fn(|_| EnvelopePart::Off);
         voice.own_filter = false;
+        voice.amp_on_whole = true;
     }
     voice.env1_to_amp =
         voice.env1_to_amp && !matches!(voice.envelopes[ENV1_PLACE], EnvelopePart::Off);

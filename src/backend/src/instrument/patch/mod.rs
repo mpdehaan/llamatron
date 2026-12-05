@@ -38,7 +38,7 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::Placing;
 use crate::parts::effects::chain::EffectChain;
 use crate::parts::effects::knobs::UNMOVED;
-use crate::parts::synth::amp::Opening;
+use crate::parts::synth::amp::{AmpState, Opening};
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -159,6 +159,8 @@ impl Patch {
         self.effects.reset();
         let modular = self.sound.modular_mut();
         modular.shared.reset();
+        modular.whole_amp = AmpState::default();
+        modular.right_whole_amp = AmpState::default();
         modular.last_octaves = 0.0;
         modular.last_resonance = 0.0;
         if let Some(channel) = self.right.as_deref_mut() {
@@ -622,7 +624,7 @@ impl Patch {
                         level: opening,
                         moved: moved_amp,
                     };
-                    modular.amp.process(&mut voice.amp, wave, opening)
+                    modular.voice_amp(&mut voice.amp, wave, opening)
                 }
             };
             buffer[offset + place] += out as f32;
@@ -710,10 +712,16 @@ impl Patch {
             .filter(|channel| channel.carries_notes());
         if let Some(channel) = stereo_notes {
             channel.finish(modular, &mut self.buffer[..frames]);
+            let mut right_amp = modular.right_whole_amp;
+            modular.amp_whole(&mut right_amp, &mut channel.buffer[..frames]);
+            modular.right_whole_amp = right_amp;
         }
         let mut shared = modular.shared;
         modular.filter_shared(&mut shared, &mut self.buffer[..frames]);
         modular.shared = shared;
+        let mut whole_amp = modular.whole_amp;
+        modular.amp_whole(&mut whole_amp, &mut self.buffer[..frames]);
+        modular.whole_amp = whole_amp;
         let left = &mut self.buffer[..frames];
         match self.right.as_deref_mut() {
             Some(channel) => {
@@ -965,9 +973,7 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
         wave = filter.process(&mut voice.right_filter, wave, moves);
     }
     let Some(gate) = &modular.gates[AMP_GATE] else {
-        return modular
-            .amp
-            .process(&mut voice.right_amp, wave, side.opening);
+        return modular.voice_amp(&mut voice.right_amp, wave, side.opening);
     };
     let state = &mut voice.right_gates[AMP_GATE];
     let light = gate.light(state, side.note, &side.lit);
