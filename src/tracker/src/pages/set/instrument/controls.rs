@@ -308,17 +308,17 @@ impl InstrumentEditor {
                     }),
                 )
             }
-            Control::Number { lowest, highest } => wiring.connected(
-                write,
-                Field::number(NumberField {
-                    label,
-                    number: Some(number),
-                    lowest: Some(lowest),
-                    highest: Some(highest),
-                    start: lowest,
-                    ..NumberField::default()
-                }),
-            ),
+            Control::Number { lowest, highest } => {
+                let plain = HorizontalGauge {
+                    number,
+                    lowest,
+                    highest,
+                    unit: synths::MSG_NUMBER_SHOWN,
+                    growth: Growth::Even,
+                    divisor: 1,
+                };
+                wiring.connected(write, gauge(label, &plain))
+            }
             _ => wiring.connected(
                 write,
                 Field::number(NumberField {

@@ -13,10 +13,13 @@ use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_strings::{labels, marks, named, shown, synths};
 
+use super::values::PERCENT_STRIDES;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::fields::field::{Field, NumberField};
+use crate::fields::field::Field;
+use crate::fields::gauges::{bounded_gauge, strided_bounded_gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
+use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 const MAX_INSTRUMENT_ACCENT: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
@@ -27,45 +30,43 @@ fn accent_text(accent: i64) -> String {
 
 fn default_velocity_field(instrument: &Instrument) -> Field {
     let in_effect = instrument.default_velocity().unwrap_or(DEFAULT_VELOCITY);
-    Field::number(NumberField {
-        label: labels::MSG_DEFAULT_VELOCITY_LABEL,
-        number: Some(in_effect),
-        lowest: Some(MIN_VELOCITY),
-        highest: Some(MAX_VELOCITY),
-        start: DEFAULT_VELOCITY,
-        ..NumberField::default()
-    })
-    .with_clear(&DEFAULT_VELOCITY.to_string())
+    let velocity = BoundedNumber {
+        number: in_effect,
+        lowest: MIN_VELOCITY,
+        highest: MAX_VELOCITY,
+        value: &in_effect.to_string(),
+        layout: GaugeLayout::Field,
+    };
+    bounded_gauge(labels::MSG_DEFAULT_VELOCITY_LABEL, &velocity)
+        .with_clear(&DEFAULT_VELOCITY.to_string())
 }
 
 fn accent_field(instrument: &Instrument) -> Field {
     let accent = instrument.accent();
-    Field::number(NumberField {
-        label: labels::MSG_ACCENT_LABEL,
-        number: Some(accent),
-        lowest: Some(0),
-        highest: Some(MAX_INSTRUMENT_ACCENT),
-        start: DEFAULT_ACCENT,
-        shown: Some(accent_text(accent)),
-        ..NumberField::default()
-    })
-    .with_clear(&accent_text(DEFAULT_ACCENT))
+    let lift = BoundedNumber {
+        number: accent,
+        lowest: 0,
+        highest: MAX_INSTRUMENT_ACCENT,
+        value: &accent_text(accent),
+        layout: GaugeLayout::Field,
+    };
+    bounded_gauge(labels::MSG_ACCENT_LABEL, &lift).with_clear(&accent_text(DEFAULT_ACCENT))
 }
 
 fn velocity_field(instrument: &Instrument) -> Field {
     let percent = instrument
         .stored_value(InstrumentSetting::VELOCITY)
-        .and_then(Data::as_i64);
-    Field::number(NumberField {
-        label: labels::MSG_VELOCITY_PERCENT_LABEL,
+        .and_then(Data::as_i64)
+        .unwrap_or(UNCHANGED_PERCENT);
+    let scaled = BoundedNumber {
         number: percent,
-        lowest: Some(MIN_VELOCITY_PERCENT),
-        highest: Some(MAX_VELOCITY_PERCENT),
-        start: UNCHANGED_PERCENT,
-        shown: Some(shown::percent(percent.unwrap_or(UNCHANGED_PERCENT))),
-        ..NumberField::default()
-    })
-    .with_clear(&shown::percent(UNCHANGED_PERCENT))
+        lowest: MIN_VELOCITY_PERCENT,
+        highest: MAX_VELOCITY_PERCENT,
+        value: &shown::percent(percent),
+        layout: GaugeLayout::Field,
+    };
+    strided_bounded_gauge(labels::MSG_VELOCITY_PERCENT_LABEL, &scaled, PERCENT_STRIDES)
+        .with_clear(&shown::percent(UNCHANGED_PERCENT))
 }
 
 impl InstrumentEditor {

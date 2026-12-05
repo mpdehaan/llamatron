@@ -22,10 +22,10 @@ use super::values::{chosen, named_choice, names_in};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
-use crate::fields::gauges::gauge;
+use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
 use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::app::App;
-use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
+use crate::widgets::controls::horizontal_gauge::{GaugeLayout, Growth, HorizontalGauge};
 
 /// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI
 /// sound, for a melodic instrument alone, and the channel. Each in the order they stand.
@@ -248,7 +248,13 @@ impl InstrumentEditor {
                     number: Some(lead),
                     lowest: Some(MIN_KEYSWITCH_LEAD),
                     highest: Some(MAX_KEYSWITCH_LEAD),
-                    shown: Some(milliseconds(lead)),
+                    shown: Some(bounded_gauge_text(&BoundedNumber {
+                        number: lead,
+                        lowest: MIN_KEYSWITCH_LEAD,
+                        highest: MAX_KEYSWITCH_LEAD,
+                        value: &milliseconds(lead),
+                        layout: GaugeLayout::Field,
+                    })),
                     prompt: Some(named(
                         messages::MSG_KEYSWITCH_LEAD_PROMPT,
                         &[
@@ -266,7 +272,13 @@ impl InstrumentEditor {
                     number: Some(latency),
                     lowest: Some(MIN_INSTRUMENT_LATENCY),
                     highest: Some(MAX_INSTRUMENT_LATENCY),
-                    shown: Some(milliseconds(latency)),
+                    shown: Some(bounded_gauge_text(&BoundedNumber {
+                        number: latency,
+                        lowest: MIN_INSTRUMENT_LATENCY,
+                        highest: MAX_INSTRUMENT_LATENCY,
+                        value: &milliseconds(latency),
+                        layout: GaugeLayout::Field,
+                    })),
                     prompt: Some(named(
                         messages::MSG_LATENCY_PROMPT,
                         &[
