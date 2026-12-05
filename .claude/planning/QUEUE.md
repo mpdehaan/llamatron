@@ -8,10 +8,11 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-151 The reverb research discussed; SYN-152 The Ultrasawrus research discussed; SYN-153 The bucket-brigade delay
+- SYN-152 The Ultrasawrus research discussed; SYN-153 The bucket-brigade delay
   research discussed; SYN-154 The tape research discussed.
 - SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
+- SYN-157 The reverbs closer to their units.
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
