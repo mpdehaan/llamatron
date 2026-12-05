@@ -573,7 +573,7 @@ impl Rotary {
         };
         let diffuse_share = NEAR_DIFFUSE + (FAR_DIFFUSE - NEAR_DIFFUSE) * distance_share;
         let balance = share(names::BALANCE) * BALANCE_DECIBELS / 2.0;
-        let volume = share(names::VOLUME).clamp(0.0, 1.0);
+        let drive = share(names::DRIVE).clamp(0.0, 1.0);
         let set_place = number(spec, names::SPEED, names::SLOW as f64) / names::FAST as f64;
         let speed = Speed::at(set_place);
         let drum_speed = DrumSpeed::named(word(spec, names::DRUM_SPEED, names::WITH_HORN));
@@ -597,7 +597,7 @@ impl Rotary {
             speed,
             drum_speed,
             set_place,
-            amplifier: Amplifier::new(volume, rate),
+            amplifier: Amplifier::new(drive, rate),
             crossover: Split::new(CROSSOVER_HERTZ, rate),
             horn_voice: Voicing::horn(rate),
             woofer_voice: Voicing::woofer(rate),
@@ -679,9 +679,9 @@ impl Rotary {
 }
 
 impl Amplifier {
-    /// The amplifier at a Volume from 0 to 1: the drive rises with its square, the preamp taking most of it.
-    fn new(volume: f64, rate: f64) -> Amplifier {
-        let drive = LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * volume * volume;
+    /// The amplifier at a Drive setting from 0 to 1: the gain rises with its square, the preamp taking most of it.
+    fn new(setting: f64, rate: f64) -> Amplifier {
+        let drive = LEAST_DRIVE + (MOST_DRIVE - LEAST_DRIVE) * setting * setting;
         let inner_rate = rate * OVERSAMPLING;
         Amplifier {
             preamp_drive: drive.powf(PREAMP_SHARE),
@@ -1076,9 +1076,9 @@ mod tests {
 
     fn rotary(pairs: &[(&str, Value)]) -> Rotary {
         let (distance, width) = (0.4, 0.7);
-        let volume = 0.1;
+        let drive = 0.1;
         let mut spec = vec![
-            (Value::from(names::VOLUME), Value::from(volume)),
+            (Value::from(names::DRIVE), Value::from(drive)),
             (names::DISTANCE.into(), Value::from(distance)),
             (names::WIDTH.into(), Value::from(width)),
         ];
@@ -1345,16 +1345,16 @@ mod tests {
         decibels(rms(&left[SECOND / 2..]))
     }
 
-    /// Two seconds of a sound through the amplifier at a Volume.
-    fn amplified(volume: f64, sound: impl Fn(usize) -> f64) -> Vec<f32> {
-        let mut amplifier = Amplifier::new(volume, RATE);
+    /// Two seconds of a sound through the amplifier at a Drive.
+    fn amplified(drive: f64, sound: impl Fn(usize) -> f64) -> Vec<f32> {
+        let mut amplifier = Amplifier::new(drive, RATE);
         (0..2 * SECOND)
             .map(|place| amplifier.process(sound(place)) as f32)
             .collect()
     }
 
     /// The amplifier's curves run at twice the rate, so that a high note pushed hard folds back far less: a 5 kHz tone
-    /// at full Volume keeps its stray tones more than 45 dB under its harmonics, where one curve at the rate let them
+    /// at full Drive keeps its stray tones more than 45 dB under its harmonics, where one curve at the rate let them
     /// up to 20 dB under.
     #[test]
     fn the_amplifier_pushed_hard_stays_clean_of_folded_tones() {
@@ -1366,21 +1366,16 @@ mod tests {
     }
 
     /// The amplifier growls on chords: two notes a fifth apart make a difference tone an octave under the lower, and
-    /// it grows as Volume rises.
+    /// it grows as Drive rises.
     #[test]
-    fn the_amplifiers_difference_tones_grow_with_volume() {
+    fn the_amplifiers_difference_tones_grow_with_drive() {
         let (difference, half) = (110_usize, 0.4);
         let (lower_harmonic, upper_harmonic) = (2, 3);
         let lower = (lower_harmonic * difference) as f64;
         let upper = (upper_harmonic * difference) as f64;
         let chord = |place: usize| sine(lower, half, place) + sine(upper, half, place);
-        let difference_level = |volume: f64| {
-            -harmonic_decibels(
-                &amplified(volume, chord),
-                SECOND,
-                difference,
-                lower_harmonic,
-            )
+        let difference_level = |drive: f64| {
+            -harmonic_decibels(&amplified(drive, chord), SECOND, difference, lower_harmonic)
         };
         let (gentle, full) = (0.1, 1.0);
         let more = 10.0;

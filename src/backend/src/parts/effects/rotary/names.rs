@@ -7,7 +7,7 @@
 pub const NAME: &str = "rotary";
 
 pub const SPEED: &str = "rotary_speed_step";
-pub const VOLUME: &str = "rotary_volume";
+pub const DRIVE: &str = "rotary_drive";
 pub const DISTANCE: &str = "rotary_distance";
 pub const WIDTH: &str = "rotary_width";
 pub const BALANCE: &str = "rotary_balance";
