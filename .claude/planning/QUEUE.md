@@ -8,7 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-165 The Shimmer research discussed; SYN-166 The chorus and ensemble research discussed; SYN-167 The Gravastar
+- SYN-166 The chorus and ensemble research discussed; SYN-167 The Gravastar
   research discussed; SYN-168 The fuzz research discussed.
 - SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
@@ -17,6 +17,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-158 MultiTap's Analog mode closer to the device.
 - SYN-159 Tape as glue.
 - SYN-169 BoxBlaster (its settings' names and mockup with the user first).
+- SYN-171 Shimmer (a scratch model, then its settings' names and mockup with the user).
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
