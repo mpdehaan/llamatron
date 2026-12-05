@@ -8,7 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-162 The worn video cassette research discussed; SYN-163 The Variance research discussed; SYN-164 The lo-fi
+- SYN-163 The Variance research discussed; SYN-164 The lo-fi
   delay research discussed; SYN-165 The Shimmer research discussed; SYN-166 The chorus and ensemble research discussed;
   SYN-167 The Gravastar research discussed; SYN-168 The fuzz research discussed.
 - SYN-155 The Rotary rebuilt.
@@ -17,6 +17,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-158 MultiTap's Analog mode closer to the device.
 - SYN-159 Tape as glue.
+- SYN-169 BoxBlaster (its settings' names and mockup with the user first).
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
