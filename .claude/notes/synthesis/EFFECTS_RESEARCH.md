@@ -288,6 +288,10 @@ repeats. Acceleration scales every time and the torque by a power of 4 from its 
 four times slower at its bottom. Drum speed keeps the drum with the horn, slow whatever the horn does, or stopped, the
 well-loved registration of a horn changing speed over a still or slow drum.
 
+The drum's microphones stand at a third of the horn's angle, as engineers place a pair on the horn and the drum's
+closer in, so that at full Width the bass stays near the middle while the treble spreads: a 300 Hz tone's two sides
+never differ by more than 3 dB as the drum turns.
+
 ### 6.7 Cost
 
 Horn: two fractional reads (left, right) with cubic or sinc interpolation, plus reflections; drum: two reads;

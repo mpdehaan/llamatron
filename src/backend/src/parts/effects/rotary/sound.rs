@@ -178,6 +178,8 @@ const FARTHEST_METERS: f64 = 3.5;
 /// The balance's reach, in decibels, and the widest angle of each microphone.
 const BALANCE_DECIBELS: f64 = 12.0;
 const WIDEST: f64 = FRAC_PI_2;
+/// The drum's microphones' angle as a share of the horn's.
+const DRUM_WIDTH_SHARE: f64 = 1.0 / 3.0;
 /// How hard the amplifier is pushed at full volume, and its lean.
 const MOST_DRIVE: f64 = 14.0;
 const LEAST_DRIVE: f64 = 0.4;
@@ -421,7 +423,13 @@ impl Rotary {
         let time_scale =
             ACCELERATION_REACH.powf((acceleration_middle - acceleration) / acceleration_middle);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
-        let mut drum = Rotor::new(&DRUM, &DRUM_AIM, microphones, rate);
+        // The drum's microphones stand narrower than the horn's, as engineers place them, so that the bass stays near
+        // the middle while the treble spreads.
+        let drum_microphones = Microphones {
+            angle: microphones.angle * DRUM_WIDTH_SHARE,
+            ..microphones
+        };
+        let mut drum = Rotor::new(&DRUM, &DRUM_AIM, drum_microphones, rate);
         horn.time_scale = time_scale;
         drum.time_scale = time_scale;
         horn.turns_a_second = HORN.turns_a_second(speed);
@@ -952,6 +960,32 @@ mod tests {
             high_swing > low_swing + further,
             "{high_swing:.1} dB against {low_swing:.1} dB"
         );
+    }
+
+    /// At full Width the bass stays near the middle, its microphones narrower than the horn's: as the drum turns, its
+    /// two sides never differ by more than a few decibels.
+    #[test]
+    fn the_bass_stays_near_the_middle_at_full_width() {
+        let full_width = 1.0;
+        let mut rotary = rotary(&[(names::WIDTH, full_width.into())]);
+        let (bass, half, piece) = (300.0, 0.5, 1_200);
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        for place in 0..2 * SECOND {
+            let sample = sine(bass, half, place);
+            let out = rotary.process(Sides {
+                left: sample,
+                right: sample,
+            });
+            left.push(out.left as f32);
+            right.push(out.right as f32);
+        }
+        let most_apart = left[TENTH_SECOND..]
+            .chunks_exact(piece)
+            .zip(right[TENTH_SECOND..].chunks_exact(piece))
+            .map(|(one, other)| (decibels(rms(one)) - decibels(rms(other))).abs())
+            .fold(0.0_f64, f64::max);
+        let most = 3.0;
+        assert!(most_apart < most, "{most_apart:.1} dB apart");
     }
 
     /// The drum mostly throbs: its mouth is too large for bass to bend much, so at the fast speed it bends a note by
