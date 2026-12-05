@@ -27,7 +27,7 @@ pub static SAWS: Setting = Setting::new(
     ),
     Preset::Text(spec::SIXTY_FOUR),
 );
-pub static SPREAD: Setting = Setting::knob(spec::SPREAD, texts::MSG_SPREAD, 5);
+pub static SPREAD: Setting = Setting::percent(spec::SPREAD, texts::MSG_SPREAD, 50);
 pub static WIDTH: Setting = Setting::new(
     spec::STEREO_WIDTH,
     texts::MSG_WIDTH,
@@ -38,10 +38,10 @@ pub static WIDTH: Setting = Setting::new(
     Preset::Text(spec::WIDE),
 );
 pub static LOW_CUT: Setting = Setting::off(spec::LOW_CUT, texts::MSG_LOW_CUT);
-pub static OCTAVE_UP: Setting = Setting::knob(spec::OCTAVE_UP, texts::MSG_OCTAVE_UP, 0);
-pub static OCTAVE_DOWN: Setting = Setting::knob(spec::OCTAVE_DOWN, texts::MSG_OCTAVE_DOWN, 0);
-pub static SUB: Setting = Setting::knob(spec::SUB, texts::MSG_SUB, 0);
-pub static DRIVE: Setting = Setting::knob(spec::DRIVE, texts::MSG_DRIVE, 0);
+pub static OCTAVE_UP: Setting = Setting::percent(spec::OCTAVE_UP, texts::MSG_OCTAVE_UP, 0);
+pub static OCTAVE_DOWN: Setting = Setting::percent(spec::OCTAVE_DOWN, texts::MSG_OCTAVE_DOWN, 0);
+pub static SUB: Setting = Setting::percent(spec::SUB, texts::MSG_SUB, 0);
+pub static DRIVE: Setting = Setting::percent(spec::DRIVE, texts::MSG_DRIVE, 0);
 pub static CHORUS: Setting = Setting::new(
     spec::CHORUS,
     texts::MSG_CHORUS,

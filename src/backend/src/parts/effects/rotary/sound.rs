@@ -92,7 +92,6 @@ const DRUM_AIM: Aim = Aim {
 
 const NEAREST_METERS: f64 = 0.35;
 const FARTHEST_METERS: f64 = 3.5;
-const SETTING_TOP: f64 = 10.0;
 /// The balance's reach, in decibels, and the widest angle of each microphone.
 const BALANCE_DECIBELS: f64 = 12.0;
 const WIDEST: f64 = FRAC_PI_2;
@@ -232,7 +231,7 @@ struct Rotor {
 
 impl Rotary {
     pub fn compiled(spec: &Value, rate: f64) -> Rotary {
-        let share = |key: &str| number(spec, key, 0.0) / SETTING_TOP;
+        let share = |key: &str| number(spec, key, 0.0);
         let distance = NEAREST_METERS
             * (FARTHEST_METERS / NEAREST_METERS).powf(share(names::DISTANCE).clamp(0.0, 1.0));
         let microphones = Microphones {
@@ -529,9 +528,10 @@ mod tests {
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
 
     fn rotary(pairs: &[(&str, Value)]) -> Rotary {
-        let (distance, width) = (4.0, 7.0);
+        let (distance, width) = (0.4, 0.7);
+        let volume = 0.1;
         let mut spec = vec![
-            (Value::from(names::VOLUME), Value::from(1.0)),
+            (Value::from(names::VOLUME), Value::from(volume)),
             (names::DISTANCE.into(), Value::from(distance)),
             (names::WIDTH.into(), Value::from(width)),
         ];

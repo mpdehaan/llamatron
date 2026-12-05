@@ -21,6 +21,5 @@ pub const MSG_SHELF_SHOWN: &str = "Shelf";
 pub const MSG_LOW_HEADING: &str = "LOW";
 pub const MSG_HIGH_HEADING: &str = "HIGH";
 /// A knob's value, from 0.0 to 10.0.
-pub const MSG_KNOB_SHOWN: &str = "{number:.1f}";
 /// The effect's name as the effect picker shows it.
 pub const MSG_NAME_SHOWN: &str = "Program EQ";

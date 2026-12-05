@@ -510,7 +510,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (file_format::OscillatorType::ASHEVILLE, spec::OSC3_RATE) => {
             &[(spec::OSC3_SPEED, spec::MEDIUM)]
         }
-        (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "8")],
+        (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
         (kind, name) if modded_only(kind, name) => &[(scenario::CIRCUIT, scenario::MODDED)],
         _ => &[],
     }
@@ -1126,7 +1126,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
     let notes = [PITCH; NOTES_PLAYED];
-    let (eight_foot, quiet_mix) = (spec::RANGE_EIGHT, 10);
+    let (eight_foot, quiet_mix) = (spec::RANGE_EIGHT, 100);
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![
             (spec::TYPE, text(spec::ASHEVILLE)),
@@ -1236,7 +1236,7 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
         most / least
     };
     let steady = swing(0);
-    let drifting_by = 10;
+    let drifting_by = 100;
     let beating = swing(drifting_by);
     // A window not lining up with the wave's cycle leaves a few percent even when nothing beats.
     assert!(steady < STEADY_SWING, "steady without Drift: {steady:.3}");

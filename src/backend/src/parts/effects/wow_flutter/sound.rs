@@ -12,8 +12,6 @@ use crate::dsp::tape_transport::{
 };
 use crate::protocol::values::{is_on, number, word};
 
-const SETTING_TOP: f64 = 10.0;
-
 pub struct WowFlutter {
     transports: Transports,
     sway: Sway,
@@ -21,7 +19,7 @@ pub struct WowFlutter {
 
 impl WowFlutter {
     pub fn compiled(spec: &Value, rate: f64) -> WowFlutter {
-        let share = |key: &str| (number(spec, key, 0.0) / SETTING_TOP).clamp(0.0, 1.0);
+        let share = |key: &str| number(spec, key, 0.0).clamp(0.0, 1.0);
         let machine = match word(spec, names::MACHINE, names::CASSETTE) {
             names::STUDIO_REEL => &STUDIO_REEL,
             names::HOME_REEL => &HOME_REEL,
@@ -106,7 +104,7 @@ mod tests {
 
     #[test]
     fn wow_is_as_deep_on_every_machine() {
-        let full = [(names::WOW, SETTING_TOP)];
+        let full = [(names::WOW, 1.0)];
         for machine in [
             names::STUDIO_REEL,
             names::HOME_REEL,
@@ -121,7 +119,7 @@ mod tests {
 
     #[test]
     fn the_two_sides_of_a_stereo_tape_move_mostly_together() {
-        let half = 5.0;
+        let half = 0.5;
         let spec = vec![
             (Value::from(names::WOW), half.into()),
             (names::FLUTTER.into(), half.into()),

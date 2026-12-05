@@ -116,7 +116,7 @@ pub static OSC1_FINE: Setting = Setting {
 };
 pub static OSC1_MIX: Setting = Setting {
     shown: Some(texts::MSG_SHORT_MIX),
-    ..Setting::knob(spec::OSC1_MIX, texts::MSG_OSC1_MIX, 8)
+    ..Setting::percent(spec::OSC1_MIX, texts::MSG_OSC1_MIX, 80)
 };
 pub static OSC1_SUB: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SUB),
@@ -218,7 +218,7 @@ pub static OSC2_FINE: Setting = Setting {
 };
 pub static OSC2_MIX: Setting = Setting {
     shown: Some(texts::MSG_SHORT_MIX),
-    ..Setting::knob(spec::OSC2_MIX, texts::MSG_OSC2_MIX, 6)
+    ..Setting::percent(spec::OSC2_MIX, texts::MSG_OSC2_MIX, 60)
 };
 pub static OSC2_SUB: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SUB),
@@ -321,7 +321,7 @@ pub static OSC3_FINE: Setting = Setting {
 };
 pub static OSC3_MIX: Setting = Setting {
     shown: Some(texts::MSG_SHORT_MIX),
-    ..Setting::knob(spec::OSC3_MIX, texts::MSG_OSC3_MIX, 5)
+    ..Setting::percent(spec::OSC3_MIX, texts::MSG_OSC3_MIX, 50)
 };
 pub static OSC3_SUB: Setting = Setting {
     shown: Some(texts::MSG_SHORT_SUB),
@@ -339,12 +339,12 @@ pub static OSC3_ON: Setting = Setting {
     shown: Some(texts::MSG_SHORT_ON),
     ..Setting::on(spec::OSC3_ON, texts::MSG_OSC3_ON)
 };
-pub static NOISE_LEVEL: Setting = Setting::knob(spec::NOISE_LEVEL, texts::MSG_NOISE_LEVEL, 0);
-pub static RING: Setting = Setting::knob(spec::RING, texts::MSG_RING, 0);
+pub static NOISE_LEVEL: Setting = Setting::percent(spec::NOISE_LEVEL, texts::MSG_NOISE_LEVEL, 0);
+pub static RING: Setting = Setting::percent(spec::RING, texts::MSG_RING, 0);
 pub static TUNE_SNAP: Setting = Setting::off(spec::TUNE_SNAP, texts::MSG_TUNE_SNAP);
-pub static DRIFT: Setting = Setting::knob(spec::DRIFT, texts::MSG_DRIFT, 3);
+pub static DRIFT: Setting = Setting::percent(spec::DRIFT, texts::MSG_DRIFT, 30);
 pub static FEEDBACK_ON: Setting = Setting::off(spec::FEEDBACK_ON, texts::MSG_FEEDBACK_ON);
-pub static FEEDBACK: Setting = Setting::knob(spec::FEEDBACK, texts::MSG_FEEDBACK, 0);
+pub static FEEDBACK: Setting = Setting::percent(spec::FEEDBACK, texts::MSG_FEEDBACK, 0);
 
 pub static ASHEVILLE: Part = Part {
     name: spec::ASHEVILLE,
