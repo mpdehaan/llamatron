@@ -18,11 +18,8 @@ pub const MSG_CIRCUIT: &str = "Circuit";
 /// The names of the choices.
 pub const MSG_SLOPES: [&str; 4] = ["6 dB", "12 dB", "18 dB", "24 dB"];
 pub const MSG_MULTIMODE_MODES: [&str; 4] = ["Low-pass", "Band-pass", "High-pass", "Notch"];
-pub const MSG_SALLEN_KEY_MODES: [&str; 2] = ["Low-pass", "High-pass"];
 pub const MSG_CIRCUITS: [&str; 2] = ["Stock", "Modded"];
 /// Each filter type's name on its picker, and the empty slot's.
 pub const MSG_LADDER_NAME: &str = "Ladder";
 pub const MSG_DIODE_NAME: &str = "Diode";
 pub const MSG_MULTIMODE_NAME: &str = "Multimode";
-pub const MSG_OTA_NAME: &str = "OTA";
-pub const MSG_SALLEN_KEY_NAME: &str = "Sallen-Key";

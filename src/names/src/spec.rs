@@ -365,7 +365,6 @@ pub const OSC3_WAVE: &str = "osc3_wave";
 pub const OSC: &str = "osc";
 pub const OSCILLATOR: &str = "oscillator";
 pub const OSCILLATORS: &str = "oscillators";
-pub const OTA: &str = "ota";
 pub const OTA_VCA: &str = "ota_vca";
 pub const OVERLAP: &str = "overlap";
 /// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
@@ -402,7 +401,6 @@ pub const RIM_MODEL: &str = "rim_model";
 pub const RING: &str = "ring";
 pub const RING_ON: &str = "ring_on";
 pub const RISE: &str = "rise";
-pub const SALLEN_KEY: &str = "sallen_key";
 pub const SAMPLE_AND_HOLD: &str = "sample_and_hold";
 pub const SAW: &str = "saw";
 pub const SAW_DOWN: &str = "saw_down";
