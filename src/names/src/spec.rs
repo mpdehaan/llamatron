@@ -179,7 +179,6 @@ pub const GLIDES: &str = "glides";
 pub const GLIDE_SHAPE: &str = "glide_shape";
 pub const GLITCH_COMPUTER: &str = "glitch_computer";
 pub const GLITCH_DRUM: &str = "glitch_drum";
-pub const GLITCH_SAW: &str = "glitch_saw";
 pub const GRAIN: &str = "grain";
 pub const GRAIN_128: &str = "128";
 pub const GRAIN_16: &str = "16";
