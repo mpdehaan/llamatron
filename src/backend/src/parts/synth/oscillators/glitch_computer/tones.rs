@@ -132,7 +132,7 @@ fn register(mask: u32, most: usize) -> Vec<bool> {
     }
 }
 
-const SQUARE_STEPS: usize = 2;
+const SQUARE_STEPS: usize = 8;
 const STUMBLE_STEPS: usize = 8;
 const BYTE_BITS: usize = 8;
 const WORD_STEPS: usize = 10;
@@ -150,7 +150,9 @@ pub fn patterns() -> Vec<Pattern> {
     let noise = register(MASK_17_BITS, NOISE_STEPS);
     let bit = |bits: &[bool], index: usize| bits[index % bits.len()];
     vec![
-        Pattern::of_cycles(1, SQUARE_STEPS, |at| at.step == 0),
+        // The square in as many steps as the stumbling squares, so that a driver reads it at as many places in a
+        // cycle; in two steps, a driver's skip of two would land where it started and hold one level, heard as silence.
+        Pattern::of_cycles(1, SQUARE_STEPS, |at| at.step < SQUARE_STEPS / 2),
         // A square whose second half is sometimes skipped.
         Pattern::of_cycles(middle.len(), STUMBLE_STEPS, |at| {
             let is_skipped = bit(&middle, at.cycle) && bit(&middle, at.cycle + 1);
