@@ -17,13 +17,13 @@ FluidSynth](screenshots/instrument_editor.svg)
 | `P` | Opens the preview pattern, for trying out the sound |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
-| `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, Modulators, FX and Mod Matrix, resets the one envelope, modulator, effect or route. On a MechaDrum kit, resets one voice. |
+| `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
 See [Settings Pages](GETTING_STARTED.md#settings-pages) for the other keys.
 
 ## Engine
 
-Engine, at the top of the Settings tab, chooses what makes the sound. The
+Engine, at the top of the Instrument Settings tab, chooses what makes the sound. The
 settings the chosen Engine adds stand in a column to the right, under the
 Engine's name. Changing Engine keeps the settings of the others, so it can be
 changed back.
@@ -66,7 +66,7 @@ remembers the port and uses it when it is connected again.
 
 ### FluidSynth Instruments
 
-A FluidSynth instrument's Settings tab holds where its sound goes:
+A FluidSynth instrument's Instrument Settings tab holds where its sound goes:
 
 | Setting | What it does |
 | --- | --- |
@@ -90,7 +90,7 @@ it cannot be unmuted. There is no limit on drum tracks.
 
 ## Settings
 
-The Settings tab controls how hard notes play.
+The Instrument Settings tab controls how hard notes play.
 
 | Setting | What it does |
 | --- | --- |

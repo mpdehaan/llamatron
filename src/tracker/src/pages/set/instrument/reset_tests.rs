@@ -85,10 +85,10 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
     let tabs = [
         synths::MSG_OSCILLATORS_TAB,
         synths::MSG_ENVELOPES_TAB,
-        synths::MSG_LFOS_TAB,
         synths::MSG_FILTER_TAB,
         synths::MSG_AMP_TAB,
         synths::MSG_FX_TAB,
+        synths::MSG_LFOS_TAB,
         synths::MSG_MATRIX_TAB,
     ];
     for tab in tabs {

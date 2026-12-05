@@ -178,7 +178,7 @@ impl SettingsPage for TrackEditor {
             return PageLayout::default();
         };
         let settings = layout::TabLayout::Columns {
-            label: labels::MSG_SETTINGS_TAB,
+            label: labels::MSG_TRACK_SETTINGS_TAB,
             columns: vec![routing_column(), notes_column()],
         };
         let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];

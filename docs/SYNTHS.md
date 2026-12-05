@@ -7,8 +7,8 @@ ladder filter, or a chip sound through a low-pass gate.
 ## Choosing a Synth
 
 On Arrange, press `ENTER` on a track's name, then `I` for its instrument. Set
-Engine to Synth on the Settings tab. On the Oscillators tab, choose a synth with
-Type.
+Engine to Synth on the Instrument Settings tab. On the Oscillators tab, choose
+a synth with Type.
 
 ![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)
 
@@ -42,10 +42,10 @@ a whole kit on a Kit track.
 | --- | --- |
 | [Oscillators](synths/OSCILLATORS.md) | The raw tone |
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
-| [Modulators](synths/LFOS.md) | LFOs and slow random movement |
 | [Filter](synths/FILTERS.md) | Darker or brighter |
 | [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
 | [FX](synths/EFFECTS.md) | Four effects in order |
+| [Modulators](synths/LFOS.md) | LFOs and slow random movement |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
 
 `[` and `]` change a gauge, and `ENTER` types its value.

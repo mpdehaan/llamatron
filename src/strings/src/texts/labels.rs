@@ -277,6 +277,7 @@ pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";
 pub const MSG_ROOT_IN_BASS_LABEL: &str = "Keep the root in the bass";
 pub const MSG_TABS_LABEL: &str = "Tabs";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
+pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
 pub const MSG_USER_TAB: &str = "More Generators";
 pub const MSG_SHAPES_TAB: &str = "Shapes";
 pub const MSG_VELOCITY_TAB: &str = "Velocity";

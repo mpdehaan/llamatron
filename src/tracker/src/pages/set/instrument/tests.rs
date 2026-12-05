@@ -345,7 +345,7 @@ fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
     let labels_shown = tabs.iter().map(|tab| tab.label.clone()).collect();
     let settings = tabs
         .iter()
-        .find(|tab| tab.label == synths::MSG_SETTINGS_TAB)
+        .find(|tab| tab.label == synths::MSG_INSTRUMENT_SETTINGS_TAB)
         .expect("a Settings tab");
     let engines_own = settings.columns.last().expect("the Engine's column");
     (labels_shown, engines_own.fields.clone())
@@ -446,7 +446,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     assert_eq!(
         tabs,
         [
-            synths::MSG_SETTINGS_TAB,
+            synths::MSG_INSTRUMENT_SETTINGS_TAB,
             synths::MSG_VOICE_TAB,
             synths::MSG_FX_TAB
         ]
@@ -505,7 +505,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     let (tabs, fields) = engine_tabs(&synth);
     assert_eq!(
         tabs.first().map(String::as_str),
-        Some(synths::MSG_SETTINGS_TAB)
+        Some(synths::MSG_INSTRUMENT_SETTINGS_TAB)
     );
     assert!(tabs.iter().any(|tab| tab == synths::MSG_OSCILLATORS_TAB));
     let placing = [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL];
@@ -519,7 +519,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
         Data::text(InstrumentKind::OFF),
     )]));
     let (tabs, fields) = engine_tabs(&off);
-    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB]);
+    assert_eq!(tabs, [synths::MSG_INSTRUMENT_SETTINGS_TAB]);
     assert!(fields.is_empty());
 }
 
