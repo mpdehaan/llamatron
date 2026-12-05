@@ -29,7 +29,6 @@ use crate::drums::Hit;
 use crate::dsp::{MAX_CC_VALUE, MIDDLE_C, SEMITONES_AN_OCTAVE};
 use crate::engine::safety::is_runaway;
 use crate::engine::MOST_FRAMES;
-use crate::instrument::clip_scale::WAITING_PARTS;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, Sides};
 use crate::instrument::patch::modular::Modular;
@@ -83,8 +82,6 @@ pub struct Patch {
     pub controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub tempo_coarse: f64,
-    /// The first two parts of a clip's scale being sent, waiting for the last (wire.rs, SCALE_ROOT).
-    pub scale_parts: [u8; WAITING_PARTS],
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
     pub playing: VoiceList,

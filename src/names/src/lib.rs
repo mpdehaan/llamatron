@@ -9,7 +9,6 @@
 #[rustfmt::skip]
 pub mod characters;
 pub mod command_names;
-pub mod divisions;
 pub mod edit_names;
 pub mod environment;
 pub mod export_kinds;

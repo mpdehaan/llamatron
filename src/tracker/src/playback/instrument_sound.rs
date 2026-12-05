@@ -15,7 +15,7 @@ use llamatron_names::file_format::{InstrumentSetting, MixerSetting};
 use llamatron_names::pairs::lookup;
 use llamatron_names::spec;
 
-use crate::playback::effect_blocks::{block_setting, mixer_block_setting};
+use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 use crate::tables::sounds::{
     described, type_default, Preset, ENGINE_PRESETS, SOUND_DEFAULTS, STARTING_ENVELOPES,
@@ -76,22 +76,7 @@ pub struct Sound {
     /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
     mixer: i64,
     pan: i64,
-    /// Whether these are an instrument's settings or a mixer's, which hears no notes and no single scale; and how
-    /// many notes an octave of the song's scale holds, by which a move along it is shown.
-    place: SoundPlace,
-    scale_notes: usize,
 }
-
-/// Where a sound's effects play: in an instrument's slot, which hears its notes and its clip's scale, or in a mixer's,
-/// which hears neither.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SoundPlace {
-    Instrument,
-    Mixer,
-}
-
-/// The notes of the scales whose moves are named by interval.
-pub const SEVEN_NOTES: usize = 7;
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
@@ -109,23 +94,7 @@ impl Sound {
                 .cloned(),
             mixer: instrument.mixer(),
             pan: instrument.pan(),
-            place: SoundPlace::Instrument,
-            scale_notes: SEVEN_NOTES,
         }
-    }
-
-    /// The sound in a song whose scale holds a number of notes an octave.
-    pub fn in_scale_of(mut self, notes: usize) -> Sound {
-        self.scale_notes = notes;
-        self
-    }
-
-    pub fn scale_notes(&self) -> usize {
-        self.scale_notes
-    }
-
-    pub fn place(&self) -> SoundPlace {
-        self.place
     }
 
     /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, whether it is muted,
@@ -142,8 +111,6 @@ impl Sound {
             kind: TrackKind::Normal,
             mixer: FIRST_SUBMIXER,
             pan: DEFAULT_PAN,
-            place: SoundPlace::Mixer,
-            scale_notes: SEVEN_NOTES,
         }
     }
 
@@ -309,12 +276,7 @@ impl Sound {
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
     /// every effect's, else every effect's default.
     pub fn effect_setting(&self, number: usize, name: &str) -> Data {
-        let effects = self.value(spec::EFFECTS);
-        let blocks = effects.as_list();
-        match self.place {
-            SoundPlace::Instrument => block_setting(blocks, number, name),
-            SoundPlace::Mixer => mixer_block_setting(blocks, number, name),
-        }
+        block_setting(self.value(spec::EFFECTS).as_list(), number, name)
     }
 
     /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.

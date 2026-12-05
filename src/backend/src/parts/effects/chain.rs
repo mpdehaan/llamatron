@@ -6,7 +6,6 @@
 use rmpv::Value;
 
 use super::{compiled, Effect};
-use crate::instrument::clip_scale::ClipScale;
 use crate::parts::effects::knobs::KnobMoves;
 use crate::parts::effects::sides::Side;
 
@@ -110,38 +109,6 @@ impl EffectChain {
     pub fn set_tempo(&mut self, tempo: f64) {
         for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
             effect.set_tempo(tempo);
-        }
-    }
-
-    /// Follow its instrument's notes and clip's scale, as an instrument's chain does; a mixer's hears neither.
-    pub fn hear_notes(mut self) -> EffectChain {
-        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
-            effect.hear_notes();
-        }
-        self
-    }
-
-    pub fn note_on(&mut self, pitch: i64) {
-        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
-            effect.note_on(pitch);
-        }
-    }
-
-    pub fn note_off(&mut self, pitch: i64) {
-        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
-            effect.note_off(pitch);
-        }
-    }
-
-    pub fn notes_off(&mut self) {
-        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
-            effect.notes_off();
-        }
-    }
-
-    pub fn set_scale(&mut self, scale: ClipScale) {
-        for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
-            effect.set_scale(scale);
         }
     }
 

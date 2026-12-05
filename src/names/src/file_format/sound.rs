@@ -666,10 +666,6 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     spec::FX4_HIGH_GAIN,
     spec::FX4_TILT,
     spec::FX4_PIVOT,
-    spec::FX1_VOWEL,
-    spec::FX2_VOWEL,
-    spec::FX3_VOWEL,
-    spec::FX4_VOWEL,
 ];
 
 pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];

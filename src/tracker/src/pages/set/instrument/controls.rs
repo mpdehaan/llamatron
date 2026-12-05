@@ -20,7 +20,6 @@ use super::InstrumentEditor;
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
 use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
-use crate::playback::instrument_sound::SEVEN_NOTES;
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
@@ -83,14 +82,6 @@ impl InstrumentEditor {
                     },
                 ),
             ),
-            Control::ScaleSteps { most } => {
-                let steps = ScaleStepsRange {
-                    most,
-                    notes: SEVEN_NOTES,
-                };
-                let field = Self::scale_steps_field(label, value.as_i64().unwrap_or(0), steps);
-                wiring.connected(write, field)
-            }
             Control::Toggle => wiring.connected(write, Field::toggle(label, flag(value))),
             Control::Choice { choices, names } => {
                 let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
@@ -129,21 +120,18 @@ impl InstrumentEditor {
             Control::Scaled { .. } => wiring.connected(write, Self::scaled_field(place)),
             Control::TimeOrOff { .. } => wiring.connected(write, Self::time_or_off_field(place)),
             Control::Zoned { highest, zones } => {
-                wiring.connected(write, zoned_field(label, value, highest, zones))
+                let number = value.as_i64().unwrap_or(0);
+                let shown = Zone::shown_of(zones, number);
+                let zoned = BoundedNumber {
+                    number,
+                    lowest: 0,
+                    highest,
+                    value: &named(shown, &[(fill::NUMBER, number.into())]),
+                    layout: GaugeLayout::Field,
+                };
+                wiring.connected(write, bounded_gauge(label, &zoned))
             }
         }
-    }
-
-    /// A move along a scale, stepped and typed, shown by the interval it makes or by its count of steps.
-    pub(super) fn scale_steps_field(label: &str, steps: i64, range: ScaleStepsRange) -> Field {
-        Field::number(NumberField {
-            label,
-            number: Some(steps),
-            lowest: Some(-range.most),
-            highest: Some(range.most),
-            shown: Some(scale_steps_text(steps, range.notes)),
-            ..NumberField::default()
-        })
     }
 
     fn bounded_field(control: Control, label: &str, value: &Data) -> Field {
@@ -460,57 +448,6 @@ pub(super) fn gauge_strides(unit: Unit) -> Strides {
         Unit::Milliseconds => TIME_STRIDES,
         Unit::Hertz => HERTZ_STRIDES,
         _ => STEPS_OF_ONE,
-    }
-}
-
-/// A gauge from none to its highest, its number shown as the zone it is in says.
-fn zoned_field(label: &str, value: &Data, highest: i64, zones: &[Zone]) -> Field {
-    let number = value.as_i64().unwrap_or(0);
-    let shown = Zone::shown_of(zones, number);
-    let zoned = BoundedNumber {
-        number,
-        lowest: 0,
-        highest,
-        value: &named(shown, &[(fill::NUMBER, number.into())]),
-        layout: GaugeLayout::Field,
-    };
-    bounded_gauge(label, &zoned)
-}
-
-/// A move along a scale's range: the most steps either way, and how many notes an octave of the song's scale holds.
-#[derive(Clone, Copy)]
-pub(super) struct ScaleStepsRange {
-    pub most: i64,
-    pub notes: usize,
-}
-
-/// A move along a scale as it is shown: "unison", the interval it makes in a scale of seven notes ("3rd up"), or its
-/// count of steps in any other ("2 steps up").
-fn scale_steps_text(steps: i64, notes: usize) -> String {
-    let count = steps.unsigned_abs() as usize;
-    if count == 0 {
-        return synths::MSG_UNISON.to_string();
-    }
-    if let Some(interval) = synths::MSG_INTERVAL_NAMES
-        .get(count)
-        .filter(|_| notes == SEVEN_NOTES)
-    {
-        let template = up_or_down(steps, synths::MSG_INTERVAL_UP, synths::MSG_INTERVAL_DOWN);
-        return named(template, &[(fill::INTERVAL, (*interval).into())]);
-    }
-    if count == 1 {
-        return up_or_down(steps, synths::MSG_STEP_UP, synths::MSG_STEP_DOWN).to_string();
-    }
-    let template = up_or_down(steps, synths::MSG_STEPS_UP, synths::MSG_STEPS_DOWN);
-    named(template, &[(fill::NUMBER, count.into())])
-}
-
-/// The text of a move up the scale, or of one down, by the way some steps go.
-fn up_or_down(steps: i64, up: &'static str, down: &'static str) -> &'static str {
-    if steps > 0 {
-        up
-    } else {
-        down
     }
 }
 

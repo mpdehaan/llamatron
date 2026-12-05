@@ -17,30 +17,11 @@ pub fn block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data
     if let Some(stored) = block.and_then(|item| item.get(name)) {
         return stored.clone();
     }
-    effects::default_of(block_effect(block), name).map_or(Data::Null, |preset| preset.to_data())
-}
-
-/// One setting of a mixer's effect block, by its number from 1: its own, else where a mixer starts it, else as
-/// `block_setting` gives it.
-pub fn mixer_block_setting(blocks: Option<&[Data]>, number: usize, name: &str) -> Data {
-    let block = blocks.and_then(|items| items.get(number - 1));
-    if block.and_then(|item| item.get(name)).is_some() {
-        return block_setting(blocks, number, name);
-    }
-    let limits = effects::mixer_limits(block_effect(block));
-    let starts = limits.starts_on.iter().find(|(key, _)| *key == name);
-    starts.map_or_else(
-        || block_setting(blocks, number, name),
-        |(_, preset)| preset.to_data(),
-    )
-}
-
-/// The effect a block holds, or none.
-fn block_effect(block: Option<&Data>) -> &str {
-    block
+    let effect = block
         .and_then(|item| item.get(spec::EFFECT))
         .and_then(Data::as_str)
-        .unwrap_or(spec::NONE)
+        .unwrap_or(spec::NONE);
+    effects::default_of(effect, name).map_or(Data::Null, |preset| preset.to_data())
 }
 
 /// The first blocks of a list, up to a count, as the backend compiles them: each block's every setting, its shares as

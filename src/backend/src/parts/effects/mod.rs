@@ -14,7 +14,6 @@ pub mod drive;
 pub mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
-pub mod pitch_shifter;
 pub mod program_eq;
 pub mod reverb1;
 pub mod reverb2;
@@ -34,7 +33,6 @@ use self::cut_filter::CutFilter;
 use self::drive::{Curve, Drive};
 use self::knobs::{Knob, KnobMoves};
 use self::multitap::MultiTap;
-use self::pitch_shifter::PitchShifter;
 use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
@@ -45,7 +43,6 @@ use self::tape::{Tape, TapeSample};
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::dsp::resample::Sides;
-use crate::instrument::clip_scale::ClipScale;
 use crate::parts::{Control, Part, Preset, Setting};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Registered};
@@ -56,7 +53,6 @@ pub enum Kind {
     CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
     MultiTap(Box<MultiTap>),
-    PitchShifter(Box<PitchShifter>),
     ProgramEq(Box<ProgramEq>),
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
@@ -102,37 +98,11 @@ pub type Build = fn(&Value, f64) -> Kind;
 pub const EMPTY: &str = spec::NONE;
 
 /// One effect as the program knows it: its description, which names the folder of its own that holds it, how its
-/// sound is built, whether a Mix blends it with the sound it takes, and what a mixer does not offer of it.
+/// sound is built, and whether a Mix blends it with the sound it takes.
 pub struct Entry {
     pub part: &'static Part,
     pub build: Build,
     pub mixed: Mixed,
-    pub on_mixer: &'static MixerLimits,
-}
-
-/// What a mixer's effect slot does not offer of an effect, since a mixer hears no notes and no single scale: settings
-/// shown empty, a light `/`; settings shown in place of others; choices left out of their pickers; settings left out;
-/// and settings that start elsewhere.
-pub struct MixerLimits {
-    pub blocked: &'static [&'static str],
-    pub shown_instead: &'static [(&'static str, &'static Setting)],
-    pub left_out: &'static [(&'static str, &'static str)],
-    pub hidden: &'static [&'static str],
-    pub starts_on: &'static [(&'static str, Preset)],
-}
-
-/// What a mixer offers of an effect that needs no notes: all of it.
-pub static NO_LIMITS: MixerLimits = MixerLimits {
-    blocked: &[],
-    shown_instead: &[],
-    left_out: &[],
-    hidden: &[],
-    starts_on: &[],
-};
-
-/// What a mixer does not offer of the effect of a name.
-pub fn mixer_limits(name: &str) -> &'static MixerLimits {
-    entry(name).map_or(&NO_LIMITS, |entry| entry.on_mixer)
 }
 
 /// Whether an effect is blended with the sound it takes by a Mix, or is always heard whole, as an equalizer is, whose
@@ -168,13 +138,11 @@ pub static REGISTRY: &[Entry] = &[
         part: &bitcrush::BITCRUSH,
         build: |spec, rate| Kind::Bitcrush(Box::new(Bitcrush::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &cut_filter::CUT_FILTER,
         build: |spec, rate| Kind::CutFilter(Box::new(CutFilter::compiled(spec, rate))),
         mixed: Mixed::Whole,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &drive::DRIVE,
@@ -183,67 +151,51 @@ pub static REGISTRY: &[Entry] = &[
             Kind::Drive(Box::new(Drive::new(curve, number(spec, spec::AMOUNT, 0.0))))
         },
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &multitap::MULTITAP,
         build: |spec, rate| Kind::MultiTap(Box::new(MultiTap::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
-    },
-    Entry {
-        part: &pitch_shifter::PITCH_SHIFTER,
-        build: |spec, rate| Kind::PitchShifter(Box::new(PitchShifter::compiled(spec, rate))),
-        mixed: Mixed::ByMix,
-        on_mixer: &pitch_shifter::ON_MIXER,
     },
     Entry {
         part: &program_eq::PROGRAM_EQ,
         build: |spec, rate| Kind::ProgramEq(Box::new(ProgramEq::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &reverb1::REVERB1,
         build: |spec, rate| Kind::Reverb1(Box::new(Reverb1::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &reverb2::REVERB2,
         build: |spec, rate| Kind::Reverb2(Box::new(Reverb2::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &rotary::ROTARY,
         build: |spec, rate| Kind::Rotary(Box::new(Rotary::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &shelf_eq::SHELF_EQ,
         build: |spec, rate| Kind::ShelfEq(Box::new(ShelfEq::compiled(spec, rate))),
         mixed: Mixed::Whole,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &tape::TAPE,
         build: |spec, rate| Kind::Tape(Box::new(Tape::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &tilt_eq::TILT_EQ,
         build: |spec, rate| Kind::TiltEq(Box::new(TiltEq::compiled(spec, rate))),
         mixed: Mixed::Whole,
-        on_mixer: &NO_LIMITS,
     },
     Entry {
         part: &wow_flutter::WOW_FLUTTER,
         build: |spec, rate| Kind::WowFlutter(Box::new(WowFlutter::compiled(spec, rate))),
         mixed: Mixed::ByMix,
-        on_mixer: &NO_LIMITS,
     },
 ];
 
@@ -340,7 +292,6 @@ impl Effect {
     pub fn tail_samples(&self) -> usize {
         match &self.kind {
             Kind::MultiTap(delay) => delay.tail_samples(),
-            Kind::PitchShifter(shifter) => shifter.tail_samples(),
             Kind::Reverb1(reverb) => reverb.tail_samples(),
             Kind::Reverb2(reverb) => reverb.tail_samples(),
             Kind::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
@@ -380,13 +331,6 @@ impl Effect {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = eq.process(dry);
-                    *sample = (dry + (wet - dry) * mix) as f32;
-                }
-            }
-            Kind::PitchShifter(shifter) => {
-                for sample in buffer.iter_mut() {
-                    let dry = *sample as f64;
-                    let wet = shifter.process(dry);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
@@ -457,7 +401,6 @@ impl Effect {
         match &mut self.kind {
             Kind::Rotary(rotary) => rotary.move_speed(moved[Knob::Speed.index()]),
             Kind::ProgramEq(eq) => eq.move_knobs(moved),
-            Kind::PitchShifter(shifter) => shifter.move_knobs(moved),
             Kind::ShelfEq(eq) => eq.move_knobs(moved),
             Kind::TiltEq(eq) => eq.move_knobs(moved),
             _ => {}
@@ -494,7 +437,6 @@ impl Effect {
         match &mut self.kind {
             Kind::WowFlutter(tape) => tape.seed(number),
             Kind::Tape(tape) => tape.seed(number),
-            Kind::PitchShifter(shifter) => shifter.seed(number),
             _ => {}
         }
     }
@@ -505,7 +447,6 @@ impl Effect {
             Kind::Bitcrush(crusher) => crusher.reset(),
             Kind::CutFilter(filter) => filter.reset(),
             Kind::MultiTap(delay) => delay.reset(),
-            Kind::PitchShifter(shifter) => shifter.reset(),
             Kind::ProgramEq(eq) => eq.reset(),
             Kind::ShelfEq(eq) => eq.reset(),
             Kind::TiltEq(eq) => eq.reset(),
@@ -520,49 +461,8 @@ impl Effect {
 
     /// The song's tempo now, in quarter notes a minute, which a synced delay's taps follow.
     pub fn set_tempo(&mut self, tempo: f64) {
-        match &mut self.kind {
-            Kind::MultiTap(delay) => delay.set_tempo(tempo),
-            Kind::PitchShifter(shifter) => shifter.set_tempo(tempo),
-            _ => {}
-        }
-    }
-
-    /// The Pitch Shifter, where this effect is one, which alone follows notes and the clip's scale.
-    fn as_pitch_shifter(&mut self) -> Option<&mut PitchShifter> {
-        match &mut self.kind {
-            Kind::PitchShifter(shifter) => Some(shifter),
-            _ => None,
-        }
-    }
-
-    /// Follow its instrument's notes and clip's scale, as an effect in an instrument's slot does.
-    pub fn hear_notes(&mut self) {
-        if let Some(shifter) = self.as_pitch_shifter() {
-            shifter.hear_notes();
-        }
-    }
-
-    pub fn note_on(&mut self, pitch: i64) {
-        if let Some(shifter) = self.as_pitch_shifter() {
-            shifter.note_on(pitch);
-        }
-    }
-
-    pub fn note_off(&mut self, pitch: i64) {
-        if let Some(shifter) = self.as_pitch_shifter() {
-            shifter.note_off(pitch);
-        }
-    }
-
-    pub fn notes_off(&mut self) {
-        if let Some(shifter) = self.as_pitch_shifter() {
-            shifter.notes_off();
-        }
-    }
-
-    pub fn set_scale(&mut self, scale: ClipScale) {
-        if let Some(shifter) = self.as_pitch_shifter() {
-            shifter.set_scale(scale);
+        if let Kind::MultiTap(delay) = &mut self.kind {
+            delay.set_tempo(tempo);
         }
     }
 }
