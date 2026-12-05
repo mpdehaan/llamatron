@@ -9,7 +9,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
 - SYN-149 The rotary, chorus and ensemble research discussed; SYN-150 The virtual analog research discussed; SYN-151
-  The reverb research discussed; SYN-152 The Ultrasawrus research discussed.
+  The reverb research discussed; SYN-152 The Ultrasawrus research discussed; SYN-153 The bucket-brigade delay
+  research discussed.
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
