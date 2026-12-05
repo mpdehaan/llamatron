@@ -97,6 +97,9 @@ pub(super) fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> 
         .collect()
 }
 
+/// A percentage steps by fives.
+pub(super) const PERCENT_STRIDES: Strides = (&[], 5);
+
 pub(super) const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 
 pub(super) const TENTH_SECONDS_STRIDES: Strides = (&[(20, 1), (50, 2), (100, 5), (300, 10)], 50);

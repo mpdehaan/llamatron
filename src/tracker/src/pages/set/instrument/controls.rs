@@ -12,14 +12,16 @@ use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::{named, synths};
 
 use super::values::{
-    arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, TENTH_SECONDS_STRIDES,
-    TIME_STRIDES,
+    arpeggio_field, chosen, flag, names_in, rate_text, text, HERTZ_STRIDES, PERCENT_STRIDES,
+    TENTH_SECONDS_STRIDES, TIME_STRIDES,
 };
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{Field, NumberField};
-use crate::fields::gauges::{bounded_gauge, gauge, strided_gauge, BoundedNumber};
+use crate::fields::gauges::{
+    bounded_gauge, gauge, strided_bounded_gauge, strided_gauge, BoundedNumber,
+};
 use crate::tables::sounds::SID_ATTACK_MS;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, Growth, HorizontalGauge, TextGauge,
@@ -105,7 +107,7 @@ impl InstrumentEditor {
                     value: &shown,
                     layout: GaugeLayout::Field,
                 };
-                wiring.connected(write, bounded_gauge(label, &rate))
+                wiring.connected(write, strided_bounded_gauge(label, &rate, PERCENT_STRIDES))
             }
             Control::Arpeggio => wiring.connected(write, arpeggio_field(value)),
             // The tabs build their own fields for these.
@@ -155,7 +157,7 @@ impl InstrumentEditor {
             value: &bounded_text(number, unit, zero),
             layout: GaugeLayout::Field,
         };
-        bounded_gauge(label, &bounded)
+        strided_bounded_gauge(label, &bounded, bounded_strides(unit))
     }
 
     fn sid_time_field(times: i64, label: &str, value: &Data) -> Field {
@@ -213,6 +215,7 @@ impl InstrumentEditor {
             start,
             shown: Some(scaled.shown()),
             divisor: (divisor != 1).then_some(divisor),
+            strides: Some(bounded_strides(unit)),
             ..NumberField::default()
         })
     }
@@ -356,6 +359,7 @@ impl InstrumentEditor {
                         lowest: Some(0),
                         highest: Some(MAX_PERCENT),
                         shown: Some(shown),
+                        strides: Some(PERCENT_STRIDES),
                         ..NumberField::default()
                     }),
                 )
@@ -442,11 +446,25 @@ pub(super) fn bounded_text(number: i64, unit: &str, zero: Option<&str>) -> Strin
     }
 }
 
+/// How a bounded number steps: a percentage, signed or not, by fives, and anything else by ones.
+fn bounded_strides(unit: &str) -> Strides {
+    let percentages = [
+        synths::MSG_SOUND_PERCENT_SHOWN,
+        synths::MSG_SIGNED_PERCENT_SHOWN,
+    ];
+    if percentages.contains(&unit) {
+        PERCENT_STRIDES
+    } else {
+        STEPS_OF_ONE
+    }
+}
+
 pub(super) fn gauge_strides(unit: Unit) -> Strides {
     match unit {
         Unit::TenthSeconds => TENTH_SECONDS_STRIDES,
         Unit::Milliseconds => TIME_STRIDES,
         Unit::Hertz => HERTZ_STRIDES,
+        Unit::Percent => PERCENT_STRIDES,
         _ => STEPS_OF_ONE,
     }
 }
