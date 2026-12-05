@@ -9,6 +9,15 @@ pub const MSG_VOLUME_LABEL: &str = "FX {number} volume";
 pub const MSG_DISTANCE_LABEL: &str = "FX {number} distance";
 pub const MSG_WIDTH_LABEL: &str = "FX {number} width";
 pub const MSG_BALANCE_LABEL: &str = "FX {number} balance";
+pub const MSG_DRUM_SPEED_LABEL: &str = "FX {number} drum speed";
+pub const MSG_ACCELERATION_LABEL: &str = "FX {number} acceleration";
+pub const MSG_DRUM_SPEED_SHOWN: &str = "Drum speed";
+pub const MSG_ACCELERATION_SHOWN: &str = "Acceleration";
+pub static MSG_DRUM_SPEED_NAMES: &[(&str, &str)] = &[
+    (super::names::WITH_HORN, "with horn"),
+    (super::names::DRUM_SLOW, "slow"),
+    (super::names::DRUM_STOPPED, "stopped"),
+];
 pub const MSG_SPEED_SHOWN: &str = "Speed";
 pub const MSG_VOLUME_SHOWN: &str = "Volume";
 pub const MSG_DISTANCE_SHOWN: &str = "Distance";

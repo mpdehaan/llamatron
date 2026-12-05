@@ -171,11 +171,17 @@ A dense, smooth room or plate. It makes the instrument stereo.
 
 ## Rotary
 
-A rotating speaker cabinet. It makes the instrument stereo.
+A rotating speaker cabinet, with a horn for the treble and a drum for the
+bass. It makes the instrument stereo. The rotors speed up and slow down as
+heavy machines do, the horn quickly and the drum slowly, and a stopped horn
+comes to rest facing forward. Each instrument's cabinet turns a little
+differently.
 
 | Setting | What it does |
 | --- | --- |
 | Speed | Stop, Slow or Fast. A [Mod Matrix](MOD_MATRIX.md) route can change it. |
+| Drum speed | "with horn", the default, follows Speed. "slow" keeps the drum slow while the horn changes, and "stopped" keeps it still. |
+| Acceleration | How quickly the rotors change speed. By default it is 50%, the cabinet's own times. Higher is quicker, and lower is slower. |
 | Volume | Overdrives as it is raised |
 | Distance | How far away the microphones are |
 | Width | How far apart the microphones are |

@@ -437,6 +437,7 @@ impl Effect {
         match &mut self.kind {
             Kind::WowFlutter(tape) => tape.seed(number),
             Kind::Tape(tape) => tape.seed(number),
+            Kind::Rotary(rotary) => rotary.seed(number),
             _ => {}
         }
     }
