@@ -15,7 +15,10 @@ use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_names::midi::{DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL};
+use llamatron_names::midi::{
+    ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
+};
+use llamatron_names::wire::control;
 use llamatron_names::{characters, export_kinds, file_format, fill, midi, name_templates};
 use llamatron_strings::named;
 
@@ -683,8 +686,8 @@ pub struct TimedTrack {
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
-const ENDING_CONTROLS: [i64; 2] = [120, 123];
-const CLIP_START_CONTROL: i64 = 102;
+const ENDING_CONTROLS: [i64; 2] = [ALL_SOUND_OFF as i64, ALL_NOTES_OFF as i64];
+const CLIP_START_CONTROL: i64 = control::SCENE_STARTED as i64;
 
 /// A track's notes, clip starts and endings in seconds as an export lays the song out, or None where the song has no
 /// track of the name.

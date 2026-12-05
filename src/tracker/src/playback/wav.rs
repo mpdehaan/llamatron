@@ -17,7 +17,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_names::file_format::{InstrumentSetting, TrackSetting};
 use llamatron_names::midi::{
-    ALL_NOTES_OFF_CONTROL, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
+    ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
 use llamatron_names::wav::STEREO;
@@ -392,7 +392,7 @@ impl TimedMidi {
             NOTE_OFF_STATUS => MidiOrder::NoteOff,
             NOTE_ON_STATUS => MidiOrder::NoteOn,
             PROGRAM_CHANGE => MidiOrder::Program,
-            _ if self.first == i64::from(ALL_NOTES_OFF_CONTROL) => MidiOrder::Ending,
+            _ if self.first == i64::from(ALL_NOTES_OFF) => MidiOrder::Ending,
             _ => MidiOrder::Control,
         }
     }
@@ -462,7 +462,7 @@ fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
     for (seconds, number, value) in &timed.controls {
         midi.push(at(*seconds, CONTROL_CHANGE, *number, *value));
     }
-    let all_notes_off = i64::from(ALL_NOTES_OFF_CONTROL);
+    let all_notes_off = i64::from(ALL_NOTES_OFF);
     for seconds in &timed.endings {
         midi.push(at(*seconds, CONTROL_CHANGE, all_notes_off, 0));
     }
