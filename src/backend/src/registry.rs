@@ -73,6 +73,8 @@ pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str,
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
+use llamatron_names::pairs::lookup;
+#[cfg(test)]
 use llamatron_names::spec;
 #[cfg(test)]
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
@@ -119,9 +121,59 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
     ]
 }
 
+/// Every registered part of every kind, the shared ones once for each kind that offers them.
+#[cfg(test)]
+fn every_part() -> Vec<&'static Part> {
+    use crate::parts::effects;
+    use crate::parts::synth::{amp, envelopes, filters, modulators, oscillators};
+    let mut parts: Vec<&'static Part> = Vec::new();
+    parts.extend(oscillators::REGISTRY.iter().filter_map(Registered::part));
+    parts.extend(filters::REGISTRY.iter().filter_map(Registered::part));
+    parts.extend(envelopes::REGISTRY.iter().filter_map(Registered::part));
+    parts.extend(amp::REGISTRY.iter().filter_map(Registered::part));
+    parts.extend(effects::REGISTRY.iter().filter_map(Registered::part));
+    parts.extend(modulators::REGISTRY.iter().copied());
+    parts
+}
+
+/// The names a Mode setting shows for its choices, in the order it lists them, or None for a setting that is no Mode.
+#[cfg(test)]
+fn mode_names(setting: &crate::parts::Setting) -> Option<Vec<&'static str>> {
+    use crate::parts::Control;
+    let modes = [spec::MODE, spec::GATE_MODE];
+    if !modes.contains(&setting.key) {
+        return None;
+    }
+    match setting.control {
+        Control::Choice { names, .. } => Some(names.to_vec()),
+        Control::Named { choices, shown } => Some(
+            choices
+                .iter()
+                .filter_map(|choice| lookup(shown, choice).copied())
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every part's Mode lists its choices by the names it shows, ignoring case, as UX_DRAWING.md's PK1 asks.
+    #[test]
+    fn every_parts_mode_lists_its_choices_by_name() {
+        for part in every_part() {
+            for setting in part.settings {
+                let Some(names) = mode_names(setting) else {
+                    continue;
+                };
+                let mut by_name = names.clone();
+                by_name.sort_by_key(|name| name.to_lowercase());
+                assert_eq!(names, by_name, "{} {}", part.name, setting.key);
+            }
+        }
+    }
 
     /// Every file in a component folder is a registered component's or one of the helpers its kind declares, and every
     /// registered file exists: a component added but never registered, or registered but never written, fails here.

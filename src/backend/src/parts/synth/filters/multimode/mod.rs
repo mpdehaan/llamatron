@@ -29,7 +29,7 @@ pub static MODE: Setting = Setting::new(
     spec::MODE,
     texts::MSG_MODE,
     Control::choice(
-        &[spec::LOW, spec::BAND, spec::HIGH, spec::NOTCH],
+        &[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH],
         &texts::MSG_MULTIMODE_MODES,
     ),
     Preset::Text(spec::LOW),

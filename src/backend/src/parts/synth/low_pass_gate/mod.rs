@@ -46,7 +46,7 @@ pub static GATE_MODE: Setting = Setting::new(
     spec::GATE_MODE,
     texts::MSG_MODE,
     Control::choice(
-        &[spec::LOWPASS, spec::BOTH],
+        &[spec::BOTH, spec::LOWPASS],
         &texts::MSG_GATE_MODES_IN_FILTER,
     ),
     Preset::Text(spec::BOTH),
@@ -138,7 +138,7 @@ pub static GATE_MODE_IN_AMP: Setting = Setting::new(
     spec::GATE_MODE,
     texts::MSG_MODE,
     Control::choice(
-        &[spec::VCA, spec::LOWPASS, spec::BOTH],
+        &[spec::BOTH, spec::LOWPASS, spec::VCA],
         &texts::MSG_GATE_MODES_IN_AMP,
     ),
     Preset::Text(spec::BOTH),

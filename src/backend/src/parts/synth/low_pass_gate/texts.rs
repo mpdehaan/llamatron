@@ -20,7 +20,7 @@ pub const MSG_STABILITY: &str = "Stability";
 pub const MSG_TRIGGERS_IN_FILTER: [&str; 5] = ["Trigger", "Gate", "Env 1", "Env 2", "Env 3"];
 pub const MSG_TRIGGERS_IN_AMP: [&str; 3] = ["Trigger", "Gate", "Env 1"];
 /// What the gate shuts in the Filter's place, and in the Amp's.
-pub const MSG_GATE_MODES_IN_FILTER: [&str; 2] = ["Lowpass", "Both"];
-pub const MSG_GATE_MODES_IN_AMP: [&str; 3] = ["VCA", "Lowpass", "Both"];
+pub const MSG_GATE_MODES_IN_FILTER: [&str; 2] = ["Both", "Lowpass"];
+pub const MSG_GATE_MODES_IN_AMP: [&str; 3] = ["Both", "Lowpass", "VCA"];
 pub const MSG_SIGNALS: [&str; 3] = ["Oscillator", "Ping", "Both"];
 pub const MSG_LOW_PASS_GATE_NAME: &str = "Low-pass gate";

@@ -27,7 +27,7 @@ pub static MODE: Setting = Setting::new(
     spec::MODE,
     texts::MSG_MODE,
     Control::choice(
-        &[spec::NORMAL, spec::BENT, spec::METAL],
+        &[spec::BENT, spec::METAL, spec::NORMAL],
         &texts::MSG_MODE_NAMES,
     ),
     Preset::Text(spec::BENT),
