@@ -8,7 +8,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-138 Pitch Shifter.
 - SYN-146 Glitch Saw and Glitch1 made their own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
