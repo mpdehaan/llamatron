@@ -16,12 +16,54 @@ use crate::dsp::{Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::protocol::values::number;
 
 const SPEED_OF_SOUND: f64 = 340.0;
+/// The cabinet's passive crossover, 12 dB an octave, so that the octave round it comes from both rotors at once, each
+/// turning at its own speed and its own way.
 const CROSSOVER_HERTZ: f64 = 800.0;
-const SPLIT_SECTIONS: usize = 4;
-/// The Qs of an eighth-order Linkwitz-Riley pair, steep so that the two rotors share few tones.
-const SPLIT_QUALITIES: [f64; SPLIT_SECTIONS] = [0.541_196_1, 1.306_563, 0.541_196_1, 1.306_563];
+const SPLIT_SECTIONS: usize = 1;
+/// A second-order Linkwitz-Riley pair: each half a Q of a half, the high half's polarity reversed, so that the two
+/// add up flat where they overlap instead of digging a notch at the crossover.
+const SPLIT_QUALITIES: [f64; SPLIT_SECTIONS] = [0.5];
 /// Below this the drum is too small to aim the sound.
 const AIMED_HERTZ: f64 = 200.0;
+
+/// A peak of the horn's own voice: its center, its Q and its lift in decibels.
+struct Resonance {
+    hertz: f64,
+    quality: f64,
+    decibels: f64,
+}
+
+/// The horn's own voice, llamatron's own figures after the shape the measured horn's average response has (Smith,
+/// Serafin, Abel and Berners, DAFx 2002, its Figure 12): little below about 500 Hz, a band of peaks from 1 to 4 kHz, a
+/// steep fall above about 6 kHz, which keeps an overdriven amplifier's harmonics from fizzing.
+const HORN_LOW_CUT_HERTZ: f64 = 500.0;
+const HORN_RESONANCES: [Resonance; 3] = [
+    Resonance {
+        hertz: 1_200.0,
+        quality: 2.0,
+        decibels: 4.0,
+    },
+    Resonance {
+        hertz: 2_400.0,
+        quality: 2.5,
+        decibels: 3.0,
+    },
+    Resonance {
+        hertz: 3_600.0,
+        quality: 3.0,
+        decibels: 2.0,
+    },
+];
+const HORN_TOP_HERTZ: f64 = 6_000.0;
+/// The Qs of a fourth-order Butterworth low pass, the horn's steep top.
+const HORN_TOP_QUALITIES: [f64; 2] = [0.541_196_1, 1.306_563];
+/// The woofer's own top, and the cabinet's box resonance under it.
+const WOOFER_TOP_HERTZ: f64 = 1_000.0;
+const BOX_RESONANCE: Resonance = Resonance {
+    hertz: 100.0,
+    quality: 1.5,
+    decibels: 2.5,
+};
 const SECONDS_A_MINUTE: f64 = 60.0;
 
 /// A rotor's speeds and inertia.
@@ -133,6 +175,8 @@ pub struct Rotary {
     set_place: f64,
     amplifier: Amplifier,
     crossover: Split,
+    horn_voice: Voicing,
+    woofer_voice: Voicing,
     aimed: Split,
     /// What the drum is too small to aim, as late as the drum's own sound is.
     around: DelayLine,
@@ -143,7 +187,7 @@ pub struct Rotary {
     drum_level: f64,
 }
 
-/// A steep split into two bands that add up flat.
+/// A split into two bands, 12 dB an octave, sharing the octave round its point.
 struct Split {
     low: [Biquad; SPLIT_SECTIONS],
     high: [Biquad; SPLIT_SECTIONS],
@@ -178,7 +222,62 @@ impl Split {
             bands.low = low.process(bands.low);
             bands.high = high.process(bands.high);
         }
+        bands.high = -bands.high;
         bands
+    }
+}
+
+/// A driver's own voice: the sections its sound passes, in order.
+struct Voicing {
+    sections: Vec<Biquad>,
+}
+
+impl Voicing {
+    /// The horn's voice: its low cut, its peaks, its steep top.
+    fn horn(rate: f64) -> Voicing {
+        let mut sections = vec![Biquad::high_pass(
+            HORN_LOW_CUT_HERTZ,
+            std::f64::consts::FRAC_1_SQRT_2,
+            rate,
+        )];
+        sections.extend(HORN_RESONANCES.iter().map(|peak| peak.section(rate)));
+        sections.extend(
+            HORN_TOP_QUALITIES
+                .iter()
+                .map(|quality| Biquad::low_pass(HORN_TOP_HERTZ, *quality, rate)),
+        );
+        Voicing { sections }
+    }
+
+    /// The woofer's voice: its top, falling fast above the crossover's octave, and the box's resonance.
+    fn woofer(rate: f64) -> Voicing {
+        let mut sections: Vec<Biquad> = HORN_TOP_QUALITIES
+            .iter()
+            .map(|quality| Biquad::low_pass(WOOFER_TOP_HERTZ, *quality, rate))
+            .collect();
+        sections.push(BOX_RESONANCE.section(rate));
+        Voicing { sections }
+    }
+
+    fn reset(&mut self) {
+        for section in &mut self.sections {
+            section.reset();
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, input: f64) -> f64 {
+        let mut out = input;
+        for section in &mut self.sections {
+            out = section.process(out);
+        }
+        out
+    }
+}
+
+impl Resonance {
+    fn section(&self, rate: f64) -> Biquad {
+        Biquad::peaking(self.hertz, self.quality, self.decibels, rate)
     }
 }
 
@@ -254,6 +353,8 @@ impl Rotary {
                 saturation: SmoothTanh::default(),
             },
             crossover: Split::new(CROSSOVER_HERTZ, rate),
+            horn_voice: Voicing::horn(rate),
+            woofer_voice: Voicing::woofer(rate),
             aimed: Split::new(AIMED_HERTZ, rate),
             around: DelayLine::new((LONGEST_SECONDS * rate) as usize),
             around_delay: DRUM.radius / SPEED_OF_SOUND * rate + LEAST_DELAY,
@@ -283,6 +384,8 @@ impl Rotary {
 
     pub fn reset(&mut self) {
         self.crossover.reset();
+        self.horn_voice.reset();
+        self.woofer_voice.reset();
         self.aimed.reset();
         self.around.reset();
         self.horn.reset();
@@ -293,10 +396,12 @@ impl Rotary {
     pub fn process(&mut self, input: Sides) -> Sides {
         let amplified = self.amplifier.process((input.left + input.right) / 2.0);
         let halves = self.crossover.process(amplified);
-        let bass = self.aimed.process(halves.low);
+        let woofer = self.woofer_voice.process(halves.low);
+        let bass = self.aimed.process(woofer);
         self.around.push(bass.low);
         let around = self.around.read(self.around_delay);
-        let horn = self.horn.process(halves.high, self.speed);
+        let horn_sound = self.horn_voice.process(halves.high);
+        let horn = self.horn.process(horn_sound, self.speed);
         let drum = self.drum.process(bass.high, self.speed);
         Sides {
             left: horn.left * self.horn_level + (drum.left + around) * self.drum_level,
@@ -611,9 +716,23 @@ mod tests {
         assert!((least..most).contains(&most_bent), "{most_bent}");
     }
 
-    /// The quietest and the loudest a held tone gets as the rotors turn, in decibels.
-    fn range_of_tone(hertz: f64) -> f64 {
+    /// Which rotors a test hears: both, or one alone.
+    #[derive(Clone, Copy)]
+    enum Heard {
+        Both,
+        HornAlone,
+        DrumAlone,
+    }
+
+    /// A held tone's level, in decibels, in each fortieth of a second as the rotors turn at the slow speed, heard through
+    /// both rotors or one alone.
+    fn levels_of_tone(hertz: f64, heard: Heard) -> Vec<f64> {
         let mut rotary = rotary(&[]);
+        match heard {
+            Heard::Both => {}
+            Heard::HornAlone => rotary.drum_level = 0.0,
+            Heard::DrumAlone => rotary.horn_level = 0.0,
+        }
         let seconds = 3;
         let piece = 1_200;
         let half = 0.5;
@@ -627,24 +746,75 @@ mod tests {
                 rotary.process(sides).left as f32
             })
             .collect();
-        let levels = left[TENTH_SECOND..]
+        left[TENTH_SECOND..]
             .chunks_exact(piece)
-            .map(|chunk| decibels(rms(chunk)));
-        let (mut least, mut most) = (f64::MAX, f64::MIN);
-        for level in levels {
-            least = least.min(level);
-            most = most.max(level);
-        }
-        most - least
+            .map(|chunk| decibels(rms(chunk)))
+            .collect()
     }
 
+    /// Levels' average power, as a level in decibels.
+    fn average_power(levels: &[f64]) -> f64 {
+        let power = |level: &f64| DECIBEL_BASE.powf(level / (DECIBELS_A_DECADE / 2.0));
+        let mean = levels.iter().map(power).sum::<f64>() / levels.len() as f64;
+        DECIBELS_A_DECADE / 2.0 * mean.log10()
+    }
+
+    /// As the rotors turn, a tone may dip where its copies from the two rotors and the reflections meet, as in the
+    /// cabinet, but none is lost: on average the two rotors together are not much quieter than each heard alone with
+    /// their powers added, and the tone stays deep under its own average for no more than a tenth of the time.
     #[test]
-    fn no_tone_away_from_the_crossover_is_cancelled_as_the_rotors_turn() {
-        let deepest = 24.0;
+    fn no_tone_is_lost_as_the_rotors_turn() {
+        let (average_reach, deep, longest_share) = (3.0, 12.0, 0.1);
         for hertz in TONES {
-            let range = range_of_tone(hertz);
-            assert!(range < deepest, "{hertz} Hz moves {range:.1} dB");
+            let levels = levels_of_tone(hertz, Heard::Both);
+            let average = average_power(&levels);
+            let rotors: f64 = 2.0;
+            let apart = average_power(&[
+                average_power(&levels_of_tone(hertz, Heard::HornAlone)),
+                average_power(&levels_of_tone(hertz, Heard::DrumAlone)),
+            ]) + DECIBELS_A_DECADE / 2.0 * rotors.log10();
+            let fall = apart - average;
+            assert!(
+                fall < average_reach,
+                "{hertz} Hz falls {fall:.1} dB on average"
+            );
+            let deep_share = levels
+                .iter()
+                .filter(|level| **level < average - deep)
+                .count() as f64
+                / levels.len() as f64;
+            assert!(
+                deep_share <= longest_share,
+                "{hertz} Hz deep {deep_share:.2} of the time"
+            );
         }
+    }
+
+    /// How loud a held tone comes out of a stopped cabinet, settled, in decibels.
+    fn stopped_level(hertz: f64) -> f64 {
+        let mut rotary = rotary(&[(names::SPEED, names::STOP.into())]);
+        let half = 0.5;
+        let left: Vec<f32> = (0..SECOND)
+            .map(|place| {
+                let sample = sine(hertz, half, place);
+                let sides = Sides {
+                    left: sample,
+                    right: sample,
+                };
+                rotary.process(sides).left as f32
+            })
+            .collect();
+        decibels(rms(&left[SECOND / 2..]))
+    }
+
+    /// The horn has a voice of its own: it passes little above about 6 kHz, as the measured horn does, so that an
+    /// overdriven amplifier's highest harmonics do not fizz.
+    #[test]
+    fn the_horn_passes_little_above_its_own_top() {
+        let (bright, fizz) = (4_000.0, 12_000.0);
+        let least_fall = 24.0;
+        let fall = stopped_level(bright) - stopped_level(fizz);
+        assert!(fall > least_fall, "{fall:.1} dB");
     }
 
     #[test]

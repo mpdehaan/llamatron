@@ -142,6 +142,17 @@ impl Biquad {
         )
     }
 
+    /// A peak or dip of some decibels at a center, its width the center over its Q, flat far from it: the bilinear
+    /// transform's peaking section (Bristow-Johnson, "Cookbook formulae for audio equalizer biquad filter coefficients").
+    pub fn peaking(center: f64, quality: f64, decibels: f64, rate: f64) -> Biquad {
+        let (cosine, alpha) = angle(center, quality, rate);
+        let gain = DECIBEL_BASE.powf(decibels / (2.0 * DECIBELS_A_DECADE));
+        Biquad::normalized(
+            [1.0 + alpha * gain, -2.0 * cosine, 1.0 - alpha * gain],
+            [1.0 + alpha / gain, -2.0 * cosine, 1.0 - alpha / gain],
+        )
+    }
+
     /// A band pass of unit gain at its center, its width the center over its Q.
     pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
