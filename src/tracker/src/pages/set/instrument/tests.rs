@@ -421,42 +421,57 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
     assert_eq!(raised_again.value(spec::VOICES), raised);
 }
 
+/// The fields of a FluidSynth instrument's Voice tab.
+fn voice_fields(app: &App) -> Vec<Field> {
+    let voice = tab_named(app, synths::MSG_VOICE_TAB);
+    voice
+        .columns
+        .iter()
+        .flat_map(|column| column.fields.clone())
+        .collect()
+}
+
 fn labels_of(fields: &[Field]) -> Vec<&str> {
     fields.iter().map(|field| field.label.as_str()).collect()
 }
 
 #[test]
-fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
+fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_sound() {
     let outside_device = "a synthesizer";
     let fluid = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
         (InstrumentSetting::GM_SOUND, Data::Whole(1)),
     ]));
     let (tabs, fields) = engine_tabs(&fluid);
-    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_FX_TAB]);
+    assert_eq!(
+        tabs,
+        [
+            synths::MSG_SETTINGS_TAB,
+            synths::MSG_VOICE_TAB,
+            synths::MSG_FX_TAB
+        ]
+    );
     assert_eq!(
         labels_of(&fields),
-        [
-            synths::MSG_GM_SOUND_LABEL,
-            synths::MSG_MIXER_LABEL,
-            synths::MSG_PAN_LABEL,
-            synths::MSG_CHANNEL_LABEL
-        ]
+        [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]
     );
     let center = named(
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, DEFAULT_PAN.into())],
     );
-    let (pan_place, channel_place) = (2, 3);
+    let pan_place = 1;
     assert!(
         fields[pan_place].value().ends_with(&center),
         "{}",
         fields[pan_place].value()
     );
+    let voice = voice_fields(&fluid);
     assert_eq!(
-        fields[channel_place].value(),
-        synths::MSG_AUTO_CHANNEL_SHOWN
+        labels_of(&voice),
+        [synths::MSG_GM_SOUND_LABEL, synths::MSG_CHANNEL_LABEL]
     );
+    let channel_place = 1;
+    assert_eq!(voice[channel_place].value(), synths::MSG_AUTO_CHANNEL_SHOWN);
     let drums = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
         (
@@ -467,17 +482,11 @@ fn the_settings_tab_shows_its_engines_own_fields_beside_its_own() {
     let (_, fields) = engine_tabs(&drums);
     assert_eq!(
         labels_of(&fields),
-        [
-            synths::MSG_MIXER_LABEL,
-            synths::MSG_PAN_LABEL,
-            synths::MSG_CHANNEL_LABEL
-        ]
+        [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]
     );
-    let drum_channel_place = 2;
-    assert_eq!(
-        fields[drum_channel_place].value(),
-        synths::MSG_DRUM_CHANNEL_SHOWN
-    );
+    let drum_voice = voice_fields(&drums);
+    assert_eq!(labels_of(&drum_voice), [synths::MSG_CHANNEL_LABEL]);
+    assert_eq!(drum_voice[0].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
     let outside_channel = 3;
     let outside = engine_app(fish(&[
         (InstrumentSetting::DEVICE, Data::text(outside_device)),
