@@ -538,6 +538,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-chains"
+version = "0.1.0"
+dependencies = [
+ "llamatron-importers",
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-names",
+ "llamatron-strings",
+ "llamatron-tracker",
+]
+
+[[package]]
 name = "llamatron-checks"
 version = "0.1.0"
 dependencies = [
