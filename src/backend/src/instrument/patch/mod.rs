@@ -53,9 +53,25 @@ const CUT_FADE_SECONDS: f64 = 0.003;
 pub const LONGEST_RING_SECONDS: f64 = 30.0;
 pub const VELOCITY_STEP: i64 = 8;
 
+/// What an instrument plays: a voice of parts, or drums whose hits stand in for its oscillators in a voice of parts.
 pub enum Sound {
     Modular(Box<Modular>),
-    Drums(Drums),
+    Drums(Drums, Box<Modular>),
+}
+
+impl Sound {
+    /// The voice of parts its notes or its hits play through.
+    pub(crate) fn modular(&self) -> &Modular {
+        match self {
+            Sound::Modular(modular) | Sound::Drums(_, modular) => modular,
+        }
+    }
+
+    pub(crate) fn modular_mut(&mut self) -> &mut Modular {
+        match self {
+            Sound::Modular(modular) | Sound::Drums(_, modular) => modular,
+        }
+    }
 }
 
 /// A compiled instrument.
@@ -118,9 +134,7 @@ impl Patch {
         let seed = number as u64 + 1;
         self.lfos.seed(seed);
         self.effects.seed(seed);
-        let Sound::Modular(modular) = &mut self.sound else {
-            return;
-        };
+        let modular = self.sound.modular_mut();
         if let Some(filter) = modular.filter.as_mut() {
             filter.seed_unit(seed);
         }
@@ -130,9 +144,7 @@ impl Patch {
     /// Go on from the motion of the effects of the sound an edit replaces.
     pub fn carry_effects(&mut self, from: &Patch) {
         self.effects.carry(&from.effects);
-        if let (Sound::Modular(new), Sound::Modular(old)) = (&mut self.sound, &from.sound) {
-            new.noted_knobs = old.noted_knobs;
-        }
+        self.sound.modular_mut().noted_knobs = from.sound.modular().noted_knobs;
     }
 
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.
@@ -145,11 +157,10 @@ impl Patch {
     /// Back to rest after a runaway: filters and effects cleared, so that its next note plays clean.
     pub fn reset(&mut self) {
         self.effects.reset();
-        if let Sound::Modular(modular) = &mut self.sound {
-            modular.shared.reset();
-            modular.last_octaves = 0.0;
-            modular.last_resonance = 0.0;
-        }
+        let modular = self.sound.modular_mut();
+        modular.shared.reset();
+        modular.last_octaves = 0.0;
+        modular.last_resonance = 0.0;
         if let Some(channel) = self.right.as_deref_mut() {
             channel.reset();
         }
@@ -159,13 +170,13 @@ impl Patch {
     pub fn rings_out(&self) -> bool {
         match &self.sound {
             Sound::Modular(modular) => modular.rings_out(),
-            Sound::Drums(_) => false,
+            Sound::Drums(..) => false,
         }
     }
 
     pub fn drums(&self) -> Option<&Drums> {
         match &self.sound {
-            Sound::Drums(drums) => Some(drums),
+            Sound::Drums(drums, _) => Some(drums),
             Sound::Modular(_) => None,
         }
     }
@@ -173,26 +184,20 @@ impl Patch {
     /// Ready the patch for a chunk: its LFOs moved on and its shared filter's movement held where the newest note left it.
     pub fn ready(&mut self, frames: usize) {
         if self.lfos.is_on() {
-            let noted = match &self.sound {
-                Sound::Modular(modular) => modular.noted_weights,
-                Sound::Drums(_) => [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
-            };
+            let noted = self.sound.modular().noted_weights;
             self.lfos.advance(frames, &self.controls, &noted);
         }
-        if let Sound::Modular(modular) = &mut self.sound {
-            let frames = frames.min(MOST_FRAMES);
-            modular.shared_octaves[..frames].fill(modular.last_octaves);
-            modular.shared_resonance[..frames].fill(modular.last_resonance);
-        }
+        let modular = self.sound.modular_mut();
+        let frames = frames.min(MOST_FRAMES);
+        modular.shared_octaves[..frames].fill(modular.last_octaves);
+        modular.shared_resonance[..frames].fill(modular.last_resonance);
     }
 
     /// Start a note on a voice made for it.
     pub fn begin(&mut self, voice: &mut Voice) {
         let rate = self.rate;
         self.lfos.note_on();
-        let Sound::Modular(modular) = &mut self.sound else {
-            return;
-        };
+        let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
         voice.filter.seed(voice.random);
@@ -233,9 +238,7 @@ impl Patch {
     /// envelope rising from where the old one had reached; a part of the same kind goes on as it was. Its LFOs, its
     /// randomness and the instrument's memory are left as they are, since no new note is struck.
     pub fn carry(&self, voice: &mut Voice, from: &Patch) {
-        let (Sound::Modular(new), Sound::Modular(old)) = (&self.sound, &from.sound) else {
-            return;
-        };
+        let (new, old) = (self.sound.modular(), from.sound.modular());
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
             new.oscillator.begin(&mut voice.oscillator, voice.pitch);
             let began = voice.start as f64 / self.rate;
@@ -261,13 +264,11 @@ impl Patch {
     /// start again the LFOs that each note restarts, since the restrike carried on from the old note's state.
     pub fn retune(&self, voice: &mut Voice) {
         self.lfos.restart_in(&mut voice.lfo_cycles);
-        if let Sound::Modular(modular) = &self.sound {
-            modular.oscillator.retune(
-                &mut voice.oscillator,
-                voice.pitch,
-                oscillators::Sweep::Restarts,
-            );
-        }
+        self.sound.modular().oscillator.retune(
+            &mut voice.oscillator,
+            voice.pitch,
+            oscillators::Sweep::Restarts,
+        );
     }
 
     /// Slide a held note to a new pitch from a sample, legato, its envelopes going on.
@@ -276,14 +277,13 @@ impl Patch {
         voice.glide_from = voice.pitch + glided;
         voice.pitch = pitch;
         voice.glide_at = sample;
-        if let Sound::Modular(modular) = &mut self.sound {
-            let goes_on = oscillators::Sweep::GoesOn;
-            modular
-                .oscillator
-                .retune(&mut voice.oscillator, pitch, goes_on);
-            modular.last_pitch = Some(pitch);
-            modular.newest = voice.id;
-        }
+        let modular = self.sound.modular_mut();
+        let goes_on = oscillators::Sweep::GoesOn;
+        modular
+            .oscillator
+            .retune(&mut voice.oscillator, pitch, goes_on);
+        modular.last_pitch = Some(pitch);
+        modular.newest = voice.id;
     }
 
     fn glided(&self, voice: &Voice, place: f64) -> f64 {
@@ -332,25 +332,12 @@ impl Patch {
         }
     }
 
-    /// Add a voice's part of a chunk to the buffer, and return whether its hit goes on past the chunk, as a voice with
-    /// no hit always does.
+    /// Add a voice's part of a chunk to the buffer, a drum's hit played through the voice's parts as an oscillator's
+    /// wave is, and return whether it goes on; a hit that has played to its end leaves its voice silent.
     fn add_voice(&mut self, voice: &mut Voice, chunk: Chunk) -> bool {
-        let Some(hit) = voice.hit.clone() else {
-            self.sound_voice(voice, chunk);
-            voice.age += chunk.count;
-            return true;
-        };
-        let unplayed = hit.get(voice.age..).unwrap_or_default();
-        let level = voice.level as f32;
-        match (self.sides(voice.pitch), self.right.as_deref_mut()) {
-            (Some(sides), Some(channel)) => {
-                add_scaled(&mut self.buffer, unplayed, chunk, level * sides.left);
-                add_scaled(&mut channel.buffer, unplayed, chunk, level * sides.right);
-            }
-            _ => add_scaled(&mut self.buffer, unplayed, chunk, level),
-        }
-        voice.age += unplayed.len().min(chunk.count);
-        voice.age < hit.len()
+        self.sound_voice(voice, chunk);
+        voice.age += chunk.count;
+        true
     }
 
     /// How loud a note's hit is on each side of a kit, or none for any other sound.
@@ -414,10 +401,15 @@ impl Patch {
         } = chunk;
         let rate = self.rate;
         let glide = self.glide;
-        let Sound::Modular(modular) = &mut self.sound else {
-            return;
-        };
-        let rings_out = modular.rings_out();
+        // A drum's hit stands in for the oscillators, on each side of a kit as loud as its drum's place there.
+        let hit_sides = self.sides(voice.pitch).unwrap_or(Sides {
+            left: 1.0,
+            right: 1.0,
+        });
+        let hit = voice.hit.clone();
+        let modular = self.sound.modular_mut();
+        // A hit rings out on its own past its note's end, as an oscillator with an envelope of its own does.
+        let rings_out = modular.rings_out() || hit.is_some();
         let lfos = &self.lfos.now;
         let bank = &self.lfos;
         // An LFO that follows the key, or that each note restarts, runs at a phase of the voice's own.
@@ -547,7 +539,15 @@ impl Patch {
             };
             let mut wave = 0.0;
             let mut right_wave = 0.0;
-            if wants_oscillator {
+            if let Some(hit) = &hit {
+                match hit.get((sample - voice.start) as usize) {
+                    Some(level) => {
+                        wave = f64::from(*level * hit_sides.left);
+                        right_wave = f64::from(*level * hit_sides.right);
+                    }
+                    None => voice.silent = true,
+                }
+            } else if wants_oscillator {
                 let sampled = SampledNote {
                     pitch: voice.pitch,
                     seconds: note.age,
@@ -688,12 +688,9 @@ impl Patch {
     /// Move the knobs of the effects that offer the Mod Matrix some, by the newest note's routes and by the whole
     /// instrument's.
     fn move_knobs(&mut self) {
-        let mut knobs = UNMOVED;
-        let mut moves = !self.knob_routes.is_empty();
-        if let Sound::Modular(modular) = &self.sound {
-            moves |= modular.matrix.moves_knobs();
-            knobs = modular.noted_knobs;
-        }
+        let modular = self.sound.modular();
+        let moves = !self.knob_routes.is_empty() || modular.matrix.moves_knobs();
+        let mut knobs = modular.noted_knobs;
         if !moves {
             return;
         }
@@ -706,18 +703,17 @@ impl Patch {
     /// Finish the chunk's buffer: the shared filter, then the effects in order.
     pub fn finish(&mut self, frames: usize) {
         self.move_knobs();
-        if let Sound::Modular(modular) = &mut self.sound {
-            let stereo_notes = self
-                .right
-                .as_deref_mut()
-                .filter(|channel| channel.carries_notes());
-            if let Some(channel) = stereo_notes {
-                channel.finish(modular, &mut self.buffer[..frames]);
-            }
-            let mut shared = modular.shared;
-            modular.filter_shared(&mut shared, &mut self.buffer[..frames]);
-            modular.shared = shared;
+        let modular = self.sound.modular_mut();
+        let stereo_notes = self
+            .right
+            .as_deref_mut()
+            .filter(|channel| channel.carries_notes());
+        if let Some(channel) = stereo_notes {
+            channel.finish(modular, &mut self.buffer[..frames]);
         }
+        let mut shared = modular.shared;
+        modular.filter_shared(&mut shared, &mut self.buffer[..frames]);
+        modular.shared = shared;
         let left = &mut self.buffer[..frames];
         match self.right.as_deref_mut() {
             Some(channel) => {
@@ -843,12 +839,6 @@ struct Chunk {
     first: i64,
     offset: usize,
     count: usize,
-}
-
-fn add_scaled(to: &mut [f32], hit: &[f32], chunk: Chunk, gain: f32) {
-    for (out, sample) in to[chunk.offset..][..chunk.count].iter_mut().zip(hit) {
-        *out += sample * gain;
-    }
 }
 
 fn add_chunk(to: &mut [f32], from: &[f32], chunk: Chunk) {
@@ -993,9 +983,7 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
 
 /// Tell a sound's modulators that keep a memory of the notes when a note began and was released, in seconds.
 fn tell_release(sound: &mut Sound, began: f64, ended: f64) {
-    let Sound::Modular(modular) = sound else {
-        return;
-    };
+    let modular = sound.modular_mut();
     let memories = modular
         .memory
         .iter_mut()

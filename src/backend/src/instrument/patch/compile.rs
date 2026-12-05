@@ -120,11 +120,32 @@ pub(super) fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     }
 }
 
+/// What a drum's hits play through, after the hit stands in for the oscillators: a kit's through one filter and Amp
+/// for the whole kit and no envelopes, a single drum's each through envelopes and a filter of its own.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum DrumPath {
+    WholeKit,
+    EachHit,
+}
+
+/// The voice of parts a drum's hits play through. Env 1 opens the Amp only where an envelope stands in its slot, so
+/// that a hit with no envelope plays whole at its velocity, as it rings out on its own.
+fn drum_voice(spec: &Value, oscillators: &Value, rate: f64, path: DrumPath) -> Modular {
+    let mut voice = modular(spec, oscillators, rate);
+    if path == DrumPath::WholeKit {
+        voice.envelopes = std::array::from_fn(|_| EnvelopePart::Off);
+        voice.own_filter = false;
+    }
+    voice.env1_to_amp =
+        voice.env1_to_amp && !matches!(voice.envelopes[ENV1_PLACE], EnvelopePart::Off);
+    voice
+}
+
 fn chain_input(sound: &Sound) -> ChainInput {
     match sound {
         Sound::Modular(modular) if modular.oscillator.is_stereo() => ChainInput::Stereo,
-        Sound::Drums(drums) if drums.is_stereo() => ChainInput::Stereo,
-        Sound::Modular(_) | Sound::Drums(_) => ChainInput::Mono,
+        Sound::Drums(drums, _) if drums.is_stereo() => ChainInput::Stereo,
+        Sound::Modular(_) | Sound::Drums(..) => ChainInput::Mono,
     }
 }
 
@@ -134,7 +155,7 @@ fn right_channel(sound: &Sound, effects: &EffectChain, rate: f64) -> Option<Box<
     }
     let depth = match sound {
         Sound::Modular(modular) => modular.oscillator.chorus(),
-        Sound::Drums(_) => None,
+        Sound::Drums(..) => None,
     };
     let chorus = depth.map(|depth| StereoChorus::new(depth, rate));
     Some(Box::new(RightChannel::new(chain_input(sound), chorus)))
@@ -150,9 +171,15 @@ impl Patch {
         let sound = match plays {
             oscillators::Plays::Hits => {
                 let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
-                Sound::Drums(Drums::One(Drum::compiled(oscillators, tuned_from)))
+                Sound::Drums(
+                    Drums::One(Drum::compiled(oscillators, tuned_from)),
+                    Box::new(drum_voice(spec, oscillators, rate, DrumPath::EachHit)),
+                )
             }
-            oscillators::Plays::Kit => Sound::Drums(Drums::kit(oscillators)),
+            oscillators::Plays::Kit => Sound::Drums(
+                Drums::kit(oscillators),
+                Box::new(drum_voice(spec, oscillators, rate, DrumPath::WholeKit)),
+            ),
             oscillators::Plays::Voices | oscillators::Plays::OneVoice => {
                 Sound::Modular(Box::new(modular(spec, oscillators, rate)))
             }
@@ -162,10 +189,7 @@ impl Patch {
             _ => (number(spec, spec::VOICES, 1.0) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
-        let mut voices_read = match &sound {
-            Sound::Modular(modular) => modular.snail_reads.clone(),
-            Sound::Drums(_) => Vec::new(),
-        };
+        let mut voices_read = sound.modular().snail_reads.clone();
         let knob_routes = matrix::knob_routes(list(spec, spec::MATRIX));
         for knob in &knob_routes {
             voices_read.extend(knob.route.snail_outputs_read());

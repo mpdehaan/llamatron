@@ -313,7 +313,7 @@ fn cut_hit(voice: &mut Voice, sample: i64) {
 
 /// Cut every hit of an instrument that plays a drum of a choke group.
 fn choke_hits(patch: &mut Patch, choke: i64, sample: i64) {
-    let Sound::Drums(drums) = &patch.sound else {
+    let Sound::Drums(drums, _) = &patch.sound else {
         return;
     };
     for voice in patch.playing.iter_mut() {
