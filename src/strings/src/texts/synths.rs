@@ -17,6 +17,7 @@ pub const MSG_LFOS_TAB: &str = "Modulators";
 pub const MSG_FILTER_TAB: &str = "Filter";
 pub const MSG_AMP_TAB: &str = "Amp";
 pub const MSG_FX_TAB: &str = "FX";
+pub const MSG_VOICE_TAB: &str = "Voice";
 pub const MSG_MATRIX_TAB: &str = "Mod Matrix";
 pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";

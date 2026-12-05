@@ -103,8 +103,10 @@ impl InstrumentEditor {
                 Self::matrix_tab(&sound, &mut wiring),
             ]);
         }
-        // FluidSynth plays its sounds itself, so its instrument has only its effects beside its settings.
+        // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
+        // settings.
         if Self::engine_of(instrument) == page_names::FLUIDSYNTH {
+            tabs.push(self.voice_tab(app, instrument, &mut wiring));
             tabs.push(Self::effects_tab(&sound, &mut wiring));
         }
         nodes.push(Node::TabBox(TabBox {

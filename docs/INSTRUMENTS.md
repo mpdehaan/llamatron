@@ -66,16 +66,23 @@ remembers the port and uses it when it is connected again.
 
 ### FluidSynth Instruments
 
+A FluidSynth instrument's Settings tab holds where its sound goes:
+
+| Setting | What it does |
+| --- | --- |
+| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
+| Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
+
+Its Voice tab holds the sound it plays:
+
 | Setting | What it does |
 | --- | --- |
 | GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens them in sixteen families. `Space` or `ENTER` opens a family, `/` searches, and `L` plays the sound under the cursor when FluidSynth is installed. `Bksp` sets none. |
-| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
-| Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
-A FluidSynth instrument also has an FX tab, with the same two effect slots a
-built-in synth has (see [Effects](synths/EFFECTS.md)). Its sound plays through
-them before it reaches its submixer.
+Its FX tab has the same two effect slots a built-in synth has (see
+[Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches
+its submixer.
 
 A song can have at most 15 unmuted Normal tracks on FluidSynth. Past that,
 Sampled (FluidSynth) is dim and cannot be chosen, and a muted track that uses

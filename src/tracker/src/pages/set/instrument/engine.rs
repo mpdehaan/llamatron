@@ -23,20 +23,20 @@ use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::fields::gauges::gauge;
-use crate::fields::tab_box::TabColumn;
+use crate::fields::tab_box::{Tab, TabColumn};
 use crate::page_core::app::App;
 use crate::widgets::controls::horizontal_gauge::{Growth, HorizontalGauge};
 
-/// What MIDI adds, and what FluidSynth adds before its Mixer No., for a melodic instrument alone, and after it, in the
-/// order they stand.
+/// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI
+/// sound, for a melodic instrument alone, and the channel. Each in the order they stand.
 const MIDI_LABELS: [&str; 4] = [
     synths::MSG_DEVICE_LABEL,
     synths::MSG_CHANNEL_LABEL,
     synths::MSG_KEYSWITCH_LEAD_LABEL,
     synths::MSG_LATENCY_LABEL,
 ];
-const FLUIDSYNTH_SOUND_LABELS: [&str; 1] = [synths::MSG_GM_SOUND_LABEL];
-const FLUIDSYNTH_PLACING_LABELS: [&str; 2] = [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL];
+const FLUIDSYNTH_PLACING_LABELS: [&str; 1] = [synths::MSG_PAN_LABEL];
+const FLUIDSYNTH_VOICE_LABELS: [&str; 2] = [synths::MSG_GM_SOUND_LABEL, synths::MSG_CHANNEL_LABEL];
 /// The line Mixer No. takes.
 const MIXER_FIELD: usize = 1;
 /// The most Synth adds: Mixer No., Pan and, with more than one voice, Filter; and the line a column's heading takes.
@@ -97,11 +97,7 @@ impl InstrumentEditor {
                 .unwrap_or_default(),
             page_names::FLUIDSYNTH => {
                 let sending = self.sending_fields(instrument, percussion, wiring);
-                let mut fields = Vec::new();
-                if !percussion {
-                    fields = fields_labeled(&sending, &FLUIDSYNTH_SOUND_LABELS);
-                }
-                fields.push(Self::mixer_field(instrument, wiring));
+                let mut fields = vec![Self::mixer_field(instrument, wiring)];
                 fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));
                 fields
             }
@@ -117,7 +113,7 @@ impl InstrumentEditor {
         let mut column = TabColumn::new(heading, fields);
         let longest = [
             MIDI_LABELS.len() + GLIDE_SWITCH,
-            FLUIDSYNTH_SOUND_LABELS.len() + MIXER_FIELD + FLUIDSYNTH_PLACING_LABELS.len(),
+            MIXER_FIELD + FLUIDSYNTH_PLACING_LABELS.len(),
             SYNTH_FIELDS,
         ]
         .into_iter()
@@ -125,6 +121,18 @@ impl InstrumentEditor {
         .unwrap_or(0);
         column.reserved_lines = HEADING_LINES + longest;
         column
+    }
+
+    /// FluidSynth's Voice tab: the General MIDI sound that plays the instrument, which a drum instrument leaves to its
+    /// kit, and the channel it plays on.
+    pub(super) fn voice_tab(&self, app: &App, instrument: &Instrument, wiring: &mut Wiring) -> Tab {
+        let percussion = self.role(app, instrument) == spec::PERCUSSION;
+        let sending = self.sending_fields(instrument, percussion, wiring);
+        let mut fields = fields_labeled(&sending, &FLUIDSYNTH_VOICE_LABELS);
+        if percussion {
+            fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
+        }
+        Tab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
     }
 
     /// The Glide switch of a MIDI instrument, which plays the glides of its track's steps when it is on.
