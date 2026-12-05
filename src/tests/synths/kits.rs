@@ -305,6 +305,44 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
     assert!(loudest(&cut.left[tail..]) < loudest(&whole.left[tail..]) / 2.0);
 }
 
+/// A kit's Amp acts once on the whole kit: with a saturating Amp, two drums struck together drive it together, so what
+/// is heard strays further from the two heard apart added up than with the clean Amp, whose sum strays only as far as
+/// the engine's own output protections take a loud sum.
+#[test]
+fn a_kits_amp_colors_the_whole_kit_at_once() {
+    let driven_amp = settings(&[(spec::TYPE, Data::text(spec::TRANSISTOR))]);
+    let driven = settings(&[
+        (spec::ENGINE, Data::text(spec::KIT)),
+        (spec::AMP, driven_amp),
+    ]);
+    let kick = [(FIRST, GmDrum::KICK)];
+    let snare = [(FIRST, GmDrum::SNARE)];
+    let both = [(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)];
+    let apart_added = |sound: &Data| {
+        let (one, other) = (heard(sound, &kick), heard(sound, &snare));
+        let added: Vec<f32> = one
+            .left
+            .iter()
+            .zip(&other.left)
+            .map(|(a, b)| a + b)
+            .collect();
+        let together = heard(sound, &both);
+        let difference: Vec<f32> = added
+            .iter()
+            .zip(&together.left)
+            .map(|(a, b)| a - b)
+            .collect();
+        loudest(&difference)
+    };
+    let clean_difference = apart_added(&a_kit());
+    let driven_difference = apart_added(&driven);
+    let further = 1.5;
+    assert!(
+        driven_difference > further * clean_difference,
+        "a saturating Amp drives them together: {driven_difference} against {clean_difference}"
+    );
+}
+
 #[test]
 fn a_voice_panned_to_a_side_is_heard_there_alone() {
     let hard_left = -50;
