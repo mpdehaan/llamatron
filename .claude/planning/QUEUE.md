@@ -8,13 +8,15 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-132 A leveling amplifier.
+- SYN-138 Pitch Shifter.
+- SYN-145 Stereo Enhancer (designed with the user first).
+- SYN-106 An ensemble effect.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
 - SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-130 A phase distortion synth.
-- SYN-117 Kick; SYN-113 Harmonics; SYN-106 An ensemble effect; SYN-107 Bucket Brigade Delay.
+- SYN-117 Kick; SYN-113 Harmonics; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-118 Better drive effects; SYN-119 Better amp models.
 - SYN-52 Bitcrush rebuilt as an 8-bit converter.
@@ -90,4 +92,3 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-135 The costliest oscillators measured and made faster; SYN-136 The costlier effects reviewed for speed.
 - OTH-106 Release builds fully optimized.
 - SYN-143 Drive's Fold anti-aliased in closed form.
-- SYN-145 Stereo Enhancer (designed with the user first).
