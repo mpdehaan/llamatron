@@ -5,7 +5,7 @@
 
 pub const MSG_NAME_SHOWN: &str = "Rotary";
 pub const MSG_SPEED_LABEL: &str = "FX {number} speed";
-pub const MSG_VOLUME_LABEL: &str = "FX {number} volume";
+pub const MSG_DRIVE_LABEL: &str = "FX {number} drive";
 pub const MSG_DISTANCE_LABEL: &str = "FX {number} distance";
 pub const MSG_WIDTH_LABEL: &str = "FX {number} width";
 pub const MSG_BALANCE_LABEL: &str = "FX {number} balance";
@@ -19,7 +19,7 @@ pub static MSG_DRUM_SPEED_NAMES: &[(&str, &str)] = &[
     (super::names::DRUM_STOPPED, "stopped"),
 ];
 pub const MSG_SPEED_SHOWN: &str = "Speed";
-pub const MSG_VOLUME_SHOWN: &str = "Volume";
+pub const MSG_DRIVE_SHOWN: &str = "Drive";
 pub const MSG_DISTANCE_SHOWN: &str = "Distance";
 pub const MSG_WIDTH_SHOWN: &str = "Width";
 pub const MSG_BALANCE_SHOWN: &str = "Balance";

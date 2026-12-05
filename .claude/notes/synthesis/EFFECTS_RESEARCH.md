@@ -326,7 +326,7 @@ whole and summed its lines plainly, gained up to 9 dB in the bass and pulled a 3
 ### 6.8 llamatron's amplifier in stages
 
 The cabinet's growl is intermodulation in a tube amplifier pushed past its clean range, and it comes before the
-crossover, so a bass note moves the treble's distortion. llamatron's amplifier is four stages. Volume sets a drive
+crossover, so a bass note moves the treble's distortion. llamatron's amplifier is four stages. The Drive setting sets a drive
 from 0.4 to 14, rising with its square; the preamp takes the drive to the power 0.7 and the push-pull stage the rest.
 
 - **The preamp** is a tanh leaning one way, `tanh(d x + 0.18) - tanh(0.18)`, for even harmonics.
@@ -341,11 +341,11 @@ from 0.4 to 14, rising with its square; the preamp takes the drive to the power 
   loads, so loud low notes thin.
 
 Both curves run at twice the rate, between a pair of the shared halfbands, each averaged over its span by its
-antiderivative. A 5 kHz tone at full Volume keeps its stray tones at -49.5 dB, where the one tanh at the rate let them
-up to -20.1 dB; at 60% Volume, -60.2 dB against -29.0. Under 6 kHz, where the horn passes them, the figure at full
-Volume moves only from -54.3 to -56.7 dB, of which about 3 dB is the sag's own movement of the headroom (-60.1 dB with
+antiderivative. A 5 kHz tone at full Drive keeps its stray tones at -49.5 dB, where the one tanh at the rate let them
+up to -20.1 dB; at 60% Drive, -60.2 dB against -29.0. Under 6 kHz, where the horn passes them, the figure at full
+Drive moves only from -54.3 to -56.7 dB, of which about 3 dB is the sag's own movement of the headroom (-60.1 dB with
 it held still), the breathing asked for. Two notes a fifth apart, 220 and 330 Hz, make a difference tone at 110 Hz
-that is more than 10 dB louder against the lower note at full Volume than at 10%. The sag's state and the
+that is more than 10 dB louder against the lower note at full Drive than at 10%. The sag's state and the
 transformer's are carried across an edit with the rotors'.
 
 ### 6.9 Cost

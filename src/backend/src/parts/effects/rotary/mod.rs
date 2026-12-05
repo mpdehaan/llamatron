@@ -29,9 +29,9 @@ pub static SPEED: Setting = Setting {
         Preset::Whole(names::SLOW),
     )
 };
-pub static VOLUME: Setting = Setting {
-    shown: Some(texts::MSG_VOLUME_SHOWN),
-    ..Setting::percent(names::VOLUME, texts::MSG_VOLUME_LABEL, 20)
+pub static DRIVE: Setting = Setting {
+    shown: Some(texts::MSG_DRIVE_SHOWN),
+    ..Setting::percent(names::DRIVE, texts::MSG_DRIVE_LABEL, 20)
 };
 pub static DISTANCE: Setting = Setting {
     shown: Some(texts::MSG_DISTANCE_SHOWN),
@@ -80,7 +80,7 @@ pub static ROTARY: Part = Part {
         &SPEED,
         &DRUM_SPEED,
         &ACCELERATION,
-        &VOLUME,
+        &DRIVE,
         &DISTANCE,
         &WIDTH,
         &BALANCE,
