@@ -8,18 +8,18 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- SYN-153 The bucket-brigade delay
-  research discussed; SYN-154 The tape research discussed.
+- SYN-154 The tape research discussed.
 - SYN-155 The Rotary rebuilt.
 - SYN-156 Asheville, OH3 and the filters made warm and alive.
 - SYN-157 The reverbs closer to their units.
+- SYN-129 Ultrasawrus evolved into a wavetable synth.
+- SYN-158 MultiTap's Analog mode closer to the device.
 - SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
 - SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
-- SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.
