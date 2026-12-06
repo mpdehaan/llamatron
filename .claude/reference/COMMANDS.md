@@ -91,10 +91,11 @@ make audit-chains                                              # every chain of 
 make answer-change STEP=player SET=examples/learning/08_tie.yml   # development/scripts/show_answer_change.sh: how the working tree's answer for a step on a set differs from the last commit's, line by line,
                                                  #   for an answer stored as a checksum: builds the last commit's llamatron in /tmp/claude/llamatron/answer_change
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
-make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chains (llamatron-chains): a Humdrum **kern score's Markov chains
-                                                 #   printed as YAML, windows inline: each melody note a figure (chord numeral, degree,
-                                                 #   length, step), seven families of its aspects, widths 3 to 10; --figures prints the
-                                                 #   figures a bar a line instead, for checking a reading (.claude/notes/music_theory/SONG_ANALYSIS.md)
+make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chains (llamatron-chains): the Markov chains of one or more
+                                                 #   Humdrum **kern or MIDI scores, their counts added, printed as JSON, windows inline:
+                                                 #   each melody note a figure (chord numeral, degree, length, step), seven families of
+                                                 #   its aspects, widths 3 to 10; --figures prints the figures a bar a line instead, for
+                                                 #   checking a reading (.claude/notes/music_theory/SONG_ANALYSIS.md)
 make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each

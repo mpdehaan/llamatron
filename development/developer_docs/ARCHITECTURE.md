@@ -151,7 +151,7 @@ flowchart TD
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
-| chains | `development/chains/` | llamatron-chains: the Markov chains of a score in the Humdrum **kern format, printed as YAML. | `chains`, `dump`, `figures`, `kern`, `midi`, `names`, `texts` |
+| chains | `development/chains/` | llamatron-chains: the Markov chains of one or more scores, Humdrum **kern or MIDI, printed as JSON. | `chains`, `dump`, `figures`, `kern`, `midi`, `names`, `texts` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
 <!-- end of the generated diagram -->
 

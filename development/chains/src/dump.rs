@@ -1,31 +1,47 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A score's chains written as YAML, its windows inline: the keys its stretches were heard in, how many figures it has,
-//! and for each family and width how many windows it has, how many of them offer a choice, and every window with what
-//! follows it, the most used first. The figures themselves are never written, only what follows what.
+//! Chains written as JSON, their windows inline: each work counted, with the keys its stretches were heard in and how
+//! many figures it has, then for each family and width how many windows there are, how many of them offer a choice,
+//! and every window with what follows it, the most used first. The figures themselves are never written, only what
+//! follows what.
 
 use llamatron_math::Rational;
-use llamatron_model::file::data::json::{json, yaml_with_inline_lists};
+use llamatron_model::file::data::json::{json, json_with_inline_lists};
 use llamatron_model::file::data::Data;
 
 use crate::chains::{Chain, Element, FamilyChains, Value};
 use crate::figures::{Figure, Figures};
 use crate::names::{
     CHAINS, CHOICES, COUNT, FAMILIES, FAMILY, FROM, KEY, KEYS, NEXT, TO, WIDTH, WIDTHS, WINDOW,
-    WINDOWS, WORK,
+    WINDOWS, WORK, WORKS,
 };
 
-/// What a score's chains are written from: the work's name, its figures and its chains.
+/// One score read: its name, from its file's, and its figures.
+pub(crate) struct Work {
+    pub(crate) name: String,
+    pub(crate) figures: Figures,
+}
+
+/// What chains are written from: the works they were counted from and their chains, added together.
 pub(crate) struct Dumped<'a> {
-    pub(crate) work: &'a str,
-    pub(crate) figures: &'a Figures,
+    pub(crate) works: &'a [Work],
     pub(crate) families: &'a [FamilyChains],
 }
 
-/// The chains as a YAML document.
+/// The chains as a JSON document: each work with the keys its stretches were heard in and how many figures it has,
+/// then the chains.
 pub(crate) fn dump_chains(dumped: &Dumped<'_>) -> String {
-    let keys = dumped.figures.keys.iter().map(|stretch| {
+    let works = dumped.works.iter().map(work_data);
+    let families = dumped.families.iter().map(family_data);
+    json_with_inline_lists(&Data::Map(vec![
+        (text(WORKS), Data::List(works.collect())),
+        (text(FAMILIES), Data::List(families.collect())),
+    ]))
+}
+
+fn work_data(work: &Work) -> Data {
+    let keys = work.figures.keys.iter().map(|stretch| {
         map(vec![
             (FROM, number(stretch.from)),
             (TO, number(stretch.to)),
@@ -35,12 +51,10 @@ pub(crate) fn dump_chains(dumped: &Dumped<'_>) -> String {
             ),
         ])
     });
-    let families = dumped.families.iter().map(family_data);
-    yaml_with_inline_lists(&[
-        (text(WORK), text(dumped.work)),
-        (text(KEYS), Data::List(keys.collect())),
-        (text(COUNT), whole(dumped.figures.figures.len())),
-        (text(FAMILIES), Data::List(families.collect())),
+    map(vec![
+        (WORK, text(&work.name)),
+        (KEYS, Data::List(keys.collect())),
+        (COUNT, whole(work.figures.figures.len())),
     ])
 }
 

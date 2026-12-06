@@ -138,6 +138,27 @@ pub(crate) fn chains_of(figures: &[Figure]) -> Vec<FamilyChains> {
         .collect()
 }
 
+/// Add another score's chains to these, family by family and width by width, each window's counts summed.
+pub(crate) fn add_chains(families: &mut [FamilyChains], other: Vec<FamilyChains>) {
+    for (family, more) in families.iter_mut().zip(other) {
+        for (chain, more_chain) in family.chains.iter_mut().zip(more.chains) {
+            chain.add(more_chain);
+        }
+    }
+}
+
+impl Chain {
+    /// Add another chain of the same width: each window's followers counted together.
+    fn add(&mut self, other: Chain) {
+        for (window, followers) in other.windows {
+            let held = self.windows.entry(window).or_default();
+            for (element, count) in followers {
+                *held.entry(element).or_default() += count;
+            }
+        }
+    }
+}
+
 fn chain_of(elements: &[Element], width: usize) -> Chain {
     let mut windows: BTreeMap<Vec<Element>, Followers> = BTreeMap::new();
     for run in elements.windows(width + 1) {

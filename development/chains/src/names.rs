@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chain builder's own names: the keys of the YAML it writes, its families' words, and its flag.
+//! The chain builder's own names: the keys of the JSON it writes, its families' words, and its flag.
 
+pub(crate) const WORKS: &str = "works";
 pub(crate) const WORK: &str = "work";
 pub(crate) const KEYS: &str = "keys";
 pub(crate) const FROM: &str = "from";
