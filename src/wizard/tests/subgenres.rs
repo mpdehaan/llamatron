@@ -3,15 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every subgenre the wizard registers has presets it can draw from: every list holds entries with weights above zero,
 //! its variety is worth at least one choice, its tempos run slowest to fastest, each player and the drummer enter
-//! their states in order within the Energy's range, its major loops never mix the flat side with iii, and every form
-//! has a chorus.
+//! their states in order within the Energy's range, every loop is a whole number of four-bar phrases, its major loops
+//! never mix the flat side with iii, every form has a chorus, and every drum state keeps time with accents.
 
 use llamatron_music_theory::numeral::{mixes_sides, KeyScale};
 use llamatron_wizard::chart::Part;
 use llamatron_wizard::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_wizard::genres::{presets_of, SUBGENRES};
 use llamatron_wizard::shares::Shares;
-use llamatron_wizard::subgenre::{ChordLoop, ScaleHarmony};
+use llamatron_wizard::subgenre::{ChordLoop, ScaleHarmony, LOOP_BARS};
+use llamatron_wizard::touch::{Beats, Touch};
+
+/// Two strokes, the fewest that can differ in loudness.
+const PAIR: usize = 2;
 
 /// Whether a list can be drawn from: it holds entries, each weighed above zero, worth at least one choice.
 #[cfg(test)]
@@ -64,6 +68,26 @@ fn every_subgenre_list_can_be_drawn_from() {
 }
 
 #[test]
+fn every_loop_is_a_whole_number_of_phrases() {
+    for presets in SUBGENRES {
+        for harmony in presets.harmony.entries() {
+            let loops: Vec<&ChordLoop> = loop_lists(&harmony.value)
+                .into_iter()
+                .flat_map(Shares::entries)
+                .map(|share| &share.value)
+                .collect();
+            assert!(
+                loops
+                    .iter()
+                    .all(|chord_loop| !chord_loop.is_empty() && chord_loop.len() % LOOP_BARS == 0),
+                "{}",
+                presets.name
+            );
+        }
+    }
+}
+
+#[test]
 fn every_player_and_drummer_enters_its_states_in_order() {
     for presets in SUBGENRES {
         for player in presets.players {
@@ -90,7 +114,7 @@ fn no_major_loop_mixes_the_flat_side_with_iii() {
             .map(|share| &share.value)
             .collect();
         assert!(
-            loops.iter().all(|chord_loop| !mixes_sides(*chord_loop)),
+            loops.iter().all(|chord_loop| !mixes_sides(chord_loop)),
             "{}",
             presets.name
         );
@@ -106,6 +130,24 @@ fn every_form_has_a_chorus() {
                 .iter()
                 .any(|section| section.part == Part::Chorus);
             assert!(has_chorus, "{}", presets.name);
+        }
+    }
+}
+
+/// Whether a bar's strokes on a piece, where it strikes more than once, come in more than one loudness.
+#[cfg(test)]
+fn is_accented(beats: &Beats) -> bool {
+    let mut touches: Vec<Touch> = beats.iter().flatten().copied().collect();
+    let strokes = touches.len();
+    touches.dedup();
+    strokes < PAIR || touches.len() > 1
+}
+
+#[test]
+fn every_drum_state_keeps_time_with_accents_not_one_flat_loudness() {
+    for presets in SUBGENRES {
+        for bar in &presets.drums.bars {
+            assert!(is_accented(&bar.cymbal_beats), "{}", presets.name);
         }
     }
 }

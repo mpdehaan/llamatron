@@ -72,6 +72,11 @@ impl Figure {
         }
     }
 
+    /// Whether no step of the figure sounds.
+    pub fn is_silent(&self) -> bool {
+        self.steps.iter().all(Option::is_none)
+    }
+
     /// This figure played a number of times, then another of the same step, once: a groove that ends in a fill.
     pub fn ending_in(&self, times: usize, last: &Figure) -> Figure {
         let mut steps: Vec<Option<Stroke>> = Vec::new();

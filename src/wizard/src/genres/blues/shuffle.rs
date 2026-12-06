@@ -1,0 +1,235 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Shuffle, as rough presets read from the retired blues template's row: twelve-bar choruses, a guitar chugging on
+//! power chords, a harmonica answering and taking the solos, a boogie bass walking, the hats on every eighth and the
+//! kick on every beat, at 110 to 132 beats a minute, in major keys. The research note (genres/BLUES.md) gives the
+//! long-short pair on every beat and the bass walking; the swing of the pair, the boogie guitar's sixth and the
+//! answers in the second bar of every line are not written yet. Every state and share is judgment.
+
+use llamatron_music_theory::numeral::KeyScale;
+use llamatron_names::generator_names::{ANSWERING_PLAYER, BASSIST, RHYTHM_GUITARIST};
+use llamatron_names::genre_names::{BLUES, SHUFFLE};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
+};
+
+use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, SLOW_CHANGE, TWELVE_BAR};
+use crate::genres::keys::GUITAR_KEYS;
+use crate::genres::strokes::{BOOGIE_CHUG, CHOPS_TWO_FOUR, EIGHTH_DOWNS, PALM_MUTED};
+use crate::genres::ways::{
+    ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_EIGHTHS, BOOGIE_UP_AND_BACK,
+    BOOGIE_WALK, POWER_RINGING, ROOT_AND_FIFTH_HALVES, TRIAD_HELD,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const GUITAR: i64 = 28;
+const HARMONICA: i64 = 23;
+const FINGERED_BASS: i64 = 34;
+const VOICE: i64 = 54;
+/// The octaves each player's ways are written in.
+const GUITAR_OCTAVE: i64 = 3;
+const LEAD_OCTAVE: i64 = 5;
+const BASS_OCTAVE: i64 = 2;
+
+/// The retired template's twelve-bar progressions, the quick change the commonest.
+static CHORUSES: [Share<ChordLoop>; 3] = [
+    share(QUICK_CHANGE, 50.0),
+    share(TWELVE_BAR, 33.0),
+    share(SLOW_CHANGE, 17.0),
+];
+
+static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+    ScaleHarmony {
+        scale: KeyScale::Major,
+        verse: Shares::new(&CHORUSES),
+        pre_chorus: Shares::new(&PRE_CHORUS),
+        chorus: Shares::new(&CHORUSES),
+        bridge: Shares::new(&BRIDGE),
+        approach: APPROACH,
+    },
+    100.0,
+)];
+
+/// The retired template's forms, every chorus and solo twelve bars.
+static TWO_SOLOS_AND_A_THIRD: [FormSection; 10] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static TWO_SOLOS_TOGETHER: [FormSection; 8] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static TWO_SOLOS_APART: [FormSection; 8] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 3] = [
+    share(&TWO_SOLOS_AND_A_THIRD, 45.0),
+    share(&TWO_SOLOS_TOGETHER, 35.0),
+    share(&TWO_SOLOS_APART, 20.0),
+];
+
+static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 65.0), share(Arc::Level, 35.0)];
+
+/// The drummer: the hats in quarters and the kick on one and three, then the template's plain shuffle with the kick
+/// on every beat, then the kick driving on every eighth, then the ride with the snare filling between the beats.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, P, N, N, N, P, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, S, P, S, L, S, P, S],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [S, S, L, S, S, S, L, S],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+    ],
+    enters: [1, 4, 6, 8],
+};
+
+/// The guitarist over held power chords: chops on two and four, then palm-muted eighths, then the shuffle's chug,
+/// then downstrokes on every eighth. The retired blues rhythm player's second level.
+static GUITAR_STROKES: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(CHOPS_TWO_FOUR),
+        Some(PALM_MUTED),
+        Some(BOOGIE_CHUG),
+        Some(EIGHTH_DOWNS),
+    ],
+    spread: 10,
+    loose_timing: 6,
+};
+
+static PLAYERS: [PlayerStyle; 3] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Anchors,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: Some(&GUITAR_STROKES),
+    },
+    PlayerStyle {
+        job: Job::Lead,
+        track: MSG_WIZARD_LEAD_TRACK,
+        sound: HARMONICA,
+        musician: ANSWERING_PLAYER,
+        player_type: PlayerType::Melodic,
+        octave: LEAD_OCTAVE,
+        ways: [
+            None,
+            Some(&ANSWER_AT_THE_END),
+            Some(&ANSWER_FALLING),
+            Some(&ANSWER_RISING),
+        ],
+        enters: [1, 4, 6, 8],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: FINGERED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_AND_FIFTH_HALVES),
+            Some(&BOOGIE_WALK),
+            Some(&BOOGIE_EIGHTHS),
+            Some(&BOOGIE_UP_AND_BACK),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: None,
+    },
+];
+
+pub static SHUFFLE_PRESETS: Subgenre = Subgenre {
+    genre: BLUES,
+    name: SHUFFLE,
+    tempo: TempoBand {
+        slowest: 110,
+        fastest: 132,
+    },
+    keys: Shares::new(&GUITAR_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 5,
+        verse: 5,
+        pre_chorus: 5,
+        chorus: 5,
+        bridge: 5,
+        solo: 6,
+        ending: 8,
+        peak: 9,
+        contrast: 5,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: VOICE,
+};

@@ -1,0 +1,332 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Disco, as rough presets read from the retired soul and funk template's row: a muted guitar scratching, an electric
+//! piano on held chords, horns swelling, backing voices on held vowels, an octave bass, the kick on every beat with
+//! the hats opening on the offbeats, no solo, a bridge that breaks down, sixteen-bar sections, at 112 to 128 beats a
+//! minute, in minor keys three songs in four. The research note (genres/SOUL_FUNK.md, "Disco, More") gives the kick
+//! on every beat, the open hat on every offbeat, octave bass, a thin guitar of muted scratches, almost no solos and a
+//! break in a solo's place; the congas are not in the kit yet and the template's sixteenths are folded onto eighths.
+//! Every state and share is judgment.
+
+use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
+use llamatron_names::generator_names::{
+    BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
+};
+use llamatron_names::genre_names::{DISCO, FUNK_GENRE};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_KEYS_TRACK,
+    MSG_WIZARD_VOICES_TRACK,
+};
+
+use crate::band::{hit, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::keys::PIANO_KEYS;
+use crate::genres::soul_funk::{PRE_CHORUS, TWO_CHORD_BRIDGE, TWO_CHORD_VAMP};
+use crate::genres::strokes::{MUTED_UPBEATS, ONE_STRUM, SCRATCH, SCRATCH_SPARSE};
+use crate::genres::ways::{
+    DOTTED_QUARTER, EIGHTH, FOUR, FOUR_AND, HALF, HIGH_TRIAD_HELD, ONE, ONE_AND, QUARTER,
+    ROOT_EIGHTHS, ROOT_HELD, ROOT_QUARTERS, THREE, THREE_AND, TRIAD_HALVES, TRIAD_HELD,
+    TRIAD_QUARTERS, TWO, TWO_AND,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{Touch, L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const MUTED_GUITAR: i64 = 29;
+const ELECTRIC_PIANO: i64 = 5;
+const HORNS: i64 = 62;
+const VOICES: i64 = 53;
+const FINGERED_BASS: i64 = 34;
+const VOICE: i64 = 54;
+/// The octaves each player's ways are written in.
+const GUITAR_OCTAVE: i64 = 4;
+const PIANO_OCTAVE: i64 = 4;
+const HORNS_OCTAVE: i64 = 5;
+const VOICES_OCTAVE: i64 = 4;
+const BASS_OCTAVE: i64 = 2;
+/// The bars of an extended intro, verse, chorus and bridge.
+const LONG_BARS: usize = 16;
+
+/// The root low on each beat and the octave high on each offbeat: the retired template's "octaves on the offbeats".
+static OCTAVES_ON_THE_OFFBEATS: Way = Way {
+    hits: &[
+        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
+        hit(ONE_AND, EIGHTH, Tone::Octave, Touch::Plain),
+        hit(TWO, EIGHTH, Tone::Root, Touch::Plain),
+        hit(TWO_AND, EIGHTH, Tone::Octave, Touch::Plain),
+        hit(THREE, EIGHTH, Tone::Root, Touch::Accent),
+        hit(THREE_AND, EIGHTH, Tone::Octave, Touch::Plain),
+        hit(FOUR, EIGHTH, Tone::Root, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, Tone::Octave, Touch::Plain),
+    ],
+};
+
+/// A chord held for a beat and a half, another pushed into three, a rest, and one on four: the retired template's
+/// "electric piano chords" folded onto eighths.
+static PIANO_PUSHES: Way = Way {
+    hits: &[
+        hit(ONE, DOTTED_QUARTER, Tone::Triad, Touch::Accent),
+        hit(TWO_AND, QUARTER, Tone::Triad, Touch::Plain),
+        hit(FOUR, QUARTER, Tone::Triad, Touch::Plain),
+    ],
+};
+
+/// The chord held for two beats and struck again with a push before four.
+static PIANO_HALF_AND_PUSH: Way = Way {
+    hits: &[
+        hit(ONE, HALF, Tone::Triad, Touch::Accent),
+        hit(THREE_AND, DOTTED_QUARTER, Tone::Triad, Touch::Plain),
+    ],
+};
+
+/// The retired template's "minor four chord" and "minor with a fall".
+static MINOR_VERSE: [Share<ChordLoop>; 2] = [
+    share(&[I, IV, VII, III], 60.0),
+    share(&[I, VII, VI, V], 40.0),
+];
+
+static MINOR_CHORUS: [Share<ChordLoop>; 2] =
+    [share(&[I, VII, VI, V], 60.0), share(&[VI, VII, I, I], 40.0)];
+
+static MINOR_BRIDGE: [Share<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
+
+static MINOR_PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[VI, VI, VII, VII], 100.0)];
+
+/// The retired template's "one chord" and "two chord vamp".
+static MAJOR_VERSE: [Share<ChordLoop>; 2] =
+    [share(&[I, I, I, I], 60.0), share(TWO_CHORD_VAMP, 40.0)];
+
+static MAJOR_BRIDGE: [Share<ChordLoop>; 2] = [
+    share(&[IV, IV, IV, IV, V, V, V, V], 60.0),
+    share(TWO_CHORD_BRIDGE, 40.0),
+];
+
+static HARMONY: [Share<ScaleHarmony>; 2] = [
+    share(
+        ScaleHarmony {
+            scale: KeyScale::Minor,
+            verse: Shares::new(&MINOR_VERSE),
+            pre_chorus: Shares::new(&MINOR_PRE_CHORUS),
+            chorus: Shares::new(&MINOR_CHORUS),
+            bridge: Shares::new(&MINOR_BRIDGE),
+            approach: VII,
+        },
+        75.0,
+    ),
+    share(
+        ScaleHarmony {
+            scale: KeyScale::Major,
+            verse: Shares::new(&MAJOR_VERSE),
+            pre_chorus: Shares::new(&PRE_CHORUS),
+            chorus: Shares::new(&MAJOR_VERSE),
+            bridge: Shares::new(&MAJOR_BRIDGE),
+            approach: V,
+        },
+        25.0,
+    ),
+];
+
+/// The retired template's forms, with its sixteen-bar sections; the long form's doubled intro is one intro of
+/// sixteen bars, and its outro is left to the ending.
+static WITH_A_BREAK: [FormSection; 9] = [
+    section(Part::Intro, 8),
+    section(Part::Verse, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Verse, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Bridge, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Ending, 2),
+];
+
+static LONG: [FormSection; 10] = [
+    section(Part::Intro, LONG_BARS),
+    section(Part::Verse, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Verse, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Bridge, LONG_BARS),
+    section(Part::Bridge, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Chorus, LONG_BARS),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 2] = [share(&WITH_A_BREAK, 60.0), share(&LONG, 40.0)];
+
+static ARCS: [Share<Arc>; 2] = [
+    share(Arc::RisingInSteps, 60.0),
+    share(Arc::OneLongBreakdown, 40.0),
+];
+
+/// The drummer: the kick on every beat under the hats in quarters, then the snare on two and four with the hats in
+/// eighths, then the template's hats closed on the beat and open on every offbeat, then a tambourine over it.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Clap,
+            backbeat_beats: [N, N, S, N, N, N, S, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[(Drum::OpenHat, [N, L, N, P, N, L, N, P])],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[
+                (Drum::OpenHat, [N, L, N, P, N, L, N, P]),
+                (Drum::Tambourine, [S, S, L, S, S, S, L, S]),
+            ],
+        },
+    ],
+    enters: [1, 4, 6, 9],
+};
+
+/// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the
+/// and, then the template's scratching. The retired soul rhythm player's third level: tight.
+static GUITAR_STROKES: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(ONE_STRUM),
+        Some(SCRATCH_SPARSE),
+        Some(MUTED_UPBEATS),
+        Some(SCRATCH),
+    ],
+    spread: 6,
+    loose_timing: 0,
+};
+
+static PLAYERS: [PlayerStyle; 5] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: MUTED_GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Busy,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+        ],
+        enters: [3, 4, 7, 10],
+        guitar: Some(&GUITAR_STROKES),
+    },
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_KEYS_TRACK,
+        sound: ELECTRIC_PIANO,
+        musician: BACKING_PIANO,
+        player_type: PlayerType::Anchors,
+        octave: PIANO_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&PIANO_HALF_AND_PUSH),
+            Some(&PIANO_PUSHES),
+            Some(&TRIAD_QUARTERS),
+        ],
+        enters: [1, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Color,
+        track: MSG_WIZARD_HORNS_TRACK,
+        sound: HORNS,
+        musician: HORN_SECTION,
+        player_type: PlayerType::LeavesMostOut,
+        octave: HORNS_OCTAVE,
+        ways: [
+            None,
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [6, 6, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Voices,
+        track: MSG_WIZARD_VOICES_TRACK,
+        sound: VOICES,
+        musician: BACKUP_SINGERS,
+        player_type: PlayerType::Anchors,
+        octave: VOICES_OCTAVE,
+        ways: [
+            None,
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [6, 6, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: FINGERED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_HELD),
+            Some(&ROOT_QUARTERS),
+            Some(&ROOT_EIGHTHS),
+            Some(&OCTAVES_ON_THE_OFFBEATS),
+        ],
+        enters: [2, 4, 6, 8],
+        guitar: None,
+    },
+];
+
+pub static DISCO_PRESETS: Subgenre = Subgenre {
+    genre: FUNK_GENRE,
+    name: DISCO,
+    tempo: TempoBand {
+        slowest: 112,
+        fastest: 128,
+    },
+    keys: Shares::new(&PIANO_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 4,
+        verse: 6,
+        pre_chorus: 7,
+        chorus: 8,
+        bridge: 3,
+        solo: 7,
+        ending: 7,
+        peak: 9,
+        contrast: 5,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: VOICE,
+};

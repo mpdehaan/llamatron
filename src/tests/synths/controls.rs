@@ -1004,7 +1004,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
     let whole_amount = 100;
     let empty = sound(&[(spec::EFFECT, text(spec::NONE))]);
     let rotary = sound(&[
-        (spec::EFFECT, text(rotary::names::NAME)),
+        (spec::EFFECT, text(spec::ROTARY)),
         (rotary::names::SPEED, whole(i128::from(rotary::names::STOP))),
     ]);
     let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);

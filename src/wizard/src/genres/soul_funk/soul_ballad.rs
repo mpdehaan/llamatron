@@ -1,0 +1,312 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Soul ballad, as rough presets read from the retired soul and funk template's row: a guitar picking the chord's
+//! strings, an organ holding the chords, horns swelling once the song lifts, a saxophone answering and taking the
+//! solo, backing voices on held vowels, roots with a climb on the bass, slow drums, at 54 to 68 beats a minute, in
+//! major keys on the doo-wop and circle progressions. The research note (genres/SOUL_FUNK.md) gives keys first,
+//! twelve-eight or slow four, the band swelling at the chorus. The template's twelve eighths a bar are written as
+//! eight, so the triplets are not heard yet; its verse ends on the hook, and until the wizard writes refrain forms
+//! each such verse is written as a verse and a four-bar chorus that holds the refrain. Every state and share is
+//! judgment.
+
+use llamatron_music_theory::numeral::{KeyScale, V};
+use llamatron_names::generator_names::{
+    ANSWERING_PLAYER, BACKING_ORGAN, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
+};
+use llamatron_names::genre_names::{FUNK_GENRE, SOUL_BALLAD};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
+    MSG_WIZARD_ORGAN_TRACK, MSG_WIZARD_VOICES_TRACK,
+};
+
+use crate::band::{hit, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::keys::PIANO_KEYS;
+use crate::genres::soul_funk::{
+    CIRCLE, CIRCLE_BRIDGE, DOO_WOP, DOO_WOP_BRIDGE, PRE_CHORUS, STEPPING_UP, STEPPING_UP_BRIDGE,
+    THREE_CHORD, THREE_CHORD_BRIDGE,
+};
+use crate::genres::strokes::{ARPEGGIO_UP_DOWN, FOLK_STRUM, HALF_STRUMS, PICKED_HALVES};
+use crate::genres::ways::{
+    ANSWER_AT_THE_END, ANSWER_RISING, EIGHTH, FOUR, FOUR_AND, HALF, HIGH_TRIAD_HELD, ONE, QUARTER,
+    ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, THREE, TRIAD_HALVES, TRIAD_HELD,
+    TRIAD_QUARTERS,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{Touch, G, L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const GUITAR: i64 = 28;
+const ORGAN: i64 = 17;
+const HORNS: i64 = 62;
+const SAXOPHONE: i64 = 67;
+const VOICES: i64 = 53;
+const FINGERED_BASS: i64 = 34;
+const VOICE: i64 = 54;
+/// The octaves each player's ways are written in.
+const GUITAR_OCTAVE: i64 = 3;
+const ORGAN_OCTAVE: i64 = 4;
+const HORNS_OCTAVE: i64 = 4;
+const LEAD_OCTAVE: i64 = 5;
+const VOICES_OCTAVE: i64 = 4;
+const BASS_OCTAVE: i64 = 2;
+/// The bars of the chorus that holds a verse's refrain.
+const REFRAIN_BARS: usize = 4;
+
+/// The root held, struck again on three, then the third and the fifth climbing into the next bar: the retired
+/// template's "roots with a climb".
+static ROOT_CLIMB: Way = Way {
+    hits: &[
+        hit(ONE, HALF, Tone::Root, Touch::Accent),
+        hit(THREE, QUARTER, Tone::Root, Touch::Plain),
+        hit(FOUR, EIGHTH, Tone::Third, Touch::Soft),
+        hit(FOUR_AND, EIGHTH, Tone::Fifth, Touch::Plain),
+    ],
+};
+
+static VERSE: [Share<ChordLoop>; 4] = [
+    share(DOO_WOP, 40.0),
+    share(CIRCLE, 25.0),
+    share(THREE_CHORD, 20.0),
+    share(STEPPING_UP, 15.0),
+];
+
+static BRIDGE: [Share<ChordLoop>; 4] = [
+    share(DOO_WOP_BRIDGE, 40.0),
+    share(CIRCLE_BRIDGE, 25.0),
+    share(THREE_CHORD_BRIDGE, 20.0),
+    share(STEPPING_UP_BRIDGE, 15.0),
+];
+
+static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+    ScaleHarmony {
+        scale: KeyScale::Major,
+        verse: Shares::new(&VERSE),
+        pre_chorus: Shares::new(&PRE_CHORUS),
+        chorus: Shares::new(&VERSE),
+        bridge: Shares::new(&BRIDGE),
+        approach: V,
+    },
+    100.0,
+)];
+
+/// The retired template's forms, each verse followed by its refrain.
+static VERSES_AND_A_BRIDGE_TWICE: [FormSection; 12] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Bridge, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Bridge, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Ending, 2),
+];
+
+static WITH_A_SOLO: [FormSection; 13] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Bridge, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Solo, 8),
+    section(Part::Bridge, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, REFRAIN_BARS),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 2] = [
+    share(&VERSES_AND_A_BRIDGE_TWICE, 60.0),
+    share(&WITH_A_SOLO, 40.0),
+];
+
+static ARCS: [Share<Arc>; 2] = [
+    share(Arc::OneLongClimb, 60.0),
+    share(Arc::RisingInSteps, 40.0),
+];
+
+/// The drummer: a side stick with the hats in quarters, then the template's slow twelve-eight with the hats on every
+/// eighth, then the ride, then the ride with ghost notes on the snare.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, P, N, N, N],
+            backbeat: Drum::SideStick,
+            backbeat_beats: [N, N, P, N, N, N, P, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [P, N, S, N, P, N, S, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, S],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, S],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, S, L, N, N, S],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, G, L, N, N, G, L, G],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, P, P, P, L, P, P, P],
+            others: &[],
+        },
+    ],
+    enters: [1, 4, 7, 9],
+};
+
+/// The guitarist: the strings picked a beat apart, then the template's picking up and down the chord, then
+/// half-note strums, then the strum. The retired soul rhythm player's second level.
+static GUITAR_STROKES: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(PICKED_HALVES),
+        Some(ARPEGGIO_UP_DOWN),
+        Some(HALF_STRUMS),
+        Some(FOLK_STRUM),
+    ],
+    spread: 12,
+    loose_timing: 8,
+};
+
+static PLAYERS: [PlayerStyle; 6] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Busy,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+        ],
+        enters: [1, 4, 7, 10],
+        guitar: Some(&GUITAR_STROKES),
+    },
+    PlayerStyle {
+        job: Job::Color,
+        track: MSG_WIZARD_ORGAN_TRACK,
+        sound: ORGAN,
+        musician: BACKING_ORGAN,
+        player_type: PlayerType::Anchors,
+        octave: ORGAN_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&TRIAD_QUARTERS),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [1, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Color,
+        track: MSG_WIZARD_HORNS_TRACK,
+        sound: HORNS,
+        musician: HORN_SECTION,
+        player_type: PlayerType::LeavesMostOut,
+        octave: HORNS_OCTAVE,
+        ways: [
+            None,
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [5, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Lead,
+        track: MSG_WIZARD_LEAD_TRACK,
+        sound: SAXOPHONE,
+        musician: ANSWERING_PLAYER,
+        player_type: PlayerType::Melodic,
+        octave: LEAD_OCTAVE,
+        ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
+        enters: [1, 3, 6, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Voices,
+        track: MSG_WIZARD_VOICES_TRACK,
+        sound: VOICES,
+        musician: BACKUP_SINGERS,
+        player_type: PlayerType::Anchors,
+        octave: VOICES_OCTAVE,
+        ways: [
+            None,
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HALVES),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [5, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: FINGERED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_HELD),
+            Some(&ROOT_AND_FIFTH_HALVES),
+            Some(&ROOT_CLIMB),
+            Some(&ROOT_QUARTERS),
+        ],
+        enters: [1, 5, 7, 10],
+        guitar: None,
+    },
+];
+
+pub static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
+    genre: FUNK_GENRE,
+    name: SOUL_BALLAD,
+    tempo: TempoBand {
+        slowest: 54,
+        fastest: 68,
+    },
+    keys: Shares::new(&PIANO_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 2,
+        verse: 2,
+        pre_chorus: 4,
+        chorus: 7,
+        bridge: 5,
+        solo: 6,
+        ending: 7,
+        peak: 9,
+        contrast: 5,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: VOICE,
+};

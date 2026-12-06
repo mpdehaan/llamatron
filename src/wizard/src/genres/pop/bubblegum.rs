@@ -1,0 +1,287 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Bubblegum, as rough presets read from the retired sixties pop template's row: a strummed guitar, an organ stabbing
+//! the offbeats, a second organ answering and taking the solo, answering voices, roots in eighths on a picked bass,
+//! a bouncing beat with handclaps, the chorus often first, at 124 to 140 beats a minute, in major keys on three
+//! chords. The research note (genres/SIXTIES_POP.md) gives the simplest chords and the most repeated hook, straight
+//! in; every state and share is judgment, and the template's light swing is not written yet.
+
+use llamatron_music_theory::numeral::{KeyScale, V};
+use llamatron_names::generator_names::{
+    BACKING_ORGAN, BACKUP_SINGERS, BASSIST, LEAD_ORGAN, RHYTHM_GUITARIST,
+};
+use llamatron_names::genre_names::{BUBBLEGUM, POP};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,
+    MSG_WIZARD_VOICES_TRACK,
+};
+
+use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::keys::GUITAR_KEYS;
+use crate::genres::pop::{
+    DOO_WOP_BRIDGE, DOO_WOP_CHORUS, DOO_WOP_VERSE, ONE_AND_FOUR_BRIDGE, ONE_AND_FOUR_CHORUS,
+    ONE_AND_FOUR_VERSE, PRE_CHORUS, THREE_CHORD_BRIDGE, THREE_CHORD_CHORUS, THREE_CHORD_VERSE,
+};
+use crate::genres::strokes::{DOWN_UP_EIGHTHS, FOLK_STRUM, HALF_STRUMS, QUARTER_DOWNS};
+use crate::genres::ways::{
+    ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE,
+    ROOT_QUARTERS, ROOT_WITH_THE_KICK, TRIAD_HELD, TRIAD_OFFBEATS, TRIAD_QUARTERS, VOICES_ANSWER,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const STEEL_GUITAR: i64 = 26;
+const ORGAN: i64 = 19;
+const SOLO_ORGAN: i64 = 17;
+const VOICES: i64 = 53;
+const PICKED_BASS: i64 = 35;
+const VOICE: i64 = 54;
+/// The octaves each player's ways are written in.
+const GUITAR_OCTAVE: i64 = 3;
+const ORGAN_OCTAVE: i64 = 4;
+const LEAD_OCTAVE: i64 = 5;
+const VOICES_OCTAVE: i64 = 4;
+const BASS_OCTAVE: i64 = 2;
+
+static VERSE: [Share<ChordLoop>; 3] = [
+    share(THREE_CHORD_VERSE, 50.0),
+    share(ONE_AND_FOUR_VERSE, 25.0),
+    share(DOO_WOP_VERSE, 25.0),
+];
+
+static CHORUS: [Share<ChordLoop>; 3] = [
+    share(THREE_CHORD_CHORUS, 50.0),
+    share(ONE_AND_FOUR_CHORUS, 25.0),
+    share(DOO_WOP_CHORUS, 25.0),
+];
+
+static BRIDGE: [Share<ChordLoop>; 3] = [
+    share(THREE_CHORD_BRIDGE, 50.0),
+    share(ONE_AND_FOUR_BRIDGE, 25.0),
+    share(DOO_WOP_BRIDGE, 25.0),
+];
+
+static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+    ScaleHarmony {
+        scale: KeyScale::Major,
+        verse: Shares::new(&VERSE),
+        pre_chorus: Shares::new(&PRE_CHORUS),
+        chorus: Shares::new(&CHORUS),
+        bridge: Shares::new(&BRIDGE),
+        approach: V,
+    },
+    100.0,
+)];
+
+/// The retired template's forms, two of them opening on the chorus.
+static CHORUS_FIRST_WITH_A_BREAK: [FormSection; 10] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Solo, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static WITH_A_BREAK: [FormSection; 9] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Solo, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static CHORUS_FIRST: [FormSection; 8] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 3] = [
+    share(&CHORUS_FIRST_WITH_A_BREAK, 50.0),
+    share(&WITH_A_BREAK, 30.0),
+    share(&CHORUS_FIRST, 20.0),
+];
+
+static ARCS: [Share<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level, 40.0)];
+
+/// The drummer: the hats in quarters, then the template's bouncing kick with the hats in eighths, then the
+/// handclaps on two and four, then a tambourine on every eighth with them.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, L, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, L, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[(Drum::Clap, [N, N, L, N, N, N, L, N])],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, L, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[
+                (Drum::Clap, [N, N, L, N, N, N, L, N]),
+                (Drum::Tambourine, [S, S, L, S, S, S, L, S]),
+            ],
+        },
+    ],
+    enters: [1, 4, 7, 10],
+};
+
+/// The strummed guitar: half-note strums, then downstrokes on the beat, then the template's strum, then down and up
+/// on every eighth. The retired sixties rhythm player's second level.
+static GUITAR: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(HALF_STRUMS),
+        Some(QUARTER_DOWNS),
+        Some(FOLK_STRUM),
+        Some(DOWN_UP_EIGHTHS),
+    ],
+    spread: 12,
+    loose_timing: 6,
+};
+
+static PLAYERS: [PlayerStyle; 5] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: STEEL_GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Anchors,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: Some(&GUITAR),
+    },
+    PlayerStyle {
+        job: Job::Color,
+        track: MSG_WIZARD_ORGAN_TRACK,
+        sound: ORGAN,
+        musician: BACKING_ORGAN,
+        player_type: PlayerType::Busy,
+        octave: ORGAN_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_QUARTERS),
+            Some(&TRIAD_OFFBEATS),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [1, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Lead,
+        track: MSG_WIZARD_LEAD_TRACK,
+        sound: SOLO_ORGAN,
+        musician: LEAD_ORGAN,
+        player_type: PlayerType::Melodic,
+        octave: LEAD_OCTAVE,
+        ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
+        enters: [1, 3, 6, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Voices,
+        track: MSG_WIZARD_VOICES_TRACK,
+        sound: VOICES,
+        musician: BACKUP_SINGERS,
+        player_type: PlayerType::Anchors,
+        octave: VOICES_OCTAVE,
+        ways: [
+            None,
+            Some(&VOICES_ANSWER),
+            Some(&TRIAD_QUARTERS),
+            Some(&HIGH_TRIAD_HELD),
+        ],
+        enters: [5, 5, 7, 9],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: PICKED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_QUARTERS),
+            Some(&ROOT_WITH_THE_KICK),
+            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_EIGHTHS_TO_OCTAVE),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: None,
+    },
+];
+
+pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
+    genre: POP,
+    name: BUBBLEGUM,
+    tempo: TempoBand {
+        slowest: 124,
+        fastest: 140,
+    },
+    keys: Shares::new(&GUITAR_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 5,
+        verse: 6,
+        pre_chorus: 7,
+        chorus: 8,
+        bridge: 5,
+        solo: 6,
+        ending: 7,
+        peak: 8,
+        contrast: 4,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: VOICE,
+};

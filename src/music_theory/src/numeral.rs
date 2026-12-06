@@ -123,6 +123,7 @@ pub const IV: Numeral = Numeral::diatonic(4);
 pub const V: Numeral = Numeral::diatonic(5);
 pub const VI: Numeral = Numeral::diatonic(6);
 pub const VII: Numeral = Numeral::diatonic(7);
+pub const FLAT_III: Numeral = Numeral::borrowed(3);
 pub const MINOR_IV: Numeral = Numeral::borrowed(4);
 pub const FLAT_VI: Numeral = Numeral::borrowed(6);
 pub const FLAT_VII: Numeral = Numeral::borrowed(7);

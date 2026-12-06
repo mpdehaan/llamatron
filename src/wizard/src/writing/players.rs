@@ -11,9 +11,12 @@ use crate::band::{Hit, Job, PlayerStyle, Tone, Way};
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::writing::figure::{Figure, Sound, Stroke};
 
-/// The home chord's degree, which every figure is written over, and its fifth.
+/// The home chord's degree, which every figure is written over, and its third, fifth, sixth and seventh.
 const HOME: i64 = 1;
+const THIRD: i64 = 3;
 const FIFTH: i64 = 5;
+const SIXTH: i64 = 6;
+const SEVENTH: i64 = 7;
 /// How hard the last chord is struck.
 const LAST_CHORD: i64 = 104;
 
@@ -41,13 +44,18 @@ fn hit_stroke(hit: &Hit, octave: i64) -> Stroke {
 /// What a tone sounds over the home chord in an octave.
 fn tone_sound(tone: Tone, octave: i64) -> Sound {
     let (degree, above) = match tone {
+        Tone::Third => (THIRD, 0),
         Tone::Fifth => (FIFTH, 0),
+        Tone::Sixth => (SIXTH, 0),
+        Tone::Seventh => (SEVENTH, 0),
         Tone::Octave | Tone::HighTriad => (HOME, 1),
         Tone::Root | Tone::Power | Tone::Triad => (HOME, 0),
     };
     let octave = octave + above;
     match tone {
-        Tone::Root | Tone::Fifth | Tone::Octave => Sound::Note { degree, octave },
+        Tone::Root | Tone::Third | Tone::Fifth | Tone::Sixth | Tone::Seventh | Tone::Octave => {
+            Sound::Note { degree, octave }
+        }
         Tone::Power => Sound::Power { degree, octave },
         Tone::Triad | Tone::HighTriad => Sound::Chord { degree, octave },
     }

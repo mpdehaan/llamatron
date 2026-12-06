@@ -74,7 +74,7 @@ pub static ACCELERATION: Setting = Setting {
 };
 
 pub static ROTARY: Part = Part {
-    name: names::NAME,
+    name: spec::ROTARY,
     shown_name: texts::MSG_NAME_SHOWN,
     settings: &[
         &SPEED,

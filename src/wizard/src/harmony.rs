@@ -12,10 +12,10 @@ use crate::subgenre::ChordLoop;
 
 /// The loops a song's sections draw on, and the chord that sets a chorus up.
 pub struct Loops {
-    pub verse: &'static ChordLoop,
-    pub pre_chorus: &'static ChordLoop,
-    pub chorus: &'static ChordLoop,
-    pub bridge: &'static ChordLoop,
+    pub verse: ChordLoop,
+    pub pre_chorus: ChordLoop,
+    pub chorus: ChordLoop,
+    pub bridge: ChordLoop,
     pub approach: Numeral,
 }
 
@@ -36,6 +36,6 @@ pub fn chords_of(part: Part, bars: usize, next: Option<Part>, loops: &Loops) -> 
 }
 
 /// A loop repeated to fill a number of bars.
-fn repeated(chord_loop: &ChordLoop, bars: usize) -> Vec<Numeral> {
+fn repeated(chord_loop: ChordLoop, bars: usize) -> Vec<Numeral> {
     chord_loop.iter().copied().cycle().take(bars).collect()
 }

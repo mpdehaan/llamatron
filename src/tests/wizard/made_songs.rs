@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A song the wizard makes into an empty set, for any seed, plays into clips without a problem; every scene lasts as
-//! many bars as its section of the chart; the `CHORDS` guide track is muted and comes first; and the drums are each a
+//! A song the wizard makes into an empty set, for every subgenre it writes and any seed, plays into clips without a
+//! problem; every scene lasts as many bars as its section of the chart; the `CHORDS` guide track is muted and comes first; and the drums are each a
 //! track of their own.
 
 use llamatron_math::Rational;
@@ -12,7 +12,7 @@ use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_strings::song_wizard::{MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_TOMS_TRACK};
 use llamatron_tracker::document::Document;
 use llamatron_wizard::chart::{Chart, Choices};
-use llamatron_wizard::genres::presets_of;
+use llamatron_wizard::genres::{presets_of, SUBGENRES};
 use llamatron_wizard::make_song;
 use llamatron_wizard::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_wizard::writing::drummer::tracks_needed;
@@ -42,19 +42,28 @@ fn made_document(choices: &Choices) -> Document {
     document
 }
 
+/// Holds that a song made from the choices plays into clips, a scene for each section, each scene as long as its
+/// section's bars; the label names the song in a failure.
+#[cfg(test)]
+fn assert_made_song_plays(choices: &Choices, label: &str) {
+    let chart = Chart::write(choices);
+    let grid = made_document(choices)
+        .rendered()
+        .unwrap_or_else(|problem| panic!("{label}: {problem}"));
+    assert_eq!(grid.rows.len(), chart.sections.len(), "{label}");
+    for (row, section) in grid.rows.iter().zip(&chart.sections) {
+        let length = row.length().expect("the row has a length");
+        let bars = Rational::whole(section.bars() as i128);
+        assert_eq!(length, bars, "{label}, {}", row.name);
+    }
+}
+
 #[test]
-fn a_made_song_plays_and_every_scene_lasts_its_sections_bars() {
-    for seed in SEEDS {
-        let choices = arena_rock_choices(seed);
-        let chart = Chart::write(&choices);
-        let grid = made_document(&choices)
-            .rendered()
-            .unwrap_or_else(|problem| panic!("seed {seed}: {problem}"));
-        assert_eq!(grid.rows.len(), chart.sections.len(), "seed {seed}");
-        for (row, section) in grid.rows.iter().zip(&chart.sections) {
-            let length = row.length().expect("the row has a length");
-            let bars = Rational::whole(section.bars() as i128);
-            assert_eq!(length, bars, "seed {seed}, {}", row.name);
+fn every_subgenres_made_song_plays_and_every_scene_lasts_its_sections_bars() {
+    for subgenre in SUBGENRES {
+        for seed in SEEDS {
+            let label = format!("{}, seed {seed}", subgenre.name);
+            assert_made_song_plays(&Choices::new(subgenre, seed), &label);
         }
     }
 }

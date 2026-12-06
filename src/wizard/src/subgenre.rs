@@ -13,13 +13,14 @@ use crate::energy::{Arc, PartEnergy};
 use crate::form::Form;
 use crate::shares::Shares;
 
-/// The bars of a chord loop, a chord to a bar.
+/// The bars of a phrase: every chord loop is a whole number of phrases, four bars in most styles and twelve in the
+/// blues.
 pub const LOOP_BARS: usize = 4;
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
 pub const EIGHTHS_IN_A_BAR: usize = 8;
 
 /// A loop of chords, a chord to a bar.
-pub type ChordLoop = [Numeral; LOOP_BARS];
+pub type ChordLoop = &'static [Numeral];
 
 /// The slowest and fastest tempos of a style, in beats a minute.
 pub struct TempoBand {
