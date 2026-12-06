@@ -58,7 +58,7 @@ compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push ru
 compare-tool:  ## build the comparer the screenshots and the key map are taken with
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-compare
 
-chains:  ## print a score's Markov chains as YAML, SCORE= such as output/corpus/joplin/kern/entertainer.krn
+chains:  ## print the Markov chains of one or more scores as JSON, SCORE= such as output/corpus/joplin/kern/entertainer.krn
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- $(SCORE)
 
 shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed

@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Data as JSON on one line, its lists and mappings inline, as Python's json.dumps writes it: the form the comparisons'
-//! answers hold, and the inline lists a YAML file may hold.
+//! Data as JSON, as Python's json.dumps writes it: on one line, the form the comparisons' answers hold; or laid out a
+//! line for each member of a mapping and each item of a list of mappings, every other list written inline on one line,
+//! so that a long list of short lists stays one line an entry.
 
 use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::{characters, yaml_words};
@@ -10,102 +11,59 @@ use llamatron_names::{characters, yaml_words};
 use crate::file::data::written::json_text;
 use crate::file::data::Data;
 
-/// A mapping as YAML, a line for each key, with each list that holds no mapping written inline, as JSON on one line,
-/// which YAML reads as its own inline form: a long list of short lists stays one line an entry. A mapping nested in a
-/// mapping, and a list of mappings, are laid out the same way under their key, each mapping in a list starting on its
-/// item's dash.
-pub fn yaml_with_inline_lists(pairs: &[(Data, Data)]) -> String {
+/// Data as JSON laid out a line for each member of a mapping and each item of a list that holds a mapping, nested ones
+/// indented; every other list and value written inline on one line, ended by a newline.
+pub fn json_with_inline_lists(data: &Data) -> String {
     let mut out = String::new();
-    write_mapping(pairs, &MappingIndent::level(String::new()), &mut out);
+    write_laid_out(data, "", &mut out);
+    out.push(characters::NEWLINE);
     out
 }
 
-/// Where a mapping's lines start: its first line, which in a list follows the item's dash, and the lines after.
-struct MappingIndent {
-    first: String,
-    rest: String,
-}
-
-impl MappingIndent {
-    /// A mapping whose lines all start at one indent.
-    fn level(indent: String) -> MappingIndent {
-        MappingIndent {
-            first: indent.clone(),
-            rest: indent,
-        }
-    }
-
-    /// A mapping that is an item of a list at an indent: its first line on the item's dash, the rest under it.
-    fn list_item(indent: &str) -> MappingIndent {
-        MappingIndent {
-            first: format!("{indent}{}{}", yaml_words::ITEM_START, characters::SPACE),
-            rest: format!("{indent}{}", yaml_words::INDENT),
-        }
-    }
-}
-
-fn write_mapping(pairs: &[(Data, Data)], indent: &MappingIndent, out: &mut String) {
-    for (place, (key, value)) in pairs.iter().enumerate() {
-        let start = if place == 0 {
-            &indent.first
-        } else {
-            &indent.rest
-        };
-        out.push_str(&format!("{start}{}{}", yaml_key(key), yaml_words::KEY_END));
-        let nested = format!("{}{}", indent.rest, yaml_words::INDENT);
-        match value {
-            Data::Map(inner) => {
-                out.push(characters::NEWLINE);
-                write_mapping(inner, &MappingIndent::level(nested), out);
+/// One value at an indent: a mapping or a list of mappings opened, a line for each entry one level deeper, then closed
+/// at the indent; any other value inline.
+fn write_laid_out(data: &Data, indent: &str, out: &mut String) {
+    let nested = format!("{indent}{}", yaml_words::INDENT);
+    match data {
+        Data::Map(pairs) => {
+            out.push(characters::OPENING_BRACE);
+            for (place, (key, value)) in pairs.iter().enumerate() {
+                start_entry(place, &nested, out);
+                out.push_str(&json_key(key));
+                out.push_str(yaml_words::KEY_SEPARATOR);
+                write_laid_out(value, &nested, out);
             }
-            Data::List(items) if holds_a_mapping(items) => {
-                out.push(characters::NEWLINE);
-                write_list(items, &nested, out);
-            }
-            other => {
-                out.push(characters::SPACE);
-                out.push_str(&json(other));
-                out.push(characters::NEWLINE);
-            }
+            close(indent, characters::CLOSING_BRACE, out);
         }
+        Data::List(items) if holds_a_mapping(items) => {
+            out.push(characters::OPENING_BRACKET);
+            for (place, item) in items.iter().enumerate() {
+                start_entry(place, &nested, out);
+                write_laid_out(item, &nested, out);
+            }
+            close(indent, characters::CLOSING_BRACKET, out);
+        }
+        other => out.push_str(&json(other)),
     }
 }
 
-fn write_list(items: &[Data], indent: &str, out: &mut String) {
-    for item in items {
-        if let Data::Map(pairs) = item {
-            write_mapping(pairs, &MappingIndent::list_item(indent), out);
-            continue;
-        }
-        out.push_str(&format!(
-            "{indent}{}{}{}",
-            yaml_words::ITEM_START,
-            characters::SPACE,
-            json(item)
-        ));
-        out.push(characters::NEWLINE);
+/// The start of an entry's line: the comma that ends the entry before it, if any, then a new line at the indent.
+fn start_entry(place: usize, indent: &str, out: &mut String) {
+    if place > 0 {
+        out.push(characters::LIST_SEPARATOR);
     }
+    out.push(characters::NEWLINE);
+    out.push_str(indent);
+}
+
+fn close(indent: &str, bracket: char, out: &mut String) {
+    out.push(characters::NEWLINE);
+    out.push_str(indent);
+    out.push(bracket);
 }
 
 fn holds_a_mapping(items: &[Data]) -> bool {
     items.iter().any(|item| matches!(item, Data::Map(_)))
-}
-
-/// A mapping's key as YAML writes it: a word of letters, digits and underscores plain, anything else quoted.
-fn yaml_key(key: &Data) -> String {
-    match key {
-        Data::Text(text) if is_plain_word(text) => text.clone(),
-        other => json_key(other),
-    }
-}
-
-fn is_plain_word(text: &str) -> bool {
-    text.chars()
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic())
-        && text.chars().all(|character| {
-            character.is_ascii_alphanumeric() || character == characters::WORD_JOINER
-        })
 }
 
 /// Data as Python's json.dumps writes it, with its default separators, keys in their order, every key made text.
@@ -228,7 +186,7 @@ mod tests {
     /// A mapping with a list of mappings, a nested mapping, inline lists of lists and a key that is not a plain word
     /// reads back as the same data.
     #[test]
-    fn yaml_with_inline_lists_reads_back_as_written() {
+    fn json_with_inline_lists_reads_back_as_written() {
         let count = 3;
         let first = 1;
         let second = 2;
@@ -253,7 +211,8 @@ mod tests {
             ),
             (Data::text(list_key), Data::List(vec![entry.clone(), entry])),
         ];
-        let written = yaml_with_inline_lists(&pairs);
-        assert_eq!(load(&written).unwrap(), Data::Map(pairs));
+        let data = Data::Map(pairs);
+        let written = json_with_inline_lists(&data);
+        assert_eq!(load(&written).unwrap(), data);
     }
 }
