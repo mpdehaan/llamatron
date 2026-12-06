@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-
 use llamatron_names::generator_names;
 
 pub const MSG_LABEL: &str = "Accompaniment";
@@ -11,9 +10,9 @@ pub const MSG_CAPTION_WORD: &str = generator_names::ACCOMPANIMENT;
 pub const MSG_CHANGED_WORD: &str = "Accompaniment";
 pub const MSG_DIRECTION_LABEL: &str = "Direction";
 pub const MSG_TAB_LABEL: &str = "Accompaniment";
-pub const MSG_GUITAR_MODE_LABEL: &str = "Guitar mode";
 pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
+pub const MSG_STRUM: &str = "strum";
 pub const MSG_KEYS_BAND: &str = "keys/band";
 pub const MSG_STYLE_LABEL: &str = "Style";
 pub const MSG_CHORDS_FROM_LABEL: &str = "Chords from";

@@ -12,7 +12,6 @@ use crate::tables::generator_views::{
 };
 
 pub static MUSICIAN: GeneratorView = GeneratorView {
-    sub_mode: None,
     columns: &[
         ColumnView {
             heading: Some("Player"),
@@ -66,7 +65,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
             ],
             modes: &[],
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -142,7 +140,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 }),
             ],
             modes: &[],
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -167,7 +164,6 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                 ],
             })],
             modes: &[],
-            sub_modes: &[],
             under: false,
         },
     ],

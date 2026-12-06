@@ -12,7 +12,6 @@ use crate::tables::generator_views::{
 };
 
 pub static CHORDS: GeneratorView = GeneratorView {
-    sub_mode: None,
     columns: &[
         ColumnView {
             heading: Some("Progression"),
@@ -25,7 +24,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 SettingView::Progression(ProgressionView { label: "Chords" }),
             ],
             modes: &[Plain::Text(generator_names::PROGRESSION)],
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -35,7 +33,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 label: "Chords from",
             })],
             modes: &[Plain::Text(generator_names::FOLLOW_PROGRESSION)],
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -70,7 +67,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 }),
             ],
             modes: &[Plain::Text(generator_names::AUTO_CHORD)],
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -101,7 +97,6 @@ pub static CHORDS: GeneratorView = GeneratorView {
                 SettingView::Restart(RestartView),
             ],
             modes: &[],
-            sub_modes: &[],
             under: false,
         },
     ],

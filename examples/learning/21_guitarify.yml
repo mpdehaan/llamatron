@@ -12,10 +12,10 @@ notes: |
   would, one note a string, in the scene's tuning and position, and makes a single low note a
   power chord in the loud scenes. Its Strokes half plays a bar of strokes on whatever sounds:
   strums down and up, muted strums, the bass string, the alternate bass and single strings.
-  With its Guitar mode set to Strum, it plays the chords as written and strums each one at the end
-  instead, as a hand crosses the strings.
+  In strum mode, it plays the chords as written and strums each one at the end instead, as a
+  hand crosses the strings.
 
-  Scene 1: the chords as written, strummed by the beat with Guitar mode set to Strum.
+  Scene 1: the chords as written, strummed by the beat in strum mode.
 
   Scenes 2 and 3: country. A bass note and a strum, then thumb and fingers picking with Let ring.
   Scene 4: bluegrass crosspicking. Scene 5: jazz, four strums to the bar on four strings.
@@ -29,7 +29,7 @@ notes: |
 
   When changing this demo:
   - Keep it guitars only, one guitar a scene, and every scene its own Accompaniment in guitar mode, the
-    first with Guitar mode set to Strum.
+    first in strum mode.
   - Keep the patterns plain chords, so that everything heard between them is the generator's.
   - Each scene is an original progression: none is taken from an existing song.
 real_time: true
@@ -213,7 +213,7 @@ songs:
         scale: G Major
         tempo: 92
         clips:
-          - { track: steel, pattern: strummed, built_in: { accompaniment: { enabled: true, guitar_mode: strum, spread: 15 } } }
+          - { track: steel, pattern: strummed, built_in: { accompaniment: { enabled: true, mode: strum, spread: 15 } } }
       - name: "country: porch"
         scale: G Major
         tempo: 100

@@ -169,19 +169,14 @@ fn label_of(setting: &SettingView) -> Option<&'static str> {
     }
 }
 
-/// The label of the first setting of the Accompaniment's columns that show in a Guitar mode.
-fn first_label_shown_in(guitar_mode: &str) -> &'static str {
+/// The label of the first setting of the Accompaniment's columns that show in a mode.
+fn first_label_shown_in(mode: &str) -> &'static str {
     ACCOMPANIMENT
         .columns
         .iter()
-        .filter(|column| {
-            column
-                .sub_modes
-                .iter()
-                .any(|each| plain_text(each) == guitar_mode)
-        })
+        .filter(|column| column.modes.iter().any(|each| plain_text(each) == mode))
         .find_map(|column| column.settings.first().and_then(label_of))
-        .expect("a column shows in the Guitar mode")
+        .expect("a column shows in the mode")
 }
 
 /// The one Accompaniment the set holds, by its name.
@@ -193,21 +188,31 @@ fn made_accompaniment(tracker: &Tracker) -> String {
     names.first().cloned().expect("the Accompaniment made")
 }
 
+/// The Mode an Accompaniment's set stores.
+fn stored_mode(tracker: &Tracker) -> Option<Data> {
+    let name = made_accompaniment(tracker);
+    let kind = generator_names::ACCOMPANIMENT;
+    stored(
+        tracker,
+        &name,
+        kind,
+        file_format::AccompanimentSetting::MODE,
+    )
+}
+
 #[test]
-fn an_accompaniments_modes_show_the_settings_of_the_way_it_plays() {
+fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
     let mut tracker = new_accompaniment_page();
     let fretting = first_label_shown_in(generator_names::GUITAR);
     let strumming = first_label_shown_in(generator_names::STRUM);
     let screen = Screen::of(&tracker);
-    assert!(screen.shows(accompaniment::MSG_GUITAR_MODE_LABEL));
+    assert!(screen
+        .row_with(accompaniment::MSG_MODE_LABEL)
+        .is_some_and(|row| row.contains(accompaniment::MSG_GUITAR)));
     assert!(screen.shows(fretting));
     assert!(!screen.shows(strumming));
     assert!(!screen.shows(accompaniment::MSG_STYLE_LABEL));
-    go_to(&mut tracker, &[accompaniment::MSG_GUITAR_MODE_LABEL]);
-    press(&mut tracker, &Keys::MORE);
-    let screen = Screen::of(&tracker);
-    assert!(screen.shows(strumming));
-    assert!(!screen.shows(fretting));
+    assert_eq!(stored_mode(&tracker), None, "guitar is the default");
     go_to(&mut tracker, &[accompaniment::MSG_MODE_LABEL]);
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_KEYS_BAND));
@@ -215,13 +220,22 @@ fn an_accompaniments_modes_show_the_settings_of_the_way_it_plays() {
     let style_row = screen.row_with(accompaniment::MSG_STYLE_LABEL);
     assert!(style_row.is_some_and(|row| row.contains(accompaniment::MSG_BLOCK_CHORDS)));
     assert!(screen.shows(accompaniment::MSG_CHORDS_FROM_LABEL));
-    assert!(!screen.shows(accompaniment::MSG_GUITAR_MODE_LABEL));
+    assert!(!screen.shows(fretting));
     assert!(!screen.shows(strumming));
-    let name = made_accompaniment(&tracker);
-    let kind = generator_names::ACCOMPANIMENT;
-    let mode = file_format::AccompanimentSetting::MODE;
     let keys_band = Some(Data::text(generator_names::KEYS_BAND));
-    assert_eq!(stored(&tracker, &name, kind, mode), keys_band);
+    assert_eq!(stored_mode(&tracker), keys_band);
+    press(&mut tracker, &Keys::MORE);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_STRUM));
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(strumming));
+    assert!(!screen.shows(fretting));
+    assert!(!screen.shows(accompaniment::MSG_STYLE_LABEL));
+    let strum = Some(Data::text(generator_names::STRUM));
+    assert_eq!(stored_mode(&tracker), strum);
+    press(&mut tracker, &Keys::LESS);
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_GUITAR));
+    assert_eq!(stored_mode(&tracker), None, "guitar is stored as nothing");
 }
 
 #[test]

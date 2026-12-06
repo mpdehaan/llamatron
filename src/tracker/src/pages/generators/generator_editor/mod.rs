@@ -176,15 +176,10 @@ impl GeneratorEditor {
         };
         let view = builder.view;
         let mut fields = vec![Field::name(&self.name), builder.enabled_field()];
-        if let Some(mode_view) = view.mode {
-            fields.extend(builder.fields_of(mode_view));
-        }
-        let chosen = builder.chosen_modes();
-        if let Some(sub_mode) = view.sub_mode.filter(|_| chosen.sub_mode.is_some()) {
-            fields.extend(builder.fields_of(&sub_mode.view));
-        }
+        fields.extend(builder.mode_fields());
+        let chosen = builder.mode();
         for column in view.columns {
-            if shows_in(column, &chosen) {
+            if shows_in(column, chosen.as_deref()) {
                 fields.extend(builder.column_fields(column));
             }
         }

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page of an Accompaniment: its Mode, the Guitar mode its guitar mode offers, its columns and what each of its
-//! settings shows.
+//! The page of an Accompaniment: its Mode, its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::{Plain, ACCOMPANIMENT_STYLES};
 use llamatron_names::file_format::AccompanimentStyle;
@@ -11,7 +10,7 @@ use llamatron_strings::generator_texts::accompaniment;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, RestartView, SettingView,
-    SubModeView, ToggleView, TrackView,
+    ToggleView, TrackView,
 };
 
 /// The name each keys/band style shows by.
@@ -86,27 +85,13 @@ static STYLE_NAMES: [(Plain, &str); 17] = [
     ),
 ];
 
-/// The modes that show the guitar's settings, and the one that shows the keys/band settings.
+/// The mode that shows the fretting and the strokes, the one that shows the strum, and the one that shows the
+/// keys/band settings.
 const GUITAR_MODE: &[Plain] = &[Plain::Text(generator_names::GUITAR)];
+const STRUM_MODE: &[Plain] = &[Plain::Text(generator_names::STRUM)];
 const KEYS_BAND_MODE: &[Plain] = &[Plain::Text(generator_names::KEYS_BAND)];
 
 pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
-    sub_mode: Some(&SubModeView {
-        view: SettingView::Choice(ChoiceView {
-            setting: file_format::AccompanimentSetting::GUITAR_MODE,
-            label: accompaniment::MSG_GUITAR_MODE_LABEL,
-            choices: &[
-                Plain::Text(generator_names::GUITAR),
-                Plain::Text(generator_names::STRUM),
-            ],
-            default: Plain::Text(generator_names::GUITAR),
-            names: Some(&[
-                (Plain::Text(generator_names::GUITAR), "Guitar"),
-                (Plain::Text(generator_names::STRUM), "Strum"),
-            ]),
-        }),
-        modes: GUITAR_MODE,
-    }),
     columns: &[
         ColumnView {
             heading: None,
@@ -124,7 +109,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
             ],
             modes: KEYS_BAND_MODE,
-            sub_modes: &[],
             under: false,
         },
         ColumnView {
@@ -185,8 +169,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     zero_shown: Some(generator_names::ALL),
                 }),
             ],
-            modes: GUITAR_MODE,
-            sub_modes: &[Plain::Text(generator_names::STRUM)],
+            modes: STRUM_MODE,
             under: false,
         },
         ColumnView {
@@ -304,7 +287,6 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
             ],
             modes: GUITAR_MODE,
-            sub_modes: &[Plain::Text(generator_names::GUITAR)],
             under: false,
         },
         ColumnView {
@@ -371,14 +353,15 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
             ],
             modes: GUITAR_MODE,
-            sub_modes: &[Plain::Text(generator_names::GUITAR)],
             under: false,
         },
         ColumnView {
             heading: None,
             settings: &[SettingView::Restart(RestartView)],
-            modes: GUITAR_MODE,
-            sub_modes: &[],
+            modes: &[
+                Plain::Text(generator_names::GUITAR),
+                Plain::Text(generator_names::STRUM),
+            ],
             under: true,
         },
     ],
@@ -387,6 +370,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
         label: accompaniment::MSG_MODE_LABEL,
         choices: &[
             Plain::Text(generator_names::GUITAR),
+            Plain::Text(generator_names::STRUM),
             Plain::Text(generator_names::KEYS_BAND),
         ],
         default: Plain::Text(generator_names::GUITAR),
@@ -394,6 +378,10 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
             (
                 Plain::Text(generator_names::GUITAR),
                 accompaniment::MSG_GUITAR,
+            ),
+            (
+                Plain::Text(generator_names::STRUM),
+                accompaniment::MSG_STRUM,
             ),
             (
                 Plain::Text(generator_names::KEYS_BAND),
