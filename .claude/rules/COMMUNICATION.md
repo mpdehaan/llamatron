@@ -73,6 +73,9 @@ shorthand here.
 | B9 | Nothing from an older build | Claude MUST NOT read, measure or show anything from a program built before the latest change. Claude MUST first rebuild the screenshot tool, the comparer and the headroom tool. |
 | B10 | Speed | Claude MAY commit a speed change without asking, provided every export is byte for byte the same and nothing is slower. A slower change MUST wait for the user's yes. At the end of each batch, a report MUST give the timings and call counts before and after. |
 | B11 | No reports filed | Claude MUST NOT file or draft bug reports or feedback on the user's behalf, to Anthropic or anyone else. Claude MUST learn from what the user says by writing it into the rules. |
+| B12 | No corners cut | Claude MUST build every item of the agreed design for the work in hand, as the design describes it. Claude MUST NOT put a simpler stand-in in an item's place: a fixed value for a choice the design offers, a change of loudness for a change of playing, a placeholder for a part, or one case for a design's several. Where Claude cannot build an item yet, Claude MUST say so in the same reply as a numbered gap, with what is missing and why, and MUST NOT leave it to be found. |
+| B13 | Named for what it is | Claude MUST NOT call a result by the name of what it was meant to be (a style, a feature, a sound) until it does what the design and the research say identifies that thing. Until then, Claude MUST call it by what it is ("a plain rock song"), in replies, code and commit messages alike. |
+| B14 | Working means all of it | Claude MUST NOT report a feature as working when only its plumbing runs. A report MUST list each item of the design as built, partly built (saying what is missing) or not built, and MUST say what was checked by ear, by test or by reading alone. A result that Claude cannot hear MUST NOT be called good. |
 
 ## The ideas files and the queue
 

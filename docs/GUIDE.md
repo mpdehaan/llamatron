@@ -130,12 +130,6 @@ A generator changes how a clip plays without changing its pattern.
 | Changing how many notes play, how loud and how long, over a section | [Shapes](generators/SHAPES.md) |
 | Playing chosen steps early, late, short or sliding | [Timing](generators/TIMING.md) |
 
-## Song Wizard
-
-| Page | What it covers |
-| --- | --- |
-| [Song Wizard](WIZARD.md) | Making a whole song from a few choices. |
-
 ## File Operations
 
 | Page | What it covers |
