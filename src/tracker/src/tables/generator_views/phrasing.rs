@@ -9,6 +9,7 @@ use llamatron_names::{file_format, generator_names};
 use crate::tables::generator_views::{ChoiceView, ColumnView, GeneratorView, SettingView};
 
 pub static PHRASING: GeneratorView = GeneratorView {
+    sub_mode: None,
     columns: &[ColumnView {
         heading: None,
         settings: &[
@@ -58,6 +59,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
             }),
         ],
         modes: &[],
+        sub_modes: &[],
         under: false,
     }],
     mode: None,

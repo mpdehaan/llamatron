@@ -196,26 +196,40 @@ pub enum SettingView {
     Section(SectionView),
 }
 
-/// A column of a generator's page: its heading, its settings, the modes it shows in, and whether it starts a band of its own.
+/// A column of a generator's page: its heading, its settings, the modes it shows in, the sub-modes it shows in within
+/// them, and whether it starts a band of its own. An empty list of modes or of sub-modes shows the column in every one.
 #[derive(Debug)]
 pub struct ColumnView {
     pub heading: Option<&'static str>,
     pub settings: &'static [SettingView],
     pub modes: &'static [Plain],
+    pub sub_modes: &'static [Plain],
     pub under: bool,
 }
 
-/// A generator's page: its columns, and the setting that chooses its mode, where it has one.
+/// A second choice of mode that some of a generator's modes offer, shown under the mode: the setting that chooses it,
+/// and the modes that offer it.
+#[derive(Debug)]
+pub struct SubModeView {
+    pub view: SettingView,
+    pub modes: &'static [Plain],
+}
+
+/// A generator's page: its columns, the setting that chooses its mode, where it has one, and the sub-mode some of its
+/// modes offer, where they offer one.
 #[derive(Debug)]
 pub struct GeneratorView {
+    pub sub_mode: Option<&'static SubModeView>,
     pub columns: &'static [ColumnView],
     pub mode: Option<&'static SettingView>,
 }
 
 impl GeneratorView {
-    /// Every setting the view shows, its mode's first, then each column's, a section's settings in its place.
+    /// Every setting the view shows, its mode's and sub-mode's first, then each column's, a section's settings in its
+    /// place.
     pub fn every_setting(&self) -> Vec<&'static SettingView> {
         let mut every: Vec<&'static SettingView> = self.mode.into_iter().collect();
+        every.extend(self.sub_mode.map(|sub_mode| &sub_mode.view));
         for column in self.columns {
             for setting in column.settings {
                 every.extend(setting.with_inside());
