@@ -49,13 +49,13 @@ pub struct GeneratorEditor {
 
 pub fn caption_word(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
-        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+        accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
         generator_names::ARP => arp::MSG_CAPTION_WORD,
         generator_names::CHORDS => chords::MSG_CAPTION_WORD,
         spec::DRIFT => drift::MSG_CAPTION_WORD,
-        generator_names::GUITARIFY => guitarify::MSG_CAPTION_WORD,
+        generator_names::ACCOMPANIMENT => accompaniment::MSG_CAPTION_WORD,
         generator_names::HOCKET => hocket::MSG_CAPTION_WORD,
         generator_names::MUSICIAN => musician::MSG_CAPTION_WORD,
         generator_names::PHRASING => phrasing::MSG_CAPTION_WORD,

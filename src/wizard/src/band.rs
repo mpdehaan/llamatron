@@ -94,11 +94,11 @@ pub enum PlayerType {
     ShowsOff,
 }
 
-/// A bar of a guitarist's strokes, an eighth each, each a stroke word that Guitarify plays (down, up, mute, nothing
+/// A bar of a guitarist's strokes, an eighth each, each a stroke word that an Accompaniment in guitar mode plays (down, up, mute, nothing
 /// and the rest of file_format::Stroke).
 pub type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
 
-/// How a guitarist plays a held chord through Guitarify: a bar of strokes for each state, or None where the state's
+/// How a guitarist plays a held chord through an Accompaniment in guitar mode: a bar of strokes for each state, or None where the state's
 /// way is played as written, and how wide and how loose each strum is.
 #[derive(Debug)]
 pub struct GuitarStyle {

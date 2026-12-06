@@ -842,7 +842,7 @@ fn progression_tensions(value: &Data) -> Result<(), InvalidValue> {
     })
 }
 
-/// A Guitarify's bar: at least one stroke, each a stroke known by name.
+/// An Accompaniment's bar: at least one stroke, each a stroke known by name.
 fn guitar_bar(value: &Data) -> Result<(), InvalidValue> {
     let is_stroke = |stroke: &Data| {
         stroke
@@ -946,7 +946,7 @@ fn drift_root(value: &Data) -> Result<(), InvalidValue> {
     )
 }
 
-/// A Guitarify's accents: each on or off.
+/// An Accompaniment's accents: each on or off.
 fn guitar_accents(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(
         value

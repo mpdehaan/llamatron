@@ -239,7 +239,7 @@ impl Musician {
             loudness: whole(generator_names::LOUDNESS),
             looseness: whole(generator_names::LOOSENESS),
             accents: text(
-                file_format::GuitarifySetting::ACCENTS,
+                file_format::AccompanimentSetting::ACCENTS,
                 generator_names::NONE,
             ),
             range: text(spec::RANGE, generator_names::AS_WRITTEN),

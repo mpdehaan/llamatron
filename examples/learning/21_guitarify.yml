@@ -8,14 +8,14 @@ notes: |
   Run it with: llamatron examples/learning/21_guitarify.yml
 
   Every pattern here is only a row of chords or low notes, one a bar or two a bar. The playing
-  is the Guitarify generator's, one for each scene. Its Shape half holds each chord as a hand
+  is the Accompaniment generator's, in guitar mode, one for each scene. Its Shape half holds each chord as a hand
   would, one note a string, in the scene's tuning and position, and makes a single low note a
   power chord in the loud scenes. Its Strokes half plays a bar of strokes on whatever sounds:
   strums down and up, muted strums, the bass string, the alternate bass and single strings.
-  In Strum mode, it plays the chords as written and strums each one at the end instead, as a hand
-  crosses the strings.
+  With its Guitar mode set to Strum, it plays the chords as written and strums each one at the end
+  instead, as a hand crosses the strings.
 
-  Scene 1: the chords as written, strummed by the beat in Strum mode.
+  Scene 1: the chords as written, strummed by the beat with Guitar mode set to Strum.
 
   Scenes 2 and 3: country. A bass note and a strum, then thumb and fingers picking with Let ring.
   Scene 4: bluegrass crosspicking. Scene 5: jazz, four strums to the bar on four strings.
@@ -28,7 +28,8 @@ notes: |
   Scene 20: a twelve bar blues shuffle, the bar in triplets. Scene 21: the last chord, rolled.
 
   When changing this demo:
-  - Keep it guitars only, one guitar a scene, and every scene its own Guitarify, the first in Strum mode.
+  - Keep it guitars only, one guitar a scene, and every scene its own Accompaniment in guitar mode, the
+    first with Guitar mode set to Strum.
   - Keep the patterns plain chords, so that everything heard between them is the generator's.
   - Each scene is an original progression: none is taken from an existing song.
 real_time: true
@@ -212,104 +213,104 @@ songs:
         scale: G Major
         tempo: 92
         clips:
-          - { track: steel, pattern: strummed, built_in: { guitarify: { enabled: true, mode: strum, spread: 15 } } }
+          - { track: steel, pattern: strummed, built_in: { accompaniment: { enabled: true, guitar_mode: strum, spread: 15 } } }
       - name: "country: porch"
         scale: G Major
         tempo: 100
         clips:
-          - { track: steel, pattern: porch, built_in: { guitarify: { enabled: true, bar: [bass, nothing, down, nothing, alt_bass, nothing, down, nothing], accents: [true, false, false, false, true, false, false, false], cell: 1/8 } } }
+          - { track: steel, pattern: porch, built_in: { accompaniment: { enabled: true, bar: [bass, nothing, down, nothing, alt_bass, nothing, down, nothing], accents: [true, false, false, false, true, false, false, false], cell: 1/8 } } }
       - name: "country: thumb and fingers"
         scale: C Major
         tempo: 92
         clips:
-          - { track: steel, pattern: thumb and fingers, built_in: { guitarify: { enabled: true, bar: [bass, string_2, alt_bass, string_1, bass, string_3, alt_bass, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: steel, pattern: thumb and fingers, built_in: { accompaniment: { enabled: true, bar: [bass, string_2, alt_bass, string_1, bass, string_3, alt_bass, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
       - name: "bluegrass: crosspick"
         scale: G Major
         tempo: 121
         clips:
-          - { track: steel, pattern: crosspick, built_in: { guitarify: { enabled: true, bar: [string_3, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true } } }
+          - { track: steel, pattern: crosspick, built_in: { accompaniment: { enabled: true, bar: [string_3, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true } } }
       - name: "jazz: four to the bar"
         scale: C Major
         tempo: 127
         clips:
-          - { track: jazz, pattern: four to the bar, built_in: { guitarify: { enabled: true, bar: [down, down, down, down], accents: [false, true, false, true], cell: 1/4, position: 3, strings: 4, spread: 4 } } }
+          - { track: jazz, pattern: four to the bar, built_in: { accompaniment: { enabled: true, bar: [down, down, down, down], accents: [false, true, false, true], cell: 1/4, position: 3, strings: 4, spread: 4 } } }
       - name: "blues: open g"
         scale: G Major
         tempo: 81
         clips:
-          - { track: steel, pattern: open g, built_in: { guitarify: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8, tuning: open_g, let_ring: true, spread: 14 } } }
+          - { track: steel, pattern: open g, built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8, tuning: open_g, let_ring: true, spread: 14 } } }
       - name: "rock and roll: boogie"
         scale: A Major
         tempo: 146
         clips:
-          - { track: clean, pattern: boogie, built_in: { guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, true, false, false, false, true, false], cell: 1/8, single_notes: power_chord, spread: 2 } } }
+          - { track: clean, pattern: boogie, built_in: { accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, true, false, false, false, true, false], cell: 1/8, single_notes: power_chord, spread: 2 } } }
       - name: "surf: tremolo"
         scale: A Minor
         tempo: 144
         clips:
-          - { track: clean, pattern: tremolo, built_in: { guitarify: { enabled: true, bar: [string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, position: 5 } } }
+          - { track: clean, pattern: tremolo, built_in: { accompaniment: { enabled: true, bar: [string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, position: 5 } } }
       - name: "folk: campfire"
         scale: G Major
         tempo: 92
         clips:
-          - { track: steel, pattern: campfire, built_in: { guitarify: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8 } } }
+          - { track: steel, pattern: campfire, built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8 } } }
       - name: "folk rock: chime"
         scale: D Major
         tempo: 112
         clips:
-          - { track: clean, pattern: chime, built_in: { guitarify: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: clean, pattern: chime, built_in: { accompaniment: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
       - name: "soul: backbeat"
         scale: E Major
         tempo: 100
         clips:
-          - { track: clean, pattern: backbeat, built_in: { guitarify: { enabled: true, bar: [nothing, nothing, stab, nothing, nothing, nothing, stab, nothing], accents: [false, false, true, false, false, false, true, false], cell: 1/8, position: 4, strings: 4, spread: 3 } } }
+          - { track: clean, pattern: backbeat, built_in: { accompaniment: { enabled: true, bar: [nothing, nothing, stab, nothing, nothing, nothing, stab, nothing], accents: [false, false, true, false, false, false, true, false], cell: 1/8, position: 4, strings: 4, spread: 3 } } }
       - name: "funk: scratch"
         scale: E Major
         tempo: 96
         clips:
-          - { track: muted, pattern: scratch, built_in: { guitarify: { enabled: true, bar: [down, mute, mute, up, mute, mute, down, mute, mute, up, down, mute, mute, up, mute, mute], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, position: 6, strings: 4, spread: 2 } } }
+          - { track: muted, pattern: scratch, built_in: { accompaniment: { enabled: true, bar: [down, mute, mute, up, mute, mute, down, mute, mute, up, down, mute, mute, up, mute, mute], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, position: 6, strings: 4, spread: 2 } } }
       - name: "singer-songwriter: harp"
         scale: D Major
         tempo: 77
         clips:
-          - { track: nylon, pattern: harp, built_in: { guitarify: { enabled: true, bar: [bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: nylon, pattern: harp, built_in: { accompaniment: { enabled: true, bar: [bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
       - name: "hard rock: arena"
         scale: A Major
         tempo: 115
         clips:
-          - { track: overdriven, pattern: arena, built_in: { guitarify: { enabled: true, bar: [down, nothing, nothing, down, nothing, down, nothing, nothing], accents: [true, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, let_ring: true, spread: 2 } } }
+          - { track: overdriven, pattern: arena, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, down, nothing, down, nothing, nothing], accents: [true, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, let_ring: true, spread: 2 } } }
       - name: "punk: three chords loud"
         scale: G Major
         tempo: 177
         clips:
-          - { track: distortion, pattern: three chords loud, built_in: { guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: distortion, pattern: three chords loud, built_in: { accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
       - name: "metal: gallop"
         scale: E Minor
         tempo: 144
         clips:
-          - { track: distortion, pattern: gallop, built_in: { guitarify: { enabled: true, bar: [muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, down, nothing, muted_bass, muted_bass], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: distortion, pattern: gallop, built_in: { accompaniment: { enabled: true, bar: [muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, down, nothing, muted_bass, muted_bass], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }
       - name: "metal: thrash"
         scale: E Minor
         tempo: 183
         clips:
-          - { track: distortion, pattern: thrash, built_in: { guitarify: { enabled: true, bar: [down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: distortion, pattern: thrash, built_in: { accompaniment: { enabled: true, bar: [down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }
       - name: "metal: low and slow"
         scale: D Minor
         tempo: 67
         clips:
-          - { track: distortion, pattern: low and slow, built_in: { guitarify: { enabled: true, bar: [down, nothing, nothing, nothing], accents: [false, false, false, false], cell: 1/4, tuning: drop_d, single_notes: power_chord, let_ring: true, spread: 2, fade: 0 } } }
+          - { track: distortion, pattern: low and slow, built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing], accents: [false, false, false, false], cell: 1/4, tuning: drop_d, single_notes: power_chord, let_ring: true, spread: 2, fade: 0 } } }
       - name: "alternative: quiet loud"
         scale: A Minor
         tempo: 106
         clips:
-          - { track: overdriven, pattern: quiet loud, built_in: { guitarify: { enabled: true, bar: [bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up], accents: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, true, false, true, false, true, false, false, false, true, false], cell: 1/8, let_ring: true } } }
+          - { track: overdriven, pattern: quiet loud, built_in: { accompaniment: { enabled: true, bar: [bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up], accents: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, true, false, true, false, true, false, false, false, true, false], cell: 1/8, let_ring: true } } }
       - name: "blues: shuffle"
         scale: E Major
         tempo: 115
         clips:
-          - { track: clean, pattern: shuffle, built_in: { guitarify: { enabled: true, bar: [down, nothing, down, down, nothing, down, down, nothing, down, down, nothing, down], accents: [false, false, false, true, false, false, false, false, false, true, false, false], cell: 1/12, strings: 4, spread: 4 } } }
+          - { track: clean, pattern: shuffle, built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, down, nothing, down, down, nothing, down, down, nothing, down], accents: [false, false, false, true, false, false, false, false, false, true, false, false], cell: 1/12, strings: 4, spread: 4 } } }
       - name: "finale: last chord"
         scale: G Major
         tempo: 88
         clips:
-          - { track: steel, pattern: last chord, built_in: { guitarify: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: steel, pattern: last chord, built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }

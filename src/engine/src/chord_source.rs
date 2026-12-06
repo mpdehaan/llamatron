@@ -39,6 +39,14 @@ impl ChordSource {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
         (started > 0).then(|| &self.chords[started - 1].1)
     }
+
+    /// The first chord that starts after a time, with when it starts, or None where no chord starts later.
+    pub fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
+        let started = self.chords.partition_point(|(start, _)| *start <= time);
+        self.chords
+            .get(started)
+            .map(|(start, chord)| (*start, chord))
+    }
 }
 
 fn place_chord(

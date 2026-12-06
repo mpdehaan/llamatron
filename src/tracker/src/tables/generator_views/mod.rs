@@ -4,10 +4,10 @@
 //! What a generator's page shows: the kinds of view a setting can have, and each generator's page in a file of its
 //! own, listed by the generator's name. Constants kept by hand, in the layout a generator first wrote them in.
 
+pub mod accompaniment;
 pub mod arp;
 pub mod chords;
 pub mod drift;
-pub mod guitarify;
 pub mod hocket;
 pub mod musician;
 pub mod phrasing;
@@ -18,10 +18,10 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::pairs::lookup;
 use llamatron_names::{generator_names, spec};
 
+use self::accompaniment::ACCOMPANIMENT;
 use self::arp::ARP;
 use self::chords::CHORDS;
 use self::drift::DRIFT;
-use self::guitarify::GUITARIFY;
 use self::hocket::HOCKET;
 use self::musician::MUSICIAN;
 use self::phrasing::PHRASING;
@@ -245,7 +245,7 @@ pub static VIEWS: &[(&str, &GeneratorView)] = &[
     (generator_names::ARP, &ARP),
     (generator_names::CHORDS, &CHORDS),
     (spec::DRIFT, &DRIFT),
-    (generator_names::GUITARIFY, &GUITARIFY),
+    (generator_names::ACCOMPANIMENT, &ACCOMPANIMENT),
     (generator_names::HOCKET, &HOCKET),
     (generator_names::MUSICIAN, &MUSICIAN),
     (generator_names::PHRASING, &PHRASING),

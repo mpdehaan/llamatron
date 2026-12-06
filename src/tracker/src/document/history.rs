@@ -34,7 +34,7 @@ const SETLIST_SECTIONS: [&str; 14] = [
     generator_names::ARPS,
     generator_names::CHORDS,
     generator_names::DRIFTS,
-    generator_names::GUITARIFIES,
+    generator_names::ACCOMPANIMENTS,
     generator_names::HOCKETS,
     generator_names::MUSICIANS,
     generator_names::PHRASINGS,
@@ -119,7 +119,7 @@ impl History {
 
 fn changed_word(section: &str) -> String {
     use llamatron_strings::generator_texts::{
-        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+        accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     let entry = GENERATOR_REGISTRY
         .iter()
@@ -129,7 +129,7 @@ fn changed_word(section: &str) -> String {
         Some(generator_names::ARP) => arp::MSG_CHANGED_WORD,
         Some(generator_names::CHORDS) => chords::MSG_CHANGED_WORD,
         Some(spec::DRIFT) => drift::MSG_CHANGED_WORD,
-        Some(generator_names::GUITARIFY) => guitarify::MSG_CHANGED_WORD,
+        Some(generator_names::ACCOMPANIMENT) => accompaniment::MSG_CHANGED_WORD,
         Some(generator_names::HOCKET) => hocket::MSG_CHANGED_WORD,
         Some(generator_names::MUSICIAN) => musician::MSG_CHANGED_WORD,
         Some(generator_names::PHRASING) => phrasing::MSG_CHANGED_WORD,

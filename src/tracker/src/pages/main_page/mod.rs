@@ -44,7 +44,7 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     generator_names::ARPS,
     generator_names::CHORDS,
     generator_names::DRIFTS,
-    generator_names::GUITARIFIES,
+    generator_names::ACCOMPANIMENTS,
     generator_names::HOCKETS,
     generator_names::MUSICIANS,
     generator_names::PHRASINGS,

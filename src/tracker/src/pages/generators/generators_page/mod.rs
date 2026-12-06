@@ -49,13 +49,13 @@ const COLUMNS: [TableColumn<'static>; 3] = [
 
 pub fn label_of(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
-        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+        accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
         generator_names::ARP => arp::MSG_LABEL,
         generator_names::CHORDS => chords::MSG_LABEL,
         spec::DRIFT => drift::MSG_LABEL,
-        generator_names::GUITARIFY => guitarify::MSG_LABEL,
+        generator_names::ACCOMPANIMENT => accompaniment::MSG_LABEL,
         generator_names::HOCKET => hocket::MSG_LABEL,
         generator_names::MUSICIAN => musician::MSG_LABEL,
         generator_names::PHRASING => phrasing::MSG_LABEL,

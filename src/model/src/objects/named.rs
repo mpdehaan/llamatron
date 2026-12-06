@@ -253,7 +253,7 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
         generator_names::ARP => tables::ARP_SETTINGS,
         generator_names::CHORDS => tables::CHORDS_SETTINGS,
         spec::DRIFT => tables::DRIFT_SETTINGS,
-        generator_names::GUITARIFY => tables::GUITARIFY_SETTINGS,
+        generator_names::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
         generator_names::HOCKET => tables::HOCKET_SETTINGS,
         generator_names::MUSICIAN => tables::MUSICIAN_SETTINGS,
         generator_names::PHRASING => tables::PHRASING_SETTINGS,

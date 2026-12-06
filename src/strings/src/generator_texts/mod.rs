@@ -5,13 +5,13 @@
 
 
 #[rustfmt::skip]
+pub mod accompaniment;
+#[rustfmt::skip]
 pub mod arp;
 #[rustfmt::skip]
 pub mod chords;
 #[rustfmt::skip]
 pub mod drift;
-#[rustfmt::skip]
-pub mod guitarify;
 #[rustfmt::skip]
 pub mod hocket;
 #[rustfmt::skip]

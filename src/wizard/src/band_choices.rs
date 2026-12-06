@@ -6,7 +6,7 @@
 //! The band as played is the subgenre's players with these choices laid over them.
 
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format::{GuitarifySetting, SetlistSetting};
+use llamatron_names::file_format::{AccompanimentSetting, SetlistSetting};
 use llamatron_names::generator_names::{
     ACTIVITY, AS_WRITTEN, BUSY, DOWNBEAT, GIVES_WAY, HIGH, LIGHT, LOOSENESS, OFFBEATS, OFTEN,
     VERY_BUSY,
@@ -85,11 +85,11 @@ impl PlayerType {
         match self {
             PlayerType::Anchors => vec![
                 (ACTIVITY, Data::text(AS_WRITTEN)),
-                (GuitarifySetting::ACCENTS, Data::text(DOWNBEAT)),
+                (AccompanimentSetting::ACCENTS, Data::text(DOWNBEAT)),
             ],
             PlayerType::Busy => vec![
                 (ACTIVITY, Data::text(BUSY)),
-                (GuitarifySetting::ACCENTS, Data::text(OFFBEATS)),
+                (AccompanimentSetting::ACCENTS, Data::text(OFFBEATS)),
             ],
             PlayerType::Melodic => vec![
                 (RANGE, Data::text(HIGH)),

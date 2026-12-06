@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What identifies arena rock, held on the songs the wizard makes, as the pattern editor shows them (SW17): the
-//! guitar plays power chords through its Musician and then Guitarify, its strokes palm-muted in the first verse and
+//! guitar plays power chords through its Musician and then an Accompaniment in guitar mode, its strokes palm-muted in the first verse and
 //! ringing at least twice as long in the last chorus;
 //! the chorus has more players than the verse; the drummer keeps time on another cymbal in the chorus; the backing
 //! voices sing only in the last chorus; and the lead plays every solo.
@@ -10,8 +10,10 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::file_format::{GuitarifySetting, InstrumentSetting, Omission, Row, Stroke};
-use llamatron_names::generator_names::{GUITARIFIES, GUITARIFY, MUSICIAN, TIMING};
+use llamatron_names::file_format::{
+    AccompanimentSetting, InstrumentSetting, Omission, Row, Stroke,
+};
+use llamatron_names::generator_names::{ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN, TIMING};
 use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
 use llamatron_names::spec;
 use llamatron_strings::song_wizard::{
@@ -89,16 +91,16 @@ fn generators_of(set: &Setlist, scene: usize, track: &str) -> Vec<(String, Strin
         .collect()
 }
 
-/// The strokes of the Guitarify a track's clip in a scene plays through.
+/// The strokes of the Accompaniment a track's clip in a scene plays through.
 #[cfg(test)]
 fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
     let steps = generators_of(set, scene, track);
-    let Some((_, name)) = steps.iter().find(|(kind, _)| kind == GUITARIFY) else {
+    let Some((_, name)) = steps.iter().find(|(kind, _)| kind == ACCOMPANIMENT) else {
         return Vec::new();
     };
     let bar = set
-        .generator(GUITARIFIES, name)
-        .and_then(|guitarify| guitarify.stored_value(GuitarifySetting::BAR));
+        .generator(ACCOMPANIMENTS, name)
+        .and_then(|accompaniment| accompaniment.stored_value(AccompanimentSetting::BAR));
     bar.and_then(|bar| bar.as_list())
         .unwrap_or(&[])
         .iter()
@@ -152,7 +154,7 @@ fn the_guitar_plays_only_power_chords() {
 }
 
 #[test]
-fn the_guitar_plays_through_its_musician_then_guitarify() {
+fn the_guitar_plays_through_its_musician_then_its_accompaniment() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
         let (verse, _) = first_and_last(&chart, Part::Verse);
@@ -160,7 +162,7 @@ fn the_guitar_plays_through_its_musician_then_guitarify() {
             .into_iter()
             .map(|(kind, _)| kind)
             .collect();
-        assert_eq!(kinds, vec![MUSICIAN, GUITARIFY], "seed {seed}");
+        assert_eq!(kinds, vec![MUSICIAN, ACCOMPANIMENT], "seed {seed}");
     }
 }
 

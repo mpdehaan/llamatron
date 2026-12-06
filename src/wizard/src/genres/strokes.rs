@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The bars of strokes that several subgenres' guitarists play over a held chord through Guitarify, an eighth each:
+//! The bars of strokes that several subgenres' guitarists play over a held chord through an Accompaniment in guitar mode, an eighth each:
 //! strums, palm mutes, chops, picked strings and scratches. A subgenre's file picks among these for each state of a
 //! guitar. Every bar is a recipe, judgment until it is measured, except where its comment names the retired
 //! template it is read from.

@@ -623,7 +623,7 @@ fn followed(
 
 /// A note moved to a chord heard on another track: along the scale for a root on a note of the scale, by exact half steps for
 /// one between, then made the chord's own third, fifth or seventh; or as it was where that would leave the MIDI range.
-fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Scale) -> NoteSound {
+pub(crate) fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Scale) -> NoteSound {
     let (root, _) = chord;
     let (steps, extra) = place_in(*root, scale);
     let moved = if extra != 0 {

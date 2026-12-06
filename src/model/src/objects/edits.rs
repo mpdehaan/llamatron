@@ -37,7 +37,11 @@ const CLIP_REFERENCES: [(&str, &str); 5] = [
     (Section::SCALES, ClipSlotSetting::SCALE),
 ];
 /// The settings of the generators that name a track, by the generator's kind.
-const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
+const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 4] = [
+    (
+        generator_names::ACCOMPANIMENT,
+        &[generator_names::CHORDS_FROM],
+    ),
     (generator_names::CHORDS, &[generator_names::CHORDS_FROM]),
     (generator_names::HOCKET, &[spec::SOURCE]),
     (

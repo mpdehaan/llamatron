@@ -101,7 +101,7 @@ pub static MUSICIAN: GeneratorView = GeneratorView {
                     when: generator_names::NAMES_A_TUNE,
                 }),
                 SettingView::Choice(ChoiceView {
-                    setting: file_format::GuitarifySetting::ACCENTS,
+                    setting: file_format::AccompanimentSetting::ACCENTS,
                     label: "Accents",
                     choices: &[
                         Plain::Text(file_format::MatrixSource::NONE),

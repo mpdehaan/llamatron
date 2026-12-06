@@ -35,7 +35,7 @@ use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
 use crate::clip_player::ClipSlotPlayer;
 use crate::drift::DriftPlay;
 use crate::error::{refused, RenderError, Rendered};
-use crate::generators::guitarify::strum_values;
+use crate::generators::accompaniment::guitar::strum_values;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, Groove};
@@ -476,11 +476,11 @@ impl<'a> SongRealizer<'a> {
         Ok(turns.into_iter().map(|(_, notes)| notes).collect())
     }
 
-    /// How a clip strums its chords at its scene's tempo, from the last Guitarify in Strum mode its chains name, or None.
+    /// How a clip strums its chords at its scene's tempo, from the last Accompaniment that strums among those its chains name, or None.
     fn strum_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
         for step in self.chains_of(scene, track)?.iter() {
-            if step.kind == GeneratorKind::Guitarify {
+            if step.kind == GeneratorKind::Accompaniment {
                 if let Some(values) = strum_values(&step.settings) {
                     found = Some((values, step.restart()));
                 }

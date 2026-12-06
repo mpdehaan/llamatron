@@ -5,13 +5,14 @@
 
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::{file_format, generator_names};
+use llamatron_strings::generator_texts::accompaniment;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, RestartView, SettingView,
     ToggleView,
 };
 
-pub static GUITARIFY: GeneratorView = GeneratorView {
+pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
     columns: &[
         ColumnView {
             heading: Some("Strum"),
@@ -43,28 +44,28 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     ]),
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::SPREAD,
+                    setting: file_format::AccompanimentSetting::SPREAD,
                     label: "Spread",
                     default: Some(Plain::Whole(8)),
                     shown: Some("{number} ms"),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::FADE,
+                    setting: file_format::AccompanimentSetting::FADE,
                     label: "Fade",
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::LOOSE_TIMING,
+                    setting: file_format::AccompanimentSetting::LOOSE_TIMING,
                     label: "Loose timing",
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::UPSTROKE,
+                    setting: file_format::AccompanimentSetting::UPSTROKE,
                     label: "Upstroke strings",
                     default: Some(Plain::Whole(4)),
                     shown: None,
@@ -106,28 +107,28 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     ]),
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::POSITION,
+                    setting: file_format::AccompanimentSetting::POSITION,
                     label: "Position",
                     default: Some(Plain::Whole(0)),
                     shown: Some("fret {number}"),
                     zero_shown: Some(file_format::PartSetting::OPEN),
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::CAPO,
+                    setting: file_format::AccompanimentSetting::CAPO,
                     label: "Capo",
                     default: Some(Plain::Whole(0)),
                     shown: Some("fret {number}"),
                     zero_shown: Some("(none)"),
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::STRINGS,
+                    setting: file_format::AccompanimentSetting::STRINGS,
                     label: "Strings",
                     default: Some(Plain::Whole(6)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Choice(ChoiceView {
-                    setting: file_format::GuitarifySetting::SINGLE_NOTES,
+                    setting: file_format::AccompanimentSetting::SINGLE_NOTES,
                     label: "Single notes",
                     choices: &[
                         Plain::Text(file_format::SingleNotes::LEAVE),
@@ -166,7 +167,7 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
                     ]),
                 }),
                 SettingView::Choice(ChoiceView {
-                    setting: file_format::GuitarifySetting::COLOR,
+                    setting: file_format::AccompanimentSetting::COLOR,
                     label: "Color",
                     choices: &[
                         Plain::Text(file_format::ChordColor::AS_WRITTEN),
@@ -195,48 +196,48 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
             heading: Some("Right Hand"),
             settings: &[
                 SettingView::Toggle(ToggleView {
-                    setting: file_format::GuitarifySetting::STROKES,
+                    setting: file_format::AccompanimentSetting::STROKES,
                     label: "Play strokes",
                     default: true,
                     by_mode: None,
                 }),
                 SettingView::GuitarBar(GuitarBarView { label: "Bar" }),
                 SettingView::Toggle(ToggleView {
-                    setting: file_format::GuitarifySetting::LET_RING,
+                    setting: file_format::AccompanimentSetting::LET_RING,
                     label: "Let ring",
                     default: false,
                     by_mode: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::SPREAD,
+                    setting: file_format::AccompanimentSetting::SPREAD,
                     label: "Spread",
                     default: Some(Plain::Whole(8)),
                     shown: Some("{number} ms"),
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::FADE,
+                    setting: file_format::AccompanimentSetting::FADE,
                     label: "Fade",
                     default: Some(Plain::Whole(20)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::LOOSE_TIMING,
+                    setting: file_format::AccompanimentSetting::LOOSE_TIMING,
                     label: "Loose timing",
                     default: Some(Plain::Whole(10)),
                     shown: None,
                     zero_shown: None,
                 }),
                 SettingView::Number(NumberView {
-                    setting: file_format::GuitarifySetting::UPSTROKE,
+                    setting: file_format::AccompanimentSetting::UPSTROKE,
                     label: "Upstroke strings",
                     default: Some(Plain::Whole(4)),
                     shown: None,
                     zero_shown: Some(generator_names::ALL),
                 }),
                 SettingView::Choice(ChoiceView {
-                    setting: file_format::GuitarifySetting::APPROACH,
+                    setting: file_format::AccompanimentSetting::APPROACH,
                     label: "Approach",
                     choices: &[
                         Plain::Text(file_format::InstrumentKind::OFF),
@@ -265,8 +266,8 @@ pub static GUITARIFY: GeneratorView = GeneratorView {
         },
     ],
     mode: Some(&SettingView::Choice(ChoiceView {
-        setting: file_format::PartSetting::MODE,
-        label: "Mode",
+        setting: file_format::AccompanimentSetting::GUITAR_MODE,
+        label: accompaniment::MSG_GUITAR_MODE_LABEL,
         choices: &[
             Plain::Text(generator_names::GUITAR),
             Plain::Text(generator_names::STRUM),
