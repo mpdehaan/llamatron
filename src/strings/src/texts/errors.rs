@@ -203,6 +203,7 @@ pub const ERR_LOOP_SCENES_TITLE: &str = "Scene loop errors";
 pub const ERR_LOOP_SCENES_INTRO: &str = "The following scenes have too many loops and need at least one non-looping clip:";
 pub const ERR_NOTHING_TO_EXPORT: &str = "there is nothing to export yet, because the song needs a track and a scene";
 pub const ERR_LAST_SONG: &str = "the set needs at least one song";
+pub const ERR_WIZARD_LAST_SECTION: &str = "the song needs at least one section";
 pub const ERR_FILE_PROTECTED: &str = "{path} is protected, so it cannot be written over";
 pub const ERR_SAVE_BEFORE_EXPORT: &str = "the set has to be saved before it is exported, because the exports are named after its file and written beside it";
 pub const ERR_CANT_DELETE_TITLE: &str = "Cannot delete";

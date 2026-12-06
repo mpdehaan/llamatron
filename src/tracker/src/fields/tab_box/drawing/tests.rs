@@ -8,7 +8,8 @@ use llamatron_strings::{marks, named};
 
 use super::*;
 use crate::fields::field::Field;
-use crate::screen::drawing::BoxCharacters as Box;
+use crate::keys::shown::KeyItem;
+use crate::screen::drawing::{BoxCharacters as Box, INDENT};
 use crate::screen::text::Segment;
 
 fn tall_box(fields: usize) -> TabBox {
@@ -259,6 +260,210 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
             .any(|segment| segment.text.contains(Box::BAR) && is_dim(segment)),
         "the box's bar is"
     );
+}
+
+/// A tab of a tree of nodes beside a panel of settings, the tree's chosen node first.
+fn tree_box(nodes: usize, panel_fields: usize) -> TabBox {
+    use crate::fields::controls::tree_node::{NodeKind, TreeNodeControl};
+    use crate::widgets::controls::tree_node::Carried;
+    let tree = (0..nodes)
+        .map(|place| {
+            Field::tree_node(
+                &format!("node {place}"),
+                TreeNodeControl {
+                    kind: NodeKind::Leaf,
+                    depth: place % DEPTHS,
+                    figures: None,
+                    is_chosen: place == 0,
+                    carried: Carried::No,
+                    place: None,
+                },
+            )
+        })
+        .collect();
+    let settings = (0..panel_fields)
+        .map(|place| Field::fixed(&format!("Setting {place}"), &place.to_string()))
+        .collect();
+    let label = "Tree";
+    let foot = vec![KeyItem::of(
+        &crate::keybindings::WizardPage::CLASS,
+        &crate::keybindings::WizardPage::TAB_PAGES,
+    )];
+    let tab = Tab::new(
+        label,
+        vec![TabColumn::tree(tree), TabColumn::panel("PANEL", settings)],
+    )
+    .with_foot(foot);
+    TabBox {
+        label: label.to_string(),
+        tabs: vec![tab],
+    }
+}
+
+fn draw_tree_box(tab_box: &TabBox, cursor: usize, window: Option<BoxWindow>) -> DrawnBox {
+    let options = DrawOptions {
+        cell: 0,
+        open: &|_| false,
+    };
+    let view = BoxView {
+        chosen: 0,
+        cursor: Some(BoxCursor::Field(cursor)),
+        width: TREE_BOX_WIDTH,
+        window,
+    };
+    draw_tab_box(&options, tab_box, &view)
+}
+
+const TREE_BOX_WIDTH: usize = 80;
+/// The depths the test tree's nodes take in turn: a node, then one under it.
+const DEPTHS: usize = 2;
+/// The foot's line counted from the box's end, above the bottom edge.
+const FOOT_FROM_END: usize = 2;
+
+/// The column of the rule between a tree and its panel, on a line that has it.
+fn rule_cell(line: &str) -> Option<usize> {
+    let characters: Vec<char> = line.chars().collect();
+    let inside = 1..characters.len().saturating_sub(1);
+    inside
+        .into_iter()
+        .find(|column| characters[*column].to_string() == Box::BAR)
+}
+
+#[test]
+fn a_trees_rule_runs_in_one_column_from_the_top_edge_to_the_bottom_edge_joining_both() {
+    let (nodes, settings) = (6, 3);
+    let drawn = draw_tree_box(&tree_box(nodes, settings), 0, None);
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    let inside = &lines[TAB_ROW_LINES..lines.len() - 1];
+    let columns: Vec<Option<usize>> = inside.iter().map(|line| rule_cell(line)).collect();
+    let first = columns[0].expect("a rule beside the tree");
+    assert!(
+        columns.iter().all(|column| *column == Some(first)),
+        "{lines:#?}"
+    );
+    for line in &lines[TAB_ROW_LINES - 1..] {
+        assert_eq!(cell_width(line), TREE_BOX_WIDTH, "{line}");
+    }
+    let edge: Vec<char> = lines[TAB_ROW_LINES - 1].chars().collect();
+    assert_eq!(edge[first].to_string(), Box::TOP_TEE, "{lines:#?}");
+    let bottom: Vec<char> = lines.last().expect("a bottom edge").chars().collect();
+    assert_eq!(bottom[first].to_string(), Box::BOTTOM_TEE, "{lines:#?}");
+}
+
+#[test]
+fn a_scrolled_tree_keeps_its_cursor_in_sight_and_its_rule_joins_the_top_edge() {
+    let (nodes, settings, max_rows) = (20, 2, 6);
+    let tab_box = tree_box(nodes, settings);
+    let last = nodes - 1;
+    let window = BoxWindow {
+        max_rows,
+        first_row: 0,
+    };
+    let drawn = draw_tree_box(&tab_box, last, Some(window));
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    let cursor = drawn.cursor_line.expect("the cursor's line");
+    assert!(
+        lines[cursor].contains(&format!("node {last}")),
+        "{lines:#?}"
+    );
+    let first_row = &lines[TAB_ROW_LINES];
+    let column = rule_cell(first_row).expect("a rule on the first row");
+    let edge: Vec<char> = lines[TAB_ROW_LINES - 1].chars().collect();
+    assert_eq!(edge[column].to_string(), Box::TOP_TEE, "{lines:#?}");
+}
+
+#[test]
+fn a_rule_under_an_open_tab_ends_short_of_the_tabs_opening() {
+    let (nodes, settings) = (4, 2);
+    let mut tab_box = tree_box(nodes, settings);
+    let tree_tab = tab_box.tabs.remove(0);
+    let before = [
+        llamatron_strings::labels::MSG_WIZARD_GENRE_TAB,
+        llamatron_strings::labels::MSG_WIZARD_FORM_TAB,
+        llamatron_strings::labels::MSG_WIZARD_BAND_TAB,
+    ]
+    .map(|label| Tab::new(label, Vec::new()));
+    let wide = Tab {
+        label: "A tab wide enough to stand over the rule".to_string(),
+        ..tree_tab
+    };
+    tab_box.tabs = before.into_iter().chain([wide]).collect();
+    let options = DrawOptions {
+        cell: 0,
+        open: &|_| false,
+    };
+    let view = BoxView {
+        chosen: tab_box.tabs.len() - 1,
+        cursor: Some(BoxCursor::Field(0)),
+        width: TREE_BOX_WIDTH,
+        window: None,
+    };
+    let drawn = draw_tab_box(&options, &tab_box, &view);
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    let first_row: Vec<char> = lines[TAB_ROW_LINES].chars().collect();
+    let end = first_row
+        .iter()
+        .position(|cell| cell.to_string() == Box::BAR_TOP_END);
+    let column = end.expect("the rule's end under the open tab");
+    let edge: Vec<char> = lines[TAB_ROW_LINES - 1].chars().collect();
+    assert_eq!(edge[column], ' ', "{lines:#?}");
+}
+
+#[test]
+fn a_child_node_stands_indented_under_the_node_before_it() {
+    let (nodes, settings) = (2, 1);
+    let drawn = draw_tree_box(&tree_box(nodes, settings), 0, None);
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    let column_of = |name: &str| {
+        let line = lines
+            .iter()
+            .find(|line| line.contains(name))
+            .expect("the node's line");
+        line.find(name).map(|at| cell_width(&line[..at]))
+    };
+    let (top, child) = (column_of("node 0"), column_of("node 1"));
+    assert_eq!(
+        child.zip(top).map(|(child, top)| child - top),
+        Some(INDENT.len())
+    );
+}
+
+#[test]
+fn the_foot_says_its_keys_on_the_last_line_even_when_the_box_is_cut() {
+    let (nodes, settings, max_rows) = (20, 2, 6);
+    let tab_box = tree_box(nodes, settings);
+    let window = BoxWindow {
+        max_rows,
+        first_row: 0,
+    };
+    for window in [None, Some(window)] {
+        let drawn = draw_tree_box(&tab_box, 0, window);
+        let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+        let foot = &lines[lines.len() - FOOT_FROM_END];
+        let key = crate::keybindings::WizardPage::TAB_PAGES.name;
+        assert!(foot.contains(key), "{lines:#?}");
+    }
+}
+
+#[test]
+fn a_panel_wider_than_its_room_is_cut_at_the_side_and_its_remarks_wrap() {
+    let (nodes, settings) = (3, 1);
+    let mut tab_box = tree_box(nodes, settings);
+    let long = "a remark far too long to stand beside a tree on one line of an eighty column box";
+    tab_box.tabs[0].columns[1].remarks = vec![long.to_string()];
+    let wide_label = "a label wide enough to push its value past the box's right side";
+    tab_box.tabs[0].columns[1].fields = vec![Field::fixed(wide_label, wide_label)];
+    let drawn = draw_tree_box(&tab_box, 0, None);
+    let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
+    for line in &lines[TAB_ROW_LINES - 1..] {
+        assert_eq!(cell_width(line), TREE_BOX_WIDTH, "{line}");
+    }
+    assert!(lines.iter().any(|line| line.contains("node 0")));
+    let cut = lines.iter().find(|line| line.contains("a label wide"));
+    assert!(cut.is_some_and(|line| line.contains(llamatron_names::characters::ELLIPSIS)));
+    let first_words = lines.iter().any(|line| line.contains("a remark far"));
+    let last_words = lines.iter().any(|line| line.contains("eighty column box"));
+    assert!(first_words && last_words, "{lines:#?}");
 }
 
 #[test]

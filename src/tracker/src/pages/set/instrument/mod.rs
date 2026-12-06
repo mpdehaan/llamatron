@@ -10,7 +10,7 @@ mod engine;
 mod envelopes;
 mod fields;
 mod filter;
-mod gm_sounds;
+pub(crate) mod gm_sounds;
 mod keyswitch_map;
 mod kit;
 #[cfg(test)]

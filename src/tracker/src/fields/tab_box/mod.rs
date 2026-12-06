@@ -13,6 +13,7 @@ pub(crate) use self::drawing::TAB_ROW_LINES;
 pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, BoxWindow};
 pub use self::layout::{BoxMove, TabLayout, TabPosition};
 use crate::fields::field::Field;
+use crate::keys::shown::KeyItem;
 use crate::screen::text::cell_width;
 use crate::widgets::panels::tab_bar::TabName;
 
@@ -48,6 +49,13 @@ pub struct TabColumn {
     pub fields_above_heading: usize,
     /// Blank lines at its top, so that its heading stands beside a heading lower in the column before it.
     pub blank_lines_above: usize,
+    /// Whether a rule stands after it, between it and the column beside, as between a tree of nodes and the panel of
+    /// the node under its cursor.
+    pub ruled: bool,
+    /// Lines under its fields that only report, such as what a panel's node sums up, which take no cursor.
+    pub remarks: Vec<String>,
+    /// Whether a blank line stands between its heading and its fields.
+    pub gap_under_heading: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -84,7 +92,38 @@ impl TabColumn {
             reserved_lines: 0,
             fields_above_heading: 0,
             blank_lines_above: 0,
+            ruled: false,
+            remarks: Vec::new(),
+            gap_under_heading: false,
         }
+    }
+
+    /// A panel: its heading, a blank line, then its fields.
+    pub fn panel(heading: &str, fields: Vec<Field>) -> TabColumn {
+        let mut column = TabColumn::new(Some(heading), fields);
+        column.gap_under_heading = true;
+        column
+    }
+
+    /// The lines its heading takes, with the blank line under it where it has one.
+    pub fn heading_lines(&self) -> usize {
+        match self.heading {
+            Some(_) => 1 + usize::from(self.gap_under_heading),
+            None => 0,
+        }
+    }
+
+    /// A tree of nodes, with a rule after it between it and the panel of the node under its cursor.
+    pub fn tree(nodes: Vec<Field>) -> TabColumn {
+        let mut column = TabColumn::new(None, nodes);
+        column.ruled = true;
+        column
+    }
+
+    /// The column with lines under its fields that only report.
+    pub fn with_remarks(mut self, remarks: Vec<String>) -> TabColumn {
+        self.remarks = remarks;
+        self
     }
 
     /// A row of its own under the tab's other columns, such as a button for the whole tab.
@@ -97,8 +136,13 @@ impl TabColumn {
     /// The line of the drawn column each line of its fields takes, after the blank lines above and the heading, which
     /// stands before the field that starts at a line of the fields.
     pub fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {
-        let past_heading = self.heading.is_some() && line >= heading_before;
-        self.blank_lines_above + line + usize::from(past_heading)
+        let past_heading = line >= heading_before;
+        let heading = if past_heading {
+            self.heading_lines()
+        } else {
+            0
+        };
+        self.blank_lines_above + line + heading
     }
 }
 
@@ -112,6 +156,9 @@ pub struct Tab {
     pub not_ready: bool,
     /// Whether the tab starts a group of unlike tabs, drawn with a gap before it.
     pub starts_group: bool,
+    /// Keys said on the box's last line while the tab is chosen, such as the keys that turn to the tab before and
+    /// after.
+    pub foot: Vec<KeyItem>,
 }
 
 impl Tab {
@@ -121,6 +168,17 @@ impl Tab {
             columns,
             ..Tab::default()
         }
+    }
+
+    /// The tab with keys said on the box's last line while it is chosen.
+    pub fn with_foot(mut self, foot: Vec<KeyItem>) -> Tab {
+        self.foot = foot;
+        self
+    }
+
+    /// Whether its first column is a tree of nodes beside a panel.
+    pub fn has_tree(&self) -> bool {
+        self.columns.first().is_some_and(|column| column.ruled)
     }
 
     /// The tab, drawn after a gap that sets it and the tabs after it apart from those before.

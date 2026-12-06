@@ -34,6 +34,7 @@ impl<F: Form> FieldPage<F> {
         match field.key_outcome(item, self.form.slot_keys()) {
             Some(KeyOutcome::Rename) => self.rename_from_field(app, Some(at)),
             Some(KeyOutcome::Section) => toggle_section(app, &field.label),
+            Some(KeyOutcome::Across) => self.move_into_next_column(app, visible),
             Some(KeyOutcome::Edit(edit)) => {
                 self.apply_edit(app, at, held_edit.unwrap_or(edit));
             }
@@ -106,6 +107,33 @@ impl<F: Form> FieldPage<F> {
             keys.push(self.bind(&Keys::ACROSS));
         }
         keys
+    }
+
+    /// What ESC does where the cursor is: on a page that leaves one layer at a time, a panel's field goes to its tree
+    /// and a tree's node or a tab's field to the row of tabs; elsewhere ESC leaves.
+    fn escape_binding(&self, visible: &VisibleFields) -> &'static Binding {
+        let FieldPlace::InTab(_) = self.cursor_place(visible) else {
+            return &Keys::BACK;
+        };
+        if !self.form.escapes_by_layer() {
+            return &Keys::BACK;
+        }
+        let in_panel = visible.in_tab.iter().any(Field::is_tree_node)
+            && self
+                .field_under_cursor(visible)
+                .is_some_and(|field| !field.is_tree_node());
+        if in_panel {
+            &Keys::ESCAPE_TO_LIST
+        } else {
+            &Keys::ESCAPE_TO_TABS
+        }
+    }
+
+    /// The tree's node whose panel shows, or its first node.
+    fn chosen_node(visible: &VisibleFields) -> Option<FieldPlace> {
+        let chosen = visible.in_tab.iter().position(Field::is_chosen_node);
+        let first = visible.in_tab.iter().position(Field::is_tree_node);
+        chosen.or(first).map(FieldPlace::InTab)
     }
 
     fn is_on_sides(&self, visible: &VisibleFields) -> bool {
@@ -190,21 +218,32 @@ impl<F: Form> Keyed for FieldPage<F> {
             result.push(self.bind(&Keys::SECTION));
         }
         result.extend(self.own_keys(app, row));
-        let mut keys = vec![self.bind(&Keys::BACK)];
+        let mut keys = vec![self.bind(self.escape_binding(&visible))];
         keys.extend(result);
         keys
     }
 
+    /// A field is told the cursor came to it when the cursor moves, and when another tab opens under it.
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let before = self.state.cursor;
+        let tab_before = self.open_tab(app);
         self.press_key(app, item, key);
-        if self.state.cursor != before {
+        let tab_changed = self.open_tab(app) != tab_before;
+        if tab_changed {
+            self.rebuild(app);
+        }
+        if self.state.cursor != before || tab_changed {
             self.focus_field(app);
         }
     }
 }
 
 impl<F: Form> FieldPage<F> {
+    /// The label of the tab the page has open, where a tab was chosen.
+    fn open_tab(&self, app: &App) -> Option<String> {
+        app.session.chosen_tabs.get(self.form.name()).cloned()
+    }
+
     /// Tell the field that the cursor came to.
     fn focus_field(&self, app: &mut App) {
         let visible = self.visible();
@@ -220,6 +259,12 @@ impl<F: Form> FieldPage<F> {
             self.press_page_key(app, self.own_key(&visible, item, key));
         } else if item.is(&Keys::BACK) {
             self.leave(app, &visible);
+        } else if item.is(&Keys::ESCAPE_TO_TABS) {
+            self.state.put_cursor(FieldPlace::Tabs);
+        } else if item.is(&Keys::ESCAPE_TO_LIST) {
+            if let Some(node) = Self::chosen_node(&visible) {
+                self.state.put_cursor(node);
+            }
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, &visible, arrow_step(key));
         } else if item.is(&Keys::ALONG_BUTTONS) && self.cursor_place(&visible).is_button() {

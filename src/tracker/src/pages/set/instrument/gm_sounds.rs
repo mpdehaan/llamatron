@@ -7,7 +7,7 @@ use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_names::fill;
 use llamatron_strings::{labels, named, synths};
 
-pub(super) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
+pub(crate) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
     use llamatron_model::schema::tables::limits::GM_FAMILY_SIZE;
     labels::MSG_GM_FAMILIES
         .iter()
@@ -34,7 +34,7 @@ pub(super) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
         .collect()
 }
 
-pub(super) fn gm_sound_text(sound: i64) -> String {
+pub(crate) fn gm_sound_text(sound: i64) -> String {
     let name = labels::MSG_GM_SOUNDS
         .get((sound - MIN_GM_SOUND) as usize)
         .copied()

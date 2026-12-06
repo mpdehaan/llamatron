@@ -20,11 +20,17 @@ pub enum Above {
     Song,
     Set,
     Subgenre,
+    Arc,
+    Energy,
+    Type,
 }
 
 impl Above {
     fn template(self) -> &'static str {
         match self {
+            Above::Arc => marks::MSG_FROM_ARC_SHOWN,
+            Above::Energy => marks::MSG_FROM_ENERGY_SHOWN,
+            Above::Type => marks::MSG_FROM_TYPE_SHOWN,
             Above::Pattern => marks::MSG_FROM_PATTERN_SHOWN,
             Above::Instrument => marks::MSG_FROM_INSTRUMENT_SHOWN,
             Above::Scene => marks::MSG_FROM_SCENE_SHOWN,

@@ -209,6 +209,15 @@ pub const MSG_FROM_INSTRUMENT_SHOWN: &str = "{value} (from instrument)";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
 pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
 pub const MSG_FROM_SUBGENRE_SHOWN: &str = "{value} (from subgenre)";
+pub const MSG_FROM_ARC_SHOWN: &str = "{value} (from arc)";
+pub const MSG_FROM_ENERGY_SHOWN: &str = "{value} (from energy)";
+pub const MSG_FROM_TYPE_SHOWN: &str = "{value} (from type)";
+/// The cells of an Energy bar in a tree of nodes: each holds two steps of Energy, a half cell standing for an odd one.
+pub const MSG_ENERGY_FULL: &str = "█";
+pub const MSG_ENERGY_HALF: &str = "▌";
+pub const MSG_ENERGY_EMPTY: &str = "░";
+pub const MSG_TREE_OPEN_MARK: &str = "- ";
+pub const MSG_TREE_CLOSED_MARK: &str = "+ ";
 pub const MSG_SCENE_OR_SONG_GROOVE_SHOWN: &str = "(from scene or song)";
 pub const MSG_ADD_ROW_MARK: &str = "+";
 pub const MSG_NEW_ROW: &str = "+ (New)";

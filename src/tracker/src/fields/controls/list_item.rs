@@ -8,8 +8,8 @@ use llamatron_strings::legends;
 use crate::fields::controls::{label_style, Control, DrawOptions, RowDrawing};
 use crate::fields::field::{Enter, Field};
 use crate::fields::question::{KeyOutcome, Question};
-use crate::screen::drawing::{cursor_text, PICKED_MARK};
 use crate::screen::text::Text;
+use crate::widgets::controls::tree_node::{chosen_mark, Focus};
 use crate::widgets::theme::{style_of, Role};
 
 #[derive(Clone, Debug)]
@@ -25,16 +25,12 @@ impl Control for ListItemControl {
     }
 
     fn lines(&self, row: &Field, _options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
-        let has_cursor = drawing.is_selected;
-        let mut line = if self.is_chosen && !has_cursor {
-            Text::styled(PICKED_MARK, style_of(Role::Cursor))
-        } else {
-            cursor_text(has_cursor)
-        };
+        let focus = Focus::of(drawing.is_selected, self.is_chosen);
+        let mut line = chosen_mark(focus);
         let name_style = if self.is_chosen {
             style_of(Role::Cursor)
         } else {
-            label_style(has_cursor)
+            label_style(drawing.is_selected)
         };
         line.append(row.value(), name_style);
         vec![line]
@@ -55,7 +51,7 @@ impl Control for ListItemControl {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::screen::drawing::SELECTED_MARK;
+    use crate::screen::drawing::{PICKED_MARK, SELECTED_MARK};
 
     fn drawn(is_chosen: bool, is_selected: bool) -> String {
         let name = "Open hat";

@@ -298,6 +298,11 @@ pub mod Shared {
     pub static STOP_LISTENING: Binding =
         Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
+    /// ESC on a page whose tabs are the top of its tree: from a panel to the tree, from the tree to the tabs.
+    pub static ESCAPE_TO_LIST: Binding =
+        Binding::one(keys::ESCAPE, KeyName::ESCAPE, legends::MSG_TO_LIST_WHAT);
+    pub static ESCAPE_TO_TABS: Binding =
+        Binding::one(keys::ESCAPE, KeyName::ESCAPE, legends::MSG_TO_TABS_WHAT);
     pub static REMOVE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::REMOVE);
     /// N renames everywhere, and nothing else takes it.
     pub static RENAME: Binding = Binding::one(keys::N, KeyName::N, What::RENAME);

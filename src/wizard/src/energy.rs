@@ -14,6 +14,9 @@ pub const LEAST_ENERGY: i64 = 1;
 pub const MOST_ENERGY: i64 = 10;
 /// The Contrast at which an arc is played as written.
 pub const PLAIN_CONTRAST: i64 = 5;
+/// The least and the most Contrast a person may give a song.
+pub const LEAST_CONTRAST: i64 = 1;
+pub const MOST_CONTRAST: i64 = 10;
 /// How far under the peak the valley before it falls, and the first chorus stays.
 const VALLEY_UNDER_PEAK: i64 = 3;
 const FIRST_CHORUS_UNDER_PEAK: i64 = 2;

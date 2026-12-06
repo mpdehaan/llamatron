@@ -69,6 +69,14 @@ impl TabLayout {
         self.nearest(fields, position.line).unwrap_or(index)
     }
 
+    /// The first field of the column after a field's, as ENTER on a tree's node goes to the top of its panel; the
+    /// field itself where no column follows.
+    pub fn head_of_next_column(&self, index: usize) -> usize {
+        let position = self.positions[index];
+        let next = self.column_fields(position.band, position.column + 1);
+        next.first().copied().unwrap_or(index)
+    }
+
     pub fn closest_field(&self, position: TabPosition) -> usize {
         let mut bands = self.bands();
         bands.sort_by_key(|band| (band - position.band).abs());
@@ -174,6 +182,14 @@ mod tests {
         assert_eq!(layout.beside(second_head, Step::Back), 0);
         assert_eq!(layout.beside(first_foot, Step::Back), first_foot);
         assert!(layout.has_columns_beside(first_foot));
+    }
+
+    #[test]
+    fn enter_on_a_trees_node_goes_to_the_top_of_its_panel() {
+        let layout = two_columns();
+        let (first_foot, second_head, second_foot) = (2, 3, 4);
+        assert_eq!(layout.head_of_next_column(first_foot), second_head);
+        assert_eq!(layout.head_of_next_column(second_foot), second_foot);
     }
 
     #[test]

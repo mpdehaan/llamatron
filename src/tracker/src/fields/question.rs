@@ -104,6 +104,8 @@ pub enum KeyOutcome {
     OpenDialog(Question),
     Rename,
     Section,
+    /// The cursor goes to the top of the column beside, as ENTER on a node of a tree goes into its panel.
+    Across,
 }
 
 pub(crate) enum PendingAnswer {

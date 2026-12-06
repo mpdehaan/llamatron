@@ -17,6 +17,7 @@ pub(crate) mod tab_row;
 pub(crate) mod table_row;
 pub mod text;
 pub mod toggle;
+pub(crate) mod tree_node;
 
 use std::fmt::Debug;
 
@@ -191,6 +192,15 @@ pub(crate) trait Control: Debug {
     }
 
     fn is_steppable(&self) -> bool {
+        false
+    }
+
+    fn is_tree_node(&self) -> bool {
+        false
+    }
+
+    /// Whether the row is the node of a tree whose panel stands beside the tree.
+    fn is_chosen_node(&self) -> bool {
         false
     }
 }

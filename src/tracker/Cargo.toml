@@ -18,6 +18,7 @@ llamatron-engine = { path = "../engine" }
 llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
 llamatron-wizard = { path = "../wizard" }
+llamatron-music-theory = { path = "../music_theory" }
 rmpv = "1"
 llamatron-exporters = { path = "../exporters" }
 unicode-width = "0.2"
