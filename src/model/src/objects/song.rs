@@ -932,6 +932,16 @@ impl ClipSlot {
         self.pattern_names().into_iter().next().unwrap_or_default()
     }
 
+    /// The chains the clip plays through, in order.
+    pub fn chain_names(&self) -> Vec<String> {
+        self.stored_value(ClipSlotSetting::CHAINS)
+            .and_then(Data::as_list)
+            .unwrap_or(&[])
+            .iter()
+            .map(Data::as_written)
+            .collect()
+    }
+
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
     pub fn display_name(&self) -> String {
         if let Some(name) = self

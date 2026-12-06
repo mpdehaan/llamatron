@@ -89,6 +89,24 @@ impl Instrument {
         }
     }
 
+    /// An instrument that plays a General MIDI sound through FluidSynth and then an effect in its first block, the
+    /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
+    pub fn general_midi_through(sound: i64, effect: &str, settings: &[(&str, Data)]) -> Instrument {
+        let mut instrument = Instrument::general_midi(Some(sound));
+        let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
+        entries.extend(
+            settings
+                .iter()
+                .map(|(name, value)| (Data::text(name), value.clone())),
+        );
+        let block = Data::Map(entries);
+        let effects = Data::Map(vec![(Data::text(spec::EFFECTS), Data::List(vec![block]))]);
+        instrument
+            .settings
+            .put(InstrumentSetting::SOUND, Some(effects));
+        instrument
+    }
+
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
         let mut settings = Holder::empty(INSTRUMENT);

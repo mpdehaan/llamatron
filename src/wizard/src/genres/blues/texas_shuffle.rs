@@ -1,0 +1,227 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Texas shuffle, as rough presets read from the retired blues template's row: twelve-bar choruses, a guitar
+//! muting on the beat and sounding its chords on the upbeats, a lead guitar that sings the tune and takes up to three
+//! solos in a row, a boogie bass walking, and both hands on the shuffle, the ride over a snare between the beats, at
+//! 116 to 140 beats a minute, in major keys. The research note (genres/BLUES.md, "The Texas shuffle") gives the bass
+//! walking in quarters, the guitar on the upbeats with a heavy down-up stroke while muting, swung hard, the guitar
+//! forward; the swing is not written yet. Every state and share is judgment.
+
+use llamatron_music_theory::numeral::KeyScale;
+use llamatron_names::generator_names::{BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST};
+use llamatron_names::genre_names::{BLUES, TEXAS_SHUFFLE};
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
+};
+
+use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWELVE_BAR};
+use crate::genres::keys::GUITAR_KEYS;
+use crate::genres::strokes::{MUTED_UPBEATS, OFFBEAT_STABS, OFFBEAT_UPS, OFFBEAT_UPS_HALF};
+use crate::genres::ways::{
+    BOOGIE_UP_AND_BACK, BOOGIE_WALK, ROOT_AND_FIFTH_HALVES, ROOT_QUARTERS, TRIAD_HELD,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{G, L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const GUITAR: i64 = 28;
+const LEAD_GUITAR: i64 = 30;
+const FINGERED_BASS: i64 = 34;
+/// The octaves each player's ways are written in.
+const GUITAR_OCTAVE: i64 = 4;
+const LEAD_OCTAVE: i64 = 5;
+const BASS_OCTAVE: i64 = 2;
+
+static CHORUSES: [Share<ChordLoop>; 2] = [share(QUICK_CHANGE, 60.0), share(TWELVE_BAR, 40.0)];
+
+static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+    ScaleHarmony {
+        scale: KeyScale::Major,
+        verse: Shares::new(&CHORUSES),
+        pre_chorus: Shares::new(&PRE_CHORUS),
+        chorus: Shares::new(&CHORUSES),
+        bridge: Shares::new(&BRIDGE),
+        approach: APPROACH,
+    },
+    100.0,
+)];
+
+/// The retired template's forms, every chorus and solo twelve bars.
+static THREE_SOLOS_TOGETHER: [FormSection; 9] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static TWO_SOLOS_TOGETHER: [FormSection; 8] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static TWO_PAIRS_OF_SOLOS: [FormSection; 9] = [
+    section(Part::Intro, 4),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Solo, 12),
+    section(Part::Solo, 12),
+    section(Part::Chorus, 12),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 3] = [
+    share(&THREE_SOLOS_TOGETHER, 50.0),
+    share(&TWO_SOLOS_TOGETHER, 30.0),
+    share(&TWO_PAIRS_OF_SOLOS, 20.0),
+];
+
+static ARCS: [Share<Arc>; 2] = [
+    share(Arc::RisingInSteps, 60.0),
+    share(Arc::OneLongClimb, 40.0),
+];
+
+/// The drummer: the hats in a plain shuffle, then the template's both hands, the ride over ghost notes on the snare,
+/// then the kick on every beat under it, then the hats half open with the ghosts.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, P, N, L, N, P, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [G, G, L, G, G, G, L, G],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, P, L, P, L, P, L, P],
+            backbeat: Drum::Snare,
+            backbeat_beats: [S, S, L, S, S, S, L, S],
+            cymbal: Drum::Ride,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, P, L, P, L, P, L, P],
+            backbeat: Drum::Snare,
+            backbeat_beats: [S, S, L, S, S, S, L, S],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+    ],
+    enters: [1, 4, 6, 8],
+};
+
+/// The guitarist: up on the ands of two and four, then up on every and, then muting on the beat and sounding up on
+/// the and, then short stabs on every and. The retired blues rhythm player's third level: loose.
+static GUITAR_STROKES: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(OFFBEAT_UPS_HALF),
+        Some(OFFBEAT_UPS),
+        Some(MUTED_UPBEATS),
+        Some(OFFBEAT_STABS),
+    ],
+    spread: 12,
+    loose_timing: 12,
+};
+
+static PLAYERS: [PlayerStyle; 3] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Anchors,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+            Some(&TRIAD_HELD),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: Some(&GUITAR_STROKES),
+    },
+    PlayerStyle {
+        job: Job::Lead,
+        track: MSG_WIZARD_LEAD_TRACK,
+        sound: LEAD_GUITAR,
+        musician: LEAD_GUITARIST,
+        player_type: PlayerType::ShowsOff,
+        octave: LEAD_OCTAVE,
+        ways: [None, None, None, None],
+        enters: [1, 1, 1, 1],
+        guitar: None,
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: FINGERED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_AND_FIFTH_HALVES),
+            Some(&ROOT_QUARTERS),
+            Some(&BOOGIE_WALK),
+            Some(&BOOGIE_UP_AND_BACK),
+        ],
+        enters: [1, 4, 6, 9],
+        guitar: None,
+    },
+];
+
+pub static TEXAS_SHUFFLE_PRESETS: Subgenre = Subgenre {
+    genre: BLUES,
+    name: TEXAS_SHUFFLE,
+    tempo: TempoBand {
+        slowest: 116,
+        fastest: 140,
+    },
+    keys: Shares::new(&GUITAR_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 5,
+        verse: 5,
+        pre_chorus: 5,
+        chorus: 5,
+        bridge: 5,
+        solo: 6,
+        ending: 8,
+        peak: 9,
+        contrast: 5,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: LEAD_GUITAR,
+};

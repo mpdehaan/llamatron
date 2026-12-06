@@ -6,6 +6,7 @@
 //! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
 //! (WIZ-21.3), and is out below the first.
 
+use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 
 /// A player's states, from the lightest to the fullest.
@@ -42,12 +43,16 @@ pub enum Job {
     Bass,
 }
 
-/// What a hit sounds over the chord a Musician moves it onto: the root, its fifth or octave alone, the root and fifth
-/// together as a power chord, or the whole triad, low or an octave up.
+/// What a hit sounds over the chord a Musician moves it onto: the root, its third, fifth, sixth, seventh or octave
+/// alone, the root and fifth together as a power chord, or the whole triad, low or an octave up. The third, sixth and
+/// seventh are the scale's steps above the chord's root, as a boogie, a walking bass or a falling line plays them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     Root,
+    Third,
     Fifth,
+    Sixth,
+    Seventh,
     Octave,
     Power,
     Triad,
@@ -89,6 +94,26 @@ pub enum PlayerType {
     ShowsOff,
 }
 
+/// A bar of a guitarist's strokes, an eighth each, each a stroke word that Guitarify plays (down, up, mute, nothing
+/// and the rest of file_format::Stroke).
+pub type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
+
+/// How a guitarist plays a held chord through Guitarify: a bar of strokes for each state, or None where the state's
+/// way is played as written, and how wide and how loose each strum is.
+#[derive(Debug)]
+pub struct GuitarStyle {
+    pub bars: [Option<StrokeBar>; STATE_COUNT],
+    pub spread: i64,
+    pub loose_timing: i64,
+}
+
+impl GuitarStyle {
+    /// The strokes of a state, where it has them.
+    pub fn bar_in(&self, state: State) -> Option<&StrokeBar> {
+        self.bars[state.index()].as_ref()
+    }
+}
+
 /// One melodic player of a subgenre's band.
 #[derive(Debug)]
 pub struct PlayerStyle {
@@ -106,6 +131,8 @@ pub struct PlayerStyle {
     pub ways: [Option<&'static Way>; STATE_COUNT],
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],
+    /// How a guitarist strums the ways, for a guitar; None for every other player.
+    pub guitar: Option<&'static GuitarStyle>,
 }
 
 impl PlayerStyle {

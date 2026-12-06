@@ -11,9 +11,11 @@ pub mod drummer;
 pub mod figure;
 pub mod fills;
 pub mod guide;
+pub mod guitarist;
 pub mod kit;
 pub mod phrasing;
 pub mod players;
+pub mod timing;
 pub mod tune;
 
 use llamatron_model::file::data::Data;
@@ -26,12 +28,14 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
 use llamatron_names::generator_names::{
-    CHORDS_FROM, MUSICIAN, MUSICIANS, PHRASING, PHRASINGS, TUNE_FROM,
+    BACKING_ORGAN, CHORDS_FROM, DRUMMER, GUITARIFIES, GUITARIFY, LEAD_ORGAN, LOOSENESS, MUSICIAN,
+    MUSICIANS, PHRASING, PHRASINGS, TIMING, TIMINGS, TUNE_FROM,
 };
+use llamatron_names::spec::{DRIVE_EFFECT, ROTARY};
 use llamatron_names::{fill, spec};
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN, MSG_WIZARD_LEAN,
     MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_PLAYER_CHAIN, MSG_WIZARD_SCALE,
     MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
     MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
@@ -45,14 +49,23 @@ use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
 use crate::writing::fills::{fill_bar, Fill};
 use crate::writing::guide::guide_pattern;
+use crate::writing::guitarist::guitarifies_of;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{last_chord, line_figure, way_figure};
+use crate::writing::timing::timing_for;
 use crate::writing::tune::tune_pattern;
 
 /// The General MIDI sound the muted guide track keeps, a pad, so that unmuting it plays its chords plainly.
 const GUIDE_SOUND: i64 = 90;
 /// How hard the lead plays its solo.
 const SOLO_STRENGTH: i64 = 104;
+/// The General MIDI electric guitars, counted from 1: jazz, clean, muted, overdriven, distortion and harmonics.
+const ELECTRIC_GUITARS: std::ops::RangeInclusive<i64> = 27..=32;
+/// How much the drummer's strokes vary in loudness from bar to bar, on the Musician's Looseness, so that the written
+/// accents never repeat as a machine's would.
+const DRUMMER_LOOSENESS: i64 = 1;
+/// How hard an electric guitar's amplifier is pushed, on the drive effect's Amount: mild, a start to improve on.
+const MILD_DRIVE: i64 = 20;
 
 /// A set with a chart's song added under a name; or why the set refuses it.
 pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, String> {
@@ -71,7 +84,10 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
         writer.add_musician(place, member)?;
+        writer.add_guitarifies(place, member)?;
+        writer.add_lean(place, member)?;
     }
+    writer.add_drummer()?;
     writer.add_tune_phrasing()?;
     for (index, section) in chart.sections.iter().enumerate() {
         writer.add_scene(index, section)?;
@@ -94,24 +110,34 @@ struct SceneSpot<'s> {
     leads_on: bool,
 }
 
-/// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, and how often it
-/// plays.
+/// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, how often it plays,
+/// and the player's state where the clip plays one, which chooses a guitarist's strokes.
 struct ClipPlan<'p> {
     track: &'p str,
     kind: TrackKind,
     wanted: String,
     figure: Figure,
     repeat: i64,
+    state: Option<State>,
+}
+
+/// What a chain plays: a member's Musician, by the member's place in the band; a guitarist's Guitarify for one state;
+/// or the drummer's Musician, which every drum track plays through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ChainKey {
+    Member(usize),
+    Strum(usize, State),
+    Lean(usize),
+    Drummer,
 }
 
 /// A song being written: the builder it goes through, its chart, each shared pattern added so far by the name it
-/// wanted and the name it was given, each member's chain by the member's place in the band, the tune's chain, and
-/// the drum tracks the song has.
+/// wanted and the name it was given, each chain by what it plays, the tune's chain, and the drum tracks the song has.
 struct SongWriter<'c> {
     builder: SongBuilder,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
-    chains: Vec<(usize, String)>,
+    chains: Vec<(ChainKey, String)>,
     tune_chain: Option<String>,
     drum_tracks: Vec<DrumTrack>,
 }
@@ -140,7 +166,7 @@ impl SongWriter<'_> {
             .set_track_value(MSG_WIZARD_CHORDS_TRACK, TrackSetting::MUTE, muted);
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {
-            self.add_pitched_track(member.style.track, member.sound)?;
+            self.add_normal_track(member.style.track, &instrument_of(member))?;
         }
         for track in self.drum_tracks.clone() {
             let new_track = NewTrack {
@@ -155,13 +181,17 @@ impl SongWriter<'_> {
 
     /// A track of pitched notes, playing a General MIDI sound.
     fn add_pitched_track(&mut self, name: &str, sound: i64) -> Result<(), String> {
+        self.add_normal_track(name, &Instrument::general_midi(Some(sound)))
+    }
+
+    /// A track of pitched notes playing an instrument.
+    fn add_normal_track(&mut self, name: &str, instrument: &Instrument) -> Result<(), String> {
         let track = NewTrack {
             name,
             place: None,
             kind: TrackKind::Normal,
         };
-        self.builder
-            .add_track(&track, &Instrument::general_midi(Some(sound)))
+        self.builder.add_track(&track, instrument)
     }
 
     /// A member's Musician, reading the guide track's chords and giving way to the tune, set as the member's type
@@ -182,8 +212,81 @@ impl SongWriter<'_> {
             track: member.style.track,
         };
         let chain_name = self.add_player_chain(&player_chain, musician)?;
-        self.chains.push((place, chain_name));
+        self.chains.push((ChainKey::Member(place), chain_name));
         Ok(())
+    }
+
+    /// A guitarist's Guitarify for each state that strums, and the chain its clips play it through after the
+    /// guitarist's Musician.
+    fn add_guitarifies(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+        let Some(guitar) = member.style.guitar else {
+            return Ok(());
+        };
+        for (state, guitarify) in guitarifies_of(guitar) {
+            let named_for = state_pattern_name(member.style.track, state);
+            self.add_keyed_chain(ChainKey::Strum(place, state), &named_for, guitarify)?;
+        }
+        Ok(())
+    }
+
+    /// A Guitarify generator named for a track's state, and the chain that plays it, kept under its key.
+    fn add_keyed_chain(
+        &mut self,
+        key: ChainKey,
+        named_for: &str,
+        guitarify: GeneratorSettings,
+    ) -> Result<(), String> {
+        let player_chain = PlayerChain {
+            kind: GUITARIFY,
+            section: GUITARIFIES,
+            track: named_for,
+        };
+        let chain_name = self.add_player_chain(&player_chain, guitarify)?;
+        self.chains.push((key, chain_name));
+        Ok(())
+    }
+
+    /// A member's Timing, where the member's type leans against the beat, and the chain its clips play it through
+    /// last.
+    fn add_lean(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+        let Some(timing) = member.player_type.lean().and_then(timing_for) else {
+            return Ok(());
+        };
+        let named_for = named(MSG_WIZARD_LEAN, &[(fill::NAME, member.style.track.into())]);
+        let player_chain = PlayerChain {
+            kind: TIMING,
+            section: TIMINGS,
+            track: &named_for,
+        };
+        let chain_name = self.add_player_chain(&player_chain, timing)?;
+        self.chains.push((ChainKey::Lean(place), chain_name));
+        Ok(())
+    }
+
+    /// The drummer's Musician, giving way to the tune, which every drum track's clips play through.
+    fn add_drummer(&mut self) -> Result<(), String> {
+        let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
+            return Ok(());
+        };
+        drummer.set_written(spec::INSTRUMENT, Some(Data::text(DRUMMER)));
+        drummer.set_written(TUNE_FROM, Some(Data::text(MSG_WIZARD_TUNE_TRACK)));
+        drummer.set_written(LOOSENESS, Some(Data::whole(DRUMMER_LOOSENESS)));
+        let player_chain = PlayerChain {
+            kind: MUSICIAN,
+            section: MUSICIANS,
+            track: DrumTrack::Kick.track_name(),
+        };
+        let chain_name = self.add_player_chain(&player_chain, drummer)?;
+        self.chains.push((ChainKey::Drummer, chain_name));
+        Ok(())
+    }
+
+    /// The names of the chains that play what the keys name, in the keys' order, leaving out a key with no chain.
+    fn chains_of(&self, keys: &[ChainKey]) -> Vec<String> {
+        keys.iter()
+            .filter_map(|key| self.chains.iter().find(|(held, _)| held == key))
+            .map(|(_, name)| name.clone())
+            .collect()
     }
 
     /// A track's generator, under the next free name for the track, and the chain its clips play it through, under
@@ -236,7 +339,12 @@ impl SongWriter<'_> {
             scene: &scene,
             leads_on: place + 1 < self.chart.sections.len(),
         };
-        self.put_own_pattern(&spot, MSG_WIZARD_CHORDS_TRACK, guide_pattern(section)?)?;
+        let guide = OwnClip {
+            track: MSG_WIZARD_CHORDS_TRACK,
+            pattern: guide_pattern(section)?,
+            keys: &[],
+        };
+        self.put_own_pattern(&spot, guide)?;
         self.put_tune(&spot, section)?;
         for member in 0..self.chart.band.len() {
             self.put_member(member, section, &spot)?;
@@ -273,17 +381,26 @@ impl SongWriter<'_> {
         let Some(plan) = member_plan(&self.chart.band[place], section, spot) else {
             return Ok(());
         };
-        let pattern = self.shared_pattern(&plan)?;
-        let chains: Vec<&str> = self
-            .chains
-            .iter()
-            .filter(|(chained, _)| *chained == place)
-            .map(|(_, name)| name.as_str())
-            .collect();
+        let mut keys = vec![ChainKey::Member(place)];
+        keys.extend(plan.state.map(|state| ChainKey::Strum(place, state)));
+        keys.push(ChainKey::Lean(place));
+        self.put_shared(spot, &plan, &keys)
+    }
+
+    /// A shared pattern's clip in a scene, through the chains the keys name.
+    fn put_shared(
+        &mut self,
+        spot: &SceneSpot<'_>,
+        plan: &ClipPlan<'_>,
+        keys: &[ChainKey],
+    ) -> Result<(), String> {
+        let pattern = self.shared_pattern(plan)?;
+        let chains = self.chains_of(keys);
+        let names: Vec<&str> = chains.iter().map(String::as_str).collect();
         let clip = NewClip {
             pattern: &pattern,
             repeat: plan.repeat,
-            chains: &chains,
+            chains: &names,
         };
         self.builder.put_clip(spot.index, plan.track, &clip)
     }
@@ -327,7 +444,7 @@ impl SongWriter<'_> {
                 .ending_in(played.bars.saturating_sub(1), &fill);
             return self.put_own_figure(spot, track, &whole);
         }
-        if played.groove.steps.iter().all(Option::is_none) {
+        if played.groove.is_silent() {
             return Ok(());
         }
         let plan = ClipPlan {
@@ -336,14 +453,9 @@ impl SongWriter<'_> {
             wanted: state_pattern_name(track.track_name(), played.state),
             figure: played.groove,
             repeat: played.bars as i64,
+            state: None,
         };
-        let pattern = self.shared_pattern(&plan)?;
-        let clip = NewClip {
-            pattern: &pattern,
-            repeat: plan.repeat,
-            chains: &[],
-        };
-        self.builder.put_clip(spot.index, plan.track, &clip)
+        self.put_shared(spot, &plan, &[ChainKey::Drummer])
     }
 
     /// The last chord's hit: the kick and the crash together, once.
@@ -355,31 +467,37 @@ impl SongWriter<'_> {
         self.put_own_figure(spot, DrumTrack::Kick, &first_only)
     }
 
-    /// A drum figure of the section's own, played once in its scene.
+    /// A drum figure of the section's own, played once in its scene; nothing for a figure that strikes nothing.
     fn put_own_figure(
         &mut self,
         spot: &SceneSpot<'_>,
         track: DrumTrack,
         figure: &Figure,
     ) -> Result<(), String> {
+        if figure.is_silent() {
+            return Ok(());
+        }
         let pattern = figure.to_pattern(track.track_name(), TrackKind::Drum)?;
-        self.put_own_pattern(spot, track.track_name(), pattern)
+        let own = OwnClip {
+            track: track.track_name(),
+            pattern,
+            keys: &[ChainKey::Drummer],
+        };
+        self.put_own_pattern(spot, own)
     }
 
-    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
-    fn put_own_pattern(
-        &mut self,
-        spot: &SceneSpot<'_>,
-        track: &str,
-        pattern: Pattern,
-    ) -> Result<(), String> {
-        let name = self.add_own_pattern(spot, track, pattern)?;
+    /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene through
+    /// the chains its keys name.
+    fn put_own_pattern(&mut self, spot: &SceneSpot<'_>, own: OwnClip<'_>) -> Result<(), String> {
+        let name = self.add_own_pattern(spot, own.track, own.pattern)?;
+        let chains = self.chains_of(own.keys);
+        let names: Vec<&str> = chains.iter().map(String::as_str).collect();
         let clip = NewClip {
             pattern: &name,
             repeat: 1,
-            chains: &[],
+            chains: &names,
         };
-        self.builder.put_clip(spot.index, track, &clip)
+        self.builder.put_clip(spot.index, own.track, &clip)
     }
 
     /// A pattern of a section's own, added under the next free name for the track and the scene; the name it was given.
@@ -414,6 +532,13 @@ impl SongWriter<'_> {
     }
 }
 
+/// A pattern of a section's own to put on a track, and what its clip plays through.
+struct OwnClip<'o> {
+    track: &'o str,
+    pattern: Pattern,
+    keys: &'o [ChainKey],
+}
+
 /// A drum track's groove in a section: the track, the bar it strikes, the drummer's state and the section's bars.
 struct PlayedGroove {
     track: DrumTrack,
@@ -443,6 +568,7 @@ fn member_plan(
         wanted: state_pattern_name(style.track, state),
         figure: way_figure(style.way_in(state)?, style.octave),
         repeat: section.bars() as i64,
+        state: Some(state),
     })
 }
 
@@ -455,6 +581,7 @@ fn last_chord_plan(style: &PlayerStyle) -> ClipPlan<'static> {
         wanted: named(MSG_WIZARD_LAST_CHORD_PATTERN, &fills),
         figure: last_chord(style),
         repeat: 1,
+        state: None,
     }
 }
 
@@ -470,7 +597,22 @@ fn solo_plan(style: &PlayerStyle, section: &Section, spot: &SceneSpot<'_>) -> Cl
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
         figure: line_figure(&section.solo, section.bars(), SOLO_STRENGTH),
         repeat: 1,
+        state: None,
     }
+}
+
+/// A member's instrument: its General MIDI sound, an organ's played through the rotating speaker cabinet and an
+/// electric guitar's through a mild drive.
+fn instrument_of(member: &BandMember) -> Instrument {
+    let sound = member.sound;
+    if matches!(member.style.musician, BACKING_ORGAN | LEAD_ORGAN) {
+        return Instrument::general_midi_through(sound, ROTARY, &[]);
+    }
+    if ELECTRIC_GUITARS.contains(&sound) && member.style.job != Job::Bass {
+        let mild = [(spec::AMOUNT, Data::whole(MILD_DRIVE))];
+        return Instrument::general_midi_through(sound, DRIVE_EFFECT, &mild);
+    }
+    Instrument::general_midi(Some(sound))
 }
 
 /// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, or a section louder

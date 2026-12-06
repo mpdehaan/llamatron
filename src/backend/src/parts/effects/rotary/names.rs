@@ -3,9 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of the rotary speaker's own settings, as the set file and the spec write them.
 
-/// The effect's name, as an effect block names it.
-pub const NAME: &str = "rotary";
-
 pub const SPEED: &str = "rotary_speed_step";
 pub const DRIVE: &str = "rotary_drive";
 pub const DISTANCE: &str = "rotary_distance";

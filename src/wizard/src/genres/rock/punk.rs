@@ -1,0 +1,214 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Punk, as rough presets read from the retired rock template's row: an overdriven guitar downpicking every eighth,
+//! palm-muted in the verse and open in the chorus, opening out to full chords at the top, roots in eighths on the
+//! bass, the hats in eighths and the kick on one, three and the and of three, no solo, at 170 to 200 beats a minute,
+//! in major keys. The research note (genres/ROCK.md, "Punk" and "Pop punk") gives fast, everyone at once, few fills,
+//! no ghost notes, a hard stop, hardly a solo, and power chords downpicked, muted in verses and opened in choruses;
+//! the shares and the drummer's states are judgment.
+
+use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
+use llamatron_names::generator_names::{BASSIST, RHYTHM_GUITARIST};
+use llamatron_names::genre_names::{PUNK, ROCK};
+use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
+
+use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::chart::Part;
+use crate::drums::{Drum, DrumBar, DrumStyle};
+use crate::energy::{Arc, PartEnergy};
+use crate::form::{section, Form, FormSection};
+use crate::genres::keys::GUITAR_KEYS;
+use crate::genres::strokes::{EIGHTH_DOWNS, ONE_STRUM, PALM_MUTED};
+use crate::genres::ways::{
+    POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_QUARTERS, TRIAD_HELD,
+};
+use crate::shares::{share, Share, Shares};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::touch::{L, N, P, S};
+
+/// The General MIDI sounds of the retired template's sounds map, counted from 1.
+const OVERDRIVEN_GUITAR: i64 = 30;
+const FINGERED_BASS: i64 = 34;
+const VOICE: i64 = 54;
+/// The octaves each player's ways are written in, from the retired template's roles.
+const GUITAR_OCTAVE: i64 = 3;
+const BASS_OCTAVE: i64 = 2;
+
+/// The retired template's "three chord", "one and four", "flat three climb" and "one five six four".
+static VERSE: [Share<ChordLoop>; 4] = [
+    share(&[I, IV, I, V], 40.0),
+    share(&[I, IV, I, IV], 20.0),
+    share(&[I, FLAT_III, IV, I], 20.0),
+    share(&[I, IV, VI, V], 20.0),
+];
+
+static PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
+
+static CHORUS: [Share<ChordLoop>; 4] = [
+    share(&[IV, V, I, I], 40.0),
+    share(&[IV, I, V, I], 20.0),
+    share(&[I, FLAT_VII, IV, IV], 20.0),
+    share(&[I, V, VI, IV], 20.0),
+];
+
+static BRIDGE: [Share<ChordLoop>; 3] = [
+    share(&[IV, I, IV, V], 50.0),
+    share(&[V, IV, V, IV], 25.0),
+    share(&[VI, IV, I, V], 25.0),
+];
+
+static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+    ScaleHarmony {
+        scale: KeyScale::Major,
+        verse: Shares::new(&VERSE),
+        pre_chorus: Shares::new(&PRE_CHORUS),
+        chorus: Shares::new(&CHORUS),
+        bridge: Shares::new(&BRIDGE),
+        approach: V,
+    },
+    100.0,
+)];
+
+/// The retired template's two forms without a solo, with its sixteen-bar verse; its form with a short solo is left
+/// out, since its row plays no solo.
+static WITH_A_BRIDGE: [FormSection; 9] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Bridge, 8),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static SHORT: [FormSection; 7] = [
+    section(Part::Intro, 4),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Verse, 16),
+    section(Part::Chorus, 8),
+    section(Part::Chorus, 8),
+    section(Part::Ending, 2),
+];
+
+static FORMS: [Share<Form>; 2] = [share(&WITH_A_BRIDGE, 55.0), share(&SHORT, 45.0)];
+
+static ARCS: [Share<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level, 40.0)];
+
+/// The drummer: the hats in quarters with the kick on one and three, then the template's hats in eighths and kick,
+/// then the kick on every beat, then the hats half open with the kick on every beat.
+const DRUMS: DrumStyle = DrumStyle {
+    bars: [
+        DrumBar {
+            kick: [L, N, N, N, L, N, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, N, P, N, L, N, P, N],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, N, N, L, L, N, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, S, P, S, L, S, P, S],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, L, N, L, L, L, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::ClosedHat,
+            cymbal_beats: [L, P, L, P, L, P, L, P],
+            others: &[],
+        },
+        DrumBar {
+            kick: [L, N, L, N, L, L, L, N],
+            backbeat: Drum::Snare,
+            backbeat_beats: [N, N, L, N, N, N, L, N],
+            cymbal: Drum::OpenHat,
+            cymbal_beats: [L, P, L, P, L, P, L, P],
+            others: &[],
+        },
+    ],
+    enters: [1, 5, 7, 9],
+};
+
+/// The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open
+/// downstrokes on full chords. The retired rock rhythm player's first level: tight.
+static GUITAR: GuitarStyle = GuitarStyle {
+    bars: [
+        Some(ONE_STRUM),
+        Some(PALM_MUTED),
+        Some(EIGHTH_DOWNS),
+        Some(EIGHTH_DOWNS),
+    ],
+    spread: 4,
+    loose_timing: 0,
+};
+
+static PLAYERS: [PlayerStyle; 2] = [
+    PlayerStyle {
+        job: Job::Chords,
+        track: MSG_WIZARD_GUITAR_TRACK,
+        sound: OVERDRIVEN_GUITAR,
+        musician: RHYTHM_GUITARIST,
+        player_type: PlayerType::Anchors,
+        octave: GUITAR_OCTAVE,
+        ways: [
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
+            Some(&TRIAD_HELD),
+        ],
+        enters: [1, 4, 8, 9],
+        guitar: Some(&GUITAR),
+    },
+    PlayerStyle {
+        job: Job::Bass,
+        track: MSG_WIZARD_BASS_TRACK,
+        sound: FINGERED_BASS,
+        musician: BASSIST,
+        player_type: PlayerType::Anchors,
+        octave: BASS_OCTAVE,
+        ways: [
+            Some(&ROOT_QUARTERS),
+            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_EIGHTHS_TO_OCTAVE),
+        ],
+        enters: [1, 4, 7, 9],
+        guitar: None,
+    },
+];
+
+pub static PUNK_PRESETS: Subgenre = Subgenre {
+    genre: ROCK,
+    name: PUNK,
+    tempo: TempoBand {
+        slowest: 170,
+        fastest: 200,
+    },
+    keys: Shares::new(&GUITAR_KEYS),
+    harmony: Shares::new(&HARMONY),
+    forms: Shares::new(&FORMS),
+    energy: PartEnergy {
+        intro: 7,
+        verse: 7,
+        pre_chorus: 8,
+        chorus: 9,
+        bridge: 6,
+        solo: 8,
+        ending: 9,
+        peak: 9,
+        contrast: 4,
+    },
+    arcs: Shares::new(&ARCS),
+    drums: DRUMS,
+    players: &PLAYERS,
+    tune_sound: VOICE,
+};

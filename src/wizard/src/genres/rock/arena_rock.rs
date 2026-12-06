@@ -9,6 +9,7 @@
 
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
+use llamatron_names::file_format::Stroke;
 use llamatron_names::generator_names::{
     BACKING_ORGAN, BACKUP_SINGERS, BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST,
 };
@@ -18,15 +19,14 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{Job, PlayerStyle, PlayerType};
+use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, POWER_MUTED_EIGHTHS, POWER_PUSHED,
-    POWER_QUARTERS, POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
-    ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
+    ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, POWER_RINGING, ROOT_EIGHTHS,
+    ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD, ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
 };
 use crate::shares::{Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -38,7 +38,6 @@ const OVERDRIVEN_GUITAR: i64 = 30;
 const ROCK_ORGAN: i64 = 19;
 const VOICE_OOHS: i64 = 54;
 const PICKED_BASS: i64 = 35;
-const SYNTH_VOICE: i64 = 55;
 /// The octaves each player's ways are written in, as llamatron counts octaves: the power chords low, the organ
 /// and the voices in the middle, the lead above the tune's peak, the bass at the bottom.
 const GUITAR_OCTAVE: i64 = 3;
@@ -72,72 +71,72 @@ static KEYS: [Share<&str>; 5] = [
 
 static MAJOR_VERSE: [Share<ChordLoop>; 4] = [
     Share {
-        value: [I, FLAT_VII, IV, I],
+        value: &[I, FLAT_VII, IV, I],
         weight: 30.0,
     },
     Share {
-        value: [I, V, VI, IV],
+        value: &[I, V, VI, IV],
         weight: 20.0,
     },
     Share {
-        value: [VI, IV, I, V],
+        value: &[VI, IV, I, V],
         weight: 25.0,
     },
     Share {
-        value: [I, IV, VI, V],
+        value: &[I, IV, VI, V],
         weight: 25.0,
     },
 ];
 
 static MAJOR_PRE_CHORUS: [Share<ChordLoop>; 4] = [
     Share {
-        value: [IV, V, IV, V],
+        value: &[IV, V, IV, V],
         weight: 35.0,
     },
     Share {
-        value: [II, II, V, V],
+        value: &[II, II, V, V],
         weight: 20.0,
     },
     Share {
-        value: [VI, IV, V, V],
+        value: &[VI, IV, V, V],
         weight: 25.0,
     },
     Share {
-        value: [IV, IV, V, V],
+        value: &[IV, IV, V, V],
         weight: 20.0,
     },
 ];
 
 static MAJOR_CHORUS: [Share<ChordLoop>; 4] = [
     Share {
-        value: [I, V, VI, IV],
+        value: &[I, V, VI, IV],
         weight: 30.0,
     },
     Share {
-        value: [I, FLAT_VII, IV, I],
+        value: &[I, FLAT_VII, IV, I],
         weight: 25.0,
     },
     Share {
-        value: [IV, I, V, VI],
+        value: &[IV, I, V, VI],
         weight: 20.0,
     },
     Share {
-        value: [I, IV, VI, V],
+        value: &[I, IV, VI, V],
         weight: 25.0,
     },
 ];
 
 static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
     Share {
-        value: [VI, IV, I, V],
+        value: &[VI, IV, I, V],
         weight: 35.0,
     },
     Share {
-        value: [FLAT_VI, FLAT_VII, I, I],
+        value: &[FLAT_VI, FLAT_VII, I, I],
         weight: 30.0,
     },
     Share {
-        value: [VI, V, IV, V],
+        value: &[VI, V, IV, V],
         weight: 35.0,
     },
 ];
@@ -146,60 +145,60 @@ static MAJOR_BRIDGE: [Share<ChordLoop>; 3] = [
 /// half and a whole step under the home chord.
 static MINOR_VERSE: [Share<ChordLoop>; 4] = [
     Share {
-        value: [I, VI, VII, I],
+        value: &[I, VI, VII, I],
         weight: 35.0,
     },
     Share {
-        value: [I, VII, VI, VII],
+        value: &[I, VII, VI, VII],
         weight: 25.0,
     },
     Share {
-        value: [VI, VII, I, I],
+        value: &[VI, VII, I, I],
         weight: 20.0,
     },
     Share {
-        value: [I, IV, VI, VII],
+        value: &[I, IV, VI, VII],
         weight: 20.0,
     },
 ];
 
 static MINOR_PRE_CHORUS: [Share<ChordLoop>; 3] = [
     Share {
-        value: [VI, VII, VI, VII],
+        value: &[VI, VII, VI, VII],
         weight: 40.0,
     },
     Share {
-        value: [IV, IV, VII, VII],
+        value: &[IV, IV, VII, VII],
         weight: 30.0,
     },
     Share {
-        value: [IV, VI, VII, VII],
+        value: &[IV, VI, VII, VII],
         weight: 30.0,
     },
 ];
 
 static MINOR_CHORUS: [Share<ChordLoop>; 3] = [
     Share {
-        value: [I, VII, VI, VII],
+        value: &[I, VII, VI, VII],
         weight: 30.0,
     },
     Share {
-        value: [VI, VII, I, I],
+        value: &[VI, VII, I, I],
         weight: 30.0,
     },
     Share {
-        value: [I, VI, III, VII],
+        value: &[I, VI, III, VII],
         weight: 40.0,
     },
 ];
 
 static MINOR_BRIDGE: [Share<ChordLoop>; 2] = [
     Share {
-        value: [IV, VI, VII, VII],
+        value: &[IV, VI, VII, VII],
         weight: 50.0,
     },
     Share {
-        value: [VI, III, VII, VII],
+        value: &[VI, III, VII, VII],
         weight: 50.0,
     },
 ];
@@ -310,7 +309,7 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat: Drum::Snare,
             backbeat_beats: [N, N, S, N, N, N, S, N],
             cymbal: Drum::ClosedHat,
-            cymbal_beats: [P, N, P, N, P, N, P, N],
+            cymbal_beats: [P, N, S, N, P, N, S, N],
             others: &[],
         },
         DrumBar {
@@ -334,11 +333,60 @@ const DRUMS: DrumStyle = DrumStyle {
             backbeat: Drum::Snare,
             backbeat_beats: [N, N, L, N, N, N, L, N],
             cymbal: Drum::OpenHat,
-            cymbal_beats: [L, N, L, N, L, N, L, N],
+            cymbal_beats: [L, N, P, N, L, N, P, N],
             others: &[],
         },
     ],
     enters: [1, 3, 6, 8],
+};
+
+/// The guitarist's strokes over the held power chord: one chord rung through the bar; palm-muted eighths, the first
+/// struck open; downstrokes on every beat, ringing; and the chord pushed ahead of three, ringing.
+static GUITAR: GuitarStyle = GuitarStyle {
+    bars: [
+        Some([
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+        ]),
+        Some([
+            Stroke::DOWN,
+            Stroke::MUTE,
+            Stroke::MUTE,
+            Stroke::MUTE,
+            Stroke::MUTE,
+            Stroke::MUTE,
+            Stroke::MUTE,
+            Stroke::MUTE,
+        ]),
+        Some([
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::DOWN,
+            Stroke::NOTHING,
+        ]),
+        Some([
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::DOWN,
+            Stroke::NOTHING,
+            Stroke::NOTHING,
+            Stroke::DOWN,
+            Stroke::NOTHING,
+        ]),
+    ],
+    spread: 2,
+    loose_timing: 6,
 };
 
 static PLAYERS: [PlayerStyle; 5] = [
@@ -351,11 +399,12 @@ static PLAYERS: [PlayerStyle; 5] = [
         octave: GUITAR_OCTAVE,
         ways: [
             Some(&POWER_RINGING),
-            Some(&POWER_MUTED_EIGHTHS),
-            Some(&POWER_QUARTERS),
-            Some(&POWER_PUSHED),
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
+            Some(&POWER_RINGING),
         ],
         enters: [1, 3, 6, 8],
+        guitar: Some(&GUITAR),
     },
     PlayerStyle {
         job: Job::Color,
@@ -371,6 +420,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [5, 6, 7, 9],
+        guitar: None,
     },
     PlayerStyle {
         job: Job::Lead,
@@ -381,6 +431,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
         enters: [7, 7, 8, 9],
+        guitar: None,
     },
     PlayerStyle {
         job: Job::Voices,
@@ -391,6 +442,7 @@ static PLAYERS: [PlayerStyle; 5] = [
         octave: VOICES_OCTAVE,
         ways: [None, None, None, Some(&HIGH_TRIAD_HELD)],
         enters: [9, 9, 9, 9],
+        guitar: None,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -406,6 +458,7 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ROOT_EIGHTHS_TO_OCTAVE),
         ],
         enters: [1, 3, 6, 8],
+        guitar: None,
     },
 ];
 
@@ -433,5 +486,5 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     arcs: Shares::new(&ARCS),
     drums: DRUMS,
     players: &PLAYERS,
-    tune_sound: SYNTH_VOICE,
+    tune_sound: OVERDRIVEN_GUITAR,
 };

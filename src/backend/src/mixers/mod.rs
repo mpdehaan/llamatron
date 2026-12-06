@@ -295,10 +295,7 @@ mod tests {
     #[test]
     fn a_mixers_character_and_effects_change_its_sound_and_the_master_runs_last() {
         let curve = map(vec![
-            (
-                spec::EFFECT,
-                crate::parts::effects::drive::names::NAME.into(),
-            ),
+            (spec::EFFECT, spec::DRIVE_EFFECT.into()),
             (spec::AMOUNT, 1.0.into()),
         ]);
         let with_effect = map(vec![(spec::EFFECTS, Value::Array(vec![curve]))]);

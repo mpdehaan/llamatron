@@ -388,6 +388,12 @@ pub const RELEASE: &str = "release";
 pub const RESONANCE: &str = "resonance";
 pub const RESPONSE: &str = "response";
 pub const RESTART: &str = "restart";
+/// The rotating speaker cabinet's name as an effect block writes it, shared beyond its part because the song wizard
+/// puts it on an organ.
+pub const ROTARY: &str = "rotary";
+/// The drive effect's name as an effect block writes it, shared beyond its part because the mixers, the tracker's
+/// ready-made sounds and the song wizard's guitars use it.
+pub const DRIVE_EFFECT: &str = "drive";
 pub const REVERSE_SAW: &str = "reverse_saw";
 pub const RIM: &str = "rim";
 pub const RIM_MODEL: &str = "rim_model";

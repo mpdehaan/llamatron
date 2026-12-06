@@ -13,6 +13,11 @@ pub struct Share<T: 'static> {
     pub weight: f64,
 }
 
+/// A choice and its weight, as a subgenre's file writes it.
+pub const fn share<T>(value: T, weight: f64) -> Share<T> {
+    Share { value, weight }
+}
+
 /// Choices with their weights. A subgenre's list is never empty, which its tests hold.
 pub struct Shares<T: 'static> {
     entries: &'static [Share<T>],
