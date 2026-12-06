@@ -8,13 +8,14 @@
 //! written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{ANSWERING_PLAYER, BASSIST, HORN_SECTION};
 use llamatron_names::genre_names::{BLUES, JUMP_BLUES};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
 };
 
-use crate::band::{hit, Job, PlayerStyle, PlayerType, Tone, Way};
+use crate::band::{hit, Accompaniment, Job, KeysBandStyle, PlayerStyle, PlayerType, Tone, Way};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -22,9 +23,8 @@ use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWO_FIVE};
 use crate::genres::keys::HORN_KEYS;
 use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_UP_AND_BACK, BOOGIE_WALK,
-    DOTTED_QUARTER, EIGHTH, HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, ONE_AND, ROOT_AND_FIFTH_HALVES,
-    TRIAD_HELD, TWO, WALKING_DOWN,
+    ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_UP_AND_BACK, DOTTED_QUARTER, EIGHTH,
+    HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, ONE_AND, ROOT_HELD, TRIAD_HELD, TWO, WALKING_DOWN,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -139,6 +139,17 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 8],
 };
 
+/// The bass: the two-feel while light, then a walking line into each next root, then the walk down and the boogie as
+/// written (catalog: walking, 29).
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [
+        Some(AccompanimentStyle::TwoFeel),
+        Some(AccompanimentStyle::WalkingBass),
+        None,
+        None,
+    ],
+};
+
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
         job: Job::Chords,
@@ -154,7 +165,7 @@ static PLAYERS: [PlayerStyle; 3] = [
             Some(&HORN_PUSH_TO_THREE),
         ],
         enters: [1, 4, 6, 8],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Lead,
@@ -170,7 +181,7 @@ static PLAYERS: [PlayerStyle; 3] = [
             Some(&ANSWER_RISING),
         ],
         enters: [1, 3, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -180,13 +191,13 @@ static PLAYERS: [PlayerStyle; 3] = [
         player_type: PlayerType::Anchors,
         octave: BASS_OCTAVE,
         ways: [
-            Some(&ROOT_AND_FIFTH_HALVES),
-            Some(&BOOGIE_WALK),
+            Some(&ROOT_HELD),
+            Some(&ROOT_HELD),
             Some(&WALKING_DOWN),
             Some(&BOOGIE_UP_AND_BACK),
         ],
         enters: [1, 4, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

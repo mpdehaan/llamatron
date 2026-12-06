@@ -9,13 +9,14 @@
 //! forward; the swing is not written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::KeyScale;
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST};
 use llamatron_names::genre_names::{BLUES, TEXAS_SHUFFLE};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
 };
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -24,7 +25,7 @@ use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWELVE_BA
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{MUTED_UPBEATS, OFFBEAT_STABS, OFFBEAT_UPS, OFFBEAT_UPS_HALF};
 use crate::genres::ways::{
-    BOOGIE_UP_AND_BACK, BOOGIE_WALK, ROOT_AND_FIFTH_HALVES, ROOT_QUARTERS, TRIAD_HELD,
+    BOOGIE_UP_AND_BACK, ROOT_AND_FIFTH_HALVES, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -153,6 +154,11 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 12,
 };
 
+/// The bass: the root in quarters as written, then a walking line into each next root once the shuffle is strong.
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, None, Some(AccompanimentStyle::WalkingBass), None],
+};
+
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
         job: Job::Chords,
@@ -168,7 +174,7 @@ static PLAYERS: [PlayerStyle; 3] = [
             Some(&TRIAD_HELD),
         ],
         enters: [1, 4, 6, 9],
-        guitar: Some(&GUITAR_STROKES),
+        accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
     },
     PlayerStyle {
         job: Job::Lead,
@@ -179,7 +185,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, None, None],
         enters: [1, 1, 1, 1],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -191,11 +197,11 @@ static PLAYERS: [PlayerStyle; 3] = [
         ways: [
             Some(&ROOT_AND_FIFTH_HALVES),
             Some(&ROOT_QUARTERS),
-            Some(&BOOGIE_WALK),
+            Some(&ROOT_HELD),
             Some(&BOOGIE_UP_AND_BACK),
         ],
         enters: [1, 4, 6, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

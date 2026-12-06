@@ -16,7 +16,7 @@ use crate::band::{GuitarStyle, State, StrokeBar, STATES};
 const CELL: &str = "1/8";
 
 /// The Accompaniment of each state that strums, with its state.
-pub fn accompaniments_of(guitar: &GuitarStyle) -> Vec<(State, GeneratorSettings)> {
+pub fn guitar_accompaniments(guitar: &GuitarStyle) -> Vec<(State, GeneratorSettings)> {
     let mut found = Vec::new();
     for state in STATES {
         let Some(bar) = guitar.bar_in(state) else {

@@ -12,6 +12,7 @@ pub mod figure;
 pub mod fills;
 pub mod guide;
 pub mod guitarist;
+pub mod keys_band;
 pub mod kit;
 pub mod phrasing;
 pub mod players;
@@ -41,7 +42,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
 };
 
-use crate::band::{Job, PlayerStyle, State};
+use crate::band::{Accompaniment, Job, PlayerStyle, State};
 use crate::band_choices::BandMember;
 use crate::chart::{Chart, Part, Section};
 use crate::drums::DrumTrack;
@@ -49,7 +50,8 @@ use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
 use crate::writing::fills::{fill_bar, Fill};
 use crate::writing::guide::guide_pattern;
-use crate::writing::guitarist::accompaniments_of;
+use crate::writing::guitarist::guitar_accompaniments;
+use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{last_chord, line_figure, way_figure};
 use crate::writing::timing::timing_for;
@@ -84,7 +86,7 @@ pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, S
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
         writer.add_musician(place, member)?;
-        writer.add_guitarifies(place, member)?;
+        writer.add_accompaniments(place, member)?;
         writer.add_lean(place, member)?;
     }
     writer.add_drummer()?;
@@ -111,7 +113,7 @@ struct SceneSpot<'s> {
 }
 
 /// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, how often it plays,
-/// and the player's state where the clip plays one, which chooses a guitarist's strokes.
+/// and the player's state where the clip plays one, which chooses the player's Accompaniment.
 struct ClipPlan<'p> {
     track: &'p str,
     kind: TrackKind,
@@ -121,12 +123,12 @@ struct ClipPlan<'p> {
     state: Option<State>,
 }
 
-/// What a chain plays: a member's Musician, by the member's place in the band; a guitarist's Accompaniment for one state;
-/// or the drummer's Musician, which every drum track plays through.
+/// What a chain plays: a member's Musician, by the member's place in the band; a member's Accompaniment for one state;
+/// a member's Timing; or the drummer's Musician, which every drum track plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ChainKey {
     Member(usize),
-    Strum(usize, State),
+    Accompaniment(usize, State),
     Lean(usize),
     Drummer,
 }
@@ -216,15 +218,18 @@ impl SongWriter<'_> {
         Ok(())
     }
 
-    /// A guitarist's Accompaniment for each state that strums, and the chain its clips play it through after the
-    /// guitarist's Musician.
-    fn add_guitarifies(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
-        let Some(guitar) = member.style.guitar else {
-            return Ok(());
+    /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, and the chain
+    /// its clips play it through after the member's Musician.
+    fn add_accompaniments(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+        let accompaniments = match member.style.accompaniment {
+            Accompaniment::AsWritten => return Ok(()),
+            Accompaniment::Guitar(guitar) => guitar_accompaniments(guitar),
+            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
-        for (state, accompaniment) in accompaniments_of(guitar) {
+        for (state, accompaniment) in accompaniments {
             let named_for = state_pattern_name(member.style.track, state);
-            self.add_keyed_chain(ChainKey::Strum(place, state), &named_for, accompaniment)?;
+            let key = ChainKey::Accompaniment(place, state);
+            self.add_keyed_chain(key, &named_for, accompaniment)?;
         }
         Ok(())
     }
@@ -382,7 +387,10 @@ impl SongWriter<'_> {
             return Ok(());
         };
         let mut keys = vec![ChainKey::Member(place)];
-        keys.extend(plan.state.map(|state| ChainKey::Strum(place, state)));
+        keys.extend(
+            plan.state
+                .map(|state| ChainKey::Accompaniment(place, state)),
+        );
         keys.push(ChainKey::Lean(place));
         self.put_shared(spot, &plan, &keys)
     }

@@ -9,11 +9,12 @@
 //! the shares and the drummer's states are judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BASSIST, RHYTHM_GUITARIST};
 use llamatron_names::genre_names::{PUNK, ROCK};
 use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -21,7 +22,7 @@ use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{EIGHTH_DOWNS, ONE_STRUM, PALM_MUTED};
 use crate::genres::ways::{
-    POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_QUARTERS, TRIAD_HELD,
+    POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
 };
 use crate::shares::{share, Share, Shares};
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
@@ -151,6 +152,11 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
+/// The bass: the root in eighths as written, then pumping eighths that lead into each next root (catalog 30).
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None],
+};
+
 static PLAYERS: [PlayerStyle; 2] = [
     PlayerStyle {
         job: Job::Chords,
@@ -166,7 +172,7 @@ static PLAYERS: [PlayerStyle; 2] = [
             Some(&TRIAD_HELD),
         ],
         enters: [1, 4, 8, 9],
-        guitar: Some(&GUITAR),
+        accompaniment: Accompaniment::Guitar(&GUITAR),
     },
     PlayerStyle {
         job: Job::Bass,
@@ -178,11 +184,11 @@ static PLAYERS: [PlayerStyle; 2] = [
         ways: [
             Some(&ROOT_QUARTERS),
             Some(&ROOT_EIGHTHS),
-            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_HELD),
             Some(&ROOT_EIGHTHS_TO_OCTAVE),
         ],
         enters: [1, 4, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

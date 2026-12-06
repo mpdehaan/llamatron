@@ -8,13 +8,14 @@
 //! finish; the riff itself is not written yet. Every state and share is judgment.
 
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI, VII};
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::generator_names::{BASSIST, LEAD_GUITARIST, RHYTHM_GUITARIST};
 use llamatron_names::genre_names::{HARD_ROCK, ROCK};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
 };
 
-use crate::band::{GuitarStyle, Job, PlayerStyle, PlayerType};
+use crate::band::{Accompaniment, GuitarStyle, Job, KeysBandStyle, PlayerStyle, PlayerType};
 use crate::chart::Part;
 use crate::drums::{Drum, DrumBar, DrumStyle};
 use crate::energy::{Arc, PartEnergy};
@@ -22,7 +23,7 @@ use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{EIGHTH_DOWNS, HELD_PUSH, ONE_STRUM, PALM_MUTED};
 use crate::genres::ways::{
-    ANSWER_FALLING, ANSWER_RISING, POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
+    ANSWER_FALLING, ANSWER_RISING, POWER_RINGING, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
     ROOT_WITH_THE_KICK,
 };
 use crate::shares::{share, Share, Shares};
@@ -194,6 +195,11 @@ static GUITAR: GuitarStyle = GuitarStyle {
     loose_timing: 0,
 };
 
+/// The bass: pumping eighths that lead into each next root once the song is strong (catalog 30).
+static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
+    styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None],
+};
+
 static PLAYERS: [PlayerStyle; 3] = [
     PlayerStyle {
         job: Job::Chords,
@@ -209,7 +215,7 @@ static PLAYERS: [PlayerStyle; 3] = [
             Some(&POWER_RINGING),
         ],
         enters: [1, 4, 6, 9],
-        guitar: Some(&GUITAR),
+        accompaniment: Accompaniment::Guitar(&GUITAR),
     },
     PlayerStyle {
         job: Job::Lead,
@@ -220,7 +226,7 @@ static PLAYERS: [PlayerStyle; 3] = [
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
         enters: [1, 3, 7, 9],
-        guitar: None,
+        accompaniment: Accompaniment::AsWritten,
     },
     PlayerStyle {
         job: Job::Bass,
@@ -232,11 +238,11 @@ static PLAYERS: [PlayerStyle; 3] = [
         ways: [
             Some(&ROOT_HELD),
             Some(&ROOT_WITH_THE_KICK),
-            Some(&ROOT_EIGHTHS),
+            Some(&ROOT_HELD),
             Some(&ROOT_EIGHTHS_TO_OCTAVE),
         ],
         enters: [1, 5, 7, 10],
-        guitar: None,
+        accompaniment: Accompaniment::KeysBand(&BASS_FIGURES),
     },
 ];
 

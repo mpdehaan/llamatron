@@ -6,6 +6,8 @@
 //! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
 //! (WIZ-21.3), and is out below the first.
 
+use llamatron_names::file_format::AccompanimentStyle;
+
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 
@@ -114,6 +116,29 @@ impl GuitarStyle {
     }
 }
 
+/// How a keyboard, a bass or another band player turns the held chord its way writes into a figure, through an
+/// Accompaniment in keys/band mode: a style for each state, or None where the state's way is played as written.
+#[derive(Debug)]
+pub struct KeysBandStyle {
+    pub styles: [Option<AccompanimentStyle>; STATE_COUNT],
+}
+
+impl KeysBandStyle {
+    /// The style of a state, where it has one.
+    pub fn style_in(&self, state: State) -> Option<AccompanimentStyle> {
+        self.styles[state.index()]
+    }
+}
+
+/// How a player's ways reach the song: played as written, strummed or picked through an Accompaniment in guitar
+/// mode, or turned into a style's figure through an Accompaniment in keys/band mode.
+#[derive(Clone, Copy, Debug)]
+pub enum Accompaniment {
+    AsWritten,
+    Guitar(&'static GuitarStyle),
+    KeysBand(&'static KeysBandStyle),
+}
+
 /// The kinds of player, in the order a person is offered them.
 pub const PLAYER_TYPES: [PlayerType; 5] = [
     PlayerType::Anchors,
@@ -140,8 +165,8 @@ pub struct PlayerStyle {
     pub ways: [Option<&'static Way>; STATE_COUNT],
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],
-    /// How a guitarist strums the ways, for a guitar; None for every other player.
-    pub guitar: Option<&'static GuitarStyle>,
+    /// How the ways reach the song: as written, through a guitar's strokes, or through a keys/band style.
+    pub accompaniment: Accompaniment,
 }
 
 impl PlayerStyle {
