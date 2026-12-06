@@ -369,21 +369,21 @@ chorus goes up a half step, and every part follows.
 Twenty-one short scenes of guitar styles on seven guitars, such as strumming,
 country picking, crosspicking, jazz comping, power chords, surf tremolo, funk
 scratching and metal gallops. Each pattern is only a row of chords or low
-notes. The Guitarify generator plays them as a guitarist would, with Strum mode
-and the Shape and Strokes settings.
+notes. The Accompaniment generator plays them as a guitarist would, in guitar
+mode, with Guitar mode set to Strum and with the Shape and Strokes settings.
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks
 
-| chords | guitarify | key changes | tempo changes | progressions | strum |
+| chords | accompaniment | key changes | tempo changes | progressions | strum |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) |
 
 **New Features Introduced**
 
-| guitarify | strum |
+| accompaniment | strum |
 | :---: | :---: |
-| [✓](../generators/GUITARIFY.md) | [✓](../generators/GUITARIFY.md) |
+| [✓](../generators/ACCOMPANIMENT.md) | [✓](../generators/ACCOMPANIMENT.md) |
 
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
@@ -485,9 +485,9 @@ direction to play each pattern backward.
 [`examples/learning/27_pattern_lists.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/27_pattern_lists.yml)
 · E minor · 120 BPM · 2:24 · 8 scenes · 5 tracks
 
-| guitarify | directions |
+| accompaniment | directions |
 | :---: | :---: |
-| [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#play-directions) |
+| [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#play-directions) |
 
 <a id="draws"></a>
 ## Draws: `28_draws.yml`

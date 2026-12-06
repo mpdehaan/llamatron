@@ -106,9 +106,9 @@ i, iv VII i. Each line of the tune is answered.
 
 [`examples/by_genre/tv_theme/not_painless.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/not_painless.yml) · G minor · 90 BPM · 1:04 · 4 scenes · 8 tracks
 
-| chords | guitarify | ties | progressions |
+| chords | accompaniment | ties | progressions |
 | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="phoenix_foundation"></a>
 ## Action-Show Theme: `phoenix_foundation.yml`
@@ -152,16 +152,16 @@ long blue notes and a tenor sax solo.
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
 
-A sixties sea-shanty sitcom theme, about a minute long. The Guitarify generator
-strums an acoustic guitar on i and VII. Men answer the singer in the refrain,
-and a turnaround plays VI, III, iv and V. Each verse is a half step higher, from
-D minor to E minor.
+A sixties sea-shanty sitcom theme, about a minute long. The Accompaniment
+generator strums an acoustic guitar on i and VII. Men answer the singer in the
+refrain, and a turnaround plays VI, III, iv and V. Each verse is a half step
+higher, from D minor to E minor.
 
 [`examples/by_genre/tv_theme/three_hour_tour.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/three_hour_tour.yml) · D minor · 132 BPM · 1:05 · 6 scenes · 9 tracks
 
-| chords | guitarify | ties | key changes | progressions |
+| chords | accompaniment | ties | key changes | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../PATTERNS.md#chords) | [✓](../generators/GUITARIFY.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="tropical_51"></a>
 ## Big-Band Police Theme: `tropical_51.yml`

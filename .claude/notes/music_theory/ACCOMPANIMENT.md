@@ -1,7 +1,7 @@
 # Accompaniment Styles
 
-How each instrument turns a song's chords into a figure under the tune: the catalog the Musician's Accompaniment
-Style setting and the song wizard's subgenres draw on. Each style says what it plays exactly enough to program, what
+How each instrument turns a song's chords into a figure under the tune: the catalog the Accompaniment generator's
+keys/band styles and the song wizard's subgenres draw on. Each style says what it plays exactly enough to program, what
 it needs, where it fits and where it sounds wrong, how it grows from light to full, and which of llamatron's tools
 plays it.
 
@@ -16,7 +16,7 @@ or recording is named; a style named after a person is named as players name it.
 - Needs: N the next chord's root; 7 sevenths, sixths or extensions the triad does not hold; M3 a 3/4, 6/8 or 12/8
   meter; S swing or a triplet grid; 16 a sixteenth grid; 2B a two-bar pattern; K the kick's pattern; T the tune's
   notes; KEY the key or scale rather than the chord.
-- By: M the Musician turning the chord into a figure; G a Guitarify bar; W written notes; F the wizard's form or
+- By: M the Musician turning the chord into a figure; G a bar of the Accompaniment's guitar mode; W written notes; F the wizard's form or
   harmony; X a controller on the sound (volume, timbre, speed), not notes.
 - States: L light, M medium, S strong, F full.
 
@@ -94,9 +94,9 @@ or recording is named; a style named after a person is named as players name it.
 
 ## Guitar
 
-What Guitarify's ready-made bars already play: boom-chick, travis pick, crosspick, four to the bar, backbeat, boogie,
+What the guitar mode's ready-made bars already play: boom-chick, travis pick, crosspick, four to the bar, backbeat, boogie,
 shuffle, scratch, all down, arena, chug, gallop, thrash, tremolo, chime, roll up, roll down, held, skank, disco,
-pedal riff, five beat, strum and click, slow pick, four stomps and power groove. Guitarify's Shape has no sevenths,
+pedal riff, five beat, strum and click, slow pick, four stomps and power groove. The guitar mode's Shape has no sevenths,
 no fixed top note and no kept open strings; its strokes have no dead single notes, bends or hammer-ons, and its
 Color cannot change inside a bar.
 

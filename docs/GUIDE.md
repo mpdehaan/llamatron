@@ -119,11 +119,11 @@ A generator changes how a clip plays without changing its pattern.
 | What it covers | Page |
 | --- | --- |
 | Using generators | [Generators](GENERATORS.md) |
+| Turning chords into a guitar, keyboard or band part | [Accompaniment](generators/ACCOMPANIMENT.md) |
 | Playing a chord one note at a time | [Arpeggiator](generators/ARPEGGIATOR.md) |
 | Using several generators in order | [Chain](generators/CHAIN.md) |
 | Moving a figure through chords, and voicing them | [Chords](generators/CHORDS.md) |
 | One slow change over a whole song | [Drift](generators/DRIFT.md) |
-| Playing chords and notes as a guitarist does | [Guitarify](generators/GUITARIFY.md) |
 | Sharing a melody among tracks | [Hocket](generators/HOCKET.md) |
 | Playing a part as a player in a band would | [Musician](generators/MUSICIAN.md) |
 | Playing a tune in lines, with breaths, rises and falls | [Phrasing](generators/PHRASING.md) |
