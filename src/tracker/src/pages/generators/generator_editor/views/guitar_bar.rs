@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The field of a guitar's bar of strokes, which opens its editor.
+//! The field of a guitar's bar of strokes, shown by the bar's name, which opens its editor, where its cells show.
 
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::labels;
 
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
@@ -24,13 +23,7 @@ impl View for GuitarBarView {
             Some(ready) => named_in(labels::MSG_READY_BAR_NAMES, ready),
             None => labels::MSG_OWN_BAR.to_string(),
         };
-        let words = [
-            (fill::NAME, name.as_str().into()),
-            (fill::COUNT, bar.strokes.len().into()),
-            (fill::CELL, bar.cell.as_str().into()),
-        ];
-        let shown = named(marks::MSG_GUITAR_BAR_SHOWN, &words);
-        vec![Field::opener(self.label, &shown)]
+        vec![Field::opener(self.label, &name)]
     }
 
     fn editor(
