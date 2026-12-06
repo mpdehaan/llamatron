@@ -30,8 +30,8 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         built_in_place: None,
     },
     GeneratorEntry {
-        name: generator_names::GUITARIFY,
-        section: generator_names::GUITARIFIES,
+        name: generator_names::ACCOMPANIMENT,
+        section: generator_names::ACCOMPANIMENTS,
         built_in_place: Some(30),
     },
     GeneratorEntry {

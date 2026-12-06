@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitarify generator in Guitar mode: a clip's chords and notes played as a
+//! The Accompaniment generator in guitar mode, fretted and struck: a clip's chords and notes played as a
 //! guitar plays them. Shape is the fretting hand: a chord voiced again as a hand can hold it, one note a string, within a few
 //! frets of a position, above a capo; a single note stays, or becomes a power chord, a scale chord, an octave, a third or a
 //! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. A strum's strings start
@@ -15,16 +15,17 @@ use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::validation::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format;
 use llamatron_names::file_format::{
-    Approach, ChordColor, GuitarifySetting, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
+    AccompanimentSetting, Approach, ChordColor, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
 };
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
+use crate::generators::accompaniment::Technique;
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::{
     milliseconds_as_whole_notes, HALVES, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT,
@@ -49,7 +50,7 @@ const DROP_D_TUNING: [i64; STRINGS] = [38, 45, 50, 55, 59, 64];
 const OPEN_G_TUNING: [i64; STRINGS] = [38, 43, 50, 55, 59, 62];
 const OPEN_D_TUNING: [i64; STRINGS] = [38, 45, 50, 54, 57, 62];
 const DADGAD_TUNING: [i64; STRINGS] = [38, 45, 50, 55, 57, 62];
-/// What a Guitarify takes where it names none: its strum's spread between strings in milliseconds, its upstroke, its
+/// What a guitar takes where its settings name none: its strum's spread between strings in milliseconds, its upstroke, its
 /// fade across the strings in percent and its loose timing in percent.
 const DEFAULT_SPREAD: i64 = 8;
 const DEFAULT_UPSTROKE: i64 = 4;
@@ -65,7 +66,7 @@ const FEWEST_SPREAD: usize = 2;
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);
 const STRUM_TICKS: i128 = 19_200;
-/// The folk strum, the bar a Guitarify plays unless its own is written: its cell, strokes and accents.
+/// The folk strum, the bar a guitar plays unless its own is written: its cell, strokes and accents.
 const DEFAULT_CELL: &str = "1/8";
 const DEFAULT_BAR: &[&str] = &[
     Stroke::DOWN,
@@ -122,7 +123,8 @@ enum Event {
 
 type Timed = (Rational, Event, Rational);
 
-pub struct Guitarify {
+/// An Accompaniment in guitar mode, fretted and struck: its fretting hand, its strokes and its strum.
+pub struct Guitar {
     shape: bool,
     open: Vec<i64>,
     position: i64,
@@ -152,15 +154,15 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
-impl Guitarify {
-    /// A Guitarify from its settings at a clip's place, or what is not ported yet.
+impl Guitar {
+    /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub fn of(
         settings: &Data,
         bar_length: Rational,
         tempo: Number,
         seed: Option<i128>,
         offset: Rational,
-    ) -> Rendered<Guitarify> {
+    ) -> Rendered<Guitar> {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| {
             written(name)
@@ -171,7 +173,7 @@ impl Guitarify {
         let whole =
             |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
         let _ = GENERATOR_ENABLED;
-        let bar_written = written(GuitarifySetting::BAR)
+        let bar_written = written(AccompanimentSetting::BAR)
             .and_then(Data::as_list)
             .filter(|bar| !bar.is_empty());
         let bar: Vec<String> = match bar_written {
@@ -182,10 +184,10 @@ impl Guitarify {
                 .collect(),
         };
         let accents: Vec<bool> =
-            if bar_written.is_none() && written(GuitarifySetting::ACCENTS).is_none() {
+            if bar_written.is_none() && written(AccompanimentSetting::ACCENTS).is_none() {
                 DEFAULT_ACCENTS.to_vec()
             } else {
-                let listed: Vec<bool> = written(GuitarifySetting::ACCENTS)
+                let listed: Vec<bool> = written(AccompanimentSetting::ACCENTS)
                     .and_then(Data::as_list)
                     .unwrap_or(&[])
                     .iter()
@@ -195,7 +197,7 @@ impl Guitarify {
                     .map(|place| listed.get(place).copied().unwrap_or(false))
                     .collect()
             };
-        let cell_text = written(GuitarifySetting::CELL)
+        let cell_text = written(AccompanimentSetting::CELL)
             .filter(|cell| cell.as_str() != Some(""))
             .cloned()
             .unwrap_or(Data::text(DEFAULT_CELL));
@@ -205,34 +207,34 @@ impl Guitarify {
             TimeLength::Bars(count) => bar_length * Rational::whole(count as i128),
             TimeLength::Length(length) => length,
         };
-        let strings = whole(GuitarifySetting::STRINGS, STRINGS as i64) as usize;
-        let capo = whole(GuitarifySetting::CAPO, 0);
-        let tuned = open_strings(&text(GuitarifySetting::TUNING, Tuning::STANDARD));
+        let strings = whole(AccompanimentSetting::STRINGS, STRINGS as i64) as usize;
+        let capo = whole(AccompanimentSetting::CAPO, 0);
+        let tuned = open_strings(&text(AccompanimentSetting::TUNING, Tuning::STANDARD));
         let open: Vec<i64> = tuned[STRINGS - strings.min(STRINGS)..]
             .iter()
             .map(|pitch| pitch + capo)
             .collect();
         let gap = milliseconds_as_whole_notes(
-            whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD),
+            whole(AccompanimentSetting::SPREAD, DEFAULT_SPREAD),
             tempo.to_rational(),
         );
-        let upstroke = whole(GuitarifySetting::UPSTROKE, DEFAULT_UPSTROKE);
-        Ok(Guitarify {
-            shape: written(GuitarifySetting::SHAPE) != Some(&Data::Bool(false)),
+        let upstroke = whole(AccompanimentSetting::UPSTROKE, DEFAULT_UPSTROKE);
+        Ok(Guitar {
+            shape: written(AccompanimentSetting::SHAPE) != Some(&Data::Bool(false)),
             open,
-            position: whole(GuitarifySetting::POSITION, 0),
-            single_notes: text(GuitarifySetting::SINGLE_NOTES, SingleNotes::LEAVE),
-            color: text(GuitarifySetting::COLOR, ChordColor::AS_WRITTEN),
-            approach: text(GuitarifySetting::APPROACH, Approach::OFF),
-            strokes: written(GuitarifySetting::STROKES) != Some(&Data::Bool(false))
+            position: whole(AccompanimentSetting::POSITION, 0),
+            single_notes: text(AccompanimentSetting::SINGLE_NOTES, SingleNotes::LEAVE),
+            color: text(AccompanimentSetting::COLOR, ChordColor::AS_WRITTEN),
+            approach: text(AccompanimentSetting::APPROACH, Approach::OFF),
+            strokes: written(AccompanimentSetting::STROKES) != Some(&Data::Bool(false))
                 && !bar.is_empty(),
             bar,
             accents,
             cell,
-            let_ring: written(GuitarifySetting::LET_RING).is_some_and(Data::is_true),
+            let_ring: written(AccompanimentSetting::LET_RING).is_some_and(Data::is_true),
             gap,
-            fade: whole(GuitarifySetting::FADE, DEFAULT_FADE),
-            loose_timing: whole(GuitarifySetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
+            fade: whole(AccompanimentSetting::FADE, DEFAULT_FADE),
+            loose_timing: whole(AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
             upstroke: (upstroke != 0).then_some(upstroke),
             seed,
             offset,
@@ -891,7 +893,7 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
     positions
 }
 
-/// How a Guitarify in Strum mode strums a clip's chords, as its settings say.
+/// How an Accompaniment that strums strums a clip's chords, as its settings say.
 pub struct StrumValues {
     pub direction: String,
     /// How long a strum takes from its first string to its last, in milliseconds.
@@ -902,27 +904,23 @@ pub struct StrumValues {
     pub upstroke_count: Option<i64>,
 }
 
-/// How a Guitarify in Strum mode strums a clip's chords, or None for one in Guitar mode.
+/// How an Accompaniment strums a clip's chords, or None for one that does not strum.
 pub fn strum_values(settings: &Data) -> Option<StrumValues> {
-    let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-    if written(GuitarifySetting::MODE)
-        .map(Data::as_written)
-        .as_deref()
-        != Some(generator_names::STRUM)
-    {
+    if Technique::of(settings) != Technique::Strum {
         return None;
     }
+    let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
     let whole = |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
-    let direction = written(GuitarifySetting::DIRECTION)
+    let direction = written(AccompanimentSetting::DIRECTION)
         .map(Data::as_written)
         .filter(|direction| !direction.is_empty())
         .unwrap_or(file_format::StrumDirection::BY_THE_BEAT.to_string());
-    let upstroke = whole(GuitarifySetting::UPSTROKE, DEFAULT_UPSTROKE);
+    let upstroke = whole(AccompanimentSetting::UPSTROKE, DEFAULT_UPSTROKE);
     Some(StrumValues {
         direction,
-        spread: whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD),
-        fade: whole(GuitarifySetting::FADE, DEFAULT_FADE),
-        loose_timing: whole(GuitarifySetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
+        spread: whole(AccompanimentSetting::SPREAD, DEFAULT_SPREAD),
+        fade: whole(AccompanimentSetting::FADE, DEFAULT_FADE),
+        loose_timing: whole(AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
         upstroke_count: (upstroke != 0).then_some(upstroke),
     })
 }

@@ -6,6 +6,7 @@
 mod a_clip_plays_in_its_scale;
 mod a_clip_runs_through_its_chain;
 mod a_pattern_played_again;
+mod accompaniment_keys_band;
 mod empty_scene;
 mod every_set;
 mod every_setting;

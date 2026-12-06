@@ -174,12 +174,12 @@ songs:
     scenes:
       - name: verse 1
         clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: shanty, loop: true }
           - { track: bell, pattern: bell, loop: true }
       - name: refrain
         clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: call, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: brush, pattern: brush, loop: true }
@@ -190,7 +190,7 @@ songs:
       - name: verse 2
         scale: Eb Minor
         clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: shanty, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: brush, pattern: brush, loop: true }
@@ -200,7 +200,7 @@ songs:
       - name: the turn
         scale: Eb Minor
         clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: turn, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: brush, pattern: brush, loop: true }
@@ -209,7 +209,7 @@ songs:
       - name: verse 3
         scale: E Minor
         clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: shanty, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: brush, pattern: brush, loop: true }
@@ -220,7 +220,7 @@ songs:
       - name: last refrain
         scale: E Minor
         clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
+          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
           - { track: lead, pattern: call, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: brush, pattern: brush, loop: true }

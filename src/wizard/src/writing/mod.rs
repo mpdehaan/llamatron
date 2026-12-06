@@ -28,8 +28,8 @@ use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{Section as SetSection, SongSetting, TrackSetting};
 use llamatron_names::generator_names::{
-    BACKING_ORGAN, CHORDS_FROM, DRUMMER, GUITARIFIES, GUITARIFY, LEAD_ORGAN, LOOSENESS, MUSICIAN,
-    MUSICIANS, PHRASING, PHRASINGS, TIMING, TIMINGS, TUNE_FROM,
+    ACCOMPANIMENT, ACCOMPANIMENTS, BACKING_ORGAN, CHORDS_FROM, DRUMMER, LEAD_ORGAN, LOOSENESS,
+    MUSICIAN, MUSICIANS, PHRASING, PHRASINGS, TIMING, TIMINGS, TUNE_FROM,
 };
 use llamatron_names::spec::{DRIVE_EFFECT, ROTARY};
 use llamatron_names::{fill, spec};
@@ -49,7 +49,7 @@ use crate::writing::drummer::{crash, groove_on, tracks_needed};
 use crate::writing::figure::Figure;
 use crate::writing::fills::{fill_bar, Fill};
 use crate::writing::guide::guide_pattern;
-use crate::writing::guitarist::guitarifies_of;
+use crate::writing::guitarist::accompaniments_of;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{last_chord, line_figure, way_figure};
 use crate::writing::timing::timing_for;
@@ -121,7 +121,7 @@ struct ClipPlan<'p> {
     state: Option<State>,
 }
 
-/// What a chain plays: a member's Musician, by the member's place in the band; a guitarist's Guitarify for one state;
+/// What a chain plays: a member's Musician, by the member's place in the band; a guitarist's Accompaniment for one state;
 /// or the drummer's Musician, which every drum track plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ChainKey {
@@ -216,32 +216,32 @@ impl SongWriter<'_> {
         Ok(())
     }
 
-    /// A guitarist's Guitarify for each state that strums, and the chain its clips play it through after the
+    /// A guitarist's Accompaniment for each state that strums, and the chain its clips play it through after the
     /// guitarist's Musician.
     fn add_guitarifies(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
         let Some(guitar) = member.style.guitar else {
             return Ok(());
         };
-        for (state, guitarify) in guitarifies_of(guitar) {
+        for (state, accompaniment) in accompaniments_of(guitar) {
             let named_for = state_pattern_name(member.style.track, state);
-            self.add_keyed_chain(ChainKey::Strum(place, state), &named_for, guitarify)?;
+            self.add_keyed_chain(ChainKey::Strum(place, state), &named_for, accompaniment)?;
         }
         Ok(())
     }
 
-    /// A Guitarify generator named for a track's state, and the chain that plays it, kept under its key.
+    /// An Accompaniment generator named for a track's state, and the chain that plays it, kept under its key.
     fn add_keyed_chain(
         &mut self,
         key: ChainKey,
         named_for: &str,
-        guitarify: GeneratorSettings,
+        accompaniment: GeneratorSettings,
     ) -> Result<(), String> {
         let player_chain = PlayerChain {
-            kind: GUITARIFY,
-            section: GUITARIFIES,
+            kind: ACCOMPANIMENT,
+            section: ACCOMPANIMENTS,
             track: named_for,
         };
-        let chain_name = self.add_player_chain(&player_chain, guitarify)?;
+        let chain_name = self.add_player_chain(&player_chain, accompaniment)?;
         self.chains.push((key, chain_name));
         Ok(())
     }

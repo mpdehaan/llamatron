@@ -36,6 +36,29 @@ impl Part {
         }
     }
 
+    /// A note or chord struck at a time, heard for its own length, in a place that lasts until the next part starts.
+    pub fn struck(start: Rational, place: Rational, sound: Sound) -> Part {
+        let heard = sound.length().unwrap_or(place);
+        Part {
+            start,
+            place,
+            heard,
+            sound,
+            strikes: 1,
+        }
+    }
+
+    /// A rest that fills a place.
+    pub fn rest(start: Rational, place: Rational) -> Part {
+        Part {
+            start,
+            place,
+            heard: place,
+            sound: Sound::Rest(place),
+            strikes: 1,
+        }
+    }
+
     /// Whether the sound is a note or a chord, which a generator reshapes; a rest and a phrase are left as they are.
     pub fn is_note(&self) -> bool {
         matches!(self.sound, Sound::Note(_) | Sound::Chord { .. })

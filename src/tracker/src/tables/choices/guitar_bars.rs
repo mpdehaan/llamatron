@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The ready-made bars of strokes a Guitarify offers, and the bar a new one plays.
+//! The ready-made bars of strokes an Accompaniment offers, and the bar a new one plays.
 
 use llamatron_names::file_format;
 
@@ -14,7 +14,7 @@ pub struct ReadyBar {
     pub accents: &'static [bool],
 }
 
-/// The bar a new Guitarify plays, and the one a bar left out of its settings takes.
+/// The bar a new Accompaniment plays, and the one a bar left out of its settings takes.
 pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     name: file_format::ReadyBar::FOLK_STRUM,
     cell: "1/8",
@@ -31,7 +31,7 @@ pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     accents: &[true, false, false, false, false, false, true, false],
 };
 
-/// Each ready-made bar of strokes a Guitarify offers, by its name: its cell, its strokes and its accents.
+/// Each ready-made bar of strokes an Accompaniment offers, by its name: its cell, its strokes and its accents.
 pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
     ReadyBar {

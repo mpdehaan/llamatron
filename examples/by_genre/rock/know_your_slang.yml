@@ -202,13 +202,13 @@ songs:
       - name: intro
         clips:
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, guitarify: { enabled: true, bar: [bass, string_4, string_3, string_2, bass, string_4, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: strum, pattern: chord twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [bass, string_4, string_3, string_2, bass, string_4, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
       - name: verse
         clips:
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: side, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, true, false, false, false, true, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: strum, pattern: chord twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, true, false, false, false, true, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 } } }
           - { track: lead, pattern: verse tune, loop: true }
       - name: chorus
@@ -216,8 +216,8 @@ songs:
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: side, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, guitarify: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
+          - { track: strum, pattern: chord twice, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 } } }
           - { track: lead, pattern: chorus tune, loop: true }
       - name: jangle
@@ -227,8 +227,8 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
+          - { track: strum, pattern: chord, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] } } }
           - { track: lead, pattern: jangle tune, loop: true }
       - name: jangle chorus
@@ -238,8 +238,8 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
+          - { track: strum, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] } } }
           - { track: lead, pattern: onion tune, loop: true }
       - name: verse 2
@@ -247,8 +247,8 @@ songs:
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: side, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, guitarify: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, true, false, false, false, true, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, guitarify: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
+          - { track: strum, pattern: chord twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, true, false, false, false, true, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 } } }
           - { track: lead, pattern: verse tune, loop: true }
       - name: chorus 2
@@ -256,8 +256,8 @@ songs:
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: side, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, guitarify: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
+          - { track: strum, pattern: chord twice, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high twice, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true, position: 5, strings: 4 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 5, 1, 1, 4, 1, 5, 5], every: 1/2 } } }
           - { track: lead, pattern: chorus tune, loop: true }
       - name: jangle 2
@@ -267,8 +267,8 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
+          - { track: strum, pattern: chord, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 4, 5] } } }
           - { track: lead, pattern: jangle tune, loop: true }
       - name: jangle chorus 2
@@ -278,11 +278,11 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
-          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, guitarify: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
+          - { track: strum, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, false, true, false, false, false], cell: 1/8, let_ring: true, spread: 10, loose_timing: 15 } } }
+          - { track: jangle, pattern: chord high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] }, accompaniment: { enabled: true, bar: [down, nothing, down, up, down, up, down, up], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true, position: 7, strings: 4, spread: 6 } } }
           - { track: bass, pattern: bass run, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 1, 4, 1, 5, 5] } } }
           - { track: lead, pattern: onion tune, loop: true }
       - name: outro
         clips:
           - { track: tamb, pattern: tamb, loop: true }
-          - { track: strum, pattern: chord twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, guitarify: { enabled: true, bar: [bass, string_4, string_3, string_2, bass, string_4, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }
+          - { track: strum, pattern: chord twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 4, 1, 5, 1, 6, 5], every: 1/2 }, accompaniment: { enabled: true, bar: [bass, string_4, string_3, string_2, bass, string_4, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }

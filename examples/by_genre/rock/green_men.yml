@@ -150,21 +150,21 @@ songs:
     scenes:
       - name: intro
         clips:
-          - { track: guitar, pattern: root twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, guitarify: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, accompaniment: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
       - name: intro 2
         clips:
           - { track: kick, pattern: kick fast, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
-          - { track: guitar, pattern: root twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, guitarify: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root twice, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, accompaniment: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 } } }
       - name: verse
         clips:
           - { track: kick, pattern: kick fast, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
-          - { track: guitar, pattern: root twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, guitarify: { enabled: true, bar: [mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, down, down, nothing, down, down, down, nothing, mute, down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, accompaniment: { enabled: true, bar: [mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, down, down, nothing, down, down, down, nothing, mute, down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 } } }
           - { track: lead, pattern: verse tune, loop: true }
       - name: chorus
@@ -173,7 +173,7 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
-          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] } } }
           - { track: lead, pattern: chorus tune, loop: true }
       - name: verse 2
@@ -181,7 +181,7 @@ songs:
           - { track: kick, pattern: kick fast, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
-          - { track: guitar, pattern: root twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, guitarify: { enabled: true, bar: [mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, down, down, nothing, down, down, down, nothing, mute, down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root twice, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, accompaniment: { enabled: true, bar: [mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, mute, nothing, mute, mute, down, down, nothing, down, down, down, nothing, mute, down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 } } }
           - { track: lead, pattern: verse tune, loop: true }
       - name: chorus 2
@@ -190,7 +190,7 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
-          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] } } }
           - { track: lead, pattern: chorus tune, loop: true }
       - name: solo
@@ -198,7 +198,7 @@ songs:
           - { track: kick, pattern: kick fast, loop: true }
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
-          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] } } }
           - { track: lead, pattern: solo, loop: true }
       - name: last chorus
@@ -207,7 +207,7 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
-          - { track: guitar, pattern: root, repeat: 32, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, guitarify: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root, repeat: 32, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] } } }
           - { track: lead, pattern: chorus tune, loop: true }
       - name: outro
@@ -216,9 +216,9 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
-          - { track: guitar, pattern: root twice, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, guitarify: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root twice, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 }, accompaniment: { enabled: true, bar: [down, down, nothing, down, down, down, nothing, mute], accents: [true, false, false, false, true, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 4, 1, 7, 4, 1], accidentals: [~, ~, b, ~, ~, b, ~, ~], every: 1/2 } } }
       - name: ending
         clips:
-          - { track: guitar, pattern: root, repeat: 2, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, guitarify: { enabled: true, bar: [down, nothing, nothing, nothing], accents: [false, false, false, false], cell: 1/4, let_ring: true, single_notes: power_chord, spread: 2, fade: 0 } } }
+          - { track: guitar, pattern: root, repeat: 2, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 5, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing], accents: [false, false, false, false], cell: 1/4, let_ring: true, single_notes: power_chord, spread: 2, fade: 0 } } }
           - { track: crash, pattern: crash, loop: true }

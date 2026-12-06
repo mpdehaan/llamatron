@@ -15,17 +15,19 @@ use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{
-    ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, Shape, TrackSetting,
-    CC_ROWS,
+    ClipSlotSetting, GeneratorKind, Restart, SceneSetting, Shape, TrackSetting, CC_ROWS,
 };
 use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
+use crate::chord_source::ChordSource;
 use crate::clip::{Clip, Control};
 use crate::error::{refused, Rendered};
+use crate::generators::accompaniment::guitar::Guitar;
+use crate::generators::accompaniment::keys_band::KeysBand;
+use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
 use crate::generators::chords::{ChordsSettings, Continuation};
-use crate::generators::guitarify::Guitarify;
 use crate::generators::musician::{Musician, Surroundings};
 use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
@@ -280,30 +282,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 };
                 Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
             }
-            // In Strum mode a Guitarify leaves the notes as written and strums the chords at the very end.
-            GeneratorKind::Guitarify
-                if step
-                    .settings
-                    .get(GuitarifySetting::MODE)
-                    .map(Data::as_written)
-                    .as_deref()
-                    == Some(generator_names::STRUM) =>
-            {
-                Generator::Unchanged
-            }
-            GeneratorKind::Guitarify => {
-                let seed =
-                    self.realizer
-                        .chain_step_seed(self.scene, self.track_name, index as i128)?;
-                let continuation = self.continuation_of(step, key)?;
-                Generator::Guitarify(Guitarify::of(
-                    &step.settings,
-                    bar,
-                    self.tempo(),
-                    seed,
-                    continuation.offset,
-                )?)
-            }
+            GeneratorKind::Accompaniment => self.accompaniment_of(step, index, key)?,
             GeneratorKind::Musician => self.musician_of(step, index, bar)?,
             GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
             GeneratorKind::Timing => {
@@ -344,6 +323,58 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
         };
         Ok(generator)
+    }
+
+    /// An Accompaniment step's generator, as its Mode says: a guitar with its seed along the clip's chains and where it
+    /// carries on from; nothing that changes the notes for one that strums, since the chords are strummed at the very
+    /// end; or the keys/band figures, over the chords the track Chords from names unless the clip plays drums.
+    fn accompaniment_of(
+        &self,
+        step: &ChainStep,
+        index: usize,
+        key: &GeneratorKey,
+    ) -> Rendered<Generator> {
+        let signature = self.realizer.time_signature();
+        let generator = match Technique::of(&step.settings) {
+            Technique::Strum => Generator::Unchanged,
+            Technique::Guitar => {
+                let seed =
+                    self.realizer
+                        .chain_step_seed(self.scene, self.track_name, index as i128)?;
+                let continuation = self.continuation_of(step, key)?;
+                Generator::Guitar(Guitar::of(
+                    &step.settings,
+                    signature.bar_length(),
+                    self.tempo(),
+                    seed,
+                    continuation.offset,
+                )?)
+            }
+            Technique::KeysBand => {
+                let place = GeneratorPlace {
+                    bar: signature.bar_length(),
+                    beat: signature.beat_length(),
+                    seed: None,
+                };
+                let chords = self.chords_named_by(step)?;
+                Generator::KeysBand(KeysBand::of(&step.settings, &place, chords))
+            }
+        };
+        Ok(generator)
+    }
+
+    /// The chords of the track a step's Chords from names, or None where it names none or the clip plays drums.
+    fn chords_named_by(&self, step: &ChainStep) -> Rendered<Option<ChordSource>> {
+        if self.realizer.plays_drums(self.scene, self.track_name) {
+            return Ok(None);
+        }
+        let chords_from = step
+            .settings
+            .get(generator_names::CHORDS_FROM)
+            .filter(|name| !name.is_null())
+            .map(Data::as_written);
+        self.realizer
+            .chords_followed(self.scene, self.track_name, chords_from.as_deref())
     }
 
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its

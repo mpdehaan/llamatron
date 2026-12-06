@@ -4,6 +4,7 @@
 //! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
 //! and what is said of a wrong one.
 
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::{file_format, generator_names, midi, morph_styles, spec};
 use llamatron_strings::errors;
 
@@ -1260,13 +1261,42 @@ pub static DRIFT_SETTINGS: &[Setting] = &[
     ),
 ];
 
-pub static GUITARIFY_SETTINGS: &[Setting] = &[
+/// Every style an Accompaniment in keys/band mode plays, in the order of their words.
+pub static ACCOMPANIMENT_STYLES: [Plain; 17] = [
+    Plain::Text(AccompanimentStyle::AlbertiBass.word()),
+    Plain::Text(AccompanimentStyle::ArpeggioDown.word()),
+    Plain::Text(AccompanimentStyle::ArpeggioUp.word()),
+    Plain::Text(AccompanimentStyle::ArpeggioUpAndDown.word()),
+    Plain::Text(AccompanimentStyle::BalladQuarterChords.word()),
+    Plain::Text(AccompanimentStyle::BlockChords.word()),
+    Plain::Text(AccompanimentStyle::BoomChick.word()),
+    Plain::Text(AccompanimentStyle::HammeredEighths.word()),
+    Plain::Text(AccompanimentStyle::OctaveBass.word()),
+    Plain::Text(AccompanimentStyle::OomPah.word()),
+    Plain::Text(AccompanimentStyle::Ostinato.word()),
+    Plain::Text(AccompanimentStyle::PumpingEighths.word()),
+    Plain::Text(AccompanimentStyle::RockingBrokenChord.word()),
+    Plain::Text(AccompanimentStyle::ShellVoicing.word()),
+    Plain::Text(AccompanimentStyle::Stride.word()),
+    Plain::Text(AccompanimentStyle::TwoFeel.word()),
+    Plain::Text(AccompanimentStyle::WalkingBass.word()),
+];
+
+pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
     Setting::flag(
         file_format::GENERATOR_ENABLED,
         errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::MODE,
+        file_format::AccompanimentSetting::MODE,
+        &[
+            Plain::Text(generator_names::GUITAR),
+            Plain::Text(generator_names::KEYS_BAND),
+        ],
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::choice(
+        file_format::AccompanimentSetting::GUITAR_MODE,
         &[
             Plain::Text(generator_names::GUITAR),
             Plain::Text(generator_names::STRUM),
@@ -1274,7 +1304,13 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::DIRECTION,
+        file_format::AccompanimentSetting::STYLE,
+        &ACCOMPANIMENT_STYLES,
+        errors::ERR_NOT_A_CHOICE,
+    ),
+    Setting::text(generator_names::CHORDS_FROM, errors::ERR_NOT_TEXT),
+    Setting::choice(
+        file_format::AccompanimentSetting::DIRECTION,
         &[
             Plain::Text(file_format::StrumDirection::BY_THE_BEAT),
             Plain::Text(file_format::StrumDirection::DOWN),
@@ -1284,11 +1320,11 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::flag(
-        file_format::GuitarifySetting::SHAPE,
+        file_format::AccompanimentSetting::SHAPE,
         errors::ERR_SHAPE_NOT_TRUE_OR_FALSE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::TUNING,
+        file_format::AccompanimentSetting::TUNING,
         &[
             Plain::Text(file_format::Tuning::STANDARD),
             Plain::Text(file_format::Tuning::DROP_D),
@@ -1299,25 +1335,25 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::POSITION,
+        file_format::AccompanimentSetting::POSITION,
         0,
         limits::MAX_FRET,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::CAPO,
+        file_format::AccompanimentSetting::CAPO,
         0,
         limits::MAX_FRET,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::STRINGS,
+        file_format::AccompanimentSetting::STRINGS,
         limits::MIN_GUITAR_STRINGS,
         limits::MAX_GUITAR_STRINGS,
         errors::ERR_BAD_VALUE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::SINGLE_NOTES,
+        file_format::AccompanimentSetting::SINGLE_NOTES,
         &[
             Plain::Text(file_format::SingleNotes::LEAVE),
             Plain::Text(file_format::SingleNotes::POWER_CHORD),
@@ -1329,7 +1365,7 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::COLOR,
+        file_format::AccompanimentSetting::COLOR,
         &[
             Plain::Text(file_format::ChordColor::AS_WRITTEN),
             Plain::Text(file_format::ChordColor::ADD_9),
@@ -1340,42 +1376,45 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::flag(
-        file_format::GuitarifySetting::STROKES,
+        file_format::AccompanimentSetting::STROKES,
         errors::ERR_STROKES_NOT_TRUE_OR_FALSE,
     ),
-    Setting::checked(file_format::GuitarifySetting::BAR, Check::GuitarBar),
-    Setting::checked(file_format::GuitarifySetting::ACCENTS, Check::GuitarAccents),
-    Setting::checked(file_format::GuitarifySetting::CELL, Check::TimeLength),
+    Setting::checked(file_format::AccompanimentSetting::BAR, Check::GuitarBar),
+    Setting::checked(
+        file_format::AccompanimentSetting::ACCENTS,
+        Check::GuitarAccents,
+    ),
+    Setting::checked(file_format::AccompanimentSetting::CELL, Check::TimeLength),
     Setting::flag(
-        file_format::GuitarifySetting::LET_RING,
+        file_format::AccompanimentSetting::LET_RING,
         errors::ERR_LET_RING_NOT_TRUE_OR_FALSE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::SPREAD,
+        file_format::AccompanimentSetting::SPREAD,
         0,
         limits::MAX_STRUM_SPREAD,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::FADE,
+        file_format::AccompanimentSetting::FADE,
         0,
         limits::MAX_STRUM_FADE,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::LOOSE_TIMING,
+        file_format::AccompanimentSetting::LOOSE_TIMING,
         0,
         limits::MAX_LOOSE_TIMING,
         errors::ERR_BAD_VALUE,
     ),
     Setting::whole(
-        file_format::GuitarifySetting::UPSTROKE,
+        file_format::AccompanimentSetting::UPSTROKE,
         0,
         limits::MAX_GUITAR_STRINGS,
         errors::ERR_BAD_VALUE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::APPROACH,
+        file_format::AccompanimentSetting::APPROACH,
         &[
             Plain::Text(file_format::Approach::OFF),
             Plain::Text(file_format::Approach::FROM_BELOW),
@@ -1384,7 +1423,7 @@ pub static GUITARIFY_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::RESTART,
+        file_format::AccompanimentSetting::RESTART,
         &[
             Plain::Text(file_format::Restart::EveryClip.word()),
             Plain::Text(file_format::Restart::OnNewScene.word()),
@@ -1473,7 +1512,7 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::choice(
-        file_format::GuitarifySetting::ACCENTS,
+        file_format::AccompanimentSetting::ACCENTS,
         &[
             Plain::Text(file_format::MatrixSource::NONE),
             Plain::Text(generator_names::DOWNBEAT),

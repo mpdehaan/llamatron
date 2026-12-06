@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators a clip's notes run through, a module for each kind of generator.
 
+pub mod accompaniment;
 pub mod arp;
 pub mod auto_chord;
 pub mod chords;
-pub mod guitarify;
 pub mod musician;
 pub mod parts;
 pub mod phrasing;
@@ -38,7 +38,8 @@ pub struct GeneratorPlace {
 pub enum Generator {
     Chords(chords::ChordsGenerator),
     Arp(Box<arp::Arp>),
-    Guitarify(guitarify::Guitarify),
+    Guitar(accompaniment::guitar::Guitar),
+    KeysBand(accompaniment::keys_band::KeysBand),
     Timing(timing::TimingGenerator),
     Phrasing(phrasing::Phrasing),
     Musician(Box<musician::Musician>),
@@ -51,7 +52,8 @@ impl Generator {
         match self {
             Generator::Chords(generator) => generator.generate(clip),
             Generator::Arp(generator) => generator.generate(clip),
-            Generator::Guitarify(generator) => generator.generate(clip),
+            Generator::Guitar(generator) => generator.generate(clip),
+            Generator::KeysBand(generator) => generator.generate(clip),
             Generator::Timing(generator) => generator.generate(clip),
             Generator::Phrasing(generator) => generator.generate(clip),
             Generator::Musician(generator) => generator.generate(clip),
@@ -67,7 +69,8 @@ impl Generator {
         match self {
             Generator::Chords(generator) => generator.end_state().map(GeneratorState::Voicing),
             Generator::Arp(generator) => generator.end_state(),
-            Generator::Guitarify(_)
+            Generator::Guitar(_)
+            | Generator::KeysBand(_)
             | Generator::Timing(_)
             | Generator::Phrasing(_)
             | Generator::Musician(_)

@@ -366,7 +366,7 @@ pub fn scale_place(shape: &[i64], half_steps: i64) -> usize {
 const TRIAD_STEPS_ABOVE: [i64; 2] = [2, 4];
 
 /// The half steps above a note to the third and fifth its place in the scale builds, or None for a note not in the scale:
-/// the triad Guitarify's Scale chord and the Chords generator's Auto chord build on a single note.
+/// the triad the Accompaniment's Scale chord and the Chords generator's Auto chord build on a single note.
 pub fn triad_above(
     note: &NoteSound,
     scale: &llamatron_model::values::scale::Scale,

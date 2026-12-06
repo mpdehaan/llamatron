@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_names::test_names::SETS_FOLDER;
 
+pub mod accompaniments;
 pub mod sounds;
 
 /// A path from the repository's top folder.

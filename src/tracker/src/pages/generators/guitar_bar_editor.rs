@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page that edits the bar of strokes of a Guitarify generator.
+//! The page that edits the bar of strokes of an Accompaniment generator.
 
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{Stroke, STROKES};
@@ -67,8 +67,8 @@ impl GuitarBar {
 
     pub fn of(written: &dyn Fn(&str) -> Option<Data>) -> GuitarBar {
         let default = GuitarBar::ready(&DEFAULT_READY_BAR);
-        let bar = written(file_format::GuitarifySetting::BAR);
-        let accents = written(file_format::GuitarifySetting::ACCENTS);
+        let bar = written(file_format::AccompanimentSetting::BAR);
+        let accents = written(file_format::AccompanimentSetting::ACCENTS);
         let nothing_written = bar.is_none() && accents.is_none();
         let strokes = match bar.as_ref().and_then(Data::as_list) {
             Some(strokes) => strokes.iter().map(text_of).collect(),
@@ -79,7 +79,7 @@ impl GuitarBar {
         } else {
             accents_of(accents.as_ref().and_then(Data::as_list), strokes.len())
         };
-        let cell = written(file_format::GuitarifySetting::CELL);
+        let cell = written(file_format::AccompanimentSetting::CELL);
         GuitarBar {
             strokes,
             accents,
@@ -113,10 +113,10 @@ impl GuitarBarEditor {
         let strokes = Data::List(bar.strokes.into_iter().map(Data::Text).collect());
         let accents = Data::List(bar.accents.into_iter().map(Data::Bool).collect());
         let written = vec![
-            (file_format::GuitarifySetting::BAR, Some(strokes)),
-            (file_format::GuitarifySetting::ACCENTS, Some(accents)),
+            (file_format::AccompanimentSetting::BAR, Some(strokes)),
+            (file_format::AccompanimentSetting::ACCENTS, Some(accents)),
             (
-                file_format::GuitarifySetting::CELL,
+                file_format::AccompanimentSetting::CELL,
                 Some(Data::Text(bar.cell)),
             ),
         ];
@@ -175,7 +175,7 @@ impl Identity for GuitarBarEditor {
     fn caption(&self, app: &App) -> Option<String> {
         Some(
             self.generator_ref
-                .caption(app, caption_word(generator_names::GUITARIFY)),
+                .caption(app, caption_word(generator_names::ACCOMPANIMENT)),
         )
     }
 

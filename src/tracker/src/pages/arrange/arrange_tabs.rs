@@ -317,11 +317,11 @@ pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str)
 }
 
 pub fn tab_label_of(kind: &str) -> String {
-    use llamatron_strings::generator_texts::{arp, chords, guitarify, phrasing, timing};
+    use llamatron_strings::generator_texts::{accompaniment, arp, chords, phrasing, timing};
     match kind {
         generator_names::CHORDS => chords::MSG_TAB_LABEL,
         generator_names::ARP => arp::MSG_TAB_LABEL,
-        generator_names::GUITARIFY => guitarify::MSG_TAB_LABEL,
+        generator_names::ACCOMPANIMENT => accompaniment::MSG_TAB_LABEL,
         generator_names::TIMING => timing::MSG_TAB_LABEL,
         _ => phrasing::MSG_TAB_LABEL,
     }
@@ -340,11 +340,11 @@ pub fn built_in_kinds(track: TrackKind) -> Vec<&'static str> {
 }
 
 /// Whether a kind of generator is offered on a kind of track: a drum track, a kit or a single drum, has no chords,
-/// strumming or melodic phrasing for Chords, Guitarify and Phrasing to work on, and a kit no pitches for an arp.
+/// strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for an arp.
 pub fn suits(generator: &str, track: TrackKind) -> bool {
     let melodic = [
         generator_names::CHORDS,
-        generator_names::GUITARIFY,
+        generator_names::ACCOMPANIMENT,
         generator_names::PHRASING,
     ];
     let pitched = [generator_names::ARP];

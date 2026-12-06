@@ -145,12 +145,12 @@ songs:
       - name: theme
         clips:
           - { track: guitar, pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, guitarify: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
+          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
           - { track: lead, pattern: verse, loop: true }
       - name: refrain
         clips:
           - { track: guitar, pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] }, guitarify: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
+          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
           - { track: rim, pattern: rim, loop: true }
           - { track: shaker, pattern: shaker, loop: true }
           - { track: kick, pattern: kick, loop: true }
@@ -160,7 +160,7 @@ songs:
       - name: theme again
         clips:
           - { track: guitar, pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, guitarify: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
+          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
           - { track: rim, pattern: rim, loop: true }
           - { track: shaker, pattern: shaker, loop: true }
           - { track: kick, pattern: kick, loop: true }
@@ -169,5 +169,5 @@ songs:
       - name: outro
         clips:
           - { track: guitar, pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, guitarify: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
+          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
           - { track: answer, pattern: first line, loop: true }

@@ -13,7 +13,8 @@ use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_names::{file_format, label_keys, problem_keys, spec, test_names};
+use llamatron_names::file_format::{AccompanimentSetting, AccompanimentStyle};
+use llamatron_names::{file_format, generator_names, label_keys, problem_keys, spec, test_names};
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";
@@ -75,18 +76,18 @@ fn sample(setting: &Setting) -> Option<Data> {
     }
 }
 
-/// One setting and the place it is written at, in the small set.
+/// The settings written at one place, in the small set.
 struct Written<'v> {
     place: Place,
-    name: &'static str,
-    value: &'v Data,
+    settings: &'v [(&'static str, Data)],
 }
 
 impl Written<'_> {
-    /// An object's settings as its file writes them, with the setting written among them where the object is its place.
+    /// An object's settings as its file writes them, with the settings written among them where the object is their
+    /// place.
     fn in_part(&self, mut pairs: Vec<(&'static str, Data)>, part: Place) -> Data {
         if self.place == part {
-            pairs.push((self.name, self.value.clone()));
+            pairs.extend(self.settings.iter().cloned());
         }
         Data::map_of(pairs)
     }
@@ -94,7 +95,12 @@ impl Written<'_> {
 
 /// The small set as its file lays it out, with one setting written at a place.
 fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
-    let written = Written { place, name, value };
+    set_with_all(place, &[(name, value.clone())])
+}
+
+/// The small set as its file lays it out, with settings written at a place.
+fn set_with_all(place: Place, settings: &[(&'static str, Data)]) -> Data {
+    let written = Written { place, settings };
     let mut set = vec![
         (
             file_format::Section::SCALES,
@@ -264,6 +270,41 @@ fn every_setting_plays() {
     assert!(
         refused.is_empty(),
         "settings that do not play:\n{}",
+        refused.join("\n")
+    );
+}
+
+/// Each Style an Accompaniment offers plays, written with the Mode that shows it: the set reads and its song renders.
+#[test]
+fn every_accompaniment_style_plays_in_keys_band_mode() {
+    let place = Place::Generator(generator_names::ACCOMPANIMENT);
+    let mut refused = Vec::new();
+    for style in AccompanimentStyle::ALL {
+        let settings = [
+            (
+                AccompanimentSetting::MODE,
+                Data::text(generator_names::KEYS_BAND),
+            ),
+            (AccompanimentSetting::STYLE, Data::text(style.word())),
+        ];
+        let setlist = match Setlist::read_data(set_with_all(place, &settings)) {
+            Ok(setlist) => setlist,
+            Err(problem) => {
+                refused.push(format!(
+                    "{style:?}: the set does not read: {}",
+                    problem.message
+                ));
+                continue;
+            }
+        };
+        let song = setlist.song(spec::SONG).expect("the small set's song");
+        if let Err(problem) = SongRealizer::new(&setlist, song, Some(SEED)).render() {
+            refused.push(format!("{style:?}: {problem:?}"));
+        }
+    }
+    assert!(
+        refused.is_empty(),
+        "styles that do not play:\n{}",
         refused.join("\n")
     );
 }

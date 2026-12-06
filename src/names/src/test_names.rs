@@ -17,6 +17,7 @@ pub const DAWN: &str = "dawn";
 pub const DEMOS_FOLDER: &str = "examples";
 pub const SETS_FOLDER: &str = "data";
 pub const FOO: &str = "foo";
+pub const GUIDE: &str = "guide";
 pub const HAT: &str = "hat";
 pub const HOOK: &str = "hook";
 pub const KEYS: &str = "keys";

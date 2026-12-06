@@ -120,7 +120,7 @@ pub static MUSICIAN_DEFAULTS: &[(&str, Plain)] = &[
     (generator_names::LOUDNESS, Plain::Whole(0)),
     (generator_names::LOOSENESS, Plain::Whole(0)),
     (
-        file_format::GuitarifySetting::ACCENTS,
+        file_format::AccompanimentSetting::ACCENTS,
         Plain::Text(file_format::MatrixSource::NONE),
     ),
     (spec::RANGE, Plain::Text("as written")),

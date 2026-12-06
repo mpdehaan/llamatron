@@ -8,10 +8,10 @@ use crate::{generator_names, spec};
 /// A kind of generator, a closed set: each knows the word a set's file writes it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GeneratorKind {
+    Accompaniment,
     Arp,
     Chords,
     Drift,
-    Guitarify,
     Hocket,
     Musician,
     Phrasing,
@@ -22,10 +22,10 @@ pub enum GeneratorKind {
 impl GeneratorKind {
     /// Every kind, in the order of their words.
     pub const ALL: [GeneratorKind; 9] = [
+        GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
         GeneratorKind::Drift,
-        GeneratorKind::Guitarify,
         GeneratorKind::Hocket,
         GeneratorKind::Musician,
         GeneratorKind::Phrasing,
@@ -36,10 +36,10 @@ impl GeneratorKind {
     /// The word a set's file writes the kind as.
     pub fn word(self) -> &'static str {
         match self {
+            GeneratorKind::Accompaniment => generator_names::ACCOMPANIMENT,
             GeneratorKind::Arp => generator_names::ARP,
             GeneratorKind::Chords => generator_names::CHORDS,
             GeneratorKind::Drift => spec::DRIFT,
-            GeneratorKind::Guitarify => generator_names::GUITARIFY,
             GeneratorKind::Hocket => generator_names::HOCKET,
             GeneratorKind::Musician => generator_names::MUSICIAN,
             GeneratorKind::Phrasing => generator_names::PHRASING,
@@ -264,11 +264,13 @@ pub const GENERATOR_RESTART: &str = "restart";
 
 pub const GENERATOR_ENABLED: &str = "enabled";
 
-pub struct GuitarifySetting;
+pub struct AccompanimentSetting;
 
-impl GuitarifySetting {
+impl AccompanimentSetting {
     pub const RESTART: &'static str = "restart";
     pub const MODE: &'static str = "mode";
+    pub const GUITAR_MODE: &'static str = "guitar_mode";
+    pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
     pub const SHAPE: &'static str = "shape";
     pub const TUNING: &'static str = "tuning";
@@ -287,6 +289,81 @@ impl GuitarifySetting {
     pub const LOOSE_TIMING: &'static str = "loose_timing";
     pub const UPSTROKE: &'static str = "upstroke";
     pub const APPROACH: &'static str = "approach";
+}
+
+/// How an Accompaniment in keys/band mode plays each chord, a closed set of figures players build from a chord.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccompanimentStyle {
+    AlbertiBass,
+    ArpeggioDown,
+    ArpeggioUp,
+    ArpeggioUpAndDown,
+    BalladQuarterChords,
+    BlockChords,
+    BoomChick,
+    HammeredEighths,
+    OctaveBass,
+    OomPah,
+    Ostinato,
+    PumpingEighths,
+    RockingBrokenChord,
+    ShellVoicing,
+    Stride,
+    TwoFeel,
+    WalkingBass,
+}
+
+impl AccompanimentStyle {
+    /// Every style, in the order of their words.
+    pub const ALL: [AccompanimentStyle; 17] = [
+        AccompanimentStyle::AlbertiBass,
+        AccompanimentStyle::ArpeggioDown,
+        AccompanimentStyle::ArpeggioUp,
+        AccompanimentStyle::ArpeggioUpAndDown,
+        AccompanimentStyle::BalladQuarterChords,
+        AccompanimentStyle::BlockChords,
+        AccompanimentStyle::BoomChick,
+        AccompanimentStyle::HammeredEighths,
+        AccompanimentStyle::OctaveBass,
+        AccompanimentStyle::OomPah,
+        AccompanimentStyle::Ostinato,
+        AccompanimentStyle::PumpingEighths,
+        AccompanimentStyle::RockingBrokenChord,
+        AccompanimentStyle::ShellVoicing,
+        AccompanimentStyle::Stride,
+        AccompanimentStyle::TwoFeel,
+        AccompanimentStyle::WalkingBass,
+    ];
+
+    /// The word a set's file writes the style as.
+    pub const fn word(self) -> &'static str {
+        match self {
+            AccompanimentStyle::AlbertiBass => "alberti_bass",
+            AccompanimentStyle::ArpeggioDown => "arpeggio_down",
+            AccompanimentStyle::ArpeggioUp => "arpeggio_up",
+            AccompanimentStyle::ArpeggioUpAndDown => "arpeggio_up_and_down",
+            AccompanimentStyle::BalladQuarterChords => "ballad_quarter_chords",
+            AccompanimentStyle::BlockChords => "block_chords",
+            AccompanimentStyle::BoomChick => "boom_chick",
+            AccompanimentStyle::HammeredEighths => "hammered_eighths",
+            AccompanimentStyle::OctaveBass => "octave_bass",
+            AccompanimentStyle::OomPah => "oom_pah",
+            AccompanimentStyle::Ostinato => "ostinato",
+            AccompanimentStyle::PumpingEighths => "pumping_eighths",
+            AccompanimentStyle::RockingBrokenChord => "rocking_broken_chord",
+            AccompanimentStyle::ShellVoicing => "shell_voicing",
+            AccompanimentStyle::Stride => "stride",
+            AccompanimentStyle::TwoFeel => "two_feel",
+            AccompanimentStyle::WalkingBass => "walking_bass",
+        }
+    }
+
+    /// The style a word of a set's file names, or None for a word that names none.
+    pub fn named(word: &str) -> Option<AccompanimentStyle> {
+        AccompanimentStyle::ALL
+            .into_iter()
+            .find(|style| style.word() == word)
+    }
 }
 
 pub struct Quality;

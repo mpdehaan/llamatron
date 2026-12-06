@@ -4,6 +4,8 @@
 //! The generators' names, their sections of a set, their settings and their settings' choices, as a set file writes them.
 
 pub const ACCIDENTALS: &str = "accidentals";
+pub const ACCOMPANIMENT: &str = "accompaniment";
+pub const ACCOMPANIMENTS: &str = "accompaniments";
 pub const ACTIVITY: &str = "activity";
 pub const AFTER_CHORD: &str = "after_chord";
 pub const AFTER_EACH_NOTE: &str = "after_each_note";
@@ -63,8 +65,6 @@ pub const GLIDE_AMOUNT: &str = "glide_amount";
 pub const GLIDE_STEP: &str = "glide_step";
 pub const GLIDE_STEPS: &str = "glide_steps";
 pub const GUITAR: &str = "guitar";
-pub const GUITARIFIES: &str = "guitarifies";
-pub const GUITARIFY: &str = "guitarify";
 pub const HEAD_ONLY: &str = "head only";
 pub const HELD: &str = "held";
 pub const HIGH: &str = "high";
@@ -73,6 +73,7 @@ pub const HOCKET: &str = "hocket";
 pub const HOCKETS: &str = "hockets";
 pub const HORN_SECTION: &str = "horn section";
 pub const INVERSIONS: &str = "inversions";
+pub const KEYS_BAND: &str = "keys_band";
 pub const LANES: &str = "lanes";
 pub const LEAD_GUITARIST: &str = "lead guitarist";
 pub const LEAD_ORGAN: &str = "lead organ";
