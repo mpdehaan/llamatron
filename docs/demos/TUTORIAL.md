@@ -369,8 +369,8 @@ chorus goes up a half step, and every part follows.
 Twenty-one short scenes of guitar styles on seven guitars, such as strumming,
 country picking, crosspicking, jazz comping, power chords, surf tremolo, funk
 scratching and metal gallops. Each pattern is only a row of chords or low
-notes. The Accompaniment generator plays them as a guitarist would, in guitar
-mode, with Guitar mode set to Strum and with the Shape and Strokes settings.
+notes. The Accompaniment generator plays them as a guitarist would, in strum
+mode and in guitar mode with the Fingering and Strokes settings.
 
 [`examples/learning/21_guitarify.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/21_guitarify.yml)
 · G major · 104 BPM · 3:19 · 21 scenes · 7 tracks

@@ -2,9 +2,10 @@
 
 Accompaniment turns written chords into a part under the tune. In guitar mode
 it plays chords and notes as a guitar would, with a guitarist's fingerings and
-a rhythm of strums, mutes, bass notes and picked strings. In keys/band mode it
-plays each chord in a style that keyboard players and bands use, such as
-oom-pah, stride or a walking bass line. Any instrument can play the result.
+a rhythm of strums, mutes, bass notes and picked strings. In strum mode it
+strums each chord as it is written. In keys/band mode it plays each chord in a
+style that keyboard players and bands use, such as oom-pah, stride or a
+walking bass line. Any instrument can play the result.
 
 ## Applying the Generator
 
@@ -19,15 +20,13 @@ in [Settings by Genre](#settings-by-genre).
 
 | Mode | What it does |
 | --- | --- |
-| guitar | Plays the chords as a guitarist does. The Guitar mode setting chooses how. This is the default. |
+| guitar | Chooses fingerings with the [Fingering](#fingering) settings and plays a rhythm with the [Strokes](#strokes) settings. Either can be turned off. |
 | keys/band | Plays each chord in the chosen [Style](#keysband-styles) |
+| strum | [Strums](#strum) each chord as it is written |
 
-In guitar mode, the Guitar mode setting chooses between these:
-
-| Guitar mode | What it does |
-| --- | --- |
-| Guitar | Chooses fingerings with [Shape](#shape) and plays a rhythm with [Strokes](#strokes). Either can be turned off. This is the default. |
-| Strum | Strums each chord as it is written |
+By default, the Mode is guitar. Change it with `[` and `]` on the Mode field
+of the Accompaniment's page or tab. The settings under the Mode change with
+it. In guitar mode they stand in two columns, Fingering and Strokes.
 
 ## Keys/Band Styles
 
@@ -72,20 +71,19 @@ such as stride or oom-pah, can clash with a bass part playing something else.
 | Setting | What it does |
 | --- | --- |
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
-| Spread, Fade, Loose timing, Upstroke strings | The same as for [Strokes](#strokes) |
+| Spread, Fade, Loose timing, Upstroke strings, Restart | The same as for [Strokes](#strokes) |
 
-The last Accompaniment with Guitar mode set to Strum on a clip strums it,
-after everything else.
-Single notes are not strummed.
+The last Accompaniment in strum mode on a clip strums it, after everything
+else in the chain has played. Single notes are not strummed.
 
-## Shape
+## Fingering
 
-Shape chooses notes that a hand can play, one on each string. C, E and G
+Fingering chooses notes that a hand can play, one on each string. C, E and G
 become the open C chord, C E G C E.
 
 | Setting | What it does |
 | --- | --- |
-| Shape chords | Turns Shape on or off |
+| Shape chords | Turns Fingering on or off |
 | Tuning | Standard, drop D, open G, open D or DADGAD |
 | Position | Where the hand is. "open" uses open strings and the first three frets. A number from 1 to 12 uses that fret and the three above. |
 | Capo | The fret of a capo |
@@ -110,7 +108,7 @@ sounding.
 | Loose timing | How much the timing varies, up to 50% |
 | Upstroke strings | How many strings an upstroke plays, or "all" |
 | Approach | Slides into each new chord. "off", "from below" or "from above". |
-| Restart | When the bar starts over. See [Restart](../GENERATORS.md#restart). |
+| Restart | When the bar starts over, and in strum mode when the strums' count of downs and ups starts over. See [Restart](../GENERATORS.md#restart). |
 
 ## Bar Editor
 
@@ -150,7 +148,7 @@ ring on.
 These are the examples in `examples/learning/21_guitarify.yml`, one to a
 scene. Settings not listed are at their defaults.
 
-| Genre | Example Name | Guitar | BPM | Shape | Strokes |
+| Genre | Example Name | Guitar | BPM | Fingering | Strokes |
 | --- | --- | --- | --- | --- | --- |
 | country | porch | steel | 104 | | Bar: boom-chick, 8 cells of 1/8 |
 | country | thumb and fingers | steel | 96 | | Bar: travis pick, 8 cells of 1/8<br>Let ring: on |
