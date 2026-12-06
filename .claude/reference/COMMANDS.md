@@ -97,6 +97,9 @@ make chains SCORE=output/corpus/joplin/kern/entertainer.krn   # development/chai
                                                  #   each melody note a figure (chord numeral, degree, length, step), seven families of
                                                  #   its aspects, widths 3 to 10; --figures prints the figures a bar a line instead, for
                                                  #   checking a reading (.claude/notes/music_theory/SONG_ANALYSIS.md)
+make wizard-preview SEEDS="5 6 7"                # development/wizard_preview (llamatron-wizard-preview): a set of songs the song wizard
+                                                 #   makes, one for each seed (1 to 4 where none is named), each subgenre's set written to
+                                                 #   output/previews/song_wizard_design/, for listening before the wizard's page exists
 make loc                                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # development/scripts/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each

@@ -82,6 +82,7 @@ flowchart TD
     names["names"]
     checks["checks"]
     math["math"]
+    music_theory["music-theory"]
     strings["strings"]
     backend["backend"]
     model["model"]
@@ -91,6 +92,17 @@ flowchart TD
     tracker["tracker"]
     chains["chains"]
     compare["compare"]
+    wizard["wizard"]
+    wizard_preview["wizard-preview"]
+    wizard_preview --> model
+    wizard_preview --> names
+    wizard_preview --> strings
+    wizard_preview --> tracker
+    wizard_preview --> wizard
+    wizard --> math
+    wizard --> model
+    wizard --> names
+    wizard --> strings
     compare --> backend
     compare --> engine
     compare --> exporters
@@ -135,15 +147,17 @@ flowchart TD
     backend --> strings
     strings --> math
     strings --> names
+    music_theory --> names
     math --> names
     checks --> names
 ```
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `command_names`, `edit_names`, `environment`, `export_kinds`, `file_format`, `fill`, `fluid_calls`, `frequency_words`, `generator_names`, `genre_names`, `keys`, `label_keys`, `live_xml`, `midi`, `morph_styles`, `name_templates`, `page_names`, `pairs`, `part_values`, `playback_names`, `problem_keys`, `scenario`, `spec`, `style_names`, `svg`, `test_names`, `units`, `visualizer_names`, `wav`, `wire`, `xml_entities`, `yaml_words` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `command_names`, `edit_names`, `environment`, `export_kinds`, `file_format`, `fill`, `fluid_calls`, `frequency_words`, `generator_names`, `genre_names`, `keys`, `label_keys`, `live_xml`, `midi`, `morph_styles`, `name_templates`, `page_names`, `pairs`, `part_values`, `playback_names`, `problem_keys`, `scenario`, `spec`, `style_names`, `svg`, `test_names`, `units`, `visualizer_names`, `wav`, `wire`, `wizard_names`, `xml_entities`, `yaml_words` |
 | checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `parent_imports`, `rename_only`, `rust_names` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `mersenne_twister`, `number`, `rational` |
+| music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `change_pull`, `numeral` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `generator_texts`, `shown`, `spoken`, `texts` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `engine`, `fluid`, `instrument`, `mixers`, `parts`, `protocol`, `registry`, `sender` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `file`, `fundamentals`, `objects`, `schema`, `values` |
@@ -153,6 +167,8 @@ flowchart TD
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | chains | `development/chains/` | llamatron-chains: the Markov chains of one or more scores, Humdrum **kern or MIDI, printed as JSON. | `chains`, `dump`, `figures`, `kern`, `midi`, `names`, `texts` |
 | compare | `development/compare/` | llamatron-compare: what llamatron makes of a set, printed for development/scripts/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shots`, `steps`, `tour`, `workspace` |
+| wizard | `src/wizard/` | The song wizard: one song made from a few choices and a subgenre's presets. | `chart`, `draws`, `form`, `genres`, `harmony`, `shares`, `subgenre`, `writing` |
+| wizard-preview | `development/wizard_preview/` | Writes a set of songs the song wizard makes, one for each of a few seeds, each subgenre's to a set of its own in `output/previews/song_wizard_design/`, so that they can be opened and heard before the wizard's page exists. | `names` |
 <!-- end of the generated diagram -->
 
 ### The Set
@@ -231,8 +247,16 @@ tracker, and every sounding note is let go.
 
 ### The Song Wizard
 
-The song wizard writes a whole song from a genre, a band and a form. It is
-being brought to llamatron's Rust, and its guide pages describe it as it was.
+The song wizard writes a whole song from a few choices and a subgenre's
+presets. The wizard crate first writes the chart, one plan of the song: its
+tempo and key, its form, and each section's chords. It then writes the chart
+into a set as an ordinary song through the model's song builder, the same
+operations the tracker's pages use. The song gets a muted CHORDS track that
+every chord player reads through a Musician, the band's tracks, and a scene
+for each section. The music theory crate holds the rules of music the
+wizard reads, such as chords as Roman numerals, and knows nothing of the
+wizard. The wizard is not yet on a page; `make wizard-preview` writes made
+songs into a set for listening.
 
 ### The Interface
 
