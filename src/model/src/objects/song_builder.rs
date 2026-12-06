@@ -5,11 +5,14 @@
 //! the song, its scales, tracks, scenes, patterns, generators and clips, in turn, checked as the set reads each step.
 
 use llamatron_names::file_format::{ClipSlotSetting, SceneSetting, Section};
+use llamatron_names::fill;
+use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::edits::{self, ClipSpot, NewTrack};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Chain, GeneratorSettings, NamedScale};
+use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{Item, Setlist};
 
@@ -40,8 +43,11 @@ pub struct SongBuilder {
 }
 
 impl SongBuilder {
-    /// A set with a new song of no tracks and no scenes added to it, at a tempo.
+    /// A set with a new song of no tracks and no scenes added to it, at a tempo; refused where a song has the name.
     pub fn start(setlist: &Setlist, song: &str, tempo: i64) -> Result<SongBuilder, String> {
+        if is_taken(song, &setlist.song_names()) {
+            return Err(named_twice(song));
+        }
         let set = read(&edits::added_song(&setlist.to_data(), song, tempo))?;
         Ok(SongBuilder {
             set,
@@ -49,25 +55,57 @@ impl SongBuilder {
         })
     }
 
-    /// Add a scale to the set.
-    pub fn add_scale(&mut self, name: &str, scale: NamedScale) {
-        self.set.add_item(Section::SCALES, name, Item::Scale(scale));
+    /// A song name free in a set: the name wanted where no song has it, else counted up from it.
+    pub fn free_song_name(setlist: &Setlist, wanted: &str) -> String {
+        unique_name(wanted, &setlist.song_names())
     }
 
-    /// Add a pattern to the set.
-    pub fn add_pattern(&mut self, name: &str, pattern: Pattern) {
+    /// A name free in a section of the set: the name wanted where no item has it, else counted up from it.
+    pub fn free_name(&self, section: &str, wanted: &str) -> String {
+        unique_name(wanted, &self.names_in(section))
+    }
+
+    /// Add a scale to the set; refused where a scale has the name.
+    pub fn add_scale(&mut self, name: &str, scale: NamedScale) -> Result<(), String> {
+        self.add_item(Section::SCALES, name, Item::Scale(scale))
+    }
+
+    /// Add a pattern to the set; refused where a pattern has the name.
+    pub fn add_pattern(&mut self, name: &str, pattern: Pattern) -> Result<(), String> {
+        self.add_item(Section::PATTERNS, name, Item::Pattern(pattern))
+    }
+
+    /// Add a generator of one kind's section to the set; refused where one of its kind has the name.
+    pub fn add_generator(
+        &mut self,
+        section: &str,
+        name: &str,
+        settings: GeneratorSettings,
+    ) -> Result<(), String> {
+        self.add_item(section, name, Item::Generator(settings))
+    }
+
+    /// Add a chain of generators to the set; refused where a chain has the name.
+    pub fn add_chain(&mut self, name: &str, chain: Chain) -> Result<(), String> {
+        self.add_item(Section::CHAINS, name, Item::Chain(chain))
+    }
+
+    /// Add an item to a section, refused where an item of the section has the name.
+    fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
+        if is_taken(name, &self.names_in(section)) {
+            return Err(named_twice(name));
+        }
+        self.set.add_item(section, name, item);
+        Ok(())
+    }
+
+    /// The names of a section's items.
+    fn names_in(&self, section: &str) -> Vec<&str> {
         self.set
-            .add_item(Section::PATTERNS, name, Item::Pattern(pattern));
-    }
-
-    /// Add a generator of one kind's section to the set.
-    pub fn add_generator(&mut self, section: &str, name: &str, settings: GeneratorSettings) {
-        self.set.add_item(section, name, Item::Generator(settings));
-    }
-
-    /// Add a chain of generators to the set.
-    pub fn add_chain(&mut self, name: &str, chain: Chain) {
-        self.set.add_item(Section::CHAINS, name, Item::Chain(chain));
+            .items(section)
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 
     /// Add a track at the end of the song's tracks, playing an instrument.
@@ -121,6 +159,13 @@ impl SongBuilder {
         }
     }
 
+    /// Set one of a track's own settings.
+    pub fn set_track_value(&mut self, track: &str, name: &str, value: Option<Data>) {
+        if let Some(song) = self.set.song_mut(&self.song) {
+            song.set_track_written(track, name, value);
+        }
+    }
+
     /// Set the song's genre and subgenre.
     pub fn set_style(&mut self, genre: &str, subgenre: &str) {
         if let Some(song) = self.set.song_mut(&self.song) {
@@ -138,6 +183,11 @@ impl SongBuilder {
             .song(&self.song)
             .map_or(0, |song| song.scenes().len())
     }
+}
+
+/// Why a name already taken is refused.
+fn named_twice(name: &str) -> String {
+    named(errors::ERR_NAMED_TWICE, &[(fill::NAME, name.into())])
 }
 
 /// A set read from its data, or why it refuses.

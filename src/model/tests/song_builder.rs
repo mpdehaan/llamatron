@@ -15,7 +15,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song_builder::{NewClip, SongBuilder};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_names::file_format::{
-    ClipSlotSetting, InstrumentSetting, Row, ScaleKind, SceneSetting, SectionKind, SongSetting,
+    ClipSlotSetting, InstrumentSetting, Row, ScaleKind, SceneSetting, Section, SectionKind,
+    SongSetting,
 };
 use llamatron_names::generator_names;
 
@@ -43,7 +44,7 @@ fn made_song() -> Setlist {
     let set = Setlist::empty().expect("an empty set");
     let mut builder = SongBuilder::start(&set, SONG, TEMPO).expect("the song is added");
     let scale = NamedScale::of(ROOT, ScaleKind::MAJOR).expect("the scale is one the set takes");
-    builder.add_scale(SCALE, scale);
+    builder.add_scale(SCALE, scale).expect("the scale is added");
     builder.set_song_value(SongSetting::SCALE, Some(Data::text(SCALE)));
     let tracks = [
         (
@@ -70,14 +71,18 @@ fn made_song() -> Setlist {
     let first_degree = 1;
     riff.set_value(Row::DEGREE, 0, Some(Data::whole(first_degree)))
         .expect("the step takes a degree");
-    builder.add_pattern(RIFF, riff);
+    builder.add_pattern(RIFF, riff).expect("the riff is added");
     let beat = Pattern::blank(steps, Some(KICK), TrackKind::Drum, eighth).expect("a beat");
-    builder.add_pattern(BEAT, beat);
+    builder.add_pattern(BEAT, beat).expect("the beat is added");
     let bassist = GeneratorSettings::of_kind(generator_names::MUSICIAN).expect("a musician");
-    builder.add_generator(generator_names::MUSICIANS, BASSIST, bassist);
+    builder
+        .add_generator(generator_names::MUSICIANS, BASSIST, bassist)
+        .expect("the musician is added");
     let mut chain = Chain::default();
     chain.add_step(generator_names::MUSICIAN, BASSIST);
-    builder.add_chain(BASS_PLAYER, chain);
+    builder
+        .add_chain(BASS_PLAYER, chain)
+        .expect("the chain is added");
     builder.set_style(GENRE, SUBGENRE);
     let times = 4;
     for (scene, section) in [(VERSE, SectionKind::VERSE), (CHORUS, SectionKind::CHORUS)] {
@@ -163,4 +168,24 @@ fn the_made_song_keeps_its_patterns_steps_and_its_scale() {
     assert_eq!(degrees[0], Data::whole(1));
     let song = set.song(SONG).expect("the song");
     assert_eq!(song.scale_name().as_deref(), Some(SCALE));
+}
+
+#[test]
+fn a_second_song_finds_every_name_taken_and_is_given_the_next_free_one() {
+    let set = made_song();
+    assert!(SongBuilder::start(&set, SONG, TEMPO).is_err());
+    let second = SongBuilder::free_song_name(&set, SONG);
+    assert_eq!(second, format!("{SONG}-2"));
+    let mut builder = SongBuilder::start(&set, &second, TEMPO).expect("the second song is added");
+    let eighth = Rational::new(1, EIGHTHS_IN_A_BAR);
+    let steps = EIGHTHS_IN_A_BAR as i64;
+    let riff = Pattern::blank(steps, Some(BASS), TrackKind::Normal, eighth).expect("a riff");
+    assert!(builder.add_pattern(RIFF, riff.clone()).is_err());
+    let free = builder.free_name(Section::PATTERNS, RIFF);
+    assert_eq!(free, format!("{RIFF}-2"));
+    builder
+        .add_pattern(&free, riff)
+        .expect("the riff is added under its free name");
+    let made = builder.finish().expect("the set holds both songs");
+    assert_eq!(made.song_names(), vec![SONG, second.as_str()]);
 }

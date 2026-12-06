@@ -626,6 +626,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-music-theory"
+version = "0.1.0"
+dependencies = [
+ "llamatron-names",
+]
+
+[[package]]
 name = "llamatron-names"
 version = "0.1.0"
 
@@ -650,6 +657,7 @@ dependencies = [
  "llamatron-names",
  "llamatron-strings",
  "llamatron-tracker",
+ "llamatron-wizard",
 ]
 
 [[package]]
@@ -667,6 +675,28 @@ dependencies = [
  "llamatron-strings",
  "rmpv",
  "unicode-width",
+]
+
+[[package]]
+name = "llamatron-wizard"
+version = "0.1.0"
+dependencies = [
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-names",
+ "llamatron-strings",
+]
+
+[[package]]
+name = "llamatron-wizard-preview"
+version = "0.1.0"
+dependencies = [
+ "llamatron-model",
+ "llamatron-names",
+ "llamatron-strings",
+ "llamatron-tracker",
+ "llamatron-wizard",
 ]
 
 [[package]]

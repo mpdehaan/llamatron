@@ -47,6 +47,10 @@ path = "registries/main.rs"
 name = "command_line"
 path = "command_line/main.rs"
 
+[[test]]
+name = "wizard"
+path = "wizard/main.rs"
+
 [dependencies]
 llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
@@ -57,6 +61,7 @@ llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
 llamatron-tracker = { path = "../tracker" }
+llamatron-wizard = { path = "../wizard" }
 
 [lints]
 workspace = true

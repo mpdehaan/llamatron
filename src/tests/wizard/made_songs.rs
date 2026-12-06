@@ -1,0 +1,92 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A song the wizard makes into an empty set, for any seed, plays into clips without a problem; every scene lasts as
+//! many bars as its section of the chart; the `CHORDS` guide track is muted and comes first; and the drums are each a
+//! track of their own.
+
+use llamatron_math::Rational;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song_builder::SongBuilder;
+use llamatron_names::genre_names::{ARENA_ROCK, ROCK};
+use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
+use llamatron_tracker::document::Document;
+use llamatron_wizard::chart::{Chart, Choices};
+use llamatron_wizard::genres::presets_of;
+use llamatron_wizard::make_song;
+
+const SONG: &str = "made by the wizard";
+/// The seeds the songs are made from: enough that every list of the subgenre is drawn from more than once.
+const SEEDS: [i64; 6] = [1, 2, 3, 17, 404, 90_210];
+
+/// The choices of an arena rock song left wholly to the subgenre, under a seed.
+#[cfg(test)]
+fn arena_rock_choices(seed: i64) -> Choices {
+    Choices {
+        subgenre: presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock"),
+        seed,
+        key: None,
+        tempo: None,
+    }
+}
+
+/// A document holding only the song the wizard makes from the choices.
+#[cfg(test)]
+fn made_document(choices: &Choices) -> Document {
+    let empty = Setlist::empty().expect("an empty set");
+    let set = make_song(&empty, choices, SONG).expect("the set takes the made song");
+    let mut document = Document::new(set, None);
+    document.select_song(SONG);
+    document
+}
+
+#[test]
+fn a_made_song_plays_and_every_scene_lasts_its_sections_bars() {
+    for seed in SEEDS {
+        let choices = arena_rock_choices(seed);
+        let chart = Chart::write(&choices);
+        let grid = made_document(&choices)
+            .rendered()
+            .unwrap_or_else(|problem| panic!("seed {seed}: {problem}"));
+        assert_eq!(grid.rows.len(), chart.sections.len(), "seed {seed}");
+        for (row, section) in grid.rows.iter().zip(&chart.sections) {
+            let length = row.length().expect("the row has a length");
+            let bars = Rational::whole(section.bars() as i128);
+            assert_eq!(length, bars, "seed {seed}, {}", row.name);
+        }
+    }
+}
+
+#[test]
+fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
+    let grid = made_document(&arena_rock_choices(SEEDS[0]))
+        .rendered()
+        .expect("the song plays");
+    let first = grid.columns.first().expect("the song has tracks");
+    assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
+    assert!(first.mute);
+    let drums = grid.columns.iter().filter(|column| column.drum).count();
+    let kit_pieces = 4;
+    assert_eq!(drums, kit_pieces);
+}
+
+#[test]
+fn two_made_songs_in_one_set_save_and_open_again() {
+    let empty = Setlist::empty().expect("an empty set");
+    let first = make_song(&empty, &arena_rock_choices(SEEDS[0]), SONG).expect("the first song");
+    let name = SongBuilder::free_song_name(&first, SONG);
+    let both = make_song(&first, &arena_rock_choices(SEEDS[1]), &name).expect("the second song");
+    let text = Document::new(both, None).file_text();
+    let opened = Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message));
+    assert_eq!(opened.song_names(), vec![SONG, name.as_str()]);
+}
+
+#[test]
+fn the_same_choices_make_the_same_chart() {
+    for seed in SEEDS {
+        let first = Chart::write(&arena_rock_choices(seed));
+        let again = Chart::write(&arena_rock_choices(seed));
+        assert_eq!(first.frame, again.frame);
+        assert_eq!(first.sections, again.sections);
+    }
+}

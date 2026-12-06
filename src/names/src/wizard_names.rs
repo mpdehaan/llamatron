@@ -1,0 +1,19 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The song wizard's own names: the word each named source of its draws is seeded by, and what joins a song's seed to
+//! that word.
+
+/// What stands between a song's seed and a source's word in the text a source is seeded from.
+pub const SEED_JOIN: &str = ":";
+
+/// The words of the sources a song's draws come from, one each, so that drawing one again leaves the rest alone.
+pub struct SourceWord;
+
+impl SourceWord {
+    pub const TEMPO: &'static str = "tempo";
+    pub const KEY: &'static str = "key";
+    pub const VERSE_LOOP: &'static str = "verse loop";
+    pub const CHORUS_LOOP: &'static str = "chorus loop";
+    pub const KICK_BAR: &'static str = "kick bar";
+}

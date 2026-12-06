@@ -1,0 +1,25 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The song wizard: one song made from a few choices and a subgenre's presets. The chart, one plan of the song, is
+//! written first; the song is then written into a set as an ordinary song, through the model's own operations, every
+//! note open to the pattern editor.
+
+pub mod chart;
+pub mod draws;
+pub mod form;
+pub mod genres;
+pub mod harmony;
+pub mod shares;
+pub mod subgenre;
+pub mod writing;
+
+use llamatron_model::objects::setlist::Setlist;
+
+use crate::chart::{Chart, Choices};
+use crate::writing::write_song;
+
+/// A set with a song made from the choices added to it under a name; or why the set refuses it.
+pub fn make_song(set: &Setlist, choices: &Choices, name: &str) -> Result<Setlist, String> {
+    write_song(set, &Chart::write(choices), name)
+}

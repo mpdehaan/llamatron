@@ -61,6 +61,9 @@ compare-tool:  ## build the comparer the screenshots and the key map are taken w
 chains:  ## print the Markov chains of one or more scores as JSON, SCORE= such as output/corpus/joplin/kern/entertainer.krn
 	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-chains -- $(SCORE)
 
+wizard-preview:  ## write songs the song wizard makes to output/previews/song_wizard_design/, SEEDS= such as 5 6 7
+	$(CARGO) run $(MANIFEST) --release --quiet -p llamatron-wizard-preview -- $(SEEDS)
+
 shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
 	development/scripts/retake_screenshots.sh
 

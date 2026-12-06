@@ -1,0 +1,16 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-music-theory"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "What the music theory notes state as rules a program runs: chords as Roman numerals, the pull of a chord change, and the checks a song is held to; it knows nothing of the song wizard"
+publish = false
+
+[dependencies]
+llamatron-names = { path = "../names" }
+
+[lints]
+workspace = true

@@ -1,0 +1,20 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-wizard"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The song wizard: a song's chart written from a few choices and a subgenre's presets, and the song written into a set through the model's own operations"
+publish = false
+
+[dependencies]
+llamatron-names = { path = "../names" }
+llamatron-math = { path = "../math" }
+llamatron-strings = { path = "../strings" }
+llamatron-model = { path = "../model" }
+llamatron-music-theory = { path = "../music_theory" }
+
+[lints]
+workspace = true

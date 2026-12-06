@@ -4,6 +4,8 @@
 //! The genres' names, as a set file writes them.
 
 pub const AMBIENT: &str = "ambient";
+pub const ARENA_ROCK: &str = "arena rock";
+pub const ROCK: &str = "Rock";
 pub const BAROQUE: &str = "baroque";
 pub const BUBBLEGUM: &str = "bubblegum";
 pub const CHIPTUNE: &str = "chiptune";
