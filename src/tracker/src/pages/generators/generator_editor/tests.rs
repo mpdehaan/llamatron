@@ -3,16 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_names::file_format::AccompanimentStyle;
 use llamatron_names::{file_format, generator_names, keys, test_names};
-use llamatron_strings::generator_texts::chords;
+use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::{labels, marks, shown};
 
+use super::writing::plain_text;
 use super::*;
 use crate::document::settings::named_in;
-use crate::keybindings::{GeneratorsPage as ListKeys, TreeView as TreeKeys};
+use crate::keybindings::{
+    ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
+};
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
-use crate::tables::generator_views::VIEWS;
+use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;
+use crate::tables::generator_views::{SettingView, VIEWS};
 use crate::testing::scenarios::Scenario;
 use crate::testing::screen_reader::{go_to, press, press_until_visible, Screen};
 
@@ -144,6 +149,100 @@ fn a_drifts_cells_step_and_empty() {
     go_to(&mut tracker, &[&scale]);
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, test_names::C_MAJOR));
+}
+
+/// A new Accompaniment's page, made on the Generators page by adding one and choosing its kind.
+fn new_accompaniment_page() -> Tracker {
+    let mut tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
+    press(&mut tracker, &ListKeys::ADD);
+    go_to(&mut tracker, &[accompaniment::MSG_LABEL]);
+    press(&mut tracker, &ChoiceKeys::CHOOSE);
+    tracker
+}
+
+/// The label of a setting a toggle or a choice shows.
+fn label_of(setting: &SettingView) -> Option<&'static str> {
+    match setting {
+        SettingView::Toggle(view) => Some(view.label),
+        SettingView::Choice(view) => Some(view.label),
+        _ => None,
+    }
+}
+
+/// The label of the first setting of the Accompaniment's columns that show in a Guitar mode.
+fn first_label_shown_in(guitar_mode: &str) -> &'static str {
+    ACCOMPANIMENT
+        .columns
+        .iter()
+        .filter(|column| {
+            column
+                .sub_modes
+                .iter()
+                .any(|each| plain_text(each) == guitar_mode)
+        })
+        .find_map(|column| column.settings.first().and_then(label_of))
+        .expect("a column shows in the Guitar mode")
+}
+
+/// The one Accompaniment the set holds, by its name.
+fn made_accompaniment(tracker: &Tracker) -> String {
+    let names = tracker
+        .app
+        .document
+        .names_of(generator_names::ACCOMPANIMENTS);
+    names.first().cloned().expect("the Accompaniment made")
+}
+
+#[test]
+fn an_accompaniments_modes_show_the_settings_of_the_way_it_plays() {
+    let mut tracker = new_accompaniment_page();
+    let fretting = first_label_shown_in(generator_names::GUITAR);
+    let strumming = first_label_shown_in(generator_names::STRUM);
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(accompaniment::MSG_GUITAR_MODE_LABEL));
+    assert!(screen.shows(fretting));
+    assert!(!screen.shows(strumming));
+    assert!(!screen.shows(accompaniment::MSG_STYLE_LABEL));
+    go_to(&mut tracker, &[accompaniment::MSG_GUITAR_MODE_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    let screen = Screen::of(&tracker);
+    assert!(screen.shows(strumming));
+    assert!(!screen.shows(fretting));
+    go_to(&mut tracker, &[accompaniment::MSG_MODE_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_KEYS_BAND));
+    let screen = Screen::of(&tracker);
+    let style_row = screen.row_with(accompaniment::MSG_STYLE_LABEL);
+    assert!(style_row.is_some_and(|row| row.contains(accompaniment::MSG_BLOCK_CHORDS)));
+    assert!(screen.shows(accompaniment::MSG_CHORDS_FROM_LABEL));
+    assert!(!screen.shows(accompaniment::MSG_GUITAR_MODE_LABEL));
+    assert!(!screen.shows(strumming));
+    let name = made_accompaniment(&tracker);
+    let kind = generator_names::ACCOMPANIMENT;
+    let mode = file_format::AccompanimentSetting::MODE;
+    let keys_band = Some(Data::text(generator_names::KEYS_BAND));
+    assert_eq!(stored(&tracker, &name, kind, mode), keys_band);
+}
+
+#[test]
+fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
+    let mut tracker = new_accompaniment_page();
+    go_to(&mut tracker, &[accompaniment::MSG_MODE_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    go_to(&mut tracker, &[accompaniment::MSG_STYLE_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_BOOM_CHICK));
+    let name = made_accompaniment(&tracker);
+    let kind = generator_names::ACCOMPANIMENT;
+    let style = file_format::AccompanimentSetting::STYLE;
+    let boom_chick = AccompanimentStyle::BoomChick.word();
+    assert_eq!(
+        stored(&tracker, &name, kind, style),
+        Some(Data::text(boom_chick))
+    );
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_BLOCK_CHORDS));
+    assert_eq!(stored(&tracker, &name, kind, style), None);
 }
 
 #[test]

@@ -12,6 +12,7 @@ use crate::tables::generator_views::{
 };
 
 pub static DRIFT: GeneratorView = GeneratorView {
+    sub_mode: None,
     columns: &[ColumnView {
         heading: None,
         settings: &[
@@ -43,6 +44,7 @@ pub static DRIFT: GeneratorView = GeneratorView {
             SettingView::DriftValues(DriftValuesView),
         ],
         modes: &[],
+        sub_modes: &[],
         under: false,
     }],
     mode: None,

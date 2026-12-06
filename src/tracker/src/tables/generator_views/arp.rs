@@ -12,6 +12,7 @@ use crate::tables::generator_views::{
 };
 
 pub static ARP: GeneratorView = GeneratorView {
+    sub_mode: None,
     columns: &[ColumnView {
         heading: Some("Notes"),
         settings: &[
@@ -63,6 +64,7 @@ pub static ARP: GeneratorView = GeneratorView {
             SettingView::Restart(RestartView),
         ],
         modes: &[],
+        sub_modes: &[],
         under: false,
     }],
     mode: None,
