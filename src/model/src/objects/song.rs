@@ -18,7 +18,7 @@ use crate::objects::instrument::Instrument;
 use crate::objects::named::generator_setting_table;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
+use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
 use crate::schema::tables::{defaults, limits};
 use crate::schema::validation::{time_signature, Context, InvalidValue};
@@ -462,16 +462,11 @@ fn entry_for<T: Copy>(table: &[(&str, T)], key: Option<&str>) -> Option<T> {
     lookup(table, &key?).copied()
 }
 
-/// A genre, subgenre and variant made sensible, each as the program writes it, or nothing where it names nothing known.
+/// A genre and subgenre made sensible, each as the program writes it, or nothing where it names nothing known.
 fn sensible_style(
     genre: Option<&Data>,
     subgenre: Option<&Data>,
-    variant: Option<&Data>,
-) -> (
-    Option<&'static str>,
-    Option<&'static str>,
-    Option<&'static str>,
-) {
+) -> (Option<&'static str>, Option<&'static str>) {
     let mut subgenre_text = subgenre.cloned();
     let mut genre_text = genre.cloned();
     if let Some(written) = genre
@@ -487,10 +482,7 @@ fn sensible_style(
         subgenre_text.as_ref(),
         entry_for(SUBGENRES, genre).unwrap_or(&[]),
     );
-    let variants = entry_for(VARIANTS, genre)
-        .and_then(|by_subgenre| entry_for(by_subgenre, subgenre))
-        .unwrap_or(&[]);
-    (genre, subgenre, known(variant, variants))
+    (genre, subgenre)
 }
 
 impl Song {
@@ -559,19 +551,12 @@ impl Song {
         self.settings.put(name, value);
     }
 
-    /// Write the song's genre, subgenre and variant together, each kept only where it fits the ones before it.
-    pub fn set_style(
-        &mut self,
-        genre: Option<&Data>,
-        subgenre: Option<&Data>,
-        variant: Option<&Data>,
-    ) {
-        let (genre, subgenre, variant) = sensible_style(genre, subgenre, variant);
+    /// Write the song's genre and subgenre together, the subgenre kept only where it fits the genre.
+    pub fn set_style(&mut self, genre: Option<&Data>, subgenre: Option<&Data>) {
+        let (genre, subgenre) = sensible_style(genre, subgenre);
         self.settings.put(SongSetting::GENRE, genre.map(Data::text));
         self.settings
             .put(SongSetting::SUBGENRE, subgenre.map(Data::text));
-        self.settings
-            .put(SongSetting::VARIANT, variant.map(Data::text));
     }
 
     /// Move a scene one place up or down, as Move mode carries it; false where it would leave the list.
@@ -698,14 +683,12 @@ impl Song {
             SongSetting::VISUALIZER,
             sensible_visualizer(settings.get(SongSetting::VISUALIZER).cloned()),
         );
-        let (genre, subgenre, variant) = sensible_style(
+        let (genre, subgenre) = sensible_style(
             settings.get(SongSetting::GENRE),
             settings.get(SongSetting::SUBGENRE),
-            settings.get(SongSetting::VARIANT),
         );
         settings.put(SongSetting::GENRE, genre.map(Data::text));
         settings.put(SongSetting::SUBGENRE, subgenre.map(Data::text));
-        settings.put(SongSetting::VARIANT, variant.map(Data::text));
         let draws = match data.get(Section::DRAWS) {
             None => None,
             Some(draws) => Some(draws_from_data(draws)?),

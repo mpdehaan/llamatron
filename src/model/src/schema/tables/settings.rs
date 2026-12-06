@@ -824,7 +824,6 @@ pub static SONG: &[Setting] = &[
     Setting::checked_in_song(file_format::SongSetting::GROOVE, Check::SongGrooveName),
     Setting::checked(file_format::SongSetting::GENRE, Check::Anything),
     Setting::checked(file_format::SongSetting::SUBGENRE, Check::Anything),
-    Setting::checked(file_format::SongSetting::VARIANT, Check::Anything),
     Setting::choice(
         file_format::SongSetting::LIVE_RESPONSIVENESS,
         &[

@@ -13,7 +13,6 @@ impl SongSetting {
     pub const GROOVE: &'static str = "groove";
     pub const GENRE: &'static str = "genre";
     pub const SUBGENRE: &'static str = "subgenre";
-    pub const VARIANT: &'static str = "variant";
     pub const LIVE_RESPONSIVENESS: &'static str = "live_responsiveness";
     pub const VISUALIZER: &'static str = "visualizer";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";

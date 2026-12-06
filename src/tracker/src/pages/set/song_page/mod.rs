@@ -85,7 +85,6 @@ impl SettingsPage for SongPage {
             fields: vec![
                 FieldLayout::new(SongSetting::GENRE),
                 FieldLayout::new(SongSetting::SUBGENRE),
-                FieldLayout::new(SongSetting::VARIANT),
             ],
         };
         let song = TabLayout::Columns {

@@ -6,7 +6,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{sensible_visualizer, Song};
 use llamatron_model::schema::tables::defaults;
-use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES, VARIANTS};
+use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES};
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
@@ -56,10 +56,6 @@ pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
     SettingSpec {
         build_with: Some(subgenre_field),
         ..SettingSpec::new(SongSetting::SUBGENRE, labels::MSG_SUBGENRE_LABEL)
-    },
-    SettingSpec {
-        build_with: Some(variant_field),
-        ..SettingSpec::new(SongSetting::VARIANT, labels::MSG_VARIANT_LABEL)
     },
     SettingSpec {
         build_with: Some(response_field),
@@ -236,7 +232,6 @@ fn groove_field(app: &App, _song: &CurrentSong) -> Field {
 enum Style {
     Genre,
     Subgenre,
-    Variant,
 }
 
 impl Style {
@@ -244,7 +239,6 @@ impl Style {
         match self {
             Style::Genre => SongSetting::GENRE,
             Style::Subgenre => SongSetting::SUBGENRE,
-            Style::Variant => SongSetting::VARIANT,
         }
     }
 
@@ -252,17 +246,14 @@ impl Style {
         match self {
             Style::Genre => labels::MSG_GENRE_LABEL,
             Style::Subgenre => labels::MSG_SUBGENRE_LABEL,
-            Style::Variant => labels::MSG_VARIANT_LABEL,
         }
     }
 
     fn choices(self, song: &Song) -> &'static [&'static str] {
         let genre = song_text(song, SongSetting::GENRE);
-        let subgenre = song_text(song, SongSetting::SUBGENRE);
         match self {
             Style::Genre => GENRES,
             Style::Subgenre => subgenre_choices(genre.as_deref()),
-            Style::Variant => variant_choices(genre.as_deref(), subgenre.as_deref()),
         }
     }
 }
@@ -272,32 +263,19 @@ fn subgenre_choices(genre: Option<&str>) -> &'static [&'static str] {
     found.map_or(&[], |(_, subgenres)| subgenres)
 }
 
-fn variant_choices(genre: Option<&str>, subgenre: Option<&str>) -> &'static [&'static str] {
-    let genre_variants = VARIANTS.iter().find(|(found, _)| Some(*found) == genre);
-    let Some((_, by_subgenre)) = genre_variants else {
-        return &[];
-    };
-    let found = by_subgenre
-        .iter()
-        .find(|(found, _)| Some(*found) == subgenre);
-    found.map_or(&[], |(_, variants)| variants)
-}
-
 fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
     let song = app.document.song();
     let value = |name: &str| song_text(song, name).map(Data::Text);
     let mut genre = value(SongSetting::GENRE);
     let mut subgenre = value(SongSetting::SUBGENRE);
-    let mut variant = value(SongSetting::VARIANT);
     match style {
         Style::Genre => genre = chosen,
         Style::Subgenre => subgenre = chosen,
-        Style::Variant => variant = chosen,
     }
     let name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
         if let Some(song) = setlist.song_mut(&name) {
-            song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
+            song.set_style(genre.as_ref(), subgenre.as_ref());
         }
     });
 }
@@ -335,10 +313,6 @@ fn genre_field(app: &App, _song: &CurrentSong) -> Field {
 
 fn subgenre_field(app: &App, _song: &CurrentSong) -> Field {
     style_field(app, Style::Subgenre)
-}
-
-fn variant_field(app: &App, _song: &CurrentSong) -> Field {
-    style_field(app, Style::Variant)
 }
 
 fn change_response(app: &mut App, change: &Edit) {

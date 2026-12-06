@@ -409,7 +409,6 @@ pub const ERR_NOT_A_TUNE: &str = "the pattern cannot be written as a tune";
 pub const ERR_NOT_A_BAR: &str = "the pattern cannot be written as a drum bar";
 pub const ERR_WIZARD_NO_SUCH_GENRE: &str = "genre must be one of the genres, got {value!r}";
 pub const ERR_WIZARD_NO_SUCH_SUBGENRE: &str = "subgenre must be one of the genre, got {value!r}";
-pub const ERR_WIZARD_NO_SUCH_VARIANT: &str = "variant must be one of: {choices}, got {value!r}";
 pub const ERR_WIZARD_NO_SUCH_ROOT: &str = "key must be a note name, got {value!r}";
 pub const ERR_WIZARD_NO_SUCH_SCALE_TYPE: &str = "scale type must be one the wizard offers, got {value!r}";
 pub const ERR_WIZARD_TEMPO: &str = "tempo must be an integer from {low} to {high}, got {value!r}";
