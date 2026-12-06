@@ -74,6 +74,36 @@ impl Instrument {
         }
     }
 
+    /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.
+    pub fn general_midi(sound: Option<i64>) -> Instrument {
+        let mut settings = Holder::empty(INSTRUMENT);
+        settings.put(
+            InstrumentSetting::DEVICE,
+            Some(Data::text(FLUIDSYNTH_DEVICE)),
+        );
+        settings.put(InstrumentSetting::GM_SOUND, sound.map(Data::whole));
+        Instrument {
+            settings,
+            preview: None,
+            preview_scale: None,
+        }
+    }
+
+    /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
+    pub fn through_track(track: &str) -> Instrument {
+        let mut settings = Holder::empty(INSTRUMENT);
+        settings.put(
+            InstrumentSetting::KIND,
+            Some(Data::text(InstrumentKind::OTHER_TRACK)),
+        );
+        settings.put(InstrumentSetting::TRACK, Some(Data::text(track)));
+        Instrument {
+            settings,
+            preview: None,
+            preview_scale: None,
+        }
+    }
+
     pub fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.get(name)
     }

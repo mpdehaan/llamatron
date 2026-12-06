@@ -15,5 +15,6 @@ pub mod naming;
 pub mod pattern;
 pub mod setlist;
 pub mod song;
+pub mod song_builder;
 pub mod step_checks;
 pub mod track_kind;
