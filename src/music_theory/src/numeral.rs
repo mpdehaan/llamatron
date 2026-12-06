@@ -60,7 +60,34 @@ impl Numeral {
             Side::BorrowedFromMinor => Some(ScaleKind::MINOR),
         }
     }
+
+    /// The degrees of the major key that the chord's root, third and fifth fall on, in that order, leaving out a
+    /// borrowed tone the major key does not hold (bVII's root): the notes a tune may lean on over the chord.
+    pub fn tones_in_key(self) -> Vec<i64> {
+        let steps = match self.side {
+            Side::Diatonic => &MAJOR_HALF_STEPS,
+            Side::BorrowedFromMinor => &MINOR_HALF_STEPS,
+        };
+        CHORD_TONE_DEGREES
+            .iter()
+            .filter_map(|above| {
+                let place = (self.degree - 1 + above).rem_euclid(DEGREES_IN_A_SCALE) as usize;
+                let half_steps = steps[place];
+                let in_major = MAJOR_HALF_STEPS
+                    .iter()
+                    .position(|held| *held == half_steps)?;
+                Some(in_major as i64 + 1)
+            })
+            .collect()
+    }
 }
+
+/// The degrees of a scale, and the half steps above the root of each degree of the major and the minor scale.
+pub const DEGREES_IN_A_SCALE: i64 = 7;
+const MAJOR_HALF_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
+const MINOR_HALF_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
+/// The degrees above a chord's root that its third and fifth stand on, stacked in thirds.
+const CHORD_TONE_DEGREES: [i64; 3] = [0, 2, 4];
 
 pub const I: Numeral = Numeral::diatonic(1);
 pub const III: Numeral = Numeral::diatonic(3);

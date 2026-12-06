@@ -16,4 +16,9 @@ impl SourceWord {
     pub const VERSE_LOOP: &'static str = "verse loop";
     pub const CHORUS_LOOP: &'static str = "chorus loop";
     pub const KICK_BAR: &'static str = "kick bar";
+    pub const HOOK_RHYTHM: &'static str = "hook rhythm";
+    pub const HOOK_PITCHES: &'static str = "hook pitches";
+    pub const HOOK_PICK: &'static str = "hook pick";
+    pub const CHORUS_TUNE: &'static str = "chorus tune";
+    pub const VERSE_TUNE: &'static str = "verse tune";
 }

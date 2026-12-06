@@ -5,6 +5,7 @@
 //! placeholder until the user names it.
 
 pub const MSG_WIZARD_CHORDS_TRACK: &str = "CHORDS";
+pub const MSG_WIZARD_TUNE_TRACK: &str = "tune";
 pub const MSG_WIZARD_GUITAR_TRACK: &str = "guitar";
 pub const MSG_WIZARD_KEYS_TRACK: &str = "keys";
 pub const MSG_WIZARD_BASS_TRACK: &str = "bass";

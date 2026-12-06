@@ -110,6 +110,7 @@ pub static ARENA_ROCK_PRESETS: Subgenre = Subgenre {
     approach_into_chorus: V,
     kick_bars: Shares::new(&KICK_BARS),
     band: Band {
+        tune: 55,
         chord_player: 31,
         keys: 90,
         bass: 34,

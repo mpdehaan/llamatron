@@ -6,9 +6,20 @@
 
 use llamatron_music_theory::change_pull::pull_of;
 use llamatron_music_theory::numeral::{
-    mixes_sides, FLAT_VI, FLAT_VII, I, III, IV, MINOR_IV, V, VI,
+    mixes_sides, Numeral, FLAT_VI, FLAT_VII, I, III, IV, MINOR_IV, V, VI,
 };
 use llamatron_names::file_format::ScaleKind;
+
+/// Each chord with the major key's degrees its root, third and fifth fall on, those the key does not hold left out.
+const TONES_IN_KEY: [(Numeral, &[i64]); 7] = [
+    (I, &[1, 3, 5]),
+    (IV, &[4, 6, 1]),
+    (V, &[5, 7, 2]),
+    (VI, &[6, 1, 3]),
+    (FLAT_VII, &[2, 4]),
+    (FLAT_VI, &[1]),
+    (MINOR_IV, &[4, 1]),
+];
 
 #[test]
 fn a_borrowed_chord_comes_from_the_minor_scale_and_the_keys_own_from_none() {
@@ -20,6 +31,13 @@ fn a_borrowed_chord_comes_from_the_minor_scale_and_the_keys_own_from_none() {
     }
     assert!(I.is_home());
     assert!(!VI.is_home());
+}
+
+#[test]
+fn a_chords_tones_are_the_major_keys_degrees_it_shares() {
+    for (chord, tones) in TONES_IN_KEY {
+        assert_eq!(chord.tones_in_key(), tones, "{chord:?}");
+    }
 }
 
 #[test]

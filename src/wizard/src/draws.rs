@@ -15,6 +15,11 @@ pub enum Source {
     VerseLoop,
     ChorusLoop,
     KickBar,
+    HookRhythm,
+    HookPitches,
+    HookPick,
+    ChorusTune,
+    VerseTune,
 }
 
 impl Source {
@@ -26,6 +31,11 @@ impl Source {
             Source::VerseLoop => SourceWord::VERSE_LOOP,
             Source::ChorusLoop => SourceWord::CHORUS_LOOP,
             Source::KickBar => SourceWord::KICK_BAR,
+            Source::HookRhythm => SourceWord::HOOK_RHYTHM,
+            Source::HookPitches => SourceWord::HOOK_PITCHES,
+            Source::HookPick => SourceWord::HOOK_PICK,
+            Source::ChorusTune => SourceWord::CHORUS_TUNE,
+            Source::VerseTune => SourceWord::VERSE_TUNE,
         }
     }
 }
