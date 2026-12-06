@@ -48,6 +48,7 @@ summary of any of it written for people.
 | `BASS_LINES.md` | bass parts by family, keyboard and organ bass |
 | `DRUM_MACHINES.md` | what each kind of machine gave its genres, never named |
 | `BAND_INTERPLAY.md` | who answers whom, layering, room, trading parts |
+| `ACCOMPANIMENT.md` | the catalog of accompaniment styles for every instrument, what each needs, and where each subgenre starts |
 | `ARRANGING_ADVICE.md` | energy, joins, bridges, solos, players, each genre's tell |
 | `PLAYER_STYLE.md` | what separates skilled players, and when a rule is broken |
 | `MUSICIANSHIP_MAP.md` | the bodies of musical knowledge, how they depend on each other, where the code holds them |
